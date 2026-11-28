@@ -1,3 +1,12 @@
+> **WORKFLOW OBBLIGATORIO PER CHATGPT — LEGGERE PRIMA DI OGNI LAVORO**
+>
+> - Questo handoff è il primo file da leggere integralmente quando si riprende AureaOS in una nuova chat. Leggere poi i file tecnici pertinenti e verificare sempre lo stato corrente di `main` su GitHub.
+> - **È vietato chiedere all'utente di usare Codex o ChatGPT Work, sia dall'app ChatGPT per Linux sia dall'app ChatGPT per macOS, o da qualsiasi altra interfaccia.** Non proporre Codex, Work, agenti, deleghe o assistenti di coding alternativi.
+> - ChatGPT lavora direttamente sul repository GitHub, normalmente sul branch `main`, usando gli strumenti GitHub disponibili. L'utente non deve essere trasformato in operatore di un altro agente.
+> - Flusso concordato: ChatGPT ispeziona e modifica GitHub → aggiorna documentazione e questo handoff → l'utente esegue `git pull` su Fedora nel checkout aperto con VS Code → l'utente esegue build/test locali e prova le modifiche e le ISO → si analizzano insieme i risultati.
+> - Non dichiarare una modifica verificata finché non è stata realmente testata. Distinguere sempre modifica pubblicata, controllo statico, build, validazione automatica e prova hardware.
+> - Aggiornare questo handoff al termine di ogni sessione tecnica significativa, soprattutto prima di cambiare chat.
+>
 # INTERNAL ASSISTANT HANDOFF — AureaOS ISO / Desktop
 <!--
 Questo file è un promemoria operativo interno per la continuità delle sessioni ChatGPT.
@@ -1681,3 +1690,64 @@ bash tools/iso/build-live-iso-podman.sh
 - Analisi statica dei sorgenti e del log completata.
 - Nessuna build ISO, comando `bash -n`, QEMU/OVMF o prova fisica è stata eseguita da ChatGPT in questa revisione.
 - Non dichiarare la ISO corretta o avviabile fino al completamento del comando Fedora, alla verifica checksum/manifest/El Torito e al boot reale da Ventoy.
+
+
+## STATO CORRENTE — 2026-11-28 SERA — PRIMO BOOT SYSTEMD-BOOT/UKI E DIAGNOSI VENTOY
+
+### Workflow e responsabilità
+- Confermata nuovamente la regola: ChatGPT lavora direttamente su GitHub. Non chiedere mai Codex, ChatGPT Work o altri agenti, anche nelle app ChatGPT per Linux/macOS.
+- Sequenza operativa: modifiche e documentazione su GitHub/main; poi pull dell'utente su Fedora/VS Code; poi build, test e prove ISO eseguiti localmente dall'utente. Nessuna delega ad altri agenti.
+- Questo handoff deve essere letto per primo in ogni nuova chat e mantenuto aggiornato.
+
+### Build ISO candidata del 28 novembre
+- Payload Debian Live riutilizzato dal workspace commit-specifico `/var/tmp/aureaos-podman-build-32198179c35a`, marker payload `32198179c35a85335bc692becf6c7932bbb00cb4`.
+- Build pubblicata in `~/Documenti/AureaOS.iso`, dimensione osservata: 1,336,084,480 byte (circa 1.3 GiB).
+- SHA-256 verificato dall'utente con `sha256sum -c AureaOS.iso.sha256`: OK. Hash mostrato nel terminale: `3f37dd1e65c82c437e6ded9397a190ee5fe60efdd78af4fb45de6e0e07d60e6`.
+- `file` riconosce ISO9660 bootable, volume `AUREAOS_LIVE`.
+- xorriso: El Torito UEFI, immagine `/boot/efi.img`, load size 0 (forma prevista per EFI image grande); GPT protettivo MBR presente; partizione EFI GPT identifica `/boot/efi.img`, 524288 settori = 256 MiB. Questi controlli provano struttura e integrità, non l'avvio completo.
+- Ventoy mostrava due voci in systemd-boot: `AureaOS Live` e una voce kernel/versione `AureaOS amd64...`. Entrambe arrivano allo stesso errore; la voce Live è stata selezionata.
+- Sul Lenovo l'UKI avvia il kernel Debian `6.12.118+deb13-amd64`, entra in initramfs/BusyBox e mostra `BOOT FAILED: Unable to find a medium containing a live file system`.
+- La shell osservata è BusyBox initramfs (prompt `(initramfs)`), non una TTY del sistema avviato. La command line letta da `/proc/cmdline` includeva `boot=live components quiet loglevel=3 systemd.show_status=false live-config.nocomponents=user-setup live-config.nottyautologin`; non conteneva `findiso=`.
+- `blkid` ha mostrato la chiavetta Ventoy come dispositivo USB con partizione dati exFAT e partizione EFI. I device names annotati in chat sono /dev/sdb1 e /dev/sdb2, ma non fissarli: possono cambiare tra boot.
+- L'utente ha montato con successo la partizione exFAT in `/mnt`; `ls -lh /mnt` ha mostrato `AureaOS.iso`. Quindi initramfs vede la chiavetta e il file ISO è leggibile. `/ventoy/log` non esiste nell'ambiente initramfs: non è un log Ventoy disponibile in quella shell.
+- Il menu systemd-boot ha risposto a `e` con `Entry does not support editing the command line`: comportamento coerente con UKI con command line incorporata; non chiedere di editare da menu.
+- Entrambe le voci systemd-boot falliscono nello stesso punto. Non attribuire il problema a GPU/Vulkan/Smithay: il desktop non è stato raggiunto.
+
+### Correzione pubblicata su GitHub dopo il boot fallito
+- Commit `867140fdee046557343a514129c37ee8cb3c3737`: `tools/iso/scripts/build-systemd-boot-live-iso.sh` ora incorpora `findiso=/AureaOS.iso` nella command line UKI.
+- Commit `261365811cb503496075d35053feb93b2b1b1d47`: `tools/iso/tests/validate-live-image.sh` verifica che la UKI incorpori esattamente `findiso=/AureaOS.iso`.
+- I due file sono stati riletti su GitHub main e la presenza della stringa è stata verificata. Si tratta di verifica del contenuto sorgente, NON di build o test.
+- Motivazione: Debian live-boot supporta `findiso=` per indicare il percorso dell'immagine ISO su un supporto esterno. La chiavetta ha `AureaOS.iso` nella radice, perciò il percorso proposto è `/AureaOS.iso`.
+- **ATTENZIONE: la correzione findiso è un'ipotesi tecnica mirata ancora NON verificata.** Non dichiarare che risolve il problema prima della nuova build e del boot fisico. Va anche verificato che il valore del percorso sia corretto per il modo in cui Ventoy espone il dispositivo e per la versione live-boot inclusa in Debian Trixie.
+
+### Errori incontrati e stato
+**Corretti a livello sorgente:**
+- Il validatore estraeva directory icone intere e poteva restare a lungo in unsquashfs: corretto limitando l'estrazione ai file espliciti necessari (commit precedente 47b9d866; successivo aggiustamento GPU metadata in a72776bc).
+- Espressioni di matching metadati GPU nel validatore corrette nel commit `a72776bc`.
+- Argomenti ukify inspect in ordine non accettato dalla CLI Trixie: opzioni prima del verbo inspect; correzione già documentata nelle sezioni precedenti del diario/handoff.
+- Ora la command line UKI contiene il riferimento findiso e il validatore lo controlla: commit sopra.
+
+**Ancora aperti:**
+- Avvio Live su Ventoy fallisce perché live-boot non trova il medium/filesystem.
+- La nuova command line findiso non è stata ancora inclusa in una nuova ISO, né testata.
+- Nessun test QEMU/OVMF documentato per questa candidata.
+- Nessun avvio fino al desktop, nessuna verifica di Aurea Desktop, puntatore, input o Vulkan su hardware.
+- Non è stato dimostrato che il problema sia esclusivamente findiso: possibili ulteriori cause includono modalità con cui Ventoy espone l'ISO, supporto di filesystem/driver nell'initramfs, parametri live-boot e percorso reale dell'immagine.
+
+### Piano alla prossima sessione
+1. Leggere questo handoff per primo e controllare HEAD/file su GitHub main.
+2. L'utente esegue pull fast-forward su Fedora/VS Code.
+3. Riprendere il payload esistente con le variabili già concordate, senza cancellare workspace:
+   `RESUME=1 RESUME_FROM_COMMIT=32198179c35a85335bc692becf6c7932bbb00cb4 BUILD_PARENT=/var/tmp/aureaos-podman-build-32198179c35a OUTPUT_DIR="$HOME/Documenti" bash tools/iso/build-live-iso-podman.sh`
+   Il wrapper deve creare uno snapshot sorgente nuovo dal main aggiornato; il marker del payload resta quello commit 32198179. Prima di ripetere, verificare che non ci siano processi/build lock attivi.
+4. Se la build/validazione fallisce, non insistere con resume ciechi: conservare log e workspace e risalire allo stage preciso.
+5. Se la build riesce, verificare SHA-256, manifest, UKI .cmdline e presenza di `findiso=/AureaOS.iso`; controllare El Torito/GPT e il report del validatore.
+6. Copiare la nuova `AureaOS.iso` su Ventoy sostituendo la precedente, quindi riprovare sul Lenovo.
+7. Se live-boot fallisce ancora, tornare alla diagnosi: raccogliere `/proc/cmdline`, `blkid`, mount exFAT e log disponibili; verificare la semantica di findiso per questa versione di live-boot e il percorso che Ventoy espone. Non aggiungere altri parametri senza evidenza.
+8. Solo dopo aver trovato il filesystem Live e avviato il desktop, passare a verificare servizio Aurea Desktop, DRM/Vulkan e input.
+
+### Regole di accuratezza
+- La ISO del 28 novembre è stata generata e ha superato i controlli strutturali/checksum; NON è una ISO avviabile dimostrata.
+- È verificato che UEFI/systemd-boot/UKI hanno avviato il kernel e initramfs. Non dire semplicemente che "il bootloader è tutto funzionante": la catena è riuscita fino al kernel, mentre il boot Live resta fallito.
+- La prova che /dev/sdb1 era montabile e conteneva AureaOS.iso dimostra accesso al file nella shell initramfs, non che live-boot riesca a usare l'ISO.
+- Nessuna modifica è stata ancora pullata o testata localmente dopo i commit 867140f e 2613658.
