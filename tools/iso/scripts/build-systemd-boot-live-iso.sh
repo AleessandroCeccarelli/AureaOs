@@ -76,7 +76,7 @@ KERNELS=("$LIVE_DIR"/vmlinuz-*)
 readonly ESP_IMAGE="$ASSEMBLY_DIR/boot/efi.img"
 mkdir -p "$ASSEMBLY_DIR/boot"
 
-CMDLINE='boot=live components quiet loglevel=3 systemd.show_status=false live-config.nocomponents=user-setup live-config.nottyautologin'
+CMDLINE='boot=live findiso=/AureaOS.iso components quiet loglevel=3 systemd.show_status=false live-config.nocomponents=user-setup live-config.nottyautologin'
 DEFAULT_ENTRY=""
 LATEST_KERNEL="$(printf '%s\n' "${KERNELS[@]}" | sort -V | tail -n 1)"
 LATEST_VERSION="${LATEST_KERNEL##*/vmlinuz-}"
