@@ -357,3 +357,44 @@ directories are not touched.
 - The first full live-build binary stage completed and produced its intermediate hybrid ISO, but final systemd-boot/UKI assembly stopped while inspecting the generated UKI. The log ended with `ukify: error: unrecognized arguments: <UKI path>`.
 - Debian Trixie's `ukify` CLI expects inspect options before the `inspect` verb: `ukify --all inspect FILE`. Both the UKI assembler and the final image validator now use that argument order. The earlier `ukify inspect --all FILE` invocation was rejected by the parser before image validation or final ISO promotion.
 - This correction is committed to `main`; it has not yet been re-run in the Fedora/Podman build. The preserved failed workspace is from the previous source commit and must not be resumed under the new commit. Start a fresh commit-specific build as documented above.
+
+
+## 2026-11-28 — First physical systemd-boot/UKI test and Ventoy live-medium failure
+
+The first completed systemd-boot/UKI ISO passed the user's local integrity and layout checks:
+
+- SHA-256 sidecar validation: OK.
+- ISO9660 image recognized as bootable.
+- xorriso reported UEFI El Torito image `/boot/efi.img`.
+- Protective MBR and GPT were present; GPT included a 256 MiB EFI partition referencing `/boot/efi.img`.
+
+These checks did not prove that Debian Live could locate its SquashFS medium.
+
+On the Lenovo test laptop, Ventoy loaded systemd-boot and the UKI started Debian kernel `6.12.118+deb13-amd64`. Initramfs entered BusyBox and failed with:
+
+```text
+BOOT FAILED
+Unable to find a medium containing a live file system
+```
+
+The user inspected `/proc/cmdline`: it contained `boot=live` but no `findiso=`. The Ventoy exFAT data partition was detected and successfully mounted from initramfs; the user listed `AureaOS.iso` at its root. This establishes that the USB filesystem and ISO file are readable, but does not establish that live-boot can discover or mount the ISO's internal Live filesystem. Both systemd-boot entries reached the same error. Interactive editing was unavailable because the UKI entry does not support command-line editing.
+
+### Source-level mitigation
+
+- Commit `867140fdee046557343a514129c37ee8cb3c3737` adds `findiso=/AureaOS.iso` to the UKI command line.
+- Commit `261365811cb503496075d35053feb93b2b1b1d47` makes the final image validator assert that this argument is embedded in the UKI.
+- The source files were re-read from GitHub after the commits. No updated ISO has yet been built; no QEMU/OVMF or physical retest has been run.
+
+The use of `findiso=` is a targeted hypothesis based on Debian live-boot's ISO discovery support. It must be tested with the exact Trixie live-boot package and Ventoy boot path. Do not mark this issue fixed until the rebuilt ISO reaches the Live desktop.
+
+### Next verification sequence
+
+1. Pull the latest `main` on Fedora.
+2. Ensure no previous Podman build process holds the workspace lock.
+3. Resume the preserved Debian payload workspace with a fresh source snapshot from the updated main branch; do not delete the workspace or rebuild the Debian rootfs unnecessarily.
+4. Verify the new UKI contains the exact `findiso=/AureaOS.iso` command-line token and that the validator passes.
+5. Replace the old ISO on Ventoy and boot the Lenovo again.
+6. If the failure persists, inspect live-boot's Trixie scripts and logs plus the exact device/path mapping exposed by Ventoy. Do not keep adding guessed kernel parameters.
+7. Once Live boot succeeds, validate the AureaOS desktop service, graphical output, pointer/input and DRM/Vulkan on hardware.
+
+**Current status:** ISO generation and structural validation succeeded; physical Live boot failed at live-medium discovery. The findiso source mitigation is committed but unbuilt and untested.
