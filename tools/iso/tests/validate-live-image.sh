@@ -254,6 +254,8 @@ for UKI in "${UKIS[@]}"; do
     done
     grep -Fq 'boot=live' "$TEMP_DIR/$UKI_NAME.inspect" ||
         fail "$UKI_NAME does not embed boot=live"
+    grep -Fq 'findiso=/AureaOS.iso' "$TEMP_DIR/$UKI_NAME.inspect" ||
+        fail "$UKI_NAME does not embed the Ventoy ISO discovery path"
     grep -Fq 'ID=aureaos' "$TEMP_DIR/$UKI_NAME.inspect" ||
         fail "$UKI_NAME does not identify AureaOS in .osrel"
 
