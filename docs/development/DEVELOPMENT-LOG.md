@@ -2744,3 +2744,46 @@ Continued the two-path audit (asynchronous submission and teardown/shutdown). Pa
 - The current importer validates and retains the client buffer layout, accepts only a single memory plane, checks the exact DRM modifier and sampled/external-memory capabilities on each active renderer, imports the DMA-BUF as a sampled Vulkan image, exports a Linux read sync-file and imports it as a temporary Vulkan SYNC_FD semaphore before queue sampling.
 - Multi-plane image binding and implicit producer synchronization remain outside the implemented contract. The current visible-surface path applies the committed Wayland buffer transform, output transform and DMA-BUF `y_inverted` flag; unsupported layouts are rejected rather than guessed. Per-surface GPU preference feedback remains intentionally absent because surfaces may span outputs and no authoritative surface-to-render-device mapping exists; the conservative global renderer intersection remains the truthful contract.
 - Updated `VULKAN-SCANOUT-STATUS.md` and `VULKAN-DEVICE-FOUNDATION.md` to reflect source reality and preserve the remaining limitations. No build, formatting, tests, CI or hardware validation was run, as requested until the video block is complete.
+
+
+### 2026-11-28 — First systemd-boot/UKI ISO and physical Ventoy boot
+
+The first AureaOS Roma 1.0 systemd-boot + UKI ISO was generated and published on Fedora. The user's local checks reported:
+
+- `AureaOS.iso`: 1,336,084,480 bytes.
+- `sha256sum -c AureaOS.iso.sha256`: OK. Observed SHA-256: `3f37dd1e65c82c437e6ded9397a190ee5fe60efdd78af4fb45de6e0e07d60e6`.
+- `file`: bootable ISO9660 image, volume `AUREAOS_LIVE`.
+- xorriso reported UEFI El Torito using `/boot/efi.img`, protective MBR/GPT, and a 256 MiB GPT EFI partition referencing `/boot/efi.img`.
+- These checks establish file integrity and boot-image layout, not a successful full Live boot.
+
+#### Physical Ventoy result
+
+On the Lenovo laptop, Ventoy loaded the systemd-boot menu with two entries (AureaOS Live and a kernel/version entry). Both entries reach the same failure:
+
+```text
+BOOT FAILED
+Unable to find a medium containing a live file system
+```
+
+Debian kernel `6.12.118+deb13-amd64` starts and reaches the BusyBox initramfs emergency shell (`(initramfs)`). The observed kernel command line included `boot=live` but no `findiso=`. The Ventoy data partition was detected and successfully mounted as exFAT; the user listed `AureaOS.iso` at its root. Thus the ISO file is readable from initramfs, but live-boot does not locate the Live filesystem within it. The desktop was not reached.
+
+The systemd-boot entry refused interactive command-line editing (`Entry does not support command-line editing`), consistent with an embedded UKI command line. The emergency prompt is BusyBox initramfs, not a TTY of the booted OS. `/ventoy/log` was not present in that initramfs environment.
+
+#### Source correction published
+
+Two source changes were committed to `main`:
+
+- `867140fdee046557343a514129c37ee8cb3c3737`: add `findiso=/AureaOS.iso` to the UKI command line in `tools/iso/scripts/build-systemd-boot-live-iso.sh`.
+- `261365811cb503496075d35053feb93b2b1b1d47`: require the same `findiso=/AureaOS.iso` argument in `tools/iso/tests/validate-live-image.sh`.
+
+Both files were re-read from GitHub after publication. This is source-level verification only: the updated ISO has not yet been built or boot-tested. The parameter is based on Debian live-boot's documented ISO discovery mechanism, but its effectiveness with this exact Ventoy/Trixie setup remains unproven.
+
+#### Status and next actions
+
+- Source corrections already made: Trixie ukify inspect argument order; validator extraction narrowed to explicit files to avoid long recursive extraction; GPU metadata match expressions; UKI findiso parameter and validator assertion.
+- Open blocker: live-boot cannot find the Live medium when the ISO is launched from Ventoy.
+- Next: pull on Fedora, resume the existing payload workspace with the new repository snapshot, inspect the resulting UKI command line and validation report, replace the ISO on Ventoy, and repeat the physical boot.
+- If findiso does not resolve the failure, collect the command line, block devices, mount results and available logs again; verify the exact live-boot behavior in Debian Trixie before making another change.
+- Only after a successful Live boot should desktop service, pointer/input, DRM and Vulkan hardware checks begin.
+
+The 28 November image is **generated and structurally validated, but not yet proven to boot successfully on physical hardware**. Installation, Btrfs deployment, updater and recovery flows remain out of scope.
