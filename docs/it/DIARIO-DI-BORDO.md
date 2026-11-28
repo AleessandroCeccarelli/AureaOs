@@ -2469,3 +2469,47 @@ Proseguito l'audit dei due percorsi: submission asincrona e teardown/shutdown. C
 ### Shutdown reporting refinement — 2026-11-27
 
 `DrmSurfaceManager::clear` now refuses to remove an output manager entry when Vulkan scanout frames remain unresolved after KMS disable. It reports the quarantined frame count to the caller, keeping the owner reachable for diagnosis/retry. The conservative pool Drop remains a last-resort leak guard, not a successful retirement path. Physical device-removal cleanup remains a distinct path and still requires proof that GPU ownership is resolved before Vulkan resources can be destroyed.
+ 
+
+### 28 novembre 2026 — Prima ISO systemd-boot/UKI e test reale su Lenovo
+
+La prima ISO AureaOS Roma 1.0 con systemd-boot + UKI è stata generata e pubblicata su Fedora. La verifica locale dell'utente ha dato questi risultati:
+
+- `AureaOS.iso`: 1.336.084.480 byte.
+- `sha256sum -c AureaOS.iso.sha256`: OK. SHA-256 osservato: `3f37dd1e65c82c437e6ded9397a190ee5fe60efdd78af4fb45de6e0e07d60e6`.
+- `file`: ISO 9660, bootable, volume `AUREAOS_LIVE`.
+- xorriso: El Torito UEFI con `/boot/efi.img`; GPT protettivo MBR; partizione EFI GPT da 256 MiB che punta a `/boot/efi.img`.
+- Questi controlli confermano integrità e struttura, non il completamento dell'avvio.
+
+#### Prova fisica Ventoy
+
+Sul portatile Lenovo, Ventoy ha caricato il menu systemd-boot con due voci (AureaOS Live e voce kernel/versione). Entrambe conducono allo stesso errore:
+
+```text
+BOOT FAILED
+Unable to find a medium containing a live file system
+```
+
+Il kernel Debian `6.12.118+deb13-amd64` viene avviato e si entra nella shell BusyBox di initramfs (prompt `(initramfs)`). La command line letta da `/proc/cmdline` include `boot=live`, ma non `findiso=`. La chiavetta Ventoy viene rilevata; l'utente ha montato la partizione dati exFAT e ha visualizzato `AureaOS.iso` nella radice. Il file è quindi leggibile da initramfs, ma live-boot non trova il filesystem Live nell'immagine. Non è stato raggiunto il desktop.
+
+Il menu systemd-boot ha rifiutato la modifica della command line (`Entry does not support editing the command line`), coerentemente con la voce UKI e la command line incorporata. La shell mostrata è BusyBox initramfs, non una TTY del sistema avviato. Il file `/ventoy/log` non era presente in quell'ambiente.
+
+#### Correzione sorgente pubblicata
+
+Dopo la diagnosi è stata pubblicata su `main` una correzione mirata:
+
+- Commit `867140fdee046557343a514129c37ee8cb3c3737`: aggiunto `findiso=/AureaOS.iso` alla command line incorporata nell'UKI in `tools/iso/scripts/build-systemd-boot-live-iso.sh`.
+- Commit `261365811cb503496075d35053feb93b2b1b1d47`: il validatore `tools/iso/tests/validate-live-image.sh` richiede anche la presenza di `findiso=/AureaOS.iso` nella UKI.
+- I file sono stati riletti su GitHub e la modifica sorgente è stata verificata. Non è stata ancora generata una nuova ISO con questa modifica e non è stato eseguito un nuovo boot.
+
+La scelta di `findiso=` segue il meccanismo previsto da Debian live-boot per indicare il percorso di un'immagine ISO su un supporto esterno. È una correzione motivata dai dati raccolti, ma resta un'ipotesi da verificare sul Lenovo: non è ancora dimostrato che risolva il comportamento specifico di Ventoy.
+
+#### Stato e prossimi passi
+
+- **Corretto a livello sorgente:** comando ukify inspect incompatibile con la CLI Trixie; validatore troppo lento per estrazioni ricorsive non necessarie; espressioni di matching metadati GPU; ora aggiunto il parametro findiso e il relativo controllo.
+- **Ancora da risolvere:** live-boot non trova il filesystem Live durante l'avvio da Ventoy.
+- **Prossimo passo:** pull su Fedora, ripresa della build usando il payload già presente nel workspace commit-specifico, verifica della nuova UKI e della command line incorporata, sostituzione della ISO sulla chiavetta e nuova prova fisica.
+- Se findiso non risolve, raccogliere di nuovo command line, dispositivi, mount e log disponibili e verificare il comportamento della versione live-boot inclusa in Trixie prima di ulteriori modifiche.
+- Solo dopo l'avvio Live si passerà alla verifica del desktop, del puntatore, degli input e della pipeline DRM/Vulkan.
+
+La ISO del 28 novembre è quindi **generata e strutturalmente validata, ma non ancora avviabile con successo su hardware reale**. Installer, installazione Btrfs e flussi di aggiornamento/ripristino restano fuori ambito.
