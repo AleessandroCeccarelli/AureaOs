@@ -109,9 +109,9 @@ This is a direction and evaluation map, not a claim that the components are inte
 
 | Domain | Recommended foundation | AureaOS responsibility | Maturity / decision |
 |---|---|---|---|
-| Base OS | Fedora Linux 45 stable, kernel and packaged drivers | Product integration, package policy and supported hardware matrix | Foundation; keep stable updates current |
+| Base OS | Fedora Linux 45 stable, kernel and packaged drivers; RPM Fusion Free and Nonfree enabled in the target image | Product integration, package policy and supported hardware matrix | Foundation; install individual third-party packages only after license/security/hardware review |
 | Session and services | systemd, D-Bus, logind/session mechanisms already selected | Aurea session lifecycle, service policy and user-facing controls | Foundation |
-| Wayland compositor | Smithay, Wayland protocols, Calloop, libseat, DRM/KMS, Udev | Aurea compositor, shell, output and window policies | Foundation; existing project direction |
+| Wayland compositor | Smithay, Wayland protocols, Calloop, libseat; Fedora DRM/KMS, udev and libinput interfaces | Aurea compositor, shell, scene composition, input policy and window behavior | Foundation; reuse upstream backends, avoid parallel platform managers |
 | Rendering | Vulkan only for AureaOS rendering | Aurea render graph, resource lifecycle and presentation | Foundation; physical hardware validation still required |
 | Input | libinput, xkbcommon, kernel input interfaces | Unified settings, interaction policy, gestures and accessible behavior | Foundation |
 | Audio/video routing | PipeWire + WirePlumber | Aurea controls, device UX, privacy indicators and routing UI | Foundation/product integration |
