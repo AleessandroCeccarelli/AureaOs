@@ -19,7 +19,7 @@ xorriso -osirrox on -indev "$ISO" -extract /LiveOS/squashfs.img "$TEMP/squashfs.
 mkdir "$TEMP/rootfs"
 unsquashfs -no-progress -d "$TEMP/rootfs" "$TEMP/squashfs.img" \
     usr/lib/os-release usr/local/bin/aurea-desktop usr/local/bin/aurea-live-session \
-    etc/systemd/system/aurea-desktop.service usr/share/icons/AureaOS-Light/index.theme \
+    etc/os-release etc/systemd/system/aurea-desktop.service usr/share/icons/AureaOS-Light/index.theme \
     usr/share/icons/AureaOS-Dark/index.theme >/dev/null || fail "cannot extract required AureaOS files"
 [[ -x "$TEMP/rootfs/usr/local/bin/aurea-desktop" ]] || fail "AureaOS desktop binary is missing"
 [[ -x "$TEMP/rootfs/usr/local/bin/aurea-live-session" ]] || fail "AureaOS session launcher is missing"
