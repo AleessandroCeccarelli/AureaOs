@@ -26,7 +26,7 @@ The new image pipeline:
 2. KIWI `system prepare` creates the root tree.
 3. KIWI `config.sh` compiles the Rust desktop, generates cursor/context-menu assets and configures the systemd/PAM session.
 4. KIWI `system create` produces the Live ISO.
-5. Structural validation checks BIOS/UEFI El Torito entries, hybrid GPT, Live SquashFS and AureaOS payload.
+5. Structural validation checks the UEFI El Torito entry, Live SquashFS and AureaOS payload.
 6. QEMU/OVMF and physical Ventoy tests are separate required gates.
 
 Boot stack: GRUB2, dracut with `dracut-kiwi-live`, SquashFS with overlay. Secure Boot is not part of the initial Roma 1.0 validation target.
