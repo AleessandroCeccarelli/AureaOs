@@ -1,50 +1,72 @@
-# AureaOS Live ISO build strategy
+# AureaOS ISO build strategy
 
 Date: 2026-11-29
-Status: selected for the next implementation phase; not yet built or hardware-tested.
+Status: Fedora 45 + KIWI NG implementation committed; first end-to-end build pending.
 
 ## Decision
 
-Replace the custom Debian Live + hand-assembled systemd-boot/UKI ISO pipeline with **KIWI NG building a Fedora-based Live ISO**.
+Fedora Linux 45 is the system base for AureaOS Roma 1.0. KIWI NG is the sole image factory for the initial release. The image is a hybrid Live ISO using GRUB2, dracut's KIWI Live module and a SquashFS root.
 
-Fedora 45 is the initial target userspace. Fedora is also the user's development host, but the build description must remain reproducible and independent of host-installed packages. The image factory will use KIWI NG's native image description, package resolution, root-tree configuration hooks, dracut Live boot support, and ISO creation.
+This is a product-layer decision: Fedora provides the kernel, firmware, package ecosystem and system services; AureaOS owns the desktop, session, visual identity and first-party applications. No GNOME, KDE or Xfce desktop is installed.
 
-This is a deliberate change of direction. The existing Debian factory and its workspaces are retained as historical/recovery material until the new path has produced and booted a replacement ISO. Do not keep extending the old Debian/UKI pipeline in parallel.
+## Research basis
 
-## Why KIWI NG + Fedora
-
-- KIWI NG documents a first-class ISO hybrid Live image type. Its Live boot path uses the kiwi-live dracut module (flags=overlay) or the dracut dmsquash-live module (flags=dmsquash), instead of AureaOS assembling its own UKI and ESP.
-- KIWI NG documents a direct kiwi-ng system build --description ... --target-dir ... workflow and QEMU testing of the resulting ISO.
-- KIWI NG's current supported build hosts include Fedora Linux 40+, and Fedora's current image-definition work has also adopted KIWI.
-- Fedora 45 has an official Live Workstation image and maintained package repositories.
-- This removes custom UKI extraction/packing, custom ESP sizing, manual xorriso El Torito/GPT assembly, and Debian live-boot/findiso discovery logic from the critical path.
+The selected implementation follows KIWI NG's documented Live ISO type and build phases:
+- `flags="overlay"` selects KIWI NG's `kiwi-live` dracut module.
+- `filesystem="squashfs"` creates the compressed read-only Live root.
+- `gpt_hybrid_mbr="true"` requests the hybrid partition map for BIOS/UEFI media.
+- GRUB2 is selected through KIWI's bootloader schema.
+- KIWI `system prepare` creates the root tree; `system create` produces the image.
+- Fedora 45 publishes the KIWI CLI and KIWI Live dracut module in its official repositories.
 
 References:
 - https://osinside.github.io/kiwi/example_use_cases/build_live_iso.html
-- https://osinside.github.io/kiwi/commands/system_build.html
-- https://documentation.suse.com/en-us/appliance/kiwi-9/single-html/kiwi/index.html
-- https://fedoraproject.org/workstation/download/
-- https://fedoraproject.org/wiki/Design_Suite/Fedora_45
+- https://osinside.github.io/kiwi/building_images/build_process.html
+- https://osinside.github.io/kiwi/commands/system_prepare.html
+- https://osinside.github.io/kiwi/commands/system_create.html
+- https://osinside.github.io/kiwi/image_description/elements.html
+- https://packages.fedoraproject.org/pkgs/kiwi/kiwi-cli/fedora-45.html
+- https://packages.fedoraproject.org/pkgs/kiwi/dracut-kiwi-live/fedora-45.html
 
-## Implementation sequence
+KIWI NG's current supported build-host matrix lists Fedora Linux 43 and newer. Fedora 45 is therefore within the documented host range.
 
-1. Create a minimal Fedora 45 KIWI Live profile with only boot-critical packages and the standard dracut Live path. Do not include AureaOS desktop code yet.
-2. Build the ISO with KIWI NG and boot it in QEMU/OVMF (UEFI) and SeaBIOS (BIOS) where supported by the selected profile. Verify that the Live root is found and a shell/login is reached.
-3. Test the same untouched ISO through the user's existing Ventoy workflow. Do not format the USB or add custom Ventoy integration.
-4. Only after the minimal image boots, add AureaOS runtime, kernel/firmware, Vulkan/DRM/input dependencies and the systemd session service.
-5. Build the AureaOS Rust desktop into the target root tree using a dedicated KIWI hook. Keep build-only Rust toolchain/cache outside the final image where possible.
-6. Add validation for package presence, service enablement, image checksum and boot artifacts. Prefer KIWI's generated boot layout; do not create a custom UKI/ESP/xorriso stage unless a demonstrated requirement forces it.
-7. Retire the old Debian scripts only after Fedora/KIWI passes QEMU and physical Ventoy tests.
+## Repository implementation
 
-## Guardrails
+- `tools/iso/fedora/config.xml`: Fedora 45 repositories, signed RPM policy, package selection, KIWI Live SquashFS type and GRUB2.
+- `tools/iso/fedora/config.sh`: native desktop compilation, asset generation, PAM/systemd session setup, runtime dependency checks and removal of build-only inputs.
+- `tools/build/bootstrap-fedora.sh`: KIWI prepare phase.
+- `tools/iso/build-live-iso.sh`: immutable source snapshot, build workspace, prepare/create orchestration, resume guard, structural validation and artifact publication.
+- `tools/iso/tests/validate-live-image.sh`: El Torito, hybrid partition map, Live SquashFS and AureaOS payload checks.
+- `tools/iso/INTERNAL-ASSISTANT-HANDOFF.md`: current operating contract.
 
-- Keep Rust, Wayland-only, Vulkan-only and Smithay; no X11/XWayland/OpenGL, GNOME/KDE/XFCE dependencies.
-- Do not rewrite desktop code merely to match the new image factory.
-- Do not convert the existing Debian live-build workspace into a Fedora root tree. Preserve it for diagnostics; the new profile starts clean.
-- Do not claim the ISO works because KIWI exits successfully. Require QEMU boot and the user's Ventoy hardware test.
-- Do not use findiso, Debian live-boot, manual UKI assembly, or custom EFI partition sizing in the new path.
-- First milestone is a small, plain Fedora Live ISO. Validate the factory and boot chain before integrating AureaOS.
+## Bootloader and Live root
 
-## Current status
+KIWI NG owns the GRUB2 BIOS/UEFI boot layout and ISO mastering. dracut with the KIWI Live module locates the Live medium and mounts the SquashFS root with an overlay. AureaOS does not assemble a custom UKI, EFI image or El Torito catalog.
 
-Research and architecture decision only. No KIWI profile, Fedora root tree, ISO build, QEMU boot, or Ventoy test has yet been performed.
+Secure Boot is disabled for the initial Roma 1.0 validation target. Its signing/enrollment design is separate.
+
+## Build and recovery
+
+Run:
+
+```bash
+bash tools/iso/build-live-iso.sh
+```
+
+The script requires a clean committed checkout and snapshots the exact commit. If prepare completed but create failed, retry with the same workspace and:
+
+```bash
+RESUME=1 bash tools/iso/build-live-iso.sh
+```
+
+A failed prepare requires a new `BUILD_ROOT`. Failed workspaces, logs and candidate artifacts are preserved.
+
+## Validation gates
+
+1. Fedora package resolution and KIWI prepare completion.
+2. KIWI create completion and ISO structural validation.
+3. QEMU/OVMF UEFI boot, plus BIOS boot where supported.
+4. Physical Ventoy boot on the target Lenovo.
+5. AureaOS desktop visibility and hardware validation (pointer, input, DRM/KMS, Vulkan, network and audio).
+
+The implementation is committed, but no build, QEMU boot or physical boot is claimed successful until the actual run output is recorded.
