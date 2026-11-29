@@ -19,7 +19,7 @@ use crate::{
 };
 
 use super::super::{
-    VulkanDisplayColorPassError, VulkanLegacyFrameRecorder, VulkanLegacyFrameRecorderError,
+    VulkanDisplayColorPassError, VulkanLegacyFrameRecorder,
     VulkanSharedLegacyDisplayColorPass, surface_pipeline_cache::LegacyPipelineLoad,
 };
 #[cfg(feature = "drm")]
