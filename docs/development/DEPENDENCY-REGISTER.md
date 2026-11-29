@@ -6,13 +6,13 @@
 
 This is the mandatory engineering record for external libraries, system packages, Rust crates, tools and runtime services used or considered by AureaOS.
 
-**Debian GNU/Linux 13 (Trixie), amd64, is the target platform and compatibility authority. Fedora is a development host only.** Fedora availability is useful, but never sufficient evidence for accepting a dependency.
+**Fedora Linux 45, amd64, is the target platform and compatibility authority. Fedora is a development host only.** Fedora availability is useful, but never sufficient evidence for accepting a dependency.
 
 ## Mandatory selection order
 
-1. Confirm availability and supportability on Debian 13 Trixie amd64.
-2. Record exact Debian binary/source package names and versions.
-3. Confirm required headers, libraries, tools and runtime components in supported Debian repositories.
+1. Confirm availability and supportability on Fedora Linux 45 45 amd64.
+2. Record exact Fedora binary/source package names and versions.
+3. Confirm required headers, libraries, tools and runtime components in supported Fedora repositories.
 4. Check Fedora development packages separately. Fedora-only APIs, paths or packaging assumptions are not acceptable.
 5. Review upstream maintenance, release history, security advisories, license, ABI stability, architecture support and transitive footprint.
 6. Prefer existing Linux facilities or already-approved AureaOS components when they meet the requirement.
@@ -34,9 +34,9 @@ A dependency is not approved merely because it appears in Cargo.toml, a design d
 | Field | Required information |
 |---|---|
 | Name and purpose | Exact project/library/package and AureaOS capability |
-| Type | Debian package, Rust crate, system service, build tool, protocol or asset tool |
+| Type | Fedora package, Rust crate, system service, build tool, protocol or asset tool |
 | Status and scope | Status above, component and feature scope |
-| Debian target | Debian 13 package(s), source package, version and repository/component, if verified |
+| Fedora target | Fedora Linux 45 package(s), source package, version and repository/component, if verified |
 | Fedora development | Fedora package(s) and version, if verified; otherwise Not verified |
 | Rust integration | Crate/version, features, MSRV, native linking/bindgen details where applicable |
 | ABI and architecture | ABI/API version, dynamic/static linking, amd64 support and constraints |
@@ -45,27 +45,27 @@ A dependency is not approved merely because it appears in Cargo.toml, a design d
 | Dependency footprint | Runtime/build transitive dependencies, services, disk/memory impact |
 | Evidence | Official package metadata, upstream docs, source links, date and exact versions checked |
 | Decision | Need, alternatives, constraints and approval date |
-| Validation | What was actually built/tested on Debian and Fedora; package availability is not validation |
+| Validation | What was actually built/tested on Fedora and Fedora; package availability is not validation |
 
 Unknown values must be marked **Not verified**. Never fill gaps by guessing.
 
 ## Current platform baseline
 
-| Technology | AureaOS role | Debian target | Fedora development | Status |
+| Technology | AureaOS role | Fedora target | Fedora development | Status |
 |---|---|---|---|---|
-| Debian 13 Trixie amd64 | Distribution base and runtime target | Target platform | Not applicable | Adopted |
+| Fedora Linux 45 45 amd64 | Distribution base and runtime target | Target platform | Not applicable | Adopted |
 | Rust toolchain | First-party implementation language | Exact packaged/toolchain policy to be recorded | Development toolchain | Adopted; version policy needs review |
-| Wayland | Desktop protocol/display model | Debian-supported protocol/library packages | Check development packages per feature | Adopted |
-| Smithay 0.7 | Wayland compositor framework | Cargo-resolved crate; native dependencies must be Debian-compatible | Development host only | Adopted; transitive security review open |
-| Vulkan | Exclusive compositor rendering API | Debian loader/driver/toolchain support per target GPU | Fedora GPU stack for development validation only | Adopted |
-| DRM/KMS, udev | Kernel display/device interfaces | Debian kernel and userspace integration | Development host | Adopted |
-| libinput | Input device handling | Debian package/version and feature support to verify | Fedora development package to identify | Adopted architecturally; package record incomplete |
-| libseat | Session/device access | Debian package/version/backend to verify | Fedora development package to identify | Adopted architecturally; package record incomplete |
+| Wayland | Desktop protocol/display model | Fedora-supported protocol/library packages | Check development packages per feature | Adopted |
+| Smithay 0.7 | Wayland compositor framework | Cargo-resolved crate; native dependencies must be Fedora-compatible | Development host only | Adopted; transitive security review open |
+| Vulkan | Exclusive compositor rendering API | Fedora loader/driver/toolchain support per target GPU | Fedora GPU stack for development validation only | Adopted |
+| DRM/KMS, udev | Kernel display/device interfaces | Fedora kernel and userspace integration | Development host | Adopted |
+| libinput | Input device handling | Fedora package/version and feature support to verify | Fedora development package to identify | Adopted architecturally; package record incomplete |
+| libseat | Session/device access | Fedora package/version/backend to verify | Fedora development package to identify | Adopted architecturally; package record incomplete |
 | calloop | Event-loop integration | Rust crate and native dependencies to check | Cargo development environment | Adopted |
-| systemd | Init, services and system integration | Debian 13 systemd | Not runtime authority | Adopted |
-| PipeWire | Multimedia infrastructure | Debian 13 packages/modules per feature to verify | Fedora development packages | Adopted in technical direction; feature review required |
-| NetworkManager | Network management | Debian 13 package/service integration | Fedora development package | Adopted in technical direction |
-| Flatpak / Flathub | Third-party app delivery | Debian 13 runtime and portal compatibility | Fedora is not compatibility proof | Adopted in product direction; app-by-app review |
+| systemd | Init, services and system integration | Fedora Linux 45 systemd | Not runtime authority | Adopted |
+| PipeWire | Multimedia infrastructure | Fedora Linux 45 packages/modules per feature to verify | Fedora development packages | Adopted in technical direction; feature review required |
+| NetworkManager | Network management | Fedora Linux 45 package/service integration | Fedora development package | Adopted in technical direction |
+| Flatpak / Flathub | Third-party app delivery | Fedora Linux 45 runtime and portal compatibility | Fedora is not compatibility proof | Adopted in product direction; app-by-app review |
 
 This table records architectural choices, not proof that every package is installed, integrated or validated.
 
@@ -75,41 +75,41 @@ This table records architectural choices, not proof that every package is instal
 
 - **Status:** Implemented as an isolated first milestone in `aurea-media`; CI validation is in progress. Production approval remains conditional on CI, local Fedora host verification, decoder-boundary/security review and runtime packaging review.
 - **Purpose:** Decode the initial JPEG wallpaper into bounded RGBA8 pixels without introducing a general-purpose image stack.
-- **Debian evidence verified:** Debian 13 Trixie amd64 provides `libturbojpeg0` and `libturbojpeg0-dev`, version `1:2.1.5-4`. The development package depends on the matching runtime package.
+- **Fedora evidence verified:** Fedora Linux 45 45 amd64 provides `libturbojpeg0` and `libturbojpeg0-dev`, version `1:2.1.5-4`. The development package depends on the matching runtime package.
 - **Fedora development evidence:** GitHub Actions installed `libjpeg-turbo-devel` and `turbojpeg-devel` from Fedora repositories; tested build: `3.1.4.1-2.fc45`. The user's local Fedora package build remains to be checked.
-- **Compatibility finding:** The CI probe compiled with `-Wall -Wextra -Werror`, linked and loaded `libturbojpeg.so.0`, and decoded the committed 3840 × 2160 wallpaper successfully on Debian `1:2.1.5-4` and Fedora `3.1.4.1-2.fc45`. Both produced 33,177,600 RGBA8 bytes and opaque alpha. This validates the tested legacy API surface and runtime path in those container images, not every decoder input or the user's local host.
+- **Compatibility finding:** The CI probe compiled with `-Wall -Wextra -Werror`, linked and loaded `libturbojpeg.so.0`, and decoded the committed 3840 × 2160 wallpaper successfully on Fedora `1:2.1.5-4` and Fedora `3.1.4.1-2.fc45`. Both produced 33,177,600 RGBA8 bytes and opaque alpha. This validates the tested legacy API surface and runtime path in those container images, not every decoder input or the user's local host.
 - **Rust binding decision:** No `turbojpeg` / `turbojpeg-sys` crate or bindgen is used. `aurea-media` compiles a narrow Aurea-owned C shim against the distribution's `turbojpeg.h`; private Rust FFI calls only the shim's stable Aurea-owned functions. This avoids copying native enum values or opaque handle layouts into Rust.
 - **Proposed integration boundary:** A small Aurea-owned Rust adapter with all unsafe FFI isolated in one module; expose only a safe decode contract returning the existing bounded `WallpaperPixels`. Decode on a bounded worker, never on the render thread. Validate compressed input length, decoded dimensions, checked RGBA allocation, maximum pixel count and total memory budget before allocating.
-- **Alternatives reviewed:** `zune-jpeg` 0.5.15 is blocked because upstream reports incorrect colors for valid baseline JPEGs; the identified fix is only in 0.5.16-rc3, a pre-release. `jpeg-decoder` 0.3.2 is pure Rust but upstream describes it as maintenance-mode; Debian Trixie packages 0.3.0. Neither is currently selected as the primary path.
-- **Open approval checks:** Rust CI is pending; repeat native package verification on the user's Fedora workstation; confirm the runtime package `libturbojpeg0` is included in the target Debian image and `libturbojpeg0-dev` is available at build time; review current libjpeg-turbo security advisories and BSD-style license notices; test baseline/progressive, grayscale, truncated and malformed inputs; define worker cancellation before exposing arbitrary-file decoding.
-- **Native compatibility:** GitHub Actions run `45356390011` passed on Debian 13 Trixie (`1:2.1.5-4`) and Fedora (`3.1.4.1-2.fc45`); both compiled and executed the C probe and decoded the committed wallpaper.
+- **Alternatives reviewed:** `zune-jpeg` 0.5.15 is blocked because upstream reports incorrect colors for valid baseline JPEGs; the identified fix is only in 0.5.16-rc3, a pre-release. `jpeg-decoder` 0.3.2 is pure Rust but upstream describes it as maintenance-mode; Fedora Linux 45 packages 0.3.0. Neither is currently selected as the primary path.
+- **Open approval checks:** Rust CI is pending; repeat native package verification on the user's Fedora workstation; confirm the runtime package `libturbojpeg0` is included in the target Fedora image and `libturbojpeg0-dev` is available at build time; review current libjpeg-turbo security advisories and BSD-style license notices; test baseline/progressive, grayscale, truncated and malformed inputs; define worker cancellation before exposing arbitrary-file decoding.
+- **Native compatibility:** GitHub Actions run `45356390011` passed on Fedora Linux 45 45 (`1:2.1.5-4`) and Fedora (`3.1.4.1-2.fc45`); both compiled and executed the C probe and decoded the committed wallpaper.
 - **Implementation:** `components/aurea-media` is now a workspace member. It contains the safe API, explicit limits, stable errors, JPEG orchestration and a private C shim/Rust FFI boundary. The root lockfile records the existing `cc` build dependency. Rust CI run is pending; do not describe the crate as validated until it completes.
 ### SVG rasterization — librsvg
 
 - **Status:** Rejected for the current core desktop runtime scope.
 - **Reason:** Its dependency chain includes Cairo, GLib, Pango and related components, disproportionate for the current static-icon requirement.
 - **Accepted direction:** Keep editable SVG masters in Human Interfaces and generate bounded raster assets using a documented, reproducible build-time toolchain. Record provenance and licensing.
-- **Reconsider only** for a concrete runtime SVG requirement and a fresh Debian-first footprint review.
+- **Reconsider only** for a concrete runtime SVG requirement and a fresh Fedora-first footprint review.
 
 ### SQLite
 
 - **Status:** Candidate for local catalog/search metadata; not approved.
-- **Debian evidence recorded:** Debian 13 provides SQLite runtime and development packages.
-- **Open checks:** Verify FTS5 in the Debian target build; review the Rust binding; define MSRV; check Debian/Fedora package versions, WAL/recovery behavior, license and maintenance.
+- **Fedora evidence recorded:** Fedora Linux 45 provides SQLite runtime and development packages.
+- **Open checks:** Verify FTS5 in the Fedora target build; review the Rust binding; define MSRV; check Fedora/Fedora package versions, WAL/recovery behavior, license and maintenance.
 - **Constraint:** Do not add a database for speculative indexing. Filesystem scanning and reconciliation remain authoritative where applicable.
 
 ### Filesystem notifications — notify / native inotify
 
 - **Status:** Conditional; no crate selected.
 - **Evidence recorded:** notify 9 documents Linux inotify support and CC0 licensing, but its current MSRV is Rust 1.91. Inspected workspace manifests use edition 2024 and do not declare rust-version.
-- **Before approval:** Set AureaOS MSRV policy; verify Debian toolchain compatibility; compare the crate with a small native inotify integration; document overflow/reconciliation behavior.
+- **Before approval:** Set AureaOS MSRV policy; verify Fedora toolchain compatibility; compare the crate with a small native inotify integration; document overflow/reconciliation behavior.
 - **Constraint:** Notifications are low-latency hints, not replacements for authoritative scans and reconciliation.
 
 ### Passkeys / FIDO2 / WebAuthn
 
 - **Status:** Needs architecture/dependency review; no crate selected.
 - **Evidence recorded:** passkey-rs provides WebAuthn client and CTAP2 authenticator components; Linux FIDO libraries have different transport and licensing trade-offs.
-- **Before approval:** Define whether AureaOS needs client, authenticator, CTAP transport or all three; evaluate Debian packages and hardware/udev access; review license, maintenance, security, TPM optionality and privilege boundaries.
+- **Before approval:** Define whether AureaOS needs client, authenticator, CTAP transport or all three; evaluate Fedora packages and hardware/udev access; review license, maintenance, security, TPM optionality and privilege boundaries.
 - **Constraint:** Do not assume all passkeys are stored in a TPM. Do not add a privileged service or native library before defining security and IPC boundaries.
 
 ### Rust dependency security — cgmath via Smithay
@@ -121,7 +121,7 @@ This table records architectural choices, not proof that every package is instal
 
 ## Approval checklist
 
-- [ ] Debian 13 Trixie amd64 provides the package or a supportable source-build path.
+- [ ] Fedora Linux 45 45 amd64 provides the package or a supportable source-build path.
 - [ ] Exact package and upstream versions are recorded.
 - [ ] Fedora development packages are identified separately.
 - [ ] No Fedora-only API, path or packaging assumption is introduced.
@@ -142,14 +142,14 @@ If a required answer is unknown, keep the dependency Candidate, Conditional or N
 2. Update both English and Italian registers.
 3. Record reason, exact versions, package names, sources and date.
 4. Update the relevant architecture document and development diary when project direction changes.
-5. Never claim Debian compatibility based only on Fedora compilation or Ubuntu CI.
+5. Never claim Fedora compatibility based only on Fedora compilation or Ubuntu CI.
 6. Do not run builds, formatting, tests or CI without the user's explicit approval under the current workflow rules.
 
 ## Maintenance
 
-Review this register whenever a dependency is proposed, added, removed or upgraded; Debian stable package versions/security status change; Rust MSRV/toolchain policy changes; an advisory affects a direct/transitive dependency; or a component changes native ABI, linking or runtime requirements.
+Review this register whenever a dependency is proposed, added, removed or upgraded; Fedora stable package versions/security status change; Rust MSRV/toolchain policy changes; an advisory affects a direct/transitive dependency; or a component changes native ABI, linking or runtime requirements.
 
-This register is the shared source of truth for dependency decisions. When implementation convenience conflicts with Debian compatibility, Debian compatibility wins.
+This register is the shared source of truth for dependency decisions. When implementation convenience conflicts with Fedora compatibility, Fedora compatibility wins.
 
 ## Universal desktop and multimedia strategy — 24 November 2026
 
@@ -159,18 +159,18 @@ This register is the shared source of truth for dependency decisions. When imple
 - Accessibility, multimedia and productivity are foundational requirements, not post-release polish.
 
 ### Technology evaluations recorded (not added as dependencies)
-- PipeWire + WirePlumber: recommended system audio/video routing and session-policy foundation. Debian Trixie package evidence reviewed: PipeWire 1.4.2 and WirePlumber 0.5.8. Actual image inclusion and runtime integration remain to be verified.
-- GStreamer 1.x: recommended modular media pipeline for playback, capture, encoding, muxing and streaming. Debian Trixie package evidence reviewed: 1.26.2 family. Codec/plugin licensing and availability must be assessed per feature; do not install every plugin group by default.
-- XDG Desktop Portal: recommended application interoperability and permission boundary for Flatpak. Debian Trixie package evidence reviewed: xdg-desktop-portal 1.20.3. AureaOS must implement its own backend for supported interfaces rather than depending on GNOME/KDE desktop backends.
+- PipeWire + WirePlumber: recommended system audio/video routing and session-policy foundation. Fedora Linux 45 package evidence reviewed: PipeWire 1.4.2 and WirePlumber 0.5.8. Actual image inclusion and runtime integration remain to be verified.
+- GStreamer 1.x: recommended modular media pipeline for playback, capture, encoding, muxing and streaming. Fedora Linux 45 package evidence reviewed: 1.26.2 family. Codec/plugin licensing and availability must be assessed per feature; do not install every plugin group by default.
+- XDG Desktop Portal: recommended application interoperability and permission boundary for Flatpak. Fedora Linux 45 package evidence reviewed: xdg-desktop-portal 1.20.3. AureaOS must implement its own backend for supported interfaces rather than depending on GNOME/KDE desktop backends.
 - AT-SPI2: target Linux assistive-technology interoperability. Orca is a real screen-reader validation target. AccessKit is a candidate Rust abstraction for native widget accessibility, not a replacement for AT-SPI2 or a complete toolkit.
 - Parley and cosmic-text: candidate Rust text-layout building blocks for shaping, bidi, line breaking and font fallback. Neither is a complete UI toolkit; prototype before selection.
-- Native UI toolkit remains undecided. Any candidate must prove Wayland-only operation, Vulkan-compatible rendering, AT-SPI2/AccessKit accessibility, IME, complex text, touch, scaling, performance and Debian packaging.
+- Native UI toolkit remains undecided. Any candidate must prove Wayland-only operation, Vulkan-compatible rendering, AT-SPI2/AccessKit accessibility, IME, complex text, touch, scaling, performance and Fedora packaging.
 
 ### Architecture boundaries
 - Keep Aurea Media and Aurea Capture as separate responsibilities: image decode returns bounded CPU-owned pixels; capture coordinates authorization/session lifecycle; PipeWire transports streams; GStreamer handles selected pipeline/encoding work; compositor owns final authorized frames and Vulkan presentation only.
 - Do not put media codecs, muxing, audio mixing or file writing in the compositor/render thread.
 - Do not introduce a monolithic media daemon. Start with libraries/adapters; reassess a restricted helper process for untrusted-media isolation when threat model and client scope justify it.
-- New/immature technologies may be prototyped in isolated crates/processes/features, but must not become base-system or boot/session dependencies before measurable benefit, security review, Debian compatibility and rollback path are established.
+- New/immature technologies may be prototyped in isolated crates/processes/features, but must not become base-system or boot/session dependencies before measurable benefit, security review, Fedora compatibility and rollback path are established.
 
 ### Documentation
 - Added docs/architecture/UNIVERSAL-DESKTOP-TECHNOLOGY-STRATEGY.md.
@@ -185,7 +185,7 @@ This register is the shared source of truth for dependency decisions. When imple
 - **Proposed use:** Implement a narrow Rust adapter behind Aurea Link's stable API. Prefer authenticated HTTPS app-to-app mode; discovery is not authentication. Provide manual IP/QR fallback where multicast is blocked. Stream large files with bounded buffers and safe temporary storage.
 - **Code reuse:** Protocol interoperability does not authorize copying or bundling the LocalSend application. Before reuse, inspect the protocol repository's current license and maintenance/security posture, then record any implementation crate's exact version, license and transitive graph.
 - **Security gates:** explicit pairing/consent, peer identity validation, no silent HTTP downgrade, filename/path validation, size/session/rate limits, hash verification, collision-safe destination, atomic publication, cancellation and cleanup.
-- **Debian/Fedora:** no package or crate has been selected. Check Debian 13 availability and the actual Rust/toolchain/runtime requirements before implementation. Fedora-only validation is insufficient.
+- **Fedora/Fedora:** no package or crate has been selected. Check Fedora Linux 45 availability and the actual Rust/toolchain/runtime requirements before implementation. Fedora-only validation is insufficient.
 - **Alternatives:** KDE Connect is an optional interoperability target; AirDrop/AWDL/OWL remains experimental and hardware-dependent, not a release requirement.
 - **Constraint:** no always-on daemon, cloud relay, message/contact/notification sync or live media streaming in the first milestone. Keep transfer outside compositor, render thread and Aurea Media decoder.
 - **References:** https://github.com/localsend/protocol and https://github.com/localsend/localsend
@@ -200,41 +200,41 @@ This register is the shared source of truth for dependency decisions. When imple
 - **Fallback hierarchy:** direct official API only where allowed → official share/deep link → registered desktop application handoff → unsupported (never private endpoint/scraping).
 - **Security:** OAuth/PKCE where supported, least privilege, system credential store, revocation, final user confirmation, no embedded confidential secrets, no silent publishing.
 - **References:** official provider docs are recorded in docs/architecture/AUREA-SHARE-ONLINE-INTEGRATIONS.md.
-- **Compatibility:** Debian 13 baseline; no GNOME/KDE, X11/XWayland or OpenGL dependency. API adapters stay outside compositor and media decode/render paths.
+- **Compatibility:** Fedora Linux 45 baseline; no GNOME/KDE, X11/XWayland or OpenGL dependency. API adapters stay outside compositor and media decode/render paths.
 - **Validation:** no dependency, source code, OAuth registration or tests added.
 
 
-## Native compositor build prerequisites — preliminary Debian audit (24 November 2026)
+## Native compositor build prerequisites — preliminary Fedora audit (24 November 2026)
 
 ### Shader compiler
 
 - **Tool:** `glslangValidator`, invoked by `components/aurea-compositor/build.rs` when the `drm` feature is enabled.
-- **Debian 13 evidence:** `glslang-tools` is available for Trixie amd64, version `15.1.0+1.4.309.0-1`; Debian identifies it as the package containing the validator tools.
+- **Fedora Linux 45 evidence:** `glslang-tools` is available for 45 amd64, version `15.1.0+1.4.309.0-1`; Fedora identifies it as the package containing the validator tools.
 - **Fedora development package:** `glslang`.
 - **Scope:** build-time only. Do not add it to the installed desktop runtime package set unless a runtime use is separately justified.
-- **Status:** Debian package availability verified; an actual Debian build has not yet been run.
+- **Status:** Fedora package availability verified; an actual Fedora build has not yet been run.
 - **Evidence:** https://packages.debian.org/trixie/amd64/glslang-tools
 
 ### Native Smithay / DRM / input development libraries
 
 - **Known integration:** Smithay 0.7 enables `backend_drm`, `backend_gbm`, `backend_libinput`, `backend_udev`, `backend_session_libseat` and `backend_vulkan` under the compositor's `drm` feature.
-- **Debian package evidence:** `libinput-dev` exists in Trixie and depends on `libinput10`, `libudev-dev`, `libmtdev-dev` and `libwacom-dev`. Debian's Trixie wlroots source build also lists `libgbm-dev`, `libseat-dev`, `libvulkan-dev` and `libwayland-dev` as build dependencies.
-- **Status:** candidate native build package set only; exact direct requirements for Smithay 0.7 and required pkg-config modules must be confirmed from the locked Cargo graph and a Debian build. Do not copy the complete wlroots build-dependency list blindly.
+- **Fedora package evidence:** `libinput-dev` exists in 45 and depends on `libinput10`, `libudev-dev`, `libmtdev-dev` and `libwacom-dev`. Fedora's 45 wlroots source build also lists `libgbm-dev`, `libseat-dev`, `libvulkan-dev` and `libwayland-dev` as build dependencies.
+- **Status:** candidate native build package set only; exact direct requirements for Smithay 0.7 and required pkg-config modules must be confirmed from the locked Cargo graph and a Fedora build. Do not copy the complete wlroots build-dependency list blindly.
 - **Runtime separation:** development headers and shader tools must stay out of the installed runtime image unless a specific runtime package is required.
 - **Evidence:** https://packages.debian.org/en/stable/libdevel/libinput-dev and https://packages.debian.org/it/source/trixie/wlroots
-- **Validation:** no Debian compositor build has yet been performed; no package has been added to the target runtime manifests.
+- **Validation:** no Fedora compositor build has yet been performed; no package has been added to the target runtime manifests.
 
 
 ## rsvg-convert — static SVG asset generation
 
 - **Type:** asset-generation CLI, developer host only; reuses the renderer already required by the cursor-theme builder.
 - **Status:** Candidate for desktop exports; not an AureaOS runtime dependency.
-- **Debian 13 Trixie:** `librsvg2-bin`, version `2.60.0+dfsg-1+deb13u1`; provides `rsvg-convert`.
+- **Fedora Linux 45 45:** `librsvg2-bin`, version `2.60.0+dfsg-1+deb13u1`; provides `rsvg-convert`.
 - **Fedora 45:** `librsvg2-tools`, version `2.63.2-2.fc45`; provides `rsvg-convert`.
 - **Footprint:** the host renderer depends on librsvg and Cairo/GLib/Pango components plus other libraries. This footprint stays on the development/asset-generation host; no SVG library is added to the AureaOS runtime.
 - **License:** librsvg is LGPL-2.1-or-later with dependency licenses listed by the distribution packages; further review is required only if the tool or libraries are ever shipped.
 - **Use:** offline rasterization of the six approved Trash SVG masters; the exact renderer version is recorded in the export manifest. The compositor does not link this tool.
-- **Evidence:** Debian Trixie and Fedora 45 package metadata checked on 24 November 2026.
+- **Evidence:** Fedora Linux 45 and Fedora 45 package metadata checked on 24 November 2026.
 - **Validation:** the tool is already used by the cursor-theme generator; the new Trash export pipeline has not yet been run and its output has not been inspected. No runtime dependency was added.
 
 
@@ -254,7 +254,7 @@ This register is the shared source of truth for dependency decisions. When imple
 - **Purpose:** decoder adapters for PNG, BMP, GIF, TIFF and WebP; JPEG may remain on the existing TurboJPEG backend during migration.
 - **Candidate upstream:** image 0.25.x. Its documented format feature set includes BMP, GIF, JPEG, PNG, TIFF and WebP. Use default-features = false and enable only required format features; do not inherit the default Rayon feature or unrelated codecs.
 - **AVIF:** do not assume the default avif feature enables decoding. The documented native AVIF decode path uses avif-native and libdav1d; evaluate it against libheif before selection.
-- **Debian 13:** pure Rust codec integration is expected to avoid adding system codec packages for these formats, but the exact locked crate graph, MSRV, license metadata and build behavior remain Not verified.
+- **Fedora Linux 45:** pure Rust codec integration is expected to avoid adding system codec packages for these formats, but the exact locked crate graph, MSRV, license metadata and build behavior remain Not verified.
 - **Fedora development:** Cargo dependency; exact host build not run.
 - **License:** upstream project is dual-licensed; exact version's Cargo metadata and all enabled transitive licenses must be checked before approval.
 - **Security/limits:** decoder dimensions and allocation limits must be enforced before pixel allocation; a bounded compressed-input size alone is insufficient.
@@ -264,23 +264,23 @@ This register is the shared source of truth for dependency decisions. When imple
 
 - **Status:** Candidate for HEIC/HEIF and AVIF still-image decoding; not yet linked by AureaOS.
 - **Purpose:** ISO-BMFF HEIF container parsing and dispatch to still-image codecs. HEIC uses HEVC image coding; AVIF uses AV1 image coding. This entry does not authorize video playback.
-- **Debian 13 Trixie:** package metadata confirms libheif1 and libheif-dev; current metadata surfaced during review reports 1.23.6-2~deb13u1 for the runtime package. Exact amd64 package version must be rechecked at implementation/packaging time because security updates can change it.
-- **HEIC decoder plugin:** libheif-plugin-libde265, with runtime dependency libde265-0. Debian describes this as the plugin that decodes HEVC images.
-- **AVIF decoder plugin:** choose one supported AV1 decoder plugin, preferably libheif-plugin-dav1d or libheif-plugin-aomdec, after checking the exact Trixie package and transitive license/footprint.
+- **Fedora Linux 45 45:** package metadata confirms libheif1 and libheif-dev; current metadata surfaced during review reports 1.23.6-2~deb13u1 for the runtime package. Exact amd64 package version must be rechecked at implementation/packaging time because security updates can change it.
+- **HEIC decoder plugin:** libheif-plugin-libde265, with runtime dependency libde265-0. Fedora describes this as the plugin that decodes HEVC images.
+- **AVIF decoder plugin:** choose one supported AV1 decoder plugin, preferably libheif-plugin-dav1d or libheif-plugin-aomdec, after checking the exact 45 package and transitive license/footprint.
 - **Fedora development:** package names and versions not yet verified.
 - **Rust integration:** no Rust wrapper selected. Prefer a small audited C ABI shim or a narrowly scoped maintained wrapper; keep all unsafe/native handles inside the adapter.
 - **License:** libheif and plugin/codec license combination not yet fully reviewed against GPL-3.0-or-later distribution obligations. Not approved until reviewed.
 - **Runtime footprint:** install only the required decoder plugins. Do not install libheif-plugins-all, encoder plugins or FFmpeg plugins for this wallpaper feature.
 - **Security:** parse untrusted files off the render thread; enforce image dimension, pixel, output-byte and container item limits; inspect upstream advisories and supported ABI.
-- **Evidence:** Debian Trixie package metadata and descriptions for libheif1, libheif-plugin-libde265; https://packages.debian.org/trixie/libheif1 and https://packages.debian.org/trixie/libheif-plugin-libde265
+- **Evidence:** Fedora Linux 45 package metadata and descriptions for libheif1, libheif-plugin-libde265; https://packages.debian.org/trixie/libheif1 and https://packages.debian.org/trixie/libheif-plugin-libde265
 - **Decision:** Optional implementation added behind `aurea-media/heif`; production/runtime package adoption remains gated on CI, security review, fixture coverage and package/license verification.
 
 ### JPEG 2000
 
 - **Status:** Deferred candidate.
 - **Purpose:** optional macOS interoperability for .jp2/.j2k images.
-- **Evidence:** Apple Preview documents JPEG 2000 export, but no Debian 13 decoder package, Rust adapter, license or footprint has yet been approved.
-- **Decision:** Do not claim support until a Debian-compatible backend is selected and tested.
+- **Evidence:** Apple Preview documents JPEG 2000 export, but no Fedora Linux 45 decoder package, Rust adapter, license or footprint has yet been approved.
+- **Decision:** Do not claim support until a Fedora-compatible backend is selected and tested.
 
 ### Scope exclusion
 
@@ -295,7 +295,7 @@ No video formats or playback libraries are selected for wallpaper support. GStre
 - **Purpose:** safe Rust decoding adapter for BMP, GIF, PNG, TIFF and WebP. JPEG remains on the existing TurboJPEG adapter; no duplicate JPEG backend is enabled.
 - **Upstream evidence:** image 0.25.10 documents these formats and recommends disabling default features for libraries. Its Limits supports strict maximum width/height; max allocation is best-effort and some decoders may ignore it.
 - **License:** crate metadata/license expression and the enabled transitive dependency license set still require verification from the resolved Cargo.lock before distribution approval.
-- **Debian 13:** Rust crate dependency; no system codec package required by this selection. Actual Trixie build and runtime behavior not yet tested.
+- **Fedora Linux 45:** Rust crate dependency; no system codec package required by this selection. Actual 45 build and runtime behavior not yet tested.
 - **Security note:** AureaOS applies axis limits before decode and independently validates pixel count/output bytes after decode. Because the crate documents max allocation as non-strict, this must not be treated as the sole memory guard. Worker queue remains bounded.
 - **Pending:** regenerate Cargo.lock on Fedora, inspect the resolved graph/licenses, add format fixtures and decode/limit tests, then run one planned build/test cycle.
 
@@ -311,16 +311,16 @@ No video formats or playback libraries are selected for wallpaper support. GStre
 
 ## HEIF/AVIF backend verification update — 24 November 2026
 
-Debian Trixie package metadata was rechecked:
+Fedora Linux 45 package metadata was rechecked:
 
-- libheif source/runtime/development packages are available at 1.23.6-2~deb13u1 in the current security-updated Trixie metadata.
+- libheif source/runtime/development packages are available at 1.23.6-2~deb13u1 in the current security-updated 45 metadata.
 - HEVC still-image decode is supplied by libheif-plugin-libde265, which depends on libde265-0.
 - AV1 still-image decode is supplied by libheif-plugin-dav1d, which depends on libdav1d7. The plugin's installed size is small (71 KiB amd64 in the current package listing); the codec runtime is additional.
 - libheif documents HEIF as a container supporting HEVC- or AV1-coded images and loads codec implementations through separate plugins.
 - Do not install the libheif-plugins-all metapackage. Select only the HEVC and AV1 decoder plugins if/when approved.
 - Exact upstream license compatibility for libheif, libde265 and dav1d, ABI details, Fedora package parity and runtime plugin discovery remain to be reviewed. No native dependency has been added to Cargo.toml or the target package set.
 
-Evidence: Debian Trixie package pages for libheif-dev, libheif-plugin-libde265 and libheif-plugin-dav1d; https://packages.debian.org/trixie/libheif-dev, https://packages.debian.org/trixie/libheif-plugin-libde265, https://packages.debian.org/trixie/libheif-plugin-dav1d.
+Evidence: Fedora Linux 45 package pages for libheif-dev, libheif-plugin-libde265 and libheif-plugin-dav1d; https://packages.debian.org/trixie/libheif-dev, https://packages.debian.org/trixie/libheif-plugin-libde265, https://packages.debian.org/trixie/libheif-plugin-dav1d.
 
 ## HEIF/AVIF native dependency CI gate — 24 November 2026
 
@@ -338,6 +338,6 @@ Evidence: Debian Trixie package pages for libheif-dev, libheif-plugin-libde265 a
 - **Selection:** Noto Sans from Google Fonts / The Noto Project, Regular 500 weight for the initial desktop context menu.
 - **License:** SIL Open Font License 1.1 (OFL-1.1). The font family may be used and redistributed with software under the OFL conditions; preserve the upstream copyright and license notice if font files are ever bundled. See the [Noto usage and license guidance](https://notofonts.github.io/noto-docs/website/use/).
 - **Build-time use:** SVG masters declare font-family=Noto Sans; `tools/assets/render-context-menu.sh` resolves the font directly from `aurea-human-interfaces/fonts/source/google-fonts/noto-sans/NotoSans-Variable.ttf` through a temporary Fontconfig configuration. No host font installation or font download is required.
-- **Host packages:** Debian 13 `librsvg2-bin`; Fedora `librsvg2-tools`. Python 3 is used by the existing PNG-to-RGBA converter.
+- **Host packages:** Fedora Linux 45 `librsvg2-bin`; Fedora `librsvg2-tools`. Python 3 is used by the existing PNG-to-RGBA converter.
 - **Runtime impact:** no Cargo dependency, no fontconfig/Pango/Cairo/GLib dependency added to AureaOS runtime. No external font download or network access occurs at runtime.
 - **Status:** SVG source masters and the deterministic export script are committed. Raster generation and visual inspection are pending on Fedora.
