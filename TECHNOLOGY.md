@@ -72,14 +72,14 @@ The desktop is developed as an AureaOS-owned environment, with separate responsi
 
 ### Current compositor foundation
 
-AureaOS uses Smithay 0.7, Wayland protocols, Calloop and libseat. Fedora/Linux supplies kernel drivers, firmware, DRM/KMS interfaces, Mesa, Vulkan loader, udev and libinput. Smithay is the preferred integration layer for platform compositor backends.
+AureaOS uses Smithay 0.7, Wayland protocols, Calloop and libseat. Fedora/Linux supplies kernel drivers, firmware, DRM/KMS interfaces, Mesa EGL/GLES, udev and libinput. Smithay is the preferred integration layer for platform compositor backends.
 
 The current Rust workspace contains seven crates:
 
 * `aurea-desktop`: desktop entry point and composition root.
 * `aurea-shell`: session lifecycle and desktop experience coordination.
 * `aurea-desktop-api`: shared contracts between first-party components.
-* `aurea-compositor`: Wayland surfaces, window/input policy, scene composition and Vulkan presentation integration.
+* `aurea-compositor`: Wayland surfaces, window/input policy, scene composition and OpenGL ES/EGL presentation integration.
 * `aurea-capture`: capture request and session-coordination core.
 * `aurea-media`: bounded media inspection and decoding.
 * `aurea-color`: shared color and color-management foundations.
@@ -99,7 +99,6 @@ The existing Vulkan implementation is transitional. Do not expand it. The migrat
 The compositor should reuse Smithay's maintained EGL/GL, DRM/KMS, GBM, libinput, udev and libseat abstractions. Fedora/Mesa owns drivers and userspace graphics implementation. AureaOS must not maintain a duplicate GPU inventory, driver stack, session manager or general DRM/GBM backend.
 
 DMA-BUF import, modifiers, direct scanout, HDR, explicit synchronization and multi-GPU rendering are optional optimizations. They are not prerequisites for the first visible desktop.
-
 
 ### Screen capture and recording (planned architecture)
 
