@@ -65,3 +65,8 @@ Never infer success from a command being added to the repository. Record the exa
 ### Fedora 45 KIWI prepare corrections
 
 The first real KIWI prepare attempt identified two concrete issues: the Wayland runtime package names were incorrect (now `libwayland-client` and `libwayland-server`), and KIWI's DNF5 backend passed legacy plugin names that Fedora 45 does not provide. A narrowly scoped process-local Python shim now removes only that obsolete argument. Repository metadata signature verification was also disabled for the Fedora metalink endpoints, while RPM package signature verification remains enabled.
+
+
+### First Fedora 45 KIWI prepare progress
+
+The latest run resolved Fedora packages, installed the target root tree and reached the native Rust desktop build inside KIWI prepare. Compilation stopped on an incorrect `_format` variable reference in the AVIF decoder branch. The source fix is committed; the next run must verify desktop compilation, complete KIWI prepare/create and pass structural ISO validation.
