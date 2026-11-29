@@ -8,6 +8,17 @@
 
 This register distinguishes an architectural selection from a package that has been verified, compiled, installed or tested. Unknown values are explicitly marked **Not verified**.
 
+## Product identity and Fedora trademark boundary
+
+| Purpose | Fedora 45 package | Status / policy |
+|---|---|---|
+| Release-file baseline | `generic-release` | Selected in the KIWI bootstrap and image package sets as the trademark-safe alternative to `fedora-release`; AureaOS identity is applied by the image hook |
+| Fedora branded release package | `fedora-release` | Must not be installed in the AureaOS branded image |
+| Fedora logos and release notes | `fedora-logos`, `fedora-release-notes` | Must not be installed or redistributed in the AureaOS branded image; use AureaOS-owned assets and documentation |
+| Fedora base repositories and signing keys | `fedora-repos`, `fedora-gpg-keys` | Retained only for Fedora package sourcing and RPM signature verification; no Fedora visual branding is included |
+
+AureaOS uses its own product name, artwork and release identity. It is not represented as an official Fedora Spin or Fedora Remix. See the Fedora [Remix guidance](https://fedoraproject.org/wiki/Remix) and [secondary trademark guidelines](https://fedoraproject.org/wiki/Legal:Secondary_trademark_usage_guidelines).
+
 ## Image factory dependencies
 
 | Purpose | Fedora 45 package/tool | Status | Evidence |
