@@ -246,6 +246,41 @@ impl VulkanLegacyFrameRecorder {
         Ok(())
     }
 
+    /// Records a DMA-BUF surface with foreign queue ownership in the legacy renderer.
+    #[cfg(feature = "drm")]
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn foreign_surface_region(
+        command_buffer: vk::CommandBuffer,
+        target: &VulkanLegacyRenderTarget<'_, '_, '_, '_, '_>,
+        pipeline: &VulkanSharedLegacyGraphicsPipeline,
+        source: &VulkanImageView<'_, '_>,
+        binding: &VulkanTextureBinding<'_, '_, '_, '_>,
+        previous_target_state: VulkanImageState,
+        next_target_state: VulkanImageState,
+        viewport: vk::Viewport,
+        scissor: vk::Rect2D,
+        texture_transform: u32,
+    ) -> Result<(), VulkanLegacyFrameRecorderError> {
+        if !std::ptr::eq(target.render_pass_ref(), pipeline.render_pass().as_ref()) {
+            return Err(VulkanLegacyFrameRecorderError::RenderPassMismatch);
+        }
+        VulkanDrawPass::record_shared_legacy_foreign_textured_region(
+            command_buffer,
+            target,
+            pipeline,
+            source,
+            binding,
+            0,
+            previous_target_state,
+            next_target_state,
+            super::VulkanColorLoad::Load,
+            viewport,
+            scissor,
+            texture_transform,
+        )
+        .map_err(VulkanLegacyFrameRecorderError::Draw)
+    }
+
     /// Records one textured layer using a traditional render pass.
     ///
     /// The same retained target can be reused for every layer in a frame, while
