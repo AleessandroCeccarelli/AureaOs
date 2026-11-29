@@ -177,6 +177,18 @@ EOF
     touch "$PREPARED_MARKER"
 fi
 
+# KIWI's kiwi-live dracut module requests veritysetup for dm-verity
+# support. Fedora ships it as a separate package; ensure it is present even
+# when resuming a root tree prepared before this dependency was added.
+if [[ ! -x "$ROOT_TREE/usr/bin/veritysetup" ]]; then
+    echo "Installing Fedora's veritysetup runtime into the prepared image..."
+    sudo dnf --installroot="$ROOT_TREE" --releasever=45 install -y veritysetup
+fi
+[[ -x "$ROOT_TREE/usr/bin/veritysetup" ]] || {
+    echo "Fedora veritysetup package did not provide /usr/bin/veritysetup." >&2
+    exit 1
+}
+
 RESULT_DIR="$BUILD_ROOT/result-$(date -u +%Y%m%dT%H%M%SZ)"
 mkdir -p "$RESULT_DIR"
 
