@@ -70,3 +70,12 @@ The first real KIWI prepare attempt identified two concrete issues: the Wayland 
 ### First Fedora 45 KIWI prepare progress
 
 The latest run resolved Fedora packages, installed the target root tree and reached the native Rust desktop build inside KIWI prepare. Compilation stopped on an incorrect `_format` variable reference in the AVIF decoder branch. The source fix is committed; the next run must verify desktop compilation, complete KIWI prepare/create and pass structural ISO validation.
+
+## 29 November 2026 — Fedora-first desktop architecture
+
+- Confirmed the product boundary: Fedora/Linux supplies kernel drivers, firmware, hardware discovery, Mesa/Vulkan, input/session infrastructure and system services; AureaOS owns its Rust desktop, UI controls, desktop behavior and first-party functions.
+- Added the authoritative [AureaOS Desktop Platform Architecture](../architecture/AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md) and its Italian companion.
+- Reworked hardware policy around modern hardware Vulkan, legacy hardware Vulkan, software Vulkan and unsupported capability classes. The fifteen-year compatibility goal is an investigation/certification target, not a blanket hardware guarantee.
+- Enabled RPM Fusion Free and Nonfree in the Fedora 45 target image through the KIWI root configuration hook. Repository enablement does not install every package or automatically install proprietary drivers.
+- Updated the main technology, Fedora base, hardware, Vulkan boundary, initial architecture, dependency register and roadmap documents in English and Italian.
+- No build, test, ISO generation or hardware validation was run for this documentation/configuration change. RPM Fusion activation in a produced image remains unverified until the next Fedora 45 KIWI build.
