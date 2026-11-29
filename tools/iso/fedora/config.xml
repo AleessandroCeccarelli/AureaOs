@@ -51,6 +51,7 @@
     <package name="systemd-pam"/>
     <package name="systemd-udev"/>
     <package name="dbus-broker"/>
+    <package name="dbus-daemon"/>
     <package name="polkit"/>
     <package name="kernel"/>
     <package name="dracut"/>
