@@ -2,7 +2,7 @@
 
 **Status:** research baseline and implementation plan  
 **Last reviewed:** 25 November 2026  
-**Platform target:** Debian-based AureaOS 1.0 Roma, Wayland + Smithay + libinput
+**Platform target:** Fedora-based AureaOS 1.0 Roma, Wayland + Smithay + libinput
 
 ## Objective
 
@@ -26,7 +26,7 @@ Do not duplicate a vendor protocol in the compositor when the kernel already sup
 | Synaptics modern | RMI4 over I2C, SMBus or SPI; some HID-over-I2C devices | Support through the matching in-kernel transport/protocol driver and libinput quirks |
 | ELAN | I2C or SMBus; some devices use HID paths | Support through elan_i2c or the applicable HID/I2C stack |
 | ALPS | PS/2 protocol and ALPS HID/I2C variants | Support through psmouse or HID/ALPS kernel support plus libinput |
-| Apple | USB (including bcm5974 family) and device-specific SPI/HID paths on some generations | Support only where the target Debian kernel provides the relevant driver; preserve vendor-specific capabilities exposed by libinput |
+| Apple | USB (including bcm5974 family) and device-specific SPI/HID paths on some generations | Support only where the target Fedora kernel provides the relevant driver; preserve vendor-specific capabilities exposed by libinput |
 | Generic HID Multitouch / Precision Touchpad-compatible devices | USB, Bluetooth HID, I2C-HID and other HID transports | Prioritize as the common interoperability path for external touchpads and modern devices |
 | Goodix, Cypress and other controller vendors | Commonly I2C or HID paths depending on model | Treat as capability-driven devices; verify kernel support per exact hardware rather than assume one universal vendor driver |
 | External touchpads | Usually USB HID or Bluetooth HID; model-dependent | Support standard HID multitouch where the kernel exposes it; hotplug and reconnect must work |
@@ -84,7 +84,7 @@ For USB and Bluetooth touchpads, the same capability-driven path is used as for 
 
 ## Implementation requirements
 
-1. Use the Debian target kernel's supported input drivers and Debian-packaged libinput. Fedora is a development host only.
+1. Use the Fedora target kernel's supported input drivers and Fedora-packaged libinput. Fedora is a development host only.
 2. Inventory devices using capabilities and stable hardware metadata; never classify by vendor name alone.
 3. Keep optional settings capability-gated. An unsupported option must be reported as unsupported, not silently treated as applied.
 4. Preserve per-device preferences across reconnects using a stable identity strategy. Do not persist Linux event node names or transient runtime IDs as device identity.
@@ -108,7 +108,7 @@ For USB and Bluetooth touchpads, the same capability-driven path is used as for 
 - Persistent touchpad preferences are stored by a SHA-256 identity derived from vendor/product IDs and udev `ID_PATH`; when that property is unavailable, the normalized physical sysfs path is used. Kernel event-node numbers, display names and serial numbers are excluded. If neither path is available, persistence is skipped rather than falling back to a collision-prone identity.
 - Profiles are saved atomically to `$XDG_CONFIG_HOME/aureaos/input/touchpads.toml` or `~/.config/aureaos/input/touchpads.toml`, with private file permissions. Profiles are restored when the matching device reconnects. External USB devices moved to another physical port may receive a different identity because serial numbers are deliberately not collected.
 - Smithay is pinned to crates.io release `=0.7.0`; Cargo downloads it and its transitive crates normally. No Smithay source is copied into AureaOS and no fork is currently necessary. The manifest dependency additions are in place, but `Cargo.lock` still needs its grouped refresh on Fedora because no Cargo operation has been run in this pass.
-- Debian 13 (trixie) provides libinput 1.28.1 and Debian 12 (bookworm) provides 1.22.1, both above the 1.21 API floor required for DWTP. Older systems below 1.21 are outside this native backend's current build baseline. <https://packages.debian.org/trixie/libinput-dev> <https://packages.debian.org/bookworm/libinput-dev>
+- Fedora Linux 45 (trixie) provides libinput 1.28.1 and Fedora 12 (bookworm) provides 1.22.1, both above the 1.21 API floor required for DWTP. Older systems below 1.21 are outside this native backend's current build baseline. <https://packages.debian.org/trixie/libinput-dev> <https://packages.debian.org/bookworm/libinput-dev>
 - No build, Cargo check, rustfmt, unit tests or physical-hardware validation has been run yet; validation remains deliberately grouped.
 
 ## Next implementation sequence
@@ -116,7 +116,7 @@ For USB and Bluetooth touchpads, the same capability-driven path is used as for 
 1. Finish the code-level audit of gesture sequencing, cancellation, ownership and action dispatch; keep Wayland client gesture forwarding separate from AureaOS shell actions.
 2. Expose and consume the live touchpad capability and apply-report snapshots in the Settings UI, hiding or disabling unsupported controls.
 3. Verify stable identity behavior on real I2C, PS/2, USB and Bluetooth devices, especially USB port changes and composite input devices.
-4. Verify Debian target kernel driver coverage for representative Synaptics, ELAN, ALPS, Apple and generic HID devices.
+4. Verify Fedora target kernel driver coverage for representative Synaptics, ELAN, ALPS, Apple and generic HID devices.
 5. Test internal and external USB/Bluetooth HID touchpads, hotplug, suspend/resume and reconnect.
 6. Perform grouped formatting, build and unit-test validation after the pointing-device work is complete, followed by physical hardware validation.
 
@@ -142,7 +142,7 @@ The snapshot is intentionally independent of the settings values. It lets Aurea 
 Source changes have been committed but not compiled or tested. Do not treat the API integration as build-verified until the grouped Fedora validation.
 
 
-Kernel source references used for the driver-family audit: Linux input/mouse driver tree (including ALPS, ELAN I2C, Synaptics, psmouse and bcm5974): https://kernel.googlesource.com/pub/scm/linux/kernel/git/sailus/linux/+/refs/heads/for-next/drivers/input/mouse/ . The driver inventory is upstream-source evidence, not a guarantee that every driver is enabled in a given Debian kernel configuration.
+Kernel source references used for the driver-family audit: Linux input/mouse driver tree (including ALPS, ELAN I2C, Synaptics, psmouse and bcm5974): https://kernel.googlesource.com/pub/scm/linux/kernel/git/sailus/linux/+/refs/heads/for-next/drivers/input/mouse/ . The driver inventory is upstream-source evidence, not a guarantee that every driver is enabled in a given Fedora kernel configuration.
 
 
 ## Detailed tap and device-disable capabilities
@@ -281,7 +281,7 @@ Quando l'utente sceglie esplicitamente `NoScroll`, entrambe le modalità di scor
 
 AureaOS does not implement hardware protocols, pointer acceleration, touchpad filtering,
 palm rejection, gesture recognition or external-mouse detection when those functions
-are already provided by the Debian kernel and libinput. The compositor consumes the
+are already provided by the Fedora kernel and libinput. The compositor consumes the
 normalized events and capability/configuration API; AureaOS owns only the desktop
 policy, gesture-to-action mapping and user-facing preferences.
 
