@@ -92,7 +92,11 @@ The validator checks:
 
 A failed check prevents publication of the stable `AureaOS.iso` alias.
 
-## 6. Required boot tests
+## 6. Product identity and desktop assets
+
+The KIWI `config.sh` hook installs the native desktop and its generated light/dark Xcursor themes. The default AureaOS wallpaper is embedded in the compositor binary at compile time from `aurea-human-interfaces/resources/wallpapers/aureaos-blue-flow.jpg`; it does not require a separate runtime file copy. The hook writes `/usr/lib/os-release` with `ID=aureaos`, `ID_LIKE=fedora` and the AureaOS Roma 1.0 display name. Fedora package compatibility remains discoverable through `ID_LIKE` while the running image identifies itself as AureaOS.
+
+## 7. Required boot tests
 
 Structural validation is only the first gate. Before calling the ISO bootable:
 
@@ -103,7 +107,7 @@ Structural validation is only the first gate. Before calling the ISO bootable:
 
 Do not infer physical boot success from a successful KIWI build or ISO structural report.
 
-## 7. Preservation policy
+## 8. Preservation policy
 
 - Keep failed workspaces and logs.
 - Keep previous candidate ISOs and manifests.
@@ -112,7 +116,7 @@ Do not infer physical boot success from a successful KIWI build or ISO structura
 - Record the exact source commit and build tool version for every candidate.
 - Work on `main` unless the project owner explicitly changes this rule.
 
-## 8. Current status
+## 9. Current status
 
 The Fedora 45 KIWI image description, Fedora root bootstrap, desktop integration hook, ISO coordinator and structural validator have been added to the repository. They have not yet been executed on the user's Fedora workstation. The first KIWI prepare/create run, QEMU boot and physical Ventoy boot remain pending.
 
