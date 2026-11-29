@@ -11,9 +11,9 @@ AureaOS è una piattaforma desktop coerente e nativa Linux, costruita su Fedora,
 La domanda guida è: **quale esperienza vogliamo offrire e qual è il modo corretto, nativo Linux, per realizzarla?** L'utente non deve conoscere i dettagli interni di Linux per usare il desktop, ma AureaOS deve rispettare semantica filesystem, permessi, interoperabilità e standard.
 
 ## Fondamenta tecnologiche
-- Fedora Linux 45 45, inizialmente amd64.
+- Fedora Linux 45, inizialmente amd64.
 - Btrfs come filesystem di sistema scelto, con una sola partizione Btrfs per l'intero sistema installato; backup e ripristino sono responsabilità di Aurea Time.
-- GRUB2 come boot manager esclusivamente UEFI; Secure Boot è disabilitato in Roma 1.0.
+- GRUB2 come bootloader ibrido BIOS/UEFI generato da KIWI NG; Secure Boot è disabilitato in Roma 1.0.
 - Rust come linguaggio principale per servizi, API, shell e componenti desktop.
 - Wayland + Smithay come architettura nativa display/compositor; niente X11 o XWayland.
 - Vulkan come API grafica esclusiva; nessun ripiego OpenGL.
@@ -23,7 +23,7 @@ La domanda guida è: **quale esperienza vogliamo offrire e qual è il modo corre
 Queste scelte sono vincoli, non un motivo per duplicare funzionalità già offerte da Linux.
 
 ## Architettura di avvio
-Il boot manager approvato è GRUB2. AureaOS supporta esclusivamente sistemi UEFI; BIOS Legacy/CSM non è supportato. Secure Boot è disabilitato in Roma 1.0 perché i costi di firma/certificazione Microsoft non sono sostenibili come prerequisito della prima release. dracut initramfs è la direzione scelta per gli artefatti di avvio, subordinata alla verifica dell'integrazione tra kernel Fedora Linux 45, initramfs-tools e systemd. L'ESP ospita GRUB2 e le dracut initramfs; il sistema installato resta su una sola partizione Btrfs. Non è prevista una partizione XBOOTLDR. Vedi [Avvio GRUB2 e dracut initramfs](AVVIO-SYSTEMD-BOOT-E-dracut initramfs.md).
+La ISO Live utilizza KIWI NG per generare un layout GRUB2 ibrido BIOS/UEFI. Il modulo Live KIWI di dracut individua e monta il root SquashFS con overlay. Secure Boot non rientra nella validazione iniziale di Roma 1.0. Boot e partizionamento del sistema installato saranno definiti separatamente dalla ISO Live. Vedi [Avvio GRUB2 e dracut Live](../it/AVVIO-GRUB2-DRACUT.md).
 
 ## Confini del sistema
 - **Aurea Desktop:** superficie desktop, disposizione elementi, selezione e stato di presentazione.
