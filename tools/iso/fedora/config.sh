@@ -42,7 +42,7 @@ glslangValidator --version
 cargo build \
     --manifest-path "$SOURCE/Cargo.toml" \
     --release --locked \
-    --features heif \
+    --features heif,legacy-vulkan-frame \
     --package aurea-desktop \
     --bin aurea-desktop
 
