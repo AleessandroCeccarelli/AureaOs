@@ -6,7 +6,7 @@
 
 Fedora Linux 45 is the system foundation selected for AureaOS Roma 1.0. Fedora supplies the kernel, firmware, system services, device infrastructure, package ecosystem and security updates. AureaOS owns the desktop experience, system integration, visual identity and first-party applications.
 
-The base distribution is an implementation detail of the product. The AureaOS desktop remains independent of GNOME, KDE, Xfce and other desktop environments.
+The base distribution is the platform, not the desktop experience. AureaOS owns its desktop and first-party applications. The target must not depend on GNOME, KDE Plasma, Xfce or any other desktop environment, session, shell or framework.
 
 ## Target
 
@@ -25,8 +25,9 @@ The base distribution is an implementation detail of the product. The AureaOS de
 
 The machine-readable image definition lives in `tools/iso/fedora/config.xml`. The associated `config.sh` hook configures the root tree and compiles the current AureaOS Rust desktop from the immutable source snapshot staged by the build coordinator.
 
-The image definition owns:
+The image definition and its `config.sh` hook together own:
 - Fedora 45 base and updates repositories, using Fedora metalinks.
+- RPM Fusion Free and Nonfree repository enablement. The hook installs the official Fedora-45 RPM Fusion release packages into the target root, refreshes DNF5 metadata and fails if either repository is not enabled. This makes the package sources available in the resulting system without installing every package they contain.
 - Downstream product identity: use Fedora's `generic-release` package as the trademark-safe release-file baseline, then publish the AureaOS Roma 1.0 identity. Do not ship `fedora-release`, `fedora-logos` or `fedora-release-notes` in the branded AureaOS image. Keep Fedora repository definitions and Fedora signing keys where needed to consume the Fedora package base.
 
 AureaOS is a separately branded Fedora-derived distribution, not an official Fedora Spin or a Fedora Remix. Do not use Fedora logos or imply Fedora Project endorsement. Review the Fedora Remix and trademark guidance before public distribution: https://fedoraproject.org/wiki/Remix and https://fedoraproject.org/wiki/Legal:Secondary_trademark_usage_guidelines.
@@ -51,7 +52,7 @@ The coordinator:
 4. Stages the repository snapshot into the KIWI root overlay.
 5. Calls `tools/build/bootstrap-fedora.sh`, which runs KIWI's `system prepare` phase.
 6. KIWI installs Fedora packages, applies the overlay and runs `config.sh`.
-7. The hook builds `aurea-desktop`, generates approved cursor and context-menu assets, installs session/PAM integration and removes build-only sources and tools.
+7. The hook enables RPM Fusion Free and Nonfree in the target root, builds `aurea-desktop`, generates approved cursor and context-menu assets, installs session/PAM integration and removes build-only sources and tools.
 8. KIWI's `system create` phase produces the UEFI Live ISO.
 9. The validator checks the UEFI El Torito entry, Live SquashFS and AureaOS desktop payload.
 10. The coordinator publishes a uniquely named ISO, SHA-256 sidecar, JSON manifest and stable `AureaOS.iso` alias.
@@ -85,7 +86,7 @@ The selected KIWI Live mode is `flags="overlay"`, which uses the KIWI-provided `
 
 ## Desktop integration
 
-The Fedora root hook builds the native AureaOS desktop with the repository's locked Cargo dependency graph and the HEIF-library feature enabled for AVIF decoding. Shader compilation uses Fedora's `glslang` package. The image includes the runtime graphics, input, session and firmware packages needed by the current desktop integration.
+The Fedora root hook enables RPM Fusion Free and Nonfree, then builds the native AureaOS desktop with the repository's locked Cargo dependency graph and the HEIF-library feature enabled for AVIF decoding. RPM Fusion is a package source, not a blanket package installation policy. Proprietary drivers and codecs remain explicit, hardware-aware and license-reviewed selections. Shader compilation uses Fedora's `glslang` package. The image includes the runtime graphics, input, session and firmware packages needed by the current desktop integration.
 
 The hook fails image preparation if required source files or native libraries are missing, the desktop or shaders fail to compile, session integration is missing, assets are malformed, runtime shared libraries are unresolved, or the systemd unit cannot be enabled.
 
