@@ -103,3 +103,12 @@ The next workflow run must prove package resolution proceeds. This correction is
 - Smithay 0.7 GLES renderer: https://smithay.github.io/smithay/smithay/backend/renderer/gles/index.html
 - Fedora 45 XWayland package: https://packages.fedoraproject.org/pkgs/xorg-x11-server-Xwayland/xorg-x11-server-Xwayland/
 - Fedora 45 Wayland development package: https://packages.fedoraproject.org/pkgs/wayland/wayland-devel/fedora-45.html
+
+## Fedora 45 compatibility details
+
+The first KIWI prepare attempt exposed two concrete Fedora package-manager mismatches:
+
+- Fedora 45 provides Wayland runtime packages as `libwayland-client` and `libwayland-server`; the image definition now uses those names.
+- KIWI NG's DNF5 backend currently appends `--disable-plugin=priorities,versionlock`. Those legacy plugin names are not present in Fedora 45 DNF5 (versionlock is a built-in command), and DNF5 returns a non-zero result for unmatched plugin names. `tools/iso/kiwi-compat/sitecustomize.py` applies a process-local compatibility shim that removes only this obsolete argument. It does not modify the installed KIWI package and becomes a no-op if upstream removes the argument.
+
+Fedora repository metadata signatures are not enabled for the Fedora metalink endpoints used by this image; RPM package signature verification remains enabled. The first failed attempt also showed that `repository_gpgcheck=true` caused a 404 for `repomd.xml.asc`; this setting has been removed while `package_gpgcheck=true` and Fedora RPM key verification remain active.
