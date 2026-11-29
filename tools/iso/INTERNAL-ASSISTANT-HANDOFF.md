@@ -1838,3 +1838,23 @@ Riferimenti Debian Trixie:
 - La prossima esecuzione deve usare il workspace già preservato e riprendere la finalizzazione, senza ricostruire inutilmente il rootfs.
 - Anche se la validazione passa, il boot Live su Ventoy resta da provare fisicamente.
 
+
+
+## CAMBIO STRATEGIA ISO — 2026-11-29 — KIWI NG + FEDORA 45
+
+L'utente ha esplicitamente richiesto di cambiare metodo e, se necessario, anche distribuzione base. La decisione è passare dalla pipeline Debian Live + UKI assemblata manualmente a **KIWI NG con base Fedora 45**.
+
+Motivazione: la catena custom ha accumulato Debian live-build, Podman Debian, live-boot/findiso, ukify, UKI, ESP FAT16/GPT e assemblaggio xorriso personalizzato. Il 29 novembre xorriso ha completato la scrittura ISO, ma la validazione si è fermata per objcopy mancante nel container; la precedente ISO del 28 novembre ha anche fallito il rilevamento Live filesystem da Ventoy.
+
+KIWI NG offre un tipo Live ISO ufficiale con dracut (kiwi-live/overlay oppure dmsquash-live/dmsquash), descrizione immagine dichiarativa e comando standard kiwi-ng system build. È supportato su host Fedora 40+; Fedora 45 è la base iniziale scelta. Fedora 45 pubblica una Live ISO ufficiale e le definizioni immagini Fedora recenti usano KIWI.
+
+Fonti:
+- https://osinside.github.io/kiwi/example_use_cases/build_live_iso.html
+- https://osinside.github.io/kiwi/commands/system_build.html
+- https://documentation.suse.com/en-us/appliance/kiwi-9/single-html/kiwi/index.html
+- https://fedoraproject.org/workstation/download/
+- https://fedoraproject.org/wiki/Design_Suite/Fedora_45
+
+Decisione operativa: non proseguire con correzioni incrementali alla factory Debian/UKI. Conservare factory e workspace Debian come materiale storico/diagnostico. Creare un profilo KIWI NG minimo Fedora 45 senza desktop AureaOS; generare ISO e verificare prima boot QEMU/OVMF e SeaBIOS dove supportato, poi prova Ventoy sul Lenovo. Solo dopo integrare runtime e desktop AureaOS tramite hook KIWI. Mantenere invariati Rust, Wayland-only, Vulkan-only, Smithay e l'esclusione di X11/XWayland/OpenGL e desktop GNOME/KDE/XFCE. Ritirare i vecchi script Debian solo dopo che il nuovo percorso è stato provato con QEMU e hardware.
+
+Nessun profilo KIWI, build ISO, test QEMU o prova Ventoy è stato ancora eseguito. Questa sessione ha prodotto ricerca e decisione architetturale, non una ISO funzionante.
