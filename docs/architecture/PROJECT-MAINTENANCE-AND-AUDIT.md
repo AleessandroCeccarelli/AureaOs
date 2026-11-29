@@ -939,3 +939,14 @@ L'input non è più soltanto un puntatore dimostrativo: nel compositor esistono 
 - `VulkanReadbackSubmission::poll` marca ora il logical device come inutilizzabile quando `get_fence_status` restituisce `ERROR_DEVICE_LOST`; il successivo Drop entra quindi nel percorso di quarantena invece di trattare il device come ancora operativo.
 - `VulkanReadbackBuffer::read_rgba8` propaga il device-lost sia dal mapping sia dall'invalidazione della memoria. In caso di device loss durante invalidazione non tenta un ulteriore `unmap_memory` sul device perso.
 - Questi interventi completano un altro gruppo di errori espliciti nella lettura asincrona, ma non chiudono ancora l'audit generale.
+
+ 
+### Fedora-first desktop boundary — 29 November 2026
+
+The approved product boundary is recorded in [AureaOS Desktop Platform Architecture](AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md). Fedora/Linux owns kernel drivers, firmware, hardware discovery, Mesa/Vulkan, input/session infrastructure and system services. Smithay is the preferred Wayland/Linux compositor integration layer. AureaOS owns the Rust desktop, shell, controls, user-facing functions, window/input policy, scene composition and Vulkan rendering integration.
+
+The existing custom GPU/DRM/GBM/device-management code is historical implementation, not automatically approved architecture. It must be audited for duplication and simplified before more low-level graphics features are added.
+
+The fifteen-year hardware objective supersedes the previous x86-64-v3/Vulkan-1.3-only product floor. Modern Vulkan remains the current renderer path; a complete legacy Vulkan path and a software Vulkan fallback require separate implementation and physical validation. The installer preflight script still contains the previous hard gates and is not yet aligned.
+
+The Fedora 45 image hook now installs the RPM Fusion Free and Nonfree release packages and refreshes DNF5 metadata. Repository activation in a generated image remains unverified until the next KIWI build. No tests or builds were run for this architecture/documentation update.
