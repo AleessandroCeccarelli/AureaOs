@@ -11,7 +11,16 @@ for tool in xorriso unsquashfs mktemp grep; do
     command -v "$tool" >/dev/null 2>&1 || fail "required validation tool not found: $tool"
 done
 TEMP="$(mktemp -d "${TMPDIR:-/tmp}/aureaos-iso-validation.XXXXXX")"
-trap 'rm -rf -- "$TEMP"' EXIT
+# SquashFS preserves root-owned, read-only modes and SELinux labels. Validation
+# only needs file contents, so do not restore xattrs onto the unprivileged host.
+# Make the extracted tree writable before cleanup because source modes are kept.
+cleanup() {
+    if [[ -d "$TEMP/rootfs" ]]; then
+        chmod -R u+rwX -- "$TEMP/rootfs" 2>/dev/null || true
+    fi
+    rm -rf -- "$TEMP"
+}
+trap cleanup EXIT
 ELTORITO="$(xorriso -indev "$ISO" -report_el_torito as_mkisofs 2>&1)" || fail "cannot read El Torito catalog"
 grep -Eq -- '(^|[[:space:]])-e([[:space:]]|$)' <<<"$ELTORITO" || fail "UEFI El Torito entry is missing"
 xorriso -osirrox on -indev "$ISO" -extract /LiveOS/squashfs.img "$TEMP/squashfs.img" >/dev/null 2>&1 || fail "KIWI LiveOS/squashfs.img is missing"
