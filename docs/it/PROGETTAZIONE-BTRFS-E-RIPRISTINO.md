@@ -37,7 +37,7 @@ Funzionalità Btrfs come sottovolumi, compressione, scrub, quote, RAID, cifratur
 
 ## Architetture correlate
 
-- [GRUB2 e dracut initramfs](AVVIO-SYSTEMD-BOOT-E-dracut initramfs.md)
+- [GRUB2 e dracut initramfs](AVVIO-GRUB2-DRACUT.md)
 - Aurea Time gestisce cronologia dei backup e comportamento di ripristino.
 - Aurea Recovery fornisce l'ambiente indipendente per il ripristino completo del sistema.
 
