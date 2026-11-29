@@ -26,7 +26,7 @@ grep -Eq -- '(^|[[:space:]])-e([[:space:]]|$)' <<<"$ELTORITO" || fail "UEFI El T
 xorriso -osirrox on -indev "$ISO" -extract /LiveOS/squashfs.img "$TEMP/squashfs.img" >/dev/null 2>&1 || fail "KIWI LiveOS/squashfs.img is missing"
 [[ -s "$TEMP/squashfs.img" ]] || fail "LiveOS/squashfs.img is empty"
 mkdir "$TEMP/rootfs"
-unsquashfs -no-progress -d "$TEMP/rootfs" "$TEMP/squashfs.img" \
+unsquashfs -no-progress -no-xattrs -d "$TEMP/rootfs" "$TEMP/squashfs.img" \
     usr/lib/os-release usr/local/bin/aurea-desktop usr/local/bin/aurea-live-session \
     etc/os-release etc/systemd/system/aurea-desktop.service usr/share/icons/AureaOS-Light/index.theme \
     usr/share/icons/AureaOS-Dark/index.theme >/dev/null || fail "cannot extract required AureaOS files"
