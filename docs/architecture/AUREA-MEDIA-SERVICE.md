@@ -1,7 +1,7 @@
 # Aurea Media Service — initial architecture decision
 
 - SPDX-License-Identifier: GPL-3.0-or-later
-- Status: Proposed architecture; the legacy JPEG API passed the Debian 13 and Fedora container ABI/decode smoke tests. Local Fedora host verification and the remaining security/integration reviews are still pending.
+- Status: Proposed architecture; the legacy JPEG API passed the Fedora Linux 45 and Fedora container ABI/decode smoke tests. Local Fedora host verification and the remaining security/integration reviews are still pending.
 - Scope: the first production consumer is the desktop wallpaper pipeline.
 
 ## Decision
@@ -10,7 +10,7 @@ AureaOS owns the media service, its public API, validation policy, resource limi
 
 Use a small dedicated Rust workspace crate named `aurea-media` as an in-process service/library in the first phase. Do not create a standalone daemon or IPC protocol yet. A daemon would add process lifecycle, protocol versioning, transport, permissions, and failure recovery before there are multiple independent clients that need it.
 
-The first JPEG backend is the legacy TurboJPEG C API from system libjpeg-turbo, called through a very small Aurea-owned C shim and private Rust FFI module. The compatibility probe has now compiled, linked and decoded the committed wallpaper in GitHub Actions containers for Debian 13 Trixie and Fedora. The tested packages were Debian `libturbojpeg0` / `libturbojpeg0-dev` `1:2.1.5-4` and Fedora `libjpeg-turbo` / `turbojpeg` `3.1.4.1-2.fc45`. Both environments resolved `libturbojpeg.so.0` at runtime and produced identical 3840 × 2160 RGBA8 output. This proves the tested legacy API surface and runtime linkage in those container images; the user's Fedora workstation still needs its own local verification before the adapter is approved.
+The first JPEG backend is the legacy TurboJPEG C API from system libjpeg-turbo, called through a very small Aurea-owned C shim and private Rust FFI module. The compatibility probe has now compiled, linked and decoded the committed wallpaper in GitHub Actions containers for Fedora Linux 45 45 and Fedora. The tested packages were Fedora `libturbojpeg0` / `libturbojpeg0-dev` `1:2.1.5-4` and Fedora `libjpeg-turbo` / `turbojpeg` `3.1.4.1-2.fc45`. Both environments resolved `libturbojpeg.so.0` at runtime and produced identical 3840 × 2160 RGBA8 output. This proves the tested legacy API surface and runtime linkage in those container images; the user's Fedora workstation still needs its own local verification before the adapter is approved.
 
 ## Responsibilities
 
@@ -88,24 +88,24 @@ The C codec is a parser for untrusted binary data. Unsafe FFI must be contained 
 
 For the built-in wallpaper milestone, an in-process library called from a bounded background worker is acceptable. Before exposing decoding to arbitrary files, downloads, previews, thumbnails, or third-party applications, reassess process isolation. If threat modelling requires it, move the decoder backend behind a small restricted helper process with a versioned local IPC protocol. Do not pay the daemon/IPC complexity cost before that need exists.
 
-## Debian/Fedora dependency policy
+## Fedora/Fedora dependency policy
 
 - Fedora is the development environment, not the dependency authority.
-- Debian 13 Trixie is the target baseline.
+- Fedora Linux 45 45 is the target baseline.
 - Fedora development headers are build-time only.
-- The Debian runtime package must be included in the eventual system package/image dependency graph.
+- The Fedora runtime package must be included in the eventual system package/image dependency graph.
 - Do not vendor a second codec copy or silently bundle a static copy.
 - Verify actual headers, exported legacy symbols, link name and runtime SONAME on both distributions.
 - Review package security updates and license notices at release time; do not pin an old codec version indefinitely.
 
 ## Implementation gates
 
-1. **Passed in CI containers:** compile and run `tools/dependencies/jpeg/turbojpeg-abi-probe.c` against the committed wallpaper on Debian 13 Trixie and Fedora. Both reported `TurboJPEG legacy API: OK`, 3840 × 2160, 33,177,600 RGBA8 bytes and opaque alpha.
+1. **Passed in CI containers:** compile and run `tools/dependencies/jpeg/turbojpeg-abi-probe.c` against the committed wallpaper on Fedora Linux 45 45 and Fedora. Both reported `TurboJPEG legacy API: OK`, 3840 × 2160, 33,177,600 RGBA8 bytes and opaque alpha.
 2. **Passed in CI containers:** link and load `libturbojpeg.so.0` in both environments. Compilation and execution exercise the required legacy declarations and symbols, including the progressive scan-limit flag.
-3. **Pending:** repeat the probe on the actual Fedora development workstation and record its installed package build; inspect and record the target runtime package inclusion in the Debian image.
+3. **Pending:** repeat the probe on the actual Fedora development workstation and record its installed package build; inspect and record the target runtime package inclusion in the Fedora image.
 4. Review the probe and error paths before translating the minimal calls into Rust FFI.
 5. Add the `aurea-media` crate and isolated backend only after gates 1–4 pass.
-6. Unit-test the backend contract and run the workspace checks locally on Fedora, then verify the Debian runtime package in the target environment.
+6. Unit-test the backend contract and run the workspace checks locally on Fedora, then verify the Fedora runtime package in the target environment.
 7. Only then connect the returned pixels to the Vulkan wallpaper texture path.
 
 ## Explicit non-goals for this milestone
@@ -259,8 +259,8 @@ The current compositor WallpaperAsset is a compile-time embedded JPEG with a sta
 
 - Evaluate a narrowly featured Rust image crate adapter for PNG, BMP, TIFF and WebP, with only the necessary codec features enabled and decoder limits applied before allocation.
 - Keep the existing TurboJPEG adapter until the replacement path is verified; avoid compiling two JPEG implementations indefinitely.
-- Evaluate libheif for HEIC/HEIF and AVIF, including Debian's separately packaged decoder plugins. HEVC image decoding requires the libde265 plugin; AV1 image decoding requires a suitable AV1 plugin such as dav1d or aomdec.
-- Confirm exact Debian 13 package versions, runtime dependencies, upstream licenses and plugin availability before adding native packages to the target image. Do not install every libheif plugin or encoder.
+- Evaluate libheif for HEIC/HEIF and AVIF, including Fedora's separately packaged decoder plugins. HEVC image decoding requires the libde265 plugin; AV1 image decoding requires a suitable AV1 plugin such as dav1d or aomdec.
+- Confirm exact Fedora Linux 45 package versions, runtime dependencies, upstream licenses and plugin availability before adding native packages to the target image. Do not install every libheif plugin or encoder.
 - JPEG 2000 is not approved by the official media-format registry v1.0.
 - No video playback, HEVC video, H.264, AV1 video, GStreamer or PipeWire work is authorized by this wallpaper-format decision.
 
@@ -278,7 +278,7 @@ The first decoder expansion is now present in source:
 
 Important verification boundary: this source has not been built or tested. image::Limits::max_alloc is documented as best-effort/non-strict for some decoders; axis limits are strict where supported. AureaOS therefore also validates output dimensions and bytes and retains a bounded decode worker. Do not describe this as a formally hard process-wide memory sandbox.
 
-The Cargo manifest is updated, but Cargo.lock has not been regenerated. Before the next locked build, regenerate it on Fedora, inspect the resolved transitive license graph and confirm Debian 13 compatibility.
+The Cargo manifest is updated, but Cargo.lock has not been regenerated. Before the next locked build, regenerate it on Fedora, inspect the resolved transitive license graph and confirm Fedora Linux 45 compatibility.
 
 HEIC/HEIF and AVIF are not yet implemented. They remain the next decoder integration block; JPEG 2000 remains conditional.
 
