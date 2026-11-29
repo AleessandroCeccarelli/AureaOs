@@ -27,14 +27,14 @@ La nuova catena è:
 2. Bootstrap root tree tramite `kiwi-ng system prepare`.
 3. Hook `config.sh` per compilare il desktop Rust, generare asset e configurare la sessione.
 4. Creazione ISO tramite `kiwi-ng system create`.
-5. Validazione di boot BIOS/UEFI, GPT ibrido, SquashFS Live e payload AureaOS.
+5. Validazione della voce El Torito UEFI, SquashFS Live e payload AureaOS.
 6. Prova QEMU e prova fisica Ventoy sul Lenovo.
 
 Bootloader: GRUB2. Live initramfs: dracut con modulo `dracut-kiwi-live`. Filesystem Live: SquashFS con overlay. Secure Boot non rientra nella prima verifica di Roma 1.0.
 
 ## Implementazione pubblicata
 
-- `tools/iso/fedora/config.xml`: Fedora 45, DNF5, repository firmati, pacchetti runtime/build, KIWI Live, GRUB2 e layout ibrido.
+- `tools/iso/fedora/config.xml`: Fedora 45, DNF5, repository firmati, pacchetti runtime/build, KIWI Live, GRUB2 UEFI.
 - `tools/iso/fedora/config.sh`: compilazione desktop, HEIF, asset cursore/menu, sessione systemd/PAM, controllo librerie e rimozione degli strumenti di build.
 - `tools/build/bootstrap-fedora.sh`: fase KIWI prepare.
 - `tools/iso/build-live-iso.sh`: snapshot Git immutabile, workspace persistente, prepare/create separati, ripresa controllata e pubblicazione artefatti.
