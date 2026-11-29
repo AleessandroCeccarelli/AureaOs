@@ -50,6 +50,7 @@ pub(super) fn render_frame_legacy(
     previous_composition_state: VulkanImageState,
     previous_output_state: VulkanImageState,
     visible: &[VisibleSurface],
+    ordered_draws: &[super::OrderedSurfaceDraw],
     #[cfg(feature = "drm")] visible_dmabuf: &[VisibleDmabufSurface],
     #[cfg(feature = "drm")] dmabuf_images: Vec<Arc<VulkanDmabufImage>>,
     #[cfg(feature = "drm")] dmabuf_sync_wait_set: DmabufSyncWaitSet,
@@ -449,7 +450,7 @@ pub(super) fn render_frame_legacy(
         surface_views: &surface_views,
         surface_bindings: &surface_bindings,
         surface_pipeline,
-        ordered_draws: &super::ordered_draws,
+        ordered_draws,
         #[cfg(feature = "drm")]
         dmabuf_surfaces: visible_dmabuf,
         #[cfg(feature = "drm")]
