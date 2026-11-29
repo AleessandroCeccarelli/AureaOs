@@ -72,26 +72,21 @@ The desktop is developed as an AureaOS-owned environment, with separate responsi
 
 ### Current compositor foundation
 
-The current aurea-compositor implementation uses:
+AureaOS uses Smithay 0.7, Wayland protocols, Calloop and libseat. Fedora/Linux supplies kernel drivers, firmware, DRM/KMS interfaces, Mesa, Vulkan loader, udev and libinput. Smithay is the preferred integration layer for platform compositor backends.
 
-* Smithay as its Wayland compositor framework.
-* Wayland for desktop display communication.
-* Calloop for event-loop integration.
-* libseat for session and device access management.
-* DRM and Udev for graphics-device discovery and output-device lifecycle foundations.
-
-The current Rust workspace is located under `components/` and contains four crates with distinct responsibilities:
+The current Rust workspace contains seven crates:
 
 * `aurea-desktop`: desktop entry point and composition root.
-* `aurea-shell`: session lifecycle and event coordination, including compositor startup and shutdown.
-* `aurea-desktop-api`: shared contracts between desktop components.
-* `aurea-compositor`: Wayland compositor, graphics-device, and output responsibilities.
+* `aurea-shell`: session lifecycle and desktop experience coordination.
+* `aurea-desktop-api`: shared contracts between first-party components.
+* `aurea-compositor`: Wayland surfaces, window/input policy, scene composition and Vulkan presentation integration.
+* `aurea-capture`: capture request and session-coordination core.
+* `aurea-media`: bounded media inspection and decoding.
+* `aurea-color`: shared color and color-management foundations.
 
-The composition root wires these components together; it must not absorb their internal responsibilities. The shell coordinates the session and does not own compositor rendering or display-device management.
+These are software boundaries, not permission to duplicate Fedora's platform services. The compositor must not own a parallel GPU inventory, driver stack, input backend, session manager or DRM/GBM implementation when Fedora and Smithay already expose a suitable maintained API. Existing custom modules are subject to the audit described in [Desktop Platform Architecture](docs/architecture/AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md).
 
-These components establish the initial technical foundation. They do not yet constitute a complete graphical desktop.
-
-Full rendering, physical frame presentation, complete DRM/KMS mode setting, full input handling, and finished window management remain under development.
+The desktop is not complete. A real visible desktop, full input behavior, shared Rust-native controls and physical presentation validation remain outstanding.
 
 ### Vulkan
 
