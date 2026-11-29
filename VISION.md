@@ -14,7 +14,7 @@ Technology should support the experience rather than become an obstacle.
 
 ## What We Believe
 
-- Technology should addnf5 to people.
+- Technology should adapt to people.
 - Simplicity and capability can coexist.
 - The desktop, applications, settings, and system tools should feel consistent.
 - Users should not need a cloud account to use the system.
