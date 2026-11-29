@@ -6,7 +6,7 @@
 
 This document describes the intended product and the principles that guide its development. It is not a description of a finished operating system.
 
-AureaOS targets Debian GNU/Linux 13 (Trixie) on `amd64`. The project has progressed beyond its initial Debian bootstrap: it now includes early Rust-based shell and compositor components, together with foundational DRM device discovery and display-output management.
+AureaOS targets Fedora Linux 45 on `amd64`. The project has progressed beyond its initial Fedora KIWI bootstrap: it now includes early Rust-based shell and compositor components, together with foundational DRM device discovery and display-output management.
 
 These components are still under development. AureaOS does not yet provide a complete graphical desktop or a usable daily operating system. Its desktop experience and system applications remain part of the ongoing development roadmap.
 
