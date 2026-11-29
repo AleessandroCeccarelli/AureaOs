@@ -129,7 +129,6 @@
     <package name="rust"/>
     <package name="gcc"/>
     <package name="make"/>
-    <package name="pkgconf-pkg-config"/>
     <package name="libinput-devel"/>
     <package name="libheif-devel"/>
     <package name="turbojpeg-devel"/>
