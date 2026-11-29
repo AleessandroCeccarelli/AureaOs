@@ -11,7 +11,7 @@ AureaOS è una piattaforma desktop coerente e nativa Linux, costruita su Fedora,
 La domanda guida è: **quale esperienza vogliamo offrire e qual è il modo corretto, nativo Linux, per realizzarla?** L'utente non deve conoscere i dettagli interni di Linux per usare il desktop, ma AureaOS deve rispettare semantica filesystem, permessi, interoperabilità e standard.
 
 ## Fondamenta tecnologiche
-- Fedora Linux 45, inizialmente amd64.
+- Fedora Linux 45, inizialmente x86_64.
 - Btrfs come filesystem di sistema scelto, con una sola partizione Btrfs per l'intero sistema installato; backup e ripristino sono responsabilità di Aurea Time.
 - GRUB2 come bootloader ibrido BIOS/UEFI generato da KIWI NG; Secure Boot è disabilitato in Roma 1.0.
 - Rust come linguaggio principale per servizi, API, shell e componenti desktop.
@@ -23,7 +23,7 @@ La domanda guida è: **quale esperienza vogliamo offrire e qual è il modo corre
 Queste scelte sono vincoli, non un motivo per duplicare funzionalità già offerte da Linux.
 
 ## Architettura di avvio
-La ISO Live utilizza KIWI NG per generare un layout GRUB2 ibrido BIOS/UEFI. Il modulo Live KIWI di dracut individua e monta il root SquashFS con overlay. Secure Boot non rientra nella validazione iniziale di Roma 1.0. Boot e partizionamento del sistema installato saranno definiti separatamente dalla ISO Live. Vedi [Avvio GRUB2 e dracut Live](../it/AVVIO-GRUB2-DRACUT.md).
+La ISO Live utilizza KIWI NG per generare un layout GRUB2 ibrido BIOS/UEFI. Il modulo Live KIWI di dracut individua e monta il root SquashFS con overlay. Secure Boot non rientra nella validazione iniziale di Roma 1.0. Boot e partizionamento del sistema installato saranno definiti separatamente dalla ISO Live. Vedi [Avvio GRUB2 e dracut Live](AVVIO-GRUB2-DRACUT.md).
 
 ## Confini del sistema
 - **Aurea Desktop:** superficie desktop, disposizione elementi, selezione e stato di presentazione.
@@ -123,6 +123,6 @@ La ricerca iniziale privilegia nome, percorso, MIME, metadati economici e testo 
 4. Definire provider Aurea Intelligence, privacy e autorizzazione azioni.
 5. Completare valutazione compatibilità database/watcher File Intelligence.
 6. Implementare servizi piccoli e verificabili indipendentemente, integrandoli progressivamente.
-7. Validare su Fedora Linux 45 e hardware Fedora, incluse macchine limitate e uso offline.
+7. Validare su Fedora Linux 45 e hardware fisico di destinazione, incluse macchine limitate e uso offline.
 
 Questo documento non implica che le funzionalità siano implementate, compilate, testate o disponibili a runtime.
