@@ -1,0 +1,62 @@
+name: AureaOS Fedora Live ISO
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/iso-build.yml"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "components/**"
+      - "aurea-human-interfaces/**"
+      - "tools/assets/**"
+      - "tools/build/bootstrap-fedora.sh"
+      - "tools/iso/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aureaos-fedora-live-iso-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-live-iso:
+    name: Fedora 45 KIWI NG Live ISO
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    container:
+      image: fedora:45
+      options: --privileged --security-opt label=disable
+    steps:
+      - name: Install Fedora KIWI build prerequisites
+        run: |
+          dnf -y upgrade
+          dnf -y install \
+            sudo git tar findutils coreutils util-linux xorriso squashfs-tools \
+            kiwi-cli kiwi-systemdeps kiwi-systemdeps-iso-media \
+            kiwi-systemdeps-bootloaders distribution-gpg-keys
+      - name: Check out AureaOS source
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+      - name: Build and structurally validate Live ISO
+        env:
+          OUTPUT_DIR: /tmp/aureaos-iso
+          BUILD_ROOT: /var/tmp/aureaos-kiwi-build-${{ github.sha }}
+        run: |
+          bash tools/iso/build-live-iso.sh
+          sha256sum --check /tmp/aureaos-iso/AureaOS.iso.sha256
+      - name: Upload ISO, checksum, manifest and build logs
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: aureaos-fedora45-live-iso-${{ github.sha }}
+          if-no-files-found: warn
+          retention-days: 14
+          path: |
+            /tmp/aureaos-iso/
+            /var/tmp/aureaos-kiwi-build-${{ github.sha }}/build-provenance.txt
+            /var/tmp/aureaos-kiwi-build-${{ github.sha }}/prepare.log
+            /var/tmp/aureaos-kiwi-build-${{ github.sha }}/create-*.log
