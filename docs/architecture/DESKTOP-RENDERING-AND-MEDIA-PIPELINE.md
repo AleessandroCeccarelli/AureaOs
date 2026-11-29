@@ -8,7 +8,7 @@ This document records the implementation state and boundaries for the first usab
 
 ## Platform and engineering constraints
 
-- Fedora Linux 45 45 is the target system; Fedora is the development host only.
+- Fedora Linux 45 is the target system; Fedora is the development host only.
 - The compositor uses Smithay, Wayland and Vulkan. X11, XWayland and OpenGL are excluded.
 - Keep modules small and single-purpose. The compositor owns GPU resources and presentation, not file discovery or media policy.
 - Decode and asset preparation must stay off the render thread. Queues and memory budgets must be bounded.
@@ -72,14 +72,14 @@ A dedicated compositor-side Vulkan texture cache has now been added for native d
 ### JPEG codec
 
 The TurboJPEG ABI probe has exercised:
-- Fedora Linux 45 45: `libturbojpeg0-dev` and `libturbojpeg0`, version `1:2.1.5-4`.
+- Fedora Linux 45: `libturbojpeg0-dev` and `libturbojpeg0`, version `1:2.1.5-4`.
 - Fedora: `libjpeg-turbo-devel` and `turbojpeg-devel`, version `3.1.4.1-2.fc45`.
 
 Both container jobs passed the probe's compile, SONAME and real-wallpaper decode checks. The runtime library is distinct from the development headers. Keep the native adapter isolated; do not add a general-purpose Rust image stack for the initial JPEG-only requirement.
 
 ### Shader compiler
 
-`glslang-tools` is available in Fedora Linux 45 45 and is build-time only. Fedora's package is `glslang`. Do not include shader compiler tools in the installed runtime image without a separate reason.
+`glslang-tools` is available in Fedora Linux 45 and is build-time only. Fedora's package is `glslang`. Do not include shader compiler tools in the installed runtime image without a separate reason.
 
 ### Linux desktop interoperability
 
