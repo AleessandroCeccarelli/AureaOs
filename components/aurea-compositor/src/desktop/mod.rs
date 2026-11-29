@@ -26,9 +26,7 @@ pub use background::DesktopBackground;
 pub(crate) use icon_asset_loader::{DesktopIconAssetLoadError, load_desktop_icon_snapshot};
 #[cfg(feature = "legacy-vulkan-frame")]
 pub(crate) use icon_assets::desktop_icon_asset;
-pub(crate) use icon_assets::{
-    DesktopIconAssetDescriptor, DesktopIconTextureKey,
-};
+pub(crate) use icon_assets::{DesktopIconAssetDescriptor, DesktopIconTextureKey};
 #[allow(unused_imports)]
 pub(crate) use item_geometry::{
     DESKTOP_ICON_LOGICAL_SIZE, DesktopItemDrawGeometry, desktop_item_geometries,
