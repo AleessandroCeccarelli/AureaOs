@@ -76,8 +76,8 @@ impl VulkanDeviceInfo {
 
 impl VulkanContext {
     /// Builds AAG candidates from the capabilities queried for each physical device.
-    /// The current renderer implements only the Vulkan 1.3 path; no legacy
-    /// Vulkan 1.0–1.2 backend is advertised here.
+    /// Advertise the legacy path only in builds that compile its complete
+    /// SHM frame compositor. DMA-BUF client buffers remain a separate capability.
     fn adaptive_graphics_candidates(&self) -> Vec<GraphicsCandidate> {
         self.physical_devices
             .iter()
@@ -101,7 +101,7 @@ impl VulkanContext {
                         api_minor,
                         dynamic_rendering: rendering_capabilities.supports_dynamic_rendering(),
                         synchronization2: rendering_capabilities.supports_synchronization2(),
-                        compatibility_renderer_available: false,
+                        compatibility_renderer_available: cfg!(feature = "legacy-vulkan-frame"),
                         software_device: Self::classify_device(device) == VulkanDeviceType::Cpu,
                         has_graphics_queue,
                     },
@@ -137,8 +137,9 @@ impl VulkanContext {
 
         match VulkanRenderingFeaturePlan::from_device(device) {
             Err(error) => Some(error),
+            #[cfg(not(feature = "legacy-vulkan-frame"))]
             Ok(plan) if plan.mode() == VulkanRendererMode::CompatibilityPending => Some(format!(
-                "GPU '{}' exposes Vulkan API version {} but the complete compatibility frame renderer is not yet integrated",
+                "GPU '{}' exposes Vulkan API version {} but this build does not include the legacy frame renderer",
                 device.name(),
                 device.api_version()
             )),
