@@ -42,4 +42,4 @@ TurboJPEG 2.1.x does not define `TJCS_DEFAULT` or `TJCS_UNKNOWN` in its legacy c
 
 ## Automated compatibility check
 
-The GitHub Actions workflow `.github/workflows/turbojpeg-abi.yml` compiles this probe and runs it against the committed wallpaper in Fedora Linux 45 45 and Fedora containers. It also inspects the linked TurboJPEG runtime library. A successful workflow validates only this probe and image path; it does not approve a Rust FFI adapter or replace review of the headers, exported symbols, runtime package and decoder boundary.
+The GitHub Actions workflow `.github/workflows/turbojpeg-abi.yml` compiles this probe and runs it against the committed wallpaper in Fedora Linux 45 and Fedora containers. It also inspects the linked TurboJPEG runtime library. A successful workflow validates only this probe and image path; it does not approve a Rust FFI adapter or replace review of the headers, exported symbols, runtime package and decoder boundary.
