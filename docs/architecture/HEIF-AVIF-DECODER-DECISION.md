@@ -1,72 +1,63 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
-# HEIF / HEIC and AVIF decoder — Fedora integration decision
+# AVIF decoder decision and HEIC deferral
 
 - Date: 2026-11-29
-- Status: **Selected for the Fedora 45 image profile; native build and runtime validation pending**
+- Status: **AVIF selected for Fedora 45; HEIC/HEVC deferred**
 - Owner: `components/aurea-media`
 - Scope: single still-image wallpaper decoding only
-- Italian companion: [HEIF-AVIF-DECODER-DECISION-it.md](HEIF-AVIF-DECODER-DECISION-it.md)
 
-## Product boundary
+## Product decision
 
-AureaOS supports HEIF/HEIC and AVIF as still-image formats. The first implementation decodes only the primary still image. It does not enable sequence playback, video playback, or a media-player pipeline.
+AureaOS Roma 1.0 enables AVIF still-image decoding through libheif. HEIC/HEIF still images that require HEVC decoding are explicitly deferred because the official Fedora 45 repositories do not currently provide an approved HEVC decoder plugin for the selected libheif stack.
 
-The adapter must:
-- reject image sequences and multi-image containers;
-- return owned, tightly packed RGBA8 pixels;
-- run on the existing bounded media worker;
-- keep native codec details out of the compositor and Vulkan renderer;
-- apply input, pixel-count and output-memory limits before and during parsing/decoding.
+Do not add RPM Fusion, COPR or another third-party repository to the base image just to obtain HEVC support. Revisit HEIC only after a separate licensing, maintenance, security and reproducibility review approves a decoder source.
 
-## Selected technology
+No image-sequence playback, video playback or media-player pipeline is included.
 
-The selected decoder is **libheif**, accessed through **libheif-rs 3.0.0**.
+## Selected AVIF stack
 
-Fedora Linux 45 package evidence:
-- `libheif` is available in Fedora 45 updates at version 1.23.7-1.fc45.
-- `libheif-devel` is available in the matching Fedora 45 updates repository.
-- Fedora's libheif runtime package includes decoder plugin modules such as dav1d, AOM, JPEG and others under `/usr/lib64/libheif/`. The initial image does not need a separate plugin package for each decoder.
-- The image profile includes `libheif` and `libheif-devel`; the desktop build enables the `heif` feature. The development package is removed from the final image after compilation; runtime libheif and its packaged decoder modules remain.
+- Rust wrapper: `libheif-rs 3.0.0`.
+- Native runtime: Fedora 45 `libheif`.
+- Build headers: Fedora 45 `libheif-devel`.
+- Rust feature: the existing `aurea-media/heif` feature enables the libheif adapter, but the format detector accepts AVIF brands only.
+- Fedora 45 libheif package metadata: version 1.23.7 in updates.
+- Fedora's libheif runtime includes AV1 decoder modules (including dav1d/AOM variants) used by AVIF still images. This does not imply HEVC decoding availability.
 
-Official package evidence:
+Official package references:
 - https://packages.fedoraproject.org/pkgs/libheif/libheif/fedora-45-updates.html
 - https://packages.fedoraproject.org/pkgs/libheif/libheif-devel/fedora-45-updates.html
 
-Upstream and wrapper references:
+Upstream references:
 - https://github.com/strukturag/libheif
 - https://docs.rs/libheif-rs/3.0.0/libheif_rs/
 - https://docs.rs/libheif-rs/3.0.0/libheif_rs/struct.SecurityLimits.html
-- https://docs.rs/libheif-rs/3.0.0/libheif_rs/struct.HeifContext.html
 
-## Decoder requirements
+## AVIF decoder requirements
 
 1. Enforce compressed-input limits before passing bytes to libheif.
 2. Create the context and apply security limits before parsing untrusted container data.
-3. Bound image pixels using `DecodeLimits.max_pixels()`.
-4. Bound total decoder memory using `DecodeLimits.max_output_bytes()` or a stricter documented working-memory budget.
-5. Parse from a borrowed buffer that remains alive for the context lifetime.
-6. Reject `has_sequence()` and any container that does not expose exactly one top-level still image.
-7. Validate dimensions, pixel count, per-axis limits and output byte length using checked arithmetic before decoding.
-8. Decode to interleaved 8-bit RGBA. HDR source preservation is outside the initial wallpaper policy.
-9. Validate plane presence, row stride and readable byte count. Copy row by row into a fallibly allocated packed RGBA8 vector; do not assume native stride equals width × 4.
-10. Release native image, handle and context before returning the owned Rust buffer.
+3. Bound image pixels using the configured maximum pixel count.
+4. Bound total decoder memory and output bytes.
+5. Reject AV1 image sequences and any container that does not expose exactly one top-level still image.
+6. Validate dimensions, pixel count, per-axis limits and output length using checked arithmetic.
+7. Decode to interleaved 8-bit RGBA. HDR source preservation is outside the initial wallpaper policy.
+8. Validate plane presence, row stride and readable byte count. Copy row by row into a fallibly allocated packed RGBA8 vector.
+9. Release native image, handle and context before returning the owned Rust buffer.
 
-The wrapper feature set must include the API level that exposes the required security and sequence APIs (currently `v1_20`). Do not enable the wrapper's floating `latest` feature implicitly; select the minimum required API deliberately.
+The format detector uses ISO-BMFF `ftyp` brands. Static `avif` is accepted; sequence brand `avis` is rejected even if it appears in the compatible-brand list. Generic `mif1` alone is not accepted. HEIC brands are rejected before codec invocation.
 
-## Container identification
+## HEIC / HEVC deferral
 
-Use ISO-BMFF `ftyp` brands rather than filename extensions:
-- Static AVIF brands include `avif`; reject sequence brand `avis`.
-- Static HEIC brands include `heic` and `heix`; reject sequence brand `msf1`.
-- A generic `mif1` brand alone is not proof of HEIC/AVIF support.
-- Validate box lengths, integer overflow and compatible-brand alignment before reading fields.
-- Signature detection selects a decoder only. libheif parsing, sequence rejection and decoded-output validation remain mandatory.
+HEIC commonly stores HEVC-coded image data. Fedora's official free multimedia stack does not provide an approved HEVC decoder for this image profile. The product must not advertise HEIC support and then fail at runtime due to a missing plugin.
 
-## Security and maintenance gate
-
-libheif is a native parser for untrusted media and must be treated as a security-sensitive boundary. Before release, review current upstream advisories and release notes, keep the library patched through Fedora updates, retain resource limits and malformed-input tests, and consider a restricted helper process if the threat model requires process isolation.
+The Rust media format enum and wallpaper importer therefore accept AVIF only through the libheif adapter. HEIC/HEIF signatures are rejected as unsupported. Re-enabling HEIC requires all of:
+- an approved decoder available from supported repositories;
+- documented codec licensing and redistribution terms;
+- Fedora package and update maintenance;
+- security review of the native parser/decoder;
+- positive tests on representative HEIC files and malformed inputs.
 
 ## Validation status
 
-The Fedora package names and versions have been checked against official Fedora 45 metadata and are recorded in the dependency register. The KIWI image profile now includes the runtime and development packages and enables the Rust feature. No Fedora KIWI build, decoder test against Fedora's libheif build, or runtime ISO test has yet been performed. Do not mark HEIF/AVIF production-ready until those checks pass.
+The Fedora package names are present in the KIWI profile. The Rust format detector now accepts AVIF only and rejects HEIC. The first Fedora KIWI build and AVIF decode tests against the final image are still pending. Do not mark AVIF production-ready until the image build and runtime tests pass.
