@@ -88,7 +88,7 @@ SOURCE_COMMIT="$(git -C "$REPO_ROOT" rev-parse HEAD)"
 SOURCE_SHORT="${SOURCE_COMMIT:0:12}"
 SOURCE_BRANCH="$(git -C "$REPO_ROOT" branch --show-current)"
 SOURCE_REMOTE="$(git -C "$REPO_ROOT" remote get-url origin 2>/dev/null || true)"
-readonly SOURCE_COMMIT SOURCE_SHORT SOURCE_BRANCH SOURCE_REMOTE
+
 
 [[ -d "$PROFILE_SOURCE" ]] || { echo "Fedora KIWI profile is missing: $PROFILE_SOURCE" >&2; exit 1; }
 [[ -s "$PROFILE_SOURCE/config.xml" && -s "$PROFILE_SOURCE/config.sh" ]] || {
@@ -129,10 +129,19 @@ if [[ "$RESUME" == "1" ]]; then
         echo "Cannot resume: no successfully prepared KIWI root tree exists in $BUILD_ROOT." >&2
         exit 1
     }
-    grep -Fxq "source_commit=$SOURCE_COMMIT" "$PROVENANCE" || {
-        echo "Cannot resume: workspace source commit does not match the current repository commit." >&2
+    # A resume intentionally reuses the already prepared source snapshot.
+    # The current checkout may contain fixes to the build/validation procedure;
+    # the image provenance must continue to identify the source used to create
+    # the prepared root, not the newer build-script commit.
+    PREPARED_SOURCE_COMMIT="$(sed -n 's/^source_commit=//p' "$PROVENANCE")"
+    [[ "$PREPARED_SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]] || {
+        echo "Cannot resume: prepared source commit is missing or invalid." >&2
         exit 1
     }
+    SOURCE_COMMIT="$PREPARED_SOURCE_COMMIT"
+    SOURCE_SHORT="${SOURCE_COMMIT:0:12}"
+    SOURCE_BRANCH="$(sed -n 's/^source_branch=//p' "$PROVENANCE")"
+    SOURCE_REMOTE="$(sed -n 's/^source_remote=//p' "$PROVENANCE")"
     [[ -s "$DESCRIPTION/config.xml" && -d "$ROOT_TREE/image" ]] || {
         echo "Cannot resume: KIWI description or prepared root metadata is missing." >&2
         exit 1
