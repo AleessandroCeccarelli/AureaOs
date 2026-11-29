@@ -2526,3 +2526,34 @@ Commit pubblicati:
 - `4c8d409331df72ebe353a800b14440ae325fbc5d` — controllo dei token esatti nel validatore.
 
 La build non è stata eseguita da ChatGPT. Il workspace Fedora/Podman con payload marker `32198179c35a85335bc692becf6c7932bbb00cb4` va preservato e ripreso soltanto dopo aver verificato che non ci siano processi o lock attivi. Il boot reale su Ventoy resta da verificare.
+
+
+
+## 2026-11-29 — Builder dependency omission: objcopy
+
+### User-reported build result
+
+The 29 November Fedora/Podman run successfully completed ISO mastering:
+
+- xorriso reported the ISO image produced and written successfully (637454 sectors).
+- The final validator then stopped with: `AureaOS image validation: required validation tool not found: objcopy`.
+- The wrapper preserved the build workspace and diagnostics.
+
+### Diagnosis
+
+The UKI validator correctly uses GNU `objcopy --dump-section` to extract the PE/COFF `.initrd` section. That validator runs inside the Debian Trixie Podman builder. The container package installation in `tools/iso/build-live-iso-podman.sh` omitted `binutils`, which provides `objcopy`. This is a missing builder dependency; the screenshot does not show a failure to create the ISO or evidence of a corrupt initramfs.
+
+### Correction
+
+Added Debian package `binutils` to the explicit Podman builder installation list. The validator continues to require `objcopy` and inspect the actual embedded initramfs; no validation was removed or bypassed.
+
+Debian package references:
+- https://packages.debian.org/trixie/amd64/binutils
+- https://packages.debian.org/trixie/amd64/binutils-x86-64-linux-gnu/filelist
+
+### Verification status
+
+- User screenshot confirms ISO mastering completed before the missing-tool failure.
+- GitHub source correction is published on `main`.
+- No new build, initramfs validation, ISO checksum verification or Ventoy boot has yet been performed after this correction.
+- A successful build will still not prove that Ventoy boots the Live system; that requires the separate physical test.
