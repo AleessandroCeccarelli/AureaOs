@@ -90,3 +90,9 @@ The laptop's exact Fedora version must be identified locally. Fedora 44 is suppo
 - Fedora 45 glslang: https://packages.fedoraproject.org/pkgs/glslang/glslang/fedora-45.html
 - Fedora 45 systemd PAM module: https://packages.fedoraproject.org/pkgs/systemd/systemd-pam/fedora-45.html
 - Fedora 45 libseat: https://packages.fedoraproject.org/pkgs/seatd/libseat/fedora-45.html
+
+## Fedora 45 / KIWI DNF5 compatibility
+
+- Fedora 45 Wayland runtime package names are `libwayland-client` and `libwayland-server`; do not use `wayland-libs-client/server`.
+- KIWI's DNF5 backend appends the legacy plugin selector `--disable-plugin=priorities,versionlock`. Fedora 45 DNF5 has no such plugins (versionlock is built in) and rejects unmatched plugin names. The build invokes KIWI with `PYTHONPATH=tools/iso/kiwi-compat`; `sitecustomize.py` removes only that obsolete argument in-process. It does not modify the installed KIWI package.
+- Do not enable Fedora `repository_gpgcheck` for these metalink repos: the configured endpoints do not provide signed `repomd.xml.asc` metadata. Keep RPM package signature checking enabled with the Fedora 45 primary key.
