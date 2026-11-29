@@ -5,7 +5,7 @@ Status: Fedora 45 + KIWI NG implementation committed; first end-to-end build pen
 
 ## Decision
 
-Fedora Linux 45 is the system base for AureaOS Roma 1.0. KIWI NG is the sole image factory for the initial release. The image is a hybrid Live ISO using GRUB2, dracut's KIWI Live module and a SquashFS root.
+Fedora Linux 45 is the system base for AureaOS Roma 1.0. KIWI NG is the sole image factory for the initial release. The image is a UEFI x86_64 Live ISO using GRUB2, dracut's KIWI Live module and a SquashFS root.
 
 This is a product-layer decision: Fedora provides the kernel, firmware, package ecosystem and system services; AureaOS owns the desktop, session, visual identity and first-party applications. No GNOME, KDE or Xfce desktop is installed.
 
@@ -14,7 +14,7 @@ This is a product-layer decision: Fedora provides the kernel, firmware, package 
 The selected implementation follows KIWI NG's documented Live ISO type and build phases:
 - `flags="overlay"` selects KIWI NG's `kiwi-live` dracut module.
 - `filesystem="squashfs"` creates the compressed read-only Live root.
-- `UEFI firmware target="true"` requests the UEFI boot image for BIOS/UEFI media.
+- `firmware="uefi"` selects the UEFI x86_64 boot image.
 - GRUB2 is selected through KIWI's bootloader schema.
 - KIWI `system prepare` creates the root tree; `system create` produces the image.
 - Fedora 45 publishes the KIWI CLI and KIWI Live dracut module in its official repositories.
@@ -41,7 +41,7 @@ KIWI NG's current supported build-host matrix lists Fedora Linux 43 and newer. F
 
 ## Bootloader and Live root
 
-KIWI NG owns the GRUB2 BIOS/UEFI boot layout and ISO mastering. dracut with the KIWI Live module locates the Live medium and mounts the SquashFS root with an overlay. AureaOS does not assemble a custom UKI, EFI image or El Torito catalog.
+KIWI NG owns the UEFI GRUB2 boot layout and ISO mastering. dracut with the KIWI Live module locates the Live medium and mounts the SquashFS root with an overlay. AureaOS does not assemble a custom UKI, EFI image or El Torito catalog.
 
 Secure Boot is disabled for the initial Roma 1.0 validation target. Its signing/enrollment design is separate.
 
@@ -65,7 +65,7 @@ A failed prepare requires a new `BUILD_ROOT`. Failed workspaces, logs and candid
 
 1. Fedora package resolution and KIWI prepare completion.
 2. KIWI create completion and ISO structural validation.
-3. QEMU/OVMF UEFI boot, plus Legacy BIOS boot is not a Roma 1.0 target.
+3. QEMU/OVMF UEFI boot.
 4. Physical Ventoy boot on the target Lenovo.
 5. AureaOS desktop visibility and hardware validation (pointer, input, DRM/KMS, Vulkan, network and audio).
 
