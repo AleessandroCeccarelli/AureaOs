@@ -28,7 +28,7 @@ AureaOS accepts only the following user-selected raster formats:
 | WebP | `.webp` | Required |
 | HEIF / HEIC | `.heif`, `.heic` | Required; still-image decode, including HEVC-coded photos |
 | AVIF | `.avif` | Required; still-image decode |
-| JPEG 2000 | `.jp2`, `.j2k`, `.jpf`, `.jpx` | Conditional on Debian-compatible decoder, license and footprint review |
+| JPEG 2000 | `.jp2`, `.j2k`, `.jpf`, `.jpx` | Conditional on Fedora-compatible decoder, license and footprint review |
 | OpenEXR | `.exr` | Deferred pending HDR/color-management policy |
 
 GIF, APNG, animated WebP, video, PDF, SVG, camera RAW, JPEG 2000 and OpenEXR are not accepted wallpaper inputs under registry v1.0.
@@ -77,14 +77,14 @@ Do not bind the wallpaper cache to Wayland surface ObjectIds. Wallpaper assets h
 - AVIF uses libheif with a suitable AV1 still-image decoder plugin such as dav1d.
 - Do not add codec dependencies to the compositor. Native libraries belong to `aurea-media`; only decoded RGBA8 crosses the boundary.
 - Install only required decoder plugins. Do not use broad plugin metapackages or add encoders when AureaOS only needs decoding.
-- Debian 13 Trixie is the dependency authority; Fedora is the development/validation environment.
+- Fedora Linux 45 45 is the dependency authority; Fedora is the development/validation environment.
 
 ## Implementation sequence
 
 1. Complete and validate the JPEG path: decode, bounded RGBA8, dedicated Vulkan upload/cache, and draw pass for empty and populated scenes.
 2. Add and validate PNG, BMP, TIFF and WebP decoders.
 3. Complete owned user-selected assets and content-signature detection.
-4. Integrate HEIC/HEIF and AVIF through a Debian-compatible libheif backend and only the required decoder plugins.
+4. Integrate HEIC/HEIF and AVIF through a Fedora-compatible libheif backend and only the required decoder plugins.
 5. Complete Tile and Span layout, including multi-output geometry tests.
 6. Add an optional still-image collection scheduler and power/session policy.
 7. Add the UI for selecting static images, per-monitor assignments and still-image collections.
