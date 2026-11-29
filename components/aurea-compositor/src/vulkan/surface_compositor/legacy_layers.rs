@@ -80,6 +80,127 @@ fn record_surface_class<'pass, 'view, 'image, 'pass_device, 'view_device>(
     Ok(())
 }
 
+/// Records SHM and DMA-BUF surfaces in the exact order supplied by the scene.
+fn record_ordered_surface_class(
+    command_buffer: vk::CommandBuffer,
+    target: &VulkanLegacyRenderTarget<'_, '_, '_, '_, '_>,
+    pipeline: &VulkanSharedLegacyGraphicsPipeline,
+    visible: &[VisibleSurface],
+    shm_views: &[&VulkanImageView<'_, '_>],
+    shm_bindings: &[VulkanTextureBinding<'_, '_, '_, '_>],
+    #[cfg(feature = "drm")] dmabuf_surfaces: &[VisibleDmabufSurface],
+    #[cfg(feature = "drm")] dmabuf_views: &[&VulkanImageView<'_, '_>],
+    #[cfg(feature = "drm")] dmabuf_bindings: &[VulkanTextureBinding<'_, '_, '_, '_>],
+    ordered_draws: &[super::OrderedSurfaceDraw],
+    cursor_surfaces: bool,
+) -> Result<(), VulkanSurfaceCompositionError> {
+    for draw in ordered_draws {
+        match *draw {
+            super::OrderedSurfaceDraw::Shm(index) => {
+                let surface = visible
+                    .get(index)
+                    .ok_or(VulkanSurfaceCompositionError::FrameResourceCountMismatch)?;
+                if surface.is_cursor != cursor_surfaces {
+                    continue;
+                }
+                let source = shm_views
+                    .get(index)
+                    .ok_or(VulkanSurfaceCompositionError::FrameResourceCountMismatch)?;
+                let binding = shm_bindings
+                    .get(index)
+                    .ok_or(VulkanSurfaceCompositionError::FrameResourceCountMismatch)?;
+                let geometry = surface.geometry;
+                let clipped = surface.scissor;
+                let viewport = vk::Viewport {
+                    x: geometry.x() as f32,
+                    y: geometry.y() as f32,
+                    width: geometry.width() as f32,
+                    height: geometry.height() as f32,
+                    min_depth: 0.0,
+                    max_depth: 1.0,
+                };
+                let scissor = vk::Rect2D {
+                    offset: vk::Offset2D {
+                        x: i32::try_from(clipped.x)
+                            .map_err(|_| VulkanSurfaceCompositionError::InvalidSurfaceGeometry)?,
+                        y: i32::try_from(clipped.y)
+                            .map_err(|_| VulkanSurfaceCompositionError::InvalidSurfaceGeometry)?,
+                    },
+                    extent: vk::Extent2D {
+                        width: clipped.width,
+                        height: clipped.height,
+                    },
+                };
+                VulkanLegacyFrameRecorder::surface_region(
+                    command_buffer,
+                    target,
+                    pipeline,
+                    source,
+                    binding,
+                    VulkanImageState::ShaderRead,
+                    VulkanImageState::General,
+                    VulkanImageState::General,
+                    viewport,
+                    scissor,
+                    surface.texture_transform,
+                )
+                .map_err(|error| VulkanSurfaceCompositionError::Command(error.to_string()))?;
+            }
+            #[cfg(feature = "drm")]
+            super::OrderedSurfaceDraw::Dmabuf(index) => {
+                let surface = dmabuf_surfaces
+                    .get(index)
+                    .ok_or(VulkanSurfaceCompositionError::FrameResourceCountMismatch)?;
+                if surface.is_cursor != cursor_surfaces {
+                    continue;
+                }
+                let source = dmabuf_views
+                    .get(surface.image_index)
+                    .ok_or(VulkanSurfaceCompositionError::FrameResourceCountMismatch)?;
+                let binding = dmabuf_bindings
+                    .get(surface.image_index)
+                    .ok_or(VulkanSurfaceCompositionError::FrameResourceCountMismatch)?;
+                let geometry = surface.geometry;
+                let clipped = surface.scissor;
+                let viewport = vk::Viewport {
+                    x: geometry.x() as f32,
+                    y: geometry.y() as f32,
+                    width: geometry.width() as f32,
+                    height: geometry.height() as f32,
+                    min_depth: 0.0,
+                    max_depth: 1.0,
+                };
+                let scissor = vk::Rect2D {
+                    offset: vk::Offset2D {
+                        x: i32::try_from(clipped.x)
+                            .map_err(|_| VulkanSurfaceCompositionError::InvalidSurfaceGeometry)?,
+                        y: i32::try_from(clipped.y)
+                            .map_err(|_| VulkanSurfaceCompositionError::InvalidSurfaceGeometry)?,
+                    },
+                    extent: vk::Extent2D {
+                        width: clipped.width,
+                        height: clipped.height,
+                    },
+                };
+                VulkanLegacyFrameRecorder::foreign_surface_region(
+                    command_buffer,
+                    target,
+                    pipeline,
+                    source,
+                    binding,
+                    VulkanImageState::General,
+                    VulkanImageState::General,
+                    viewport,
+                    scissor,
+                    surface.texture_transform,
+                )
+                .map_err(|error| VulkanSurfaceCompositionError::Command(error.to_string()))?;
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Records DMA-BUF surfaces using explicit foreign ownership transitions.
 #[cfg(feature = "drm")]
 fn record_dmabuf_surface_class(
@@ -352,6 +473,7 @@ pub(super) struct LegacyFrameLayers<
     pub surface_views: &'r [&'r VulkanImageView<'i, 'id>],
     pub surface_bindings: &'r [VulkanTextureBinding<'r, 'i, 'id, 'rd>],
     pub surface_pipeline: &'r VulkanSharedLegacyGraphicsPipeline,
+    pub ordered_draws: &'r [super::OrderedSurfaceDraw],
     #[cfg(feature = "drm")]
     pub dmabuf_surfaces: &'r [VisibleDmabufSurface],
     #[cfg(feature = "drm")]
@@ -430,23 +552,20 @@ pub(super) fn record_legacy_frame_layers(
         )?;
     }
 
-    record_normal_surfaces(
+    record_ordered_surface_class(
         command_buffer,
         layers.load_target,
         layers.surface_pipeline,
         layers.visible,
         layers.surface_views,
         layers.surface_bindings,
-    )?;
-
-    #[cfg(feature = "drm")]
-    record_dmabuf_surface_class(
-        command_buffer,
-        layers.load_target,
-        layers.surface_pipeline,
+        #[cfg(feature = "drm")]
         layers.dmabuf_surfaces,
+        #[cfg(feature = "drm")]
         layers.dmabuf_views,
+        #[cfg(feature = "drm")]
         layers.dmabuf_bindings,
+        layers.ordered_draws,
         false,
     )?;
 
@@ -463,23 +582,20 @@ pub(super) fn record_legacy_frame_layers(
         )?;
     }
 
-    record_client_cursor_surfaces(
+    record_ordered_surface_class(
         command_buffer,
         layers.load_target,
         layers.surface_pipeline,
         layers.visible,
         layers.surface_views,
         layers.surface_bindings,
-    )?;
-
-    #[cfg(feature = "drm")]
-    record_dmabuf_surface_class(
-        command_buffer,
-        layers.load_target,
-        layers.surface_pipeline,
+        #[cfg(feature = "drm")]
         layers.dmabuf_surfaces,
+        #[cfg(feature = "drm")]
         layers.dmabuf_views,
+        #[cfg(feature = "drm")]
         layers.dmabuf_bindings,
+        layers.ordered_draws,
         true,
     )?;
 
