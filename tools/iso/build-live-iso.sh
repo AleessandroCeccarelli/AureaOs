@@ -47,11 +47,11 @@ readonly SOURCE_BRANCH="$(git -C "$REPO_ROOT" branch --show-current)"
 readonly SOURCE_REMOTE="$(git -C "$REPO_ROOT" remote get-url origin 2>/dev/null || true)"
 
 [[ -d "$PROFILE_SOURCE" ]] || { echo "Fedora KIWI profile is missing: $PROFILE_SOURCE" >&2; exit 1; }
-[[ -s "$PROFILE_SOURCE/config.xml" && -x "$PROFILE_SOURCE/config.sh" ]] || {
+[[ -s "$PROFILE_SOURCE/config.xml" && -s "$PROFILE_SOURCE/config.sh" ]] || {
     echo "Fedora KIWI profile is incomplete." >&2
     exit 1
 }
-[[ -x "$SCRIPT_DIR/../build/bootstrap-fedora.sh" ]] || {
+[[ -f "$SCRIPT_DIR/../build/bootstrap-fedora.sh" ]] || {
     echo "Fedora root bootstrap script is missing." >&2
     exit 1
 }
