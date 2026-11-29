@@ -11,7 +11,7 @@ bash tools/assets/render-context-menu.sh
 ```
 
 The host requires `rsvg-convert` and Python 3:
-- Debian 13: `sudo apt install librsvg2-bin`
+- Fedora Linux 45: `sudo dnf5 install librsvg2-bin`
 - Fedora: `sudo dnf install librsvg2-tools`
 
 Noto Sans Variable is already bundled in Human Interfaces at `fonts/source/google-fonts/noto-sans/NotoSans-Variable.ttf`. The export script points Fontconfig directly at that repository file; no separate host font installation or download is required.
