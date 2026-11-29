@@ -26,8 +26,7 @@ bash tools/assets/render-trash-icons.sh
 
 Host tools:
 
-- Fedora Linux 45: `sudo dnf5 install librsvg2-bin`
-- Fedora: `sudo dnf install librsvg2-tools`
+- Fedora Linux 45: `sudo dnf install librsvg2-tools`
 - Python 3 is required; the converter has no third-party Python package dependency.
 
 This avoids a PNG decoder in the compositor runtime and reuses the SVG renderer already required by the cursor asset pipeline. Neither `rsvg-convert` nor librsvg is an AureaOS runtime dependency. The export pipeline has not yet been executed; generated assets must be visually inspected before compositor integration.
