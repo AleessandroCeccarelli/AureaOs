@@ -511,7 +511,10 @@ impl AureaCompositor {
             .now()
             .as_millis() as u32;
         self.release_pointer_buttons_for_device(device, time);
+        #[cfg(feature = "drm")]
         self.clear_pointing_device_state(device, time);
+        #[cfg(not(feature = "drm"))]
+        self.remove_pointing_device_state(device);
         self.pointer_manager.disconnect(device)
     }
 
