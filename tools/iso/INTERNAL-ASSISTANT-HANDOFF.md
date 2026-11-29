@@ -7,14 +7,16 @@ Repository: `AleessandroCeccarelli/AureaOs`
 ## Product and platform contract
 
 - AureaOS Roma 1.0 target: Fedora Linux 45, x86_64.
-- First-party desktop: Rust, Wayland-only, Vulkan-only, Smithay 0.7.
-- No X11 server, XWayland, OpenGL/GLES/EGL renderer, Pixman fallback, GNOME, KDE or Xfce desktop dependencies.
+- First-party desktop: Rust, Wayland-only, Smithay 0.7.
+- Approved graphics direction: Smithay GLES2 renderer through EGL as the primary path; Smithay Pixman as the optional software path after presentation/performance validation.
+- Vulkan is transitional legacy code only: do not add features, do not require Vulkan at install/startup, and retire it after GLES/EGL rendering and DRM/KMS presentation are integrated.
+- No X11 server, XWayland, GNOME, KDE or Xfce desktop dependencies.
 - Native session is launched by `aurea-desktop.service` on tty1 and registered with systemd-logind through PAM.
 - GRUB2 is the selected UEFI bootloader for the Live ISO.
 - KIWI NG builds the root tree and Live ISO; dracut with `dracut-kiwi-live` provides the Live root discovery/mount path.
 - KIWI Live mode is `flags="overlay"` with a SquashFS root.
 - Secure Boot is outside the first Roma 1.0 validation target.
-- Do not relax the graphics/input architecture to make the ISO build easier. The project-owned Vulkan renderer remains the only renderer.
+- Do not relax the graphics/input architecture to make the ISO build easier. The compositor must use the approved Smithay GLES/EGL path; Pixman is the only planned software fallback. Do not revive or extend the transitional Vulkan renderer.
 
 ## Current source of truth
 
@@ -38,7 +40,7 @@ Repository: `AleessandroCeccarelli/AureaOs`
 4. Keep the image definition declarative and modular. Do not recreate a custom EFI/UKI/boot-catalog generator.
 5. Preserve failed workspaces, logs and candidate images. Never clean them without explicit permission.
 6. Do not claim a build, test, validation or physical boot succeeded unless its output was actually observed.
-7. Preserve the strict product contract: no X11/XWayland/OpenGL/GLES/Pixman fallback; Wayland and Vulkan only.
+7. Preserve the approved product contract: Wayland only, Smithay GLES2/EGL primary rendering, optional Smithay Pixman after validation, and no GNOME/KDE/Xfce/X11/XWayland dependencies. Vulkan is migration debt, not a product requirement.
 8. Update this handoff and both language-specific ISO procedures whenever the pipeline changes.
 
 ## Build command
@@ -76,7 +78,7 @@ Default workspace: `/var/tmp/aureaos-kiwi-build-<commit>`.
 - Structural ISO validation: UEFI El Torito, Live SquashFS, AureaOS executable, session unit and cursor themes.
 - QEMU/OVMF UEFI boot.
 - Physical Ventoy boot on the target Lenovo.
-- Hardware validation: pointer, touchpad, touchscreen, tablet, DRM/KMS and Vulkan.
+- Hardware validation: visible GLES/EGL desktop presentation, Pixman fallback where viable, pointer/input, DRM/KMS, hotplug and session lifecycle. Vulkan validation is not a release requirement.
 
 A successful ISO build and structural validator are not proof of a successful hardware boot. The first Fedora/KIWI end-to-end build and all boot tests remain pending until actual logs are supplied. The image hook now writes the AureaOS product identity (`ID=aureaos`, `ID_LIKE=fedora`) to `/usr/lib/os-release`, matching the structural validator; the GitHub ISO artifact upload paths now include the actual run-specific workspace suffix.
 
@@ -96,3 +98,16 @@ A successful ISO build and structural validator are not proof of a successful ha
 ## Latest Fedora build evidence
 
 A Fedora 45 KIWI run successfully passed package resolution and target-root installation, then reached Cargo compilation inside the KIWI `config.sh` hook. It failed on an undefined `_format` identifier in the AVIF decoder branch; the code fix is committed. Follow-up repository changes add the product release identity expected by the ISO validator and correct CI artifact paths for run-specific workspaces. Next run must confirm desktop compilation, KIWI prepare/create and structural validation; no ISO success is claimed yet.
+
+
+## Graphics architecture correction — 2026-11-29
+
+The authoritative graphics decision is `docs/architecture/AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md` and its Italian companion. This handoff previously contained a stale Vulkan-only contract and contradicted the approved platform architecture. The corrected direction is:
+
+- Smithay 0.7 GLES2 renderer through EGL, backed by Fedora/Mesa, as the primary compositor renderer.
+- Smithay Pixman as the only planned software-rendering fallback, enabled only after DRM/KMS presentation and usable performance are demonstrated.
+- Vulkan code is transitional. Do not add features or require Vulkan loader/API support. Replace the complete Vulkan rendering path with the approved Smithay renderer integration, then remove Vulkan-only modules, dependencies, feature flags, shaders, build scripts, installer checks, diagnostics and stale documentation.
+- Preserve Wayland, DRM/KMS output lifecycle, surface/window policy, wallpaper/media ownership, desktop item contracts, color policy and frame scheduling. Reimplement their rendering adapters against the new renderer; do not carry Vulkan resource abstractions forward merely by renaming them.
+- Prefer Smithay-maintained EGL/GBM/DRM/session abstractions. Any adapter retained in AureaOS must cover a concrete gap in the pinned Smithay 0.7 API and remain narrowly scoped.
+- Migration order: map the current frame path and ownership; establish one GLES/EGL renderer per supported rendering device/output path; present a clear frame; render Wayland SHM surfaces; restore wallpaper and native desktop assets; restore color processing and optional optimizations; add the validated Pixman path; only then remove Vulkan implementation and its build/runtime dependencies.
+- Do not claim migration complete until CI compilation/tests pass and the desktop is visibly presented on physical hardware. Do not run local builds/tests on the user's Fedora workstation until the agreed grouped verification.
