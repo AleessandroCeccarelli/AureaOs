@@ -455,6 +455,7 @@ pub(super) fn render_frame(
                 composition_previous_state,
                 previous_image_state,
                 &visible,
+                &ordered_draws,
                 #[cfg(feature = "drm")]
                 &visible_dmabuf,
                 #[cfg(feature = "drm")]
