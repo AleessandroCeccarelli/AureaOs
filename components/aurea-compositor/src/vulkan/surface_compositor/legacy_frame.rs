@@ -22,6 +22,10 @@ use super::super::{
     VulkanDisplayColorPassError, VulkanLegacyFrameRecorder, VulkanLegacyFrameRecorderError,
     VulkanSharedLegacyDisplayColorPass, surface_pipeline_cache::LegacyPipelineLoad,
 };
+#[cfg(feature = "drm")]
+use super::super::{DmabufSyncWaitSet, VulkanDmabufImage};
+#[cfg(feature = "drm")]
+use super::visible_surfaces::VisibleDmabufSurface;
 use super::{
     VulkanCommandBuffer, VulkanImageState, VulkanImageView, VulkanReadbackBuffer,
     VulkanSurfaceCompositionError, VulkanSurfacePipelineCache, VulkanTextureBinding,
@@ -46,6 +50,9 @@ pub(super) fn render_frame_legacy(
     previous_composition_state: VulkanImageState,
     previous_output_state: VulkanImageState,
     visible: &[VisibleSurface],
+    #[cfg(feature = "drm")] visible_dmabuf: &[VisibleDmabufSurface],
+    #[cfg(feature = "drm")] dmabuf_images: Vec<Arc<VulkanDmabufImage>>,
+    #[cfg(feature = "drm")] dmabuf_sync_wait_set: DmabufSyncWaitSet,
     wallpaper_asset_id: Option<&str>,
     context_menu_key: Option<DesktopIconTextureKey>,
     context_menu_draw: Option<(vk::Viewport, vk::Rect2D, u32)>,
@@ -209,7 +216,22 @@ pub(super) fn render_frame_legacy(
         None
     };
 
+    #[cfg(feature = "drm")]
+    let dmabuf_views = dmabuf_images
+        .into_iter()
+        .map(VulkanImageView::color_dmabuf_owned)
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|error| VulkanSurfaceCompositionError::Texture(error.to_string()))?;
+    #[cfg(feature = "drm")]
+    let dmabuf_view_refs = dmabuf_views.iter().collect::<Vec<_>>();
+
     let binding_count = visible.len()
+        + {
+            #[cfg(feature = "drm")]
+            { dmabuf_views.len() }
+            #[cfg(not(feature = "drm"))]
+            { 0 }
+        }
         + usize::from(wallpaper_view.is_some())
         + usize::from(context_menu_view.is_some())
         + usize::from(cursor_view.is_some());
@@ -230,6 +252,21 @@ pub(super) fn render_frame_legacy(
             VulkanTextureBinding::new_in_pool(
                 device,
                 pool.expect("visible surfaces require a descriptor pool"),
+                descriptor_layout,
+                source,
+                sampler,
+            )
+            .map_err(|error| VulkanSurfaceCompositionError::Descriptor(error.to_string()))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+
+    #[cfg(feature = "drm")]
+    let dmabuf_bindings = dmabuf_view_refs
+        .iter()
+        .map(|source| {
+            VulkanTextureBinding::new_in_pool(
+                device,
+                pool.expect("DMA-BUF surfaces require a descriptor pool"),
                 descriptor_layout,
                 source,
                 sampler,
@@ -412,6 +449,12 @@ pub(super) fn render_frame_legacy(
         surface_views: &surface_views,
         surface_bindings: &surface_bindings,
         surface_pipeline,
+        #[cfg(feature = "drm")]
+        dmabuf_surfaces: visible_dmabuf,
+        #[cfg(feature = "drm")]
+        dmabuf_views: &dmabuf_view_refs,
+        #[cfg(feature = "drm")]
+        dmabuf_bindings: &dmabuf_bindings,
         wallpaper: wallpaper_layer,
         context_menu: context_menu_layer,
         cursor_trail: cursor_trail_layer,
@@ -488,13 +531,29 @@ pub(super) fn render_frame_legacy(
         // The scene pass (and optional display-color pass) leaves the output
         // in GENERAL. Do not reuse the pre-frame state after recording has
         // already transitioned and written the image.
-        VulkanLegacyFrameRecorder::release_and_submit(
-            &mut command_buffer,
-            device,
-            output_view,
-            VulkanImageState::General,
-            on_submitted,
-        )
+        #[cfg(feature = "drm")]
+        {
+            command_buffer
+                .end()
+                .map_err(|error| VulkanSurfaceCompositionError::Command(format!("{error:?}")))?;
+            command_buffer
+                .submit_and_wait_with_semaphores(
+                    dmabuf_sync_wait_set.wait_semaphores(),
+                    on_submitted,
+                )
+                .map_err(VulkanSurfaceCompositionError::from_queue_submit_error)
+        }
+        #[cfg(not(feature = "drm"))]
+        {
+            VulkanLegacyFrameRecorder::release_and_submit(
+                &mut command_buffer,
+                device,
+                output_view,
+                VulkanImageState::General,
+                on_submitted,
+            )
+            .map_err(|error| VulkanSurfaceCompositionError::Command(error.to_string()))
+        }
     };
 
     if let Err(error) = submit_result {
@@ -508,6 +567,13 @@ pub(super) fn render_frame_legacy(
                     std::mem::forget(clear_target);
                     std::mem::forget(load_target);
                     std::mem::forget(display_target);
+                    #[cfg(feature = "drm")]
+                    {
+                        dmabuf_sync_wait_set.quarantine();
+                        std::mem::forget(dmabuf_views);
+                        std::mem::forget(dmabuf_view_refs);
+                        std::mem::forget(dmabuf_bindings);
+                    }
                     if let Some(readback_slot) = readback {
                         if let Some(readback_buffer) = readback_slot.take() {
                             std::mem::forget(readback_buffer);
