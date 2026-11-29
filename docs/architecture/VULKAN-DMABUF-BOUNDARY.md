@@ -4,14 +4,14 @@ Status: accepted architecture direction; implementation and hardware validation 
 
 ## Scope
 
-AureaOS owns its rendering architecture. Smithay is an integration library, not the authority that dictates the lifetime, scheduling, or internal representation of AureaOS renderer resources.
+AureaOS owns its scene-rendering policy and renderer resources, but it does not own a parallel Linux graphics stack. Fedora/Mesa and the kernel provide device drivers and graphics infrastructure; Smithay is the preferred integration layer for Wayland and DRM/backend operations. Custom code is justified only for a compositor-specific gap not covered by a suitable maintained abstraction.
 
-The compositor keeps four responsibilities separate:
+The boundary is:
 
-- DRM/KMS owns physical display discovery, connectors, CRTCs, planes, framebuffer import, atomic state and page-flip lifecycle.
-- Vulkan device management owns physical-device selection, logical-device creation, queues, command pools, synchronization and renderer-owned images.
-- Buffer interoperability owns DMA-BUF metadata validation, import/export and explicit synchronization contracts.
-- Smithay adapters translate between Smithay's public types and AureaOS-owned interfaces. They must not leak Smithay implementation details through the renderer API.
+- Fedora/Linux and Smithay own platform device discovery, DRM/KMS integration, session access and backend lifecycle through their supported interfaces.
+- The AureaOS renderer owns its Vulkan rendering device/context only to the extent required to render its scene, plus its own command/resource lifetime.
+- DMA-BUF interoperability is an optional adapter for client-buffer import or efficient presentation. It is not a mandatory platform foundation.
+- Smithay adapters translate between public Smithay types and the narrow AureaOS renderer contract. They must not expose internal implementation details through product APIs.
 
 ## Smithay Vulkan allocator assessment
 
@@ -19,7 +19,7 @@ Smithay 0.7's Vulkan allocator is a useful reference and a possible transitional
 
 The earlier adapter around Smithay's allocator may remain temporarily for compatibility experiments and comparison tests. It must not be treated as the production allocator for the AureaOS renderer.
 
-AureaOS will implement its own allocator using the logical Vulkan device owned by the compositor. The native allocator will create, bind, track and destroy its own VkImage and VkDeviceMemory objects, and export DMA-BUF handles for KMS interoperability. It will expose an AureaOS-owned resource contract, not Smithay allocator types.
+AureaOS may own Vulkan images and memory that are genuinely renderer-owned, but it must first evaluate Fedora/Mesa and Smithay allocation/import abstractions for the pinned version. Do not create a custom allocator solely to own DRM/KMS or client-buffer lifecycle. Any remaining native allocator must be minimal, isolated and justified by a documented renderer requirement.
 
 Smithay remains useful for DRM, Wayland and public DMA-BUF integration types. If a Smithay abstraction prevents AureaOS from meeting a documented requirement, the compositor may use a narrower adapter or a native implementation behind the same internal interface.
 
@@ -29,11 +29,11 @@ The Vulkan physical device used for capability discovery and allocation must cor
 
 When selecting a device for a known DRM node, match either its primary node or render node. The exact node used for KMS operations remains the primary DRM node owned by the DRM device manager.
 
-The extension plan is specific to one physical device and is passed into logical-device creation. A DRM-bound backend must fail closed when required DMA-BUF interoperability extensions are unavailable.
+The extension plan is specific to the renderer path being used. Failure of an optional DMA-BUF/direct-scanout extension must disable that optimization, not the entire desktop, if a validated non-DMA-BUF presentation path exists.
 
 ## Format and layout contract
 
-A DMA-BUF is not just a file descriptor. The importer must preserve and validate:
+DMA-BUF is an optional interoperability path, not the default definition of a graphics buffer. When it is used, the importer must preserve and validate:
 
 - FourCC format and DRM modifier;
 - width and height;
