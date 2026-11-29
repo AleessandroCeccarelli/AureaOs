@@ -107,7 +107,7 @@ AureaOS plans a first-party capture capability for screenshots and screen record
 - The shell owns capture entry points, source selection UI, global shortcut dispatch, persistent recording status and user stop controls.
 - The compositor owns trusted Wayland surface/output state and the authorized delivery of final composed frames. It must not own video encoding, audio mixing or destination-file management.
 - A dedicated capture service coordinates authorized sessions, source lifetime, cancellation, output handling and permission checks.
-- Vulkan remains the only AureaOS compositor rendering API. Native capture should reuse the compositor's final frame path and use asynchronous GPU readback with bounded staging-buffer pools; it must not introduce a second renderer or stall presentation for every frame.
+- Native capture must reuse the compositor's final composed-frame path and use bounded asynchronous readback appropriate to the active GLES/EGL backend; it must not introduce a second renderer or stall presentation for every frame.
 - PipeWire transports audio and, where appropriate, video streams. WirePlumber manages audio routing and policy. GStreamer is the planned media encoding and muxing framework, subject to package, codec, licensing and hardware-capability validation.
 - System audio and microphone capture are separate permission-controlled sources. A combined recording must preserve synchronization; separate tracks should remain possible rather than forcing an irreversible mix.
 - PNG is the planned screenshot output. Recording containers and codecs must be selected from validated installed capabilities; hardware encoding is optional, with a tested software fallback.
