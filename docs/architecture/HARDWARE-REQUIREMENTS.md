@@ -15,7 +15,7 @@ This document defines the supported hardware floor for the first AureaOS desktop
 - **Buffer allocation:** GBM on the display's DRM device, with at least one primary-plane format allocatable for CPU writing and scanout.
 - **Session:** working libseat-compatible access to the DRM device.
 
-The x86-64-v3 CPU check is vendor-neutral and tests active kernel-exposed CPU feature flags, not marketing names. It is the architectural floor, not a promise that every processor at that floor will deliver the same browser or multitasking performance. The installer preflight is tools/installer/check-hardware-requirements.sh. It is deliberately separate from tools/build/bootstrap-debian.sh: creating a Debian root filesystem on a build host must not be blocked by the build host's hardware.
+The x86-64-v3 CPU check is vendor-neutral and tests active kernel-exposed CPU feature flags, not marketing names. It is the architectural floor, not a promise that every processor at that floor will deliver the same browser or multitasking performance. The installer preflight is tools/installer/check-hardware-requirements.sh. It is deliberately separate from tools/build/bootstrap-debian.sh: creating a Fedora root filesystem on a build host must not be blocked by the build host's hardware.
 
 ## Supported GPU families — practical baseline
 
