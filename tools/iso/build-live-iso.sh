@@ -52,7 +52,7 @@ if [[ "${ID:-}" != "fedora" || "${VERSION_ID:-}" != "45" ]]; then
     echo "AureaOS Roma 1.0 ISO builds require Fedora Linux 45 x86_64; detected ${PRETTY_NAME:-unknown}." >&2
     echo "Upgrade the build host to Fedora 45 before running the ISO factory." >&2
     exit 1
-}
+fi
 
 # Install the complete, explicit host toolchain when any required executable
 # or KIWI entry point is missing. Checking only kiwi-ng was insufficient:
