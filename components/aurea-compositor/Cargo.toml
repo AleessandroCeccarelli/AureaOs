@@ -13,8 +13,10 @@ license = "GPL-3.0-or-later"
 
 [features]
 default = []
-# Vulkan 1.0–1.2 SHM frame compositor. DMA-BUF client surfaces still require
-# the modern Vulkan 1.3 path and are rejected explicitly on compatibility GPUs.
+# Native Smithay GLES2/EGL rendering and the optional Smithay Pixman renderer.
+gles = ["smithay/backend_egl", "smithay/renderer_gl", "smithay/renderer_pixman"]
+# Transitional only: retained while the old DRM surface/presentation ownership
+# is migrated. This feature must be removed when the GLES/KMS path replaces it.
 legacy-vulkan-frame = ["drm"]
 heif = ["aurea-media/heif"]
 
@@ -22,7 +24,7 @@ heif = ["aurea-media/heif"]
 #
 # DRM/KMS manages physical displays.
 # GBM provides graphics buffer allocation.
-# Vulkan is the exclusive rendering API.
+# Smithay GLES2/EGL is the target rendering API; Vulkan remains transitional.
 # libinput, Udev and libseat provide input, device discovery
 # and session/device access.
 drm = [
@@ -34,6 +36,7 @@ drm = [
     "input/libinput_1_21",
     "smithay/backend_udev",
     "smithay/backend_session_libseat",
+    "gles",
     "dep:libc",
     "vulkan",
 ]
