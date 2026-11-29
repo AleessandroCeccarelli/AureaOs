@@ -12,7 +12,7 @@ description = "Native Wayland compositor for AureaOS"
 license = "GPL-3.0-or-later"
 
 [features]
-default = []
+default = ["drm"]
 # Opt-in only: enable the Vulkan 1.0–1.2 frame recorder after Fedora validation.
 legacy-vulkan-frame = ["drm"]
 heif = ["aurea-media/heif"]
