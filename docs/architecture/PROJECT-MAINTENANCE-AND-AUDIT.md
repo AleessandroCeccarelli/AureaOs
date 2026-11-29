@@ -941,12 +941,30 @@ L'input non è più soltanto un puntatore dimostrativo: nel compositor esistono 
 - Questi interventi completano un altro gruppo di errori espliciti nella lettura asincrona, ma non chiudono ancora l'audit generale.
 
  
-### Fedora-first desktop boundary — 29 November 2026
+### Fedora-first desktop boundary and GLES migration — 29 November 2026
 
-The approved product boundary is recorded in [AureaOS Desktop Platform Architecture](AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md). Fedora/Linux owns kernel drivers, firmware, hardware discovery, Mesa/Vulkan, input/session infrastructure and system services. Smithay is the preferred Wayland/Linux compositor integration layer. AureaOS owns the Rust desktop, shell, controls, user-facing functions, window/input policy, scene composition and Vulkan rendering integration.
+The approved product boundary is recorded in [AureaOS Desktop Platform Architecture](AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md). Fedora/Linux owns kernel drivers, firmware, hardware discovery, Mesa/EGL/GLES, input/session infrastructure and system services. Smithay is the Wayland/Linux compositor integration layer. AureaOS owns the Rust desktop, shell, controls, user-facing functions, window/input policy and scene composition.
 
-The existing custom GPU/DRM/GBM/device-management code is historical implementation, not automatically approved architecture. It must be audited for duplication and simplified before more low-level graphics features are added.
+The previous Vulkan-first paragraphs in this audit are historical implementation notes, not the current product contract. The approved renderer is Smithay GLES2 through EGL. Smithay/Pixman is the optional software renderer and remains subject to real KMS presentation and performance validation. Vulkan is not a platform requirement and must be retired after the GLES path is fully integrated.
 
-The fifteen-year hardware objective supersedes the previous x86-64-v3/Vulkan-1.3-only product floor. Modern Vulkan remains the current renderer path; a complete legacy Vulkan path and a software Vulkan fallback require separate implementation and physical validation. The installer preflight script still contains the previous hard gates and is not yet aligned.
+#### GLES migration source work committed to main
 
-The Fedora 45 image hook now installs the RPM Fusion Free and Nonfree release packages and refreshes DNF5 metadata. Repository activation in a generated image remains unverified until the next KIWI build. No tests or builds were run for this architecture/documentation update.
+- Added Smithay `backend_egl`, `renderer_gl` and `renderer_pixman` Cargo features to the compositor's native DRM feature set.
+- Added `components/aurea-compositor/src/gles.rs`, a small ownership boundary for GBM-backed Smithay `EGLDisplay`, `EGLContext` and `GlesRenderer`.
+- Added `server/gles_lifecycle.rs` and wired per-DRM-device initialization, hotplug, rollback and removal.
+- Added the renderer map to `WaylandState`.
+
+#### Important incomplete work
+
+This is the renderer initialization foundation, not a completed renderer migration. The active frame dispatcher still calls `VulkanOutputScanoutBackend` and `VulkanCpuOutputBackend`. `ManagedDrmSurface` still owns Vulkan and CPU-upload pools. GLES renderers are initialized but are not yet used to render/present the desktop scene. Vulkan Cargo dependencies and modules therefore remain temporarily required by the current code.
+
+#### Required next work
+
+1. Replace per-output Vulkan and CPU-upload pools with Smithay GBM buffered-surface/swapchain ownership and a single KMS page-flip lifecycle.
+2. Render the ordered AureaOS scene through Smithay `GlesRenderer` into the GBM DMA-BUF target and present it through Smithay DRM abstractions.
+3. Replace the Vulkan-specific dispatcher and DMA-BUF feedback lifecycle with renderer-neutral Smithay GLES capability and feedback handling.
+4. Add the Pixman software path only after its buffer presentation route is complete and measured.
+5. Remove Vulkan code, dependencies, shaders, build features, GPU selection logic, diagnostics, tests and stale docs only after all runtime paths have migrated.
+6. Align installer preflight and Fedora packages with EGL/GLES capabilities rather than Vulkan requirements.
+
+No build, cargo check, rustfmt, tests, ISO generation or physical hardware validation was run for the GLES source changes. CI and visible desktop presentation remain unverified.
