@@ -93,6 +93,22 @@ if grep -Fq 'not found' /tmp/aurea-desktop.ldd; then
 fi
 rm -f /tmp/aurea-desktop.ldd
 
+# Publish the AureaOS product identity while retaining Fedora compatibility.
+# /etc/os-release is the standard symlink to this file on Fedora.
+cat > /usr/lib/os-release <<'OS_RELEASE'
+NAME="AureaOS"
+ID=aureaos
+ID_LIKE=fedora
+PRETTY_NAME="AureaOS Roma 1.0"
+ANSI_COLOR="0;34"
+CPE_NAME="cpe:/o:aureaos:aureaos:1"
+VERSION="Roma 1.0"
+VERSION_ID="1.0"
+VARIANT="Live"
+VARIANT_ID=live
+OS_RELEASE
+chmod 0644 /usr/lib/os-release
+
 systemd-analyze verify /etc/systemd/system/aurea-desktop.service
 systemctl --root=/ mask getty@tty1.service
 systemctl --root=/ enable NetworkManager.service
