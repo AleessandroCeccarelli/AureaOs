@@ -31,7 +31,7 @@ Other theme files and design resources should remain aligned with this canonical
 
 ## Scope
 
-The shared visual contract applies to first-party desktop and system components.
+The shared visual contract applies to first-party desktop and system components. The native toolkit and all first-party graphical controls are to be implemented in Rust. They must not depend on GNOME, KDE Plasma, Xfce or another desktop-environment framework.
 
 App-specific layouts may differ, but applications should share:
 
@@ -91,7 +91,7 @@ The design foundations are being organized around a shared source of truth.
 
 The following work remains planned:
 
-- A reusable shared UI library.
+- A reusable shared Rust-native UI library.
 - Production-ready common interface components.
 - Complete integration of the design tokens into first-party applications.
 - Consistent accessibility and keyboard interaction validation.
