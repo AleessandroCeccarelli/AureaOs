@@ -10,17 +10,16 @@ permissions:
 jobs:
   rootfs-permission-audit:
     runs-on: ubuntu-24.04
+    container:
+      image: fedora:45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Install audit dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install --yes libcap2-bin
-          if ! getent group shadow >/dev/null; then
-            sudo groupadd --system shadow
-          fi
+          dnf install --assumeyes --setopt=install_weak_deps=False libcap shadow-utils
+          getent group shadow >/dev/null || groupadd --system shadow
 
       - name: Check shell syntax
         run: |
