@@ -162,6 +162,9 @@ pub(super) fn open_and_integrate(state: &mut WaylandState, node: DrmNode) -> io:
         eprintln!("AureaOS: GBM unavailable for newly opened DRM device {node}: {error}");
     }
 
+    #[cfg(feature = "gles")]
+    super::super::gles_lifecycle::initialize_gles_backend(state, node);
+
     super::super::vulkan_lifecycle::initialize_vulkan_backend(state, node);
 
     let result = (|| {
@@ -191,6 +194,8 @@ pub(super) fn open_and_integrate(state: &mut WaylandState, node: DrmNode) -> io:
 
         state.drm_surfaces.remove(&node);
         remove_device_notifier(state, node);
+        #[cfg(feature = "gles")]
+        super::super::gles_lifecycle::remove_gles_backend(state, node);
         super::super::gbm_lifecycle::remove_gbm_device(state, node);
         state.vulkan_backends.remove(&node);
         state.drm_devices.remove(node);
@@ -334,6 +339,8 @@ pub(super) fn remove_device(state: &mut WaylandState, node: DrmNode) -> io::Resu
     state.drm_surfaces.remove(&node);
 
     // Release GBM resources before removing the DRM device they depend on.
+    #[cfg(feature = "gles")]
+    super::super::gles_lifecycle::remove_gles_backend(state, node);
     super::super::gbm_lifecycle::remove_gbm_device(state, node);
 
     state.vulkan_backends.remove(&node);
