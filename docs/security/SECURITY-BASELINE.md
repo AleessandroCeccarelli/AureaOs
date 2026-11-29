@@ -69,7 +69,7 @@ Use `systemd-analyze security <unit>` as a review aid, not as proof of security.
 
 ## 6. Bootstrap requirements
 
-The Debian bootstrap must:
+The Fedora KIWI bootstrap must:
 
 1. Reject an existing target, a target inside the repository, invalid paths, and missing or malformed package manifests before privileged changes.
 2. Keep the host unchanged apart from the explicitly selected target path.
@@ -80,7 +80,7 @@ The Debian bootstrap must:
 7. Remove temporary policy files on success and failure without deleting pre-existing user data.
 8. Verify the resulting root filesystem's ownership, modes, package state, and security-sensitive defaults before reporting success.
 
-The current script already rejects an existing target and a target inside the repository, uses debootstrap's foreign stage, runs target package configuration in systemd-nspawn, and avoids recursive host `/dev` and `/sys` binds. This is useful isolation, but it is not yet a complete capability, namespace, mount, or permission audit.
+The current script already rejects an existing target and a target inside the repository, uses KIWI NG's foreign stage, runs target package configuration in systemd-nspawn, and avoids recursive host `/dev` and `/sys` binds. This is useful isolation, but it is not yet a complete capability, namespace, mount, or permission audit.
 
 ## 7. Current gaps — must be closed before calling the base hardened
 
@@ -97,7 +97,7 @@ A security change is accepted only when:
 
 1. Static checks and shell tests pass.
 2. Bootstrap negative tests prove that invalid, existing, and repository-contained targets are rejected without modification.
-3. A fresh disposable Debian Trixie rootfs can be built successfully.
+3. A fresh disposable Fedora Linux 45 rootfs can be built successfully.
 4. A permission audit checks ownership and modes, world-writable paths, SUID/SGID files, and file capabilities against an explicit allowlist.
 5. Service hardening is tested per unit with both `systemd-analyze security` and functional tests.
 6. A VM boot test confirms that security settings do not break startup, networking, graphics, input, or recovery.
