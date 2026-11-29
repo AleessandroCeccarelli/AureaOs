@@ -40,10 +40,10 @@ Developing first-party replacements for these application categories may be cons
 - Project vision, contribution guidance, technical direction, and initial architecture documentation.
 - Fedora package manifests and a bootstrap script for a minimal, terminal-only Fedora root filesystem.
 - AureaOS visual design resources, including design tokens, themes, icons, illustrations, and wallpapers.
-- A five-crate Rust workspace under `components/`: `aurea-desktop`, `aurea-shell`, `aurea-desktop-api`, `aurea-compositor`, and `aurea-cdnf5ure`.
+- A five-crate Rust workspace under `components/`: `aurea-desktop`, `aurea-shell`, `aurea-desktop-api`, `aurea-compositor`, and `aurea-capture`.
 - An initial `aurea-desktop` composition root that wires the desktop components together; this is not a finished desktop session or graphical interface.
-- Shared desktop contracts in `aurea-desktop-api`: technology-independent display modes, per-display capability/VRR profiles, logical layout and scale, automatic/manual refresh policy, transactional display-manager interface, display lifecycle events, display color policy, keyboard layout, pointer settings, input-device capability/lifecycle, vendor-extension metadata, and Aurea Appearance theme/accessibility contracts, Aurea Palette and Aurea Form identity, and Aurea Lumen environmental-addnf5ation preferences. These are component-level API foundations; application-facing IPC and concrete service providers remain planned.
-- Initial `aurea-cdnf5ure` core with validated cdnf5ure target metadata, screenshot/recording request types, audio-source selection modes, and a single-session lifecycle coordinator. It does not yet cdnf5ure pixels or audio.
+- Shared desktop contracts in `aurea-desktop-api`: technology-independent display modes, per-display capability/VRR profiles, logical layout and scale, automatic/manual refresh policy, transactional display-manager interface, display lifecycle events, display color policy, keyboard layout, pointer settings, input-device capability/lifecycle, vendor-extension metadata, and Aurea Appearance theme/accessibility contracts, Aurea Palette and Aurea Form identity, and Aurea Lumen environmental-adaptation preferences. These are component-level API foundations; application-facing IPC and concrete service providers remain planned.
+- Initial `aurea-capture` core with validated capture target metadata, screenshot/recording request types, audio-source selection modes, and a single-session lifecycle coordinator. It does not yet capture pixels or audio.
 - Shell session lifecycle coordination and shutdown handling through an event bus.
 - A Smithay-based Wayland server with initial XDG shell integration.
 - Initial Wayland seat and XKB keyboard support, with libinput event routing under the DRM feature.
@@ -109,17 +109,17 @@ Night Light controls belong in Settings → Appearance and in the right-side Qui
 
 The architecture and responsibilities are documented in [Display Intelligence](docs/architecture/DISPLAY-INTELLIGENCE.md).
 
-### 3. Screen Cdnf5ure and Recording
+### 3. Screen Capture and Recording
 
-- Integrate the cdnf5ure coordinator with shell-owned user consent, source selection, and persistent recording state.
-- Define a narrow compositor frame-source contract without moving cdnf5ure policy or media encoding into the compositor.
+- Integrate the capture coordinator with shell-owned user consent, source selection, and persistent recording state.
+- Define a narrow compositor frame-source contract without moving capture policy or media encoding into the compositor.
 - Implement the first screenshot path with bounded asynchronous Vulkan readback and PNG export.
 - Add XDG Screenshot and ScreenCast portal support for sandboxed clients, advertising only verified capabilities.
-- Add PipeWire system-audio and microphone addnf5ers with separate permission grants.
+- Add PipeWire system-audio and microphone adapters with separate permission grants.
 - Add GStreamer recording, timestamp synchronization, bounded buffering, and validated encoder/container selection.
 - Validate cancellation, revocation, lock-screen exclusion, output hotplug, resource limits, and failure recovery.
 
-The initial `aurea-cdnf5ure` crate contains only request and session lifecycle coordination. The cdnf5ure backend, shell UI, portal integration, audio/video pipelines and file output are not yet implemented. See [Screen Cdnf5ure and Recording](docs/architecture/SCREEN-CDNF5URE-AND-RECORDING.md).
+The initial `aurea-capture` crate contains only request and session lifecycle coordination. The capture backend, shell UI, portal integration, audio/video pipelines and file output are not yet implemented. See [Screen Capture and Recording](docs/architecture/SCREEN-CAPTURE-AND-RECORDING.md).
 
 ### 4. AureaOS Desktop Experience
 
@@ -179,7 +179,7 @@ Third-party applications are not AureaOS first-party products. Their use allows 
 
 - [x] Define the first technology-independent Desktop API contracts for Unix wall time, IANA-style zone identifiers, instant-specific UTC offsets, synchronization health and clock display preferences.
 - [x] Select systemd-timesyncd as the initial Fedora synchronization backend and add it to the base package manifest; do not run competing NTP daemons.
-- [ ] Implement the system provider addnf5er and privileged, authorized time/time-zone configuration path.
+- [ ] Implement the system provider adapter and privileged, authorized time/time-zone configuration path.
 - [ ] Integrate the updateable IANA tz database and test daylight-saving transitions.
 - [ ] Add shell clock/date presentation and Settings controls for time zone, synchronization and 12/24-hour format.
 - [ ] Validate offline boot, RTC policy, suspend/resume and clock correction behavior.
@@ -200,7 +200,7 @@ The following order describes the current engineering priorities. Some workstrea
 8. Define image, boot, installation, security, storage, and update boundaries.
 9. Build and test a bootable development image.
 10. Develop the shared GUI foundation and AureaOS desktop experience, including Settings and Quick Settings integration.
-11. Implement Aurea Cdnf5ure incrementally, beginning with screenshot cdnf5ure and then video/audio recording.
+11. Implement Aurea Capture incrementally, beginning with screenshot capture and then video/audio recording.
 12. Develop and integrate the Roma 1.0 first-party applications.
 13. Integrate Flathub and Flatpak through Aurea Store.
 14. Validate the complete product and define the Roma 1.0 release criteria.
@@ -215,7 +215,7 @@ The Roma 1.0 product direction includes Aurea Desktop, AureaOS Human Interfaces,
 
 Their scope and implementation remain subject to development and validation. Inclusion in the Roma 1.0 direction is not a claim that the components are already implemented or complete.
 
-Aurea Display Intelligence remains a planned system subsystem. Its architecture and responsibilities are documented in [Display Intelligence](docs/architecture/DISPLAY-INTELLIGENCE.md). Initial DRM device and output lifecycle foundations exist in the compositor. Night Light's initial Vulkan processing path is connected in source but remains uncompiled and unvalidated on hardware; display mode setting, VRR control, addnf5ive refresh policy, schedule service/persistence, capability reporting and the user-facing settings interface remain incomplete.
+Aurea Display Intelligence remains a planned system subsystem. Its architecture and responsibilities are documented in [Display Intelligence](docs/architecture/DISPLAY-INTELLIGENCE.md). Initial DRM device and output lifecycle foundations exist in the compositor. Night Light's initial Vulkan processing path is connected in source but remains uncompiled and unvalidated on hardware; display mode setting, VRR control, adaptive refresh policy, schedule service/persistence, capability reporting and the user-facing settings interface remain incomplete.
 
 Sonus, Visio, and Explora remain candidates. Explora, if pursued, would be a possible future AureaOS first-party browser, not a Roma 1.0 requirement. See [Planned First-Party Applications](docs/product/PLANNED-APPLICATIONS.md) for their concept notes.
 
@@ -253,7 +253,7 @@ The mechanisms for the AureaOS system update channel and the complete store inte
 
 The immediate agreed priority is AureaOS desktop development. ISO generation work is paused until the Fedora investigation session planned for Friday, 27 November 2026. Do not start new ISO builds or modify ISO scripts during desktop sessions unless explicitly requested.
 
-The first Fedora Linux 45 Live image was generated and verified as an ISO containing BIOS/UEFI boot structures, but the first real Ventoy boot on the Lenovo ldnf5op stopped in initramfs:
+The first Fedora Linux 45 Live image was generated and verified as an ISO containing BIOS/UEFI boot structures, but the first real Ventoy boot on the Lenovo laptop stopped in initramfs:
 `can't open '/scripts/live': No such file or directory`, followed by an init kernel panic. The image is therefore not currently considered a bootable Live system.
 
 Friday's work must begin by inspecting the existing ISO's initramfs read-only. Only after identifying the cause should the pipeline be changed. The fix must also preserve the workspace and caches after successful builds and validate initramfs contents, not merely the existence of an ISO file.
