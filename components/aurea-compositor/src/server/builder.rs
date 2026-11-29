@@ -138,6 +138,8 @@ pub(super) fn build(
 
         #[cfg(feature = "drm")]
         vulkan_backends: std::collections::HashMap::new(),
+        #[cfg(feature = "gles")]
+        gles_backends: std::collections::HashMap::new(),
     };
 
     state.compositor.initialize_keyboard()?;
@@ -227,7 +229,12 @@ pub(super) fn build(
     #[cfg(feature = "drm")]
     super::gbm_lifecycle::initialize_gbm_devices(&mut state);
 
-    // Initialize a DRM-matched Vulkan renderer, with a CPU fallback.
+    // Initialize Smithay GLES2/EGL renderers from the active DRM/GBM devices.
+    // Vulkan is still initialized temporarily because the existing KMS surface
+    // pools and scanout adapters have not yet been replaced.
+    #[cfg(feature = "gles")]
+    super::gles_lifecycle::initialize_gles_backends(&mut state);
+
     #[cfg(feature = "drm")]
     super::vulkan_lifecycle::initialize_vulkan_backends(&mut state);
 
