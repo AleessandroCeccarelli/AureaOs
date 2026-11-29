@@ -29,7 +29,6 @@ Secure Boot non rientra nell'obiettivo di validazione iniziale di Roma 1.0. Il p
 ## Verifiche obbligatorie
 
 - Ispezionare il catalogo El Torito e confermare la voce UEFI; Legacy BIOS/CSM non è supportato nella prima release.
-- Ispezionare l'area di sistema e confermare la mappa partizioni ibrida.
 - Verificare che il payload Live SquashFS sia presente e non vuoto.
 - Avviare la candidata esatta in QEMU/OVMF.
 - Avviare la stessa candidata, verificata tramite checksum, da Ventoy su hardware fisico.
