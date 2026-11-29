@@ -15,12 +15,12 @@
     <timezone>Europe/Rome</timezone>
     <locale>it_IT</locale>
     <keytable>it</keytable>
-    <type image="iso" primary="true" firmware="efi" flags="overlay" filesystem="squashfs" gpt_hybrid_mbr="true" kernelcmdline="console=tty0 console=ttyS0,115200n8">
+    <type image="iso" primary="true" firmware="uefi" flags="overlay" filesystem="squashfs" kernelcmdline="console=tty0 console=ttyS0,115200n8">
       <bootloader name="grub2"/>
     </type>
   </preferences>
 
-  <repository type="rpm-md" alias="fedora" repository_gpgcheck="true" package_gpgcheck="true" sourcetype="metalink">
+  <repository type="rpm-md" alias="fedora" package_gpgcheck="true" sourcetype="metalink">
     <source path="https://mirrors.fedoraproject.org/metalink?repo=fedora-45&amp;arch=x86_64">
       <signing key="file:///usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-primary"/>
     </source>
@@ -32,11 +32,16 @@
   </repository>
 
   <packages type="bootstrap">
+    <package name="basesystem"/>
     <package name="filesystem"/>
     <package name="glibc"/>
     <package name="ca-certificates"/>
     <package name="fedora-gpg-keys"/>
     <package name="dnf5"/>
+    <package name="fedora-release"/>
+    <package name="shadow-utils"/>
+    <package name="grub2-efi-x64"/>
+    <package name="grub2-efi-x64-modules"/>
   </packages>
 
   <packages type="image">
@@ -56,10 +61,8 @@
     <package name="kernel"/>
     <package name="dracut"/>
     <package name="dracut-kiwi-live"/>
-    <package name="grub2-efi-x64"/>
-    <package name="grub2-pc"/>
-    <package name="grub2-tools"/>
-    <package name="grub2-tools-efi"/>
+    <package name="grub2"/>
+    <package name="grubby"/>
     <package name="NetworkManager"/>
     <package name="NetworkManager-wifi"/>
     <package name="wpa_supplicant"/>
