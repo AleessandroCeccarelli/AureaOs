@@ -33,7 +33,7 @@ if (($#)); then
     case "$1" in --help|-h) usage; exit 0 ;; *) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;; esac
 fi
 
-for tool in git tar realpath flock sudo dnf rpm uname sha256sum xorriso python3 find install stat awk date unsquashfs; do
+for tool in git tar realpath flock sudo dnf rpm uname sha256sum python3 find install stat awk date; do
     command -v "$tool" >/dev/null 2>&1 || { echo "Required Fedora host command not found: $tool" >&2; exit 1; }
 done
 
