@@ -381,13 +381,15 @@ impl VulkanDrawPass {
         }
         Self::validate_region(view.width(), view.height(), viewport, scissor)?;
 
-        VulkanImageTransition::record_acquire_from_foreign(
+        // The frame recorder acquires each unique DMA-BUF exactly once
+        // before any layer samples it. Per-surface draws only change layout.
+        VulkanImageTransition::record_color(
             source.device(),
             command_buffer,
             source.image_handle(),
+            VulkanImageState::General,
             VulkanImageState::ShaderRead,
-        )
-        .map_err(|_| VulkanDrawPassError::IncompatibleTextureSource)?;
+        );
         VulkanImageTransition::record_color(
             view.device(),
             command_buffer,
@@ -416,13 +418,13 @@ impl VulkanDrawPass {
             VulkanImageState::ColorAttachment,
             final_target_state,
         );
-        VulkanImageTransition::record_release_to_foreign(
+        VulkanImageTransition::record_color(
             source.device(),
             command_buffer,
             source.image_handle(),
             VulkanImageState::ShaderRead,
-        )
-        .map_err(|_| VulkanDrawPassError::IncompatibleTextureSource)?;
+            VulkanImageState::General,
+        );
         Ok(())
     }
 
