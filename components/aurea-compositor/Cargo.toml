@@ -13,7 +13,8 @@ license = "GPL-3.0-or-later"
 
 [features]
 default = []
-# Opt-in only: enable the Vulkan 1.0–1.2 frame recorder after Fedora validation.
+# Vulkan 1.0–1.2 SHM frame compositor. DMA-BUF client surfaces still require
+# the modern Vulkan 1.3 path and are rejected explicitly on compatibility GPUs.
 legacy-vulkan-frame = ["drm"]
 heif = ["aurea-media/heif"]
 
