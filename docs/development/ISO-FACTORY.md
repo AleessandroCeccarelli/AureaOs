@@ -2,7 +2,7 @@
 
 # AureaOS ISO Factory
 
-**Status:** Fedora 45 + KIWI NG implementation committed; first end-to-end build pending  
+**Status:** Fedora 45 + KIWI NG implementation committed; first end-to-end attempts have failed; no accepted ISO or successful boot yet  
 **Last reviewed:** 2026-11-29  
 **Repository:** `AleessandroCeccarelli/AureaOs`  
 **Primary branch:** `main`  
