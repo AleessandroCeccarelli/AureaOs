@@ -13,6 +13,9 @@ mod event_loop;
 #[cfg(feature = "drm")]
 mod gbm_lifecycle;
 
+#[cfg(feature = "gles")]
+mod gles_lifecycle;
+
 #[cfg(feature = "drm")]
 mod input;
 
