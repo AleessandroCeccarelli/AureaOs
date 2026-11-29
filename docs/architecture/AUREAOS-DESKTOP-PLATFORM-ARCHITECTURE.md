@@ -164,35 +164,22 @@ DMA-BUF, modifiers, direct scanout and explicit synchronization remain optional 
 
 ## 6. Hardware support: fifteen-year compatibility goal
 
-AureaOS aims to run on a broad range of x86-64 computers, including systems approximately fifteen years old, as well as current hardware. This is a compatibility goal, not a guarantee that every computer from 2011 onward can provide hardware-accelerated Vulkan.
+AureaOS aims to run on a broad range of x86-64 computers, including systems approximately fifteen years old, as well as current hardware. This is a compatibility goal, not a guarantee that every computer from 2011 onward has a maintained GLES driver or sufficient performance.
 
-The supported set is capability-based, not a fixed vendor/model whitelist. Actual support depends on:
-
-- CPU instruction set and performance.
-- Available RAM and memory bandwidth.
-- Kernel and firmware support in the selected Fedora release.
-- Availability and maintenance status of the GPU's Linux driver.
-- Vulkan API version and required individual Vulkan features.
-- DRM/KMS output and presentation support.
-- Display resolution, refresh rate and number of outputs.
-- Input-device support through the Linux input stack.
+Support depends on CPU architecture, RAM, Fedora kernel, firmware, maintained Mesa/vendor driver, EGL/GLES capabilities, buffer formats, DRM/KMS presentation, display and input devices. Certification requires physical testing with the actual target hardware and Fedora image.
 
 ### Support classes
 
-- **Modern:** hardware Vulkan path with the current renderer feature set; full visual effects and multi-display configurations are subject to measured performance.
-- **Legacy accelerated:** older GPU with a maintained Vulkan driver but without one or more modern renderer features; eligible only after the compatibility renderer is complete and physically validated.
-- **Software Vulkan:** no suitable hardware Vulkan path, but lavapipe or another approved Vulkan software implementation can run the desktop. Effects and resolution may be reduced; performance is not guaranteed.
-- **Unsupported:** no usable Vulkan implementation, no working Wayland/DRM presentation path, unsupported CPU/platform requirements, or insufficient resources to provide a usable session.
+- **Hardware accelerated:** EGL/GLES initializes on the selected DRM device, required formats are supported and real presentation is validated.
+- **Legacy accelerated:** an older maintained GLES implementation works with a reduced feature set and is physically validated.
+- **Software rendering:** Smithay/Pixman can present a usable desktop with acceptable measured performance. This is not guaranteed on every CPU.
+- **Unsupported:** no usable GLES or software presentation path, unsupported CPU/platform requirements, or insufficient resources for a usable session.
 
-The project must not claim that a 2011-era machine is supported solely because it boots Linux or exposes a Vulkan loader. Certification requires a physical test with the actual Fedora kernel, driver, Vulkan features, display and input devices.
+The installer must not require Vulkan or a Vulkan API version. The current preflight script still contains the previous x86-64-v3, 8 GiB RAM and Vulkan 1.3 gates; those checks are known migration debt and must be replaced by capability-oriented checks before the GLES-based image is declared ready.
 
 ### Graceful visual adaptation
 
-The UI must adapt to logical output size and scale reported by the platform. The compositor and shell should reduce optional workload on weaker hardware: disable expensive blur, shorten or simplify animations, avoid unnecessary off-screen effects, limit frame rate where appropriate and use efficient texture/resource lifetimes.
-
-The desktop must preserve legibility, interaction correctness, focus visibility and accessibility at every tier. Reduced effects are preferable to a slow or unstable desktop. The system must not misrepresent unsupported controls as available.
-
-A single 720p display is the initial legacy test profile. 1366×768 is the low-end laptop reference; 1920×1080/1200 is the standard profile. Higher resolutions, high refresh rates and multiple displays require separate certification.
+The compositor should adapt effect quality, animation complexity, blur, shadows, frame pacing and optional display features to measured capabilities. Readability, focus visibility, input correctness and accessibility must not be sacrificed.
 
 ## 7. Input and display experience
 
