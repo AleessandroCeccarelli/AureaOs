@@ -1804,3 +1804,37 @@ Verifiche locali richieste prima della prova hardware:
 - provare la ISO su Ventoy e raccogliere l'output dettagliato se fallisce.
 
 Nessuna build, bash -n, validazione ISO, CI o prova hardware è stata eseguita da ChatGPT. Le modifiche sono pubblicate e controllate staticamente soltanto. Non dichiarare risolto il boot Live finché il Lenovo non raggiunge il desktop.
+
+
+## STATO CORRENTE — 2026-11-29 09:50 — OBJcopy MANCANTE NEL BUILDER
+
+### Output Fedora dell'ultima build
+
+L'utente ha mostrato che xorriso ha completato la creazione e la scrittura dell'immagine:
+- `ISO image produced: 637454 sectors`
+- `Written to medium ... completed successfully`
+- Subito dopo la validazione è terminata con:
+  `AureaOS image validation: required validation tool not found: objcopy`
+- Il wrapper ha preservato workspace e diagnostica.
+
+La ISO è stata masterizzata, ma il validatore non ha completato i controlli e quindi non va considerata validata né avviabile.
+
+### Diagnosi e correzione pubblicata
+
+File interessato: `tools/iso/build-live-iso-podman.sh`.
+
+La validazione UKI viene eseguita nel container Debian Trixie. Il validatore richiede correttamente GNU `objcopy` per estrarre la sezione PE/COFF `.initrd` della UKI, ma la lista dei pacchetti installati da `apt-get` nel container non includeva `binutils`. La causa è quindi una dipendenza mancante nell'immagine builder, non un errore dimostrato nell'initramfs.
+
+Correzione: aggiunto `binutils` alla lista esplicita dei pacchetti builder. Il requisito `objcopy` nel validatore resta obbligatorio; non è stato aggirato il controllo.
+
+Riferimenti Debian Trixie:
+- https://packages.debian.org/trixie/amd64/binutils
+- https://packages.debian.org/trixie/amd64/binutils-x86-64-linux-gnu/filelist
+
+### Stato verifiche
+
+- Modifica sorgente pubblicata su `main`.
+- Nessuna nuova build Fedora, validazione initramfs, verifica checksum o prova Ventoy eseguita dopo la correzione.
+- La prossima esecuzione deve usare il workspace già preservato e riprendere la finalizzazione, senza ricostruire inutilmente il rootfs.
+- Anche se la validazione passa, il boot Live su Ventoy resta da provare fisicamente.
+
