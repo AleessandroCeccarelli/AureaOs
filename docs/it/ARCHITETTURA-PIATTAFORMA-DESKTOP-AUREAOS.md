@@ -7,10 +7,12 @@
 - Codice AureaOS: Rust.
 - Desktop: Wayland esclusivamente.
 - Framework compositor: Smithay.
-- Rendering nativo: Vulkan esclusivamente.
+- Rendering nativo: OpenGL ES 2 tramite EGL, con il renderer GL mantenuto da Smithay.
+- Compatibilità software: renderer Pixman di Smithay, subordinato alla verifica delle prestazioni.
+- Vulkan: non è un requisito del desktop; l'implementazione Vulkan esistente è transitoria e sarà ritirata dopo l'integrazione GLES.
 - Nessuna dipendenza da GNOME, KDE Plasma, Xfce o altri ambienti desktop.
 - Nessun X11 o XWayland.
-- Nessun backend OpenGL/GLES per il desktop AureaOS.
+- Nessuna dipendenza da compositor, shell, toolkit o servizi di sessione appartenenti ad altri ambienti desktop.
 
 ## 1. Confine del prodotto
 
@@ -34,7 +36,7 @@ Lo script tools/iso/fedora/config.sh abilita RPM Fusion nel root dell'immagine, 
 
 Tutto il codice desktop, shell, interfaccia grafica, controlli e applicazioni di sistema sviluppati da AureaOS è scritto in Rust, salvo eccezioni tecniche circoscritte, motivate e documentate.
 
-Questo non significa riscrivere in Rust il kernel o ogni libreria di sistema. AureaOS riutilizza componenti Fedora consolidati, tra cui Mesa, Vulkan loader, PipeWire, systemd, NetworkManager, libinput, libseat e le API Linux.
+Questo non significa riscrivere in Rust il kernel o ogni libreria di sistema. AureaOS riutilizza componenti Fedora consolidati, tra cui Mesa, EGL/GLES, PipeWire, systemd, NetworkManager, libinput, libseat e le API Linux.
 
 Non sono ammesse dipendenze runtime da GNOME Shell, Mutter, libadwaita, KDE Plasma, KWin, KDE Frameworks, Xfce o altri framework specifici di ambienti desktop. Sono ammesse crate Rust generiche e librerie Linux di sistema che non introducano un ambiente desktop come dipendenza.
 
@@ -44,7 +46,7 @@ AureaOS Human Interfaces deve fornire il linguaggio visivo e la libreria condivi
 
 ### Fedora/Linux
 
-Possiede kernel, driver, firmware, discovery hardware, DRM/KMS, Mesa, driver Vulkan, Vulkan loader, libinput, udev, libseat/logind, systemd, D-Bus e i servizi di sistema. AureaOS interroga le capacità tramite API supportate e non crea sistemi paralleli.
+Possiede kernel, driver, firmware, discovery hardware, DRM/KMS, Mesa, EGL/GLES, libinput, udev, libseat/logind, systemd, D-Bus e i servizi di sistema. AureaOS interroga le capacità tramite API supportate e non crea sistemi paralleli.
 
 ### Smithay
 
@@ -52,24 +54,21 @@ Possiede kernel, driver, firmware, discovery hardware, DRM/KMS, Mesa, driver Vul
 
 ### AureaOS Compositor
 
-Possiede protocolli Wayland, superfici, finestre, focus, workspace, politica input, puntatore, composizione della scena, scheduling dei fotogrammi e integrazione Vulkan. Non possiede driver GPU, firmware, driver input, gestione generale dispositivi, servizi di sistema o una seconda implementazione DRM/GBM.
+Possiede protocolli Wayland, superfici, finestre, focus, workspace, politica input, puntatore, composizione della scena, scheduling dei fotogrammi e integrazione OpenGL ES/EGL. Non possiede driver GPU, firmware, driver input, gestione generale dispositivi, servizi di sistema o una seconda implementazione DRM/GBM.
 
 ### AureaOS Shell e Human Interfaces
 
 La shell possiede desktop, dock, launcher, pannelli, Quick Settings, notifiche, menu, preferenze e controlli accessibilità. Human Interfaces fornisce controlli Rust riutilizzabili, layout, temi, tipografia e semantica accessibile condivisa tra shell e applicazioni.
 
-## 5. Grafica Vulkan
+## 5. Grafica OpenGL ES ed EGL
 
-Vulkan è l'unica API di rendering dei componenti grafici nativi AureaOS. Fedora fornisce Vulkan loader e driver hardware/software. AureaOS interroga soltanto le feature necessarie al renderer e seleziona un percorso già implementato.
+Il renderer principale del compositor AureaOS sarà OpenGL ES 2 tramite EGL, usando l'integrazione `renderer_gl` di Smithay e l'implementazione fornita da Fedora/Mesa. È la scelta di base per ridurre complessità e ampliare la compatibilità grafica. Il desktop resta esclusivamente Wayland: OpenGL ES non comporta X11 o XWayland.
 
-Non si devono reimplementare Mesa o il Vulkan loader, né rendere DMA-BUF, modifier, direct scanout o sincronizzazione avanzata requisiti universali. Sono ottimizzazioni da usare quando disponibili.
+Il renderer Pixman di Smithay è l'unico percorso software previsto. Sarà utilizzato soltanto se l'integrazione DRM/presentazione è disponibile e le prestazioni permettono un desktop realmente utilizzabile. Non costituisce una garanzia di prestazioni su ogni computer datato.
 
-Classi previste:
+Vulkan non è un requisito per installare o avviare AureaOS. Il codice Vulkan esistente è transitorio: non aggiungere nuove funzionalità. Prima si integra e valida GLES fino alla presentazione reale; successivamente si rimuovono in modo controllato codice Vulkan, dipendenze, shader, feature Cargo e riferimenti documentali obsoleti.
 
-1. Vulkan hardware moderno: renderer attuale con feature effettivamente supportate.
-2. Vulkan hardware legacy: renderer render-pass/sincronizzazione compatibile, da completare e validare sull'intera scena.
-3. Vulkan software: Mesa lavapipe o altra implementazione approvata, solo se le prestazioni sono adeguate.
-4. Non supportato: dichiarare chiaramente l'incompatibilità; nessun ripiego OpenGL o X11.
+DMA-BUF, modifier, direct scanout e sincronizzazione esplicita sono ottimizzazioni facoltative, mai prerequisiti per il primo desktop visibile. Non si duplicano gestione GPU, DRM, GBM, input o sessione già disponibili tramite Fedora e Smithay.
 
 ## 6. Obiettivo hardware
 
@@ -77,7 +76,7 @@ AureaOS vuole supportare una gamma ampia di computer x86-64, inclusi sistemi di 
 
 Il supporto dipende da CPU, RAM, kernel Fedora, firmware, driver mantenuto, versione e feature Vulkan, DRM/KMS, display e input. Le macchine vanno classificate come moderne, legacy accelerate, Vulkan software o non supportate. Nessun computer è certificato solo in base all'anno o al nome della GPU.
 
-Il renderer moderno usa Vulkan 1.3, Dynamic Rendering e Synchronization 2. Queste feature non sono il requisito universale per il supporto legacy. Il renderer Vulkan legacy e il percorso software devono essere completati e verificati prima di dichiararli supportati.
+Il supporto hardware dipende dalle capacità EGL/GLES, dai formati buffer e dalla presentazione DRM/KMS effettivamente disponibili. L'anno del computer o il nome della GPU non bastano per certificarlo.
 
 La qualità grafica si adatta alle capacità: riduzione di blur, ombre, animazioni e carico dei fotogrammi quando necessario. Leggibilità, focus, accessibilità e correttezza dell'interazione non devono essere sacrificati.
 
