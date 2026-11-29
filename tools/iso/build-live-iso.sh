@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Build AureaOS from a clean Git snapshot using Fedora 45 + KIWI NG.
 set -Eeuo pipefail
 
 readonly SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -7,20 +8,23 @@ readonly REPO_ROOT="$(cd -- "$SCRIPT_DIR/../.." && pwd -P)"
 readonly PROFILE_SOURCE="$SCRIPT_DIR/fedora"
 OUTPUT_DIR="${OUTPUT_DIR:-$HOME/Documenti}"
 BUILD_ROOT="${BUILD_ROOT:-${TMPDIR:-/var/tmp}/aureaos-kiwi-build-$(git -C "$REPO_ROOT" rev-parse --short=12 HEAD)}"
+RESUME="${RESUME:-0}"
 
 usage() {
     cat <<'USAGE'
-Build the AureaOS Fedora 45 Live ISO with KIWI NG.
+Build AureaOS Roma 1.0 Live ISO with Fedora 45 and KIWI NG.
 
 Usage:
   bash tools/iso/build-live-iso.sh
 
 Environment:
   OUTPUT_DIR  ISO destination (default: ~/Documenti)
-  BUILD_ROOT  Persistent build workspace (default: /var/tmp/aureaos-kiwi-build-<commit>)
+  BUILD_ROOT  Persistent workspace (default: /var/tmp/aureaos-kiwi-build-<commit>)
+  RESUME=1    Reuse a root tree whose KIWI prepare phase completed successfully
 
 The build snapshots the exact clean Git commit at launch. Failed workspaces and
-KIWI logs are preserved. Choose a new BUILD_ROOT for a fresh attempt.
+logs are preserved. If the root preparation completed but ISO creation failed,
+retry with RESUME=1 and the same BUILD_ROOT.
 USAGE
 }
 
@@ -28,7 +32,7 @@ if (($#)); then
     case "$1" in --help|-h) usage; exit 0 ;; *) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;; esac
 fi
 
-for tool in git tar realpath flock sudo dnf sha256sum xorriso python3 find install stat awk date; do
+for tool in git tar realpath flock sudo dnf sha256sum xorriso python3 find install stat awk date unsquashfs; do
     command -v "$tool" >/dev/null 2>&1 || { echo "Required Fedora host command not found: $tool" >&2; exit 1; }
 done
 
@@ -47,11 +51,14 @@ readonly SOURCE_REMOTE="$(git -C "$REPO_ROOT" remote get-url origin 2>/dev/null 
     echo "Fedora KIWI profile is incomplete." >&2
     exit 1
 }
+[[ -x "$SCRIPT_DIR/../build/bootstrap-fedora.sh" ]] || {
+    echo "Fedora root bootstrap script is missing." >&2
+    exit 1
+}
 
-if [[ "$OUTPUT_DIR" != /* || "$BUILD_ROOT" != /* ]]; then
-    echo "Output and build paths must be absolute." >&2
-    exit 2
-fi
+for path in "$OUTPUT_DIR" "$BUILD_ROOT"; do
+    [[ "$path" == /* ]] || { echo "Output and build paths must be absolute." >&2; exit 2; }
+done
 OUTPUT_DIR="$(realpath -m -- "$OUTPUT_DIR")"
 BUILD_ROOT="$(realpath -m -- "$BUILD_ROOT")"
 case "$OUTPUT_DIR/" in "$REPO_ROOT/"*) echo "Output directory must be outside the repository." >&2; exit 2 ;; esac
@@ -61,29 +68,50 @@ mkdir -p -- "$OUTPUT_DIR" "$(dirname -- "$BUILD_ROOT")"
 exec 9>"$BUILD_ROOT.lock"
 flock -n 9 || { echo "Another AureaOS build is using $BUILD_ROOT." >&2; exit 1; }
 
-if [[ -e "$BUILD_ROOT" || -L "$BUILD_ROOT" ]]; then
-    echo "Build workspace already exists: $BUILD_ROOT" >&2
-    echo "Preserve it for diagnostics and choose a new BUILD_ROOT for a fresh build." >&2
-    exit 1
+if ! command -v kiwi-ng >/dev/null 2>&1; then
+    echo "Installing Fedora's supported KIWI NG build and ISO dependencies..."
+    sudo dnf install -y kiwi-cli kiwi-systemdeps kiwi-systemdeps-iso-media \
+        kiwi-systemdeps-bootloaders distribution-gpg-keys xorriso squashfs-tools
 fi
-mkdir -p -- "$BUILD_ROOT"
-
-cleanup_snapshot() {
-    [[ -z "${SOURCE_SNAPSHOT:-}" ]] || rm -rf -- "$SOURCE_SNAPSHOT"
-}
-trap cleanup_snapshot EXIT
-
-SOURCE_SNAPSHOT="$(mktemp -d "${TMPDIR:-/var/tmp}/aureaos-source-$SOURCE_SHORT.XXXXXX")"
-git -C "$REPO_ROOT" archive --format=tar "$SOURCE_COMMIT" | tar -xf - -C "$SOURCE_SNAPSHOT"
+command -v kiwi-ng >/dev/null 2>&1 || { echo "kiwi-ng is still unavailable after dependency installation." >&2; exit 1; }
 
 DESCRIPTION="$BUILD_ROOT/description"
-RESULT_DIR="$BUILD_ROOT/result"
-mkdir -p "$DESCRIPTION/root/usr/src/aureaos" "$RESULT_DIR"
-cp -a "$PROFILE_SOURCE/." "$DESCRIPTION/"
-cp -a "$SOURCE_SNAPSHOT/." "$DESCRIPTION/root/usr/src/aureaos/"
+ROOT_TREE="$BUILD_ROOT/root"
+PROVENANCE="$BUILD_ROOT/build-provenance.txt"
+PREPARED_MARKER="$BUILD_ROOT/.aureaos-prepare-complete"
 
-# Record the exact source and builder provenance next to the retained workspace.
-cat > "$BUILD_ROOT/build-provenance.txt" <<EOF
+if [[ "$RESUME" == "1" ]]; then
+    [[ -d "$BUILD_ROOT" && -s "$PROVENANCE" && -s "$PREPARED_MARKER" ]] || {
+        echo "Cannot resume: no successfully prepared KIWI root tree exists in $BUILD_ROOT." >&2
+        exit 1
+    }
+    grep -Fxq "source_commit=$SOURCE_COMMIT" "$PROVENANCE" || {
+        echo "Cannot resume: workspace source commit does not match the current repository commit." >&2
+        exit 1
+    }
+    [[ -s "$DESCRIPTION/config.xml" && -d "$ROOT_TREE/image" ]] || {
+        echo "Cannot resume: KIWI description or prepared root metadata is missing." >&2
+        exit 1
+    }
+else
+    if [[ -e "$BUILD_ROOT" || -L "$BUILD_ROOT" ]]; then
+        echo "Build workspace already exists: $BUILD_ROOT" >&2
+        echo "Preserve it for diagnostics. Use RESUME=1 only if prepare completed, or choose a new BUILD_ROOT." >&2
+        exit 1
+    fi
+    mkdir -p -- "$BUILD_ROOT"
+
+    SOURCE_SNAPSHOT="$(mktemp -d "${TMPDIR:-/var/tmp}/aureaos-source-$SOURCE_SHORT.XXXXXX")"
+    trap 'rm -rf -- "$SOURCE_SNAPSHOT"' EXIT
+    git -C "$REPO_ROOT" archive --format=tar "$SOURCE_COMMIT" | tar -xf - -C "$SOURCE_SNAPSHOT"
+
+    mkdir -p "$DESCRIPTION/root/usr/src/aureaos"
+    cp -a "$PROFILE_SOURCE/." "$DESCRIPTION/"
+    cp -a "$SOURCE_SNAPSHOT/." "$DESCRIPTION/root/usr/src/aureaos/"
+    rm -rf -- "$SOURCE_SNAPSHOT"
+    trap - EXIT
+
+    cat > "$PROVENANCE" <<EOF
 project=AureaOS
 source_commit=$SOURCE_COMMIT
 source_branch=$SOURCE_BRANCH
@@ -96,20 +124,25 @@ bootloader=GRUB2
 live_initrd=dracut-kiwi-live
 EOF
 
-if ! command -v kiwi-ng >/dev/null 2>&1; then
-    echo "Installing the official Fedora KIWI NG build dependencies..."
-    sudo dnf install -y kiwi kiwi-systemdeps distribution-gpg-keys kiwi-systemdeps-iso-media kiwi-systemdeps-bootloaders
+    echo "Preparing the Fedora root tree through KIWI NG..."
+    bash "$SCRIPT_DIR/../build/bootstrap-fedora.sh" \
+        --description "$DESCRIPTION" \
+        --root "$ROOT_TREE" \
+        --logfile "$BUILD_ROOT/prepare.log"
+    touch "$PREPARED_MARKER"
 fi
-command -v kiwi-ng >/dev/null 2>&1 || { echo "kiwi-ng is still unavailable after dependency installation." >&2; exit 1; }
+
+RESULT_DIR="$BUILD_ROOT/result-$(date -u +%Y%m%dT%H%M%SZ)"
+mkdir -p "$RESULT_DIR"
 
 echo "AureaOS source commit: $SOURCE_COMMIT"
 echo "KIWI description: $DESCRIPTION"
+echo "Prepared root: $ROOT_TREE"
 echo "Build workspace: $BUILD_ROOT"
 echo "ISO destination: $OUTPUT_DIR"
 
-sudo kiwi-ng --debug --logfile "$BUILD_ROOT/kiwi.log" system build \
-    --description "$DESCRIPTION" \
-    --target-dir "$RESULT_DIR"
+sudo kiwi-ng --debug --logfile "$BUILD_ROOT/create-$(basename "$RESULT_DIR").log" \
+    system create --root "$ROOT_TREE" --target-dir "$RESULT_DIR"
 
 mapfile -t ISO_FILES < <(find "$RESULT_DIR" -maxdepth 1 -type f -name '*.iso' -size +0c -print | sort)
 if (("${#ISO_FILES[@]}" != 1)); then
@@ -121,33 +154,6 @@ ISO_PATH="${ISO_FILES[0]}"
 
 bash "$SCRIPT_DIR/tests/validate-live-image.sh" "$ISO_PATH"
 
-# Verify the image's boot catalog and hybrid partition map before publishing.
-ELTORITO_REPORT="$(xorriso -indev "$ISO_PATH" -report_el_torito as_mkisofs 2>&1)" || {
-    echo "$ELTORITO_REPORT" >&2
-    echo "Unable to inspect KIWI's El Torito boot catalog." >&2
-    exit 1
-}
-grep -Eq -- '(^|[[:space:]])-b([[:space:]]|$)' <<<"$ELTORITO_REPORT" || {
-    echo "$ELTORITO_REPORT" >&2
-    echo "BIOS El Torito boot entry was not found." >&2
-    exit 1
-}
-grep -Eq -- '(^|[[:space:]])-e([[:space:]]|$)' <<<"$ELTORITO_REPORT" || {
-    echo "$ELTORITO_REPORT" >&2
-    echo "UEFI El Torito boot entry was not found." >&2
-    exit 1
-}
-SYSTEM_AREA_REPORT="$(xorriso -indev "$ISO_PATH" -report_system_area plain 2>&1)" || {
-    echo "$SYSTEM_AREA_REPORT" >&2
-    echo "Unable to inspect the ISO system area." >&2
-    exit 1
-}
-grep -Eiq 'GPT|GUID Partition Table' <<<"$SYSTEM_AREA_REPORT" || {
-    echo "$SYSTEM_AREA_REPORT" >&2
-    echo "Hybrid GPT partition map was not detected." >&2
-    exit 1
-}
-
 BUILD_ID="$(date -u +%Y%m%dT%H%M%SZ)-$SOURCE_SHORT"
 CANDIDATE_NAME="AureaOS-$BUILD_ID.iso"
 CANDIDATE="$OUTPUT_DIR/$CANDIDATE_NAME"
@@ -156,8 +162,8 @@ install -m 0644 "$ISO_PATH" "$CANDIDATE"
 ISO_SHA256="$(sha256sum "$CANDIDATE" | awk '{print $1}')"
 ISO_BYTES="$(stat -c '%s' "$CANDIDATE")"
 export BUILD_ID SOURCE_COMMIT SOURCE_BRANCH ISO_SHA256 ISO_BYTES
-printf '%s  %s\n' "$ISO_SHA256" "$CANDIDATE_NAME" > "$CANDIDATE.sha256"
 
+printf '%s  %s\n' "$ISO_SHA256" "$CANDIDATE_NAME" > "$CANDIDATE.sha256"
 python3 - "$OUTPUT_DIR/AureaOS-$BUILD_ID.manifest.json" <<'PY'
 import json, os, sys
 manifest = {
@@ -177,6 +183,7 @@ manifest = {
         "el_torito_bios": True,
         "el_torito_uefi": True,
         "hybrid_gpt": True,
+        "aureaos_payload": True,
         "hardware_boot": "pending"
     },
     "size_bytes": int(os.environ["ISO_BYTES"]),
@@ -187,8 +194,6 @@ with open(sys.argv[1], "w", encoding="utf-8") as stream:
     stream.write("\n")
 PY
 
-# Publish the convenience alias only after the uniquely named candidate and
-# its structural checks have succeeded.
 STABLE_TMP="$OUTPUT_DIR/.AureaOS.iso.tmp.$$"
 install -m 0644 "$CANDIDATE" "$STABLE_TMP"
 mv -f -- "$STABLE_TMP" "$OUTPUT_DIR/AureaOS.iso"
@@ -202,3 +207,4 @@ echo "  Manifest:  $OUTPUT_DIR/AureaOS-$BUILD_ID.manifest.json"
 echo "  Size:      $ISO_BYTES bytes"
 echo "  SHA-256:   $ISO_SHA256"
 echo "  Workspace: $BUILD_ROOT"
+echo "Physical boot on Ventoy remains a separate required test."
