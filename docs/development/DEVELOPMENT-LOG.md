@@ -61,3 +61,7 @@ No successful KIWI root preparation, desktop compilation, ISO creation, structur
 ## Delivery rule
 
 Never infer success from a command being added to the repository. Record the exact commit, workflow result, build logs, checksum and hardware test result. Preserve failed workspaces and candidate artifacts.
+
+### Fedora 45 KIWI prepare corrections
+
+The first real KIWI prepare attempt identified two concrete issues: the Wayland runtime package names were incorrect (now `libwayland-client` and `libwayland-server`), and KIWI's DNF5 backend passed legacy plugin names that Fedora 45 does not provide. A narrowly scoped process-local Python shim now removes only that obsolete argument. Repository metadata signature verification was also disabled for the Fedora metalink endpoints, while RPM package signature verification remains enabled.
