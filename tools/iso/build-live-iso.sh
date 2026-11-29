@@ -125,7 +125,7 @@ PROVENANCE="$BUILD_ROOT/build-provenance.txt"
 PREPARED_MARKER="$BUILD_ROOT/.aureaos-prepare-complete"
 
 if [[ "$RESUME" == "1" ]]; then
-    [[ -d "$BUILD_ROOT" && -s "$PROVENANCE" && -s "$PREPARED_MARKER" ]] || {
+    [[ -d "$BUILD_ROOT" && -s "$PROVENANCE" && -f "$PREPARED_MARKER" ]] || {
         echo "Cannot resume: no successfully prepared KIWI root tree exists in $BUILD_ROOT." >&2
         exit 1
     }
