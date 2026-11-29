@@ -66,7 +66,7 @@ This policy does not require third-party applications, drivers, firmware, librar
 
 ## 4. Desktop and Graphics Architecture
 
-AureaOS targets a **Wayland-only** desktop session. X11 and XWayland compatibility are intentionally outside the target architecture. This is a deliberate compatibility trade-off, not a claim that all Linux applications or toolkits will work unchanged.
+AureaOS targets a **Wayland-only** desktop session. X11 and XWayland are excluded. AureaOS first-party desktop, shell, UI and system-application code is written in Rust. The runtime must not depend on GNOME, KDE Plasma, Xfce or another desktop environment or its framework libraries.
 
 The desktop is developed as an AureaOS-owned environment, with separate responsibilities for the shell, compositor, system services, and user-facing applications.
 
@@ -123,9 +123,9 @@ See [Screen Capture and Recording](docs/architecture/SCREEN-CAPTURE-AND-RECORDIN
 
 ### User interface technologies
 
-No native UI toolkit has been selected.
+AureaOS first-party UI must be implemented in Rust and must not depend on a desktop-environment toolkit or shell framework. The project owns AureaOS Human Interfaces and its shared native control library. The exact Rust rendering/text/widget crates remain subject to evaluation; do not introduce GTK/GNOME, Qt/KDE or Xfce framework dependencies as a shortcut.
 
-The project will evaluate suitable technologies for individual first-party components according to:
+The project will evaluate Rust crates and system integration libraries for individual first-party components according to:
 
 * Integration with AureaOS.
 * Performance and resource use.
@@ -133,7 +133,7 @@ The project will evaluate suitable technologies for individual first-party compo
 * Consistency with AureaOS Human Interfaces.
 * Maintainability and long-term sustainability.
 
-CSS is currently used for design tokens and web-oriented theme resources. Its presence does not imply that a native UI toolkit or shared native component library has been implemented.
+CSS is currently used for design tokens and web-oriented theme resources. Its presence does not imply that the Rust-native toolkit or shared native component library has been implemented.
 
 See the Application and Component Catalog for per-component language and technology status.
 
