@@ -8,6 +8,7 @@
 use std::collections::{HashMap, HashSet};
 
 use aurea_desktop_api::input::InputDeviceId;
+#[cfg(feature = "drm")]
 use smithay::reexports::input::{Device, DeviceCapability};
 
 use crate::output::OutputId;
@@ -82,6 +83,7 @@ impl TouchscreenOutputMap {
 }
 
 /// Returns whether a libinput device exposes direct-touch input.
+#[cfg(feature = "drm")]
 pub(super) fn supports(device: &Device) -> bool {
     device.has_capability(DeviceCapability::Touch)
         && !device.has_capability(DeviceCapability::TabletTool)
