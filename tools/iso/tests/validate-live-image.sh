@@ -254,8 +254,10 @@ for UKI in "${UKIS[@]}"; do
     done
     grep -Fq 'boot=live' "$TEMP_DIR/$UKI_NAME.inspect" ||
         fail "$UKI_NAME does not embed boot=live"
-    grep -Fq 'findiso=/AureaOS.iso' "$TEMP_DIR/$UKI_NAME.inspect" ||
-        fail "$UKI_NAME does not embed the Ventoy ISO discovery path"
+    grep -Eq '(^|[[:space:]])findiso=/AureaOS\.iso([[:space:]]|$)' "$TEMP_DIR/$UKI_NAME.inspect" ||
+        fail "$UKI_NAME does not embed the exact Ventoy ISO discovery token"
+    grep -Eq '(^|[[:space:]])debug=1([[:space:]]|$)' "$TEMP_DIR/$UKI_NAME.inspect" ||
+        fail "$UKI_NAME does not embed the temporary Debian Live diagnostic token"
     grep -Fq 'ID=aureaos' "$TEMP_DIR/$UKI_NAME.inspect" ||
         fail "$UKI_NAME does not identify AureaOS in .osrel"
 
