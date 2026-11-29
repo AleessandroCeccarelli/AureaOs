@@ -22,7 +22,7 @@ PYTHON="${PYTHON:-python3}"
 
 if ! command -v "${RENDERER}" >/dev/null 2>&1; then
     printf 'AureaOS icon export requires rsvg-convert.\n' >&2
-    printf 'Debian 13: sudo apt install librsvg2-bin\n' >&2
+    printf 'Fedora Linux 45: sudo dnf5 install librsvg2-bin\n' >&2
     printf 'Fedora: sudo dnf install librsvg2-tools\n' >&2
     exit 1
 fi
