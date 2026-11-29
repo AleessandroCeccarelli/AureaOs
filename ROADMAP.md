@@ -51,7 +51,7 @@ See [Desktop Platform Architecture](docs/architecture/AUREAOS-DESKTOP-PLATFORM-A
 - Project vision, contribution guidance, technical direction, and initial architecture documentation.
 - Fedora package manifests and a bootstrap script for a minimal, terminal-only Fedora root filesystem.
 - AureaOS visual design resources, including design tokens, themes, icons, illustrations, and wallpapers.
-- A five-crate Rust workspace under `components/`: `aurea-desktop`, `aurea-shell`, `aurea-desktop-api`, `aurea-compositor`, and `aurea-capture`.
+- A seven-crate Rust workspace under `components/`: `aurea-desktop`, `aurea-shell`, `aurea-desktop-api`, `aurea-compositor`, `aurea-capture`, `aurea-media`, and `aurea-color`.
 - An initial `aurea-desktop` composition root that wires the desktop components together; this is not a finished desktop session or graphical interface.
 - Shared desktop contracts in `aurea-desktop-api`: technology-independent display modes, per-display capability/VRR profiles, logical layout and scale, automatic/manual refresh policy, transactional display-manager interface, display lifecycle events, display color policy, keyboard layout, pointer settings, input-device capability/lifecycle, vendor-extension metadata, and Aurea Appearance theme/accessibility contracts, Aurea Palette and Aurea Form identity, and Aurea Lumen environmental-adaptation preferences. These are component-level API foundations; application-facing IPC and concrete service providers remain planned.
 - Initial `aurea-capture` core with validated capture target metadata, screenshot/recording request types, audio-source selection modes, and a single-session lifecycle coordinator. It does not yet capture pixels or audio.
