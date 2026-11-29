@@ -26,6 +26,7 @@ This register distinguishes an architectural selection from a package that has b
 | Rust compiler | `rust` | Build only | Selected; exact Fedora 45 version to be recorded by first build |
 | Cargo | `cargo` | Build only | Selected; exact Fedora 45 version to be recorded by first build |
 | C compiler and build tools | `gcc`, `make`, `pkgconf-pkg-config` | Build only | Selected |
+| Wayland runtime | `libwayland-client`, `libwayland-server` | Runtime | Fedora 45 packages confirmed |
 | Wayland development | `wayland-devel`, `wayland-protocols-devel` | Build only | Selected; package resolution pending |
 | Input development | `libinput-devel` | Build only | Selected; package resolution pending |
 | Seat management | `libseat`, `libseat-devel` | Runtime / build | Fedora 45 package exists; version 0.9.3-2.fc45 observed for libseat | https://packages.fedoraproject.org/pkgs/seatd/libseat/fedora-45.html |
