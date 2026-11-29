@@ -43,6 +43,7 @@
     <package name="bash"/>
     <package name="dnf5"/>
     <package name="fedora-release"/>
+    <package name="fedora-gpg-keys"/>
     <package name="ca-certificates"/>
     <package name="coreutils"/>
     <package name="util-linux"/>
@@ -62,7 +63,6 @@
     <package name="NetworkManager-wifi"/>
     <package name="wpa_supplicant"/>
     <package name="linux-firmware"/>
-    <package name="mesa-dri-drivers"/>
     <package name="mesa-vulkan-drivers"/>
     <package name="vulkan-loader"/>
     <package name="libdrm"/>
@@ -72,7 +72,6 @@
     <package name="libheif"/>
     <package name="turbojpeg"/>
     <package name="libxkbcommon"/>
-    <package name="libXcursor"/>
     <package name="wayland-libs-client"/>
     <package name="wayland-libs-server"/>
     <package name="pipewire"/>
