@@ -10,7 +10,7 @@
 
 > **[The human–AI partnership behind AureaOS](AUREAOS_HUMAN_AI_PARTNERSHIP.md)** — a small record of the human vision and AI-assisted work that are helping turn this project from ideas into code.
 
-AureaOS is a Linux distribution project built on Fedora Linux 45 for `amd64` (x86-64). Its first release is **AureaOS Roma 1.0**.
+AureaOS is a Linux distribution project built on Fedora Linux 45 for `x86_64`. Its first release is **AureaOS Roma 1.0**.
 
 AureaOS aims to make Linux feel natural, coherent, and designed to respect users. Fedora provides the lower-level system foundation, while AureaOS develops its own desktop experience, system integration, visual identity, and core applications.
 
@@ -156,7 +156,6 @@ The main documentation files are:
 - [Aurea Link and Aurea Share](docs/architecture/AUREA-LINK-SHARE.md) — local-first sharing between devices and the system-wide Share experience.
 - [Aurea Share Online Integrations](docs/architecture/AUREA-SHARE-ONLINE-INTEGRATIONS.md) — provider APIs, OAuth, capability limits, security and service-specific adapters.
 - [Minimum hardware requirements](docs/architecture/HARDWARE-REQUIREMENTS.md) — the vendor-neutral Roma 1.0 CPU, memory, Vulkan, DRM/KMS, and GBM support floor.
-- [Fedora base](docs/architecture/FEDORA-BASE.md) — current bootstrap implementation and limitations.
 - [GRUB2 and dracut Live boot](docs/architecture/GRUB2-AND-DRACUT-BOOT.md) — hybrid BIOS/UEFI boot path, KIWI Live integration and validation gates.
 - [Fedora base](docs/architecture/FEDORA-BASE.md) — Fedora 45 package and image architecture.
 - [ISO factory](docs/development/ISO-FACTORY.md) — repeatable KIWI build, validation and recovery procedure.
