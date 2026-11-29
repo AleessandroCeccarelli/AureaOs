@@ -11,9 +11,11 @@ AureaOS is a Linux distribution whose user-facing desktop and system application
 
 - Rust.
 - Wayland only.
-- Vulkan only.
 - Smithay compositor.
-- No X11 server, XWayland, OpenGL renderer, GNOME, KDE or Xfce desktop.
+- OpenGL ES 2 through EGL using Smithay's maintained GLES renderer.
+- Smithay/Pixman as the optional software renderer, subject to output-presentation and performance validation.
+- Vulkan is transitional migration debt and is not a product requirement.
+- No X11 server, XWayland, GNOME, KDE or Xfce desktop.
 - Flatpak and Flathub for third-party applications.
 - Strict modularity and single-responsibility source files.
 
@@ -79,3 +81,30 @@ The latest run resolved Fedora packages, installed the target root tree and reac
 - Enabled RPM Fusion Free and Nonfree in the Fedora 45 target image through the KIWI root configuration hook. Repository enablement does not install every package or automatically install proprietary drivers.
 - Updated the main technology, Fedora base, hardware, Vulkan boundary, initial architecture, dependency register and roadmap documents in English and Italian.
 - No build, test, ISO generation or hardware validation was run for this documentation/configuration change. RPM Fusion activation in a produced image remains unverified until the next Fedora 45 KIWI build.
+
+
+## 29 November 2026 — GLES2/EGL migration implementation started
+
+The approved source of truth is `docs/architecture/AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md`. The previous Vulkan-only wording in this log was stale and has been corrected.
+
+### Source changes committed to main
+
+- `components/aurea-compositor/Cargo.toml`: added the Smithay `backend_egl`, `renderer_gl` and `renderer_pixman` feature group. DRM now enables the new GLES feature. Vulkan remains temporarily enabled only because the current DRM surface pools and scanout code still directly depend on Vulkan types.
+- `components/aurea-compositor/src/gles.rs`: added a narrow owner for Smithay's GBM-backed `EGLDisplay`, `EGLContext` and `GlesRenderer`. It does not implement a parallel GPU driver, allocator or presentation queue.
+- `components/aurea-compositor/src/server/gles_lifecycle.rs`: added per-DRM-node GLES initialization and removal lifecycle.
+- `server/state.rs`, `server/builder.rs`, `server.rs` and the DRM Udev device lifecycle now retain and initialize the GLES renderer across startup, hotplug, rollback and device removal.
+
+### Current migration boundary — not complete
+
+The existing frame dispatcher still calls `VulkanOutputScanoutBackend` and `VulkanCpuOutputBackend`. `DrmSurfaceManager` still owns Vulkan scanout pools plus the old CPU-upload pool. The new GLES renderer is initialized but is not yet the active scene renderer or KMS presenter. The old Vulkan path must not be described as removed or replaced.
+
+### Next implementation steps
+
+1. Replace the Vulkan/CPU dual pools in `ManagedDrmSurface` with a Smithay GBM buffered-surface/swapchain ownership model and a single KMS page-flip lifecycle.
+2. Render AureaOS scene elements through Smithay `GlesRenderer` into the GBM DMA-BUF target, then queue that target through Smithay's DRM surface presentation path.
+3. Replace the Vulkan-specific frame dispatcher with one renderer/presentation interface; keep DMA-BUF import, direct scanout and explicit sync optional and capability-gated.
+4. Add the Smithay Pixman path only after its buffer allocation and KMS presentation route is integrated and performance measured.
+5. Remove Vulkan modules, Cargo feature/dependency edges, shaders, feedback paths, device-selection code, obsolete GPU inventory, tests and documentation only after no live code path depends on them.
+6. Reconcile the installer preflight and ISO package set with EGL/GLES capabilities, not Vulkan loader/API requirements.
+
+No build, cargo check, rustfmt, test, ISO generation or hardware validation was run for these source changes. CI and physical output validation remain pending.
