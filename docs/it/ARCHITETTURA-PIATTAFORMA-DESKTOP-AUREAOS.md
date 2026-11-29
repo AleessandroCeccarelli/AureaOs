@@ -18,7 +18,7 @@
 
 AureaOS è una distribuzione Linux basata su Fedora con un ambiente desktop originale. Fedora è la piattaforma del sistema operativo; AureaOS è l'esperienza desktop e applicativa costruita sopra di essa.
 
-Fedora/Linux si occupa di kernel, driver, firmware, rilevamento hardware, DRM/KMS, Mesa, Vulkan loader, input, sessioni, servizi e aggiornamenti. AureaOS decide cosa mostrare, come si comporta il desktop, come rispondono i controlli, come sono disposte finestre e pannelli e quali funzioni offrire.
+Fedora/Linux si occupa di kernel, driver, firmware, rilevamento hardware, DRM/KMS, Mesa, EGL/GLES, input, sessioni, servizi e aggiornamenti. AureaOS decide cosa mostrare, come si comporta il desktop, come rispondono i controlli, come sono disposte finestre e pannelli e quali funzioni offrire.
 
 Il compositor deve comporre le superfici Wayland e presentare i fotogrammi, ma deve usare lo stack grafico Linux e le astrazioni mantenute. Non deve riscrivere driver, firmware, Mesa, gestione dispositivi o infrastruttura di sessione.
 
@@ -74,7 +74,7 @@ DMA-BUF, modifier, direct scanout e sincronizzazione esplicita sono ottimizzazio
 
 AureaOS vuole supportare una gamma ampia di computer x86-64, inclusi sistemi di circa quindici anni fa. È un obiettivo di compatibilità, non una garanzia di accelerazione Vulkan per ogni GPU di quell'epoca.
 
-Il supporto dipende da CPU, RAM, kernel Fedora, firmware, driver mantenuto, versione e feature Vulkan, DRM/KMS, display e input. Le macchine vanno classificate come moderne, legacy accelerate, Vulkan software o non supportate. Nessun computer è certificato solo in base all'anno o al nome della GPU.
+Il supporto dipende da CPU, RAM, kernel Fedora, firmware, driver mantenuto, capacità EGL/GLES, formati buffer e presentazione DRM/KMS, display e input. Le macchine vanno classificate in base all'accelerazione GLES, al percorso software disponibile e alle prestazioni effettive, oppure come non supportate. Nessun computer è certificato solo in base all'anno o al nome della GPU.
 
 Il supporto hardware dipende dalle capacità EGL/GLES, dai formati buffer e dalla presentazione DRM/KMS effettivamente disponibili. L'anno del computer o il nome della GPU non bastano per certificarlo.
 
@@ -103,6 +103,6 @@ Non espandere HDR, multi-GPU, interop GPU avanzata o effetti opzionali prima che
 
 - [Fedora Base](../architecture/FEDORA-BASE.md)
 - [Requisiti hardware](../architecture/HARDWARE-REQUIREMENTS.md)
-- [Vulkan Device Foundation](../architecture/VULKAN-DEVICE-FOUNDATION.md)
+- [Hardware Requirements](../architecture/HARDWARE-REQUIREMENTS.md)
 - [Roadmap](../../ROADMAP.md)
 - [Catalogo applicazioni e componenti](../product/APPLICATION-CATALOG.md)
