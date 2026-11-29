@@ -8,8 +8,7 @@
 use smithay::reexports::ash::vk;
 
 use super::super::{
-    VulkanImageState, VulkanImageView, VulkanLegacyFrameRecorder, VulkanLegacyFrameRecorderError,
-    VulkanLegacyRenderTarget, VulkanSharedLegacyGraphicsPipeline, VulkanTextureBinding,
+    VulkanImageState, VulkanImageView, VulkanLegacyFrameRecorder, VulkanLegacyRenderTarget, VulkanSharedLegacyGraphicsPipeline, VulkanTextureBinding,
 };
 use super::{
     VulkanSurfaceCompositionError, cursor_trail_geometry::CursorTrailDraw,
