@@ -6,7 +6,7 @@ This roadmap records the current implementation status and intended development 
 
 AureaOS Roma 1.0 targets Fedora Linux 45, `amd64` (x86-64).
 
-AureaOS uses Fedora as its lower-level system foundation. The desktop environment, system experience, core applications, and product identity are developed and maintained by the AureaOS project.
+AureaOS uses Fedora as its platform foundation (kernel, drivers, firmware, Mesa/Vulkan, services and repositories). The Rust desktop environment, UI toolkit, controls, system functions, core applications and product identity are developed and maintained by AureaOS. No GNOME, KDE Plasma, Xfce or other desktop-environment framework is a runtime dependency.
 
 ## Product Direction
 
@@ -34,6 +34,17 @@ Developing first-party replacements for these application categories may be cons
 
 **Latest fully green GitHub Actions run (Ubuntu 24.04, 17 November 2026; commit `29bb966975312d7ca862fcf18a826b8caf477f41`):** Rust formatting, desktop client compilation, locked workspace compilation, DRM/Vulkan compositor compilation and tests, workspace tests, shader compilation, and the Mesa lavapipe offscreen triangle smoke test all passed. The RustSec audit completed with two explicitly allowed warnings for transitive `cgmath 0.18.0` (`RUSTSEC-2026-0196` unmaintained and `RUSTSEC-2026-0197` unsound); this is not a clean dependency report. This CI run does not validate physical DRM/KMS output or a bootable installation image. Subsequent small Vulkan warning-cleanup changes are being revalidated. See [the CI run](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/44090184494) and [Vulkan / DRM scanout status](docs/architecture/VULKAN-SCANOUT-STATUS.md).
 
+
+### Immediate architecture priorities
+
+1. Complete the responsibility audit and simplify custom GPU/DRM/GBM/device-management code in favor of Fedora and Smithay abstractions.
+2. Enable RPM Fusion Free and Nonfree in the target Fedora image; select individual packages only after hardware, license and security review.
+3. Establish the Rust-native AureaOS Human Interfaces toolkit and reusable controls.
+4. Produce the first real visible desktop: background, cursor, input, dock and launcher.
+5. Complete the pointer/input block before advancing to monitor configuration and optional visual effects.
+6. Define and physically validate modern Vulkan, legacy Vulkan and software Vulkan support classes for older hardware.
+
+See [Desktop Platform Architecture](docs/architecture/AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md) and [Hardware Requirements](docs/architecture/HARDWARE-REQUIREMENTS.md).
 
 ### Implemented in the Repository
 
