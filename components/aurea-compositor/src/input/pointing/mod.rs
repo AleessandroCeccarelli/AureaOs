@@ -9,17 +9,22 @@ mod absolute_pointer_outputs;
 mod applied_settings;
 mod desktop_pointer_behavior_store;
 mod device_settings;
+#[cfg(feature = "drm")]
 mod discovery;
 mod manager;
+#[cfg(feature = "drm")]
 mod mouse;
 mod pointer_store;
 mod registry;
+#[cfg(feature = "drm")]
 mod tablet;
 mod tablet_calibration;
 mod tablet_outputs;
 mod tablet_store;
 mod tablet_tools;
+#[cfg(feature = "drm")]
 mod touchpad;
+#[cfg(feature = "drm")]
 mod touchpad_settings;
 mod touchpad_store;
 mod touchscreen;
@@ -31,6 +36,7 @@ pub use absolute_pointer_outputs::AbsolutePointerOutputMap;
 pub use applied_settings::AppliedTouchpadSettings;
 pub use desktop_pointer_behavior_store::DesktopPointerBehaviorStore;
 pub use device_settings::PointingDeviceSettings;
+#[cfg(feature = "drm")]
 pub(crate) use discovery::{describe, id_for};
 pub use manager::PointerManager;
 pub use pointer_store::PointerProfileStore;
@@ -45,6 +51,7 @@ pub use touchscreen_calibration::{
 pub use touchscreen_slots::TouchscreenSlotMap;
 
 /// Applies AureaOS defaults to a newly connected touchpad.
+#[cfg(feature = "drm")]
 pub(crate) fn configure_touchpad(
     device: &mut smithay::reexports::input::Device,
     settings: aurea_desktop_api::input::TouchpadSettings,
