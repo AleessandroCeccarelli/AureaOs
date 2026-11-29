@@ -15,6 +15,8 @@ use super::{
     VulkanSurfaceCompositionError, cursor_trail_geometry::CursorTrailDraw,
     visible_surfaces::VisibleSurface,
 };
+#[cfg(feature = "drm")]
+use super::visible_surfaces::VisibleDmabufSurface;
 
 /// Records one class of Wayland surfaces while preserving their scene order.
 fn record_surface_class<'pass, 'view, 'image, 'pass_device, 'view_device>(
@@ -75,6 +77,69 @@ fn record_surface_class<'pass, 'view, 'image, 'pass_device, 'view_device>(
         })?;
     }
 
+    Ok(())
+}
+
+/// Records DMA-BUF surfaces using explicit foreign ownership transitions.
+#[cfg(feature = "drm")]
+fn record_dmabuf_surface_class(
+    command_buffer: vk::CommandBuffer,
+    target: &VulkanLegacyRenderTarget<'_, '_, '_, '_, '_>,
+    pipeline: &VulkanSharedLegacyGraphicsPipeline,
+    surfaces: &[VisibleDmabufSurface],
+    views: &[&VulkanImageView<'_, '_>],
+    bindings: &[VulkanTextureBinding<'_, '_, '_, '_>],
+    cursor_surfaces: bool,
+) -> Result<(), VulkanSurfaceCompositionError> {
+    if views.len() != bindings.len() {
+        return Err(VulkanSurfaceCompositionError::FrameResourceCountMismatch);
+    }
+    for surface in surfaces {
+        if surface.is_cursor != cursor_surfaces {
+            continue;
+        }
+        let source = views
+            .get(surface.image_index)
+            .ok_or(VulkanSurfaceCompositionError::FrameResourceCountMismatch)?;
+        let binding = bindings
+            .get(surface.image_index)
+            .ok_or(VulkanSurfaceCompositionError::FrameResourceCountMismatch)?;
+        let geometry = surface.geometry;
+        let clipped = surface.scissor;
+        let viewport = vk::Viewport {
+            x: geometry.x() as f32,
+            y: geometry.y() as f32,
+            width: geometry.width() as f32,
+            height: geometry.height() as f32,
+            min_depth: 0.0,
+            max_depth: 1.0,
+        };
+        let scissor = vk::Rect2D {
+            offset: vk::Offset2D {
+                x: i32::try_from(clipped.x)
+                    .map_err(|_| VulkanSurfaceCompositionError::InvalidSurfaceGeometry)?,
+                y: i32::try_from(clipped.y)
+                    .map_err(|_| VulkanSurfaceCompositionError::InvalidSurfaceGeometry)?,
+            },
+            extent: vk::Extent2D {
+                width: clipped.width,
+                height: clipped.height,
+            },
+        };
+        VulkanLegacyFrameRecorder::foreign_surface_region(
+            command_buffer,
+            target,
+            pipeline,
+            source,
+            binding,
+            VulkanImageState::General,
+            VulkanImageState::General,
+            viewport,
+            scissor,
+            surface.texture_transform,
+        )
+        .map_err(|error| VulkanSurfaceCompositionError::Command(error.to_string()))?;
+    }
     Ok(())
 }
 
@@ -287,6 +352,12 @@ pub(super) struct LegacyFrameLayers<
     pub surface_views: &'r [&'r VulkanImageView<'i, 'id>],
     pub surface_bindings: &'r [VulkanTextureBinding<'r, 'i, 'id, 'rd>],
     pub surface_pipeline: &'r VulkanSharedLegacyGraphicsPipeline,
+    #[cfg(feature = "drm")]
+    pub dmabuf_surfaces: &'r [VisibleDmabufSurface],
+    #[cfg(feature = "drm")]
+    pub dmabuf_views: &'r [&'r VulkanImageView<'i, 'id>],
+    #[cfg(feature = "drm")]
+    pub dmabuf_bindings: &'r [VulkanTextureBinding<'r, 'i, 'id, 'rd>],
     pub wallpaper: Option<LegacyWallpaperLayer<'r, 'i, 'id, 'rd>>,
     pub context_menu: Option<LegacyContextMenuLayer<'r, 'i, 'id, 'rd>>,
     pub cursor_trail: Option<LegacyCursorTrailLayer<'r, 'i, 'id, 'rd>>,
@@ -368,6 +439,17 @@ pub(super) fn record_legacy_frame_layers(
         layers.surface_bindings,
     )?;
 
+    #[cfg(feature = "drm")]
+    record_dmabuf_surface_class(
+        command_buffer,
+        layers.load_target,
+        layers.surface_pipeline,
+        layers.dmabuf_surfaces,
+        layers.dmabuf_views,
+        layers.dmabuf_bindings,
+        false,
+    )?;
+
     if let Some(menu) = layers.context_menu {
         record_context_menu(
             command_buffer,
@@ -388,6 +470,17 @@ pub(super) fn record_legacy_frame_layers(
         layers.visible,
         layers.surface_views,
         layers.surface_bindings,
+    )?;
+
+    #[cfg(feature = "drm")]
+    record_dmabuf_surface_class(
+        command_buffer,
+        layers.load_target,
+        layers.surface_pipeline,
+        layers.dmabuf_surfaces,
+        layers.dmabuf_views,
+        layers.dmabuf_bindings,
+        true,
     )?;
 
     if let Some(trail) = layers.cursor_trail {
