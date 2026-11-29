@@ -398,3 +398,23 @@ The use of `findiso=` is a targeted hypothesis based on Debian live-boot's ISO d
 7. Once Live boot succeeds, validate the AureaOS desktop service, graphical output, pointer/input and DRM/Vulkan on hardware.
 
 **Current status:** ISO generation and structural validation succeeded; physical Live boot failed at live-medium discovery. The findiso source mitigation is committed but unbuilt and untested.
+
+
+## Ventoy diagnostic rebuild — 29 November 2026
+
+The current test candidate keeps the existing Debian Live + systemd-boot/UKI architecture. Do not switch image builders to mkosi as a workaround for the Ventoy live-medium discovery failure: the failure occurs inside the booted initramfs, after the UKI has loaded the kernel.
+
+The UKI command line now includes:
+- `boot=live`
+- `findiso=/AureaOS.iso`
+- temporary `debug=1` for the next physical diagnostic boot
+
+The final image validator checks that `findiso=/AureaOS.iso` and `debug=1` are complete command-line tokens in every embedded UKI. The diagnostic flag is temporary; remove it after the live-medium discovery issue has been resolved.
+
+The next build should resume the preserved Debian payload workspace on Fedora, not rebuild the root filesystem unnecessarily:
+- Workspace parent: `/var/tmp/aureaos-podman-build-32198179c35a`
+- Payload marker: `32198179c35a85335bc692becf6c7932bbb00cb4`
+
+Before resuming, inspect running Podman/build processes and confirm the workspace lock is not held by an active build. Preserve the workspace and marker. Use the exact resume command recorded in `tools/iso/INTERNAL-ASSISTANT-HANDOFF.md`.
+
+After build, verify the SHA-256 sidecar, manifest, UKI command line, embedded `scripts/live`, El Torito UEFI entry and GPT EFI partition. These checks establish image integrity and structure, not successful hardware boot. The Ventoy/Lenovo test remains the final proof. If live-boot still cannot locate the medium, capture the verbose initramfs output and `/boot.log` where available; do not add further guessed parameters.
