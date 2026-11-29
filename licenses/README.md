@@ -40,7 +40,7 @@ This directory is for:
 - external code intentionally redistributed with the project
 - runtime dependencies that are directly included, mirrored, or distributed as part of project assets or system images
 
-This directory is not meant to replace official Debian package licensing metadata for runtime dependencies managed by the system package manager. Those dependencies still need review and documentation in the relevant manifests and build notes.
+This directory is not meant to replace official Fedora package licensing metadata for runtime dependencies managed by the system package manager. Those dependencies still need review and documentation in the relevant manifests and build notes.
 
 ## License relationship
 
