@@ -138,5 +138,7 @@
     <package name="python3"/>
     <package name="librsvg2-tools"/>
     <package name="xcursorgen"/>
+    <package name="libX11"/>
+    <package name="libXcursor"/>
   </packages>
 </image>
