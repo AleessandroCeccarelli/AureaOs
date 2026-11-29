@@ -38,3 +38,22 @@ The observed initial `070701` CPIO signature is therefore not evidence of corrup
 - GitHub source modification is published on `main`.
 - Static source review only; no Fedora `bash -n`, ISO rebuild, validator execution, or Ventoy hardware test has been performed by ChatGPT.
 - User should pull `main` and rerun the existing build workflow. If validation advances past UKI initramfs listing, continue with the next reported failure; do not assume the whole ISO or Ventoy boot is fixed until those tests pass.
+
+
+## Follow-up: validator tool must be installed in the builder (2026-11-29)
+
+The next Fedora build reached ISO mastering, then validation stopped with:
+
+```text
+AureaOS image validation: required validation tool not found: objcopy
+```
+
+This is a builder-image dependency omission, not an initramfs or UKI-content failure. The validator executes inside the Debian Trixie Podman container, while the wrapper's `apt-get install` list did not include GNU binutils. Debian Trixie's `binutils` package provides the architecture-specific `objcopy` executable (for amd64, `/usr/bin/x86_64-linux-gnu-objcopy`); the package also supplies the standard `objcopy` command.
+
+Correction: add `binutils` to the container's explicit build-tool installation in `tools/iso/build-live-iso-podman.sh`. Keep `objcopy` as a required validator tool; do not weaken or skip the embedded-initramfs validation.
+
+Source: Debian Trixie package metadata and file list:
+- https://packages.debian.org/trixie/amd64/binutils
+- https://packages.debian.org/trixie/amd64/binutils-x86-64-linux-gnu/filelist
+
+Status: source change published on `main`; no subsequent Fedora build or Ventoy boot has yet verified it.
