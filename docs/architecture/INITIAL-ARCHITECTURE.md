@@ -6,13 +6,13 @@
 
 This document describes the architecture of AureaOS Roma 1.0.
 
-It establishes clear boundaries between the Debian foundation, AureaOS system integration, desktop infrastructure, graphics architecture, first-party applications, and third-party software.
+It establishes clear boundaries between the Fedora foundation, AureaOS system integration, desktop infrastructure, graphics architecture, first-party applications, and third-party software.
 
 It also records the current implementation status. Architectural goals, prototypes, and completed capabilities must be clearly distinguished.
 
 ## 2. Project Goals
 
-AureaOS aims to deliver a coherent, reliable, and approachable Linux operating system built on Debian GNU/Linux 13 (Trixie).
+AureaOS aims to deliver a coherent, reliable, and approachable Linux operating system built on Fedora Linux 45.
 
 The initial release targets `amd64` (x86-64) hardware and prioritizes:
 
@@ -26,13 +26,13 @@ The initial release targets `amd64` (x86-64) hardware and prioritizes:
 - Clear documentation of supported hardware, limitations, dependencies, and licenses.
 - Modular components with well-defined responsibilities.
 
-AureaOS uses Debian as its lower-level system foundation. The desktop environment, system integration, visual identity, and first-party applications belong to the AureaOS product layer.
+AureaOS uses Fedora as its lower-level system foundation. The desktop environment, system integration, visual identity, and first-party applications belong to the AureaOS product layer.
 
 ## 3. Architectural Principles
 
 The architecture follows these principles:
 
-1. **Debian as the foundation:** reuse proven Linux infrastructure instead of unnecessarily reimplementing existing system capabilities.
+1. **Fedora as the foundation:** reuse proven Linux infrastructure instead of unnecessarily reimplementing existing system capabilities.
 2. **Separation of responsibilities:** distinguish the base operating system, AureaOS system integration, desktop components, applications, build tools, and tests.
 3. **Reproducibility:** system artifacts must be produced through documented and repeatable procedures.
 4. **Reliability first:** changes must be testable, documented, and introduced incrementally.
@@ -42,29 +42,29 @@ The architecture follows these principles:
 8. **No unnecessary reinvention:** AureaOS should focus on integration and features that distinguish the project.
 9. **Rust as the primary language:** first-party AureaOS applications and components should use Rust where appropriate. A different language requires a documented technical reason.
 10. **Modularity:** components should have explicit ownership, limited responsibilities, and well-defined communication boundaries.
-11. **Clear product boundaries:** Debian packages, AureaOS system components, and third-party applications have separate ownership and update responsibilities.
+11. **Clear product boundaries:** Fedora packages, AureaOS system components, and third-party applications have separate ownership and update responsibilities.
 
 ## 4. System Architecture
 
 The system is divided into distinct layers.
 
-### 4.1 Debian Base
+### 4.1 Fedora Base
 
-The target base is Debian GNU/Linux 13 (Trixie), `amd64` (x86-64), with Btrfs selected as the default installed filesystem.
+The target base is Fedora Linux 45, `amd64` (x86-64), with Btrfs selected as the default installed filesystem.
 
-The repository contains an early `debootstrap` script and package manifests for a minimal, terminal-only root filesystem.
+The repository contains an early `KIWI NG` script and package manifests for a minimal, terminal-only root filesystem.
 
 This bootstrap is not a complete or bootable AureaOS image and does not yet configure the final installed filesystem.
 
 Aurea Time is planned to own backup and restore. AureaOS will not use Btrfs native snapshots as its backup and restore workflow.
 
-Debian remains responsible for its own base packages and security updates.
+Fedora remains responsible for its own base packages and security updates.
 
-See [Debian Base](DEBIAN-BASE.md) for implementation status and limitations.
+See [Fedora Base](DEBIAN-BASE.md) for implementation status and limitations.
 
 ### 4.2 AureaOS System Configuration
 
-This layer contains AureaOS-specific configuration and integration built on top of Debian.
+This layer contains AureaOS-specific configuration and integration built on top of Fedora.
 
 Its responsibilities include:
 
@@ -206,11 +206,11 @@ The planned display architecture is documented in [Display Intelligence](DISPLAY
 
 Build tools provide the documented process for preparing and validating AureaOS system artifacts.
 
-The current bootstrap implementation uses `debootstrap`.
+The current bootstrap implementation uses `KIWI NG`.
 
 The package profile, complete image-generation process, and reproducible release pipeline still require validation and further development.
 
-The final build process must distinguish Debian base preparation from AureaOS-specific system integration and desktop components.
+The final build process must distinguish Fedora base preparation from AureaOS-specific system integration and desktop components.
 
 ### 4.9 Applications and User Experience
 
@@ -239,7 +239,7 @@ Third-party applications remain distinct from AureaOS first-party products.
 
 AureaOS will maintain separate update responsibilities for:
 
-1. Debian base packages.
+1. Fedora base packages.
 2. AureaOS system components and first-party system software.
 3. Flatpak applications.
 
@@ -251,7 +251,7 @@ The architecture must preserve clear ownership between components.
 
 | Component | Primary responsibility |
 |---|---|
-| Debian base | Kernel, core system packages, and Linux infrastructure |
+| Fedora base | Kernel, core system packages, and Linux infrastructure |
 | AureaOS system configuration | Distribution defaults, services, and system integration |
 | `aurea-desktop` | Desktop composition and component startup |
 | `aurea-shell` | Desktop session lifecycle and coordination |
@@ -278,7 +278,7 @@ No two components should independently own the same device lifecycle or compete 
 
 ## 6. Repository Organization
 
-The repository contains documentation, Debian bootstrap resources, design resources, and Rust desktop components.
+The repository contains documentation, Fedora KIWI bootstrap resources, design resources, and Rust desktop components.
 
 The principal project areas include:
 
