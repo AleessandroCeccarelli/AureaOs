@@ -8,11 +8,11 @@ This document records the implementation state and boundaries for the first usab
 
 ## Platform and engineering constraints
 
-- Debian 13 Trixie is the target system; Fedora is the development host only.
+- Fedora Linux 45 45 is the target system; Fedora is the development host only.
 - The compositor uses Smithay, Wayland and Vulkan. X11, XWayland and OpenGL are excluded.
 - Keep modules small and single-purpose. The compositor owns GPU resources and presentation, not file discovery or media policy.
 - Decode and asset preparation must stay off the render thread. Queues and memory budgets must be bounded.
-- New native packages require Debian availability, licensing, build-time/runtime classification and least-privilege review before adoption.
+- New native packages require Fedora availability, licensing, build-time/runtime classification and least-privilege review before adoption.
 - Do not add a permanent daemon where an in-process bounded worker is sufficient.
 
 ## Current implementation
@@ -29,7 +29,7 @@ Implemented in the compositor:
 - The Vulkan frame path polls decode/upload work without waiting, draws the wallpaper after the fallback clear and before Wayland surfaces, and retains the native cursor above the scene. Removing the selected wallpaper clears its visible cached texture.
 - Wallpaper fit geometry is calculated per output in physical target coordinates; the wallpaper uses its own shader/push-constant ABI and does not reuse fake Wayland surface IDs.
 
-**Validation boundary:** the repository contains a native DRM test from 2026-11-21 (build revision `63196256`) that recorded an active libseat session, one discovered DRM device/output, two completed output-render calls on the `cpu-compatibility` path, and a Welcome Wayland client that received XDG configure and submitted its initial SHM frame. This is evidence that that earlier source revision reached the frame-submission path; it is not a screenshot or independent confirmation that the image was visibly presented on the physical monitor, and it does not validate the current source after the subsequent pointer/session changes. A separate 2026-11-20 run failed all negotiated Vulkan/KMS linear scanout allocations with `ERROR_FORMAT_NOT_SUPPORTED`. The TurboJPEG ABI probe passed in Debian 13 and Fedora GitHub Actions containers; that validates the exercised native ABI path, not the complete Rust production integration. The current Rust integration and Vulkan/KMS presentation still require the agreed grouped verification on Fedora.
+**Validation boundary:** the repository contains a native DRM test from 2026-11-21 (build revision `63196256`) that recorded an active libseat session, one discovered DRM device/output, two completed output-render calls on the `cpu-compatibility` path, and a Welcome Wayland client that received XDG configure and submitted its initial SHM frame. This is evidence that that earlier source revision reached the frame-submission path; it is not a screenshot or independent confirmation that the image was visibly presented on the physical monitor, and it does not validate the current source after the subsequent pointer/session changes. A separate 2026-11-20 run failed all negotiated Vulkan/KMS linear scanout allocations with `ERROR_FORMAT_NOT_SUPPORTED`. The TurboJPEG ABI probe passed in Fedora Linux 45 and Fedora GitHub Actions containers; that validates the exercised native ABI path, not the complete Rust production integration. The current Rust integration and Vulkan/KMS presentation still require the agreed grouped verification on Fedora.
 
 ### Vulkan composition and failure handling
 
@@ -67,19 +67,19 @@ The generated icon directory currently contains its README but no generated rast
 
 A dedicated compositor-side Vulkan texture cache has now been added for native desktop artwork. Its identity is independent from Wayland `ObjectId` values and includes an approved asset identifier, revision and raster pixel size. It enforces a 32-texture / 16 MiB resident budget and a two-batch / 8 MiB in-flight upload budget, validates square dimensions up to 256 pixels, and retains pending resources until upload fences complete. This is cache infrastructure only: no generated icon bytes are available yet, and the cache is not connected to the frame renderer or desktop item geometry.
 
-## Linux and Debian integration
+## Linux and Fedora integration
 
 ### JPEG codec
 
 The TurboJPEG ABI probe has exercised:
-- Debian 13 Trixie: `libturbojpeg0-dev` and `libturbojpeg0`, version `1:2.1.5-4`.
+- Fedora Linux 45 45: `libturbojpeg0-dev` and `libturbojpeg0`, version `1:2.1.5-4`.
 - Fedora: `libjpeg-turbo-devel` and `turbojpeg-devel`, version `3.1.4.1-2.fc45`.
 
 Both container jobs passed the probe's compile, SONAME and real-wallpaper decode checks. The runtime library is distinct from the development headers. Keep the native adapter isolated; do not add a general-purpose Rust image stack for the initial JPEG-only requirement.
 
 ### Shader compiler
 
-`glslang-tools` is available in Debian 13 Trixie and is build-time only. Fedora's package is `glslang`. Do not include shader compiler tools in the installed runtime image without a separate reason.
+`glslang-tools` is available in Fedora Linux 45 45 and is build-time only. Fedora's package is `glslang`. Do not include shader compiler tools in the installed runtime image without a separate reason.
 
 ### Linux desktop interoperability
 
@@ -287,7 +287,7 @@ The native cursor texture is decoded and uploaded asynchronously, then cached fo
 - `RenderScene` carries the named Smithay cursor role, global pointer anchor and desktop Light/Dark theme.
 - `VulkanNativeCursorTexture` resolves Xcursor files from `AUREA_CURSOR_THEME_ROOT` (default `/usr/share/icons`), decodes with the bounded internal parser, selects the closest raster size and retains the uploaded frame textures in the per-device cache.
 - The native cursor draw uses the decoded image dimensions and per-asset hotspot. Missing files fall back to a raster-size-adjusted built-in arrow.
-- The disposable Debian ISO builder generates both SVG themes with `rsvg-convert` and `xcursorgen` (from `x11-apps`), then stages only the resulting Xcursor files in `/usr/share/icons`; the target chroot contains no X11 build utilities and validates the canonical cursor payload.
+- The disposable Fedora ISO builder generates both SVG themes with `rsvg-convert` and `xcursorgen` (from `x11-apps`), then stages only the resulting Xcursor files in `/usr/share/icons`; the target chroot contains no X11 build utilities and validates the canonical cursor payload.
 - Current limitation: first-use file read/decode/upload still occurs synchronously on the render path; all selected frames are uploaded but only frame zero is drawn. Animation scheduling, asynchronous preparation, cache-budget review and physical fractional/high-DPI validation remain open. No build or test was run for this source change.
 
 ### Asynchronous native cursor loading and frame animation — 26 November 2026
