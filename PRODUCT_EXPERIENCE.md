@@ -4,7 +4,7 @@
 
 This document describes the product direction and planned user experience of AureaOS.
 
-AureaOS targets Debian GNU/Linux 13 (Trixie), `amd64` (x86-64), with a GUI-first, Wayland-first desktop.
+AureaOS targets Fedora Linux 45, `amd64` (x86-64), with a GUI-first, Wayland-first desktop.
 
 The repository includes initial Rust implementations of the desktop session coordinator and Wayland compositor, together with early DRM device and output management foundations.
 
@@ -52,19 +52,19 @@ AureaOS will provide a deliberately curated set of user-facing choices rather th
 
 We want the approachability of Windows and macOS, the foundations of Linux, and the identity of AureaOS.
 
-## 3. Debian as the Foundation, AureaOS as the Product
+## 3. Fedora as the Foundation, AureaOS as the Product
 
-AureaOS targets Debian GNU/Linux 13 (Trixie) as its initial technical foundation, retaining the Linux kernel and proven system infrastructure wherever they serve the project's goals.
+AureaOS targets Fedora Linux 45 as its initial technical foundation, retaining the Linux kernel and proven system infrastructure wherever they serve the project's goals.
 
 There is no reason to reinvent mature technologies simply to claim that everything is new.
 
 The objective is to build a better integrated experience on top of reliable foundations.
 
-**Debian provides the foundation; AureaOS defines the experience.**
+**Fedora provides the foundation; AureaOS defines the experience.**
 
 The project will develop its own desktop environment, system tools, first-party applications and integration layer.
 
-The result should have a clear identity and consistent behavior instead of feeling like a standard Debian installation with a different wallpaper and theme.
+The result should have a clear identity and consistent behavior instead of feeling like a standard Fedora installation with a different wallpaper and theme.
 
 AureaOS is intended to be an independent product with its own design decisions, workflows and long-term technical direction.
 
@@ -152,7 +152,7 @@ The first-release product direction includes:
 - **Quaero** — global search for applications, files, folders, settings and other relevant system content.
 - **Fides** — the AureaOS file manager, designed for everyday file management and integrated with the desktop and system services.
 - **Aurea Store** — the official AureaOS graphical application store, integrating with Flathub and Flatpak.
-- **Aurea Update** — a graphical update experience for AureaOS-specific system components, separate from Debian base updates.
+- **Aurea Update** — a graphical update experience for AureaOS-specific system components, separate from Fedora base updates.
 - **Aurea Time** — system backup and restore, from an individual file through the full system, using compatible USB disks or network storage.
 
 AureaOS will also provide selected third-party applications for common tasks that are not priorities for first-party development in Roma 1.0.
@@ -247,7 +247,7 @@ The Store should present useful application information, including descriptions,
 
 Third-party Flatpak applications run in their respective sandbox environments. The Store should explain sandbox permissions and access to system resources in understandable language.
 
-Flatpak is intended for distributing third-party applications. It does not replace the AureaOS desktop, first-party system applications or the underlying Debian foundation.
+Flatpak is intended for distributing third-party applications. It does not replace the AureaOS desktop, first-party system applications or the underlying Fedora foundation.
 
 Aurea Store must distinguish clearly between AureaOS system components and externally maintained applications.
 
@@ -265,7 +265,7 @@ Users should not have to guess whether an update has completed or whether the sy
 
 Software maintenance is divided into three distinct domains:
 
-1. **Debian base updates** — the Linux kernel, system packages, drivers and underlying Debian infrastructure.
+1. **Fedora base updates** — the Linux kernel, system packages, drivers and underlying Fedora infrastructure.
 2. **AureaOS system updates** — the desktop environment, system services and first-party components maintained by the project.
 3. **Third-party application updates** — Flatpak applications managed through Aurea Store and configured Flatpak remotes, including Flathub.
 
@@ -305,7 +305,7 @@ AureaOS should respect Linux's roots while making the benefits of Linux accessib
 
 The intended technical direction includes:
 
-- Debian GNU/Linux 13 (Trixie) as the initial system foundation.
+- Fedora Linux 45 as the initial system foundation.
 - Linux kernel and established system infrastructure.
 - Rust as the primary programming language for AureaOS applications and components where appropriate; see [Technology Principles](TECHNOLOGY.md).
 - Wayland as the native desktop display architecture.
