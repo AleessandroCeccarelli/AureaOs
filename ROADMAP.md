@@ -253,7 +253,7 @@ The mechanisms for the AureaOS system update channel and the complete store inte
 
 The immediate agreed priority is AureaOS desktop development. ISO generation work is paused until the Fedora investigation session planned for Friday, 27 November 2026. Do not start new ISO builds or modify ISO scripts during desktop sessions unless explicitly requested.
 
-The first Fedora Linux 45 Live image was generated and verified as an ISO containing BIOS/UEFI boot structures, but the first real Ventoy boot on the Lenovo laptop stopped in initramfs:
+The first Fedora Linux 45 Live image was generated and structurally inspected, but it is not an accepted Roma 1.0 artifact: the first real Ventoy boot on the Lenovo laptop stopped in initramfs. The current boot contract is UEFI-only; any earlier BIOS/UEFI hybrid description is obsolete. The failure was:
 `can't open '/scripts/live': No such file or directory`, followed by an init kernel panic. The image is therefore not currently considered a bootable Live system.
 
 Friday's work must begin by inspecting the existing ISO's initramfs read-only. Only after identifying the cause should the pipeline be changed. The fix must also preserve the workspace and caches after successful builds and validate initramfs contents, not merely the existence of an ISO file.
