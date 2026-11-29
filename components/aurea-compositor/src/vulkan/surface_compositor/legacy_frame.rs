@@ -449,6 +449,7 @@ pub(super) fn render_frame_legacy(
         surface_views: &surface_views,
         surface_bindings: &surface_bindings,
         surface_pipeline,
+        ordered_draws: &super::ordered_draws,
         #[cfg(feature = "drm")]
         dmabuf_surfaces: visible_dmabuf,
         #[cfg(feature = "drm")]
