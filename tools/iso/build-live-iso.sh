@@ -144,7 +144,9 @@ echo "Prepared root: $ROOT_TREE"
 echo "Build workspace: $BUILD_ROOT"
 echo "ISO destination: $OUTPUT_DIR"
 
-sudo kiwi-ng --debug --logfile "$BUILD_ROOT/create-$(basename "$RESULT_DIR").log" \
+KIWI_COMPAT_DIR="$SCRIPT_DIR/kiwi-compat"
+[[ -s "$KIWI_COMPAT_DIR/sitecustomize.py" ]] || { echo "Fedora 45 KIWI compatibility shim is missing." >&2; exit 1; }
+sudo env PYTHONPATH="$KIWI_COMPAT_DIR" kiwi-ng --debug --logfile "$BUILD_ROOT/create-$(basename "$RESULT_DIR").log" \
     system create --root "$ROOT_TREE" --target-dir "$RESULT_DIR"
 
 mapfile -t ISO_FILES < <(find "$RESULT_DIR" -maxdepth 1 -type f -name '*.iso' -size +0c -print | sort)
