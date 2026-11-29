@@ -15,6 +15,8 @@ license = "GPL-3.0-or-later"
 default = []
 # Enable decoder-only HEIC/AVIF support in the production desktop image.
 heif = ["aurea-compositor/heif"]
+# Include the compositor legacy Vulkan 1.0–1.2 frame path in the production desktop.
+legacy-vulkan-frame = ["aurea-compositor/legacy-vulkan-frame"]
 
 [dependencies]
 aurea-desktop-api = { path = "../aurea-desktop-api" }
