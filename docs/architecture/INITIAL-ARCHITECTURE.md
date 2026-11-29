@@ -143,6 +143,8 @@ Its current implementation uses:
 - Udev for hardware discovery and events.
 - Linux DRM interfaces for graphics-device and output discovery.
 
+The following list describes source currently present in the prototype, not a commitment to keep custom platform managers. The device-discovery, GPU-inventory and DRM lifecycle portions are under audit and must be reduced to the minimum integration not already supplied by Fedora/Linux and Smithay.
+
 The current prototype includes:
 
 - A Wayland server.
