@@ -14,7 +14,7 @@ This is a product-layer decision: Fedora provides the kernel, firmware, package 
 The selected implementation follows KIWI NG's documented Live ISO type and build phases:
 - `flags="overlay"` selects KIWI NG's `kiwi-live` dracut module.
 - `filesystem="squashfs"` creates the compressed read-only Live root.
-- `gpt_hybrid_mbr="true"` requests the hybrid partition map for BIOS/UEFI media.
+- `UEFI firmware target="true"` requests the UEFI boot image for BIOS/UEFI media.
 - GRUB2 is selected through KIWI's bootloader schema.
 - KIWI `system prepare` creates the root tree; `system create` produces the image.
 - Fedora 45 publishes the KIWI CLI and KIWI Live dracut module in its official repositories.
@@ -36,7 +36,7 @@ KIWI NG's current supported build-host matrix lists Fedora Linux 43 and newer. F
 - `tools/iso/fedora/config.sh`: native desktop compilation, asset generation, PAM/systemd session setup, runtime dependency checks and removal of build-only inputs.
 - `tools/build/bootstrap-fedora.sh`: KIWI prepare phase.
 - `tools/iso/build-live-iso.sh`: immutable source snapshot, build workspace, prepare/create orchestration, resume guard, structural validation and artifact publication.
-- `tools/iso/tests/validate-live-image.sh`: El Torito, hybrid partition map, Live SquashFS and AureaOS payload checks.
+- `tools/iso/tests/validate-live-image.sh`: El Torito, UEFI boot image, Live SquashFS and AureaOS payload checks.
 - `tools/iso/INTERNAL-ASSISTANT-HANDOFF.md`: current operating contract.
 
 ## Bootloader and Live root
@@ -65,7 +65,7 @@ A failed prepare requires a new `BUILD_ROOT`. Failed workspaces, logs and candid
 
 1. Fedora package resolution and KIWI prepare completion.
 2. KIWI create completion and ISO structural validation.
-3. QEMU/OVMF UEFI boot, plus BIOS boot where supported.
+3. QEMU/OVMF UEFI boot, plus Legacy BIOS boot is not a Roma 1.0 target.
 4. Physical Ventoy boot on the target Lenovo.
 5. AureaOS desktop visibility and hardware validation (pointer, input, DRM/KMS, Vulkan, network and audio).
 
