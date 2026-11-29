@@ -14,7 +14,7 @@
 
 ## 1. Regole operative non negoziabili
 
-1. **Fedora Linux 45 amd64 è la piattaforma di destinazione.** Fedora è l'ambiente di sviluppo, non la base del prodotto.
+1. **Fedora Linux 45 amd64 è la base del prodotto e la piattaforma di destinazione.** Fedora è anche l'ambiente di sviluppo e build di riferimento.
 2. **Wayland nativo, Smithay, Vulkan.** Nessun X11, XWayland o backend OpenGL nel progetto desktop.
 3. Non introdurre dipendenze senza controllare disponibilità, versione, licenza, ABI, pacchetti Fedora Linux 45 e comportamento in runtime.
 4. Un modulo presente non equivale a una funzione completa. Tracciare sempre il percorso: configurazione → avvio → API → servizio → evento → UI → persistenza → test.
