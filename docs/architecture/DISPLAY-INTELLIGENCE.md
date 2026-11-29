@@ -14,7 +14,7 @@ The technology-independent display API foundation now exists in `components/aure
 
 ## Product Principles
 
-- AureaOS, not the Debian base distribution, owns display policy and user-facing decisions.
+- AureaOS, not the Fedora base distribution, owns display policy and user-facing decisions.
 - Linux kernel drivers and DRM/KMS provide the hardware interfaces used to discover capabilities and apply supported configurations.
 - Vulkan is the selected and exclusive graphics rendering API for AureaOS.
 - The monitor and graphics driver define the actual limits. AureaOS must never request unsupported resolutions, refresh rates, or VRR ranges.
