@@ -21,7 +21,7 @@ This document summarizes the licensing status of original AureaOS work and revie
 - Microsoft Fluent UI System Icons — MIT; curated reference subset at `aurea-human-interfaces/symbols/source/fluent-ui`.
 - Google Noto Sans, Noto Color Emoji, Noto Sans Symbols 2, and Noto Sans Math — OFL-1.1; temporary font and glyph-coverage sources under `aurea-human-interfaces/fonts/source/google-fonts`.
 - Adobe Source Code Pro — OFL-1.1; temporary monospaced fallback at `aurea-human-interfaces/fonts/source/adobe/source-code-pro`.
-- Debian packages — licenses vary by package; review through package metadata and release records.
+- Fedora packages — licenses vary by package; review through package metadata and release records.
 
 ## Notes
 
@@ -35,4 +35,4 @@ This document summarizes the licensing status of original AureaOS work and revie
 - Project `LICENSE`: reviewed.
 - Retained Fluent UI reference subset: license file retained; MIT attribution recorded.
 - Retained font sources: upstream license files retained; OFL-1.1 recorded.
-- Debian base dependencies: package-level review required for release bundles.
+- Fedora base dependencies: package-level review required for release bundles.
