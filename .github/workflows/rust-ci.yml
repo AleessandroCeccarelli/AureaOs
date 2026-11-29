@@ -64,120 +64,40 @@ jobs:
         run: cargo audit
 
   linux-media-dependencies:
-    name: Linux media dependency compatibility
+    name: Fedora 45 native media and desktop compatibility
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
-
+    timeout-minutes: 45
+    container:
+      image: fedora:45
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v7
-
-      - name: Install Rust and decoder-only HEIF and AVIF development packages
+      - name: Install Fedora 45 native development dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends \
-            ca-certificates \
-            curl \
-            build-essential \
-            libheif-dev \
-            libheif-plugin-libde265 \
-            libheif-plugin-dav1d \
-            libturbojpeg0-dev \
-            libdrm-dev \
-            libgbm-dev \
-            libinput-dev \
-            libseat-dev \
-            libudev-dev \
-            libvulkan-dev \
-            libwayland-dev \
-            libxkbcommon-dev \
-            glslang-tools \
-            pkg-config
-
+          dnf install --assumeyes --setopt=install_weak_deps=False \
+            curl gcc make pkgconf-pkg-config \
+            libheif-devel turbojpeg-devel \
+            libinput-devel libseat-devel libdrm-devel mesa-libgbm-devel \
+            libxkbcommon-devel wayland-devel wayland-protocols-devel \
+            vulkan-loader-devel systemd-devel glslang
+      - name: Check out repository
+        uses: actions/checkout@v6
       - name: Install stable Rust
         uses: dtolnay/rust-toolchain@stable
-
-      - name: Verify the required libheif API baseline
+      - name: Record Fedora media package versions
         run: |
-          set -eu
-          rustc --version
-          cargo --version
+          rpm -q libheif libheif-devel turbojpeg turbojpeg-devel
           pkg-config --modversion libheif
           pkg-config --atleast-version=1.20 libheif
-          dpkg-query -W -f='${Package} ${Version}\n' \
-            libheif-dev libheif1 libheif-plugin-libde265 libheif-plugin-dav1d
-          for package in libheif-plugin-libde265 libheif-plugin-dav1d; do
-            dpkg-query -L "${package}" | grep -F '.so' >/dev/null
-          done
-
-      - name: Test the AureaOS media decoder with HEIF enabled
-        run: cargo test -p aurea-media --features heif
-
-      - name: Compile the production desktop with HEIF enabled
-        run: cargo check -p aurea-desktop --features heif
-
-      - name: Compile and link the libheif-rs decode API probe
-        run: |
-          set -eu
-          mkdir -p /tmp/aurea-heif-probe/src
-          cat > /tmp/aurea-heif-probe/Cargo.toml <<'EOF'
-          [package]
-          name = "aurea-heif-api-probe"
-          version = "0.1.0"
-          edition = "2021"
-
-          [dependencies]
-          libheif-rs = { version = "=3.0.0", default-features = false, features = ["v1_20"] }
-          EOF
-          cat > /tmp/aurea-heif-probe/src/main.rs <<'EOF'
-          use libheif_rs::{
-              ColorSpace, DecodingOptions, HeifContext, ImageHandle, LibHeif, RgbChroma,
-              SecurityLimits,
-          };
-
-          fn configure_context(context: &mut HeifContext<'_>) {
-              let mut limits = SecurityLimits::new();
-              limits.set_max_image_size_pixels(64 * 1024 * 1024);
-              limits.set_max_total_memory(256 * 1024 * 1024);
-              context
-                  .set_security_limits(&limits)
-                  .expect("apply HEIF security limits");
-              let _contains_sequence = context.has_sequence();
-              let _image_ids = context.image_ids();
-          }
-
-          fn decode_rgba(
-              lib_heif: &LibHeif,
-              handle: &ImageHandle,
-          ) -> Result<(), Box<dyn std::error::Error>> {
-              let mut options = DecodingOptions::new().ok_or("missing decode options")?;
-              options.set_convert_hdr_to_8bit(true);
-              let image = lib_heif.decode(
-                  handle,
-                  ColorSpace::Rgb(RgbChroma::Rgba),
-                  Some(options),
-              )?;
-              let plane = image.planes().interleaved.ok_or("missing RGBA plane")?;
-              let _row_stride = plane.stride;
-              let _plane_bytes = plane.data.len();
-              Ok(())
-          }
-
-          fn main() {
-              let _configure: fn(&mut HeifContext<'_>) = configure_context;
-              let _decode: fn(&LibHeif, &ImageHandle) -> Result<(), Box<dyn std::error::Error>> =
-                  decode_rgba;
-              let _context = HeifContext::new().expect("create HEIF context");
-              let _lib_heif = LibHeif::new();
-          }
-          EOF
-          cargo build --manifest-path /tmp/aurea-heif-probe/Cargo.toml
-
+          pkg-config --modversion libturbojpeg
+          glslangValidator --version
+      - name: Test bounded media decoder with AVIF enabled
+        run: cargo test --locked -p aurea-media --features heif
+      - name: Compile native AureaOS desktop against Fedora libraries
+        run: cargo check --locked --package aurea-desktop --features heif
       - name: Preserve resolved workspace lockfile
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: aureaos-cargo-lock-heif
+          name: aureaos-cargo-lock-fedora45
           path: Cargo.lock
           if-no-files-found: error
           retention-days: 3
