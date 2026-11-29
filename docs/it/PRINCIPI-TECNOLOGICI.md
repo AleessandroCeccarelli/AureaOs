@@ -18,12 +18,14 @@ Nella comunicazione pubblica, quando si parla di codice o architettura, preferir
 
 AureaOS Roma 1.0 è destinato a Fedora Linux 45 su amd64 (x86-64).
 
-AureaOS è una distribuzione Linux orientata all’interfaccia grafica e destinata a una sessione desktop esclusivamente Wayland. Non è previsto un livello di compatibilità X11 o XWayland: è un vincolo di compatibilità deliberato, non la dichiarazione che tutte le applicazioni Linux esistenti funzioneranno.
+AureaOS è una distribuzione Linux basata su Fedora, orientata all’interfaccia grafica e destinata a una sessione esclusivamente Wayland. X11 e XWayland sono esclusi. Tutto il codice desktop, shell, UI e applicazioni grafiche sviluppato da AureaOS è scritto in Rust. Non sono ammesse dipendenze runtime da GNOME, KDE Plasma, Xfce o altri ambienti desktop e relativi framework.
 
 L’architettura è suddivisa in due livelli principali:
 
-- **Fondazione Fedora:** fornisce kernel Linux, driver, firmware, pacchetti di sistema fondamentali e infrastruttura Linux consolidata.
-- **Livello prodotto AureaOS:** fornisce ambiente desktop, integrazione di sistema, esperienza utente e applicazioni sviluppate specificamente per AureaOS.
+- **Fondazione Fedora:** fornisce kernel Linux, driver, firmware, Mesa/Vulkan, servizi, gestione dispositivi, pacchetti e aggiornamenti.
+- **Livello prodotto AureaOS:** fornisce ambiente desktop Rust, toolkit UI, controlli, funzioni, integrazione di sistema, esperienza utente e applicazioni sviluppate specificamente per AureaOS.
+
+L'immagine abilita i repository ufficiali Fedora e RPM Fusion Free/Nonfree. I pacchetti proprietari e i codec vengono selezionati singolarmente, con verifica hardware, licenze e sicurezza. Vedi [Architettura della piattaforma desktop AureaOS](ARCHITETTURA-PIATTAFORMA-DESKTOP-AUREAOS.md).
 
 Fedora è la fondazione tecnica, non l’identità dell’esperienza desktop.
 
@@ -68,7 +70,7 @@ Questa regola non obbliga applicazioni di terze parti, driver, firmware, libreri
 
 ## 4. Architettura desktop e grafica
 
-AureaOS punta a una sessione desktop **esclusivamente Wayland**. X11 e XWayland sono intenzionalmente fuori dall’architettura prevista. È una scelta con conseguenze sulla compatibilità, non la garanzia che ogni applicazione o toolkit Linux funzioni senza modifiche.
+AureaOS punta a una sessione desktop **esclusivamente Wayland**. X11 e XWayland sono intenzionalmente fuori dall’architettura prevista. Il rendering nativo AureaOS usa esclusivamente Vulkan. Fedora/Mesa forniscono driver e Vulkan loader; il compositor non deve diventare un secondo stack hardware. È una scelta con conseguenze sulla compatibilità, non la garanzia che ogni applicazione o toolkit Linux funzioni senza modifiche.
 
 Il desktop è sviluppato come ambiente AureaOS, con responsabilità separate per shell, compositor, servizi di sistema e applicazioni.
 
@@ -82,7 +84,7 @@ L’implementazione attuale di `aurea-compositor` utilizza:
 - **libseat** per l’accesso alla sessione e ai dispositivi.
 - **DRM e Udev** per il rilevamento dei dispositivi grafici e le fondamenta del ciclo di vita delle uscite video.
 
-Il workspace Rust si trova in `components/` e contiene quattro crate con responsabilità distinte:
+Il workspace Rust si trova in `components/`. I crate hanno responsabilità distinte e devono restare concentrati sul prodotto AureaOS, non sostituire infrastrutture già offerte da Fedora e Smithay.
 
 - `aurea-desktop`: punto di ingresso del desktop e radice di composizione.
 - `aurea-shell`: ciclo di vita della sessione e coordinamento degli eventi.
