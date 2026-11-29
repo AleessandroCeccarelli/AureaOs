@@ -442,15 +442,6 @@ pub(super) fn render_frame(
     let context_menu_ready =
         context_menu_key.is_some_and(|key| surface_cache.desktop_icon_texture(key).is_some());
 
-    #[cfg(feature = "drm")]
-    if device.rendering_mode() == super::VulkanRendererMode::CompatibilityPending
-        && !visible_dmabuf.is_empty()
-    {
-        return Err(VulkanSurfaceCompositionError::Texture(
-            "DMA-BUF client surfaces require the modern Vulkan dynamic-rendering path".to_owned(),
-        ));
-    }
-
     if device.rendering_mode() == super::VulkanRendererMode::CompatibilityPending {
         #[cfg(feature = "legacy-vulkan-frame")]
         {
@@ -464,6 +455,12 @@ pub(super) fn render_frame(
                 composition_previous_state,
                 previous_image_state,
                 &visible,
+                #[cfg(feature = "drm")]
+                &visible_dmabuf,
+                #[cfg(feature = "drm")]
+                dmabuf_images,
+                #[cfg(feature = "drm")]
+                dmabuf_sync_wait_set,
                 wallpaper_asset_id,
                 context_menu_key,
                 context_menu_draw,
