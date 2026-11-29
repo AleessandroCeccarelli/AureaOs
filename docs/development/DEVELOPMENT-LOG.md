@@ -2787,3 +2787,34 @@ Both files were re-read from GitHub after publication. This is source-level veri
 - Only after a successful Live boot should desktop service, pointer/input, DRM and Vulkan hardware checks begin.
 
 The 28 November image is **generated and structurally validated, but not yet proven to boot successfully on physical hardware**. Installation, Btrfs deployment, updater and recovery flows remain out of scope.
+
+
+
+## 2026-11-29 — Builder dependency omission: objcopy
+
+### User-reported build result
+
+The 29 November Fedora/Podman run successfully completed ISO mastering:
+
+- xorriso reported the ISO image produced and written successfully (637454 sectors).
+- The final validator then stopped with: `AureaOS image validation: required validation tool not found: objcopy`.
+- The wrapper preserved the build workspace and diagnostics.
+
+### Diagnosis
+
+The UKI validator correctly uses GNU `objcopy --dump-section` to extract the PE/COFF `.initrd` section. That validator runs inside the Debian Trixie Podman builder. The container package installation in `tools/iso/build-live-iso-podman.sh` omitted `binutils`, which provides `objcopy`. This is a missing builder dependency; the screenshot does not show a failure to create the ISO or evidence of a corrupt initramfs.
+
+### Correction
+
+Added Debian package `binutils` to the explicit Podman builder installation list. The validator continues to require `objcopy` and inspect the actual embedded initramfs; no validation was removed or bypassed.
+
+Debian package references:
+- https://packages.debian.org/trixie/amd64/binutils
+- https://packages.debian.org/trixie/amd64/binutils-x86-64-linux-gnu/filelist
+
+### Verification status
+
+- User screenshot confirms ISO mastering completed before the missing-tool failure.
+- GitHub source correction is published on `main`.
+- No new build, initramfs validation, ISO checksum verification or Ventoy boot has yet been performed after this correction.
+- A successful build will still not prove that Ventoy boots the Live system; that requires the separate physical test.
