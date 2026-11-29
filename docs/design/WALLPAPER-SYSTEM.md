@@ -77,7 +77,7 @@ Do not bind the wallpaper cache to Wayland surface ObjectIds. Wallpaper assets h
 - AVIF uses libheif with a suitable AV1 still-image decoder plugin such as dav1d.
 - Do not add codec dependencies to the compositor. Native libraries belong to `aurea-media`; only decoded RGBA8 crosses the boundary.
 - Install only required decoder plugins. Do not use broad plugin metapackages or add encoders when AureaOS only needs decoding.
-- Fedora Linux 45 45 is the dependency authority; Fedora is the development/validation environment.
+- Fedora Linux 45 is the dependency authority; Fedora is the development/validation environment.
 
 ## Implementation sequence
 
