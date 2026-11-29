@@ -21,7 +21,7 @@ Repository: `AleessandroCeccarelli/AureaOs`
 - `tools/iso/fedora/config.sh`: desktop compilation, assets, session/PAM integration and build-tool cleanup.
 - `tools/build/bootstrap-fedora.sh`: KIWI `system prepare` wrapper.
 - `tools/iso/build-live-iso.sh`: clean source snapshot, persistent workspace, prepare/create orchestration, resume guard, validation and artifact publication.
-- `tools/iso/tests/validate-live-image.sh`: El Torito, GPT, Live SquashFS and AureaOS payload validation.
+- `tools/iso/tests/validate-live-image.sh`: UEFI El Torito, Live SquashFS and AureaOS payload validation.
 - `docs/architecture/FEDORA-BASE.md`: base distribution and image composition.
 - `docs/architecture/GRUB2-AND-DRACUT-BOOT.md`: boot architecture.
 - `docs/development/ISO-FACTORY.md`: English operating procedure.
@@ -64,8 +64,8 @@ Default workspace: `/var/tmp/aureaos-kiwi-build-<commit>`.
 - Fedora package resolution and KIWI prepare completion.
 - Native AureaOS desktop compilation and session integration in the target root.
 - KIWI create completion.
-- Structural ISO validation: BIOS/UEFI El Torito, hybrid GPT, Live SquashFS, AureaOS executable, session unit and cursor themes.
-- QEMU/OVMF UEFI boot; Legacy BIOS boot is not a Roma 1.0 target.
+- Structural ISO validation: UEFI El Torito, Live SquashFS, AureaOS executable, session unit and cursor themes.
+- QEMU/OVMF UEFI boot.
 - Physical Ventoy boot on the target Lenovo.
 - Hardware validation: pointer, touchpad, touchscreen, tablet, DRM/KMS, Vulkan, networking and audio.
 
