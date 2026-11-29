@@ -92,3 +92,7 @@ A successful ISO build and structural validator are not proof of a successful ha
 - Fedora 45 KIWI Live module: https://packages.fedoraproject.org/pkgs/kiwi/dracut-kiwi-live/fedora-45.html
 - Fedora 45 libwayland client: https://packages.fedoraproject.org/pkgs/wayland/libwayland-client/
 - Fedora 45 libwayland server: https://packages.fedoraproject.org/pkgs/wayland/libwayland-server/
+
+## Latest Fedora build evidence
+
+A Fedora 45 KIWI run successfully passed package resolution and target-root installation, then reached Cargo compilation inside the KIWI `config.sh` hook. It failed on an undefined `_format` identifier in the AVIF decoder branch. The code fix is committed. Next run must confirm the desktop build and allow KIWI prepare/create to finish; no ISO success is claimed yet.
