@@ -3,7 +3,7 @@
 # AureaOS — Universal Desktop and Technology Strategy
 
 - Status: Product and architecture direction; individual integrations remain subject to implementation and verification.
-- Platform baseline: Debian GNU/Linux 13 (Trixie), amd64.
+- Platform baseline: Fedora Linux 45, amd64.
 - Product: AureaOS Roma 1.0 and the longer-term Aurea Desktop ecosystem.
 
 ## 1. Product conclusion
@@ -80,7 +80,7 @@ AureaOS uses three adoption lanes. A new technology is welcome, but novelty alon
 
 Use for core boot, session, input, display, security and everyday multimedia:
 - mature upstream project, clear maintenance and security process;
-- available in Debian stable or with a documented, supportable backport;
+- available in Fedora stable or with a documented, supportable backport;
 - stable interfaces and known upgrade path;
 - observable failure modes, tests and practical recovery;
 - no dependence on another desktop environment.
@@ -109,14 +109,14 @@ This is a direction and evaluation map, not a claim that the components are inte
 
 | Domain | Recommended foundation | AureaOS responsibility | Maturity / decision |
 |---|---|---|---|
-| Base OS | Debian 13 stable, kernel and packaged drivers | Product integration, package policy and supported hardware matrix | Foundation; keep stable updates current |
+| Base OS | Fedora Linux 45 stable, kernel and packaged drivers | Product integration, package policy and supported hardware matrix | Foundation; keep stable updates current |
 | Session and services | systemd, D-Bus, logind/session mechanisms already selected | Aurea session lifecycle, service policy and user-facing controls | Foundation |
 | Wayland compositor | Smithay, Wayland protocols, Calloop, libseat, DRM/KMS, Udev | Aurea compositor, shell, output and window policies | Foundation; existing project direction |
 | Rendering | Vulkan only for AureaOS rendering | Aurea render graph, resource lifecycle and presentation | Foundation; physical hardware validation still required |
 | Input | libinput, xkbcommon, kernel input interfaces | Unified settings, interaction policy, gestures and accessible behavior | Foundation |
 | Audio/video routing | PipeWire + WirePlumber | Aurea controls, device UX, privacy indicators and routing UI | Foundation/product integration |
-| Media pipelines | GStreamer 1.x | Aurea Media API, supported-format policy, capture/playback workflows | Product integration; Debian Trixie packages GStreamer 1.26.x |
-| Still-image decoding | System libjpeg-turbo/TurboJPEG initially; evaluate other maintained decoders by format | aurea-media API, validation, limits, errors, scheduling and backend isolation | Conditional; ABI probe on Fedora and Debian required |
+| Media pipelines | GStreamer 1.x | Aurea Media API, supported-format policy, capture/playback workflows | Product integration; Fedora Linux 45 packages GStreamer 1.26.x |
+| Still-image decoding | System libjpeg-turbo/TurboJPEG initially; evaluate other maintained decoders by format | aurea-media API, validation, limits, errors, scheduling and backend isolation | Conditional; ABI probe on Fedora and Fedora required |
 | Sandboxed apps | Flatpak + Flathub | Aurea Store, curated catalogue, permissions and app lifecycle UX | Product integration |
 | App/system interoperability | XDG Desktop Portal + AureaOS portal backend | Native file chooser, screenshot, screencast, settings, open URI and permission UX | Product integration; implement only supported interfaces |
 | Accessibility | AT-SPI2, Orca ecosystem; evaluate AccessKit for Rust-native UI | Accessible widget contracts, semantics, testing and settings | Required product capability; toolkit integration to prove |
@@ -124,10 +124,10 @@ This is a direction and evaluation map, not a claim that the components are inte
 | UI toolkit | No final selection yet | AureaOS Human Interfaces and native widget system | Open decision; benchmark with Vulkan/Wayland/accessibility |
 | Networking | NetworkManager | Aurea network UI and connectivity workflows | Foundation |
 | Documents and office | Mature third-party applications, Flatpak where suitable | Integration, file associations, portals and consistent UX | Product integration; no office suite rewrite for Roma 1.0 |
-| Development | Debian toolchains and curated developer packages; containers where justified | Friendly developer setup, diagnostics and optional tool bundles | Product integration |
+| Development | Fedora toolchains and curated developer packages; containers where justified | Friendly developer setup, diagnostics and optional tool bundles | Product integration |
 | Backup/recovery | Btrfs foundation as selected; Aurea Time owns user workflow | Backup, restore, recovery validation and clear UX | First-party product responsibility |
 
-Version examples above describe the Debian 13 package baseline reviewed for this document, not a permanent pin. The dependency register must record exact package versions, architectures, source repositories, runtime/build roles and verification evidence.
+Version examples above describe the Fedora Linux 45 package baseline reviewed for this document, not a permanent pin. The dependency register must record exact package versions, architectures, source repositories, runtime/build roles and verification evidence.
 
 ## 5. Multimedia strategy
 
@@ -161,7 +161,7 @@ AureaOS should exchange files, media and links with Android, iOS/iPadOS, macOS a
 - **Aurea Link:** peer discovery, explicit pairing, local transfer, integrity, safe receive storage and device trust.
 - **Aurea Share:** the desktop Share action and destination registry, handing user-selected content to Aurea Link or an installed application such as Telegram/WhatsApp. The user confirms the final recipient/action in that application; do not automate private messaging APIs.
 
-First interoperability candidate: the published LocalSend Protocol v2.x (review current v2.2 spec), using authenticated HTTPS app-to-app transfer, receiver approval, integrity checks and bounded streaming. Discovery is not authentication. Provide manual IP/QR fallback for networks that block multicast. Review protocol version, license, upstream security and Debian compatibility before implementation; do not copy or bundle LocalSend application code by assumption.
+First interoperability candidate: the published LocalSend Protocol v2.x (review current v2.2 spec), using authenticated HTTPS app-to-app transfer, receiver approval, integrity checks and bounded streaming. Discovery is not authentication. Provide manual IP/QR fallback for networks that block multicast. Review protocol version, license, upstream security and Fedora compatibility before implementation; do not copy or bundle LocalSend application code by assumption.
 
 Evaluate KDE Connect as an optional peer ecosystem, not a required KDE/Qt desktop dependency. A future Aurea Link mobile companion can integrate Android Sharesheet and iOS Share Extensions; macOS interoperability should initially use existing compatible clients. AirDrop/AWDL/OWL remains experimental research and is not a Roma 1.0 promise.
 
@@ -188,7 +188,7 @@ Do not select a toolkit because it is popular or because it is written in Rust. 
 - AT-SPI2/AccessKit semantics and screen-reader behavior;
 - keyboard, pointer, touch, stylus, high-DPI and fractional scaling;
 - performance, memory, startup, theming and animation;
-- stable APIs, upstream health, license and Debian packaging;
+- stable APIs, upstream health, license and Fedora packaging;
 - testability and maintainability for a small team.
 
 Prototype at least one representative settings window, a text-heavy form, a file picker and an accessible control before selecting. Evaluate Parley/cosmic-text as text-layout building blocks, not as complete UI toolkits. AccessKit is an accessibility building block, not a substitute for a complete toolkit or a complete AT-SPI2 integration.
@@ -200,18 +200,18 @@ AureaOS Human Interfaces should define design tokens, interaction contracts and 
 Every dependency must have an owner and an entry in the English and Italian dependency registers.
 
 Record:
-- exact package/crate and version, upstream and Debian package name;
+- exact package/crate and version, upstream and Fedora package name;
 - runtime, build-time, test-only or optional classification;
 - license and redistribution conditions;
 - stable API/ABI expectations and supported version range;
 - security policy, update cadence and known advisories;
 - required features/plugins/codecs and their optionality;
-- Fedora development verification and Debian target verification;
+- Fedora development verification and Fedora target verification;
 - fallback, replacement and removal plan.
 
-Use Debian stable as the compatibility authority. Fedora is the fast development workstation and early-warning environment. A Fedora-only success does not establish Debian compatibility.
+Use Fedora stable as the compatibility authority. Fedora is the fast development workstation and early-warning environment. A Fedora-only success does not establish Fedora compatibility.
 
-Prefer Debian-packaged shared libraries for system integration. Avoid vendoring or static bundling without a documented reason. Do not pin to an old vulnerable version merely to preserve a probe result; track supported ABI ranges and security updates.
+Prefer Fedora-packaged shared libraries for system integration. Avoid vendoring or static bundling without a documented reason. Do not pin to an old vulnerable version merely to preserve a probe result; track supported ABI ranges and security updates.
 
 ## 9. Quality gates for user-facing capabilities
 
@@ -222,7 +222,7 @@ A feature is not ready merely because it compiles. Before release, assess:
 - performance on modest supported hardware and resource limits;
 - offline/local-first behavior and privacy;
 - permission denial, cancellation, failure and recovery;
-- Debian package/runtime compatibility;
+- Fedora package/runtime compatibility;
 - security updates, logging and diagnostics;
 - documentation and support boundaries.
 
@@ -231,7 +231,7 @@ The quality bar applies to the default experience, not only to an optional acces
 ## 10. Immediate priorities
 
 1. Continue the current desktop foundations and complete real hardware validation of the Vulkan/display/input path.
-2. Keep the JPEG task narrowly scoped: validate the existing TurboJPEG probe on Fedora and Debian before implementing aurea-media.
+2. Keep the JPEG task narrowly scoped: validate the existing TurboJPEG probe on Fedora and Fedora before implementing aurea-media.
 3. Preserve and advance aurea-capture through explicit PipeWire/GStreamer adapters and portal contracts, without moving encoding into the compositor.
 4. Design the AureaOS portal backend requirements before relying on Flatpak applications for core workflows.
 5. Establish accessibility contracts in Human Interfaces and evaluate AT-SPI2/AccessKit before choosing the native widget toolkit.
@@ -239,4 +239,4 @@ The quality bar applies to the default experience, not only to an optional acces
 7. Build the application compatibility matrix and curate the Roma 1.0 productivity/media app set.
 8. Review and prototype Aurea Link interoperability before approving any network-transfer dependency or companion application.
 
-No new crate, system package, daemon or UI toolkit is approved solely by this strategy document. Each implementation still requires a focused design, dependency-register entry, tests and Fedora/Debian verification.
+No new crate, system package, daemon or UI toolkit is approved solely by this strategy document. Each implementation still requires a focused design, dependency-register entry, tests and Fedora/Fedora verification.
