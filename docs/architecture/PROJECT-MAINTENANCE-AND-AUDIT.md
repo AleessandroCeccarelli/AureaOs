@@ -14,7 +14,7 @@
 
 ## 1. Regole operative non negoziabili
 
-1. **Fedora Linux 45 45 amd64 è la piattaforma di destinazione.** Fedora è l'ambiente di sviluppo, non la base del prodotto.
+1. **Fedora Linux 45 amd64 è la piattaforma di destinazione.** Fedora è l'ambiente di sviluppo, non la base del prodotto.
 2. **Wayland nativo, Smithay, Vulkan.** Nessun X11, XWayland o backend OpenGL nel progetto desktop.
 3. Non introdurre dipendenze senza controllare disponibilità, versione, licenza, ABI, pacchetti Fedora Linux 45 e comportamento in runtime.
 4. Un modulo presente non equivale a una funzione completa. Tracciare sempre il percorso: configurazione → avvio → API → servizio → evento → UI → persistenza → test.
@@ -30,7 +30,7 @@
 AureaOS Roma 1.0 è una distribuzione Fedora con un livello desktop progettato e mantenuto dal progetto. La direzione è una GUI coerente, familiare a chi proviene da Windows/macOS, con strumenti grafici per le attività ordinarie.
 
 ### 2.1 Piattaforma e sistema
-- Fedora Linux 45 45, amd64.
+- Fedora Linux 45, amd64.
 - Btrfs come filesystem predefinito scelto per l'installazione; Btrfs snapshot non è il flusso di backup previsto.
 - Aurea Time dovrà gestire backup e ripristino.
 - UEFI come direzione della prima release; Secure Boot escluso dalla prima release.
