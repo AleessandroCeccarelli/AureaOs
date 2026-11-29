@@ -335,8 +335,10 @@ impl VulkanDrawPass {
     /// Records a client DMA-BUF surface through a cached Vulkan 1.0 render pass.
     ///
     /// The producer fence must be included in the frame submission wait list.
-    /// Ownership is acquired from the foreign queue for sampling and returned
-    /// to the foreign queue in GENERAL layout before the client reuses the buffer.
+    /// The frame recorder acquires each unique source image from the foreign
+    /// queue before scene recording and releases it after the final layer. This
+    /// method only transitions the already-acquired image between GENERAL and
+    /// SHADER_READ_ONLY_OPTIMAL around this draw.
     #[cfg(feature = "drm")]
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn record_shared_legacy_foreign_textured_region(
