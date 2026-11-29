@@ -28,7 +28,6 @@ pub enum WallpaperFormat {
     Bmp,
     Tiff,
     WebP,
-    Heic,
     Avif,
 }
 
@@ -181,7 +180,6 @@ fn detect_format(bytes: &[u8]) -> Option<WallpaperFormat> {
         return Some(WallpaperFormat::WebP);
     }
     match aurea_media::detect_heif_format(bytes) {
-        Some(aurea_media::ImageFormat::Heic) => Some(WallpaperFormat::Heic),
         Some(aurea_media::ImageFormat::Avif) => Some(WallpaperFormat::Avif),
         _ => None,
     }
@@ -275,7 +273,7 @@ mod tests {
         assert_eq!(detect_format(b"BM"), Some(WallpaperFormat::Bmp));
         assert_eq!(detect_format(b"II*\0"), Some(WallpaperFormat::Tiff));
         assert_eq!(detect_format(b"RIFF0000WEBP"), Some(WallpaperFormat::WebP));
-        assert_eq!(detect_format(&ftyp(b"heic")), Some(WallpaperFormat::Heic));
+        assert_eq!(detect_format(&ftyp(b"heic")), None);
         assert_eq!(detect_format(&ftyp(b"avif")), Some(WallpaperFormat::Avif));
     }
 
