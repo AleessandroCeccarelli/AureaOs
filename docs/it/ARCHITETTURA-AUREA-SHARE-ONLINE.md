@@ -3,7 +3,7 @@
 # Aurea Share — Integrazioni con servizi online
 
 - Stato: architettura prodotto e ricerca API; nessuna integrazione o dipendenza approvata.
-- Base piattaforma: Debian GNU/Linux 13 (Trixie), amd64.
+- Base piattaforma: Fedora Linux 45, amd64.
 - Ambito: condividere contenuti locali selezionati dalle app AureaOS verso servizi online, con autorizzazione dell'account e conferma dell'utente.
 - Correlato: Aurea Link gestisce i trasferimenti tra dispositivi. Questo documento definisce il percorso distinto verso i servizi online.
 
