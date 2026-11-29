@@ -8,7 +8,7 @@ This document records the implementation state and boundaries for the first usab
 
 ## Platform and engineering constraints
 
-- Fedora Linux 45 is the target system; Fedora is the development host only.
+- Fedora Linux 45 is both the target system and the reference native development/build environment for Roma 1.0. The host desktop environment is not copied into the target image.
 - The compositor uses Smithay, Wayland and Vulkan. X11, XWayland and OpenGL are excluded.
 - Keep modules small and single-purpose. The compositor owns GPU resources and presentation, not file discovery or media policy.
 - Decode and asset preparation must stay off the render thread. Queues and memory budgets must be bounded.
@@ -72,14 +72,14 @@ A dedicated compositor-side Vulkan texture cache has now been added for native d
 ### JPEG codec
 
 The TurboJPEG ABI probe has exercised:
-- Fedora Linux 45: `libturbojpeg0-dev` and `libturbojpeg0`, version `1:2.1.5-4`.
+- Fedora Linux 45: use Fedora RPM packages `turbojpeg-devel` and `turbojpeg`; do not use Debian package names.
 - Fedora: `libjpeg-turbo-devel` and `turbojpeg-devel`, version `3.1.4.1-2.fc45`.
 
 Both container jobs passed the probe's compile, SONAME and real-wallpaper decode checks. The runtime library is distinct from the development headers. Keep the native adapter isolated; do not add a general-purpose Rust image stack for the initial JPEG-only requirement.
 
 ### Shader compiler
 
-`glslang-tools` is available in Fedora Linux 45 and is build-time only. Fedora's package is `glslang`. Do not include shader compiler tools in the installed runtime image without a separate reason.
+`glslang` is the Fedora Linux 45 package providing `glslangValidator` and is build-time only. Do not include shader compiler tools in the installed runtime image without a separate reason.
 
 ### Linux desktop interoperability
 
@@ -287,7 +287,7 @@ The native cursor texture is decoded and uploaded asynchronously, then cached fo
 - `RenderScene` carries the named Smithay cursor role, global pointer anchor and desktop Light/Dark theme.
 - `VulkanNativeCursorTexture` resolves Xcursor files from `AUREA_CURSOR_THEME_ROOT` (default `/usr/share/icons`), decodes with the bounded internal parser, selects the closest raster size and retains the uploaded frame textures in the per-device cache.
 - The native cursor draw uses the decoded image dimensions and per-asset hotspot. Missing files fall back to a raster-size-adjusted built-in arrow.
-- The disposable Fedora ISO builder generates both SVG themes with `rsvg-convert` and `xcursorgen` (from `x11-apps`), then stages only the resulting Xcursor files in `/usr/share/icons`; the target chroot contains no X11 build utilities and validates the canonical cursor payload.
+- The disposable Fedora ISO builder generates both SVG themes with `rsvg-convert` and the Fedora `xcursorgen` package, then stages only the resulting Xcursor files in `/usr/share/icons`; the target chroot contains no X11 build utilities and validates the canonical cursor payload.
 - Current limitation: first-use file read/decode/upload still occurs synchronously on the render path; all selected frames are uploaded but only frame zero is drawn. Animation scheduling, asynchronous preparation, cache-budget review and physical fractional/high-DPI validation remain open. No build or test was run for this source change.
 
 ### Asynchronous native cursor loading and frame animation — 26 November 2026

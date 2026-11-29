@@ -84,7 +84,7 @@ For USB and Bluetooth touchpads, the same capability-driven path is used as for 
 
 ## Implementation requirements
 
-1. Use the Fedora target kernel's supported input drivers and Fedora-packaged libinput. Fedora is a development host only.
+1. Use the Fedora 45 target kernel's supported input drivers and Fedora-packaged libinput. Fedora 45 is also the reference development and CI environment for native integration checks.
 2. Inventory devices using capabilities and stable hardware metadata; never classify by vendor name alone.
 3. Keep optional settings capability-gated. An unsupported option must be reported as unsupported, not silently treated as applied.
 4. Preserve per-device preferences across reconnects using a stable identity strategy. Do not persist Linux event node names or transient runtime IDs as device identity.
@@ -108,7 +108,7 @@ For USB and Bluetooth touchpads, the same capability-driven path is used as for 
 - Persistent touchpad preferences are stored by a SHA-256 identity derived from vendor/product IDs and udev `ID_PATH`; when that property is unavailable, the normalized physical sysfs path is used. Kernel event-node numbers, display names and serial numbers are excluded. If neither path is available, persistence is skipped rather than falling back to a collision-prone identity.
 - Profiles are saved atomically to `$XDG_CONFIG_HOME/aureaos/input/touchpads.toml` or `~/.config/aureaos/input/touchpads.toml`, with private file permissions. Profiles are restored when the matching device reconnects. External USB devices moved to another physical port may receive a different identity because serial numbers are deliberately not collected.
 - Smithay is pinned to crates.io release `=0.7.0`; Cargo downloads it and its transitive crates normally. No Smithay source is copied into AureaOS and no fork is currently necessary. The manifest dependency additions are in place, but `Cargo.lock` still needs its grouped refresh on Fedora because no Cargo operation has been run in this pass.
-- Fedora Linux 45 (trixie) provides libinput 1.28.1 and Fedora 12 (bookworm) provides 1.22.1, both above the 1.21 API floor required for DWTP. Older systems below 1.21 are outside this native backend's current build baseline. <https://packages.debian.org/trixie/libinput-dev> <https://packages.debian.org/bookworm/libinput-dev>
+- The native DWTP integration requires the libinput 1.21 API surface exposed through Smithay's pinned `input` 0.9.1 dependency. Fedora 45 is the target package source; record the exact installed `libinput` and `libinput-devel` NEVRA from the Fedora 45 build environment rather than borrowing version numbers from another distribution. The Fedora package reference is https://packages.fedoraproject.org/pkgs/libinput/libinput/fedora-45.html.
 - No build, Cargo check, rustfmt, unit tests or physical-hardware validation has been run yet; validation remains deliberately grouped.
 
 ## Next implementation sequence

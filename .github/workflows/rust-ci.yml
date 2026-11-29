@@ -103,34 +103,24 @@ jobs:
           retention-days: 3
 
   build-and-test:
-    name: Build and test workspace
+    name: Fedora 45 build and test workspace
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
+    container:
+      image: fedora:45
 
     steps:
+      - name: Install Fedora 45 native build and test dependencies
+        run: |
+          dnf install --assumeyes --setopt=install_weak_deps=False \
+            sudo git curl gcc make pkgconf-pkg-config shellcheck \
+            libdrm-devel mesa-libgbm-devel libinput-devel libseat-devel \
+            turbojpeg-devel libudev-devel vulkan-loader-devel \
+            libwayland-devel libxkbcommon-devel glslang librsvg2-tools \
+            mesa-vulkan-drivers vulkan-tools
+
       - name: Check out repository
         uses: actions/checkout@v7
-
-      - name: Install native Linux dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends \
-            libdrm-dev \
-            libgbm-dev \
-            libinput-dev \
-            libseat-dev \
-            libturbojpeg0-dev \
-            libudev-dev \
-            libvulkan-dev \
-            libwayland-dev \
-            libxkbcommon-dev \
-            glslang-tools \
-            librsvg2-bin \
-            x11-apps \
-            mesa-vulkan-drivers \
-            vulkan-tools \
-            pkg-config \
-            shellcheck
 
       - name: Install stable Rust
         uses: dtolnay/rust-toolchain@stable

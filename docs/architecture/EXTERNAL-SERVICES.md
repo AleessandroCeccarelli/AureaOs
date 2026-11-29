@@ -19,7 +19,7 @@ Git is the underlying version-control client. `glab` complements Git with GitLab
 
 | Service / project | Role in AureaOS | Integration | Status |
 |---|---|---|---|
-| [Fedora](https://www.debian.org/) | Base operating system packages and security updates | dnf5 repositories for Fedora Linux 45, updates and security | Used by bootstrap |
+| [Fedora](https://fedoraproject.org/) | Base operating system packages and security updates | dnf5 repositories for Fedora Linux 45, updates and security | Used by bootstrap |
 | [Flathub](https://flathub.org/) | Third-party desktop application source | Aurea Store will discover applications through Flathub | Planned |
 | [Flatpak](https://flatpak.org/) | Application installation, runtime isolation, sandboxing and updates | Flatpak tooling and runtime integration | Planned; not yet in the current bootstrap profile |
 | [crates.io](https://crates.io/) | Rust package registry used by Cargo for Rust dependencies | Cargo registry configuration and dependency resolution | Used by Rust development; target-system role depends on build packaging |
