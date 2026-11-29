@@ -392,7 +392,7 @@ impl VulkanDrawPass {
             view.device(),
             command_buffer,
             view.image_handle(),
-            VulkanImageState::General,
+            previous_target_state,
             VulkanImageState::ColorAttachment,
         );
 
