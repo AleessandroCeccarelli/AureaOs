@@ -2818,3 +2818,21 @@ Debian package references:
 - GitHub source correction is published on `main`.
 - No new build, initramfs validation, ISO checksum verification or Ventoy boot has yet been performed after this correction.
 - A successful build will still not prove that Ventoy boots the Live system; that requires the separate physical test.
+
+
+### 2026-11-29 — ISO factory strategy reset: Fedora 45 + KIWI NG
+
+The repeated Debian Live/custom UKI failures triggered an explicit change of direction. The selected replacement is a Fedora 45 Live root built with KIWI NG.
+
+Research confirmed that KIWI NG has a first-class hybrid Live ISO image type, using its kiwi-live dracut module (flags=overlay) or dracut's dmsquash-live (flags=dmsquash), plus a declarative image description and the standard kiwi-ng system build command. KIWI NG supports Fedora 40+ build hosts. Fedora 45 publishes an official Live Workstation image, and current Fedora image-definition work has adopted KIWI.
+
+References:
+- https://osinside.github.io/kiwi/example_use_cases/build_live_iso.html
+- https://osinside.github.io/kiwi/commands/system_build.html
+- https://documentation.suse.com/en-us/appliance/kiwi-9/single-html/kiwi/index.html
+- https://fedoraproject.org/workstation/download/
+- https://fedoraproject.org/wiki/Design_Suite/Fedora_45
+
+Implementation gates: build a minimal Fedora 45 KIWI Live ISO without AureaOS desktop integration; boot it in QEMU/OVMF and SeaBIOS where supported; test the same ISO with the user's existing Ventoy workflow; only after boot is proven integrate the AureaOS Rust desktop, runtime stack and systemd session. Preserve the existing Debian factory/workspaces until the new path passes QEMU and physical tests; do not keep extending the old custom UKI path.
+
+No KIWI profile, ISO build, QEMU boot or hardware test has been completed yet. This entry records the decision and research only.
