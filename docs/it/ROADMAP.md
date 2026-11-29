@@ -4,9 +4,9 @@
 
 Questa roadmap registra lo stato attuale dell’implementazione e le priorità di sviluppo previste. È un piano di lavoro, non un calendario di consegna né una promessa di date di rilascio.
 
-AureaOS Roma 1.0 è destinato a Debian GNU/Linux 13 (Trixie), architettura `amd64` (x86-64).
+AureaOS Roma 1.0 è destinato a Fedora Linux 45, architettura `amd64` (x86-64).
 
-Debian costituisce la fondazione di livello inferiore. Ambiente desktop, esperienza di sistema, applicazioni fondamentali e identità del prodotto sono sviluppati e mantenuti dal progetto AureaOS.
+Fedora costituisce la fondazione di livello inferiore. Ambiente desktop, esperienza di sistema, applicazioni fondamentali e identità del prodotto sono sviluppati e mantenuti dal progetto AureaOS.
 
 ## Direzione del prodotto
 
@@ -39,7 +39,7 @@ Questa esecuzione verifica i controlli configurati nella CI. Non dimostra il fun
 ### Implementato nel repository
 
 - Documentazione di visione, contributi, direzione tecnologica e architettura iniziale.
-- Manifest dei pacchetti Debian e script di bootstrap per un root filesystem Debian minimo, solo terminale.
+- Manifest dei pacchetti Fedora e script di bootstrap per un root filesystem Fedora minimo, solo terminale.
 - Risorse visive AureaOS: token di design, temi, icone, illustrazioni e sfondi.
 - Workspace Rust con quattro crate in `components/`: `aurea-desktop`, `aurea-shell`, `aurea-desktop-api` e `aurea-compositor`.
 - Prima radice di composizione `aurea-desktop`, che collega i componenti; non è una sessione desktop completa né un’interfaccia grafica finita.
@@ -67,7 +67,7 @@ Questa esecuzione verifica i controlli configurati nella CI. Non dimostra il fun
 
 Questi componenti costituiscono una base iniziale per desktop e dispositivi grafici. Non sono ancora un desktop grafico utilizzabile né una pipeline grafica completa.
 
-Il profilo di bootstrap Debian richiede ancora la validazione della risoluzione dei pacchetti e non produce un’immagine di installazione avviabile.
+Il profilo di bootstrap Fedora richiede ancora la validazione della risoluzione dei pacchetti e non produce un’immagine di installazione avviabile.
 
 ### In sviluppo e validazione
 
@@ -75,7 +75,7 @@ Il profilo di bootstrap Debian richiede ancora la validazione della risoluzione 
 - Proseguire i test indipendenti dall’hardware sulla gestione delle uscite e sul ciclo di vita DRM.
 - Validare acquisizione dei dispositivi DRM, rilevamento delle uscite, hotplug e gestione della sessione su hardware fisico rappresentativo.
 - Definire e validare identità del sistema, servizi predefiniti, layout di archiviazione, configurazione di avvio e politiche di sicurezza.
-- Validare profilo pacchetti Debian 13 e processo di bootstrap rispetto ai repository previsti.
+- Validare profilo pacchetti Fedora Linux 45 e processo di bootstrap rispetto ai repository previsti.
 
 ## Sviluppo pianificato
 
@@ -143,16 +143,16 @@ Queste applicazioni dovranno seguire il contratto condiviso AureaOS Human Interf
 - Integrare flussi Flatpak di installazione, esecuzione, rimozione e aggiornamento.
 - Presentare chiaramente informazioni, provenienza, permessi e limiti dell’isolamento delle applicazioni.
 - Fornire browser, client di posta, suite per ufficio e altre applicazioni desktop utili di terze parti.
-- Mantenere separati gli aggiornamenti delle applicazioni di terze parti da quelli Debian e AureaOS.
+- Mantenere separati gli aggiornamenti delle applicazioni di terze parti da quelli Fedora e AureaOS.
 
 Le applicazioni di terze parti non sono prodotti sviluppati direttamente da AureaOS. Il loro utilizzo permette al progetto di concentrarsi sul desktop, sull’integrazione di sistema e sulle applicazioni fondamentali.
 
 ### 6. Fondazione di sistema e distribuzione
 
-- Completare e validare la fondazione minima Debian 13 `amd64`.
+- Completare e validare la fondazione minima Fedora Linux 45 `amd64`.
 - Definire identità del sistema, servizi predefiniti, layout di archiviazione, configurazione di avvio e confini di sicurezza.
 - Validare il layout Btrfs previsto per l’installazione.
-- Definire canali di aggiornamento separati per pacchetti base Debian e componenti AureaOS.
+- Definire canali di aggiornamento separati per pacchetti base Fedora e componenti AureaOS.
 - Stabilire firma dei pacchetti, verifica d’integrità e procedure di aggiornamento sicure.
 - Produrre e validare un’immagine di sviluppo avviabile.
 - Documentare hardware supportato e requisiti di installazione.
@@ -176,7 +176,7 @@ L’ordine seguente descrive le priorità tecniche attuali. Alcuni filoni potran
 4. Implementare gestione input e proseguire con il ciclo di vita di finestre e superfici del compositor.
 5. Validare rilevamento delle uscite, hotplug, cambi di sessione e gestione display su hardware fisico.
 6. Sviluppare Aurea Display Intelligence su una pipeline display affidabile, incluso lo stadio di uscita Night Light e i ripieghi sicuri in base alle capacità.
-7. Completare e validare la fondazione minima Debian 13 `amd64`.
+7. Completare e validare la fondazione minima Fedora Linux 45 `amd64`.
 8. Definire confini di immagine, avvio, installazione, sicurezza, archiviazione e aggiornamenti.
 9. Costruire e testare un’immagine di sviluppo avviabile.
 10. Sviluppare fondamenta GUI condivise ed esperienza desktop AureaOS, incluse Impostazioni e Impostazioni rapide.
@@ -206,7 +206,7 @@ Browser, client di posta, suite per ufficio e altre applicazioni selezionate di 
 
 AureaOS distingue tre domini indipendenti:
 
-1. **Base Debian:** pacchetti e aggiornamenti di sicurezza forniti dalla fondazione Debian.
+1. **Base Fedora:** pacchetti e aggiornamenti di sicurezza forniti dalla fondazione Fedora.
 2. **Sistema AureaOS:** componenti desktop, applicazioni, servizi e risorse specifiche mantenuti da AureaOS.
 3. **Applicazioni Flatpak:** applicazioni di terze parti installate e gestite tramite Aurea Store, Flatpak e sorgenti supportate come Flathub.
 
@@ -220,7 +220,7 @@ Il canale di aggiornamento del sistema AureaOS e l’integrazione completa del n
 2. Esperienza desktop AureaOS coerente e con identità propria.
 3. Flussi grafici per le attività quotidiane.
 4. Aurea Wallet e applicazioni fondamentali come priorità della prima versione.
-5. Confini chiari tra Debian, componenti AureaOS e applicazioni di terze parti.
+5. Confini chiari tra Fedora, componenti AureaOS e applicazioni di terze parti.
 6. Installazione sicura delle applicazioni e permessi di isolamento trasparenti.
 7. Comportamento consapevole dell’hardware, ripieghi sicuri e rispetto delle preferenze dell’utente.
 8. Architettura modulare e responsabilità chiare tra componenti di sistema.
@@ -232,7 +232,7 @@ Il canale di aggiornamento del sistema AureaOS e l’integrazione completa del n
 
 La priorità immediata concordata è la costruzione del desktop AureaOS. Il lavoro sulla generazione ISO è sospeso fino alla sessione di verifica su Fedora prevista per venerdì 27 novembre 2026. Non avviare nuove build ISO né modificare gli script ISO durante le sessioni desktop, salvo richiesta esplicita.
 
-La prima immagine Live Debian Trixie è stata generata e verificata come file ISO con strutture di avvio BIOS/UEFI, ma il primo avvio reale tramite Ventoy sul portatile Lenovo si è fermato nell'initramfs:
+La prima immagine Live Fedora Linux 45 è stata generata e verificata come file ISO con strutture di avvio BIOS/UEFI, ma il primo avvio reale tramite Ventoy sul portatile Lenovo si è fermato nell'initramfs:
 `can't open '/scripts/live': No such file or directory`, seguito da kernel panic di init. Pertanto l'immagine non è attualmente considerata avviabile come sistema Live.
 
 Venerdì la verifica ripartirà dall'ispezione read-only dell'initramfs della ISO già esistente. Solo dopo aver individuato la causa si interverrà sulla pipeline. La correzione dovrà anche preservare workspace e cache dopo una build riuscita e introdurre controlli sul contenuto dell'initramfs, non soltanto sull'esistenza del file ISO.
