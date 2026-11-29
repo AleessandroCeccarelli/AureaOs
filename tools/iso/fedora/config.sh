@@ -1,0 +1,99 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+set -Eeuo pipefail
+
+SOURCE=/usr/src/aureaos
+SYSTEMD_SOURCE="$SOURCE/tools/iso/systemd/aurea-desktop.service"
+PAM_SOURCE="$SOURCE/tools/iso/pam/aurea-desktop"
+SESSION_SOURCE="$SOURCE/tools/iso/scripts/aurea-live-session"
+
+fail() {
+    echo "AureaOS Fedora image configuration: $*" >&2
+    exit 1
+}
+
+[[ -s "$SOURCE/Cargo.toml" && -s "$SOURCE/Cargo.lock" ]] || fail "repository source snapshot is missing"
+[[ -s "$SYSTEMD_SOURCE" && -s "$PAM_SOURCE" && -s "$SESSION_SOURCE" ]] || fail "desktop session integration files are missing"
+[[ -s /usr/lib64/security/pam_systemd.so ]] || fail "Fedora systemd-pam module is missing"
+
+export CARGO_HOME=/var/cache/aureaos-cargo
+export CARGO_NET_RETRY=3
+export CARGO_HTTP_TIMEOUT=120
+export CARGO_BUILD_JOBS=1
+export CARGO_INCREMENTAL=0
+export PATH="/usr/bin:/bin"
+
+cd "$SOURCE"
+rustc --version
+cargo --version
+glslangValidator --version
+
+cargo build \
+    --manifest-path "$SOURCE/Cargo.toml" \
+    --release --locked \
+    --package aurea-desktop \
+    --bin aurea-desktop
+
+install -D -m 0755 "$SOURCE/target/release/aurea-desktop" /usr/local/bin/aurea-desktop
+install -D -m 0644 "$SYSTEMD_SOURCE" /etc/systemd/system/aurea-desktop.service
+install -D -m 0644 "$PAM_SOURCE" /etc/pam.d/aurea-desktop
+install -D -m 0755 "$SESSION_SOURCE" /usr/local/bin/aurea-live-session
+
+# Generate the approved native cursor themes and the exact context-menu
+# artwork consumed by the current compositor. Xcursor generation is a
+# build-time operation only; no X server or X11 session is installed.
+bash "$SOURCE/tools/assets/render-context-menu.sh"
+CURSOR_SOURCE="$SOURCE/aurea-human-interfaces/cursors"
+python3 "$SOURCE/tools/assets/build_cursor_theme.py" \
+    --cursor-dir "$CURSOR_SOURCE" \
+    --output "$CURSOR_SOURCE/generated/AureaOS-Light"
+python3 "$SOURCE/tools/assets/build_cursor_theme.py" \
+    --cursor-dir "$CURSOR_SOURCE" \
+    --manifest "$CURSOR_SOURCE/manifest-dark.toml" \
+    --output "$CURSOR_SOURCE/generated/AureaOS-Dark"
+
+install -d -m 0755 /usr/share/icons
+cp -a "$CURSOR_SOURCE/generated/AureaOS-Light" /usr/share/icons/
+cp -a "$CURSOR_SOURCE/generated/AureaOS-Dark" /usr/share/icons/
+
+ASSET_SOURCE="$SOURCE/aurea-human-interfaces/icons/generated/context-menu"
+ASSET_TARGET=/usr/share/aureaos/human-interfaces/icons/generated/context-menu
+install -d -m 0755 "$ASSET_TARGET"
+for theme in light dark; do
+    asset="$ASSET_SOURCE/context-menu-$theme-256.rgba"
+    [[ -s "$asset" ]] || fail "generated $theme context-menu artwork is missing"
+    [[ "$(stat -c '%s' "$asset")" == 262144 ]] || fail "$theme context-menu artwork has an invalid byte length"
+    install -m 0644 "$asset" "$ASSET_TARGET/"
+done
+
+for theme in AureaOS-Light AureaOS-Dark; do
+    theme_root="/usr/share/icons/$theme"
+    [[ -s "$theme_root/index.theme" ]] || fail "cursor theme index is missing: $theme"
+    for cursor in default pointer text vertical-text crosshair help busy left_ptr_watch not-allowed copy alias grab grabbing move all-scroll ew-resize ns-resize resize-nesw resize-nwse pencil up-arrow pin person zoom-in zoom-out context-menu; do
+        [[ -s "$theme_root/cursors/$cursor" ]] || fail "cursor asset is missing: $theme/$cursor"
+    done
+done
+
+if ! id aurea >/dev/null 2>&1; then
+    useradd --create-home --shell /bin/bash aurea
+fi
+passwd --lock aurea >/dev/null
+
+if ! ldd /usr/local/bin/aurea-desktop > /tmp/aurea-desktop.ldd 2>&1; then
+    cat /tmp/aurea-desktop.ldd >&2
+    fail "unable to inspect desktop runtime dependencies"
+fi
+if grep -Fq 'not found' /tmp/aurea-desktop.ldd; then
+    cat /tmp/aurea-desktop.ldd >&2
+    fail "desktop binary has unresolved runtime libraries"
+fi
+rm -f /tmp/aurea-desktop.ldd
+
+systemd-analyze verify /etc/systemd/system/aurea-desktop.service
+systemctl --root=/ mask getty@tty1.service
+systemctl --root=/ enable aurea-desktop.service
+systemctl --root=/ set-default multi-user.target
+systemctl --root=/ is-enabled aurea-desktop.service >/dev/null || fail "native desktop service was not enabled"
+
+# Keep compiler inputs and caches out of the delivered Live filesystem.
+rm -rf "$SOURCE" "$CARGO_HOME" /tmp/rustup-init /root/.cargo /root/.rustup
