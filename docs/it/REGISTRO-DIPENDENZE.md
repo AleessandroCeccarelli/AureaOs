@@ -10,7 +10,7 @@ Questo è il registro ingegneristico obbligatorio per librerie esterne, pacchett
 
 ## Ordine di selezione obbligatorio
 
-1. Confermare disponibilità e supportabilità su Fedora Linux 45 45 amd64.
+1. Confermare disponibilità e supportabilità su Fedora Linux 45 amd64.
 2. Registrare nomi e versioni esatte dei pacchetti binari e sorgente Fedora.
 3. Confermare la disponibilità, nei repository Fedora supportati, di header, librerie, strumenti e componenti runtime necessari.
 4. Verificare separatamente i pacchetti di sviluppo Fedora. API, percorsi o presupposti di packaging esclusivi Fedora non sono accettabili.
@@ -53,7 +53,7 @@ I valori sconosciuti devono essere indicati come **Non verificato**. Non colmare
 
 | Tecnologia | Ruolo AureaOS | Destinazione Fedora | Sviluppo Fedora | Stato |
 |---|---|---|---|---|
-| Fedora Linux 45 45 amd64 | Base distribuzione e target runtime | Piattaforma di destinazione | Non applicabile | Adottata |
+| Fedora Linux 45 amd64 | Base distribuzione e target runtime | Piattaforma di destinazione | Non applicabile | Adottata |
 | Toolchain Rust | Linguaggio per implementazione proprietaria | Politica esatta pacchetti/toolchain da registrare | Toolchain sviluppo | Adottata; politica versioni da riesaminare |
 | Wayland | Protocollo desktop/modello display | Pacchetti protocollo/librerie supportati Fedora | Verificare pacchetti sviluppo per funzionalità | Adottata |
 | Smithay 0.7 | Framework compositor Wayland | Crate risolto da Cargo; dipendenze native compatibili Fedora | Solo host sviluppo | Adottata; revisione sicurezza transitiva aperta |
@@ -75,7 +75,7 @@ La tabella registra scelte architetturali, non dimostra che ogni pacchetto sia i
 
 - **Stato:** Candidata — un adapter mirato verso la libreria nativa è l'opzione principale, ma non è approvata per l'implementazione finché non supererà la verifica ABI/simboli e la revisione del confine del decoder su entrambe le distribuzioni.
 - **Scopo:** decodificare il wallpaper JPEG iniziale in pixel RGBA8 con limiti, senza introdurre uno stack immagini generalista.
-- **Evidenza Fedora verificata:** Fedora Linux 45 45 amd64 fornisce `libturbojpeg0` e `libturbojpeg0-dev`, versione `1:2.1.5-4`. Il pacchetto di sviluppo dipende dal corrispondente pacchetto runtime.
+- **Evidenza Fedora verificata:** Fedora Linux 45 amd64 fornisce `libturbojpeg0` e `libturbojpeg0-dev`, versione `1:2.1.5-4`. Il pacchetto di sviluppo dipende dal corrispondente pacchetto runtime.
 - **Evidenza Fedora:** Fedora fornisce `libjpeg-turbo-devel` e `turbojpeg-devel`; i flussi esaminati usano libjpeg-turbo 3.1.x. La build esatta del pacchetto installato su Fedora deve ancora essere verificata sulla macchina dell'utente.
 - **Verifica compatibilità:** le note di rilascio upstream di libjpeg-turbo 3.x descrivono esplicitamente un wrapper di compatibilità TurboJPEG 2.x. Questo rende plausibile un piccolo adapter basato sull'API legacy tra Fedora 2.1 e Fedora 3.1, ma simboli esportati, dichiarazioni e linking runtime devono essere verificati sugli header e sulle librerie effettive di entrambe le distribuzioni prima dell'approvazione.
 - **Decisione sui binding Rust:** non usare il percorso attualmente esaminato dei crate `turbojpeg` / `turbojpeg-sys`: i binding esaminati espongono l'API TurboJPEG 3.0 `tj3*` e non si può presumere la compatibilità con la libreria di sistema 2.1 di Fedora. Non introdurre bindgen né un crate immagini generalista per questo singolo decoder.
@@ -94,7 +94,7 @@ La tabella registra scelte architetturali, non dimostra che ogni pacchetto sia i
 
 - **Stato:** Candidata per catalogo locale/metadati ricerca; non approvata.
 - **Evidenza Fedora registrata:** Fedora Linux 45 fornisce pacchetti runtime e development SQLite.
-- **Verifiche aperte:** FTS5 nella build target Fedora; binding Rust; definizione MSRV; versioni Fedora/Fedora, comportamento WAL/recupero, licenza e manutenzione.
+- **Verifiche aperte:** FTS5 nella build target Fedora; binding Rust; definizione MSRV; versioni Fedora 45, comportamento WAL/recupero, licenza e manutenzione.
 - **Vincolo:** non aggiungere un database per indicizzazione ipotetica. Scansione e riconciliazione filesystem restano autorevoli dove applicabile.
 
 ### Notifiche filesystem — notify / inotify nativo
@@ -120,7 +120,7 @@ La tabella registra scelte architetturali, non dimostra che ogni pacchetto sia i
 
 ## Checklist di approvazione
 
-- [ ] Fedora Linux 45 45 amd64 fornisce il pacchetto o un percorso di compilazione sorgente supportabile.
+- [ ] Fedora Linux 45 amd64 fornisce il pacchetto o un percorso di compilazione sorgente supportabile.
 - [ ] Versioni esatte pacchetto e upstream registrate.
 - [ ] Pacchetti Fedora di sviluppo identificati separatamente.
 - [ ] Nessuna API, percorso o assunzione packaging esclusiva Fedora.
@@ -184,7 +184,7 @@ Questo registro è la fonte condivisa di verità per le decisioni sulle dipenden
 - **Uso proposto:** adapter Rust ristretto dietro API stabile Aurea Link. Preferire HTTPS app-to-app autenticato; discovery non equivale ad autenticazione. Prevedere pairing manuale IP/QR quando multicast è bloccato. Trasferire file grandi con buffer limitati e storage temporaneo sicuro.
 - **Riutilizzo codice:** l'interoperabilità del protocollo non autorizza a copiare o includere l'app LocalSend. Prima del riuso verificare licenza attuale della specifica, manutenzione e sicurezza upstream; registrare versione esatta, licenza e dipendenze transitive di ogni crate.
 - **Gate sicurezza:** pairing/consenso espliciti, validazione identità peer, nessun downgrade HTTP silenzioso, validazione nomi/percorso, limiti dimensione/sessioni/frequenza, verifica hash, destinazione senza collisioni, pubblicazione atomica, annullamento e pulizia.
-- **Fedora/Fedora:** nessun pacchetto o crate selezionato. Verificare disponibilità Fedora Linux 45 e requisiti reali Rust/toolchain/runtime prima dell'implementazione. La sola verifica Fedora non basta.
+- **Fedora 45:** nessun pacchetto o crate selezionato. Verificare disponibilità Fedora Linux 45 e requisiti reali Rust/toolchain/runtime prima dell'implementazione. La sola verifica Fedora non basta.
 - **Alternative:** KDE Connect è target opzionale d'interoperabilità; AirDrop/AWDL/OWL resta sperimentale e dipendente dall'hardware, non requisito di rilascio.
 - **Vincoli:** niente daemon sempre attivo, relay cloud, sincronizzazione messaggi/contatti/notifiche o streaming media live nel primo traguardo. Il trasferimento resta fuori da compositor, render thread e decoder Aurea Media.
 - **Riferimenti:** https://github.com/localsend/protocol e https://github.com/localsend/localsend
@@ -228,7 +228,7 @@ Questo registro è la fonte condivisa di verità per le decisioni sulle dipenden
 
 - **Tipo:** CLI di generazione asset, solo host di sviluppo; riutilizza il renderer già richiesto dal builder del tema cursore.
 - **Stato:** Candidato per export desktop; non è una dipendenza runtime AureaOS.
-- **Fedora Linux 45 45:** `librsvg2-bin`, versione `2.60.0+dfsg-1+deb13u1`; fornisce `rsvg-convert`.
+- **Fedora Linux 45:** `librsvg2-bin`, versione `2.60.0+dfsg-1+deb13u1`; fornisce `rsvg-convert`.
 - **Fedora 45:** `librsvg2-tools`, versione `2.63.2-2.fc45`; fornisce `rsvg-convert`.
 - **Footprint:** il renderer host dipende da librsvg e componenti Cairo/GLib/Pango e altre librerie. Questo footprint resta confinato all'host di sviluppo/generazione; nessuna libreria SVG viene aggiunta al runtime AureaOS.
 - **Licenza:** librsvg LGPL-2.1-or-later con licenze di dipendenze elencate dai pacchetti; revisione necessaria solo se in futuro si decidesse di distribuire il tool o librerie.
@@ -263,7 +263,7 @@ Questo registro è la fonte condivisa di verità per le decisioni sulle dipenden
 
 - **Stato:** candidato per decodifica di immagini HEIC/HEIF e AVIF; non ancora collegato ad AureaOS.
 - **Scopo:** parsing del contenitore HEIF ISO-BMFF e dispatch ai codec per immagini statiche. HEIC usa codifica immagine HEVC; AVIF usa codifica immagine AV1. Questa voce non autorizza riproduzione video.
-- **Fedora Linux 45 45:** i metadati confermano libheif1 e libheif-dev; i metadati correnti esaminati riportano 1.23.6-2~deb13u1 per il runtime. La versione amd64 esatta va ricontrollata al momento dell'integrazione/packaging perché gli aggiornamenti di sicurezza possono cambiarla.
+- **Fedora Linux 45:** i metadati confermano libheif1 e libheif-dev; i metadati correnti esaminati riportano 1.23.6-2~deb13u1 per il runtime. La versione amd64 esatta va ricontrollata al momento dell'integrazione/packaging perché gli aggiornamenti di sicurezza possono cambiarla.
 - **Plugin HEIC:** libheif-plugin-libde265, con dipendenza runtime libde265-0. Fedora lo descrive come plugin per decodificare immagini HEVC.
 - **Plugin AVIF:** scegliere un plugin decoder AV1, preferibilmente libheif-plugin-dav1d oppure libheif-plugin-aomdec, dopo verifica del pacchetto 45 esatto e delle licenze/footprint transitive.
 - **Fedora sviluppo:** nomi e versioni dei pacchetti non ancora verificati.
