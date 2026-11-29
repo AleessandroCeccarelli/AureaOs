@@ -199,6 +199,10 @@ The ISO strategy has been reset to **Fedora Linux 45 + KIWI NG**. The new pipeli
 
 A GitHub Actions build job now runs inside a privileged Fedora 45 container. Its first attempt installed the KIWI prerequisites but stopped before image preparation because Git rejected the runner-owned checkout as an unsafe directory inside the privileged container. The workflow has been corrected to add the checkout path to Git's safe-directory list; the next run must verify that fix and proceed through KIWI prepare/create.
 
+
+The first KIWI prepare attempt exposed and corrected Fedora 45-specific package-manager mismatches: the Wayland runtime package names and KIWI's obsolete DNF5 plugin-disable argument. The builder now applies a process-local KIWI compatibility shim and retains RPM package-signature verification while avoiding unsupported repository metadata-signature checks. The next run must verify that the prepare phase proceeds into package installation and desktop compilation.
+
+
 No Fedora KIWI ISO, structural validation, QEMU boot or physical Ventoy boot is yet claimed successful. The old ISO candidates and workspaces remain preserved for reference. The next acceptance gates are a completed Fedora image build, structural validation, QEMU/OVMF boot and a physical Ventoy boot on the target Lenovo.
 
 The installer, installed-disk partitioning, Btrfs deployment, update/recovery flows and final hardware support remain separate workstreams. The first immediate goal is a reliable Live ISO that reaches the AureaOS desktop; only then will the remaining pointer/input, DRM/KMS and Vulkan hardware validation continue.
