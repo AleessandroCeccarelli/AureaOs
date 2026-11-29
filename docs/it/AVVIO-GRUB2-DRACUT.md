@@ -8,13 +8,13 @@ AureaOS Roma 1.0 utilizza KIWI NG per generare una ISO Live ibrida con GRUB2 e i
 
 La catena di avvio è:
 
-1. Il firmware avvia la voce GRUB2 BIOS o UEFI generata da KIWI NG.
+1. Il firmware UEFI x86_64 avvia l'applicazione GRUB2 EFI generata da KIWI NG.
 2. GRUB2 carica il kernel Fedora e il relativo initramfs.
 3. Il modulo Live KIWI di dracut individua il supporto Live e monta il root SquashFS compresso.
 4. Il livello overlay fornisce un ambiente scrivibile durante la sessione Live.
 5. systemd avvia il servizio della sessione desktop nativa AureaOS su tty1.
 
-La descrizione immagine imposta `type image="iso"`, `flags="overlay"`, `filesystem="squashfs"`, `gpt_hybrid_mbr="true"` e il bootloader GRUB2. KIWI NG gestisce installazione del bootloader, voci EFI/BIOS, catalogo di avvio e creazione ISO.
+La descrizione immagine imposta `firmware="uefi"`, `flags="overlay"`, `filesystem="squashfs"` e il bootloader GRUB2. KIWI NG gestisce installazione del bootloader EFI, immagine di avvio UEFI, catalogo El Torito e creazione ISO. Il supporto Legacy BIOS/CSM non è un obiettivo di Roma 1.0.
 
 ## Perché sostituisce il generatore di boot personalizzato
 
@@ -24,7 +24,7 @@ Il nuovo percorso affida queste responsabilità a KIWI NG e dracut. AureaOS desc
 
 ## Secure Boot e firmware
 
-Secure Boot non rientra nell'obiettivo di validazione iniziale di Roma 1.0. Il primo obiettivo è l'avvio x86_64 ibrido BIOS/UEFI con GRUB2 generato. Firma Secure Boot e registrazione delle chiavi richiedono una fase di progettazione e verifica separata.
+Secure Boot non rientra nell'obiettivo di validazione iniziale di Roma 1.0. Il primo obiettivo è l'avvio UEFI x86_64 con GRUB2 generato. Firma Secure Boot e registrazione delle chiavi richiedono una fase di progettazione e verifica separata.
 
 ## Verifiche obbligatorie
 
