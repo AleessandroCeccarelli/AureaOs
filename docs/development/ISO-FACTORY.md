@@ -118,7 +118,7 @@ Do not infer physical boot success from a successful KIWI build or ISO structura
 
 ## 9. Current status
 
-The Fedora 45 KIWI image description, Fedora root bootstrap, desktop integration hook, ISO coordinator and structural validator have been added to the repository. They have not yet been executed on the user's Fedora workstation. The first KIWI prepare/create run, QEMU boot and physical Ventoy boot remain pending.
+The Fedora 45 KIWI image description, Fedora root bootstrap, desktop integration hook, ISO coordinator and structural validator are committed. Previous ISO attempts have not produced an accepted bootable system; a physical Ventoy test of an earlier image stopped in initramfs because `/scripts/live` was missing. A successful current KIWI prepare/create run, structural validation, QEMU/OVMF boot and physical Ventoy boot remain required. The user's Fedora 45 workstation validation is also pending.
 
 ### Fedora 45 compatibility shim
 
