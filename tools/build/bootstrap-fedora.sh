@@ -34,12 +34,14 @@ done
 command -v sudo >/dev/null 2>&1 || fail "sudo is required"
 command -v kiwi-ng >/dev/null 2>&1 || fail "kiwi-ng is missing; install Fedora package kiwi-cli"
 
+KIWI_COMPAT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../iso/kiwi-compat" && pwd -P)"
+[[ -s "$KIWI_COMPAT_DIR/sitecustomize.py" ]] || fail "Fedora 45 KIWI compatibility shim is missing"
 mkdir -p "$(dirname "$ROOT")"
 if [[ -n "$LOGFILE" ]]; then
     mkdir -p "$(dirname "$LOGFILE")"
-    sudo kiwi-ng --debug --logfile "$LOGFILE" system prepare --description "$DESCRIPTION" --root "$ROOT"
+    sudo env PYTHONPATH="$KIWI_COMPAT_DIR" kiwi-ng --debug --logfile "$LOGFILE" system prepare --description "$DESCRIPTION" --root "$ROOT"
 else
-    sudo kiwi-ng --debug system prepare --description "$DESCRIPTION" --root "$ROOT"
+    sudo env PYTHONPATH="$KIWI_COMPAT_DIR" kiwi-ng --debug system prepare --description "$DESCRIPTION" --root "$ROOT"
 fi
 
 [[ -s "$ROOT/etc/os-release" ]] || fail "prepared root tree has no os-release metadata"
