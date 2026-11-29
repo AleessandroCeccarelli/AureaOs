@@ -12,7 +12,8 @@ use smithay::{
     wayland::dmabuf::{DmabufGlobal, DmabufHandler, DmabufState, ImportNotifier},
 };
 use smithay::{
-    delegate_shm, reexports::wayland_server::protocol::wl_buffer::WlBuffer,
+    delegate_shm,
+    reexports::wayland_server::protocol::wl_buffer::WlBuffer,
     wayland::{
         buffer::BufferHandler,
         shm::{ShmHandler, ShmState},
