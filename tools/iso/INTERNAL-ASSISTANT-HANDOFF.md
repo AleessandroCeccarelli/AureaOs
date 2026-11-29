@@ -7,8 +7,8 @@ Repository: `AleessandroCeccarelli/AureaOs`
 ## Product and platform contract
 
 - AureaOS Roma 1.0 target: Fedora Linux 45, x86_64.
-- First-party desktop: Rust and Wayland-native, using Smithay 0.7. XWayland is permitted as an optional compatibility layer. The first compositor renderer should use Smithay's supported GLES2/EGL path; Vulkan remains a later renderer/application capability, not a first-ISO blocker.
-- No Xorg desktop/session or GNOME/KDE/Xfce dependency in the target image. Optional XWayland compatibility is allowed. GLES2/EGL is accepted for the Smithay compositor renderer.
+- First-party desktop: Rust and Wayland-native, using Smithay 0.7 plus the project-owned Vulkan renderer. XWayland is permitted as an optional compatibility layer. Keep Vulkan as preferred where hardware passes capability checks; plan a tested Smithay GLES2/EGL fallback for devices that do not.
+- No Xorg desktop/session or GNOME/KDE/Xfce dependency in the target image. Optional XWayland compatibility is allowed. The project-owned Vulkan renderer remains preferred; a Smithay GLES2/EGL fallback is permitted and should be implemented for broader GPU compatibility.
 - Native session is launched by `aurea-desktop.service` on tty1 and registered with systemd-logind through PAM.
 - GRUB2 is the selected UEFI bootloader for the Live ISO; systemd-boot is not being pursued for Roma 1.0.
 - KIWI NG builds the root tree and Live ISO; dracut with `dracut-kiwi-live` provides the Live root discovery/mount path.
@@ -73,7 +73,7 @@ A successful ISO build and structural validator are not proof of a successful ha
 
 ## Pragmatic decisions
 
-See `tools/iso/BUILD-STRATEGY.md` for the researched decisions: GRUB2 stays; XWayland is permitted optionally; host Xfce is not a build blocker; Smithay stays, but the first compositor renderer uses its supported GLES2/EGL implementation rather than requiring a custom Vulkan renderer. Vulkan-only is no longer a release blocker.
+See `tools/iso/BUILD-STRATEGY.md` for the researched decisions: GRUB2 stays; XWayland is permitted optionally; host Xfce is not a build blocker; Smithay stays. AureaOS already owns a substantial Vulkan renderer/DRM scanout implementation; keep it, but plan a Smithay GLES2/EGL fallback for GPUs that cannot satisfy its Vulkan 1.3/DMA-BUF requirements.
 
 The laptop's exact Fedora version must be identified locally. Fedora 44 is supported and can build the Fedora 45 image; do not reinstall the host solely to change desktop environments. With 8 GB RAM / dual-core AMD A9, use one Cargo build job and prefer physical Ventoy boot over QEMU.
 
