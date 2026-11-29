@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<image schemaversion="8.5" name="AureaOS" displayname="AureaOS Roma 1.0">
+  <description type="system">
+    <author>AureaOS Project</author>
+    <contact>https://github.com/AleessandroCeccarelli/AureaOs</contact>
+    <specification>AureaOS native Wayland and Vulkan desktop Live image for x86_64.</specification>
+  </description>
+
+  <preferences>
+    <version>1.0.0</version>
+    <packagemanager>dnf5</packagemanager>
+    <rpm-check-signatures>true</rpm-check-signatures>
+    <rpm-excludedocs>true</rpm-excludedocs>
+    <timezone>Europe/Rome</timezone>
+    <locale>it_IT</locale>
+    <keytable>it</keytable>
+    <type image="iso" primary="true" flags="overlay" filesystem="squashfs" gpt_hybrid_mbr="true" kernelcmdline="console=tty0 console=ttyS0,115200n8">
+      <bootloader name="grub2"/>
+    </type>
+  </preferences>
+
+  <repository type="rpm-md" alias="fedora" repository_gpgcheck="true" package_gpgcheck="true" sourcetype="metalink">
+    <source path="https://mirrors.fedoraproject.org/metalink?repo=fedora-45&amp;arch=x86_64">
+      <signing key="file:///usr/share/distribution-gpg-keys/fedora/RPM-GPG-KEY-fedora-45-primary"/>
+    </source>
+  </repository>
+  <repository type="rpm-md" alias="updates" repository_gpgcheck="true" package_gpgcheck="true" sourcetype="metalink">
+    <source path="https://mirrors.fedoraproject.org/metalink?repo=updates-released-f45&amp;arch=x86_64">
+      <signing key="file:///usr/share/distribution-gpg-keys/fedora/RPM-GPG-KEY-fedora-45-primary"/>
+    </source>
+  </repository>
+
+  <packages type="bootstrap">
+    <package name="filesystem"/>
+    <package name="glibc"/>
+    <package name="ca-certificates"/>
+    <package name="distribution-gpg-keys"/>
+  </packages>
+
+  <packages type="image">
+    <package name="bash"/>
+    <package name="coreutils"/>
+    <package name="util-linux"/>
+    <package name="systemd"/>
+    <package name="systemd-pam"/>
+    <package name="systemd-udev"/>
+    <package name="dbus-broker"/>
+    <package name="polkit"/>
+    <package name="kernel"/>
+    <package name="dracut"/>
+    <package name="dracut-kiwi-live"/>
+    <package name="grub2-efi-x64"/>
+    <package name="grub2-pc"/>
+    <package name="grub2-tools"/>
+    <package name="grub2-tools-efi"/>
+    <package name="NetworkManager"/>
+    <package name="NetworkManager-wifi"/>
+    <package name="wpa_supplicant"/>
+    <package name="linux-firmware"/>
+    <package name="mesa-dri-drivers"/>
+    <package name="mesa-vulkan-drivers"/>
+    <package name="vulkan-loader"/>
+    <package name="libdrm"/>
+    <package name="libgbm"/>
+    <package name="libinput"/>
+    <package name="libseat"/>
+    <package name="libxkbcommon"/>
+    <package name="libXcursor"/>
+    <package name="wayland-libs-client"/>
+    <package name="wayland-libs-server"/>
+    <package name="pipewire"/>
+    <package name="wireplumber"/>
+    <package name="sudo"/>
+    <package name="shadow-utils"/>
+    <package name="passwd"/>
+    <package name="kbd"/>
+    <package name="iproute"/>
+    <package name="iputils"/>
+    <package name="less"/>
+    <package name="vim-minimal"/>
+    <package name="tar"/>
+    <package name="gzip"/>
+    <package name="xz"/>
+    <package name="glibc-langpack-it"/>
+    <package name="glibc-langpack-en"/>
+    <package name="fontconfig"/>
+    <package name="google-noto-sans-fonts"/>
+    <package name="cargo"/>
+    <package name="rust"/>
+    <package name="gcc"/>
+    <package name="make"/>
+    <package name="pkgconf-pkg-config"/>
+    <package name="libinput-devel"/>
+    <package name="libseat-devel"/>
+    <package name="libdrm-devel"/>
+    <package name="mesa-libgbm-devel"/>
+    <package name="libxkbcommon-devel"/>
+    <package name="wayland-devel"/>
+    <package name="wayland-protocols-devel"/>
+    <package name="vulkan-loader-devel"/>
+    <package name="systemd-devel"/>
+    <package name="glslang"/>
+    <package name="python3"/>
+    <package name="librsvg2-tools"/>
+    <package name="xcursorgen"/>
+  </packages>
+
+  <packages type="uninstall">
+    <package name="cargo"/>
+    <package name="rust"/>
+    <package name="gcc"/>
+    <package name="make"/>
+    <package name="pkgconf-pkg-config"/>
+    <package name="libinput-devel"/>
+    <package name="libseat-devel"/>
+    <package name="libdrm-devel"/>
+    <package name="mesa-libgbm-devel"/>
+    <package name="libxkbcommon-devel"/>
+    <package name="wayland-devel"/>
+    <package name="wayland-protocols-devel"/>
+    <package name="vulkan-loader-devel"/>
+    <package name="systemd-devel"/>
+    <package name="glslang"/>
+    <package name="python3"/>
+    <package name="librsvg2-tools"/>
+    <package name="xcursorgen"/>
+  </packages>
+</image>
