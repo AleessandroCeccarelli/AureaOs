@@ -7,21 +7,17 @@
 
 use std::sync::Arc;
 
-use smithay::{
-    reexports::wayland_server::{
-        Resource,
-        backend::ObjectId,
-        protocol::wl_surface::WlSurface,
-    },
-    utils::{Logical, Point, Transform},
-    wayland::compositor::{
-        SubsurfaceCachedState, SurfaceData, TraversalAction, with_surface_tree_downward,
-    },
-};
 #[cfg(feature = "drm")]
 use smithay::{
     reexports::wayland_server::protocol::wl_buffer::WlBuffer,
     wayland::compositor::{BufferAssignment, SurfaceAttributes},
+};
+use smithay::{
+    reexports::wayland_server::{Resource, backend::ObjectId, protocol::wl_surface::WlSurface},
+    utils::{Logical, Point, Transform},
+    wayland::compositor::{
+        SubsurfaceCachedState, SurfaceData, TraversalAction, with_surface_tree_downward,
+    },
 };
 
 use super::{shm_buffer::ShmBufferSnapshot, shm_surface::surface_render_snapshot};
