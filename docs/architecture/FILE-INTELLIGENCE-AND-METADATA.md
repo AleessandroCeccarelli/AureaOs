@@ -81,7 +81,7 @@ Store Aurea-authored metadata and preferences under the user's XDG data/config l
 
 Use a local embedded database as the leading candidate. SQLite is the preferred first candidate because it is mature, inspectable, transactional, portable and requires no database server. This is a candidate decision, not yet a committed dependency.
 
-Before implementation, verify on Debian 13 and Fedora:
+Before implementation, verify on Fedora Linux 45 and Fedora:
 - SQLite library and development package availability.
 - FTS5 availability in the selected system build.
 - Rust binding maintenance, licensing, MSRV and static/dynamic linking behavior.
@@ -165,7 +165,7 @@ Do not introduce a vector database, machine-learning runtime, cloud index or per
 
 1. Finalize the public item/metadata/query contracts and stable identity rules.
 2. Audit existing Aurea file, desktop, search and media modules to avoid duplicate ownership.
-3. Prototype database and FTS5 availability on Debian 13 and Fedora without adding a runtime dependency yet.
+3. Prototype database and FTS5 availability on Fedora Linux 45 and Fedora without adding a runtime dependency yet.
 4. Implement a scanner and reconciliation state machine with synthetic filesystem tests.
 5. Add change-event integration with overflow/recovery behavior.
 6. Add low-cost metadata and MIME extraction.
