@@ -42,20 +42,20 @@ The build host's desktop environment (Xfce, GNOME, KDE or none) does not determi
 
 ## 4. Smithay and graphics APIs
 
-**Decision: retain Smithay 0.7 and stop treating Vulkan-only as a release blocker.**
+**Decision: retain Smithay 0.7 and keep the existing AureaOS Vulkan renderer, but remove Vulkan 1.3 as an unconditional hardware requirement for every device.**
 
-Smithay provides the Wayland compositor infrastructure we need: protocol handling, DRM/KMS, GBM, libinput, libseat, device discovery and rendering abstractions. Its feature named `backend_vulkan` enables Vulkan-related backend/allocator support through `ash`; it is not equivalent to a complete drop-in Vulkan compositor renderer.
+Smithay provides Wayland protocol handling, DRM/KMS, GBM, libinput, libseat, device discovery and rendering abstractions. Its `backend_vulkan` feature exposes Vulkan backend/device functionality through `ash`; it does not provide a ready-made Vulkan compositor renderer. Smithay's documented renderer implementations are GLES2, glow integration and Pixman.
 
-Smithay 0.7 documents its renderer implementations as GLES2, glow integration and Pixman. The mature integrated hardware-rendering path is EGL/OpenGL ES 2. A Vulkan renderer would require a separately maintained implementation of Smithay's renderer/buffer-import interfaces, synchronization, dma-buf interop and presentation. That is a substantial project, not a switch in Cargo features.
+AureaOS is not starting from zero here: the repository already contains a substantial project-owned Vulkan renderer and DRM/KMS scanout path (`components/aurea-compositor/src/vulkan/` and `components/aurea-compositor/src/drm/scanout_renderer.rs`). It includes resource allocation, shaders, SHM texture upload/composition, DMA-BUF handling and scanout lifecycle code. The critical distinction is that this is our own implementation, not a renderer supplied by Smithay, and it still needs physical-hardware validation.
 
 For Roma 1.0:
-- Keep Smithay and DRM/KMS/GBM/libinput/libseat.
-- Use Smithay's supported GLES2/EGL renderer as the first hardware-accelerated compositor path.
-- Keep Vulkan loader/drivers available and continue Vulkan work for application rendering or a future compositor renderer, but do not make the first bootable desktop depend on an unproven custom Vulkan renderer.
-- Keep Pixman as a software/debug fallback where the compositor architecture supports it.
-- Revisit a dedicated Vulkan renderer only after the desktop boots and the input/display pipeline is stable.
+- Keep Smithay for Wayland protocol, DRM/KMS, GBM, libinput, libseat and compositor integration.
+- Keep the AureaOS Vulkan renderer as the preferred path when the GPU/driver exposes all required capabilities and passes runtime allocation/import/presentation checks.
+- Do not reject the whole machine or fail the desktop merely because Vulkan 1.3, a DMA-BUF extension, or a particular scanout modifier is unavailable. Add a tested GLES2/EGL fallback using Smithay's supported renderer path for compatible hardware.
+- Keep Pixman as a software/debug fallback where the architecture supports it; do not confuse it with accelerated performance.
+- Keep Vulkan loader/drivers and continue improving the custom renderer, but gate advanced features on runtime capability checks rather than assuming all GPUs support them.
 
-This is not a rejection of Vulkan. It is a sequencing decision that avoids blocking the entire desktop on a renderer Smithay does not currently ship as a ready-made implementation.
+This preserves the Vulkan investment while preventing a single GPU capability from becoming an avoidable installation/boot blocker. The fallback is an engineering task that must be implemented and tested; it must not be claimed to exist until it does.
 
 ## 5. GNOME, Xfce and the developer laptop
 
