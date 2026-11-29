@@ -134,7 +134,7 @@ fi
 
 echo
 echo "Verifica SUID/SGID contro allowlist..."
-# Debian base utilities whose privilege bits are expected. Any new path must
+# Fedora base utilities whose privilege bits are expected. Any new path must
 # be reviewed and added deliberately; package additions cannot silently expand
 # the privileged executable surface.
 declare -A SGID_DIRECTORY_ALLOWLIST=(
