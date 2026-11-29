@@ -1,4 +1,5 @@
 ID=aureaos
+ID_LIKE=fedora
 NAME="AureaOS"
 PRETTY_NAME="AureaOS Roma 1.0 Live"
 VERSION="1.0 Roma Live"
