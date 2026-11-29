@@ -12,7 +12,13 @@ on:
       - "aurea-human-interfaces/**"
       - "tools/assets/**"
       - "tools/build/bootstrap-fedora.sh"
-      - "tools/iso/**"
+      - "tools/iso/build-live-iso.sh"
+      - "tools/iso/fedora/**"
+      - "tools/iso/kiwi-compat/**"
+      - "tools/iso/scripts/**"
+      - "tools/iso/systemd/**"
+      - "tools/iso/pam/**"
+      - "tools/iso/tests/**"
 
 permissions:
   contents: read
