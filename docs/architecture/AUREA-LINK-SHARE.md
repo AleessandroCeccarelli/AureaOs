@@ -4,7 +4,7 @@
 
 - Status: Product direction and architecture proposal; no implementation or dependency is approved here.
 - Target: AureaOS Roma 1.0 foundations and subsequent companion-app releases.
-- Compatibility authority: Debian GNU/Linux 13 (Trixie), amd64.
+- Compatibility authority: Fedora Linux 45, amd64.
 - Product rule: simple by default, explicit consent, local-first, no mandatory cloud account.
 
 ## 1. Product goal
@@ -41,7 +41,7 @@ Evaluate and implement interoperability with the published LocalSend REST protoc
 - Treat discovery announcements as untrusted hints, never as proof of identity or authorization.
 - Support multicast where available and a visible manual IP/QR pairing fallback when discovery is blocked by Wi-Fi isolation, VPNs or network policy.
 - Version protocol support and compatibility tests explicitly.
-- Check current upstream license, security posture, protocol changes and Debian runtime requirements before code reuse. Protocol interoperability does not mean copying or vendoring LocalSend application code.
+- Check current upstream license, security posture, protocol changes and Fedora runtime requirements before code reuse. Protocol interoperability does not mean copying or vendoring LocalSend application code.
 
 LocalSend is a cross-platform compatibility baseline for Linux, macOS, Windows, Android and iOS, not the AureaOS UI or a mandatory bundled application.
 
@@ -94,8 +94,8 @@ Aurea Link must not become part of the compositor, render thread, Aurea Media de
 
 ## 7. Phased delivery
 
-1. Protocol/threat-model review: confirm v2.x behavior, license, security posture, discovery constraints and Debian packages. No dependency yet.
-2. Headless interoperability prototype: send/receive small files and large videos against official LocalSend clients on Fedora and Debian Trixie; test rejection, cancellation, hash mismatch, malformed metadata, network changes and restart.
+1. Protocol/threat-model review: confirm v2.x behavior, license, security posture, discovery constraints and Fedora packages. No dependency yet.
+2. Headless interoperability prototype: send/receive small files and large videos against official LocalSend clients on Fedora and Fedora Linux 45; test rejection, cancellation, hash mismatch, malformed metadata, network changes and restart.
 3. Aurea Link core: pairing, identity, transfer state machine, bounded streaming, safe storage and diagnostics without content collection.
 4. Aurea Share desktop integration: Fides and first-party app action; Telegram/WhatsApp destinations only when installed and supported.
 5. Mobile companion: Android Sharesheet and iOS Share Extension; validate background restrictions and app-store requirements.
@@ -107,7 +107,7 @@ Aurea Link must not become part of the compositor, render thread, Aurea Media de
 - Handles single/multiple files, large video, interrupted transfer, duplicate names, low disk space, rejection and device disappearance.
 - Verifies integrity and never exposes partial files as complete.
 - No transfer without user consent; discovery alone never establishes trust.
-- Works on Debian 13 without GNOME/KDE session dependencies, X11/XWayland or OpenGL.
+- Works on Fedora Linux 45 without GNOME/KDE session dependencies, X11/XWayland or OpenGL.
 - No media transfer blocks compositor or rendering.
 - Accessible by keyboard and screen reader, with readable progress and recoverable errors.
 - No cloud account or Internet connection required for local-network transfer.
