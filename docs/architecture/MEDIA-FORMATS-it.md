@@ -4,13 +4,13 @@
 
 - Stato: **Politica ufficiale di prodotto**
 - Versione: 1.0
-- Data: 2026-11-24
+- Data: 2026-11-29
 - Documento principale: [MEDIA-FORMATS.md](MEDIA-FORMATS.md)
 - Ambito: formati accettati dalle applicazioni e dai servizi di sistema AureaOS. Questo registro è il riferimento ufficiale; lo stato dell'implementazione viene indicato separatamente.
 
 ## 1. Politica
 
-AureaOS supporta un insieme selezionato di formati multimediali. Un formato non diventa supportato soltanto perché esiste una libreria di terze parti capace di decodificarlo. Ogni nuovo formato richiede una decisione esplicita sul prodotto, un'implementazione compatibile con Fedora, una verifica delle licenze e delle dipendenze, limiti di risorse, test e aggiornamento di entrambe le versioni linguistiche di questo registro.
+AureaOS supporta un insieme selezionato di formati multimediali. Un formato non diventa supportato soltanto perché esiste una libreria di terze parti capace di decodificarlo. Ogni nuovo formato richiede una decisione esplicita sul prodotto, un'implementazione compatibile con Fedora Linux 45, una verifica delle licenze e delle dipendenze, limiti di risorse, test e aggiornamento di entrambe le versioni linguistiche di questo registro.
 
 Il sistema degli sfondi accetta **esclusivamente immagini raster statiche**. Le immagini animate e i file video non sono formati validi per gli sfondi desktop.
 
@@ -18,7 +18,7 @@ Le estensioni sono suggerimenti per i selettori di file, non un confine di sicur
 
 ## 2. Formati ufficiali per gli sfondi desktop
 
-I seguenti formati sono approvati dalla politica AureaOS per gli sfondi. “Approvato” descrive la decisione di prodotto: non significa che ogni decoder sia già integrato e verificato su Fedora e Fedora.
+I seguenti formati sono approvati dalla politica AureaOS per gli sfondi. “Approvato” descrive la decisione di prodotto: non significa che ogni decoder sia già integrato e verificato su Fedora Linux 45.
 
 | Formato | Estensioni accettate | Utilizzo | Stato implementazione |
 |---|---|---|---|
@@ -27,16 +27,17 @@ I seguenti formati sono approvati dalla politica AureaOS per gli sfondi. “Appr
 | BMP | `.bmp` | Compatibilità bitmap e immagini legacy | Codice decoder presente; build e test da verificare |
 | TIFF | `.tif`, `.tiff` | Fotografia professionale, scansioni, prestampa e archiviazione | Codice decoder presente; build e test da verificare |
 | WebP statico | `.webp` | Immagini statiche efficienti per il web e uso generale | Codice decoder presente; build e test da verificare |
-| HEIF / HEIC (immagini statiche) | `.heif`, `.heic` | Fotografie moderne da fotocamere e smartphone | Approvato; adapter statico libheif da realizzare |
-| AVIF (immagini statiche) | `.avif` | Immagini statiche moderne ad alta efficienza | Approvato; adapter statico libheif/AV1 da realizzare |
+| HEIC / HEIF (immagine HEVC) | `.heif`, `.heic` | Fotografie moderne da fotocamere e smartphone | Rinviato: nei repository ufficiali Fedora 45 non è disponibile un decoder HEVC approvato |
+| AVIF (immagini statiche) | `.avif` | Immagini statiche moderne ad alta efficienza | Adapter AVIF-only basato su libheif selezionato; integrazione Fedora da verificare |
+
 
 ### Regole di gestione delle immagini
 
-- JPEG, PNG, BMP, TIFF, WebP, HEIF/HEIC e AVIF costituiscono l'elenco completo dei formati immagine approvati per gli sfondi in questa versione della politica.
+- JPEG, PNG, BMP, TIFF, WebP e AVIF costituiscono l'elenco dei formati immagine approvati per gli sfondi. HEIC/HEIF resta rinviato.
 - GIF **non è accettato**, neppure come immagine statica del primo fotogramma.
 - APNG e WebP animato vengono rifiutati. L'importatore non deve trasformare silenziosamente un contenuto animato in uno sfondo scegliendone un fotogramma.
 - TIFF è un formato per immagini statiche. Se un contenitore TIFF include più pagine/immagini, l'importatore dello sfondo utilizza soltanto la prima pagina. Non riproduce né alterna le pagine.
-- Il supporto HEIF/HEIC e AVIF riguarda esclusivamente la decodifica di immagini statiche. Non autorizza la riproduzione video HEVC o AV1.
+- Il supporto AVIF riguarda esclusivamente la decodifica di immagini statiche e non autorizza la riproduzione video AV1. HEIC/HEIF resta non supportato finché non sarà disponibile un decoder HEVC approvato.
 - I pixel decodificati degli sfondi vengono normalizzati nel formato RGBA8 validato richiesto dal compositor. Questa politica iniziale non garantisce la conservazione della profondità colore elevata o dell'HDR della sorgente, né un'uscita HDR con gestione colore.
 - L'estensione da sola non dimostra il supporto: firma del contenuto e capacità del decoder devono corrispondere.
 
@@ -55,6 +56,7 @@ I seguenti formati sono esclusi dall'elenco approvato per gli sfondi nella versi
 | PDF | Non accettato come sfondo; la rasterizzazione dei documenti richiede una decisione separata |
 | Formati fotografici RAW | Non accettati nella prima versione degli sfondi |
 | JPEG 2000 | Non approvato |
+| Immagini HEIC / HEIF che richiedono decodifica HEVC | Rinviate: nei repository ufficiali Fedora 45 non è disponibile un decoder HEVC approvato |
 | OpenEXR | Non approvato nella prima versione degli sfondi |
 
 L'elenco è volutamente chiuso. Non aggiungere decoder di ripiego e non accettare silenziosamente altri formati senza una decisione registrata.
