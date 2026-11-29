@@ -37,7 +37,7 @@ The product must progressively support:
 
 Children and older adults benefit from the same fundamentals: clear language, large targets, consistent behavior, understandable feedback and protection from destructive mistakes. Do not stereotype users or hide capabilities based on age.
 
-Use the Linux accessibility ecosystem rather than inventing a private incompatible interface. Evaluate AT-SPI2 over D-Bus as the interoperability layer for assistive technologies and AccessKit as a possible Rust-facing abstraction for AureaOS-native controls. The selected native UI architecture must expose meaningful accessibility trees and be tested with real assistive technology, including Orca. These are integration targets, not claims of current support.
+Use the Linux accessibility ecosystem rather than inventing a private incompatible interface. Evaluate AT-SPI2 over D-Bus as the interoperability layer for assistive technologies and AccessKit as a possible Rust-facing abstraction for AureaOS-native controls. The selected Rust-native UI architecture must expose meaningful accessibility trees and be tested with real assistive technology, including Orca. These are integration targets, not claims of current support. GNOME/KDE/Xfce UI frameworks are not acceptable dependencies for first-party AureaOS surfaces.
 
 ### 2.2 Progressive disclosure, not separate editions
 
@@ -89,7 +89,7 @@ Use for core boot, session, input, display, security and everyday multimedia:
 
 Use established infrastructure behind AureaOS-owned APIs and user experience. Examples include PipeWire, WirePlumber, GStreamer, Flatpak, XDG Desktop Portal, AT-SPI2, libinput and NetworkManager.
 
-AureaOS owns policy, UX, integration and product-specific contracts, not a duplicate implementation of mature infrastructure.
+AureaOS owns policy, UX, integration and product-specific contracts, not a duplicate implementation of mature infrastructure. The platform layer must be reused rather than reimplemented.
 
 ### Lane C — Research and incubation
 
@@ -121,7 +121,7 @@ This is a direction and evaluation map, not a claim that the components are inte
 | App/system interoperability | XDG Desktop Portal + AureaOS portal backend | Native file chooser, screenshot, screencast, settings, open URI and permission UX | Product integration; implement only supported interfaces |
 | Accessibility | AT-SPI2, Orca ecosystem; evaluate AccessKit for Rust-native UI | Accessible widget contracts, semantics, testing and settings | Required product capability; toolkit integration to prove |
 | Text and typography | Approved AureaOS fonts; evaluate Parley or cosmic-text for Rust text layout | Shared text API, spelling, substitutions and typography | Candidate libraries; prototype before commitment |
-| UI toolkit | No final selection yet | AureaOS Human Interfaces and native widget system | Open decision; benchmark with Vulkan/Wayland/accessibility |
+| Native UI toolkit | Rust-native AureaOS Human Interfaces library; Rust crates evaluated for text, shaping, accessibility and layout | AureaOS owns controls, layout, themes, accessibility semantics and reusable presentation | No GNOME/KDE/Xfce toolkit or framework dependency; exact crate selection remains open |
 | Networking | NetworkManager | Aurea network UI and connectivity workflows | Foundation |
 | Documents and office | Mature third-party applications, Flatpak where suitable | Integration, file associations, portals and consistent UX | Product integration; no office suite rewrite for Roma 1.0 |
 | Development | Fedora toolchains and curated developer packages; containers where justified | Friendly developer setup, diagnostics and optional tool bundles | Product integration |
