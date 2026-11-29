@@ -18,7 +18,7 @@ This document is the operating procedure for turning a clean, committed AureaOS 
 - KIWI `system create` to generate the Live ISO.
 - dracut with `dracut-kiwi-live` and KIWI's `flags="overlay"` Live path.
 - SquashFS for the read-only Live root.
-- GRUB2 and KIWI's generated hybrid BIOS/UEFI boot layout.
+- GRUB2 and KIWI's generated UEFI boot layout.
 - No custom UKI, manually sized EFI image, hand-written El Torito catalog, or separate ISO mastering stage.
 
 The build host is Fedora. The image target is Fedora 45. No desktop environment is installed: the graphical session is AureaOS.
@@ -82,7 +82,7 @@ Resume checks the exact source commit and the successful-prepare marker before r
 
 The validator checks:
 
-- BIOS El Torito boot entry.
+- UEFI El Torito boot entry.
 - UEFI El Torito boot entry.
 - Hybrid GPT partition map.
 - KIWI Live SquashFS payload.
