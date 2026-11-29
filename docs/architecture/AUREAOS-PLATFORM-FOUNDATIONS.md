@@ -6,14 +6,14 @@
 Forward-looking architecture baseline. This document records product direction; it does not claim that the described capabilities are implemented.
 
 ## Product vision
-AureaOS is a coherent Linux-native desktop platform built on Debian, Btrfs, Rust, Wayland, Smithay and Vulkan. It should provide the continuity and usability expected from mature desktop systems without copying their interfaces, private services or implementations.
+AureaOS is a coherent Linux-native desktop platform built on Fedora, Btrfs, Rust, Wayland, Smithay and Vulkan. It should provide the continuity and usability expected from mature desktop systems without copying their interfaces, private services or implementations.
 
 Guiding question: **what experience should the user have, and what is the correct Linux-native way to deliver it?** Users should not need Linux expertise to use the desktop, while AureaOS respects Linux filesystem semantics, permissions, interoperability and standards.
 
 ## Platform baseline
-- Debian GNU/Linux 13 Trixie, amd64 initially.
+- Fedora Linux 45 45, amd64 initially.
 - Btrfs as the selected system filesystem, with one Btrfs partition for the complete installed OS; Aurea Time owns backup and restore.
-- systemd-boot as the UEFI-only boot manager; Secure Boot is disabled for Roma 1.0.
+- GRUB2 as the UEFI-only boot manager; Secure Boot is disabled for Roma 1.0.
 - Rust as the primary language for services, APIs, shell and desktop components.
 - Wayland + Smithay as the native display/compositor architecture; no X11 or XWayland.
 - Vulkan as the exclusive graphics API; no OpenGL rendering fallback.
@@ -23,7 +23,7 @@ Guiding question: **what experience should the user have, and what is the correc
 These choices are constraints, not a reason to duplicate facilities already provided by Linux.
 
 ## Boot architecture
-The approved boot manager is systemd-boot. AureaOS targets UEFI systems only; Legacy BIOS/CSM is unsupported. Secure Boot is disabled for Roma 1.0 because Microsoft signing/certification costs are not a sustainable first-release prerequisite. UKI is the selected boot-artifact direction, subject to validation of Debian 13 kernel, initramfs-tools and systemd integration. The ESP stores systemd-boot and UKIs; the installed OS remains on one Btrfs partition. No XBOOTLDR partition is planned. See [systemd-boot and UKI architecture](SYSTEMD-BOOT-AND-UKI.md).
+The approved boot manager is GRUB2. AureaOS targets UEFI systems only; Legacy BIOS/CSM is unsupported. Secure Boot is disabled for Roma 1.0 because Microsoft signing/certification costs are not a sustainable first-release prerequisite. dracut initramfs is the selected boot-artifact direction, subject to validation of Fedora Linux 45 kernel, initramfs-tools and systemd integration. The ESP stores GRUB2 and dracut initramfss; the installed OS remains on one Btrfs partition. No XBOOTLDR partition is planned. See [GRUB2 and dracut initramfs architecture](SYSTEMD-BOOT-AND-dracut initramfs.md).
 
 ## System boundaries
 - **Aurea Desktop:** desktop surface, item placement, selection and presentation state.
@@ -96,7 +96,7 @@ Btrfs feature tuning—including subvolumes, compression, scrub, quotas, RAID, e
 ## File Intelligence and local data
 Aurea File Intelligence remains the shared local catalog for Fides, Quaero and authorized clients. It must be permission-aware, incremental, resource-bounded and rebuildable.
 
-SQLite remains the leading embedded database candidate, not an approved runtime dependency until FTS5, Rust bindings, MSRV, system linking, packaging and recovery are validated on Debian and Fedora. User-authored metadata remains separate from rebuildable index data.
+SQLite remains the leading embedded database candidate, not an approved runtime dependency until FTS5, Rust bindings, MSRV, system linking, packaging and recovery are validated on Fedora and Fedora. User-authored metadata remains separate from rebuildable index data.
 
 Initial search prioritizes filename, path, MIME, inexpensive metadata and explicitly indexed text. Semantic/vector search and model-based extraction are later optional layers, not prerequisites for basic search.
 
@@ -111,7 +111,7 @@ Initial search prioritizes filename, path, MIME, inexpensive metadata and explic
 - Avoid giant modules: one file, one responsibility.
 
 ## Technology evaluation notes
-- Debian 13 provides SQLite runtime and development packages. Fedora package metadata reports FTS5 enabled. Debian package listings alone do not prove the installed library's compile options; verify FTS5 on the target image.
+- Fedora Linux 45 provides SQLite runtime and development packages. Fedora package metadata reports FTS5 enabled. Fedora package listings alone do not prove the installed library's compile options; verify FTS5 on the target image.
 - Current notify 9 documentation reports Linux inotify support, CC0 licensing and MSRV 1.91. The inspected workspace uses Rust edition 2024 but declares no rust-version. Do not adopt notify 9 until the toolchain/MSRV policy is explicit; a narrow native inotify adapter remains an alternative.
 - Rust passkey libraries have different scopes. The 1Password passkey-rs family covers WebAuthn client and CTAP2 authenticator components; Linux FIDO libraries have distinct transport and licensing constraints. No crate is approved here.
 - Native Btrfs snapshots are not part of the planned AureaOS backup, update or restore workflow.
@@ -123,6 +123,6 @@ Initial search prioritizes filename, path, MIME, inexpensive metadata and explic
 4. Define Aurea Intelligence provider, privacy and action-authorization contracts.
 5. Complete File Intelligence database/watcher compatibility evaluation.
 6. Implement small, independently testable service modules and integrate incrementally.
-7. Validate on Debian 13 and Fedora hardware, including constrained machines and offline operation.
+7. Validate on Fedora Linux 45 and Fedora hardware, including constrained machines and offline operation.
 
 This document does not imply implementation, build, test or runtime availability.
