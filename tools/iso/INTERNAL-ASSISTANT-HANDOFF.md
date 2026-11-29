@@ -10,7 +10,7 @@ Repository: `AleessandroCeccarelli/AureaOs`
 - First-party desktop: Rust, Wayland-only, Vulkan-only, Smithay.
 - No X11 server, XWayland, OpenGL rendering backend, GNOME, KDE or Xfce desktop dependencies.
 - Native session is launched by `aurea-desktop.service` on tty1 and registered with systemd-logind through PAM.
-- GRUB2 is the selected hybrid BIOS/UEFI bootloader for the Live ISO.
+- GRUB2 is the selected UEFI bootloader for the Live ISO.
 - KIWI NG builds the root tree and Live ISO; dracut with `dracut-kiwi-live` provides the Live root discovery/mount path.
 - KIWI Live mode is `flags="overlay"` with a SquashFS root.
 - Secure Boot is outside the first Roma 1.0 validation target.
@@ -65,7 +65,7 @@ Default workspace: `/var/tmp/aureaos-kiwi-build-<commit>`.
 - Native AureaOS desktop compilation and session integration in the target root.
 - KIWI create completion.
 - Structural ISO validation: BIOS/UEFI El Torito, hybrid GPT, Live SquashFS, AureaOS executable, session unit and cursor themes.
-- QEMU/OVMF UEFI boot; BIOS boot where supported.
+- QEMU/OVMF UEFI boot; Legacy BIOS boot is not a Roma 1.0 target.
 - Physical Ventoy boot on the target Lenovo.
 - Hardware validation: pointer, touchpad, touchscreen, tablet, DRM/KMS, Vulkan, networking and audio.
 
