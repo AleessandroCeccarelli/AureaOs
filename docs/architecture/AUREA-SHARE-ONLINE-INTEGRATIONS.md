@@ -3,7 +3,7 @@
 # Aurea Share — Online service integrations
 
 - Status: Product architecture and API research; no provider integration or dependency approved.
-- Platform baseline: Debian GNU/Linux 13 (Trixie), amd64.
+- Platform baseline: Fedora Linux 45, x86_64.
 - Scope: share user-selected local content from AureaOS applications to online services, with explicit account authorization and user confirmation.
 - Related: Aurea Link handles device-to-device transfer. This document defines the separate online-service sharing path.
 
