@@ -3,8 +3,9 @@
 # Build AureaOS from a clean Git snapshot using Fedora 45 + KIWI NG.
 set -Eeuo pipefail
 
-readonly SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
-readonly REPO_ROOT="$(cd -- "$SCRIPT_DIR/../.." && pwd -P)"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+REPO_ROOT="$(cd -- "$SCRIPT_DIR/../.." && pwd -P)"
+readonly SCRIPT_DIR REPO_ROOT
 readonly PROFILE_SOURCE="$SCRIPT_DIR/fedora"
 OUTPUT_DIR="${OUTPUT_DIR:-$HOME/Documenti}"
 BUILD_ROOT="${BUILD_ROOT:-${TMPDIR:-/var/tmp}/aureaos-kiwi-build-$(git -C "$REPO_ROOT" rev-parse --short=12 HEAD)}"
@@ -41,10 +42,11 @@ if [[ -n "$(git -C "$REPO_ROOT" status --porcelain --untracked-files=all)" ]]; t
     exit 1
 fi
 
-readonly SOURCE_COMMIT="$(git -C "$REPO_ROOT" rev-parse HEAD)"
-readonly SOURCE_SHORT="${SOURCE_COMMIT:0:12}"
-readonly SOURCE_BRANCH="$(git -C "$REPO_ROOT" branch --show-current)"
-readonly SOURCE_REMOTE="$(git -C "$REPO_ROOT" remote get-url origin 2>/dev/null || true)"
+SOURCE_COMMIT="$(git -C "$REPO_ROOT" rev-parse HEAD)"
+SOURCE_SHORT="${SOURCE_COMMIT:0:12}"
+SOURCE_BRANCH="$(git -C "$REPO_ROOT" branch --show-current)"
+SOURCE_REMOTE="$(git -C "$REPO_ROOT" remote get-url origin 2>/dev/null || true)"
+readonly SOURCE_COMMIT SOURCE_SHORT SOURCE_BRANCH SOURCE_REMOTE
 
 [[ -d "$PROFILE_SOURCE" ]] || { echo "Fedora KIWI profile is missing: $PROFILE_SOURCE" >&2; exit 1; }
 [[ -s "$PROFILE_SOURCE/config.xml" && -s "$PROFILE_SOURCE/config.sh" ]] || {
