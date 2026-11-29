@@ -29,7 +29,7 @@ done
 [[ -n "$DESCRIPTION" && -n "$ROOT" ]] || usage
 [[ "$DESCRIPTION" == /* && "$ROOT" == /* ]] || fail "description and root paths must be absolute"
 [[ -s "$DESCRIPTION/config.xml" ]] || fail "KIWI config.xml is missing"
-[[ -s "$DESCRIPTION/config.sh" ]] || fail "KIWI config.sh is missing or not executable"
+[[ -x "$DESCRIPTION/config.sh" ]] || fail "KIWI config.sh is missing or not executable"
 [[ ! -e "$ROOT" && ! -L "$ROOT" ]] || fail "refusing to overwrite an existing root tree: $ROOT"
 command -v sudo >/dev/null 2>&1 || fail "sudo is required"
 command -v kiwi-ng >/dev/null 2>&1 || fail "kiwi-ng is missing; install Fedora package kiwi-cli"
