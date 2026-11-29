@@ -86,7 +86,7 @@ pub fn decode(
         ImageFormat::Avif => {
             #[cfg(feature = "heif")]
             {
-                heif::decode(_format, input, limits)
+                heif::decode(format, input, limits)
             }
             #[cfg(not(feature = "heif"))]
             {
