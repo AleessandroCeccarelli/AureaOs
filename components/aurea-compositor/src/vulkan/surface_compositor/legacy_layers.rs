@@ -8,7 +8,8 @@
 use smithay::reexports::ash::vk;
 
 use super::super::{
-    VulkanImageState, VulkanImageView, VulkanLegacyFrameRecorder, VulkanLegacyRenderTarget, VulkanSharedLegacyGraphicsPipeline, VulkanTextureBinding,
+    VulkanImageState, VulkanImageTransition, VulkanImageView, VulkanLegacyFrameRecorder,
+    VulkanLegacyRenderTarget, VulkanSharedLegacyGraphicsPipeline, VulkanTextureBinding,
 };
 use super::{
     VulkanSurfaceCompositionError, cursor_trail_geometry::CursorTrailDraw,
@@ -373,6 +374,26 @@ pub(super) fn record_legacy_frame_layers(
     )
     .map_err(|error| VulkanSurfaceCompositionError::Command(error.to_string()))?;
 
+    #[cfg(feature = "drm")]
+    {
+        let mut acquired_images = std::collections::HashSet::new();
+        for surface in layers.dmabuf_surfaces {
+            let source = layers
+                .dmabuf_views
+                .get(surface.image_index)
+                .ok_or(VulkanSurfaceCompositionError::FrameResourceCountMismatch)?;
+            if acquired_images.insert(source.image_handle()) {
+                VulkanImageTransition::record_acquire_from_foreign(
+                    source.device(),
+                    command_buffer,
+                    source.image_handle(),
+                    VulkanImageState::General,
+                )
+                .map_err(|error| VulkanSurfaceCompositionError::Command(error.to_string()))?;
+            }
+        }
+    }
+
     if let Some(wallpaper) = layers.wallpaper {
         record_wallpaper(
             command_buffer,
@@ -455,6 +476,29 @@ pub(super) fn record_legacy_frame_layers(
             cursor.scissor,
             cursor.texture_transform,
         )?;
+    }
+
+    // DMA-BUF ownership belongs to the whole frame, not an individual
+    // surface draw. A client may attach the same buffer to multiple surfaces
+    // or use it for both a regular surface and a cursor.
+    #[cfg(feature = "drm")]
+    {
+        let mut acquired_images = std::collections::HashSet::new();
+        for surface in layers.dmabuf_surfaces {
+            let source = layers
+                .dmabuf_views
+                .get(surface.image_index)
+                .ok_or(VulkanSurfaceCompositionError::FrameResourceCountMismatch)?;
+            if acquired_images.insert(source.image_handle()) {
+                VulkanImageTransition::record_release_to_foreign(
+                    source.device(),
+                    command_buffer,
+                    source.image_handle(),
+                    VulkanImageState::General,
+                )
+                .map_err(|error| VulkanSurfaceCompositionError::Command(error.to_string()))?;
+            }
+        }
     }
 
     Ok(())
