@@ -111,3 +111,19 @@ The authoritative graphics decision is `docs/architecture/AUREAOS-DESKTOP-PLATFO
 - Prefer Smithay-maintained EGL/GBM/DRM/session abstractions. Any adapter retained in AureaOS must cover a concrete gap in the pinned Smithay 0.7 API and remain narrowly scoped.
 - Migration order: map the current frame path and ownership; establish one GLES/EGL renderer per supported rendering device/output path; present a clear frame; render Wayland SHM surfaces; restore wallpaper and native desktop assets; restore color processing and optional optimizations; add the validated Pixman path; only then remove Vulkan implementation and its build/runtime dependencies.
 - Do not claim migration complete until CI compilation/tests pass and the desktop is visibly presented on physical hardware. Do not run local builds/tests on the user's Fedora workstation until the agreed grouped verification.
+
+
+## Current compositor graphics migration status — 2026-11-29
+
+The GLES migration has begun on `main`, but is not complete:
+
+- Smithay GLES2/EGL/Pixman features are enabled in the compositor's DRM feature set.
+- `components/aurea-compositor/src/gles.rs` owns a Smithay GBM-backed EGL display, EGL context and GLES renderer.
+- `server/gles_lifecycle.rs` initializes renderers per DRM node; startup and Udev hotplug/removal paths retain and release them.
+- `WaylandState` now stores the GLES renderers.
+
+**Do not claim that GLES is presenting frames yet.** The active `server/rendering.rs` still uses `VulkanOutputScanoutBackend` and `VulkanCpuOutputBackend`; `ManagedDrmSurface` still owns Vulkan and CPU-upload pools. Vulkan remains in Cargo because those active paths depend on it.
+
+Next task is the actual video/rendering block rewrite: migrate per-output surface buffers and KMS page-flip ownership to Smithay GBM buffered surfaces; render the AureaOS scene through `GlesRenderer`; replace the Vulkan dispatcher and feedback lifecycle; integrate and validate Pixman; then delete Vulkan code/dependencies/assets/configuration and stale docs. Keep DRM/KMS, Wayland surfaces, scene ordering, wallpaper, desktop elements, color policy, output modes and hotplug behavior.
+
+No local build, formatting, tests, ISO build or physical validation was run for the initial GLES foundation. Follow the agreed grouped verification workflow.
