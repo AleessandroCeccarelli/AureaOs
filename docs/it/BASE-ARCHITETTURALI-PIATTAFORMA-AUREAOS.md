@@ -6,14 +6,14 @@
 Documento di indirizzo architetturale futuro. Registra visione e vincoli del prodotto; non afferma che le funzionalità descritte siano già implementate.
 
 ## Visione del prodotto
-AureaOS è una piattaforma desktop coerente e nativa Linux, costruita su Debian, Btrfs, Rust, Wayland, Smithay e Vulkan. Deve offrire continuità e facilità d'uso senza copiare interfacce, servizi privati o implementazioni di altri sistemi.
+AureaOS è una piattaforma desktop coerente e nativa Linux, costruita su Fedora, Btrfs, Rust, Wayland, Smithay e Vulkan. Deve offrire continuità e facilità d'uso senza copiare interfacce, servizi privati o implementazioni di altri sistemi.
 
 La domanda guida è: **quale esperienza vogliamo offrire e qual è il modo corretto, nativo Linux, per realizzarla?** L'utente non deve conoscere i dettagli interni di Linux per usare il desktop, ma AureaOS deve rispettare semantica filesystem, permessi, interoperabilità e standard.
 
 ## Fondamenta tecnologiche
-- Debian GNU/Linux 13 Trixie, inizialmente amd64.
+- Fedora Linux 45 45, inizialmente amd64.
 - Btrfs come filesystem di sistema scelto, con una sola partizione Btrfs per l'intero sistema installato; backup e ripristino sono responsabilità di Aurea Time.
-- systemd-boot come boot manager esclusivamente UEFI; Secure Boot è disabilitato in Roma 1.0.
+- GRUB2 come boot manager esclusivamente UEFI; Secure Boot è disabilitato in Roma 1.0.
 - Rust come linguaggio principale per servizi, API, shell e componenti desktop.
 - Wayland + Smithay come architettura nativa display/compositor; niente X11 o XWayland.
 - Vulkan come API grafica esclusiva; nessun ripiego OpenGL.
@@ -23,7 +23,7 @@ La domanda guida è: **quale esperienza vogliamo offrire e qual è il modo corre
 Queste scelte sono vincoli, non un motivo per duplicare funzionalità già offerte da Linux.
 
 ## Architettura di avvio
-Il boot manager approvato è systemd-boot. AureaOS supporta esclusivamente sistemi UEFI; BIOS Legacy/CSM non è supportato. Secure Boot è disabilitato in Roma 1.0 perché i costi di firma/certificazione Microsoft non sono sostenibili come prerequisito della prima release. UKI è la direzione scelta per gli artefatti di avvio, subordinata alla verifica dell'integrazione tra kernel Debian 13, initramfs-tools e systemd. L'ESP ospita systemd-boot e le UKI; il sistema installato resta su una sola partizione Btrfs. Non è prevista una partizione XBOOTLDR. Vedi [Avvio systemd-boot e UKI](AVVIO-SYSTEMD-BOOT-E-UKI.md).
+Il boot manager approvato è GRUB2. AureaOS supporta esclusivamente sistemi UEFI; BIOS Legacy/CSM non è supportato. Secure Boot è disabilitato in Roma 1.0 perché i costi di firma/certificazione Microsoft non sono sostenibili come prerequisito della prima release. dracut initramfs è la direzione scelta per gli artefatti di avvio, subordinata alla verifica dell'integrazione tra kernel Fedora Linux 45, initramfs-tools e systemd. L'ESP ospita GRUB2 e le dracut initramfs; il sistema installato resta su una sola partizione Btrfs. Non è prevista una partizione XBOOTLDR. Vedi [Avvio GRUB2 e dracut initramfs](AVVIO-SYSTEMD-BOOT-E-dracut initramfs.md).
 
 ## Confini del sistema
 - **Aurea Desktop:** superficie desktop, disposizione elementi, selezione e stato di presentazione.
@@ -96,7 +96,7 @@ La configurazione delle funzionalità Btrfs — inclusi sottovolumi, compression
 ## File Intelligence e dati locali
 Aurea File Intelligence resta il catalogo locale condiviso per Fides, Quaero e client autorizzati. Deve rispettare i permessi, essere incrementale, limitato nelle risorse e ricostruibile.
 
-SQLite resta il candidato principale per il database embedded, ma non è ancora una dipendenza runtime approvata finché FTS5, binding Rust, MSRV, linking, packaging e recupero non saranno verificati su Debian e Fedora. I metadati scritti dall'utente restano separati dai dati d'indice ricostruibili.
+SQLite resta il candidato principale per il database embedded, ma non è ancora una dipendenza runtime approvata finché FTS5, binding Rust, MSRV, linking, packaging e recupero non saranno verificati su Fedora e Fedora. I metadati scritti dall'utente restano separati dai dati d'indice ricostruibili.
 
 La ricerca iniziale privilegia nome, percorso, MIME, metadati economici e testo indicizzato esplicitamente. Ricerca semantica/vettoriale ed estrazione tramite modelli sono livelli opzionali successivi, non prerequisiti.
 
@@ -111,7 +111,7 @@ La ricerca iniziale privilegia nome, percorso, MIME, metadati economici e testo 
 - Evitare moduli enormi: un file, una responsabilità.
 
 ## Note di valutazione tecnologica
-- Debian 13 fornisce pacchetti SQLite runtime e sviluppo. I metadati dei pacchetti Fedora indicano FTS5 abilitato. Il solo elenco pacchetti Debian non prova le opzioni di compilazione della libreria installata: verificare FTS5 sull'immagine destinazione.
+- Fedora Linux 45 fornisce pacchetti SQLite runtime e sviluppo. I metadati dei pacchetti Fedora indicano FTS5 abilitato. Il solo elenco pacchetti Fedora non prova le opzioni di compilazione della libreria installata: verificare FTS5 sull'immagine destinazione.
 - La documentazione corrente di notify 9 indica supporto Linux tramite inotify, licenza CC0 e MSRV 1.91. Il workspace esaminato usa Rust edition 2024 ma non dichiara rust-version. Non adottare notify 9 finché la policy toolchain/MSRV non è esplicita; resta valida l'alternativa di un adattatore inotify nativo.
 - Le librerie Rust passkey hanno ambiti diversi. La famiglia passkey-rs di 1Password copre componenti client WebAuthn e autenticatore CTAP2; le librerie FIDO Linux hanno vincoli distinti su trasporti e licenze. Nessuna crate è approvata qui.
 - Gli snapshot Btrfs nativi non fanno parte del flusso pianificato di backup, aggiornamento o ripristino di AureaOS.
@@ -123,6 +123,6 @@ La ricerca iniziale privilegia nome, percorso, MIME, metadati economici e testo 
 4. Definire provider Aurea Intelligence, privacy e autorizzazione azioni.
 5. Completare valutazione compatibilità database/watcher File Intelligence.
 6. Implementare servizi piccoli e verificabili indipendentemente, integrandoli progressivamente.
-7. Validare su Debian 13 e hardware Fedora, incluse macchine limitate e uso offline.
+7. Validare su Fedora Linux 45 e hardware Fedora, incluse macchine limitate e uso offline.
 
 Questo documento non implica che le funzionalità siano implementate, compilate, testate o disponibili a runtime.
