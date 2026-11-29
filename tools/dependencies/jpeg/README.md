@@ -1,45 +1,37 @@
-# TurboJPEG ABI probe
+# TurboJPEG compatibility probe
 
-This diagnostic checks the legacy TurboJPEG API used by the proposed AureaOS JPEG adapter. It is deliberately separate from the Rust workspace and does not add a runtime or Cargo dependency.
+This directory contains a small C probe for the legacy TurboJPEG API used by AureaOS media integration. It verifies header detection, decode output and runtime linking against the exact target library.
 
-## Fedora development host
+## Fedora 45 target
 
-Install the TurboJPEG development package recorded in the dependency register, then compile and run:
+The target package set is:
+- Runtime: `turbojpeg`
+- Development: `turbojpeg-devel`
 
-```sh
+Install on a Fedora 45 build host:
+
+```bash
+sudo dnf install gcc binutils turbojpeg-devel
+```
+
+Compile and run from the repository root:
+
+```bash
 cc -std=c11 -Wall -Wextra -Werror -O2 \
   tools/dependencies/jpeg/turbojpeg-abi-probe.c \
   -o /tmp/aurea-turbojpeg-probe -lturbojpeg
 
+ldd /tmp/aurea-turbojpeg-probe
 /tmp/aurea-turbojpeg-probe \
   aurea-human-interfaces/resources/wallpapers/aureaos-blue-flow.jpg
 ```
 
-The expected output includes the JPEG dimensions, RGBA8 byte count, and successful opaque-alpha validation. The committed wallpaper should report 3840 x 2160 and 33,177,600 RGBA8 bytes.
+Fedora 45 package metadata records TurboJPEG 3.1.4.1-2.fc45 and the `pkgconfig(libturbojpeg)` development capability:
+- https://packages.fedoraproject.org/pkgs/libjpeg-turbo/turbojpeg/fedora-45.html
+- https://packages.fedoraproject.org/pkgs/libjpeg-turbo/turbojpeg-devel/fedora-45.html
 
-## Fedora Linux 45 target
+The GitHub Actions workflow `.github/workflows/turbojpeg-abi.yml` compiles and runs this probe inside a Fedora 45 container. The successful run validates this probe and the committed JPEG asset only; it does not approve the Rust FFI adapter or replace review of the headers, exported symbols, runtime package and decoder security boundary.
 
-Install the Fedora development package:
+## ABI note
 
-```sh
-sudo dnf5 install build-essential libturbojpeg0-dev
-```
-
-Run the same compile and probe commands from the repository root. A successful Fedora run is not evidence of Fedora compatibility: the same source must compile and run against Fedora Linux 45's libturbojpeg0 2.1.5 package before the adapter is approved.
-
-## Scope and safety
-
-- Uses the legacy `tjInitDecompress`, `tjDecompressHeader3`, `tjDecompress2`, and `tjDestroy` API.
-- Checks compressed input size, dimensions, RGBA8 arithmetic, and a 256 MiB decoded-output budget before allocation.
-- Uses `TJPF_RGBA`, stops on decoder warnings, and enables the TurboJPEG progressive-scan limit.
-- The initial probe accepts RGB, YCbCr, and grayscale JPEG color spaces; CMYK/YCCK are rejected explicitly.
-- This is an ABI/decode smoke test, not a security audit, exhaustive JPEG conformance suite, or production decoder.
-- Do not add this C source to the installed AureaOS image.
-
-## Compatibility note
-
-TurboJPEG 2.1.x does not define `TJCS_DEFAULT` or `TJCS_UNKNOWN` in its legacy colorspace enum. The probe therefore initializes the output-only `jpegColorspace` integer to `-1`; `tjDecompressHeader3()` writes the detected value on success. Do not replace this with a newer TurboJPEG 3.x enum constant when checking Fedora Linux 45 compatibility.
-
-## Automated compatibility check
-
-The GitHub Actions workflow `.github/workflows/turbojpeg-abi.yml` compiles this probe and runs it against the committed wallpaper in Fedora Linux 45 and Fedora containers. It also inspects the linked TurboJPEG runtime library. A successful workflow validates only this probe and image path; it does not approve a Rust FFI adapter or replace review of the headers, exported symbols, runtime package and decoder boundary.
+TurboJPEG 2.1.x does not define `TJCS_DEFAULT` or `TJCS_UNKNOWN` in its legacy colorspace enum. The probe initializes the output-only `jpegColorspace` integer to `-1`; `tjDecompressHeader3()` writes the detected value on success. Do not substitute a newer TurboJPEG 3.x enum constant when checking compatibility with older runtime deployments.
