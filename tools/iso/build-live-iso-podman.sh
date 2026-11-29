@@ -116,7 +116,7 @@ sudo podman run --rm --privileged --security-opt label=disable \
         export DEBIAN_FRONTEND=noninteractive
         apt-get update
         apt-get install -y --no-install-recommends \
-            live-build tar sudo ca-certificates xorriso python3 \
+            live-build tar sudo ca-certificates xorriso python3 binutils \
             systemd-boot-efi systemd-ukify mtools dosfstools \
             squashfs-tools initramfs-tools-core librsvg2-bin x11-apps
 
