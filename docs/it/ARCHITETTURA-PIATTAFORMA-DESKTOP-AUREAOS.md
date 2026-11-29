@@ -1,0 +1,109 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# Architettura della piattaforma desktop AureaOS
+
+- Stato: direzione architetturale approvata; implementazione e certificazione hardware in corso.
+- Base: Fedora Linux 45, x86_64.
+- Codice AureaOS: Rust.
+- Desktop: Wayland esclusivamente.
+- Framework compositor: Smithay.
+- Rendering nativo: Vulkan esclusivamente.
+- Nessuna dipendenza da GNOME, KDE Plasma, Xfce o altri ambienti desktop.
+- Nessun X11 o XWayland.
+- Nessun backend OpenGL/GLES per il desktop AureaOS.
+
+## 1. Confine del prodotto
+
+AureaOS è una distribuzione Linux basata su Fedora con un ambiente desktop originale. Fedora è la piattaforma del sistema operativo; AureaOS è l'esperienza desktop e applicativa costruita sopra di essa.
+
+Fedora/Linux si occupa di kernel, driver, firmware, rilevamento hardware, DRM/KMS, Mesa, Vulkan loader, input, sessioni, servizi e aggiornamenti. AureaOS decide cosa mostrare, come si comporta il desktop, come rispondono i controlli, come sono disposte finestre e pannelli e quali funzioni offrire.
+
+Il compositor deve comporre le superfici Wayland e presentare i fotogrammi, ma deve usare lo stack grafico Linux e le astrazioni mantenute. Non deve riscrivere driver, firmware, Mesa, gestione dispositivi o infrastruttura di sessione.
+
+L'analogia del decoder è il criterio guida: il desktop deve adattare la propria interfaccia alle capacità esposte dalla piattaforma senza conoscere l'elettronica interna di ogni monitor o computer.
+
+## 2. Fedora e repository
+
+L'immagine AureaOS abilita i repository ufficiali Fedora e RPM Fusion Free e Nonfree. RPM Fusion amplia la disponibilità di pacchetti, ma non comporta l'installazione automatica di tutto il catalogo.
+
+I driver proprietari e i codec vengono selezionati singolarmente in base all'hardware, alla compatibilità con kernel e driver, alle licenze, alla sicurezza e alle condizioni di ridistribuzione. I repository testing, COPR e fonti arbitrarie non vengono abilitati per impostazione predefinita.
+
+Lo script tools/iso/fedora/config.sh abilita RPM Fusion nel root dell'immagine, aggiorna i metadati DNF5 e verifica che entrambi i repository siano attivi. Non modifica i repository del computer di sviluppo.
+
+## 3. Implementazione AureaOS
+
+Tutto il codice desktop, shell, interfaccia grafica, controlli e applicazioni di sistema sviluppati da AureaOS è scritto in Rust, salvo eccezioni tecniche circoscritte, motivate e documentate.
+
+Questo non significa riscrivere in Rust il kernel o ogni libreria di sistema. AureaOS riutilizza componenti Fedora consolidati, tra cui Mesa, Vulkan loader, PipeWire, systemd, NetworkManager, libinput, libseat e le API Linux.
+
+Non sono ammesse dipendenze runtime da GNOME Shell, Mutter, libadwaita, KDE Plasma, KWin, KDE Frameworks, Xfce o altri framework specifici di ambienti desktop. Sono ammesse crate Rust generiche e librerie Linux di sistema che non introducano un ambiente desktop come dipendenza.
+
+AureaOS Human Interfaces deve fornire il linguaggio visivo e la libreria condivisa di controlli nativi Rust. Il toolkit non va dichiarato completo finché layout, testo, input, accessibilità e rendering non sono realmente implementati.
+
+## 4. Responsabilità dei livelli
+
+### Fedora/Linux
+
+Possiede kernel, driver, firmware, discovery hardware, DRM/KMS, Mesa, driver Vulkan, Vulkan loader, libinput, udev, libseat/logind, systemd, D-Bus e i servizi di sistema. AureaOS interroga le capacità tramite API supportate e non crea sistemi paralleli.
+
+### Smithay
+
+È il framework Rust per l'integrazione Wayland e dei backend compositor Linux. Va riutilizzato per protocolli, superfici, input, sessione, udev, DRM/KMS e GBM nei limiti delle API della versione fissata. Se manca una singola operazione, si crea un adattatore minimo e isolato, non un backend duplicato.
+
+### AureaOS Compositor
+
+Possiede protocolli Wayland, superfici, finestre, focus, workspace, politica input, puntatore, composizione della scena, scheduling dei fotogrammi e integrazione Vulkan. Non possiede driver GPU, firmware, driver input, gestione generale dispositivi, servizi di sistema o una seconda implementazione DRM/GBM.
+
+### AureaOS Shell e Human Interfaces
+
+La shell possiede desktop, dock, launcher, pannelli, Quick Settings, notifiche, menu, preferenze e controlli accessibilità. Human Interfaces fornisce controlli Rust riutilizzabili, layout, temi, tipografia e semantica accessibile condivisa tra shell e applicazioni.
+
+## 5. Grafica Vulkan
+
+Vulkan è l'unica API di rendering dei componenti grafici nativi AureaOS. Fedora fornisce Vulkan loader e driver hardware/software. AureaOS interroga soltanto le feature necessarie al renderer e seleziona un percorso già implementato.
+
+Non si devono reimplementare Mesa o il Vulkan loader, né rendere DMA-BUF, modifier, direct scanout o sincronizzazione avanzata requisiti universali. Sono ottimizzazioni da usare quando disponibili.
+
+Classi previste:
+
+1. Vulkan hardware moderno: renderer attuale con feature effettivamente supportate.
+2. Vulkan hardware legacy: renderer render-pass/sincronizzazione compatibile, da completare e validare sull'intera scena.
+3. Vulkan software: Mesa lavapipe o altra implementazione approvata, solo se le prestazioni sono adeguate.
+4. Non supportato: dichiarare chiaramente l'incompatibilità; nessun ripiego OpenGL o X11.
+
+## 6. Obiettivo hardware
+
+AureaOS vuole supportare una gamma ampia di computer x86-64, inclusi sistemi di circa quindici anni fa. È un obiettivo di compatibilità, non una garanzia di accelerazione Vulkan per ogni GPU di quell'epoca.
+
+Il supporto dipende da CPU, RAM, kernel Fedora, firmware, driver mantenuto, versione e feature Vulkan, DRM/KMS, display e input. Le macchine vanno classificate come moderne, legacy accelerate, Vulkan software o non supportate. Nessun computer è certificato solo in base all'anno o al nome della GPU.
+
+Il renderer moderno usa Vulkan 1.3, Dynamic Rendering e Synchronization 2. Queste feature non sono il requisito universale per il supporto legacy. Il renderer Vulkan legacy e il percorso software devono essere completati e verificati prima di dichiararli supportati.
+
+La qualità grafica si adatta alle capacità: riduzione di blur, ombre, animazioni e carico dei fotogrammi quando necessario. Leggibilità, focus, accessibilità e correttezza dell'interazione non devono essere sacrificati.
+
+## 7. Input e display
+
+Linux e libinput forniscono discovery e gli eventi normalizzati. AureaOS decide comportamento desktop, temi cursore, posizione iniziale, effetto ingrandimento, menu contestuale, gesti e preferenze.
+
+Il sistema fornisce modalità video, informazioni disponibili su dimensioni e scala ed eventi hotplug. AureaOS decide layout logico, scala dell'interfaccia e disposizione delle finestre. Mouse, touchpad, tastiera, touchscreen e tavoletta devono poter coesistere.
+
+## 8. Ordine di sviluppo
+
+1. Audit e semplificazione del codice compositor/backend rispetto alle responsabilità Fedora e Smithay.
+2. Fondamenta del toolkit Rust Aurea Human Interfaces.
+3. Prima superficie Wayland reale con sfondo e puntatore visibile.
+4. Completamento del blocco input: mouse, touchpad, touchscreen, tablet, gesti e menu contestuale.
+5. Dock, launcher, finestre, pannelli e notifiche.
+6. Configurazione display e impostazioni desktop.
+7. Applicazioni e servizi secondo il catalogo prodotto.
+8. Certificazione hardware, avvio immagine e aggiornamenti.
+
+Non espandere HDR, multi-GPU, interop GPU avanzata o effetti opzionali prima che il desktop di base sia visibile e affidabile.
+
+## Documenti collegati
+
+- [Fedora Base](../architecture/FEDORA-BASE.md)
+- [Requisiti hardware](../architecture/HARDWARE-REQUIREMENTS.md)
+- [Vulkan Device Foundation](../architecture/VULKAN-DEVICE-FOUNDATION.md)
+- [Roadmap](../../ROADMAP.md)
+- [Catalogo applicazioni e componenti](../product/APPLICATION-CATALOG.md)
