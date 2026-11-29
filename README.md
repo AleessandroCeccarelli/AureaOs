@@ -105,7 +105,7 @@ AureaOS follows a modular architecture and aims to reuse established Linux infra
 
 Its current technical direction includes:
 
-- Fedora Linux 45, `amd64`.
+- Fedora Linux 45, `x86_64`.
 - Btrfs as the selected default installed filesystem.
 - Wayland-only desktop target (no X11 or XWayland compatibility layer planned).
 - Rust as the primary programming language for first-party AureaOS development where appropriate.
