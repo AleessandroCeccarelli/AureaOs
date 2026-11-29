@@ -116,7 +116,7 @@ jobs:
             sudo git curl gcc make pkgconf-pkg-config shellcheck \
             libdrm-devel mesa-libgbm-devel libinput-devel libseat-devel \
             turbojpeg-devel systemd-devel vulkan-loader-devel \
-            libwayland-devel libxkbcommon-devel glslang librsvg2-tools \
+            wayland-devel libxkbcommon-devel glslang librsvg2-tools \
             mesa-vulkan-drivers vulkan-tools
 
       - name: Check out repository
