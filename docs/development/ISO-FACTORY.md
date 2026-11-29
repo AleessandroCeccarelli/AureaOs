@@ -84,7 +84,6 @@ The validator checks:
 
 - UEFI El Torito boot entry.
 - UEFI El Torito boot entry.
-- Hybrid GPT partition map.
 - KIWI Live SquashFS payload.
 - AureaOS desktop executable and session launcher.
 - AureaOS systemd session unit.
@@ -98,7 +97,6 @@ A failed check prevents publication of the stable `AureaOS.iso` alias.
 Structural validation is only the first gate. Before calling the ISO bootable:
 
 1. Boot the exact candidate in QEMU with OVMF UEFI.
-2. Boot in legacy BIOS if that path is included in the generated image.
 3. Boot the same, checksum-verified candidate from Ventoy on the target Lenovo.
 4. Confirm the AureaOS desktop appears and record the complete boot result.
 5. Continue with pointer/input, DRM/KMS, Vulkan and hardware validation.
