@@ -122,9 +122,9 @@ mod tests {
 
     #[cfg(not(feature = "heif"))]
     #[test]
-    fn heif_is_explicitly_unsupported_without_feature() {
+    fn avif_is_explicitly_unsupported_without_feature() {
         assert_eq!(
-            decode(ImageFormat::Heic, b"file", DecodeLimits::default()).unwrap_err(),
+            decode(ImageFormat::Avif, b"file", DecodeLimits::default()).unwrap_err(),
             DecodeError::UnsupportedFormat
         );
     }
