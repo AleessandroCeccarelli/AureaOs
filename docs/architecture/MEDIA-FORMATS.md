@@ -11,7 +11,7 @@
 
 ## 1. Policy
 
-AureaOS supports a deliberately selected set of media formats. A format is not supported merely because a third-party library can decode it. New formats require an explicit product decision, a Debian-compatible implementation, licensing and dependency review, resource limits, tests, and an update to both language versions of this registry.
+AureaOS supports a deliberately selected set of media formats. A format is not supported merely because a third-party library can decode it. New formats require an explicit product decision, a Fedora-compatible implementation, licensing and dependency review, resource limits, tests, and an update to both language versions of this registry.
 
 The wallpaper system accepts **still raster images only**. Animated images and video files are not desktop wallpaper formats.
 
@@ -19,7 +19,7 @@ File extensions are hints for file pickers, not a security boundary. Importers m
 
 ## 2. Official desktop wallpaper image formats
 
-The following formats are approved for the AureaOS wallpaper format policy. “Approved” describes the product decision; it does not claim that every decoder has already been integrated or verified on Fedora and Debian.
+The following formats are approved for the AureaOS wallpaper format policy. “Approved” describes the product decision; it does not claim that every decoder has already been integrated or verified on Fedora and Fedora.
 
 | Format | Accepted extensions | Intended use | Implementation status |
 |---|---|---|---|
@@ -70,7 +70,7 @@ This section is reserved for future product decisions covering, at minimum:
 - metadata and cover-art handling;
 - recording, streaming and system-sound requirements, if approved separately.
 
-Do not infer audio support from the presence of a library, Linux system package, or another application's capability. Audio formats must be added here only after an explicit decision and compatibility/licensing review for Debian.
+Do not infer audio support from the presence of a library, Linux system package, or another application's capability. Audio formats must be added here only after an explicit decision and compatibility/licensing review for Fedora.
 
 ## 5. Other media categories
 
@@ -78,10 +78,10 @@ Additional categories (for example video playback, capture, streaming, subtitles
 
 ## 6. Dependency and implementation requirements
 
-- Debian 13 is the compatibility baseline. Fedora is the development and validation environment, not the product dependency authority.
+- Fedora Linux 45 is the compatibility baseline. Fedora is the development and validation environment, not the product dependency authority.
 - Keep codec-specific implementations inside `aurea-media` or another explicitly designated media component. The compositor consumes validated pixel buffers and must not own image codec dependencies.
 - Prefer narrowly enabled decoder features. Do not install broad codec/plugin bundles or encoders when only decoding is required.
-- Review upstream and transitive licenses, Debian package availability, runtime plugin discovery, security history, maintenance, footprint and ABI compatibility.
+- Review upstream and transitive licenses, Fedora package availability, runtime plugin discovery, security history, maintenance, footprint and ABI compatibility.
 - Decode on bounded workers, never in a compositor frame/render callback.
 - Apply input-size, dimension, pixel-count, allocation and output-byte limits. Reject malformed files and unsupported features deterministically.
 - Record the exact decoder/library and package decisions in the relevant architecture document and development log.
@@ -92,10 +92,10 @@ Additional categories (for example video playback, capture, streaming, subtitles
 A new format may be added only when all of the following are recorded:
 1. Product use case and exact extensions/container scope.
 2. Static versus animated behavior, where applicable.
-3. Debian-compatible decoder/library and required runtime packages.
+3. Fedora-compatible decoder/library and required runtime packages.
 4. License and transitive dependency review.
 5. Resource limits and malformed-input behavior.
-6. Test coverage and verification status on Debian and Fedora.
+6. Test coverage and verification status on Fedora and Fedora.
 7. Matching updates to both registry language versions.
 
 A codec being technically available is not, by itself, approval to ship it.
