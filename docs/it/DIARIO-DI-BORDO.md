@@ -71,3 +71,8 @@ Non dichiarare una build, un test o un boot riuscito senza output verificabile. 
 ### Correzioni Fedora 45 emerse dal primo prepare
 
 Il primo tentativo KIWI ha identificato due problemi concreti: i nomi dei pacchetti Wayland runtime erano errati (ora `libwayland-client` e `libwayland-server`) e il backend DNF5 di KIWI passava nomi di plugin legacy non disponibili in Fedora 45. È stato aggiunto uno shim Python locale e limitato al processo che rimuove soltanto quell'argomento obsoleto. È stata inoltre disattivata la verifica delle firme dei metadati repository, mantenendo la verifica delle firme dei pacchetti RPM.
+
+
+### Primo avanzamento reale della build Fedora 45
+
+La build successiva ha superato la risoluzione pacchetti e l'installazione del root tree KIWI, arrivando alla compilazione Rust del desktop nativo. La compilazione si è fermata per un riferimento errato alla variabile `_format` nel ramo AVIF del decoder. La correzione è stata pubblicata; il nuovo run deve verificare compilazione, completamento prepare/create e validazione strutturale ISO.
