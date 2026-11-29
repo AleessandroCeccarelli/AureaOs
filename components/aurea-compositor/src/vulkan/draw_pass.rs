@@ -332,6 +332,100 @@ impl VulkanDrawPass {
         Ok(())
     }
 
+    /// Records a client DMA-BUF surface through a cached Vulkan 1.0 render pass.
+    ///
+    /// The producer fence must be included in the frame submission wait list.
+    /// Ownership is acquired from the foreign queue for sampling and returned
+    /// to the foreign queue in GENERAL layout before the client reuses the buffer.
+    #[cfg(feature = "drm")]
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn record_shared_legacy_foreign_textured_region(
+        command_buffer: vk::CommandBuffer,
+        target: &VulkanLegacyRenderTarget<'_, '_, '_, '_, '_>,
+        pipeline: &VulkanSharedLegacyGraphicsPipeline,
+        source: &VulkanImageView<'_, '_>,
+        texture: &VulkanTextureBinding<'_, '_, '_, '_>,
+        set_index: u32,
+        previous_target_state: VulkanImageState,
+        final_target_state: VulkanImageState,
+        load: VulkanColorLoad,
+        viewport: vk::Viewport,
+        scissor: vk::Rect2D,
+        texture_transform: u32,
+    ) -> Result<(), VulkanDrawPassError> {
+        Self::validate(3, 1, final_target_state, load)?;
+        let view = target.view();
+        if !source.usage().contains(vk::ImageUsageFlags::SAMPLED) {
+            return Err(VulkanDrawPassError::MissingSampledImageUsage);
+        }
+        if !texture.references_view(source) {
+            return Err(VulkanDrawPassError::TextureSourceMismatch);
+        }
+        if source.image_handle() == view.image_handle()
+            || source.device().handle().handle() != view.device().handle().handle()
+        {
+            return Err(VulkanDrawPassError::IncompatibleTextureSource);
+        }
+        if !view.usage().contains(vk::ImageUsageFlags::COLOR_ATTACHMENT) {
+            return Err(VulkanDrawPassError::MissingColorAttachmentUsage);
+        }
+        if !pipeline.is_compatible_with_target(
+            view.device(),
+            view.format(),
+            target.render_pass_ref(),
+        ) {
+            return Err(VulkanDrawPassError::IncompatiblePipeline);
+        }
+        if !Self::legacy_load_matches(target, load) {
+            return Err(VulkanDrawPassError::IncompatibleRenderPassLoad);
+        }
+        Self::validate_region(view.width(), view.height(), viewport, scissor)?;
+
+        VulkanImageTransition::record_acquire_from_foreign(
+            source.device(),
+            command_buffer,
+            source.image_handle(),
+            VulkanImageState::ShaderRead,
+        )
+        .map_err(|_| VulkanDrawPassError::IncompatibleTextureSource)?;
+        VulkanImageTransition::record_color(
+            view.device(),
+            command_buffer,
+            view.image_handle(),
+            VulkanImageState::General,
+            VulkanImageState::ColorAttachment,
+        );
+
+        let scope = target.begin(command_buffer, [0.0; 4]);
+        pipeline.bind(command_buffer);
+        texture.bind(command_buffer, pipeline.layout(), set_index);
+        pipeline.push_constants(
+            command_buffer,
+            vk::ShaderStageFlags::VERTEX,
+            0,
+            &texture_transform.to_ne_bytes(),
+        );
+        pipeline.set_viewport_and_scissor_region(command_buffer, viewport, scissor);
+        pipeline.draw(command_buffer, 3, 1);
+        scope.end();
+
+        VulkanImageTransition::record_color(
+            view.device(),
+            command_buffer,
+            view.image_handle(),
+            VulkanImageState::ColorAttachment,
+            final_target_state,
+        );
+        VulkanImageTransition::record_release_to_foreign(
+            source.device(),
+            command_buffer,
+            source.image_handle(),
+            VulkanImageState::ShaderRead,
+        )
+        .map_err(|_| VulkanDrawPassError::IncompatibleTextureSource)?;
+        Ok(())
+    }
+
     /// Records a full-target clear draw with a cached shared legacy pipeline.
     pub fn record_shared_legacy_clear(
         command_buffer: vk::CommandBuffer,
