@@ -115,7 +115,7 @@ jobs:
           dnf install --assumeyes --setopt=install_weak_deps=False \
             sudo git curl gcc make pkgconf-pkg-config shellcheck \
             libdrm-devel mesa-libgbm-devel libinput-devel libseat-devel \
-            turbojpeg-devel libudev-devel vulkan-loader-devel \
+            turbojpeg-devel systemd-devel vulkan-loader-devel \
             libwayland-devel libxkbcommon-devel glslang librsvg2-tools \
             mesa-vulkan-drivers vulkan-tools
 
