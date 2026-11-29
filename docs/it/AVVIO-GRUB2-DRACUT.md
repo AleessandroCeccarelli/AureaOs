@@ -1,0 +1,45 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# Architettura di avvio GRUB2 e dracut Live
+
+## Percorso di avvio scelto
+
+AureaOS Roma 1.0 utilizza KIWI NG per generare una ISO Live ibrida con GRUB2 e il modulo Live dracut di KIWI NG.
+
+La catena di avvio è:
+
+1. Il firmware avvia la voce GRUB2 BIOS o UEFI generata da KIWI NG.
+2. GRUB2 carica il kernel Fedora e il relativo initramfs.
+3. Il modulo Live KIWI di dracut individua il supporto Live e monta il root SquashFS compresso.
+4. Il livello overlay fornisce un ambiente scrivibile durante la sessione Live.
+5. systemd avvia il servizio della sessione desktop nativa AureaOS su tty1.
+
+La descrizione immagine imposta `type image="iso"`, `flags="overlay"`, `filesystem="squashfs"`, `gpt_hybrid_mbr="true"` e il bootloader GRUB2. KIWI NG gestisce installazione del bootloader, voci EFI/BIOS, catalogo di avvio e creazione ISO.
+
+## Perché sostituisce il generatore di boot personalizzato
+
+Il precedente percorso assemblava manualmente filesystem Live, immagine EFI, installazione systemd-boot, generazione UKI e mastering xorriso. Questo duplicava responsabilità già implementate da un image builder di distribuzione e introduceva assunzioni personalizzate sulla geometria delle partizioni, sul formato initramfs e sulla ricerca della ISO.
+
+Il nuovo percorso affida queste responsabilità a KIWI NG e dracut. AureaOS descrive l'immagine desiderata e fornisce soltanto l'hook di integrazione del desktop.
+
+## Secure Boot e firmware
+
+Secure Boot non rientra nell'obiettivo di validazione iniziale di Roma 1.0. Il primo obiettivo è l'avvio x86_64 ibrido BIOS/UEFI con GRUB2 generato. Firma Secure Boot e registrazione delle chiavi richiedono una fase di progettazione e verifica separata.
+
+## Verifiche obbligatorie
+
+- Ispezionare il catalogo El Torito e confermare le voci BIOS e UEFI.
+- Ispezionare l'area di sistema e confermare la mappa partizioni ibrida.
+- Verificare che il payload Live SquashFS sia presente e non vuoto.
+- Avviare la candidata esatta in QEMU/OVMF.
+- Avviare la stessa candidata, verificata tramite checksum, da Ventoy su hardware fisico.
+- Verificare che systemd avvii il servizio desktop AureaOS e che la sessione grafica sia visibile.
+
+Una ISO strutturalmente valida non è considerata verificata al boot finché non sono state eseguite le prove QEMU e hardware.
+
+## Riferimenti
+
+- KIWI NG Live ISO: https://osinside.github.io/kiwi/example_use_cases/build_live_iso.html
+- Schema bootloader KIWI NG: https://osinside.github.io/kiwi/image_description/elements.html
+- Script e configurazione root tree KIWI NG: https://osinside.github.io/kiwi/building_images/scripts.html
+- Modulo Live dracut KIWI per Fedora 45: https://packages.fedoraproject.org/pkgs/kiwi/dracut-kiwi-live/fedora-45.html
