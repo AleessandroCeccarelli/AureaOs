@@ -8,10 +8,13 @@
 - Native implementation: Rust.
 - Desktop protocols: Wayland only.
 - Compositor framework: Smithay.
-- AureaOS renderer API: Vulkan only.
+- AureaOS renderer API: OpenGL ES 2 through EGL, using Smithay's maintained GL renderer.
+- Software compatibility renderer: Smithay/Pixman, subject to performance validation.
+- Vulkan: not part of the required desktop rendering path; existing Vulkan implementation is transitional and must be retired after the GLES path is integrated.
 - Prohibited desktop dependencies: GNOME, KDE Plasma, Xfce, and other desktop-environment frameworks or session components.
 - Prohibited display compatibility layers: X11 and XWayland.
-- Prohibited AureaOS rendering fallback: OpenGL/GLES.
+- Prohibited desktop dependencies: any other desktop environment's compositor, shell, toolkit or session services.
+- Prohibited display compatibility layers: X11 and XWayland.
 
 ## 1. Product boundary: Fedora is the platform, AureaOS is the desktop
 
@@ -53,7 +56,7 @@ The ISO build hook enables the RPM Fusion Free and Nonfree release packages in t
 
 All first-party AureaOS desktop, shell, system-service and graphical-application code is written in Rust unless a narrowly justified exception is approved and documented.
 
-Rust does not mean rewriting every dependency in Rust. AureaOS uses established system components and libraries where appropriate, including the Linux kernel, Mesa, Vulkan loader, PipeWire, systemd, NetworkManager, libinput, libseat and other Fedora-provided infrastructure.
+Rust does not mean rewriting every dependency in Rust. AureaOS uses established system components and libraries where appropriate, including the Linux kernel, Mesa, EGL/GLES implementation, PipeWire, systemd, NetworkManager, libinput, libseat and other Fedora-provided infrastructure.
 
 The desktop must not depend on a pre-existing desktop environment or its framework:
 
@@ -75,8 +78,8 @@ The platform owns:
 - Linux kernel, kernel drivers and device firmware.
 - Hardware discovery and kernel device enumeration.
 - DRM/KMS device and connector interfaces.
-- Mesa and vendor Vulkan userspace drivers.
-- Vulkan loader and system graphics libraries.
+- Mesa and vendor OpenGL ES/EGL userspace drivers.
+- EGL implementation and system graphics libraries.
 - libinput device event processing.
 - udev device notifications.
 - libseat/logind session and device access.
@@ -111,7 +114,7 @@ The compositor owns only the responsibilities necessary to deliver the AureaOS W
 - Cursor presentation and AureaOS pointer behavior.
 - Scene composition and frame scheduling.
 - Output layout and logical coordinate mapping.
-- Vulkan rendering and presentation integration.
+- OpenGL ES/EGL rendering and presentation integration.
 - Diagnostics for compositor-owned failures.
 
 The compositor does not own GPU driver discovery, kernel modesetting implementation, firmware, device permissions, input drivers, media decoding, system updates or general hardware inventory.
