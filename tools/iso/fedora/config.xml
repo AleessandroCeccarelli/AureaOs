@@ -36,10 +36,14 @@
     <package name="glibc"/>
     <package name="ca-certificates"/>
     <package name="fedora-gpg-keys"/>
+    <package name="dnf5"/>
   </packages>
 
   <packages type="image">
     <package name="bash"/>
+    <package name="dnf5"/>
+    <package name="fedora-release"/>
+    <package name="ca-certificates"/>
     <package name="coreutils"/>
     <package name="util-linux"/>
     <package name="systemd"/>
