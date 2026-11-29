@@ -39,7 +39,7 @@ ChatGPT/Aurea AI integration is exploratory. It is not a currently implemented d
 ## Technical commitments and trade-offs
 
 The current target architecture is:
-- Debian GNU/Linux 13 (Trixie), initially targeting `amd64`.
+- Fedora Linux 45, initially targeting `amd64`.
 - Rust as the primary language for first-party system components and applications where technically appropriate.
 - Wayland-only desktop session; no X11 or XWayland compatibility layer is planned.
 - Smithay as the current Wayland compositor framework.
