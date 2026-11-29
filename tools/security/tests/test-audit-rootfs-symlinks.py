@@ -49,17 +49,17 @@ class RootfsSymlinkAuditTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("Symlink audit passed.", result.stdout)
 
-    def test_accepts_var_lock_only_with_debian_tmpfiles_rule(self) -> None:
+    def test_accepts_var_lock_with_fedora_tmpfiles_rule(self) -> None:
         (self.root / "var/lock").symlink_to("/run/lock")
-        config = self.root / "usr/lib/tmpfiles.d/debian.conf"
+        config = self.root / "usr/lib/tmpfiles.d/var.conf"
         config.write_text("d /run/lock 1777 root root - -\n", encoding="utf-8")
 
         result = self.run_audit()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    def test_accepts_debian_relative_var_lock_link(self) -> None:
+    def test_accepts_relative_var_lock_link(self) -> None:
         (self.root / "var/lock").symlink_to("../run/lock")
-        config = self.root / "usr/lib/tmpfiles.d/debian.conf"
+        config = self.root / "usr/lib/tmpfiles.d/var.conf"
         config.write_text("d /run/lock 1777 root root - -\\n", encoding="utf-8")
 
         result = self.run_audit()
