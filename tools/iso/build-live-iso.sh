@@ -119,6 +119,8 @@ if (("${#ISO_FILES[@]}" != 1)); then
 fi
 ISO_PATH="${ISO_FILES[0]}"
 
+bash "$SCRIPT_DIR/tests/validate-live-image.sh" "$ISO_PATH"
+
 # Verify the image's boot catalog and hybrid partition map before publishing.
 ELTORITO_REPORT="$(xorriso -indev "$ISO_PATH" -report_el_torito as_mkisofs 2>&1)" || {
     echo "$ELTORITO_REPORT" >&2
