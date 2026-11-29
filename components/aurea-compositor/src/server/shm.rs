@@ -6,24 +6,28 @@
 //! Wayland shared-memory protocol integration.
 
 use smithay::{
-    backend::allocator::dmabuf::Dmabuf,
-    delegate_dmabuf, delegate_shm,
+    delegate_shm,
     reexports::wayland_server::protocol::wl_buffer::WlBuffer,
     wayland::{
         buffer::BufferHandler,
-        dmabuf::{DmabufGlobal, DmabufHandler, DmabufState, ImportNotifier},
         shm::{ShmHandler, ShmState},
     },
+};
+#[cfg(feature = "drm")]
+use smithay::{
+    backend::allocator::dmabuf::Dmabuf,
+    delegate_dmabuf,
+    wayland::dmabuf::{DmabufGlobal, DmabufHandler, DmabufState, ImportNotifier},
 };
 
 use crate::AureaCompositor;
 
 impl BufferHandler for AureaCompositor {
-    fn buffer_destroyed(&mut self, buffer: &WlBuffer) {
+    fn buffer_destroyed(&mut self, _buffer: &WlBuffer) {
         // SHM snapshots own copied pixels. DMA-BUF snapshots retain the
         // original resource until their GPU work has completed.
         #[cfg(feature = "drm")]
-        self.dmabuf_buffer_destroyed(buffer);
+        self.dmabuf_buffer_destroyed(_buffer);
     }
 }
 
