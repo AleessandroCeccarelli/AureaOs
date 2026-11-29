@@ -4,7 +4,7 @@
 
 Questo documento descrive il prodotto a cui aspiriamo e i principi che ne guidano lo sviluppo. Non è la descrizione di un sistema operativo già completato.
 
-AureaOS si basa su Debian GNU/Linux 13 (Trixie) per architettura `amd64`. Il progetto ha superato la fase del solo bootstrap Debian: include componenti iniziali in Rust per shell e compositor, oltre alle fondamenta per il rilevamento dei dispositivi DRM e la gestione delle uscite video.
+AureaOS si basa su Fedora Linux 45 per architettura `amd64`. Il progetto ha superato la fase del solo bootstrap Fedora: include componenti iniziali in Rust per shell e compositor, oltre alle fondamenta per il rilevamento dei dispositivi DRM e la gestione delle uscite video.
 
 Questi componenti sono ancora in sviluppo. AureaOS non offre ancora un desktop grafico completo né un sistema operativo pronto per l’uso quotidiano. Esperienza desktop e applicazioni di sistema fanno parte del percorso di sviluppo ancora in corso.
 
