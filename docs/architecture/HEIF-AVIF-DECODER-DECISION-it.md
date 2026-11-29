@@ -1,112 +1,72 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
-# Decoder HEIF / HEIC e AVIF — decisione d'integrazione
+# Decoder HEIF / HEIC e AVIF — decisione d'integrazione Fedora
 
-- Data: 2026-11-24
-- Stato: **Candidato condizionato; implementazione non ancora approvata**
+- Data: 29 novembre 2026
+- Stato: **selezionato per il profilo Fedora 45; compilazione nativa e verifica runtime ancora da eseguire**
 - Responsabile: `components/aurea-media`
 - Ambito: esclusivamente decodifica di singole immagini statiche per gli sfondi
 - Documento inglese: [HEIF-AVIF-DECODER-DECISION.md](HEIF-AVIF-DECODER-DECISION.md)
 
 ## Confine di prodotto
 
-AureaOS ha approvato HEIF/HEIC e AVIF come formati immagine statici per gli sfondi nel registro multimediale ufficiale. L'approvazione dei formati non approva automaticamente una dipendenza decoder e non significa che questi formati funzionino già.
+AureaOS supporta HEIF/HEIC e AVIF come formati di immagini statiche. La prima implementazione decodifica soltanto l'immagine principale. Non abilita riproduzione di sequenze, video o pipeline di riproduzione multimediale.
 
-L'adattatore dovrà:
-- decodificare soltanto l'immagine statica principale;
-- rifiutare sequenze di immagini e contenitori multi-immagine nella prima implementazione;
-- non esporre mai riproduzione video o di sequenze;
+L'adattatore deve:
+- rifiutare sequenze e contenitori con più immagini;
 - restituire pixel RGBA8 posseduti e compatti;
-- lavorare esclusivamente sul worker multimediale già limitato;
-- mantenere i dettagli dei codec nativi fuori dal compositor e dal renderer Vulkan.
+- lavorare sul worker multimediale già limitato;
+- mantenere i dettagli dei codec nativi fuori dal compositor e dal renderer Vulkan;
+- applicare limiti a input, numero di pixel e memoria prima e durante parsing/decodifica.
 
-## Tecnologia candidata
+## Tecnologia selezionata
 
-La candidata attuale è **libheif**, tramite il wrapper Rust sicuro **libheif-rs 3.0.0**.
+Il decoder scelto è **libheif**, tramite **libheif-rs 3.0.0**.
 
-Evidenze verificate:
-- libheif usa una sola API di decodifica per HEIF e AVIF e supporta implementazioni codec tramite plugin separati.
-- libheif-rs è un wrapper sicuro con licenza MIT. La documentazione corrente richiede gli header di sviluppo libheif versione 1.17 o successiva e indica Rust MSRV 1.82.
-- Il wrapper espone i limiti di sicurezza del contesto con la feature API `v1_19`, i limiti di memoria totale e il rilevamento delle sequenze con `v1_20`.
-- Debian 13 Trixie fornisce libheif 1.23.x, `libheif-dev` e pacchetti separati per i plugin decoder.
+Evidenze dei pacchetti Fedora Linux 45:
+- `libheif` è disponibile negli aggiornamenti Fedora 45 alla versione 1.23.7-1.fc45.
+- `libheif-devel` è disponibile nello stesso repository Fedora 45.
+- Il pacchetto runtime Fedora di libheif include moduli plugin decoder come dav1d, AOM, JPEG e altri in `/usr/lib64/libheif/`. L'immagine iniziale non richiede un pacchetto separato per ogni decoder.
+- Il profilo immagine include `libheif` e `libheif-devel`; la compilazione desktop abilita la feature `heif`. Il pacchetto di sviluppo viene rimosso dall'immagine finale dopo la compilazione; runtime libheif e moduli decoder restano installati.
 
-Riferimenti:
+Evidenze ufficiali dei pacchetti:
+- https://packages.fedoraproject.org/pkgs/libheif/libheif/fedora-45-updates.html
+- https://packages.fedoraproject.org/pkgs/libheif/libheif-devel/fedora-45-updates.html
+
+Riferimenti upstream e wrapper:
 - https://github.com/strukturag/libheif
 - https://docs.rs/libheif-rs/3.0.0/libheif_rs/
 - https://docs.rs/libheif-rs/3.0.0/libheif_rs/struct.SecurityLimits.html
 - https://docs.rs/libheif-rs/3.0.0/libheif_rs/struct.HeifContext.html
-- https://packages.debian.org/trixie/libheif-dev
-- https://packages.debian.org/trixie/libheif-plugin-libde265
-- https://packages.debian.org/trixie/libheif-plugin-dav1d
 
-## Proposta per l'ingombro delle dipendenze
+## Requisiti del decoder
 
-Usare plugin runtime dedicati alla sola decodifica:
-- Immagini statiche HEIC / HEVC: `libheif-plugin-libde265`.
-- Immagini statiche AVIF: `libheif-plugin-dav1d` (oppure `libheif-plugin-aomdec` soltanto se i test di compatibilità Debian dimostrano una ragione concreta per preferirlo).
+1. Applicare i limiti alla dimensione compressa prima di passare i byte a libheif.
+2. Creare il contesto e applicare i limiti di sicurezza prima del parsing dei dati non attendibili.
+3. Limitare i pixel tramite `DecodeLimits.max_pixels()`.
+4. Limitare la memoria totale tramite `DecodeLimits.max_output_bytes()` o un budget di lavoro documentato e più restrittivo.
+5. Eseguire il parsing da un buffer preso in prestito che rimane vivo per tutta la durata del contesto.
+6. Rifiutare `has_sequence()` e qualsiasi contenitore che non esponga esattamente una singola immagine statica di primo livello.
+7. Validare dimensioni, pixel, limiti per asse e byte di output con aritmetica controllata prima della decodifica.
+8. Decodificare in RGBA interleaved a 8 bit. La conservazione HDR è fuori dalla policy iniziale degli sfondi.
+9. Validare piano, stride e byte leggibili. Copiare riga per riga in un vettore RGBA8 compatto allocato in modo fallibile; non assumere che lo stride nativo sia larghezza × 4.
+10. Rilasciare immagine nativa, handle e contesto prima di restituire il buffer Rust posseduto.
 
-Per questa funzionalità non installare plugin encoder, il metapacchetto `libheif-plugins-all`, plugin decoder FFmpeg o librerie di riproduzione video. Il grafo esatto delle dipendenze runtime dovrà essere confermato tramite i metadati dei pacchetti Debian prima del packaging.
-
-Dipendenza di compilazione:
-- `libheif-dev` (oltre ai requisiti pkg-config del wrapper Rust).
-
-Dipendenze runtime:
-- `libheif1` e soltanto i plugin decoder selezionati con le rispettive librerie runtime transitive.
-
-Nomi e versioni dei pacchetti Fedora restano **non verificati**. Non dedurre la disponibilità sulla workstation locale dai risultati di GitHub Actions o dai metadati Debian.
-
-## Verifica di sicurezza e manutenzione
-
-Il README upstream di libheif consultato il 24/11/2026 segnala che il progetto è mantenuto da un singolo sviluppatore indipendente con finanziamenti ricorrenti limitati e che nel 2026 sono state esaminate, corrette e rilasciate 89 segnalazioni di sicurezza.
-
-È un segnale rilevante di rischio per un parser. Non esclude automaticamente libheif, ma impedisce un'adozione incondizionata. Prima dell'uso in produzione:
-- esaminare la politica di sicurezza upstream e le segnalazioni correnti;
-- stabilire come gli aggiornamenti di sicurezza Debian raggiungeranno l'immagine AureaOS;
-- mantenere il decoder isolato dietro l'API Aurea Media;
-- impedire che file malformati raggiungano il thread di rendering;
-- valutare un processo helper ristretto se il modello delle minacce non accetta un parser nativo in-process.
-
-## Sequenza di decodifica richiesta
-
-1. Applicare il limite già esistente alla dimensione compressa prima di passare i byte a libheif.
-2. Creare un contesto e applicare i limiti di sicurezza **prima del parsing** del contenitore non attendibile.
-3. Impostare il numero massimo di pixel immagine su `DecodeLimits.max_pixels()`.
-4. Impostare il limite di memoria totale del contesto libheif su `DecodeLimits.max_output_bytes()` (o su un budget di memoria di lavoro documentato e più restrittivo).
-5. Eseguire il parsing dal buffer preso in prestito; mantenerlo vivo per tutta la durata del contesto.
-6. Rifiutare `has_sequence()` e qualsiasi contenitore che non abbia esattamente un'immagine di primo livello.
-7. Ottenere l'handle dell'immagine principale e verificare larghezza, altezza, numero di pixel, limite per asse e lunghezza RGBA con aritmetica controllata prima della decodifica.
-8. Decodificare in RGBA interleaved a 8 bit. La conservazione della sorgente HDR è fuori dalla politica sfondi v1.0.
-9. Verificare presenza del piano, stride di riga e byte leggibili totali. Copiare riga per riga in un vettore RGBA8 compatto allocato in modo fallibile; non assumere che lo stride nativo sia uguale a larghezza × 4.
-10. Rilasciare immagine, handle e contesto prima di restituire il buffer Rust posseduto.
-
-L'insieme delle feature del wrapper deve includere almeno `v1_20` per esporre le API di sicurezza e rilevamento sequenze richieste. Non abilitare implicitamente la feature `latest` del crate: selezionare deliberatamente la superficie API minima necessaria.
+Le feature del wrapper devono includere il livello API che espone le API di sicurezza e rilevamento sequenze richieste (attualmente `v1_20`). Non abilitare implicitamente la feature mobile `latest`: selezionare deliberatamente l'API minima necessaria.
 
 ## Identificazione del contenitore
 
-Identificare i brand principali e compatibili ISO-BMFF `ftyp`, non l'estensione del file.
+Usare i brand ISO-BMFF `ftyp`, non l'estensione del file:
+- Brand AVIF statici: `avif`; rifiutare il brand sequenza `avis`.
+- Brand HEIC statici: `heic` e `heix`; rifiutare il brand sequenza `msf1`.
+- Il solo brand generico `mif1` non dimostra il supporto HEIC/AVIF.
+- Validare lunghezza dei box, overflow interi e allineamento dei brand compatibili.
+- Il rilevamento firma seleziona soltanto il decoder. Parsing libheif, rifiuto sequenze e validazione output restano obbligatori.
 
-- I brand AVIF per immagini statiche includono `avif`; rifiutare il brand di sequenza `avis`.
-- I brand HEIC per immagini statiche includono `heic` e `heix`; rifiutare il brand di sequenza `msf1`.
-- Non considerare il solo brand generico `mif1` come prova di supporto HEIC/AVIF.
-- Validare lunghezza dei box, overflow degli interi e allineamento dei brand compatibili prima di leggere i campi.
-- Il rilevamento della firma serve soltanto a selezionare il decoder. Parsing libheif, controllo sequenze e validazione decoder restano obbligatori.
+## Sicurezza e manutenzione
 
-## CI e compatibilità Debian
+libheif è un parser nativo di contenuti non attendibili e costituisce un confine sensibile per la sicurezza. Prima del rilascio, esaminare gli avvisi e le note upstream correnti, mantenere la libreria aggiornata tramite Fedora, conservare limiti risorse e test su input malformati e valutare un processo helper ristretto se il modello di minaccia richiede isolamento.
 
-L'attuale build Rust CI gira su Ubuntu 24.04 e non installa libheif. Non aggiungere una feature crate che richieda libheif 1.20+ a quel job senza aver prima verificato la versione della libreria nativa disponibile nel runner.
+## Stato delle verifiche
 
-Prima di abilitare l'adattatore nella build predefinita del workspace:
-1. Aggiungere un job di compatibilità dedicato Debian 13 Trixie con `libheif-dev`, `libheif-plugin-libde265`, `libheif-plugin-dav1d` e pkg-config.
-2. Verificare compilazione e linking esatti di `libheif-rs` / `libheif-sys` contro la libreria installata da Debian, non una copia vendorizzata o embedded.
-3. Verificare lo stesso percorso API/ABI sulla workstation Fedora di sviluppo quando disponibile.
-4. Confermare che l'immagine runtime Debian includa soltanto i pacchetti runtime selezionati.
-5. Aggiungere fixture HEIC e AVIF piccole, con licenza chiara o generate, oltre a fixture malformate, troncate, fuori limite, multi-immagine e con sequenze.
-6. Eseguire i normali controlli workspace, DRM/Vulkan, audit di sicurezza e test media dopo aver raggruppato le modifiche.
-
-## Stato attuale dell'implementazione — 24 novembre 2026
-
-- Aggiunto un adapter HEIF/AVIF privato in `aurea-media`, basato sulla dipendenza opzionale `libheif-rs = 3.0.0` con la sola feature API `v1_20`.
-- `aurea-media` espone la feature Cargo opt-in `heif`; `aurea-compositor` la inoltra con la propria feature `heif`. Nessuna delle due è attiva per default: le build ordinarie del workspace non acquisiscono una dipendenza nativa libheif.
-- L'adapter applica limiti a input, pixel, dimensioni e memoria del decoder nativo; rifiuta sequenze e contenitori multi-immagine; verifica il formato richiesto rispetto ai brand ISO-BMFF; copia il piano RGBA riga per riga in memoria posseduta e compatta.
-- Aggiunto un job CI Debian 13 che installa header libheif e plugin decoder selezionati, quindi compila/testa Aurea Media con `heif` attivo. La prima esecuzione ha rilevato un errore di visibilità Rust e Rust 1.85 Debian troppo vecchio per `image` (MSRV 1.88). Entrambe le cause sono state corrette nel sorgente/workflow, ma serve ancora una nuova esecuzione.
-- Revisione sicurezza/manutenzione, fixture reali HEIC/AVIF, parità pacchetti Fedora e verifica manifest runtime restano gate aperti. È un'implementazione opt-in in validazione, non ancora approvata per la produzione.
+Nomi e versioni dei pacchetti Fedora sono stati controllati sui metadati ufficiali Fedora 45 e registrati nel registro dipendenze. Il profilo KIWI include ora pacchetti runtime e sviluppo e abilita la feature Rust. Non è ancora stata eseguita una build KIWI Fedora, un test del decoder con la build Fedora di libheif o una prova runtime nella ISO. HEIF/AVIF non va dichiarato pronto per la produzione finché tali verifiche non sono superate.
