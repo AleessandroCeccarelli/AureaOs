@@ -137,35 +137,30 @@ AureaOS Human Interfaces owns shared Rust-native controls, layout primitives, ty
 
 Aurea Wallet, Fides, Quaero, Aurea Store, Aurea Time and the other applications/services described in the product catalog retain their documented ownership. They use shared AureaOS UI components and documented desktop APIs; they do not embed or recreate compositor internals.
 
-## 5. Graphics policy: Vulkan-only without replacing Linux
+## 5. Graphics policy: OpenGL ES first, platform-managed
 
-Vulkan is the only rendering API used by the AureaOS compositor and first-party native UI renderer. OpenGL and GLES are not alternate AureaOS rendering backends.
+The selected baseline renderer for the AureaOS compositor is **OpenGL ES 2 through EGL**, using Smithay's maintained GL renderer integration and the Fedora/Mesa userspace implementation. This is the simplest supported direction for the current project and its broad hardware-compatibility objective. It does not introduce X11: the desktop remains Wayland-only.
 
-The platform supplies the Vulkan loader and the available hardware or software Vulkan implementation. AureaOS consumes the capabilities exposed by that stack.
+Smithay's Pixman renderer is the only planned software-rendering fallback. It may be enabled only when its presentation integration is supported and measured performance is sufficient for a usable desktop. It is not a promise that every old computer will be responsive.
+
+Vulkan is not a required platform capability and must not be required by the installer or desktop startup. The existing AureaOS Vulkan implementation is transitional: do not add features to it. First integrate GLES rendering and real DRM/KMS presentation. Then retire Vulkan-only code, dependencies, shader assets, Cargo features, installer checks and stale documentation in small, reviewable changes.
+
+Prefer Smithay's EGL/GL, DRM/KMS, GBM, input and session abstractions wherever the pinned API supports the required path. Fedora/Mesa owns GPU drivers and userspace implementation. AureaOS must not build a second GPU driver stack or duplicate device/session management.
 
 The compositor may:
-- Select a Vulkan physical device through supported Vulkan/Smithay integration.
-- Query only the Vulkan features and presentation capabilities required by its renderer.
-- Choose an implemented rendering path based on verified capabilities.
-- Adapt effect quality, animation workload, render resolution and frame pacing.
-- Report unsupported capabilities clearly.
+- Initialize the renderer from the DRM device and EGL context provided by the selected Smithay backend.
+- Query only the GL/EGL extensions and buffer formats required by the implemented path.
+- Use DMA-BUF import, modifiers, direct scanout and explicit synchronization only as optional, capability-checked optimizations.
+- Reduce blur, shadows, animation complexity and frame rate on constrained hardware.
+- Report unsupported hardware or missing required EGL/GBM capabilities clearly.
 
 The compositor must not:
-- Scan sysfs/PCI databases to build a second general-purpose GPU inventory when udev/DRM/Vulkan already provide the required identity.
-- Load kernel drivers, firmware or vendor driver packages.
-- Reimplement Mesa or Vulkan loader behavior.
-- Assume that Vulkan API version alone guarantees every required feature.
-- Require DMA-BUF modifiers, foreign queue-family ownership, explicit synchronization or direct scanout as universal minimum capabilities.
-- Implement a custom DRM/GBM stack where Smithay and Fedora provide a suitable abstraction.
+- Require Vulkan loader, Vulkan 1.3, Dynamic Rendering or Synchronization2.
+- Implement a parallel GPU inventory, driver loader, DRM manager, GBM allocator or session manager when Fedora/Smithay already provides the abstraction.
+- Make multi-GPU rendering, direct scanout, HDR, DMA-BUF modifiers or explicit synchronization prerequisites for the first visible desktop.
+- Silently switch to X11, XWayland or another desktop compositor.
 
-### Rendering capability tiers
-
-1. **Hardware Vulkan path:** use the platform's hardware Vulkan driver and a renderer path whose features are actually supported.
-2. **Legacy hardware Vulkan path:** support older Vulkan implementations through a separately implemented and validated render-pass/synchronization path. It remains unavailable until the complete scene, cursor, wallpaper, surface and presentation pipeline is verified.
-3. **Software Vulkan path:** use a maintained software Vulkan implementation such as Mesa lavapipe when it is available and performance is acceptable. This preserves the Vulkan API policy; it is not a promise of acceptable performance on every old CPU.
-4. **Unsupported path:** if neither hardware nor software Vulkan can provide the required Vulkan contract and usable presentation, report the platform as unsupported. Do not silently fall back to OpenGL or X11.
-
-DMA-BUF, modifiers, direct scanout and advanced explicit synchronization are optional optimizations. They must not become hard requirements when a simpler supported Vulkan-to-platform presentation route can work.
+DMA-BUF, modifiers, direct scanout and explicit synchronization remain optional optimizations, not prerequisites for the first visible desktop.
 
 ## 6. Hardware support: fifteen-year compatibility goal
 
