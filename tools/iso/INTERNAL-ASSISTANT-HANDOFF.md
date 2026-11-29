@@ -19,7 +19,7 @@ Repository: `AleessandroCeccarelli/AureaOs`
 ## Current source of truth
 
 - `tools/iso/fedora/config.xml`: Fedora repositories, DNF5, package selection, KIWI Live ISO and GRUB2 UEFI settings.
-- `tools/iso/fedora/config.sh`: desktop compilation, assets, session/PAM integration and build-tool cleanup.
+- `tools/iso/fedora/config.sh`: desktop compilation, embedded default wallpaper, cursor/context-menu assets, AureaOS `/usr/lib/os-release` identity, session/PAM integration and build-tool cleanup.
 - `tools/iso/kiwi-compat/sitecustomize.py`: process-local KIWI DNF5 compatibility shim for Fedora 45.
 - `tools/build/bootstrap-fedora.sh`: KIWI `system prepare` wrapper.
 - `tools/iso/build-live-iso.sh`: clean source snapshot, persistent workspace, prepare/create orchestration, resume guard, validation and artifact publication.
@@ -78,7 +78,7 @@ Default workspace: `/var/tmp/aureaos-kiwi-build-<commit>`.
 - Physical Ventoy boot on the target Lenovo.
 - Hardware validation: pointer, touchpad, touchscreen, tablet, DRM/KMS and Vulkan.
 
-A successful ISO build and structural validator are not proof of a successful hardware boot. The first Fedora/KIWI end-to-end build and all boot tests remain pending until actual logs are supplied.
+A successful ISO build and structural validator are not proof of a successful hardware boot. The first Fedora/KIWI end-to-end build and all boot tests remain pending until actual logs are supplied. The image hook now writes the AureaOS product identity (`ID=aureaos`, `ID_LIKE=fedora`) to `/usr/lib/os-release`, matching the structural validator; the GitHub ISO artifact upload paths now include the actual run-specific workspace suffix.
 
 ## Research references
 
@@ -95,4 +95,4 @@ A successful ISO build and structural validator are not proof of a successful ha
 
 ## Latest Fedora build evidence
 
-A Fedora 45 KIWI run successfully passed package resolution and target-root installation, then reached Cargo compilation inside the KIWI `config.sh` hook. It failed on an undefined `_format` identifier in the AVIF decoder branch. The code fix is committed. Next run must confirm the desktop build and allow KIWI prepare/create to finish; no ISO success is claimed yet.
+A Fedora 45 KIWI run successfully passed package resolution and target-root installation, then reached Cargo compilation inside the KIWI `config.sh` hook. It failed on an undefined `_format` identifier in the AVIF decoder branch; the code fix is committed. Follow-up repository changes add the product release identity expected by the ISO validator and correct CI artifact paths for run-specific workspaces. Next run must confirm desktop compilation, KIWI prepare/create and structural validation; no ISO success is claimed yet.
