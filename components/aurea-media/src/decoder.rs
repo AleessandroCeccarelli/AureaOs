@@ -15,7 +15,6 @@ pub enum ImageFormat {
     Bmp,
     Tiff,
     WebP,
-    Heic,
     Avif,
 }
 
@@ -84,7 +83,7 @@ pub fn decode(
         ImageFormat::Png | ImageFormat::Bmp | ImageFormat::Tiff | ImageFormat::WebP => {
             raster::decode(format, input, limits)
         }
-        _format @ (ImageFormat::Heic | ImageFormat::Avif) => {
+        ImageFormat::Avif => {
             #[cfg(feature = "heif")]
             {
                 heif::decode(_format, input, limits)
