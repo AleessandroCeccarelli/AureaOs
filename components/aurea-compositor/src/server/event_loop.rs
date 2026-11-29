@@ -12,15 +12,20 @@ use std::{
 };
 
 use aurea_desktop_api::{
-    desktop_interaction::{DesktopInteractionSender, desktop_interaction_channel},
+    desktop_interaction::desktop_interaction_channel,
     display::DisplayColorController,
+    keyboard::KeyboardLayoutId,
+};
+#[cfg(feature = "drm")]
+use aurea_desktop_api::{
+    desktop_interaction::DesktopInteractionSender,
     input::{
         DesktopPointerBehaviorCommand, PointerSettingsCommand, TouchpadSettingsCommand,
         desktop_pointer_behavior_channel, pointer_settings_channel, touchpad_settings_channel,
     },
-    keyboard::KeyboardLayoutId,
 };
 use smithay::reexports::calloop::EventLoop;
+#[cfg(feature = "drm")]
 use std::sync::mpsc::Receiver;
 
 #[cfg(feature = "drm")]
