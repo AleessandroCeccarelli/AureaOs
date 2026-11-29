@@ -9,15 +9,14 @@ use crate::ImageFormat;
 
 const FTYP: &[u8; 4] = b"ftyp";
 const AVIF: &[u8; 4] = b"avif";
-const HEIC: &[u8; 4] = b"heic";
-const HEIX: &[u8; 4] = b"heix";
 const AVIS: &[u8; 4] = b"avis";
 const MSF1: &[u8; 4] = b"msf1";
 
-/// Identifies supported still-image brands without invoking a codec.
+/// Identifies AVIF still-image brands without invoking a codec.
 ///
 /// Animated/sequence brands are rejected even when they appear only in the
-/// compatible-brand list. Generic `mif1` files are deliberately not guessed.
+/// compatible-brand list. HEIC/HEVC is deliberately not accepted on the
+/// Fedora 45 base until a supported decoder is available in approved repos.
 pub fn detect_container_format(bytes: &[u8]) -> Option<ImageFormat> {
     let brands = parse_ftyp_brands(bytes)?;
     if brands.iter().any(|brand| *brand == AVIS || *brand == MSF1) {
@@ -25,9 +24,6 @@ pub fn detect_container_format(bytes: &[u8]) -> Option<ImageFormat> {
     }
     if brands.iter().any(|brand| *brand == AVIF) {
         return Some(ImageFormat::Avif);
-    }
-    if brands.iter().any(|brand| *brand == HEIC || *brand == HEIX) {
-        return Some(ImageFormat::Heic);
     }
     None
 }
@@ -84,19 +80,13 @@ mod tests {
     }
 
     #[test]
-    fn recognizes_avif_and_heic_still_brands() {
+    fn recognizes_avif_and_rejects_heic_until_a_decoder_is_available() {
         assert_eq!(
             detect_container_format(&ftyp(b"avif", &[])),
             Some(ImageFormat::Avif)
         );
-        assert_eq!(
-            detect_container_format(&ftyp(b"heic", &[])),
-            Some(ImageFormat::Heic)
-        );
-        assert_eq!(
-            detect_container_format(&ftyp(b"mif1", &[b"heix"])),
-            Some(ImageFormat::Heic)
-        );
+        assert_eq!(detect_container_format(&ftyp(b"heic", &[])), None);
+        assert_eq!(detect_container_format(&ftyp(b"mif1", &[b"heix"])), None);
     }
 
     #[test]
