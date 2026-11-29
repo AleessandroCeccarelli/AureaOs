@@ -63,11 +63,9 @@ jobs:
       - name: Audit locked Rust dependencies
         run: cargo audit
 
-  debian-media-dependencies:
-    name: Debian 13 media dependency compatibility
+  linux-media-dependencies:
+    name: Linux media dependency compatibility
     runs-on: ubuntu-24.04
-    container:
-      image: debian:trixie
     timeout-minutes: 20
 
     steps:
@@ -217,19 +215,17 @@ jobs:
       - name: Install stable Rust
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Validate bootstrap script
+      - name: Validate Fedora KIWI image scripts
         run: |
           shellcheck tools/run-aurea-native-test.sh tools/collect-previous-boot.sh
           bash -n tools/run-aurea-native-test.sh
           bash -n tools/collect-previous-boot.sh
           bash -n tools/iso/build-live-iso.sh
-          bash -n tools/iso/build-live-iso-podman.sh
-          bash -n tools/iso/scripts/build-systemd-boot-live-iso.sh
+          bash -n tools/build/bootstrap-fedora.sh
+          bash -n tools/iso/fedora/config.sh
           bash -n tools/iso/tests/validate-live-image.sh
-          sh -n tools/iso/hooks/010-build-aureaos.hook.chroot
+          bash -n tools/iso/tests/validate-live-image.sh
           sh -n tools/iso/scripts/aurea-live-session
-          sh -n tools/iso/tests/validate-chroot-boot.sh
-          bash -n tools/build/bootstrap-debian.sh
           bash -n tools/security/audit-rootfs-permissions.sh
           bash -n tools/security/tests/test-audit-rootfs-permissions.sh
           bash -n tools/installer/check-hardware-requirements.sh
@@ -239,7 +235,6 @@ jobs:
           python3 -m unittest discover -s tools/assets/tests -p 'test_*.py' -v
           python3 tools/assets/build_cursor_theme.py --output aurea-human-interfaces/cursors/generated/AureaOS-Light
           python3 tools/assets/build_cursor_theme.py --manifest aurea-human-interfaces/cursors/manifest-dark.toml --output aurea-human-interfaces/cursors/generated/AureaOS-Dark
-          sudo python3 -m unittest discover -s tools/build/tests -p 'test_*.py' -v
           sudo bash tools/security/tests/test-audit-rootfs-permissions.sh
           sudo python3 tools/security/tests/test-audit-rootfs-symlinks.py
           bash tools/installer/tests/check-hardware-requirements.sh
