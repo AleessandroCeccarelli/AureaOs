@@ -10,16 +10,16 @@
 
 > **[The human–AI partnership behind AureaOS](AUREAOS_HUMAN_AI_PARTNERSHIP.md)** — a small record of the human vision and AI-assisted work that are helping turn this project from ideas into code.
 
-AureaOS is a Linux distribution project built on Debian GNU/Linux 13 (Trixie) for `amd64` (x86-64). Its first release is **AureaOS Roma 1.0**.
+AureaOS is a Linux distribution project built on Fedora Linux 45 for `amd64` (x86-64). Its first release is **AureaOS Roma 1.0**.
 
-AureaOS aims to make Linux feel natural, coherent, and designed to respect users. Debian provides the lower-level system foundation, while AureaOS develops its own desktop experience, system integration, visual identity, and core applications.
+AureaOS aims to make Linux feel natural, coherent, and designed to respect users. Fedora provides the lower-level system foundation, while AureaOS develops its own desktop experience, system integration, visual identity, and core applications.
 
 ## Project Status
 
 **Latest fully green GitHub Actions run (Ubuntu 24.04, 18 November 2026; commit `12cddaa8fe35dff6d8b5e1eece5c5f70ce267424`):** Rust formatting, workspace build and tests, and the Rust dependency security-audit job all passed. See [CI run 44290834407](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/44290834407). This validates the checks configured in CI; it does not verify physical DRM/KMS output, a complete graphical desktop, or a bootable installation image. The separate [security audit](docs/security/SECURITY-AUDIT-2026-11-13.md) records outstanding hardening work and the known transitive `cgmath 0.18.0` advisory; a successful CI audit job must not be interpreted as a warning-free dependency report. See also [Vulkan / DRM scanout status](docs/architecture/VULKAN-SCANOUT-STATUS.md).
 
 
-AureaOS is in an early prototype stage. The repository includes a minimal Debian bootstrap, package manifests, design resources, and initial Rust components for the desktop session.
+AureaOS is in an early prototype stage. The repository includes a minimal Fedora KIWI bootstrap, package manifests, design resources, and initial Rust components for the desktop session.
 
 The project has progressed beyond its initial bootstrap stage. Its first system components are being developed as independent, modular Rust projects.
 
@@ -28,7 +28,7 @@ The Rust workspace is organized under `components/` and currently contains five 
 - **`aurea-desktop`** — the desktop entry point and composition root. It wires the desktop components together; it is not yet a finished desktop session or graphical interface.
 - **`aurea-shell`** — coordinates session lifecycle, events, compositor startup, and shutdown.
 - **`aurea-desktop-api`** — provides shared contracts between desktop components.
-- **`aurea-capture`** — provides the technology-independent capture request and session-coordination core; media and compositor adapters are not implemented yet.
+- **`aurea-cdnf5ure`** — provides the technology-independent cdnf5ure request and session-coordination core; media and compositor addnf5ers are not implemented yet.
 - **`aurea-compositor`** — implements the early Smithay-based Wayland compositor and owns compositor, graphics-device, and output responsibilities.
 
 The shell, compositor, API, and composition root are separate components with explicit responsibilities. Their presence in the workspace does not mean that Aurea Desktop is complete.
@@ -53,7 +53,7 @@ AureaOS is not yet a usable graphical desktop. Several essential capabilities re
 - A finished graphical shell and integrated system applications.
 - A complete, bootable AureaOS installation image.
 
-The Debian bootstrap profile also requires further validation and does not currently produce a complete bootable installation image.
+The Fedora KIWI bootstrap profile also requires further validation and does not currently produce a complete bootable installation image.
 
 Visual tokens, themes, icons, illustrations, and wallpapers are present as design assets. Their presence does not mean a working desktop or shared application library exists.
 
@@ -105,7 +105,7 @@ AureaOS follows a modular architecture and aims to reuse established Linux infra
 
 Its current technical direction includes:
 
-- Debian GNU/Linux 13 (Trixie), `amd64`.
+- Fedora Linux 45, `amd64`.
 - Btrfs as the selected default installed filesystem.
 - Wayland-only desktop target (no X11 or XWayland compatibility layer planned).
 - Rust as the primary programming language for first-party AureaOS development where appropriate.
@@ -118,8 +118,8 @@ Its current technical direction includes:
 - PipeWire for multimedia infrastructure.
 - NetworkManager for network management.
 - systemd for system and service management.
-- systemd-boot as the UEFI-only boot manager; Secure Boot is disabled for Roma 1.0. See [systemd-boot and UKI architecture](docs/architecture/SYSTEMD-BOOT-AND-UKI.md).
-- Separate update domains for Debian base packages, AureaOS system components, and Flatpak applications.
+- GRUB2 as the UEFI-only boot manager; Secure Boot is disabled for Roma 1.0. See [GRUB2 and dracut initramfs architecture](docs/architecture/SYSTEMD-BOOT-AND-dracut initramfs.md).
+- Separate update domains for Fedora base packages, AureaOS system components, and Flatpak applications.
 - Flatpak and Flathub for third-party application distribution.
 
 The selected technologies do not imply that their complete integration is already implemented.
@@ -154,11 +154,11 @@ The main documentation files are:
 - [Initial architecture](docs/architecture/INITIAL-ARCHITECTURE.md) — system layers and open decisions.
 - [Universal Desktop and Technology Strategy](docs/architecture/UNIVERSAL-DESKTOP-TECHNOLOGY-STRATEGY.md) — universal usability, accessibility, multimedia, productivity, technology maturity lanes, interoperability, and research policy.
 - [Aurea Link and Aurea Share](docs/architecture/AUREA-LINK-SHARE.md) — local-first sharing between devices and the system-wide Share experience.
-- [Aurea Share Online Integrations](docs/architecture/AUREA-SHARE-ONLINE-INTEGRATIONS.md) — provider APIs, OAuth, capability limits, security and service-specific adapters.
+- [Aurea Share Online Integrations](docs/architecture/AUREA-SHARE-ONLINE-INTEGRATIONS.md) — provider APIs, OAuth, capability limits, security and service-specific addnf5ers.
 - [Minimum hardware requirements](docs/architecture/HARDWARE-REQUIREMENTS.md) — the vendor-neutral Roma 1.0 CPU, memory, Vulkan, DRM/KMS, and GBM support floor.
-- [Debian base](docs/architecture/DEBIAN-BASE.md) — current bootstrap implementation and limitations.
-- [systemd-boot and UKI architecture](docs/architecture/SYSTEMD-BOOT-AND-UKI.md) — UEFI-only boot policy, first-release Secure Boot scope, UKI direction and recovery integration.
-- [Debian package manifests](debian/packages/README.md) — package groups and profile status.
+- [Fedora base](docs/architecture/FEDORA-BASE.md) — current bootstrap implementation and limitations.
+- [GRUB2 and dracut initramfs architecture](docs/architecture/SYSTEMD-BOOT-AND-dracut initramfs.md) — UEFI-only boot policy, first-release Secure Boot scope, dracut initramfs direction and recovery integration.
+- [Fedora package manifests](debian/packages/README.md) — package groups and profile status.
 - [External Services Register](docs/architecture/EXTERNAL-SERVICES.md) — hosting platforms, package sources, and planned external integrations.
 - [Planned applications](docs/product/PLANNED-APPLICATIONS.md) — candidate first-party applications.
 - [Planned system tools](docs/product/PLANNED-SYSTEM-TOOLS.md) — printer, scanner, and resource-monitor requirements.
@@ -194,8 +194,8 @@ The project is not adopting a proprietary or dual-licensing model at this stage.
 
 AureaOS development remains focused on the native desktop and its first-party applications. The Rust desktop composition root, Aurea Shell, and Smithay/DRM/Vulkan compositor are evolving prototypes, not a finished graphical environment.
 
-The first systemd-boot + UKI Debian Trixie Live ISO has now been generated. The user verified its SHA-256, ISO9660 structure, UEFI El Torito image, protective MBR/GPT and 256 MiB EFI partition. A physical Ventoy test on a Lenovo confirmed that systemd-boot/UKI starts Debian kernel 6.12.118 and reaches initramfs, but Debian live-boot fails with `Unable to find a medium containing a live file system`. The Ventoy exFAT partition and `AureaOS.iso` file are visible and mountable from initramfs; the Live desktop has not been reached.
+The first GRUB2 + dracut initramfs Fedora Linux 45 Live ISO has now been generated. The user verified its SHA-256, ISO9660 structure, UEFI El Torito image, protective MBR/GPT and 256 MiB EFI partition. A physical Ventoy test on a Lenovo confirmed that GRUB2/dracut initramfs starts Fedora kernel 6.12.118 and reaches initramfs, but Fedora live-boot fails with `Unable to find a medium containing a live file system`. The Ventoy exFAT partition and `AureaOS.iso` file are visible and mountable from initramfs; the Live desktop has not been reached.
 
-A source-level mitigation now embeds `findiso=/AureaOS.iso` in the UKI command line and the image validator checks for it. This change is committed but has not yet been included in a rebuilt ISO or tested on hardware. Therefore the current ISO is structurally validated but **not yet proven to boot successfully**. The next step is to pull the latest `main` on Fedora, resume the preserved Debian payload build, inspect the new UKI command line and validation report, then repeat the Ventoy test. Do not claim Live boot success until the desktop appears.
+A source-level mitigation now embeds `findiso=/AureaOS.iso` in the dracut initramfs command line and the image validator checks for it. This change is committed but has not yet been included in a rebuilt ISO or tested on hardware. Therefore the current ISO is structurally validated but **not yet proven to boot successfully**. The next step is to pull the latest `main` on Fedora, resume the preserved Fedora payload build, inspect the new dracut initramfs command line and validation report, then repeat the Ventoy test. Do not claim Live boot success until the desktop appears.
 
 The installer, disk partitioning, Btrfs installation, update and recovery flows remain deferred. See the [ISO Factory procedure](docs/development/ISO-FACTORY.md), [Italian development diary](docs/it/DIARIO-DI-BORDO.md), [English development log](docs/development/DEVELOPMENT-LOG.md), and [mandatory internal assistant handoff](tools/iso/INTERNAL-ASSISTANT-HANDOFF.md).
