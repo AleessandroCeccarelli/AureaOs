@@ -6,7 +6,7 @@ Questa roadmap registra lo stato attuale dell’implementazione e le priorità d
 
 AureaOS Roma 1.0 è destinato a Fedora Linux 45, architettura `amd64` (x86-64).
 
-Fedora costituisce la fondazione di livello inferiore. Ambiente desktop, esperienza di sistema, applicazioni fondamentali e identità del prodotto sono sviluppati e mantenuti dal progetto AureaOS.
+Fedora fornisce kernel, driver, firmware, Mesa/Vulkan, servizi e repository. Ambiente desktop Rust, toolkit UI, controlli, funzioni, applicazioni fondamentali e identità del prodotto sono sviluppati e mantenuti da AureaOS. Non sono ammesse dipendenze da GNOME, KDE Plasma, Xfce o altri ambienti desktop.
 
 ## Direzione del prodotto
 
@@ -35,6 +35,17 @@ Sviluppare alternative di prima parte per queste categorie potrà essere valutat
 **Ultima esecuzione GitHub Actions completamente verde verificata il 18 novembre 2026:** commit `12cddaa8fe35dff6d8b5e1eece5c5f70ce267424`, esecuzione [44290834407](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/44290834407). Formattazione Rust, compilazione e test del workspace e job di audit delle dipendenze sono terminati con successo.
 
 Questa esecuzione verifica i controlli configurati nella CI. Non dimostra il funzionamento dell’uscita DRM/KMS su hardware fisico, un desktop grafico completo o un’immagine di installazione avviabile. L’audit di sicurezza del progetto documenta inoltre rischi e attività ancora aperte, compreso l’avviso relativo alla dipendenza transitiva `cgmath 0.18.0`: il successo del job non deve essere interpretato come un rapporto dipendenze privo di avvisi.
+
+### Priorità architetturali immediate
+
+1. Completare l'audit e semplificare il codice GPU/DRM/GBM personalizzato riutilizzando Fedora e Smithay.
+2. Abilitare RPM Fusion Free e Nonfree nell'immagine Fedora; selezionare i singoli pacchetti dopo verifica hardware, licenze e sicurezza.
+3. Realizzare le fondamenta del toolkit nativo Rust Aurea Human Interfaces.
+4. Ottenere il primo desktop visibile: sfondo, puntatore, input, dock e launcher.
+5. Completare il blocco puntatore/input prima di passare alla configurazione monitor e agli effetti opzionali.
+6. Definire e validare fisicamente i percorsi Vulkan moderno, legacy e software per hardware datato.
+
+Vedi [Architettura della piattaforma desktop](ARCHITETTURA-PIATTAFORMA-DESKTOP-AUREAOS.md) e [Requisiti hardware](../architecture/HARDWARE-REQUIREMENTS.md).
 
 ### Implementato nel repository
 
