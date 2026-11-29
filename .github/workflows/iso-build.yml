@@ -40,7 +40,7 @@ jobs:
         run: |
           dnf -y upgrade
           dnf -y install \
-            sudo git tar findutils coreutils util-linux xorriso squashfs-tools \
+            sudo git tar findutils coreutils util-linux binutils xorriso squashfs-tools \
             kiwi-cli kiwi-systemdeps kiwi-systemdeps-iso-media \
             kiwi-systemdeps-bootloaders distribution-gpg-keys
       - name: Check out AureaOS source
