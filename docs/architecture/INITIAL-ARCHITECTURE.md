@@ -26,7 +26,7 @@ The initial release targets `x86_64` hardware and prioritizes:
 - Clear documentation of supported hardware, limitations, dependencies, and licenses.
 - Modular components with well-defined responsibilities.
 
-AureaOS uses Fedora as its lower-level system foundation. The desktop environment, system integration, visual identity, and first-party applications belong to the AureaOS product layer.
+AureaOS uses Fedora as its lower-level system foundation, including the kernel, drivers, firmware, services, Mesa/Vulkan and package repositories. Fedora is responsible for putting hardware capabilities into practice. AureaOS owns the Rust desktop environment, controls, functions, visual identity, system integration and first-party applications. The desktop must not depend on GNOME, KDE Plasma, Xfce or another desktop environment.
 
 ## 3. Architectural Principles
 
@@ -50,7 +50,7 @@ The system is divided into distinct layers.
 
 ### 4.1 Fedora Base
 
-The target base is Fedora Linux 45, `x86_64`, with Btrfs selected as the default installed filesystem.
+The target base is Fedora Linux 45, `x86_64`, with Fedora official repositories and RPM Fusion Free and Nonfree enabled in the target image, and Btrfs selected as the default installed filesystem. Fedora supplies the kernel, drivers, firmware, Mesa/Vulkan, device infrastructure and system services. AureaOS does not replace these platform components.
 
 The repository contains a Fedora 45 KIWI NG Live image profile that builds the native AureaOS desktop into the Live root.
 
@@ -132,7 +132,7 @@ Its contracts must describe responsibilities and communication interfaces rather
 
 ### 4.6 Wayland Compositor: Aurea Compositor
 
-`aurea-compositor` is the Wayland compositor component.
+`aurea-compositor` is the Wayland compositor component. Its scope is Wayland protocol handling, surface/window policy, input interpretation, scene composition and Vulkan presentation integration. It must reuse Smithay and Fedora/Linux abstractions for device discovery, DRM/KMS, GBM, libinput, udev and session access instead of maintaining duplicate platform managers.
 
 Its current implementation uses:
 
