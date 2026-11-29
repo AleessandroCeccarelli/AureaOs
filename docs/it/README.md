@@ -14,6 +14,7 @@ Le versioni italiane sono pensate per facilitare la collaborazione e la revision
 ## Scelte tecniche e architettura
 
 - [Principi tecnologici e architetturali](PRINCIPI-TECNOLOGICI.md)
+- [Architettura della piattaforma desktop AureaOS](ARCHITETTURA-PIATTAFORMA-DESKTOP-AUREAOS.md)
 - [Contratto di interoperabilità del desktop](INTEROPERABILITA-DESKTOP.md)
 
 ## Scelte tecniche e architettura
