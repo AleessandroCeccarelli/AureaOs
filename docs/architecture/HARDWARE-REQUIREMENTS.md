@@ -89,7 +89,9 @@ AureaOS must not maintain a parallel driver catalog, install firmware by guessin
 
 ## Installer and runtime checks
 
-Installer preflight should report capability results rather than use a rigid marketing-model whitelist:
+Installer preflight should report capability results rather than use a rigid marketing-model whitelist. The current `tools/installer/check-hardware-requirements.sh` still enforces the previous x86-64-v3, 8-GiB and hardware-Vulkan-1.3 gates; that script is not yet aligned with this policy and must be revised before it is used to accept/reject the new hardware target.
+
+The intended preflight checks are:
 
 1. CPU architecture and any actually required instruction-set features.
 2. Available RAM and storage.
