@@ -115,3 +115,9 @@ Do not infer physical boot success from a successful KIWI build or ISO structura
 ## 8. Current status
 
 The Fedora 45 KIWI image description, Fedora root bootstrap, desktop integration hook, ISO coordinator and structural validator have been added to the repository. They have not yet been executed on the user's Fedora workstation. The first KIWI prepare/create run, QEMU boot and physical Ventoy boot remain pending.
+
+### Fedora 45 compatibility shim
+
+The build coordinator passes `tools/iso/kiwi-compat` as `PYTHONPATH` to KIWI. Its `sitecustomize.py` removes the obsolete DNF5 argument `--disable-plugin=priorities,versionlock` from KIWI's runtime argument vector. Fedora 45 DNF5 does not provide these legacy plugin names, and rejects attempts to disable unmatched plugins. The shim is process-local, does not alter the installed KIWI package, and becomes a no-op if upstream removes the argument.
+
+Fedora metalink repositories are configured with RPM package-signature verification enabled. Repository metadata signature verification is not enabled because the selected Fedora metalink endpoints do not publish signed `repomd.xml.asc` files.
