@@ -19,7 +19,7 @@ AureaOS aims to make Linux feel natural, coherent, and designed to respect users
 **Latest fully green GitHub Actions run (Ubuntu 24.04, 18 November 2026; commit `12cddaa8fe35dff6d8b5e1eece5c5f70ce267424`):** Rust formatting, workspace build and tests, and the Rust dependency security-audit job all passed. See [CI run 44290834407](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/44290834407). This validates the checks configured in CI; it does not verify physical DRM/KMS output, a complete graphical desktop, or a bootable installation image. The separate [security audit](docs/security/SECURITY-AUDIT-2026-11-13.md) records outstanding hardening work and the known transitive `cgmath 0.18.0` advisory; a successful CI audit job must not be interpreted as a warning-free dependency report. See also [Vulkan / DRM scanout status](docs/architecture/VULKAN-SCANOUT-STATUS.md).
 
 
-AureaOS is in an early prototype stage. The repository includes a minimal Fedora KIWI bootstrap, package manifests, design resources, and initial Rust components for the desktop session.
+AureaOS is in an early prototype stage. The repository includes a Fedora 45 KIWI Live image profile, a native desktop build hook, ISO validation scripts, design resources, and the Rust components for the desktop session.
 
 The project has progressed beyond its initial bootstrap stage. Its first system components are being developed as independent, modular Rust projects.
 
@@ -53,7 +53,7 @@ AureaOS is not yet a usable graphical desktop. Several essential capabilities re
 - A finished graphical shell and integrated system applications.
 - A complete, bootable AureaOS installation image.
 
-The Fedora KIWI bootstrap profile also requires further validation and does not currently produce a complete bootable installation image.
+The Fedora KIWI image pipeline is implemented in the repository, but its first end-to-end build and boot tests are still pending.
 
 Visual tokens, themes, icons, illustrations, and wallpapers are present as design assets. Their presence does not mean a working desktop or shared application library exists.
 
@@ -157,8 +157,10 @@ The main documentation files are:
 - [Aurea Share Online Integrations](docs/architecture/AUREA-SHARE-ONLINE-INTEGRATIONS.md) — provider APIs, OAuth, capability limits, security and service-specific adapters.
 - [Minimum hardware requirements](docs/architecture/HARDWARE-REQUIREMENTS.md) — the vendor-neutral Roma 1.0 CPU, memory, Vulkan, DRM/KMS, and GBM support floor.
 - [Fedora base](docs/architecture/FEDORA-BASE.md) — current bootstrap implementation and limitations.
-- [GRUB2 and dracut initramfs architecture](docs/architecture/SYSTEMD-BOOT-AND-dracut initramfs.md) — UEFI-only boot policy, first-release Secure Boot scope, dracut initramfs direction and recovery integration.
-- [Fedora package manifests](debian/packages/README.md) — package groups and profile status.
+- [GRUB2 and dracut Live boot](docs/architecture/GRUB2-AND-DRACUT-BOOT.md) — hybrid BIOS/UEFI boot path, KIWI Live integration and validation gates.
+- [Fedora base](docs/architecture/FEDORA-BASE.md) — Fedora 45 package and image architecture.
+- [ISO factory](docs/development/ISO-FACTORY.md) — repeatable KIWI build, validation and recovery procedure.
+- [ISO factory in Italian](docs/it/ISO-FACTORY.md) — procedura di build, validazione e ripresa.
 - [External Services Register](docs/architecture/EXTERNAL-SERVICES.md) — hosting platforms, package sources, and planned external integrations.
 - [Planned applications](docs/product/PLANNED-APPLICATIONS.md) — candidate first-party applications.
 - [Planned system tools](docs/product/PLANNED-SYSTEM-TOOLS.md) — printer, scanner, and resource-monitor requirements.
@@ -190,12 +192,14 @@ AureaOS product ownership and visual identity are separate from software licensi
 The project is not adopting a proprietary or dual-licensing model at this stage. Any future change to the licensing or distribution model is an open strategic decision and must be reviewed separately, with attention to copyright ownership, contributor permissions, and applicable license obligations.
 
 
-## Current engineering checkpoint — 28 November 2026
+## Current engineering checkpoint — 29 November 2026
 
-AureaOS development remains focused on the native desktop and its first-party applications. The Rust desktop composition root, Aurea Shell, and Smithay/DRM/Vulkan compositor are evolving prototypes, not a finished graphical environment.
+AureaOS development remains focused on the native desktop and first-party applications. The Rust desktop composition root, Aurea Shell, and Smithay/DRM/Vulkan compositor are evolving prototypes, not a finished graphical environment.
 
-The first GRUB2 + dracut initramfs Fedora Linux 45 Live ISO has now been generated. The user verified its SHA-256, ISO9660 structure, UEFI El Torito image, protective MBR/GPT and 256 MiB EFI partition. A physical Ventoy test on a Lenovo confirmed that GRUB2/dracut initramfs starts Fedora kernel 6.12.118 and reaches initramfs, but Fedora live-boot fails with `Unable to find a medium containing a live file system`. The Ventoy exFAT partition and `AureaOS.iso` file are visible and mountable from initramfs; the Live desktop has not been reached.
+The ISO strategy has been reset to **Fedora Linux 45 + KIWI NG**. The new pipeline uses KIWI's two-phase `system prepare` / `system create` workflow, GRUB2, dracut's `dracut-kiwi-live` module and a SquashFS Live root with overlay. The Fedora profile compiles the AureaOS desktop inside the target root, configures the systemd/PAM session and validates the required runtime payload before creating the ISO.
 
-A source-level mitigation now embeds `findiso=/AureaOS.iso` in the dracut initramfs command line and the image validator checks for it. This change is committed but has not yet been included in a rebuilt ISO or tested on hardware. Therefore the current ISO is structurally validated but **not yet proven to boot successfully**. The next step is to pull the latest `main` on Fedora, resume the preserved Fedora payload build, inspect the new dracut initramfs command line and validation report, then repeat the Ventoy test. Do not claim Live boot success until the desktop appears.
+A GitHub Actions build job now runs inside a privileged Fedora 45 container. Its first attempt installed the KIWI prerequisites but stopped before image preparation because Git rejected the runner-owned checkout as an unsafe directory inside the privileged container. The workflow has been corrected to add the checkout path to Git's safe-directory list; the next run must verify that fix and proceed through KIWI prepare/create.
 
-The installer, disk partitioning, Btrfs installation, update and recovery flows remain deferred. See the [ISO Factory procedure](docs/development/ISO-FACTORY.md), [Italian development diary](docs/it/DIARIO-DI-BORDO.md), [English development log](docs/development/DEVELOPMENT-LOG.md), and [mandatory internal assistant handoff](tools/iso/INTERNAL-ASSISTANT-HANDOFF.md).
+No Fedora KIWI ISO, structural validation, QEMU boot or physical Ventoy boot is yet claimed successful. The old ISO candidates and workspaces remain preserved for reference. The next acceptance gates are a completed Fedora image build, structural validation, QEMU/OVMF boot and a physical Ventoy boot on the target Lenovo.
+
+The installer, installed-disk partitioning, Btrfs deployment, update/recovery flows and final hardware support remain separate workstreams. The first immediate goal is a reliable Live ISO that reaches the AureaOS desktop; only then will the remaining pointer/input, DRM/KMS and Vulkan hardware validation continue.
