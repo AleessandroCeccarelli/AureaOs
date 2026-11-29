@@ -96,3 +96,7 @@ The next Fedora 45 KIWI run must prove that package resolution and the prepare p
 - Smithay 0.7 Vulkan backend: https://smithay.github.io/smithay/smithay/backend/renderer/vulkan/index.html
 - Fedora 45 KIWI CLI: https://packages.fedoraproject.org/pkgs/kiwi/kiwi-cli/fedora-45.html
 - Fedora 45 KIWI Live module: https://packages.fedoraproject.org/pkgs/kiwi/dracut-kiwi-live/fedora-45.html
+
+## Latest build evidence
+
+The latest Fedora 45 run passed repository/package resolution and progressed through target-root installation into the native desktop compilation hook. It stopped on a Rust compile error caused by an obsolete `_format` identifier in the AVIF decoder branch; that identifier has been corrected. KIWI prepare/create and ISO validation remain unverified until the next workflow run completes.
