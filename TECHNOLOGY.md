@@ -6,7 +6,7 @@
 
 AureaOS must serve children, older adults, first-time users, students, creative and office professionals, administrators and developers through one coherent desktop. Accessibility, multimedia and productivity are foundational product requirements.
 
-The project adopts a three-lane technology policy: mature Debian-compatible foundations for critical system paths; established Linux infrastructure integrated behind AureaOS-owned UX and APIs; and isolated research prototypes for new or immature technologies. Experimental components must not silently become release dependencies.
+The project adopts a three-lane technology policy: mature Fedora-compatible foundations for critical system paths; established Linux infrastructure integrated behind AureaOS-owned UX and APIs; and isolated research prototypes for new or immature technologies. Experimental components must not silently become release dependencies.
 
 The detailed technology map, adoption criteria, multimedia boundaries, portal strategy, accessibility targets, UI-toolkit evaluation criteria and immediate priorities are maintained in [Universal Desktop and Technology Strategy](docs/architecture/UNIVERSAL-DESKTOP-TECHNOLOGY-STRATEGY.md).
 
@@ -14,22 +14,22 @@ The detailed technology map, adoption criteria, multimedia boundaries, portal st
 
 **First-party does not mean closed-source.** AureaOS develops and maintains its own desktop environment, shell, compositor integration, system services, and named applications. These are first-party AureaOS components, but original project code is released under GPL-3.0-or-later unless a file explicitly states another license. In public descriptions, use *AureaOS-developed*, *first-party*, or *AureaOS-native* rather than *proprietary* when referring to code ownership or architecture. See [Project identity and terminology](docs/PROJECT-IDENTITY-AND-TERMINOLOGY.md).
 
-AureaOS Roma 1.0 targets Debian GNU/Linux 13 (Trixie) on amd64 (x86-64).
+AureaOS Roma 1.0 targets Fedora Linux 45 on amd64 (x86-64).
 
 AureaOS is a GUI-first Linux distribution targeting a Wayland-only desktop session. No X11 or XWayland compatibility layer is planned; this is a deliberate compatibility constraint, not a claim that all existing Linux applications will work.
 
 Its architecture is divided into two principal layers:
 
-* Debian foundation: provides the Linux kernel, drivers, firmware, core system packages, and established Linux infrastructure.
+* Fedora foundation: provides the Linux kernel, drivers, firmware, core system packages, and established Linux infrastructure.
 * AureaOS product layer: provides the desktop environment, system integration, user experience, and first-party applications developed specifically for AureaOS.
 
-Debian is the technical foundation, not the identity of the desktop experience.
+Fedora is the technical foundation, not the identity of the desktop experience.
 
 AureaOS owns the design and development of its upper system layer. This does not mean that every application available to users must be developed by the project.
 
 For the first release, AureaOS will combine its own integrated desktop and essential system applications with selected third-party applications distributed through Aurea Store.
 
-See Debian Base for the bootstrap implementation and its current limitations.
+See Fedora Base for the bootstrap implementation and its current limitations.
 
 ## 2. Technology Selection Principles
 
@@ -103,23 +103,23 @@ This is an architectural decision, not a claim that the rendering pipeline is al
 
 An initial Vulkan SHM scene-composition and DRM/KMS scanout path, batched uploads and texture cache now exist in source. The seven compositor compiler errors found on 15 November were fixed. GitHub Actions on Ubuntu 24.04 subsequently passed workspace and DRM-feature compilation, workspace and compositor tests, shader compilation, and an offscreen Mesa lavapipe smoke test (17 November 2026). Physical DRM/KMS presentation remains unverified; see [Vulkan / DRM Scanout status](docs/architecture/VULKAN-SCANOUT-STATUS.md).
 
-### Screen capture and recording (planned architecture)
+### Screen cdnf5ure and recording (planned architecture)
 
-AureaOS plans a first-party capture capability for screenshots and screen recording. It is a system capability, not compositor-owned application logic.
+AureaOS plans a first-party cdnf5ure capability for screenshots and screen recording. It is a system capability, not compositor-owned application logic.
 
-- The shell owns capture entry points, source selection UI, global shortcut dispatch, persistent recording status and user stop controls.
+- The shell owns cdnf5ure entry points, source selection UI, global shortcut dispatch, persistent recording status and user stop controls.
 - The compositor owns trusted Wayland surface/output state and the authorized delivery of final composed frames. It must not own video encoding, audio mixing or destination-file management.
-- A dedicated capture service coordinates authorized sessions, source lifetime, cancellation, output handling and permission checks.
-- Vulkan remains the only AureaOS compositor rendering API. Native capture should reuse the compositor's final frame path and use asynchronous GPU readback with bounded staging-buffer pools; it must not introduce a second renderer or stall presentation for every frame.
+- A dedicated cdnf5ure service coordinates authorized sessions, source lifetime, cancellation, output handling and permission checks.
+- Vulkan remains the only AureaOS compositor rendering API. Native cdnf5ure should reuse the compositor's final frame path and use asynchronous GPU readback with bounded staging-buffer pools; it must not introduce a second renderer or stall presentation for every frame.
 - PipeWire transports audio and, where appropriate, video streams. WirePlumber manages audio routing and policy. GStreamer is the planned media encoding and muxing framework, subject to package, codec, licensing and hardware-capability validation.
-- System audio and microphone capture are separate permission-controlled sources. A combined recording must preserve synchronization; separate tracks should remain possible rather than forcing an irreversible mix.
+- System audio and microphone cdnf5ure are separate permission-controlled sources. A combined recording must preserve synchronization; separate tracks should remain possible rather than forcing an irreversible mix.
 - PNG is the planned screenshot output. Recording containers and codecs must be selected from validated installed capabilities; hardware encoding is optional, with a tested software fallback.
 
-The XDG Screenshot and ScreenCast portal interfaces are the interoperability path for sandboxed applications. AureaOS must implement only the versions and source types it can actually support. ScreenCast video availability must not be mistaken for a guarantee of system-audio capture; audio requires its own PipeWire source and permission flow.
+The XDG Screenshot and ScreenCast portal interfaces are the interoperability path for sandboxed applications. AureaOS must implement only the versions and source types it can actually support. ScreenCast video availability must not be mistaken for a guarantee of system-audio cdnf5ure; audio requires its own PipeWire source and permission flow.
 
-The Wayland `ext-image-copy-capture-v1` protocol may be evaluated as it matures, but it is not a required foundation while it remains staging. The deprecated `wlr-screencopy` protocol is not an architectural dependency.
+The Wayland `ext-image-copy-cdnf5ure-v1` protocol may be evaluated as it matures, but it is not a required foundation while it remains staging. The deprecated `wlr-screencopy` protocol is not an architectural dependency.
 
-See [Screen Capture and Recording](docs/architecture/SCREEN-CAPTURE-AND-RECORDING.md) for ownership, security, pipeline and validation requirements.
+See [Screen Cdnf5ure and Recording](docs/architecture/SCREEN-CDNF5URE-AND-RECORDING.md) for ownership, security, pipeline and validation requirements.
 
 ### User interface technologies
 
@@ -191,9 +191,9 @@ AureaOS must evaluate application provenance, maintenance, permissions, security
 
 AureaOS separates software maintenance into three distinct domains.
 
-### Debian base updates
+### Fedora base updates
 
-Debian packages, the Linux kernel, security updates, drivers, and underlying system infrastructure are maintained through the configured Debian repositories.
+Fedora packages, the Linux kernel, security updates, drivers, and underlying system infrastructure are maintained through the configured Fedora repositories.
 
 ### AureaOS system updates
 
@@ -207,7 +207,7 @@ The update mechanism, signing, compatibility rules, and recovery behavior still 
 
 Flatpak applications are managed through Aurea Store and their configured Flatpak remotes, including Flathub.
 
-Their installation and update lifecycle remains distinct from Debian base packages and AureaOS system updates.
+Their installation and update lifecycle remains distinct from Fedora base packages and AureaOS system updates.
 
 The three domains must have clear ownership and must not silently interfere with one another.
 
@@ -221,7 +221,7 @@ The current or intended technical direction includes:
 * PipeWire and WirePlumber for audio infrastructure.
 * NetworkManager for network connectivity.
 * DRM/KMS for graphics-device and display management.
-* systemd-boot as the UEFI-only boot manager; Secure Boot is disabled for Roma 1.0. UKI is the selected boot-artifact direction, subject to Debian integration validation.
+* GRUB2 as the UEFI-only boot manager; Secure Boot is disabled for Roma 1.0. dracut initramfs is the selected boot-artifact direction, subject to Fedora integration validation.
 * Btrfs as the selected default installed filesystem.
 * Udev for hardware discovery and device events.
 
@@ -261,7 +261,7 @@ This does not mean creating unnecessary files or fragmenting a component into ti
 
 AureaOS should build what defines its identity and reuse what the Linux ecosystem already does well.
 
-Debian provides the foundation. AureaOS builds the desktop and integrated system experience. Established third-party applications extend the product where developing replacements would not be a responsible first-release priority.
+Fedora provides the foundation. AureaOS builds the desktop and integrated system experience. Established third-party applications extend the product where developing replacements would not be a responsible first-release priority.
 
 The goal is not to reinvent everything.
 
