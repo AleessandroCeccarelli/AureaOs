@@ -81,7 +81,7 @@ Conservare metadati e preferenze AureaOS nelle directory XDG di dati/configurazi
 
 Usare come candidato principale un database locale embedded. SQLite è il candidato preferito per la prima fase: maturo, ispezionabile, transazionale, portabile e senza necessità di un server database. È una scelta candidata, non una dipendenza già approvata o introdotta.
 
-Prima dell'implementazione verificare su Debian 13 e Fedora:
+Prima dell'implementazione verificare su Fedora 13 e Fedora:
 - disponibilità della libreria SQLite e dei pacchetti di sviluppo;
 - disponibilità di FTS5 nella build di sistema selezionata;
 - manutenzione, licenza, MSRV e modalità di linking statico/dinamico del binding Rust;
@@ -165,7 +165,7 @@ Non introdurre nel desktop iniziale un database vettoriale, runtime ML, indice c
 
 1. Finalizzare contratti pubblici per elementi/metadati/query e regole di identità stabile.
 2. Esaminare moduli file, desktop, ricerca e media già esistenti per evitare responsabilità duplicate.
-3. Prototipare disponibilità di database e FTS5 su Debian 13 e Fedora senza introdurre ancora una dipendenza runtime.
+3. Prototipare disponibilità di database e FTS5 su Fedora 13 e Fedora senza introdurre ancora una dipendenza runtime.
 4. Implementare scanner e macchina a stati di riconciliazione con test filesystem sintetici.
 5. Aggiungere integrazione eventi con gestione overflow e recupero.
 6. Aggiungere estrazione MIME e metadati a basso costo.
