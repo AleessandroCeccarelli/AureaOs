@@ -18,7 +18,7 @@ Questo documento descrive la procedura operativa per trasformare uno snapshot pu
 - KIWI `system create` per generare la ISO Live.
 - dracut con `dracut-kiwi-live` e percorso Live KIWI `flags="overlay"`.
 - SquashFS per il filesystem Live in sola lettura.
-- GRUB2 e layout ibrido BIOS/UEFI generato da KIWI.
+- GRUB2 UEFI generato da KIWI.
 - Nessuna UKI personalizzata, nessuna EFI image dimensionata manualmente, nessun catalogo El Torito scritto a mano e nessuna fase separata di mastering ISO.
 
 L'ambiente di build è Fedora e la destinazione è Fedora 45. Non viene installato un desktop environment: la sessione grafica è AureaOS.
@@ -82,9 +82,7 @@ La ripresa controlla il commit esatto e il marker di prepare riuscito. Ogni tent
 
 Il validatore controlla:
 
-- Entry El Torito per BIOS.
 - Entry El Torito per UEFI.
-- Tabella partizioni GPT ibrida.
 - Payload SquashFS Live generato da KIWI.
 - Eseguibile desktop e launcher di sessione AureaOS.
 - Unit systemd della sessione AureaOS.
@@ -98,7 +96,6 @@ Se un controllo fallisce, l'alias stabile `AureaOS.iso` non viene pubblicato.
 La validazione strutturale è soltanto il primo livello. Prima di dichiarare avviabile la ISO:
 
 1. Avviare la candidata esatta in QEMU con firmware UEFI OVMF.
-2. Verificare il percorso BIOS tradizionale se incluso nell'immagine.
 3. Avviare la stessa candidata, verificata tramite checksum, da Ventoy sul Lenovo.
 4. Verificare che appaia il desktop AureaOS e registrare il risultato completo.
 5. Proseguire con i test di puntatore/input, DRM/KMS, Vulkan e hardware.
