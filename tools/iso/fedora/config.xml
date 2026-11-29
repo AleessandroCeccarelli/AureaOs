@@ -77,8 +77,8 @@
     <package name="libheif"/>
     <package name="turbojpeg"/>
     <package name="libxkbcommon"/>
-    <package name="wayland-libs-client"/>
-    <package name="wayland-libs-server"/>
+    <package name="libwayland-client"/>
+    <package name="libwayland-server"/>
     <package name="pipewire"/>
     <package name="pipewire-pulseaudio"/>
     <package name="pipewire-alsa"/>
