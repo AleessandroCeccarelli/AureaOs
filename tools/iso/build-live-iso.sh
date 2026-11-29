@@ -33,7 +33,7 @@ if (($#)); then
     case "$1" in --help|-h) usage; exit 0 ;; *) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;; esac
 fi
 
-for tool in git tar realpath flock sudo dnf rpm uname sha256sum python3 find install stat awk date; do
+for tool in git tar realpath flock sudo dnf rpm uname sha256sum python3 find install stat awk date strings; do
     command -v "$tool" >/dev/null 2>&1 || { echo "Required Fedora host command not found: $tool" >&2; exit 1; }
 done
 
@@ -57,7 +57,7 @@ fi
 # Install the complete, explicit host toolchain when any required executable
 # or KIWI entry point is missing. Checking only kiwi-ng was insufficient:
 # an existing partial KIWI installation could lack xorriso or unsquashfs.
-HOST_TOOLS=(git tar realpath flock sha256sum xorriso python3 find install stat awk date unsquashfs kiwi-ng)
+HOST_TOOLS=(git tar realpath flock sha256sum xorriso python3 find install stat awk date strings unsquashfs kiwi-ng)
 HOST_TOOLS_MISSING=0
 for tool in "${HOST_TOOLS[@]}"; do
     if ! command -v "$tool" >/dev/null 2>&1; then
@@ -67,7 +67,7 @@ for tool in "${HOST_TOOLS[@]}"; do
 done
 if ((HOST_TOOLS_MISSING)); then
     echo "Installing the complete Fedora KIWI NG host toolchain..."
-    sudo dnf install -y git tar coreutils util-linux findutils gawk python3 \
+    sudo dnf install -y git tar coreutils util-linux findutils gawk python3 binutils \
         kiwi-cli kiwi-systemdeps kiwi-systemdeps-iso-media \
         kiwi-systemdeps-bootloaders distribution-gpg-keys xorriso squashfs-tools
 fi
