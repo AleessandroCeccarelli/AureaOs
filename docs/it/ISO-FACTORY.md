@@ -117,7 +117,7 @@ Una build KIWI riuscita o un report strutturale positivo non dimostrano il boot 
 
 ## 9. Stato attuale
 
-La descrizione KIWI Fedora 45, il bootstrap del root tree, l'hook di integrazione desktop, il coordinatore ISO e il validatore strutturale sono stati aggiunti al repository. Non sono ancora stati eseguiti sul computer Fedora dell'utente. Restano da eseguire la prima fase KIWI prepare/create, il boot QEMU e il boot fisico tramite Ventoy.
+La descrizione KIWI Fedora 45, il bootstrap del root tree, l'hook di integrazione desktop, il coordinatore ISO e il validatore strutturale sono pubblicati. I precedenti tentativi ISO non hanno prodotto un sistema avviabile accettato: una prova fisica tramite Ventoy di un'immagine precedente si è fermata nell'initramfs perché mancava `/scripts/live`. Restano obbligatori un KIWI prepare/create riuscito, la validazione strutturale, il boot QEMU/OVMF e il boot fisico tramite Ventoy. È inoltre ancora pendente la verifica sulla workstation Fedora 45 dell'utente.
 
 ### Compatibilità Fedora 45
 
