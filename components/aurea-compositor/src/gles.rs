@@ -1,0 +1,98 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Smithay GLES2/EGL renderer ownership.
+//!
+//! This module deliberately contains no AureaOS shader, buffer allocator,
+//! presentation queue or GPU-discovery implementation. EGL and GLES objects
+//! are created by Smithay from the GBM device opened for the owning DRM node.
+
+use std::{error::Error, fmt};
+
+use smithay::backend::{
+    allocator::gbm::GbmDevice,
+    drm::DrmDeviceFd,
+    egl::{display::EGLDisplay, context::EGLContext},
+    renderer::gles::GlesRenderer,
+};
+
+/// Failure while initializing the Smithay GLES2 renderer for a DRM device.
+#[derive(Debug)]
+pub struct GlesBackendInitError {
+    stage: &'static str,
+    message: String,
+}
+
+impl GlesBackendInitError {
+    fn new(stage: &'static str, error: impl fmt::Display) -> Self {
+        Self {
+            stage,
+            message: error.to_string(),
+        }
+    }
+}
+
+impl fmt::Display for GlesBackendInitError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "GLES/EGL {} initialization failed: {}", self.stage, self.message)
+    }
+}
+
+impl Error for GlesBackendInitError {}
+
+/// One Smithay-managed EGL display and GLES2 renderer for a DRM device.
+///
+/// The EGL display owns the GBM native display object. The GLES renderer owns
+/// its EGL context. Keeping both here makes their lifetime explicit and
+/// prevents the GBM/EGL resources from being torn down before the renderer.
+pub struct GlesBackend {
+    display: EGLDisplay,
+    renderer: GlesRenderer,
+}
+
+impl GlesBackend {
+    /// Initializes GBM-backed EGL and Smithay's GLES2 renderer.
+    ///
+    /// The descriptor is a retained clone of the already-opened Smithay DRM
+    /// device descriptor; this function never opens a device or bypasses
+    /// libseat/session ownership.
+    pub fn new(drm_fd: DrmDeviceFd) -> Result<Self, GlesBackendInitError> {
+        let gbm = GbmDevice::new(drm_fd)
+            .map_err(|error| GlesBackendInitError::new("GBM", error))?;
+
+        // Smithay requires this call to be unsafe because external EGL users
+        // could terminate a display created with the same native parameters.
+        // AureaOS centralizes EGL ownership in this backend and does not call
+        // eglTerminate through another library.
+        let display = unsafe { EGLDisplay::new(gbm) }
+            .map_err(|error| GlesBackendInitError::new("display", error))?;
+
+        let context = EGLContext::new(&display)
+            .map_err(|error| GlesBackendInitError::new("context", error))?;
+
+        // Smithay requires that this context is not current on another thread.
+        // The compositor initializes and uses its renderer on the Calloop
+        // thread, so the context has a single-threaded owner.
+        let renderer = unsafe { GlesRenderer::new(context) }
+            .map_err(|error| GlesBackendInitError::new("renderer", error))?;
+
+        Ok(Self { display, renderer })
+    }
+
+    /// Mutable access to the Smithay GLES2 renderer.
+    pub fn renderer(&mut self) -> &mut GlesRenderer {
+        &mut self.renderer
+    }
+
+    /// Whether Mesa/EGL reports this renderer as software-backed.
+    pub fn is_software(&self) -> bool {
+        self.renderer.is_software()
+    }
+
+    /// Access to the EGL display used by this renderer.
+    pub fn display(&self) -> &EGLDisplay {
+        &self.display
+    }
+}
