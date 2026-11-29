@@ -14,9 +14,9 @@
 
 ## 1. Regole operative non negoziabili
 
-1. **Debian 13 Trixie amd64 è la piattaforma di destinazione.** Fedora è l'ambiente di sviluppo, non la base del prodotto.
+1. **Fedora Linux 45 45 amd64 è la piattaforma di destinazione.** Fedora è l'ambiente di sviluppo, non la base del prodotto.
 2. **Wayland nativo, Smithay, Vulkan.** Nessun X11, XWayland o backend OpenGL nel progetto desktop.
-3. Non introdurre dipendenze senza controllare disponibilità, versione, licenza, ABI, pacchetti Debian Trixie e comportamento in runtime.
+3. Non introdurre dipendenze senza controllare disponibilità, versione, licenza, ABI, pacchetti Fedora Linux 45 e comportamento in runtime.
 4. Un modulo presente non equivale a una funzione completa. Tracciare sempre il percorso: configurazione → avvio → API → servizio → evento → UI → persistenza → test.
 5. **Modularità:** un file deve avere una responsabilità chiara. Evitare file monolitici; obiettivo ordinario sotto 400 righe. I file più grandi richiedono motivazione e piano di suddivisione.
 6. Non eseguire build locali, `cargo fmt` o test sul Fedora dell'utente a ogni modifica. Accumulare modifiche e fare una verifica raggruppata quando l'utente torna al computer. CI GitHub può essere usata per verifiche mirate.
@@ -27,14 +27,14 @@
 
 ## 2. Visione e decisioni di prodotto consolidate
 
-AureaOS Roma 1.0 è una distribuzione Debian con un livello desktop progettato e mantenuto dal progetto. La direzione è una GUI coerente, familiare a chi proviene da Windows/macOS, con strumenti grafici per le attività ordinarie.
+AureaOS Roma 1.0 è una distribuzione Fedora con un livello desktop progettato e mantenuto dal progetto. La direzione è una GUI coerente, familiare a chi proviene da Windows/macOS, con strumenti grafici per le attività ordinarie.
 
 ### 2.1 Piattaforma e sistema
-- Debian GNU/Linux 13 Trixie, amd64.
+- Fedora Linux 45 45, amd64.
 - Btrfs come filesystem predefinito scelto per l'installazione; Btrfs snapshot non è il flusso di backup previsto.
 - Aurea Time dovrà gestire backup e ripristino.
 - UEFI come direzione della prima release; Secure Boot escluso dalla prima release.
-- La documentazione corrente indica systemd-boot/UKI come scelta architetturale più recente. Non confonderla con le precedenti discussioni su GRUB2: verificare e mantenere una sola decisione coerente nei documenti, script e manifest.
+- La documentazione corrente indica GRUB2/dracut initramfs come scelta architetturale più recente. Non confonderla con le precedenti discussioni su GRUB2: verificare e mantenere una sola decisione coerente nei documenti, script e manifest.
 - GPL-3.0-or-later per il lavoro originale AureaOS; branding e proprietà del prodotto non significano software closed-source.
 
 ### 2.2 Stack desktop
@@ -67,8 +67,8 @@ AureaOS Roma 1.0 è una distribuzione Debian con un livello desktop progettato e
 
 La storia va letta insieme a `docs/development/DEVELOPMENT-LOG.md`, che è il diario cronologico autorevole.
 
-1. **Fondazioni e identità:** scelta Debian come base, nome AureaOS, licenza GPL-3.0-or-later, architettura modulare e identità visiva.
-2. **Bootstrap e packaging:** script Debian, manifest dei pacchetti, locale inglese e tastiera italiana. La presenza dei manifest non equivale a rootfs validato o sistema installabile.
+1. **Fondazioni e identità:** scelta Fedora come base, nome AureaOS, licenza GPL-3.0-or-later, architettura modulare e identità visiva.
+2. **Bootstrap e packaging:** script Fedora, manifest dei pacchetti, locale inglese e tastiera italiana. La presenza dei manifest non equivale a rootfs validato o sistema installabile.
 3. **Compositor nativo:** Smithay/Wayland, socket Wayland, seat, superfici SHM, keyboard/pointer, DRM device discovery e primi percorsi Vulkan.
 4. **GPU e output:** inventario GPU, gestione DRM, registrazione/rimozione output, pubblicazione Wayland, geometria multi-output e scanout. La validazione fisica resta distinta dalla CI.
 5. **Desktop e input:** finestre/workspace, selezione desktop, mouse, touchpad, touchscreen, tablet tool e gesti. Il supporto varia per famiglia di eventi e hardware.
@@ -143,7 +143,7 @@ Workflow più recente esaminato: [Rust CI #1782](https://github.com/AleessandroC
 
 | Job | Esito | Significato |
 |---|---|---|
-| Debian 13 media dependency compatibility | PASS | libheif Trixie, decoder HEIF attivo, desktop feature HEIF compilata |
+| Fedora Linux 45 media dependency compatibility | PASS | libheif 45, decoder HEIF attivo, desktop feature HEIF compilata |
 | Rust dependency security audit | PASS | `cargo audit` sul lockfile usato dal job |
 | Build and test workspace | PASS | script controllati, workspace check/test, compositor DRM/Vulkan, shader, smoke test lavapipe |
 | Rust formatting | FAIL | `cargo fmt --all -- --check` segnala formattazione da sistemare |
@@ -225,12 +225,12 @@ Questa lista è una prima raccolta, non un elenco esaustivo. Le priorità potran
 - ICC: parsing robusto, storage, profili display e pipeline effettiva; evitare che l'esistenza di API venga scambiata per color management completo.
 - PipeWire audio/video: integrazione, permessi e portale.
 
-### 8.6 Debian, boot e installazione — DA COMPLETARE
-- Pacchetti Trixie, versioni minime, feature flags e dipendenze native.
+### 8.6 Fedora, boot e installazione — DA COMPLETARE
+- Pacchetti 45, versioni minime, feature flags e dipendenze native.
 - Bootstrap su rootfs pulito e verifica risoluzione pacchetti.
 - Utente, gruppi, polkit, libseat, udev rules, servizi, rete, firewall e firmware.
 - Btrfs partitioning/subvolumes/mount/initramfs.
-- Coerenza tra scelta systemd-boot/UKI e manifest/script.
+- Coerenza tra scelta GRUB2/dracut initramfs e manifest/script.
 - Installer, recovery, update e rollback.
 - ISO esclusa dall'attività corrente; nessuna nuova build ISO senza autorizzazione.
 
@@ -238,7 +238,7 @@ Questa lista è una prima raccolta, non un elenco esaustivo. Le priorità potran
 - Threat model compositor, parser media, IPC, filesystem, process launch e Flatpak.
 - Permessi rootfs, symlink, file modes e confini utente/root.
 - Licenze e provenienza di codice, font, icone, cursori, suoni e wallpaper.
-- Dipendenze Rust e native Debian, advisory, MSRV, ABI e aggiornamenti.
+- Dipendenze Rust e native Fedora, advisory, MSRV, ABI e aggiornamenti.
 - Verifica PR Dependabot senza assumere che un bump semver sia compatibile.
 
 ## 9. Manutenzione dei documenti
@@ -285,7 +285,7 @@ I test hardware e Vulkan fisici sono separati e richiedono la macchina e i dispo
 4. Audit input e shortcut, inclusi percorsi touchpad/touchscreen/tablet.
 5. Audit shell, Dock, Launcher, desktop e servizi.
 6. Audit wallpaper/media/capture/colore.
-7. Audit Debian, packaging, boot, security e CI.
+7. Audit Fedora, packaging, boot, security e CI.
 8. Correggere le incongruenze documentali e pubblicare inventario italiano/inglese.
 9. Solo dopo l'audit, ordinare le correzioni per rischio e dipendenze e riprendere lo sviluppo.
 
@@ -365,7 +365,7 @@ Il codice separa correttamente, almeno a livello di modello:
 |---|---|---|---|---|
 | AUD-015 | Alta | Requisito Vulkan 1.3 non allineato al precedente obiettivo 1.0–1.4 | Decisione di prodotto da confermare; il repository attuale è esplicito | Mantenere il requisito 1.3 per Roma 1.0 salvo decisione nuova e progetto tecnico |
 | AUD-016 | Media | Descrizione del fallback linear-tiling in `VULKAN-DEVICE-FOUNDATION.md` non corrisponde al codice attuale | Documentazione incoerente | Correggere la distinzione core linear vs DMA-BUF modifier |
-| AUD-017 | Alta | Il fallback software richiede comunque Vulkan CPU 1.3 | Limite di compatibilità | Documentare come requisito; verificare lavapipe Trixie e CPU reali |
+| AUD-017 | Alta | Il fallback software richiede comunque Vulkan CPU 1.3 | Limite di compatibilità | Documentare come requisito; verificare lavapipe 45 e CPU reali |
 | AUD-018 | Alta | Nessuna ricreazione del renderer dopo `VK_ERROR_DEVICE_LOST` | Mancanza deliberata di recovery | Progettare in futuro un lifecycle globale; non tentare retry parziali |
 | AUD-019 | Alta | Mancano prove di scanout su GPU/driver fisici rappresentativi | Non verificato | Piano hardware AMD/Intel/NVIDIA, laptop ibridi e multi-monitor |
 | AUD-020 | Media | Il percorso direct è disabilitato per output dopo un errore recuperabile | Fallback per-output presente | Verificare che la disabilitazione venga resettata solo quando il modo/device cambia e non perda opportunità di riattivazione |
