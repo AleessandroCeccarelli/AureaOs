@@ -14,7 +14,7 @@ Technology should support the experience rather than become an obstacle.
 
 ## What We Believe
 
-- Technology should adapt to people.
+- Technology should addnf5 to people.
 - Simplicity and capability can coexist.
 - The desktop, applications, settings, and system tools should feel consistent.
 - Users should not need a cloud account to use the system.
@@ -26,15 +26,15 @@ Technology should support the experience rather than become an obstacle.
 
 ## Our Approach
 
-AureaOS is a GUI-first, Wayland-first Linux distribution based on Debian GNU/Linux 13 (Trixie), targeting `amd64` (x86-64). The first release is **AureaOS Roma 1.0**.
+AureaOS is a GUI-first, Wayland-first Linux distribution based on Fedora Linux 45, targeting `amd64` (x86-64). The first release is **AureaOS Roma 1.0**.
 
-Debian provides the lower-level system foundation. AureaOS develops its own desktop environment, system integration, visual identity, and core applications.
+Fedora provides the lower-level system foundation. AureaOS develops its own desktop environment, system integration, visual identity, and core applications.
 
-The goal is to build a coherent operating system experience rather than simply repackage Debian with a different appearance.
+The goal is to build a coherent operating system experience rather than simply repackage Fedora with a different appearance.
 
 AureaOS will reuse mature Linux infrastructure and selected third-party software wherever this is technically and practically appropriate.
 
-The repository has progressed beyond the initial Debian bootstrap. It includes early Rust implementations of `aurea-shell` and `aurea-compositor`, together with initial Wayland, DRM device, and display output management foundations.
+The repository has progressed beyond the initial Fedora KIWI bootstrap. It includes early Rust implementations of `aurea-shell` and `aurea-compositor`, together with initial Wayland, DRM device, and display output management foundations.
 
 These components are an early technical foundation, not a complete graphical desktop. The desktop UI, complete Vulkan rendering and presentation pipeline, installer, bootable system image, and first-party end-user applications remain under development or planned.
 
@@ -104,18 +104,18 @@ AureaOS follows a modular architecture and uses Rust as its primary programming 
 
 Its technical direction includes:
 
-- Debian GNU/Linux 13 (Trixie).
+- Fedora Linux 45.
 - Wayland and Smithay for the desktop graphics architecture.
 - Vulkan as the selected and exclusive graphics rendering API.
 - PipeWire for multimedia infrastructure.
 - NetworkManager for network management.
 - systemd for system and service management.
-- systemd-boot as the UEFI-only boot manager; Secure Boot is disabled for Roma 1.0.
+- GRUB2 as the UEFI-only boot manager; Secure Boot is disabled for Roma 1.0.
 - Btrfs as the selected default installed filesystem.
 
 The selection of these technologies does not mean their complete integration is already implemented.
 
-AureaOS aims to keep responsibilities clearly separated between the Debian foundation, AureaOS system components, desktop infrastructure, first-party applications, and third-party software.
+AureaOS aims to keep responsibilities clearly separated between the Fedora foundation, AureaOS system components, desktop infrastructure, first-party applications, and third-party software.
 
 The architecture should remain modular, testable, and maintainable as the project grows.
 
@@ -127,7 +127,7 @@ AureaOS should provide:
 
 - A clear and reliable installation process.
 - Predictable system updates.
-- Separate update responsibilities for Debian, AureaOS, and Flatpak applications.
+- Separate update responsibilities for Fedora, AureaOS, and Flatpak applications.
 - Understandable backup and recovery workflows through Aurea Time.
 - Appropriate security boundaries and transparent application permissions.
 - Accessible interfaces and consistent behavior.
@@ -139,9 +139,9 @@ Reliability, maintainability, and user trust must take priority over unnecessary
 
 **AureaOS Roma 1.0** is the project's first release target.
 
-The initial platform is Debian 13 Trixie on `amd64`.
+The initial platform is Fedora Linux 45 on `amd64`.
 
-The first release should establish a reliable Debian foundation and deliver a coherent AureaOS desktop with its essential first-party applications and system integration.
+The first release should establish a reliable Fedora foundation and deliver a coherent AureaOS desktop with its essential first-party applications and system integration.
 
 It should also provide access to established third-party applications through Aurea Store.
 
