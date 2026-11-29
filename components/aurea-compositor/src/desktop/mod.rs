@@ -24,9 +24,9 @@ mod wallpaper;
 pub use background::DesktopBackground;
 #[allow(unused_imports)]
 pub(crate) use icon_asset_loader::{DesktopIconAssetLoadError, load_desktop_icon_snapshot};
+pub(crate) use icon_assets::desktop_context_menu_asset;
 #[cfg(feature = "legacy-vulkan-frame")]
 pub(crate) use icon_assets::desktop_icon_asset;
-pub(crate) use icon_assets::desktop_context_menu_asset;
 pub(crate) use icon_assets::{DesktopIconAssetDescriptor, DesktopIconTextureKey};
 #[allow(unused_imports)]
 pub(crate) use item_geometry::{
