@@ -128,8 +128,7 @@ impl WallpaperAsset {
             return Err(WallpaperAssetError::InputTooLarge);
         }
 
-        let file =
-            File::open(path).map_err(|error| WallpaperAssetError::Io(error.to_string()))?;
+        let file = File::open(path).map_err(|error| WallpaperAssetError::Io(error.to_string()))?;
         let mut bytes = Vec::with_capacity(metadata.len() as usize);
         file.take(max_bytes + 1)
             .read_to_end(&mut bytes)
