@@ -1,12 +1,14 @@
 # AureaOS Vulkan renderer foundation
 
-Status: the Vulkan device, resource, rendering-pass, offscreen-readback and DRM/KMS lifecycle foundations are present on `main`. The active scanout path now collects Wayland SHM snapshots, uploads supported buffers as sampled Vulkan textures, composites visible surfaces into a DRM-compatible Vulkan image and submits it through DMA-BUF/GBM to the output's primary KMS plane. This initial SHM path has not been validated on a physical display. `VK_EXT_image_drm_format_modifier` is optional: when absent, the implementation can query the core linear-tiling path. The direct scanout ownership-transfer path still requires `VK_EXT_queue_family_foreign`; the extension is optional during generic device creation but scanout refuses to proceed without it.
+Status: the repository contains a substantial AureaOS-authored Vulkan renderer and DRM/KMS presentation implementation. Compilation and offscreen validation have been recorded in CI, but physical presentation on target hardware remains unverified. The implementation is now subject to the platform-boundary audit defined in [Desktop Platform Architecture](AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md). Existing source code is not, by itself, a decision to retain every custom device, DRM, GBM or DMA-BUF subsystem.
 
-## Ownership and device baseline
+## Ownership and platform boundary
 
-AureaOS owns physical-device selection, logical-device creation, queue and command-pool lifetime, device-extension negotiation, image allocation, external-memory interoperability, GPU submission scheduling, rendering resources and synchronization. Smithay remains an integration layer for Wayland and DRM plumbing.
+Fedora supplies the kernel driver, firmware, Mesa Vulkan driver, Vulkan loader and device interfaces. Smithay is the preferred integration point for Wayland, DRM/KMS, GBM, libinput, udev and libseat wherever its pinned API provides the required operation.
 
-The renderer selects only GPUs exposing Vulkan 1.3, Dynamic Rendering and Synchronization 2. These features are queried on each candidate physical device and explicitly enabled during logical-device creation. A Vulkan 1.3 instance alone is not treated as proof that a physical GPU supports 1.3.
+AureaOS owns the scene renderer, rendering policy, shaders, desktop composition and the narrow Vulkan integration needed to submit and present its frames. It may query Vulkan capabilities needed by a selected renderer path, but it must not maintain a second general hardware inventory or replace platform driver/device-management infrastructure.
+
+The modern renderer currently uses Vulkan 1.3 Dynamic Rendering and Synchronization 2. These are capabilities of the modern path, not a universal minimum for the fifteen-year hardware objective. A legacy Vulkan render-pass path is a planned compatibility requirement and is unavailable until the complete desktop scene and presentation pipeline are implemented and validated. A Vulkan 1.3 instance alone is not treated as proof that a physical GPU supports 1.3.
 
 ## Image and attachment resources
 
@@ -28,11 +30,11 @@ The compositor includes GLSL 450 surface-texture vertex and fragment shader sour
 
 ## Hardware eligibility and multi-GPU policy
 
-The installation hardware floor is documented in [HARDWARE-REQUIREMENTS.md](HARDWARE-REQUIREMENTS.md). It is AMD64/x86-64-v3, 8 GiB RAM and at least one hardware Vulkan 1.3 GPU. The CPU check is vendor-neutral: Intel and AMD are accepted by capability, not by model-name allowlists.
+The capability-based support classes and legacy hardware objective are documented in [HARDWARE-REQUIREMENTS.md](HARDWARE-REQUIREMENTS.md). Do not impose x86-64-v3 or Vulkan 1.3 as a universal requirement without revising the product's legacy support goal. The active renderer path must query the exact Vulkan features it needs; compatibility and software Vulkan paths remain separate and must be validated before use.
 
 The DRM startup path enumerates each discovered DRM device independently and attempts to create a Vulkan backend for the physical device whose reported primary or render node matches that DRM node. This supports independent per-GPU output paths when the installed driver exposes a trustworthy Vulkan DRM identity. It does not yet implement cross-GPU rendering or DMA-BUF transfer between a render-only discrete GPU and a display-connected integrated GPU. No GPU-to-output association is guessed.
 
-`VK_EXT_image_drm_format_modifier` is optional in the device extension plan. The renderer also queries core Vulkan linear-tiling capabilities when that extension is absent. A candidate must still pass the actual allocation and GBM/KMS import path. `VK_EXT_queue_family_foreign` remains required by the current direct scanout ownership-transfer path; without it, the current scanout implementation is unavailable even if offscreen Vulkan works.
+`VK_EXT_image_drm_format_modifier` is optional in the device extension plan. The renderer also queries core Vulkan linear-tiling capabilities when that extension is absent. A candidate must still pass the actual allocation and GBM/KMS import path. `VK_EXT_queue_family_foreign` is required only by the current direct-scanout ownership-transfer implementation. Its absence must not disqualify a GPU if a simpler, validated Vulkan presentation path is available.
 
 The renderer prefers XRGB8888 and then ARGB8888, but now attempts the remaining negotiated format/modifier candidates if an allocation fails. A non-empty format/modifier intersection is not itself proof of importability; allocation and framebuffer registration remain runtime checks.
 
