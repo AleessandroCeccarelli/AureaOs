@@ -10,7 +10,7 @@
 
 ## 1. Politica
 
-AureaOS supporta un insieme selezionato di formati multimediali. Un formato non diventa supportato soltanto perché esiste una libreria di terze parti capace di decodificarlo. Ogni nuovo formato richiede una decisione esplicita sul prodotto, un'implementazione compatibile con Debian, una verifica delle licenze e delle dipendenze, limiti di risorse, test e aggiornamento di entrambe le versioni linguistiche di questo registro.
+AureaOS supporta un insieme selezionato di formati multimediali. Un formato non diventa supportato soltanto perché esiste una libreria di terze parti capace di decodificarlo. Ogni nuovo formato richiede una decisione esplicita sul prodotto, un'implementazione compatibile con Fedora, una verifica delle licenze e delle dipendenze, limiti di risorse, test e aggiornamento di entrambe le versioni linguistiche di questo registro.
 
 Il sistema degli sfondi accetta **esclusivamente immagini raster statiche**. Le immagini animate e i file video non sono formati validi per gli sfondi desktop.
 
@@ -18,7 +18,7 @@ Le estensioni sono suggerimenti per i selettori di file, non un confine di sicur
 
 ## 2. Formati ufficiali per gli sfondi desktop
 
-I seguenti formati sono approvati dalla politica AureaOS per gli sfondi. “Approvato” descrive la decisione di prodotto: non significa che ogni decoder sia già integrato e verificato su Fedora e Debian.
+I seguenti formati sono approvati dalla politica AureaOS per gli sfondi. “Approvato” descrive la decisione di prodotto: non significa che ogni decoder sia già integrato e verificato su Fedora e Fedora.
 
 | Formato | Estensioni accettate | Utilizzo | Stato implementazione |
 |---|---|---|---|
@@ -69,7 +69,7 @@ La sezione è riservata alle future decisioni di prodotto riguardanti almeno:
 - gestione di metadati e copertine;
 - registrazione, streaming e suoni di sistema, se approvati separatamente.
 
-La presenza di una libreria, di un pacchetto Linux o del supporto in un'altra applicazione non implica il supporto audio in AureaOS. I formati audio potranno essere aggiunti soltanto dopo una decisione esplicita e una verifica di compatibilità e licenze per Debian.
+La presenza di una libreria, di un pacchetto Linux o del supporto in un'altra applicazione non implica il supporto audio in AureaOS. I formati audio potranno essere aggiunti soltanto dopo una decisione esplicita e una verifica di compatibilità e licenze per Fedora.
 
 ## 5. Altre categorie multimediali
 
@@ -77,10 +77,10 @@ Altre categorie (per esempio riproduzione video, acquisizione, streaming, sottot
 
 ## 6. Requisiti per dipendenze e implementazione
 
-- Debian 13 è la base di compatibilità. Fedora è l'ambiente di sviluppo e validazione, non l'autorità per le dipendenze del prodotto.
+- Fedora Linux 45 è la base di compatibilità. Fedora è l'ambiente di sviluppo e validazione, non l'autorità per le dipendenze del prodotto.
 - Mantenere le implementazioni specifiche dei codec dentro `aurea-media` o un altro componente multimediale designato esplicitamente. Il compositor riceve buffer di pixel validati e non deve possedere dipendenze dai codec immagine.
 - Preferire feature decoder abilitate in modo selettivo. Non installare raccolte generiche di plugin/codec o encoder quando serve soltanto la decodifica.
-- Verificare licenze upstream e transitive, disponibilità dei pacchetti Debian, caricamento dei plugin runtime, sicurezza, manutenzione, ingombro e compatibilità ABI.
+- Verificare licenze upstream e transitive, disponibilità dei pacchetti Fedora, caricamento dei plugin runtime, sicurezza, manutenzione, ingombro e compatibilità ABI.
 - Decodificare su worker con limiti, mai nel callback di frame/render del compositor.
 - Applicare limiti alla dimensione dell'input, alle dimensioni dell'immagine, al numero di pixel, alle allocazioni e ai byte in uscita. Rifiutare in modo deterministico file malformati e funzionalità non supportate.
 - Registrare le decisioni precise su decoder/librerie e pacchetti nel documento architetturale e nel diario di sviluppo.
@@ -91,10 +91,10 @@ Altre categorie (per esempio riproduzione video, acquisizione, streaming, sottot
 Un nuovo formato può essere aggiunto soltanto quando sono documentati tutti i seguenti elementi:
 1. Caso d'uso e ambito esatto di estensioni/contenitori.
 2. Comportamento statico o animato, quando pertinente.
-3. Decoder/libreria compatibile con Debian e relativi pacchetti runtime.
+3. Decoder/libreria compatibile con Fedora e relativi pacchetti runtime.
 4. Verifica delle licenze e delle dipendenze transitive.
 5. Limiti delle risorse e comportamento con input malformati.
-6. Copertura dei test e stato delle verifiche su Debian e Fedora.
+6. Copertura dei test e stato delle verifiche su Fedora e Fedora.
 7. Aggiornamento corrispondente di entrambe le versioni linguistiche del registro.
 
 La disponibilità tecnica di un codec non costituisce, da sola, un'approvazione alla distribuzione.
