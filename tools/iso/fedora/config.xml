@@ -62,7 +62,7 @@
     <package name="mesa-vulkan-drivers"/>
     <package name="vulkan-loader"/>
     <package name="libdrm"/>
-    <package name="libgbm"/>
+    <package name="mesa-libgbm"/>
     <package name="libinput"/>
     <package name="libseat"/>
     <package name="libheif"/>
@@ -72,7 +72,11 @@
     <package name="wayland-libs-client"/>
     <package name="wayland-libs-server"/>
     <package name="pipewire"/>
+    <package name="pipewire-pulseaudio"/>
+    <package name="pipewire-alsa"/>
     <package name="wireplumber"/>
+    <package name="xkeyboard-config"/>
+    <package name="vulkan-tools"/>
     <package name="sudo"/>
     <package name="shadow-utils"/>
     <package name="passwd"/>
