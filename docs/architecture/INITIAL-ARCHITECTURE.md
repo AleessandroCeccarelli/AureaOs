@@ -14,7 +14,7 @@ It also records the current implementation status. Architectural goals, prototyp
 
 AureaOS aims to deliver a coherent, reliable, and approachable Linux operating system built on Fedora Linux 45.
 
-The initial release targets `amd64` (x86-64) hardware and prioritizes:
+The initial release targets `x86_64` hardware and prioritizes:
 
 - A reproducible and testable system foundation.
 - A modern Wayland-based desktop architecture.
@@ -50,9 +50,9 @@ The system is divided into distinct layers.
 
 ### 4.1 Fedora Base
 
-The target base is Fedora Linux 45, `amd64` (x86-64), with Btrfs selected as the default installed filesystem.
+The target base is Fedora Linux 45, `x86_64`, with Btrfs selected as the default installed filesystem.
 
-The repository contains an early `KIWI NG` script and package manifests for a minimal, terminal-only root filesystem.
+The repository contains a Fedora 45 KIWI NG Live image profile that builds the native AureaOS desktop into the Live root.
 
 This bootstrap is not a complete or bootable AureaOS image and does not yet configure the final installed filesystem.
 
@@ -60,7 +60,7 @@ Aurea Time is planned to own backup and restore. AureaOS will not use Btrfs nati
 
 Fedora remains responsible for its own base packages and security updates.
 
-See [Fedora Base](DEBIAN-BASE.md) for implementation status and limitations.
+See [Fedora Base](FEDORA-BASE.md) and [ISO Factory](../development/ISO-FACTORY.md) for the current image architecture and validation status.
 
 ### 4.2 AureaOS System Configuration
 
@@ -206,7 +206,7 @@ The planned display architecture is documented in [Display Intelligence](DISPLAY
 
 Build tools provide the documented process for preparing and validating AureaOS system artifacts.
 
-The current bootstrap implementation uses `KIWI NG`.
+The current image bootstrap uses KIWI NG's `system prepare` and `system create` phases.
 
 The package profile, complete image-generation process, and reproducible release pipeline still require validation and further development.
 
@@ -278,7 +278,7 @@ No two components should independently own the same device lifecycle or compete 
 
 ## 6. Repository Organization
 
-The repository contains documentation, Fedora KIWI bootstrap resources, design resources, and Rust desktop components.
+The repository contains the Fedora KIWI image description, bootstrap/build/validation scripts, design resources, and Rust desktop components.
 
 The principal project areas include:
 
