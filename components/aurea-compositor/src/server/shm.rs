@@ -5,19 +5,18 @@
 
 //! Wayland shared-memory protocol integration.
 
-use smithay::{
-    delegate_shm,
-    reexports::wayland_server::protocol::wl_buffer::WlBuffer,
-    wayland::{
-        buffer::BufferHandler,
-        shm::{ShmHandler, ShmState},
-    },
-};
 #[cfg(feature = "drm")]
 use smithay::{
     backend::allocator::dmabuf::Dmabuf,
     delegate_dmabuf,
     wayland::dmabuf::{DmabufGlobal, DmabufHandler, DmabufState, ImportNotifier},
+};
+use smithay::{
+    delegate_shm, reexports::wayland_server::protocol::wl_buffer::WlBuffer,
+    wayland::{
+        buffer::BufferHandler,
+        shm::{ShmHandler, ShmState},
+    },
 };
 
 use crate::AureaCompositor;
