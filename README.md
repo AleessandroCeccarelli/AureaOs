@@ -12,24 +12,27 @@
 
 AureaOS is a Linux distribution project built on Fedora Linux 45 for `x86_64`. Its first release is **AureaOS Roma 1.0**.
 
-AureaOS aims to make Linux feel natural, coherent, and designed to respect users. Fedora provides the lower-level system foundation, while AureaOS develops its own desktop experience, system integration, visual identity, and core applications.
+AureaOS aims to make Linux feel natural, coherent, and designed to respect users. Fedora Linux 45 provides the lower-level system foundation, while AureaOS develops its own desktop experience, system integration, visual identity, and core applications.
+
+AureaOS is an independently branded Fedora-derived distribution. It is not an official Fedora Spin or Fedora Remix and is not affiliated with or endorsed by the Fedora Project or Red Hat. Fedora names and marks are used only to identify the upstream software foundation; the shipped product identity and artwork are AureaOS-owned.
 
 ## Project Status
 
-**Latest fully green GitHub Actions run (Ubuntu 24.04, 18 November 2026; commit `12cddaa8fe35dff6d8b5e1eece5c5f70ce267424`):** Rust formatting, workspace build and tests, and the Rust dependency security-audit job all passed. See [CI run 44290834407](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/44290834407). This validates the checks configured in CI; it does not verify physical DRM/KMS output, a complete graphical desktop, or a bootable installation image. The separate [security audit](docs/security/SECURITY-AUDIT-2026-11-13.md) records outstanding hardening work and the known transitive `cgmath 0.18.0` advisory; a successful CI audit job must not be interpreted as a warning-free dependency report. See also [Vulkan / DRM scanout status](docs/architecture/VULKAN-SCANOUT-STATUS.md).
+**CI status (29 November 2026):** GitHub Actions caught and helped correct a Bash syntax error in the ISO coordinator, a Rust formatting mismatch, and a missing Fedora `xcursorgen` build dependency. The Fedora-native media compatibility job and TurboJPEG ABI probe have passed. The full Fedora 45 workspace test pipeline and the KIWI Live ISO build are still being rerun; do not treat the repository as fully green until those jobs complete successfully. The Rust dependency audit currently reports the known transitive `cgmath 0.18.0` advisories (unmaintained and unsound) and is not warning-free. See [GitHub Actions](https://github.com/AleessandroCeccarelli/AureaOs/actions), the [security audit](docs/security/SECURITY-AUDIT-2026-11-13.md), and [Vulkan / DRM scanout status](docs/architecture/VULKAN-SCANOUT-STATUS.md).
 
-
-AureaOS is in an early prototype stage. The repository includes a Fedora 45 KIWI Live image profile, a native desktop build hook, ISO validation scripts, design resources, and the Rust components for the desktop session.
+AureaOS is in an early prototype stage. The repository includes a Fedora 45 KIWI Live image profile, a native desktop build hook, ISO validation scripts, design resources, and the Rust components for the desktop session. The first end-to-end ISO attempt did not produce an accepted bootable system: a previous Ventoy test stopped in initramfs because the expected live script was missing. KIWI build, structural validation, UEFI virtual boot and physical boot remain release gates.
 
 The project has progressed beyond its initial bootstrap stage. Its first system components are being developed as independent, modular Rust projects.
 
-The Rust workspace is organized under `components/` and currently contains five crates:
+The Rust workspace is organized under `components/` and currently contains seven crates:
 
 - **`aurea-desktop`** — the desktop entry point and composition root. It wires the desktop components together; it is not yet a finished desktop session or graphical interface.
 - **`aurea-shell`** — coordinates session lifecycle, events, compositor startup, and shutdown.
 - **`aurea-desktop-api`** — provides shared contracts between desktop components.
 - **`aurea-capture`** — provides the technology-independent capture request and session-coordination core; media and compositor adapters are not implemented yet.
 - **`aurea-compositor`** — implements the early Smithay-based Wayland compositor and owns compositor, graphics-device, and output responsibilities.
+- **`aurea-media`** — owns bounded native media inspection and decoding adapters.
+- **`aurea-color`** — owns shared color types and color-management foundations.
 
 The shell, compositor, API, and composition root are separate components with explicit responsibilities. Their presence in the workspace does not mean that Aurea Desktop is complete.
 
