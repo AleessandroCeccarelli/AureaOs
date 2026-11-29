@@ -2513,3 +2513,16 @@ La scelta di `findiso=` segue il meccanismo previsto da Debian live-boot per ind
 - Solo dopo l'avvio Live si passerà alla verifica del desktop, del puntatore, degli input e della pipeline DRM/Vulkan.
 
 La ISO del 28 novembre è quindi **generata e strutturalmente validata, ma non ancora avviabile con successo su hardware reale**. Installer, installazione Btrfs e flussi di aggiornamento/ripristino restano fuori ambito.
+
+
+### 29 novembre 2026 — Preparazione della ISO diagnostica
+
+Ricontrollata la pipeline ISO su GitHub: wrapper Podman con snapshot immutabile e workspace persistente, configurazione Debian Live, hook di installazione del desktop, preflight initramfs e validatore dell'immagine finale. Il percorso di boot resta systemd-boot + UKI; la correzione `findiso=/AureaOS.iso` del giorno precedente non era ancora stata inclusa in una nuova ISO.
+
+Per la prossima prova è stata preparata una UKI diagnostica: aggiunto temporaneamente `debug=1) alla command line, mantenendo `boot=live` e `findiso=/AureaOS.iso`. Il validatore ora richiede i token findiso e debug come argomenti completi, non come semplici sottostringhe. Se live-boot fallisce ancora, questa build dovrà fornire maggiori dettagli per individuare il punto esatto in cui non trova il filesystem Live.
+
+Commit pubblicati:
+- `740aad18745a20cfb7fc2ebe58e642a67f8c46f6` — command line diagnostica UKI.
+- `4c8d409331df72ebe353a800b14440ae325fbc5d` — controllo dei token esatti nel validatore.
+
+La build non è stata eseguita da ChatGPT. Il workspace Fedora/Podman con payload marker `32198179c35a85335bc692becf6c7932bbb00cb4` va preservato e ripreso soltanto dopo aver verificato che non ci siano processi o lock attivi. Il boot reale su Ventoy resta da verificare.
