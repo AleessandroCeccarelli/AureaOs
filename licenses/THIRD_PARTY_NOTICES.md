@@ -14,7 +14,7 @@ This file records third-party code, assets, fonts, icons, and other components i
 | Noto Sans Symbols 2 | Google Fonts | https://github.com/notofonts/symbols | SIL Open Font License 1.1 | `aurea-human-interfaces/fonts/source/google-fonts/noto-sans-symbols-2/` | Supplementary Unicode symbols |
 | Noto Sans Math | Google Fonts | https://github.com/notofonts/math | SIL Open Font License 1.1 | `aurea-human-interfaces/fonts/source/google-fonts/noto-sans-math/` | Mathematical glyph coverage |
 | Source Code Pro | Adobe | https://github.com/adobe-fonts/source-code-pro | SIL Open Font License 1.1 | `aurea-human-interfaces/fonts/source/adobe/source-code-pro/` | Temporary monospaced developer fallback |
-| Debian GNU/Linux packages | Debian | https://www.debian.org/ | Varies by package | `debian/packages/` | Runtime system foundation; review at package/release level |
+| Fedora Linux packages | Fedora | https://www.debian.org/ | Varies by package | `debian/packages/` | Runtime system foundation; review at package/release level |
 | Smithay 0.7.0 | Smithay project | https://github.com/Smithay/smithay | MIT | Cargo dependency (`aurea-compositor`) | Wayland compositor framework; fetched from crates.io and pinned in `Cargo.lock` |
 | input 0.9.1 | Smithay project | https://github.com/Smithay/input.rs | MIT | Cargo dependency (`aurea-compositor`, optional native DRM backend) | Rust libinput bindings; `libinput_1_21` API enabled for DWTP |
 | serde | Serde project | https://github.com/serde-rs/serde | MIT OR Apache-2.0 | Cargo dependency (`aurea-desktop-api`, `aurea-compositor`) | Serialization of persistent touchpad preferences |
@@ -27,7 +27,7 @@ This file records third-party code, assets, fonts, icons, and other components i
 - Third-party components retain their own licenses and notices.
 - The license files shipped with each retained font family and the Fluent source directory must remain alongside those assets.
 - This register is a compliance aid, not legal advice.
-- Runtime dependencies managed by Debian must be reviewed through package metadata and release records.
+- Runtime dependencies managed by Fedora must be reviewed through package metadata and release records.
 
 ## Review rules
 
