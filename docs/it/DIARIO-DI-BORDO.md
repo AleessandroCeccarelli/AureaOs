@@ -2557,3 +2557,21 @@ Debian package references:
 - GitHub source correction is published on `main`.
 - No new build, initramfs validation, ISO checksum verification or Ventoy boot has yet been performed after this correction.
 - A successful build will still not prove that Ventoy boots the Live system; that requires the separate physical test.
+
+
+### 29 novembre 2026 — Cambio della strategia di costruzione ISO
+
+Dopo i ripetuti problemi della factory Debian Live + systemd-boot/UKI, è stata presa la decisione di cambiare metodo e base del sistema. La nuova direzione è **Fedora 45 + KIWI NG**.
+
+La ricerca ha verificato che KIWI NG supporta nativamente immagini ISO Live ibride, con boot tramite moduli dracut (kiwi-live oppure dmsquash-live), una descrizione immagine dichiarativa e un comando standard di build. KIWI NG supporta host Fedora 40+; Fedora 45 pubblica una propria Live ISO e le definizioni immagini Fedora recenti usano KIWI.
+
+Fonti ufficiali:
+- https://osinside.github.io/kiwi/example_use_cases/build_live_iso.html
+- https://osinside.github.io/kiwi/commands/system_build.html
+- https://documentation.suse.com/en-us/appliance/kiwi-9/single-html/kiwi/index.html
+- https://fedoraproject.org/workstation/download/
+- https://fedoraproject.org/wiki/Design_Suite/Fedora_45
+
+Piano: prima creare una ISO Fedora Live minimale e avviarla in QEMU/OVMF e, dove previsto, SeaBIOS; poi provarla con Ventoy sul Lenovo. Solo dopo integrare il desktop AureaOS, i componenti Vulkan/DRM/input e il servizio systemd. La pipeline non dovrà assemblare manualmente UKI/ESP né usare Debian live-boot/findiso. I vecchi script e workspace Debian vengono conservati finché il nuovo metodo non supera le prove.
+
+Stato: decisione architetturale e ricerca completate; profilo KIWI, build ISO e test non ancora eseguiti.
