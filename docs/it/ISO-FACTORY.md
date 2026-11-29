@@ -21,7 +21,7 @@ Questo documento descrive la procedura operativa per trasformare uno snapshot pu
 - GRUB2 UEFI generato da KIWI.
 - Nessuna UKI personalizzata, nessuna EFI image dimensionata manualmente, nessun catalogo El Torito scritto a mano e nessuna fase separata di mastering ISO.
 
-L'ambiente di build è Fedora e la destinazione è Fedora 45. Non viene installato un desktop environment: la sessione grafica è AureaOS.
+L'ambiente di build e la destinazione sono entrambi Fedora Linux 45 x86_64. Il coordinatore ISO rifiuta un host con una release differente. Nell'immagine destinazione non viene installato un desktop environment: la sessione grafica è AureaOS.
 
 ## 2. Dipendenze dell'ambiente Fedora
 

@@ -72,7 +72,7 @@ def _require_tool(name: str) -> str:
     if executable is None:
         raise RuntimeError(
             f"required tool '{name}' was not found; install librsvg2-tools "
-            "and xcursorgen (Fedora: package xcursorgen; Fedora: package x11-apps)"
+            "and the Fedora package xcursorgen"
         )
     return executable
 

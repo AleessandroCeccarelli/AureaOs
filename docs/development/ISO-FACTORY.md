@@ -21,7 +21,7 @@ This document is the operating procedure for turning a clean, committed AureaOS 
 - GRUB2 and KIWI's generated UEFI boot layout.
 - No custom UKI, manually sized EFI image, hand-written El Torito catalog, or separate ISO mastering stage.
 
-The build host is Fedora. The image target is Fedora 45. No desktop environment is installed: the graphical session is AureaOS.
+The build host and image target are both Fedora Linux 45 x86_64. The ISO coordinator rejects a different host release. No desktop environment is installed in the target image: the graphical session is AureaOS.
 
 ## 2. Host prerequisites
 

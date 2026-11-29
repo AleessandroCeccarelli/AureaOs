@@ -42,6 +42,18 @@ done
     exit 1
 }
 
+[[ -r /etc/os-release ]] || {
+    echo "Cannot identify the build host: /etc/os-release is missing." >&2
+    exit 1
+}
+# shellcheck disable=SC1091
+. /etc/os-release
+if [[ "${ID:-}" != "fedora" || "${VERSION_ID:-}" != "45" ]]; then
+    echo "AureaOS Roma 1.0 ISO builds require Fedora Linux 45 x86_64; detected ${PRETTY_NAME:-unknown}." >&2
+    echo "Upgrade the build host to Fedora 45 before running the ISO factory." >&2
+    exit 1
+}
+
 # Install the complete, explicit host toolchain when any required executable
 # or KIWI entry point is missing. Checking only kiwi-ng was insufficient:
 # an existing partial KIWI installation could lack xorriso or unsquashfs.
