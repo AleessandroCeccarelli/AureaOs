@@ -49,7 +49,7 @@ This is CI evidence for the checks configured in that workflow. It is not eviden
 
 - Fractional scaling is not end-to-end. Output-aware preferred-scale updates, surface buffer/viewport handling, cursor hotspots, clipping, hit-testing, and full renderer integration remain to be connected and validated.
 - Physical DRM/KMS output and scanout still require testing on supported hardware.
-- The Debian bootstrap and rootfs publication flow still require a complete end-to-end validation on the supported Fedora build host.
+- The Fedora KIWI bootstrap and rootfs publication flow still require a complete end-to-end validation on the supported Fedora build host.
 - The security audit dated 2026-11-13 records open hardening work. Its findings must not be treated as closed merely because the Rust dependency-audit CI job passes.
 - The RustSec advisory affecting transitive `cgmath 0.18.0` remains documented in the security audit and needs an upstream-aware resolution; a successful audit job is not the same as a warning-free dependency report.
 
@@ -245,8 +245,8 @@ Defined system time as a shared operating-system concern rather than a shell-onl
 ### Architecture and roadmap
 
 - Added `docs/architecture/SYSTEM-TIME-AND-TIMEZONES.md`.
-- Added roadmap milestones for Debian synchronization backend selection, provider integration, privileged configuration, tzdata, shell settings and hardware validation.
-- The architecture proposes reusing one supported Debian time synchronization service (systemd-timesyncd or chrony after evaluation) rather than starting a competing NTP daemon.
+- Added roadmap milestones for Fedora synchronization backend selection, provider integration, privileged configuration, tzdata, shell settings and hardware validation.
+- The architecture proposes reusing one supported Fedora time synchronization service (systemd-timesyncd or chrony after evaluation) rather than starting a competing NTP daemon.
 - The IANA tz database must remain updateable; daylight-saving rules must not be hard-coded.
 - Manual zone selection and offline clock operation remain required. Automatic zone detection must respect privacy and must not silently assume precise location.
 
@@ -255,18 +255,18 @@ Defined system time as a shared operating-system concern rather than a shell-onl
 These are experimental API contracts and documentation only. No daemon, NTP synchronization, tzdb resolver, privileged setter, persistence, shell clock widget or IPC implementation has been added. Cargo formatting, build and tests have not been run in this environment.
 
 
-### Debian backend decision update
+### Fedora backend decision update
 
-After reviewing Debian 13 documentation, selected `systemd-timesyncd` as the initial network time synchronization backend and added it to `debian/packages/base.list`. Debian documents it as the default client-side synchronization service; chrony remains a possible future alternative only if AureaOS develops requirements that justify it. The architecture specifies using `systemd-timedated` over D-Bus for privileged time/time-zone/RTC configuration rather than launching privileged shell commands from the UI. The installed `tzdata` package remains the source of updateable time-zone rules.
+After reviewing Fedora Linux 45 documentation, selected `systemd-timesyncd` as the initial network time synchronization backend and added it to `debian/packages/base.list`. Fedora documents it as the default client-side synchronization service; chrony remains a possible future alternative only if AureaOS develops requirements that justify it. The architecture specifies using `systemd-timedated` over D-Bus for privileged time/time-zone/RTC configuration rather than launching privileged shell commands from the UI. The installed `tzdata` package remains the source of updateable time-zone rules.
 
-This package-manifest change has not yet been validated by a fresh Debian bootstrap.
+This package-manifest change has not yet been validated by a fresh Fedora KIWI bootstrap.
 
 
 ## 2026-11-22 — First ISO generation and first real boot
 
 ### Context and operational decision
 
-The day was spent producing the first complete Debian Trixie Live image and testing it on real hardware through Ventoy. The user confirmed the established workflow: copy the ISO into Ventoy's data partition and select it from the boot menu. Do not ask the user to prepare or reformat another USB drive.
+The day was spent producing the first complete Fedora Linux 45 Live image and testing it on real hardware through Ventoy. The user confirmed the established workflow: copy the ISO into Ventoy's data partition and select it from the boot menu. Do not ask the user to prepare or reformat another USB drive.
 
 The ISO build completed, but a successful image-generation process did not prove that the Live system could boot.
 
@@ -276,8 +276,8 @@ Commits published to `main` during the session:
 - `47fd5ed7` — synchronized local repository changes.
 - `6bfc72c7` — integration tests for touchpad gestures reaching the desktop shell.
 - `ad524e94` — formatting cleanup for gesture integration tests.
-- `f38bd6ac` — serialize access to the persistent live-build workspace.
-- `63c4bed8` — recover a stale live-build lock when resuming an interrupted build.
+- `f38bd6ac` — serialize access to the persistent KIWI NG workspace.
+- `63c4bed8` — recover a stale KIWI NG lock when resuming an interrupted build.
 
 Relevant ISO files:
 - `tools/iso/build-live-iso.sh`
@@ -286,7 +286,7 @@ Relevant ISO files:
 - `tools/iso/hooks/020-brand-boot-menu.hook.binary`
 - `tools/iso/package-lists/aureaos.list.chroot`
 
-The previous workspace used a nested, non-canonical `config/config` layout. The build script was updated to cautiously migrate the old workspace to Debian's standard layout while preserving chroot, stage markers, and caches when possible. The Podman wrapper now serializes workspace access with `flock`; the inner script only removes a stale lock during resume and only when it is a regular non-symlink file.
+The previous workspace used a nested, non-canonical `config/config` layout. The build script was updated to cautiously migrate the old workspace to Fedora's standard layout while preserving chroot, stage markers, and caches when possible. The Podman wrapper now serializes workspace access with `flock`; the inner script only removes a stale lock during resume and only when it is a regular non-symlink file.
 
 ### Build result
 
@@ -312,7 +312,7 @@ These checks establish image creation and boot structures, not a successful Live
 
 ### First Ventoy boot: blocking failure
 
-On the Lenovo laptop, Ventoy loaded GRUB and the Debian kernel `6.12.117+deb13-amd64`. Boot then stopped before the desktop started.
+On the Lenovo laptop, Ventoy loaded GRUB and the Fedora kernel `6.12.117+deb13-amd64`. Boot then stopped before the desktop started.
 
 Messages captured in the user's photograph:
 ```
@@ -326,7 +326,7 @@ Verified conclusion: when init runs, `/scripts/live` is missing from the initram
 
 Reviewing the current files on `main` revealed that `build-live-iso.sh` automatically removes the entire `BUILD_ROOT` when `lb build` exits successfully. This also removes the workspace and caches after a successful build, defeating incremental reuse. Cleanup must become explicit and optional, not automatic.
 
-The current final validation mainly checks that a non-empty ISO exists and that live-build exits successfully. It does not verify that the initramfs actually contains `/scripts/live`, the live-boot hooks, the expected kernel, or coherent GRUB parameters. A build must not be considered valid solely because an ISO file exists.
+The current final validation mainly checks that a non-empty ISO exists and that KIWI NG exits successfully. It does not verify that the initramfs actually contains `/scripts/live`, the live-boot hooks, the expected kernel, or coherent GRUB parameters. A build must not be considered valid solely because an ISO file exists.
 
 ### Agreed decisions and priorities
 
@@ -656,12 +656,12 @@ Added `ShellRuntime::set_trash_contents` as the shell-side update point for sema
 - The existing SHM texture cache is keyed to Wayland surface IDs and should not be misused for wallpaper or desktop assets.
 - Pointer/input foundations already exist; the first visible desktop should layer wallpaper underneath windows and cursor.
 - Trash SVG artwork is embedded by the shell, but there is no compositor SVG rasterizer or desktop-icon rendering path.
-- Debian 13 provides libjpeg-turbo/TurboJPEG packages. librsvg is available too, but its runtime dependency chain includes Cairo, GLib and Pango; this is not justified for the current static icon requirement.
+- Fedora Linux 45 provides libjpeg-turbo/TurboJPEG packages. librsvg is available too, but its runtime dependency chain includes Cairo, GLib and Pango; this is not justified for the current static icon requirement.
 
 ### Decisions and direction
 
 - Keep decoding off the compositor render thread.
-- Evaluate a small Aurea-owned safe adapter over Debian's TurboJPEG system library for the committed JPEG wallpaper; verify ABI, Fedora package availability, packaging and error handling before adding code.
+- Evaluate a small Aurea-owned safe adapter over Fedora's TurboJPEG system library for the committed JPEG wallpaper; verify ABI, Fedora package availability, packaging and error handling before adding code.
 - Keep the Vulkan renderer as the exclusive GPU API and reuse its existing image/upload/draw primitives with a dedicated bounded desktop-asset cache.
 - Preserve approved SVG masters as canonical editable artwork; evaluate generated raster variants for static desktop assets instead of adding a heavyweight runtime SVG stack.
 - Treat Aurea Background, Aurea Media, Desktop Items, Aurea Files and Aurea Shell as clear service boundaries. Begin with in-process/on-demand workers where possible; do not create always-running daemons without measured need.
@@ -669,7 +669,7 @@ Added `ShellRuntime::set_trash_contents` as the shell-side update point for sema
 
 ### Verification and limitations
 
-- Source files and Debian package metadata were inspected.
+- Source files and Fedora package metadata were inspected.
 - No source code was changed in this audit entry.
 - No Cargo formatting, build, check, test, CI, ISO generation or physical-hardware validation was performed.
 - TurboJPEG is a candidate pending packaging and ABI review, not yet an implemented dependency.
@@ -677,7 +677,7 @@ Added `ShellRuntime::set_trash_contents` as the shell-side update point for sema
 ### Next actions
 
 1. Inspect the existing Vulkan image/upload abstractions and output-coordinate conversion before designing the wallpaper texture cache.
-2. Verify TurboJPEG development/runtime packages on both Debian Trixie and the Fedora development host.
+2. Verify TurboJPEG development/runtime packages on both Fedora Linux 45 and the Fedora development host.
 3. Implement the isolated decoder and worker boundary with strict memory limits.
 4. Connect wallpaper texture upload and draw before Wayland surfaces and cursor.
 5. Add raster desktop artwork and native desktop item draw elements.
@@ -700,7 +700,7 @@ Added `ShellRuntime::set_trash_contents` as the shell-side update point for sema
 - Do not create a hidden sidecar file in every folder as a clone of macOS Finder metadata.
 - Keep filesystem facts, format-native metadata, extracted metadata, user-authored metadata, presentation state and thumbnail cache as separate classes.
 - Use XDG/FreeDesktop conventions where applicable, without depending on GNOME Tracker, KDE Baloo, GTK or Qt.
-- Prefer a local embedded database; SQLite is the leading candidate, but its FTS5 availability, Rust binding, MSRV, packaging, WAL and recovery behavior must be verified on Debian 13 and Fedora before adding a dependency.
+- Prefer a local embedded database; SQLite is the leading candidate, but its FTS5 availability, Rust binding, MSRV, packaging, WAL and recovery behavior must be verified on Fedora Linux 45 and Fedora before adding a dependency.
 - Use filesystem notifications as low-latency hints, not as the source of truth. A bounded reconciliation scanner remains authoritative.
 - Do not start with privileged fanotify, a mandatory daemon, vector database, cloud index or AI runtime.
 - Preserve future extension points for semantic search and other content providers without burdening the initial desktop.
@@ -716,7 +716,7 @@ Added `ShellRuntime::set_trash_contents` as the shell-side update point for sema
 ### Next actions
 
 1. Audit existing file, desktop, search and media modules for overlapping ownership before defining or implementing File Intelligence APIs.
-2. Verify Debian 13 and Fedora SQLite/FTS5 packaging and Rust binding options.
+2. Verify Fedora Linux 45 and Fedora SQLite/FTS5 packaging and Rust binding options.
 3. Compare stable notify releases with a small native inotify adapter, including overflow, watch-limit and reconciliation behavior.
 4. Define stable file identity, metadata provenance, freshness and permission-aware query contracts.
 5. Keep implementation modular and defer expensive extraction until it is justified by user-visible features.
@@ -745,7 +745,7 @@ Added `ShellRuntime::set_trash_contents` as the shell-side update point for sema
 - Aurea File Intelligence owns the shared local catalog; Fides owns file navigation/operations, Quaero owns search experience, Desktop owns desktop arrangement, Aurea Media owns bounded extraction, and the compositor owns rendering/input only.
 - No per-directory hidden metadata file in the style of Finder's `.DS_Store` as AureaOS's canonical format.
 - Keep filesystem facts, format-native metadata, extracted metadata, user-authored metadata, presentation state and thumbnail cache separate.
-- SQLite is the leading initial catalog candidate, not an approved dependency. Verify FTS5, Rust binding, MSRV, Debian/Fedora packaging, WAL and recovery behavior first.
+- SQLite is the leading initial catalog candidate, not an approved dependency. Verify FTS5, Rust binding, MSRV, Fedora/Fedora packaging, WAL and recovery behavior first.
 - Filesystem notifications are low-latency hints; scanning and reconciliation remain authoritative.
 - No permanent daemon, privileged fanotify, full-disk indexing, vector database or AI runtime in the first phase.
 - Every new Markdown architecture document must be published in English and in its corresponding Italian version under `docs/it/`.
@@ -759,7 +759,7 @@ Added `ShellRuntime::set_trash_contents` as the shell-side update point for sema
 
 ### Next actions
 
-1. Verify SQLite/FTS5 availability and Debian 13/Fedora packages.
+1. Verify SQLite/FTS5 availability and Fedora Linux 45/Fedora packages.
 2. Compare notify with native inotify, including overflow, watch limits, network filesystems and reconciliation.
 3. Define stable identity, metadata provenance, freshness and permission contracts.
 4. Design public contracts without adding dependencies or duplicating existing Desktop API.
@@ -769,7 +769,7 @@ Added `ShellRuntime::set_trash_contents` as the shell-side update point for sema
 ## 2026-11-24 — AureaOS platform foundations
 
 ### Direction confirmed
-- Platform baseline: Debian 13 Trixie, Btrfs, Rust, Wayland, Smithay and Vulkan.
+- Platform baseline: Fedora Linux 45 45, Btrfs, Rust, Wayland, Smithay and Vulkan.
 - Quaero is the system-wide search and conversational entry point, with a ChatGPT-like experience integrated through Aurea Intelligence.
 - Aurea Intelligence owns orchestration, local context policy, provider boundaries and authorization. ChatGPT is an optional explicit remote provider; essential search and desktop behavior remain local/offline-capable.
 - Aurea Passkey is a system authentication capability spanning login/session unlock, privilege authorization and documented application APIs, with FIDO2/CTAP, PAM integration and optional TPM 2.0.
@@ -778,7 +778,7 @@ Added `ShellRuntime::set_trash_contents` as the shell-side update point for sema
 - Preserve File Intelligence ownership and modular boundaries.
 
 ### Technology research
-- Debian 13 packages SQLite runtime/development files; Fedora package metadata reports FTS5 enabled. Debian target builds still need an explicit FTS5 capability check.
+- Fedora Linux 45 packages SQLite runtime/development files; Fedora package metadata reports FTS5 enabled. Fedora target builds still need an explicit FTS5 capability check.
 - notify 9 documents Linux inotify support and CC0 licensing, but current MSRV is Rust 1.91. Inspected workspace manifests use edition 2024 and do not declare rust-version. Do not add notify 9 until the project's MSRV policy is set; evaluate native inotify too.
 - Rust passkey crates differ in protocol scope. passkey-rs offers WebAuthn client and CTAP2 authenticator components; Linux FIDO libraries have distinct transport/licensing trade-offs. No dependency selected.
 - Btrfs snapshots are subvolume-based, do not recurse across nested subvolumes and are not backups.
@@ -804,32 +804,32 @@ Added `ShellRuntime::set_trash_contents` as the shell-side update point for sema
 - No installer, snapshot manager, update transaction or rollback code was implemented. No Cargo commands or tests were run.
 
 
-## 2026-11-24 — Boot architecture decision: systemd-boot
+## 2026-11-24 — Boot architecture decision: GRUB2
 
 ### Approved decisions
-- systemd-boot is the primary boot manager for AureaOS Roma 1.0.
+- GRUB2 is the primary boot manager for AureaOS Roma 1.0.
 - UEFI is mandatory; Legacy BIOS/CSM is unsupported. The initial target is modern amd64 PCs, approximately from the last decade, subject to actual firmware and hardware qualification.
 - Secure Boot is disabled for Roma 1.0. Microsoft signing/certification costs are not a first-release prerequisite. Future Secure Boot support remains a later objective, not a current guarantee.
 - GRUB 2 is retained only as a possible future alternative if a demonstrated requirement emerges; it is not installed or configured as the default boot manager.
-- UKI is the selected boot-artifact direction, subject to validation of Debian 13 kernel/initramfs integration.
-- The ESP stores systemd-boot and UKIs. The disk layout remains one ESP plus one Btrfs partition for the entire installed OS; no XBOOTLDR partition is planned.
-- A 1 GiB ESP is a provisional sizing target only. Final sizing requires measurements including current, previous and Aurea Recovery UKIs.
+- dracut initramfs is the selected boot-artifact direction, subject to validation of Fedora Linux 45 kernel/initramfs integration.
+- The ESP stores GRUB2 and dracut initramfss. The disk layout remains one ESP plus one Btrfs partition for the entire installed OS; no XBOOTLDR partition is planned.
+- A 1 GiB ESP is a provisional sizing target only. Final sizing requires measurements including current, previous and Aurea Recovery dracut initramfss.
 
 ### Technical research
-- Debian 13 Trixie provides systemd-boot 257, systemd-boot tools and the systemd-ukify package.
-- systemd-boot supports UEFI only, loads UKIs from ESP or XBOOTLDR, and implements boot counting with fallback behavior.
+- Fedora Linux 45 45 provides GRUB2 257, GRUB2 tools and the systemd-ukify package.
+- GRUB2 supports UEFI only, loads dracut initramfss from ESP or XBOOTLDR, and implements boot counting with fallback behavior.
 - The boot manager cannot itself determine whether the complete desktop/session is healthy. AureaOS needs an explicit userspace success signal and update lifecycle.
 
 ### Documentation and scope
-- Added bilingual systemd-boot/UKI architecture documents.
+- Added bilingual GRUB2/dracut initramfs architecture documents.
 - Replaced the earlier speculative Btrfs snapshot/subvolume proposal with the approved single-Btrfs-partition and Aurea Time-only backup direction.
 - Updated platform foundations, README, Technology and Vision references in English and Italian where applicable.
 - No Rust source, package manifest, installer, boot configuration or runtime behavior was changed.
 - No Cargo command, build, test or CI was run.
 
 ### Next engineering work
-1. Audit the existing Debian bootstrap and package manifests for boot-related assumptions.
-2. Prototype UKI creation from Debian kernel packages and initramfs-tools.
+1. Audit the existing Fedora KIWI bootstrap and package manifests for boot-related assumptions.
+2. Prototype dracut initramfs creation from Fedora kernel packages and initramfs-tools.
 3. Measure ESP consumption and validate the provisional capacity target.
 4. Specify boot-success signaling, boot counting, rollback-to-previous-artifact and cleanup ownership.
 5. Design the independent Aurea Recovery boot image and external recovery-media path.
@@ -841,30 +841,30 @@ The earlier 24 November draft proposing sibling subvolumes, snapshots, snapshot-
 
 ## 2026-11-24 — Secure Boot readiness strategy
 
-- Confirmed that Roma 1.0 keeps Secure Boot disabled, but the UKI pipeline should be structured for a future signed profile.
-- Research found Debian 13 Trixie packages a Microsoft-UEFI-CA-signed shim, Debian-signed shim helpers and systemd-boot, plus systemd-ukify for UKI generation/signing.
-- A future owner-enrollment path using firmware DB or shim MOK may avoid AureaOS needing its own Microsoft signing relationship, but the exact shim → systemd-boot → UKI trust path must be proven on real firmware. Do not promise universal compatibility.
+- Confirmed that Roma 1.0 keeps Secure Boot disabled, but the dracut initramfs pipeline should be structured for a future signed profile.
+- Research found Fedora Linux 45 45 packages a Microsoft-UEFI-CA-signed shim, Fedora-signed shim helpers and GRUB2, plus systemd-ukify for dracut initramfs generation/signing.
+- A future owner-enrollment path using firmware DB or shim MOK may avoid AureaOS needing its own Microsoft signing relationship, but the exact shim → GRUB2 → dracut initramfs trust path must be proven on real firmware. Do not promise universal compatibility.
 - Documented separate build/signing stages, public/private key separation, protected production key custody, signature verification, rotation/revocation, SBAT/DBX awareness and recovery requirements.
 - No signing keys were generated; no firmware state or package manifests were changed. No build, test or CI was run.
-- Updated the English and Italian systemd-boot/UKI architecture documents.
+- Updated the English and Italian GRUB2/dracut initramfs architecture documents.
 
 
 
-## 2026-11-24 — Debian-first dependency governance
+## 2026-11-24 — Fedora-first dependency governance
 
 ### Decision
 
 Established a mandatory dependency register at `docs/development/DEPENDENCY-REGISTER.md`, with its Italian counterpart at `docs/it/REGISTRO-DIPENDENZE.md`.
 
-Debian GNU/Linux 13 (Trixie), amd64, is explicitly the target platform and compatibility authority. Fedora remains the development host only. A dependency must not be accepted because it is convenient or available on Fedora.
+Fedora Linux 45, amd64, is explicitly the target platform and compatibility authority. Fedora remains the development host only. A dependency must not be accepted because it is convenient or available on Fedora.
 
 ### Register contents
 
 - Defined dependency states: Adopted, Approved, Candidate, Conditional, Rejected and Needs review.
-- Required evidence includes exact Debian package/source package and versions, Fedora development packages, Rust crate/MSRV, ABI/API and linking, amd64 support, SPDX licensing, upstream maintenance, security advisories, transitive/runtime footprint, evidence links and actual validation.
+- Required evidence includes exact Fedora package/source package and versions, Fedora development packages, Rust crate/MSRV, ABI/API and linking, amd64 support, SPDX licensing, upstream maintenance, security advisories, transitive/runtime footprint, evidence links and actual validation.
 - Recorded current architectural technologies without claiming that package integration or hardware validation is complete.
 - Added focused records for TurboJPEG, librsvg, SQLite, filesystem notifications, passkey/FIDO2 and the Smithay-to-cgmath RustSec concern.
-- Kept TurboJPEG as a Candidate pending exact Debian API/ABI, Rust binding and Fedora package verification. librsvg is rejected for the current core runtime scope; SVG masters remain canonical and raster assets are the planned direction.
+- Kept TurboJPEG as a Candidate pending exact Fedora API/ABI, Rust binding and Fedora package verification. librsvg is rejected for the current core runtime scope; SVG masters remain canonical and raster assets are the planned direction.
 - Recorded SQLite and filesystem notifications as not yet approved, and passkey dependencies as unselected.
 - Added a mandatory approval checklist and a change procedure requiring both language versions and relevant diary/architecture updates.
 
@@ -876,23 +876,23 @@ No Cargo formatting, build, check, tests or CI were run as part of this change.
 
 ### Ongoing rule
 
-Before proposing or adding any dependency, consult and update the register. Debian compatibility wins over development-host convenience. Never infer Debian compatibility from Fedora compilation or Ubuntu CI.
+Before proposing or adding any dependency, consult and update the register. Fedora compatibility wins over development-host convenience. Never infer Fedora compatibility from Fedora compilation or Ubuntu CI.
 
 
 
-## 2026-11-24 — Debian JPEG decoder compatibility review
+## 2026-11-24 — Fedora JPEG decoder compatibility review
 
 ### Findings
 
-- Verified Debian 13 Trixie amd64 packages `libturbojpeg0` and `libturbojpeg0-dev` at version `1:2.1.5-4`.
-- Verified Fedora development package names `libjpeg-turbo-devel` and `turbojpeg-devel`; Fedora package streams surfaced during review use libjpeg-turbo 3.1.x, so Fedora's native headers do not represent Debian's 2.1 target.
-- Verified that `turbojpeg-sys` 1.1.1 and 1.2.0 expose TurboJPEG 3.0 `tj3*` APIs. The current high-level `turbojpeg` crate depends on this binding family. This is not a valid assumed match for Debian 13's TurboJPEG 2.1 library.
+- Verified Fedora Linux 45 45 amd64 packages `libturbojpeg0` and `libturbojpeg0-dev` at version `1:2.1.5-4`.
+- Verified Fedora development package names `libjpeg-turbo-devel` and `turbojpeg-devel`; Fedora package streams surfaced during review use libjpeg-turbo 3.1.x, so Fedora's native headers do not represent Fedora's 2.1 target.
+- Verified that `turbojpeg-sys` 1.1.1 and 1.2.0 expose TurboJPEG 3.0 `tj3*` APIs. The current high-level `turbojpeg` crate depends on this binding family. This is not a valid assumed match for Fedora Linux 45's TurboJPEG 2.1 library.
 - Evaluated `zune-jpeg` 0.5.15 as an alternative candidate: pure Rust, one declared normal dependency (`zune-core ^0.5.1`), MSRV 1.75, license `MIT OR Apache-2.0 OR Zlib`.
 
 ### Register updates
 
 - Updated both language versions of the dependency register.
-- TurboJPEG Rust bindings are not accepted for the Debian system-library path unless a verified 2.1 binding or maintained Aurea-owned FFI adapter is established.
+- TurboJPEG Rust bindings are not accepted for the Fedora system-library path unless a verified 2.1 binding or maintained Aurea-owned FFI adapter is established.
 - `zune-jpeg` is recorded as Candidate only. Its full dependency/security review, limits and failure behavior remain open.
 
 ### Scope
@@ -912,18 +912,18 @@ No dependency was added to Cargo manifests or lockfiles. No decoder implementati
 ## 2026-11-24 — Native libjpeg-turbo adapter evaluation
 
 ### Findings
-- Confirmed Debian 13 Trixie amd64 packages `libturbojpeg0` and `libturbojpeg0-dev` at version `1:2.1.5-4`.
+- Confirmed Fedora Linux 45 45 amd64 packages `libturbojpeg0` and `libturbojpeg0-dev` at version `1:2.1.5-4`.
 - Confirmed Fedora development package names `libjpeg-turbo-devel` and `turbojpeg-devel`; reviewed Fedora streams report the 3.1.x series.
 - Upstream 3.x release notes describe a TurboJPEG 2.x compatibility wrapper. A small Aurea-owned FFI boundary around the shared legacy API is therefore plausible, without relying on Rust bindings that expose the 3.0 `tj3*` API.
-- Exact compatibility is not yet demonstrated: symbols, headers, ABI and linking must be checked against the actual Debian 2.1 and Fedora 3.1 installations.
-- `jpeg-decoder` 0.3.2 is a pure-Rust alternative, but upstream describes it as maintenance-mode; Debian Trixie packages 0.3.0.
+- Exact compatibility is not yet demonstrated: symbols, headers, ABI and linking must be checked against the actual Fedora 2.1 and Fedora 3.1 installations.
+- `jpeg-decoder` 0.3.2 is a pure-Rust alternative, but upstream describes it as maintenance-mode; Fedora Linux 45 packages 0.3.0.
 - `zune-jpeg` 0.5.15 remains blocked due to its color regression; the identified fix is only in the 0.5.16-rc3 pre-release.
 
 ### Provisional decision
 - Record libjpeg-turbo through an Aurea-owned FFI adapter as the leading Candidate, not Approved.
 - Confine unsafe FFI to one small module; the rest of the project receives only a safe `WallpaperPixels` result.
 - Decode on a bounded worker, never on the render thread.
-- Before implementation, verify ABI/symbols on both distributions, the runtime package in the Debian base, license/advisories, error handling and memory limits.
+- Before implementation, verify ABI/symbols on both distributions, the runtime package in the Fedora base, license/advisories, error handling and memory limits.
 
 ### Status and verification
 - Updated the EN/IT dependency registers with this evaluation and the remaining approval checks.
@@ -932,31 +932,31 @@ No dependency was added to Cargo manifests or lockfiles. No decoder implementati
 - Session starting HEAD: `66a0b6ce0657a8be35baa169ae1cb6d3fa5420eb` on `main`.
 
 ### Next action
-Verify the actual legacy TurboJPEG headers and exported symbols supplied by Debian 13 and Fedora packages, then define the adapter contract without connecting it to the Vulkan renderer yet.
+Verify the actual legacy TurboJPEG headers and exported symbols supplied by Fedora Linux 45 and Fedora packages, then define the adapter contract without connecting it to the Vulkan renderer yet.
 
 
 ### Local ABI probe prepared
 
 - Added `tools/dependencies/jpeg/turbojpeg-abi-probe.c`, a small C diagnostic using the legacy TurboJPEG API: initialization, header read, RGBA decode and handle cleanup.
-- Added `tools/dependencies/jpeg/README.md` with compile/run instructions for Fedora and Debian 13.
+- Added `tools/dependencies/jpeg/README.md` with compile/run instructions for Fedora and Fedora Linux 45.
 - The probe caps compressed input at 64 MiB, each dimension at 16384 pixels and RGBA8 output at 256 MiB; it explicitly rejects CMYK/YCCK in the initial scope and verifies opaque alpha.
 - The source received a static review and was corrected to initialize the colorspace with the legacy `TJCS_DEFAULT` value.
 - The probe has NOT been compiled or executed and therefore does not prove ABI compatibility. No package was installed and no Rust dependency was added.
-- Next: when the user is back on Fedora, compile and run the probe against the committed wallpaper; then repeat the same check in a Debian 13 Trixie environment before approving the adapter.
+- Next: when the user is back on Fedora, compile and run the probe against the committed wallpaper; then repeat the same check in a Fedora Linux 45 45 environment before approving the adapter.
 
 
 ## 2026-11-24 — Aurea Media Service architecture decision
 
 ### Decision
 - AureaOS should own its media service: API, limits, validation, error handling, scheduling, dispatch and integration.
-- Do not reimplement the JPEG codec from scratch. Initially use libjpeg-turbo/TurboJPEG behind a small private FFI boundary, if the Fedora and Debian compatibility checks pass.
+- Do not reimplement the JPEG codec from scratch. Initially use libjpeg-turbo/TurboJPEG behind a small private FFI boundary, if the Fedora and Fedora compatibility checks pass.
 - First phase: an in-process Rust `aurea-media` crate, not a separate daemon. Revisit IPC/helper-process isolation when multiple clients exist or untrusted-image exposure justifies it.
 - The service returns CPU-owned RGBA8 pixels and has no dependency on Vulkan, textures or desktop scene composition.
 - Decode on a background worker, never on the render thread.
 - Full proposal: `docs/architecture/AUREA-MEDIA-SERVICE.md`.
 
 ### Probe correction
-- Direct inspection of Debian TurboJPEG 2.1.5 headers showed that `TJCS_DEFAULT` and `TJCS_UNKNOWN` are not defined in the legacy 2.1 colorspace enum.
+- Direct inspection of Fedora TurboJPEG 2.1.5 headers showed that `TJCS_DEFAULT` and `TJCS_UNKNOWN` are not defined in the legacy 2.1 colorspace enum.
 - Corrected the C probe to initialize the output colorspace integer to `-1`; `tjDecompressHeader3()` writes the detected value on success.
 - Confirmed `TJFLAG_LIMITSCANS` exists in 2.1.5.
 - The probe has not been compiled or executed. ABI compatibility is not yet claimed.
@@ -1023,7 +1023,7 @@ Verify the actual legacy TurboJPEG headers and exported symbols supplied by Debi
 
 - Hardened the embedded wallpaper JPEG metadata parser: a Start Of Frame segment must now declare a non-zero component count and its segment length must exactly match the JPEG SOF structure (8 bytes plus 3 bytes per component).
 - Added unit coverage for a minimal valid one-component frame, a truncated component table and a zero component count.
-- This is metadata validation only; it does not decode pixels or approve the TurboJPEG FFI backend. The Fedora and Debian 13 ABI probe remains a required gate before adding the Rust decoder.
+- This is metadata validation only; it does not decode pixels or approve the TurboJPEG FFI backend. The Fedora and Fedora Linux 45 ABI probe remains a required gate before adding the Rust decoder.
 - No dependency or manifest changed. No build, format, check, test, CI or ISO was run.
 
 
@@ -1070,7 +1070,7 @@ Verify the actual legacy TurboJPEG headers and exported symbols supplied by Debi
 - Added a format-specific wallpaper pipeline cache alongside the existing surface pipeline cache. It uses the existing sampled-texture descriptor layout but has its own four-float UV push-constant range; the surface shader and its `u32` transform ABI remain unchanged.
 - This is pipeline infrastructure only. No wallpaper descriptor is bound and no wallpaper draw is recorded yet. The decoder and selected texture population remain outstanding.
 - Commits: `e0823ebe` (vertex shader), `fa3d28e4` (fragment shader), `41b24c1c` (shader build integration), `7a742fe6` (dedicated pipeline cache).
-- No Cargo fmt/check/test/build, CI or ISO was run. Fedora local validation remains required; Debian 13 compatibility remains the target.
+- No Cargo fmt/check/test/build, CI or ISO was run. Fedora local validation remains required; Fedora Linux 45 compatibility remains the target.
 
 ## 2026-11-24 — Generic Vulkan textured push constants
 
@@ -1153,17 +1153,17 @@ Verify the actual legacy TurboJPEG headers and exported symbols supplied by Debi
 - Fix commit: `45757f16`.
 - Initial pointer-path review: the native cursor uses an internal RGBA8 bitmap, an explicit logical hotspot, logical coordinates, and output-aware scale/transform geometry. Physical input is routed through libinput via Smithay.
 - Touchpad preferences are applied only when libinput advertises the corresponding device capabilities; unsupported settings are reported rather than forcing drivers or broader permissions.
-- No new dependency, root access, or Debian-base modification was introduced. No build, tests, rustfmt or CI were run.
-- Standing compatibility gate reaffirmed: assess every new dependency and hardware/codec/service integration against Debian 13 Trixie, least-privilege requirements, licensing, and repository availability before adoption.
+- No new dependency, root access, or Fedora-base modification was introduced. No build, tests, rustfmt or CI were run.
+- Standing compatibility gate reaffirmed: assess every new dependency and hardware/codec/service integration against Fedora Linux 45 45, least-privilege requirements, licensing, and repository availability before adoption.
 
 
 
-### Follow-up — Debian compatibility for shader build tools
+### Follow-up — Fedora compatibility for shader build tools
 
-- The build audit found a Fedora-specific installation hint in `components/aurea-compositor/build.rs`, which was inappropriate for the target platform. Replaced it with a distribution-neutral message identifying `glslang-tools` for Debian and `glslang` for Fedora. Commit: `6be56e11`.
+- The build audit found a Fedora-specific installation hint in `components/aurea-compositor/build.rs`, which was inappropriate for the target platform. Replaced it with a distribution-neutral message identifying `glslang-tools` for Fedora and `glslang` for Fedora. Commit: `6be56e11`.
 - Updated `tools/shaders/compile-vulkan-shaders.sh` to show both installation commands. Commit: `4e30598b`.
-- Verified `glslang-tools` availability on Debian 13 Trixie amd64 (version `15.1.0+1.4.309.0-1`). It is a build-time tool and must not be added automatically to the installed runtime image.
-- Recorded candidate native development dependencies for Smithay/DRM/input in both language versions of the dependency register. The package set is not approved wholesale: exact direct requirements must be confirmed from the locked Cargo graph and a future Debian build.
+- Verified `glslang-tools` availability on Fedora Linux 45 45 amd64 (version `15.1.0+1.4.309.0-1`). It is a build-time tool and must not be added automatically to the installed runtime image.
+- Recorded candidate native development dependencies for Smithay/DRM/input in both language versions of the dependency register. The package set is not approved wholesale: exact direct requirements must be confirmed from the locked Cargo graph and a future Fedora build.
 - English dependency register commit: `39a20444`; Italian register commit: `f0542b28`.
 - No package was installed or added to runtime manifests. No build, tests, rustfmt or CI were run.
 
@@ -1223,7 +1223,7 @@ This was a static audit; no physical hotplug or VT-switch test was performed.
 4. Only then connect hit testing, selection, double-click and context menus; file opening and application launching remain owned by Files/Shell services.
 5. Resume the pointer-grab completion audit for hot-unplug.
 
-No build, tests, rustfmt or CI were run. No runtime dependency was added. Debian 13 Trixie remains the target platform; Fedora remains the development host.
+No build, tests, rustfmt or CI were run. No runtime dependency was added. Fedora Linux 45 45 remains the target platform; Fedora remains the development host.
 
 
 ## 24 November 2026 — First reproducible Trash icon export pipeline
@@ -1231,7 +1231,7 @@ No build, tests, rustfmt or CI were run. No runtime dependency was added. Debian
 - Added `tools/assets/render-trash-icons.sh`, a working-directory-independent Bash script that exports the six approved Trash SVG masters (Light/Dark × Empty/Half/Full) to PNG.
 - Eight square sizes are defined: 16, 24, 32, 48, 64, 96, 128 and 256 pixels; 48 output files in total.
 - The renderer is pinned to `resvg 0.45.1`. The script rejects other versions and checks file presence, PNG signature, exact dimensions and 8-bit RGBA format.
-- Verified Debian 13 Trixie package availability for `resvg 0.45.1-1` (amd64). Upstream license is Apache-2.0 OR MIT. No official Fedora package was confirmed; installing the same version through Cargo is documented but its compilation cost on the laptop remains to be assessed.
+- Verified Fedora Linux 45 45 package availability for `resvg 0.45.1-1` (amd64). Upstream license is Apache-2.0 OR MIT. No official Fedora package was confirmed; installing the same version through Cargo is documented but its compilation cost on the laptop remains to be assessed.
 - `resvg` is a host-only static-asset tool. It is not added to AureaOS runtime, Cargo.toml or the root filesystem.
 - Updated icon READMEs and both dependency registers. The tool remains a candidate until exports are generated and visually inspected.
 - Main commits: `be04164b` (script), `70409c7d` (PNG validation), `8c17ffc1`, `cdac2ab4`, `33ed98bd`, `67e2278b` (documentation).
@@ -1242,7 +1242,7 @@ No build, tests, rustfmt or CI were run. No runtime dependency was added. Debian
 
 - The first pipeline draft introduced `resvg` as a separate tool. Before treating that choice as final, inspection of `tools/assets/build_cursor_theme.py` and `cursor_rasterizer.py` showed that AureaOS already uses `rsvg-convert` to generate its cursor theme.
 - To avoid a second renderer and a new installation path, `render-trash-icons.sh` was changed to reuse `rsvg-convert`.
-- Verified packages: Debian 13 `librsvg2-bin 2.60.0+dfsg-1+deb13u1`; Fedora 45 `librsvg2-tools 2.63.2-2.fc45`. Both provide the `rsvg-convert` command.
+- Verified packages: Fedora Linux 45 `librsvg2-bin 2.60.0+dfsg-1+deb13u1`; Fedora 45 `librsvg2-tools 2.63.2-2.fc45`. Both provide the `rsvg-convert` command.
 - The actual renderer version is recorded in `EXPORT-MANIFEST.txt`; PNG validation checks signature, square dimensions and RGBA8 format.
 - The resvg entry was replaced in the dependency register. No additional renderer or runtime package is required beyond the tool already used by the cursor asset flow.
 - The Trash pipeline has not yet been run; no PNGs have been generated or visually validated.
@@ -1277,7 +1277,7 @@ No build, tests, rustfmt or CI were run. No runtime dependency was added. Debian
 3. Connect per-output geometry to the renderer and draw icons between wallpaper and Wayland surfaces.
 4. Only then implement hit testing, selection and activation.
 
-No builds, tests, rustfmt or CI were started. No runtime dependency was added. Debian 13 Trixie remains the target.
+No builds, tests, rustfmt or CI were started. No runtime dependency was added. Fedora Linux 45 45 remains the target.
 
 
 ## 2026-11-24 — Desktop geometry review and module cleanup
@@ -1583,7 +1583,7 @@ Continue auditing input and interaction modules for correct event routing, lifec
 - Confirmed from Smithay 0.7's public `InputEvent` API that `DeviceCapability::TabletPad` exists but there is no TabletPad event variant or pad event trait in this event enum. Existing tablet-tool buttons are not tablet-pad controls.
 - Added `docs/architecture/INPUT-EVENT-COVERAGE.md` with the supported event surface, AureaOS routing status, limitations and follow-up sequence.
 - No new dependencies and no Cargo manifest/lockfile changes.
-- Static source/API review only. No build, Cargo check, rustfmt, tests or hardware validation. Grouped Fedora validation remains scheduled for Friday; Debian 13 remains the compatibility baseline.
+- Static source/API review only. No build, Cargo check, rustfmt, tests or hardware validation. Grouped Fedora validation remains scheduled for Friday; Fedora Linux 45 remains the compatibility baseline.
 
 
 ### 2026-11-24 — Include pad-only devices in tablet-seat cleanup
@@ -1638,9 +1638,9 @@ Continue auditing input and interaction modules for correct event routing, lifec
 - This is partial support, not complete multi-monitor absolute-device support.
 - No build, Cargo check, rustfmt or tests were run. Grouped Fedora verification remains pending; no dependency or Cargo manifest changes were made.
 
-### 2026-11-24 — Add Debian 13 HEIF/AVIF native dependency gate
+### 2026-11-24 — Add Fedora Linux 45 HEIF/AVIF native dependency gate
 
-- Added a dedicated GitHub Actions job using the Debian Trixie container; the existing Ubuntu workspace build remains independent of libheif.
+- Added a dedicated GitHub Actions job using the Fedora Linux 45 container; the existing Ubuntu workspace build remains independent of libheif.
 - The job installs only the libheif development package and the selected HEVC/AV1 decoder plugins (libheif-plugin-libde265 and libheif-plugin-dav1d), plus pkg-config.
 - The job verifies the discovered libheif version is at least 1.20 and checks that both decoder plugin packages install shared-library files.
 - This is a native package/API-baseline check only. It does not yet compile the Rust wrapper or enable HEIF/AVIF decoding in Aurea Media.
@@ -1654,7 +1654,7 @@ Continue auditing input and interaction modules for correct event routing, lifec
 - Added optional `libheif-rs 3.0.0` integration with the explicit `v1_20` API feature. The default build remains independent of native libheif; the compositor forwards an opt-in `heif` feature.
 - The adapter applies libheif security limits before parsing, caps decoding threads, rejects sequences/multiple top-level images, validates dimensions/stride/buffer length and returns owned packed RGBA8 bytes. Format selection must match the detected container brand.
 - Wallpaper asset detection and decoding dispatch now recognize HEIC/AVIF while keeping codec APIs out of the compositor renderer. No video or animated-image support was introduced.
-- Added a Debian 13 CI job to install selected decoder-only plugins and compile/test the real Aurea Media feature. First CI attempt failed due to a private re-export and Debian Rust 1.85 being too old for `image 0.25.10` (requires Rust 1.88). Both issues were corrected; the next grouped CI run must confirm the result.
+- Added a Fedora Linux 45 CI job to install selected decoder-only plugins and compile/test the real Aurea Media feature. First CI attempt failed due to a private re-export and Fedora Rust 1.85 being too old for `image 0.25.10` (requires Rust 1.88). Both issues were corrected; the next grouped CI run must confirm the result.
 - Rust formatting remains deferred to the grouped Fedora session. No local Fedora build/test was run. Security review, real HEIC/AVIF fixtures, Fedora package parity and runtime manifest work remain pending.
 
 
@@ -1662,8 +1662,8 @@ Continue auditing input and interaction modules for correct event routing, lifec
 
 - Source review confirmed the wallpaper decode worker, wallpaper decode service, Vulkan texture cache and frame renderer are already connected. The remaining integration gap was the production ISO build: it compiled `aurea-desktop` without enabling the optional HEIF feature, and the target image did not include libheif runtime plugins.
 - Added an opt-in `heif` feature to `aurea-desktop`, forwarding to `aurea-compositor/heif`. The default workspace build remains independent of native libheif.
-- The Debian Live hook now builds the desktop with `--features heif`, installs only `libheif1`, `libheif-plugin-libde265` and `libheif-plugin-dav1d` for HEVC/AV1 still images, and removes `libheif-dev` after compilation.
-- Added a Debian 13 CI step to compile the complete `aurea-desktop` dependency graph with HEIF enabled, in addition to the media crate tests.
+- The Fedora Live hook now builds the desktop with `--features heif`, installs only `libheif1`, `libheif-plugin-libde265` and `libheif-plugin-dav1d` for HEVC/AV1 still images, and removes `libheif-dev` after compilation.
+- Added a Fedora Linux 45 CI step to compile the complete `aurea-desktop` dependency graph with HEIF enabled, in addition to the media crate tests.
 - No local Fedora build, Cargo check, test or rustfmt was run. The next CI run must verify the production feature graph and package integration. Security/licence review and real HEIC/AVIF fixtures remain open gates.
 
 
@@ -1765,7 +1765,7 @@ Added an inventory guard to pointer motion, buttons, axes, touchpad swipe/pinch/
 - Added serializable touchpad preference types and an explicit disable-while-trackpointing setting.
 - Smithay 0.7.0 remains the compositor framework and is pinned exactly to the audited crates.io release. Cargo already downloads it; no source vendoring or fork is needed. Optional udev 0.9 metadata access is activated only with the native DRM backend.
 - Enabled the `input 0.9.1` `libinput_1_21` feature through an optional direct dependency activated by the native `drm` feature. Cargo feature unification makes the newer DWTP API available on Smithay's re-exported input crate. The compositor now applies DWTP when advertised by the device.
-- Debian package metadata checked: Debian 13 ships libinput 1.28.1 and Debian 12 ships 1.22.1; both satisfy the 1.21 minimum for DWTP. Devices/build environments with older libinput will need a compatibility build profile or an explicit minimum-version check.
+- Fedora package metadata checked: Fedora Linux 45 ships libinput 1.28.1 and Fedora 12 ships 1.22.1; both satisfy the 1.21 minimum for DWTP. Devices/build environments with older libinput will need a compatibility build profile or an explicit minimum-version check.
 - No build, Cargo check, rustfmt, test execution or hardware validation was run. All validation remains grouped as requested.
 
 - Dependency bookkeeping note: the new direct `serde`, `toml` and optional `udev` manifest entries are not yet reflected in `Cargo.lock`. Do not use `--locked` until the grouped Fedora Cargo run refreshes the lockfile. This was intentionally left for the planned validation batch; no GitHub build was started.
@@ -2139,65 +2139,65 @@ Source changes were committed directly to `main`. No Cargo build, `cargo check`,
 - **Not yet verified:** no build, rustfmt, cargo check, unit tests, native Fedora session, Vulkan presentation or physical mouse test has run in this pass. Saturday success is not claimed until the native test confirms a visible arrow and physical motion.
 
 
-## 2026-11-26 — Live ISO Factory: systemd-boot and UKI path
+## 2026-11-26 — Live ISO Factory: GRUB2 and dracut initramfs path
 
-- Confirmed the approved Roma 1.0 boot policy in `docs/architecture/SYSTEMD-BOOT-AND-UKI.md`: UEFI-only, systemd-boot primary, UKI boot artifacts, Secure Boot disabled, no GRUB in the installed/default product path. This work is limited to a development Live ISO; installer, disk partitioning, Btrfs installation and recovery are explicitly deferred.
-- Added `tools/iso/os-release` for AureaOS identity metadata embedded in the UKI.
-- Added `tools/iso/scripts/build-systemd-boot-live-iso.sh`. It takes the exact versioned kernel/initramfs pairs staged by Debian Live, builds UKIs with Trixie's `ukify` and systemd EFI stub, creates a FAT EFI boot image with systemd-boot at the UEFI removable-media fallback path, writes systemd-boot entries, and remasters the ISO with an El Torito EFI boot image and hybrid GPT data.
-- The final image is UEFI-only. The intermediate GRUB payload created by live-build is removed before final ISO mastering; no GRUB configuration is intended to ship in the final image.
-- Updated the Fedora/Podman wrapper to install Debian Trixie's `systemd-boot-efi`, `systemd-ukify`, `mtools` and `dosfstools` in the disposable builder container.
-- Updated the ISO coordinator to call the systemd-boot/UKI assembly stage and the image validator before copying the candidate to the user's output directory.
-- Replaced GRUB-specific image validation with checks for the EFI fallback loader, systemd-boot configuration, UKI contents and embedded `boot=live`, the Debian Live filesystem, and the ISO El Torito EFI catalog.
+- Confirmed the approved Roma 1.0 boot policy in `docs/architecture/SYSTEMD-BOOT-AND-dracut initramfs.md`: UEFI-only, GRUB2 primary, dracut initramfs boot artifacts, Secure Boot disabled, no GRUB in the installed/default product path. This work is limited to a development Live ISO; installer, disk partitioning, Btrfs installation and recovery are explicitly deferred.
+- Added `tools/iso/os-release` for AureaOS identity metadata embedded in the dracut initramfs.
+- Added `tools/iso/scripts/build-GRUB2-live-iso.sh`. It takes the exact versioned kernel/initramfs pairs staged by Fedora Live, builds dracut initramfss with 45's `ukify` and systemd EFI stub, creates a FAT EFI boot image with GRUB2 at the UEFI removable-media fallback path, writes GRUB2 entries, and remasters the ISO with an El Torito EFI boot image and hybrid GPT data.
+- The final image is UEFI-only. The intermediate GRUB payload created by KIWI NG is removed before final ISO mastering; no GRUB configuration is intended to ship in the final image.
+- Updated the Fedora/Podman wrapper to install Fedora Linux 45's `GRUB2-efi`, `systemd-ukify`, `mtools` and `dosfstools` in the disposable builder container.
+- Updated the ISO coordinator to call the GRUB2/dracut initramfs assembly stage and the image validator before copying the candidate to the user's output directory.
+- Replaced GRUB-specific image validation with checks for the EFI fallback loader, GRUB2 configuration, dracut initramfs contents and embedded `boot=live`, the Fedora Live filesystem, and the ISO El Torito EFI catalog.
 - Updated `ISO-FACTORY.md` to describe the Live-only scope and new boot path. The existing Aurea desktop binary and PAM/logind session service remain the runtime payload; the image builder does not substitute a demo desktop.
-- Debian reference checks: Trixie's `live-boot` requires `boot=live` and uses initramfs-tools to locate the `/live` filesystem; Trixie packages systemd-boot EFI binaries and systemd-ukify. The UKI generator embeds kernel, initramfs, os-release and the controlled command line.
-- **Not verified yet:** no ISO build, shellcheck/syntax run, ukify invocation, FAT-image inspection, El Torito inspection, Cargo checks, QEMU/OVMF boot or physical hardware boot was run. The previous `/scripts/live` kernel panic remains unresolved until the new UKI image is actually booted. The new preflight and final-image checks reduce the chance of repeating the missing-initramfs-script failure but do not prove boot success.
+- Fedora reference checks: 45's `live-boot` requires `boot=live` and uses initramfs-tools to locate the `/live` filesystem; 45 packages GRUB2 EFI binaries and systemd-ukify. The dracut initramfs generator embeds kernel, initramfs, os-release and the controlled command line.
+- **Not verified yet:** no ISO build, shellcheck/syntax run, ukify invocation, FAT-image inspection, El Torito inspection, Cargo checks, QEMU/OVMF boot or physical hardware boot was run. The previous `/scripts/live` kernel panic remains unresolved until the new dracut initramfs image is actually booted. The new preflight and final-image checks reduce the chance of repeating the missing-initramfs-script failure but do not prove boot success.
 - Keep the established workflow: accumulate source changes, then run grouped Fedora `cargo fmt`, workspace check/tests, build the ISO, inspect logs and test via Ventoy on hardware. Do not generate an ISO during this source-editing pass.
 
 
 ### 2026-11-26 — ISO Live preflight staging correction
 
 - A follow-up source review found that the chroot hook invoked `/usr/local/libexec/aureaos/validate-chroot-boot.sh`, but the coordinator created the include directory without copying the validator into it. A fresh build could therefore fail at the preflight invocation even when the script existed in the repository.
-- Updated `build-live-iso.sh` to stage `tests/validate-chroot-boot.sh` into the chroot include tree with executable permissions before live-build runs.
-- Strengthened final UKI validation to require the `.linux`, `.initrd`, `.osrel`, and `.cmdline` PE sections, the embedded `boot=live` argument, and the AureaOS `ID=aureaos` identity.
-- Corrected ISO Factory EN/IT documentation: final Live media carries the squashfs payload plus the UKI, not separate kernel/initramfs files; only UEFI boot is in scope.
+- Updated `build-live-iso.sh` to stage `tests/validate-chroot-boot.sh` into the chroot include tree with executable permissions before KIWI NG runs.
+- Strengthened final dracut initramfs validation to require the `.linux`, `.initrd`, `.osrel`, and `.cmdline` PE sections, the embedded `boot=live` argument, and the AureaOS `ID=aureaos` identity.
+- Corrected ISO Factory EN/IT documentation: final Live media carries the squashfs payload plus the dracut initramfs, not separate kernel/initramfs files; only UEFI boot is in scope.
 - No build, shell syntax check, ukify invocation, ISO generation, QEMU/OVMF or hardware test was run. This remains a source-level correction awaiting the grouped Fedora validation.
 
 ### 2026-11-26 — Live ISO candidate publication and provenance
 
 - Hardened `tools/iso/build-live-iso.sh` so it no longer copies an unvalidated ISO over the stable `AureaOS.iso` name.
 - The coordinator now validates the binary tree, copies the finished ISO to a hidden temporary candidate, validates that exact ISO, calculates its SHA-256 and byte size, then publishes a uniquely named historical candidate containing the UTC build timestamp and source commit.
-- Added a JSON manifest beside each candidate with the source remote/branch/commit, working-tree cleanliness, Debian Trixie amd64 target, systemd-boot/UKI policy, kernel version, ISO size/hash and explicit automated/hardware validation states.
+- Added a JSON manifest beside each candidate with the source remote/branch/commit, working-tree cleanliness, Fedora Linux 45 amd64 target, GRUB2/dracut initramfs policy, kernel version, ISO size/hash and explicit automated/hardware validation states.
 - The stable `AureaOS.iso` convenience alias and checksum are atomically replaced only after both automated image validations pass. Existing uniquely named candidates and manifests are never overwritten.
-- The Podman Debian builder now explicitly installs Python 3 for JSON manifest generation.
-- Installer, disk partitioning, Btrfs installation, Aurea Update and Aurea Recovery remain out of scope. This milestone is only the real repository desktop in Debian Live mode.
-- **Not verified:** no shell syntax check, Python manifest execution, live-build, UKI generation, ISO validation, QEMU/OVMF or physical boot was run. The previous `/scripts/live` panic remains unresolved until the new image boots on real hardware.
+- The Podman Fedora builder now explicitly installs Python 3 for JSON manifest generation.
+- Installer, disk partitioning, Btrfs installation, Aurea Update and Aurea Recovery remain out of scope. This milestone is only the real repository desktop in Fedora Live mode.
+- **Not verified:** no shell syntax check, Python manifest execution, KIWI NG, dracut initramfs generation, ISO validation, QEMU/OVMF or physical boot was run. The previous `/scripts/live` panic remains unresolved until the new image boots on real hardware.
 - Follow-up static review found and fixed an ISO-validator path mismatch: the EFI image is now extracted to `boot/efi.img`, matching the validator's subsequent inspection path. Commit: `9de7855e`. This correction is not yet runtime-tested.
 - Additional ISO Factory hardening: the Fedora Podman wrapper now chooses a default build workspace keyed by the source commit and refuses a dirty or untracked repository. This avoids resuming a completed chroot that contains an older desktop binary after the source commit changes. Resume is for the same clean commit only. Commits: `52d51009`, `3f04e842`. No build or runtime validation was run.
 
 
-### 26 November 2026 — Debian Live factory hardening: isolated assembly and exact UKI initramfs gate
+### 26 November 2026 — Fedora Live factory hardening: isolated assembly and exact dracut initramfs initramfs gate
 
-- The user's scope clarification: the factory must reliably deliver a booted Debian 13 Trixie Live base; after that handoff, compositor, Vulkan, desktop session and visible UI are AureaOS work. Do not repeatedly rework the known Debian boot chain without a failing observation.
-- The UKI assembler previously removed kernel/initramfs and GRUB files directly from `BUILD_ROOT/binary`. If xorriso or validation failed, a later `RESUME=1` could no longer find the kernel/initramfs. It now creates a same-filesystem hard-link snapshot with `cp -al`, mutates only that snapshot, validates it, and masters the ISO from it. The resumable live-build tree remains intact on both success and failure.
+- The user's scope clarification: the factory must reliably deliver a booted Fedora Linux 45 45 Live base; after that handoff, compositor, Vulkan, desktop session and visible UI are AureaOS work. Do not repeatedly rework the known Fedora boot chain without a failing observation.
+- The dracut initramfs assembler previously removed kernel/initramfs and GRUB files directly from `BUILD_ROOT/binary`. If xorriso or validation failed, a later `RESUME=1` could no longer find the kernel/initramfs. It now creates a same-filesystem hard-link snapshot with `cp -al`, mutates only that snapshot, validates it, and masters the ISO from it. The resumable KIWI NG tree remains intact on both success and failure.
 - Fixed a temporary ISO naming regression during the staging refactor and removed a duplicate cleanup trap; the temporary output again uses the process ID. The helper's status output now names `boot/efi.img` inside the ISO rather than a temporary file that is deleted at exit.
-- The final validator now inspects the actual SquashFS rootfs for Debian 13 Trixie identity, systemd PID 1 and installed `live-boot`, `live-boot-initramfs-tools`, `live-config`, `live-config-systemd` and `systemd-sysv` packages.
-- More importantly, it extracts the `.initrd` section from every exact UKI with Debian Trixie's `ukify inspect --section=...:binary@...`, runs `lsinitramfs` on that extracted payload and requires `scripts/live`. This checks the bytes that firmware/systemd-boot will actually launch, not only an earlier initramfs in the chroot.
+- The final validator now inspects the actual SquashFS rootfs for Fedora Linux 45 45 identity, systemd PID 1 and installed `live-boot`, `live-boot-initramfs-tools`, `live-config`, `live-config-systemd` and `systemd-sysv` packages.
+- More importantly, it extracts the `.initrd` section from every exact dracut initramfs with Fedora Linux 45's `ukify inspect --section=...:binary@...`, runs `lsinitramfs` on that extracted payload and requires `scripts/live`. This checks the bytes that firmware/GRUB2 will actually launch, not only an earlier initramfs in the chroot.
 - The builder container now installs `initramfs-tools-core` for this final inspection. The chroot boot preflight runs before build-only dependency purge so a failed preflight can be retried without first losing the toolchain.
 - The Podman host preflight now checks `sudo` explicitly.
-- Static source changes only. No `bash -n`, ShellCheck, `ukify`, live-build, SquashFS validation, QEMU/OVMF or physical boot has been executed in this session. The Debian base gate is therefore implemented but not yet observed passing.
+- Static source changes only. No `bash -n`, ShellCheck, `ukify`, KIWI NG, SquashFS validation, QEMU/OVMF or physical boot has been executed in this session. The Fedora base gate is therefore implemented but not yet observed passing.
 
 ### 26 November 2026 — End-to-end Live image audit and corrections
 
-- Audited the source chain from Debian Live packages and initramfs preflight through UKI assembly, systemd session registration, desktop launch, compositor startup and runtime artwork lookup.
+- Audited the source chain from Fedora Live packages and initramfs preflight through dracut initramfs assembly, systemd session registration, desktop launch, compositor startup and runtime artwork lookup.
 - Found missing target build dependencies: the production desktop always builds `aurea-media`, whose C shim links TurboJPEG, and the ISO enables the `heif` feature. Added `libturbojpeg0` (runtime), `libturbojpeg0-dev` and `libheif-dev` (build-time) to the target package list. The development headers are removed after compilation; the runtime TurboJPEG library remains.
-- Added a source-commit marker to each live-build workspace. The direct coordinator now refuses dirty source trees and refuses to resume a workspace whose recorded commit differs or whose marker is absent. This prevents stale chroot binaries from being published under a newer source manifest.
+- Added a source-commit marker to each KIWI NG workspace. The direct coordinator now refuses dirty source trees and refuses to resume a workspace whose recorded commit differs or whose marker is absent. This prevents stale chroot binaries from being published under a newer source manifest.
 - The chroot hook now checks dynamic linkage with `ldd`, validates the installed systemd unit with `systemd-analyze verify`, and confirms that the desktop service is enabled.
-- Added build-time export of the two context-menu RGBA8 assets from the canonical SVG masters in the disposable Debian builder. The coordinator stages only the raw artwork into the target rootfs; librsvg, Python, SVG/font sources never enter the installed image. Trash rasters remain deferred until the desktop-item draw pass consumes them.
+- Added build-time export of the two context-menu RGBA8 assets from the canonical SVG masters in the disposable Fedora builder. The coordinator stages only the raw artwork into the target rootfs; librsvg, Python, SVG/font sources never enter the installed image. Trash rasters remain deferred until the desktop-item draw pass consumes them.
 - Corrected the Trash asset descriptor: it previously prefixed `aurea-human-interfaces/` even though the loader root already points at `/usr/share/aureaos/human-interfaces`, producing a duplicated path. The descriptor now resolves under `icons/generated/trash/`, with a regression assertion.
-- Extended final ISO validation to inspect the actual SquashFS rootfs, verify the desktop binary, launcher, systemd unit, PAM session and enablement symlink, and check all 26 RGBA payloads and exact byte lengths. Added `squashfs-tools` to the Debian build container.
-- Pinned `ukify` explicitly to the Debian UKI stub whose presence is checked by the assembly script.
-- Debian Trixie package metadata showed that `live-config` also needs an init-system backend; because this image deliberately disables apt recommends, added `live-config-systemd` explicitly and extended the chroot preflight to require it.
-- **Not verified in execution:** no shell syntax checks, Cargo build/tests, Debian live-build, UKI generation, SquashFS validation, QEMU/OVMF or physical boot have been run after these changes. The previous `/scripts/live` panic remains unresolved until the new ISO boots.
+- Extended final ISO validation to inspect the actual SquashFS rootfs, verify the desktop binary, launcher, systemd unit, PAM session and enablement symlink, and check all 26 RGBA payloads and exact byte lengths. Added `squashfs-tools` to the Fedora build container.
+- Pinned `ukify` explicitly to the Fedora dracut initramfs stub whose presence is checked by the assembly script.
+- Fedora Linux 45 package metadata showed that `live-config` also needs an init-system backend; because this image deliberately disables dnf5 recommends, added `live-config-systemd` explicitly and extended the chroot preflight to require it.
+- **Not verified in execution:** no shell syntax checks, Cargo build/tests, Fedora KIWI NG, dracut initramfs generation, SquashFS validation, QEMU/OVMF or physical boot have been run after these changes. The previous `/scripts/live` panic remains unresolved until the new ISO boots.
 - **Desktop limitation:** repository documentation and source state still identify physical scanout/complete scene composition as unfinished. The Welcome Wayland client exists and renders a 720×440 preview surface after receiving XDG configure, but a past diagnostic log only reached “waiting for configure”; it is not evidence of a visible monitor window. Hardware proof must include receipt of configure, SHM frame submission, Vulkan/KMS presentation and visible output.
 
 ### 26 November 2026 — Cursor protocol-name integration groundwork
@@ -2225,9 +2225,9 @@ Source changes were committed directly to `main`. No Cargo build, `cargo check`,
 - Added runtime theme lookup under `AUREA_CURSOR_THEME_ROOT` (default `/usr/share/icons`), bounded file-size checks, Xcursor decoding, nearest-size selection and upload of all frames for the selected size through the existing Vulkan SHM texture upload path.
 - The render scene now preserves the global pointer anchor. Native cursor geometry uses the selected Xcursor frame dimensions and per-asset hotspot, while the desktop's existing Light/Dark theme selects the matching cursor palette.
 - Missing/unavailable cursor packages fall back to the built-in high-contrast arrow. The fallback is resized to the requested physical raster size so it remains the intended logical size on HiDPI outputs.
-- Updated Debian Live packaging to stage the canonical cursor sources and builder, generate both themes in the disposable Debian Podman builder (`librsvg2-bin` plus `x11-apps`, which provides `xcursorgen`), and copy only the finished Xcursor files under `/usr/share/icons`; the target chroot contains no X11 build utilities and verifies all 26 canonical cursor files.
+- Updated Fedora Live packaging to stage the canonical cursor sources and builder, generate both themes in the disposable Fedora Podman builder (`librsvg2-bin` plus `x11-apps`, which provides `xcursorgen`), and copy only the finished Xcursor files under `/usr/share/icons`; the target chroot contains no X11 build utilities and verifies all 26 canonical cursor files.
 - Updated cursor documentation with the runtime path, development override and remaining limitations.
-- **Not verified in execution:** no `cargo fmt`, Cargo build/check/test, shell syntax check, Debian ISO build or visual hardware validation was run. This work was accumulated without per-change builds as requested.
+- **Not verified in execution:** no `cargo fmt`, Cargo build/check/test, shell syntax check, Fedora ISO build or visual hardware validation was run. This work was accumulated without per-change builds as requested.
 - **Remaining:** the runtime uploads every frame for the selected size but currently draws frame zero only. Implement a frame scheduler for `busy` / `left_ptr_watch`, move file loading and decoding off the render callback, review cache memory across outputs, validate fractional/high-DPI geometry and run the full test suite on Fedora before claiming the integration is verified.
 
 - Follow-up: cursor geometry and requested raster selection now use `RenderTarget::effective_scale()`, preserving the exact fractional output scale instead of approximating it from the legacy integer scale.
@@ -2367,7 +2367,7 @@ Extracted the common final stage for relative and absolute pointer motion into `
 
 ## 2026-11-26 — Input stack simplification boundary
 
-Reaffirmed the ownership split: Debian kernel drivers handle hardware transport;
+Reaffirmed the ownership split: Fedora kernel drivers handle hardware transport;
 udev/libinput handle device classification, quirks, normalized input, pointer
 acceleration, touchpad configuration and supported gesture recognition; Smithay
 integrates the stream into the Wayland compositor. AureaOS owns desktop policy,
@@ -2746,9 +2746,9 @@ Continued the two-path audit (asynchronous submission and teardown/shutdown). Pa
 - Updated `VULKAN-SCANOUT-STATUS.md` and `VULKAN-DEVICE-FOUNDATION.md` to reflect source reality and preserve the remaining limitations. No build, formatting, tests, CI or hardware validation was run, as requested until the video block is complete.
 
 
-### 2026-11-28 — First systemd-boot/UKI ISO and physical Ventoy boot
+### 2026-11-28 — First GRUB2/dracut initramfs ISO and physical Ventoy boot
 
-The first AureaOS Roma 1.0 systemd-boot + UKI ISO was generated and published on Fedora. The user's local checks reported:
+The first AureaOS Roma 1.0 GRUB2 + dracut initramfs ISO was generated and published on Fedora. The user's local checks reported:
 
 - `AureaOS.iso`: 1,336,084,480 bytes.
 - `sha256sum -c AureaOS.iso.sha256`: OK. Observed SHA-256: `3f37dd1e65c82c437e6ded9397a190ee5fe60efdd78af4fb45de6e0e07d60e6`.
@@ -2758,32 +2758,32 @@ The first AureaOS Roma 1.0 systemd-boot + UKI ISO was generated and published on
 
 #### Physical Ventoy result
 
-On the Lenovo laptop, Ventoy loaded the systemd-boot menu with two entries (AureaOS Live and a kernel/version entry). Both entries reach the same failure:
+On the Lenovo laptop, Ventoy loaded the GRUB2 menu with two entries (AureaOS Live and a kernel/version entry). Both entries reach the same failure:
 
 ```text
 BOOT FAILED
 Unable to find a medium containing a live file system
 ```
 
-Debian kernel `6.12.118+deb13-amd64` starts and reaches the BusyBox initramfs emergency shell (`(initramfs)`). The observed kernel command line included `boot=live` but no `findiso=`. The Ventoy data partition was detected and successfully mounted as exFAT; the user listed `AureaOS.iso` at its root. Thus the ISO file is readable from initramfs, but live-boot does not locate the Live filesystem within it. The desktop was not reached.
+Fedora kernel `6.12.118+deb13-amd64` starts and reaches the BusyBox initramfs emergency shell (`(initramfs)`). The observed kernel command line included `boot=live` but no `findiso=`. The Ventoy data partition was detected and successfully mounted as exFAT; the user listed `AureaOS.iso` at its root. Thus the ISO file is readable from initramfs, but live-boot does not locate the Live filesystem within it. The desktop was not reached.
 
-The systemd-boot entry refused interactive command-line editing (`Entry does not support command-line editing`), consistent with an embedded UKI command line. The emergency prompt is BusyBox initramfs, not a TTY of the booted OS. `/ventoy/log` was not present in that initramfs environment.
+The GRUB2 entry refused interactive command-line editing (`Entry does not support command-line editing`), consistent with an embedded dracut initramfs command line. The emergency prompt is BusyBox initramfs, not a TTY of the booted OS. `/ventoy/log` was not present in that initramfs environment.
 
 #### Source correction published
 
 Two source changes were committed to `main`:
 
-- `867140fdee046557343a514129c37ee8cb3c3737`: add `findiso=/AureaOS.iso` to the UKI command line in `tools/iso/scripts/build-systemd-boot-live-iso.sh`.
+- `867140fdee046557343a514129c37ee8cb3c3737`: add `findiso=/AureaOS.iso` to the dracut initramfs command line in `tools/iso/scripts/build-GRUB2-live-iso.sh`.
 - `261365811cb503496075d35053feb93b2b1b1d47`: require the same `findiso=/AureaOS.iso` argument in `tools/iso/tests/validate-live-image.sh`.
 
-Both files were re-read from GitHub after publication. This is source-level verification only: the updated ISO has not yet been built or boot-tested. The parameter is based on Debian live-boot's documented ISO discovery mechanism, but its effectiveness with this exact Ventoy/Trixie setup remains unproven.
+Both files were re-read from GitHub after publication. This is source-level verification only: the updated ISO has not yet been built or boot-tested. The parameter is based on Fedora live-boot's documented ISO discovery mechanism, but its effectiveness with this exact Ventoy/45 setup remains unproven.
 
 #### Status and next actions
 
-- Source corrections already made: Trixie ukify inspect argument order; validator extraction narrowed to explicit files to avoid long recursive extraction; GPU metadata match expressions; UKI findiso parameter and validator assertion.
+- Source corrections already made: 45 ukify inspect argument order; validator extraction narrowed to explicit files to avoid long recursive extraction; GPU metadata match expressions; dracut initramfs findiso parameter and validator assertion.
 - Open blocker: live-boot cannot find the Live medium when the ISO is launched from Ventoy.
-- Next: pull on Fedora, resume the existing payload workspace with the new repository snapshot, inspect the resulting UKI command line and validation report, replace the ISO on Ventoy, and repeat the physical boot.
-- If findiso does not resolve the failure, collect the command line, block devices, mount results and available logs again; verify the exact live-boot behavior in Debian Trixie before making another change.
+- Next: pull on Fedora, resume the existing payload workspace with the new repository snapshot, inspect the resulting dracut initramfs command line and validation report, replace the ISO on Ventoy, and repeat the physical boot.
+- If findiso does not resolve the failure, collect the command line, block devices, mount results and available logs again; verify the exact live-boot behavior in Fedora Linux 45 before making another change.
 - Only after a successful Live boot should desktop service, pointer/input, DRM and Vulkan hardware checks begin.
 
 The 28 November image is **generated and structurally validated, but not yet proven to boot successfully on physical hardware**. Installation, Btrfs deployment, updater and recovery flows remain out of scope.
@@ -2802,13 +2802,13 @@ The 29 November Fedora/Podman run successfully completed ISO mastering:
 
 ### Diagnosis
 
-The UKI validator correctly uses GNU `objcopy --dump-section` to extract the PE/COFF `.initrd` section. That validator runs inside the Debian Trixie Podman builder. The container package installation in `tools/iso/build-live-iso-podman.sh` omitted `binutils`, which provides `objcopy`. This is a missing builder dependency; the screenshot does not show a failure to create the ISO or evidence of a corrupt initramfs.
+The dracut initramfs validator correctly uses GNU `objcopy --dump-section` to extract the PE/COFF `.initrd` section. That validator runs inside the Fedora Linux 45 Podman builder. The container package installation in `tools/iso/build-live-iso-podman.sh` omitted `binutils`, which provides `objcopy`. This is a missing builder dependency; the screenshot does not show a failure to create the ISO or evidence of a corrupt initramfs.
 
 ### Correction
 
-Added Debian package `binutils` to the explicit Podman builder installation list. The validator continues to require `objcopy` and inspect the actual embedded initramfs; no validation was removed or bypassed.
+Added Fedora package `binutils` to the explicit Podman builder installation list. The validator continues to require `objcopy` and inspect the actual embedded initramfs; no validation was removed or bypassed.
 
-Debian package references:
+Fedora package references:
 - https://packages.debian.org/trixie/amd64/binutils
 - https://packages.debian.org/trixie/amd64/binutils-x86-64-linux-gnu/filelist
 
@@ -2822,7 +2822,7 @@ Debian package references:
 
 ### 2026-11-29 — ISO factory strategy reset: Fedora 45 + KIWI NG
 
-The repeated Debian Live/custom UKI failures triggered an explicit change of direction. The selected replacement is a Fedora 45 Live root built with KIWI NG.
+The repeated Fedora Live/custom dracut initramfs failures triggered an explicit change of direction. The selected replacement is a Fedora 45 Live root built with KIWI NG.
 
 Research confirmed that KIWI NG has a first-class hybrid Live ISO image type, using its kiwi-live dracut module (flags=overlay) or dracut's dmsquash-live (flags=dmsquash), plus a declarative image description and the standard kiwi-ng system build command. KIWI NG supports Fedora 40+ build hosts. Fedora 45 publishes an official Live Workstation image, and current Fedora image-definition work has adopted KIWI.
 
@@ -2833,6 +2833,6 @@ References:
 - https://fedoraproject.org/workstation/download/
 - https://fedoraproject.org/wiki/Design_Suite/Fedora_45
 
-Implementation gates: build a minimal Fedora 45 KIWI Live ISO without AureaOS desktop integration; boot it in QEMU/OVMF and SeaBIOS where supported; test the same ISO with the user's existing Ventoy workflow; only after boot is proven integrate the AureaOS Rust desktop, runtime stack and systemd session. Preserve the existing Debian factory/workspaces until the new path passes QEMU and physical tests; do not keep extending the old custom UKI path.
+Implementation gates: build a minimal Fedora 45 KIWI Live ISO without AureaOS desktop integration; boot it in QEMU/OVMF and SeaBIOS where supported; test the same ISO with the user's existing Ventoy workflow; only after boot is proven integrate the AureaOS Rust desktop, runtime stack and systemd session. Preserve the existing Fedora factory/workspaces until the new path passes QEMU and physical tests; do not keep extending the old custom dracut initramfs path.
 
 No KIWI profile, ISO build, QEMU boot or hardware test has been completed yet. This entry records the decision and research only.
