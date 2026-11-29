@@ -106,6 +106,7 @@ impl AureaCompositor {
         }
     }
 
+    #[cfg(feature = "drm")]
     /// Routes an absolute pointer device to its assigned enabled output.
     ///
     /// Absolute coordinates are output-local. A single enabled output may be
