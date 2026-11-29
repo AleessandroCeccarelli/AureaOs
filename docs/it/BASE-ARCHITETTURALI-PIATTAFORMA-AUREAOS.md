@@ -11,7 +11,7 @@ AureaOS è una piattaforma desktop coerente e nativa Linux, costruita su Fedora,
 La domanda guida è: **quale esperienza vogliamo offrire e qual è il modo corretto, nativo Linux, per realizzarla?** L'utente non deve conoscere i dettagli interni di Linux per usare il desktop, ma AureaOS deve rispettare semantica filesystem, permessi, interoperabilità e standard.
 
 ## Fondamenta tecnologiche
-- Fedora Linux 45, inizialmente x86_64.
+- Fedora Linux 45, x86_64, con repository ufficiali Fedora e RPM Fusion Free/Nonfree abilitati nell'immagine.
 - Btrfs come filesystem di sistema scelto, con una sola partizione Btrfs per l'intero sistema installato; backup e ripristino sono responsabilità di Aurea Time.
 - GRUB2 come bootloader UEFI generato da KIWI NG; Secure Boot è disabilitato in Roma 1.0.
 - Rust come linguaggio principale per servizi, API, shell e componenti desktop.
@@ -20,7 +20,7 @@ La domanda guida è: **quale esperienza vogliamo offrire e qual è il modo corre
 - Convenzioni FreeDesktop/XDG per interoperabilità.
 - GPL-3.0-or-later.
 
-Queste scelte sono vincoli, non un motivo per duplicare funzionalità già offerte da Linux.
+Fedora fornisce kernel, driver, firmware, Mesa/Vulkan, servizi e gestione hardware. AureaOS sviluppa in Rust il proprio DE, toolkit UI, controlli e funzioni. Non deve dipendere da GNOME, KDE Plasma, Xfce o altri ambienti desktop. Queste scelte sono vincoli, non un motivo per duplicare funzionalità già offerte da Linux. Per la separazione completa si veda [Architettura della piattaforma desktop AureaOS](ARCHITETTURA-PIATTAFORMA-DESKTOP-AUREAOS.md).
 
 ## Architettura di avvio
 La ISO Live utilizza KIWI NG per generare il layout GRUB2 UEFI. Il modulo Live KIWI di dracut individua e monta il root SquashFS con overlay. Secure Boot non rientra nella validazione iniziale di Roma 1.0. Boot e partizionamento del sistema installato saranno definiti separatamente dalla ISO Live. Vedi [Avvio GRUB2 e dracut Live](AVVIO-GRUB2-DRACUT.md).
@@ -33,7 +33,7 @@ La ISO Live utilizza KIWI NG per generare il layout GRUB2 UEFI. Il modulo Live K
 - **Aurea File Intelligence:** catalogo file locale, metadati, indicizzazione e query rispettose dei permessi.
 - **Aurea Media:** analisi limitata dei media, decodifica e miniature.
 - **Aurea Passkey:** autenticazione di sistema e integrazione credenziali.
-- **Aurea Compositor:** superfici Wayland, output, input e composizione Vulkan soltanto.
+- **Aurea Compositor:** superfici Wayland, politica finestre/input, composizione della scena e integrazione di rendering Vulkan. Rilevamento hardware, driver, firmware, input backend e infrastruttura DRM/KMS sono delegati a Fedora/Linux e Smithay.
 
 Le API devono essere piccole ed esplicite. Inizialmente il composition root desktop può ospitare servizi legati alla sessione. Un demone permanente o un servizio privilegiato richiede una motivazione concreta di ciclo di vita, isolamento o accesso multi-client.
 
