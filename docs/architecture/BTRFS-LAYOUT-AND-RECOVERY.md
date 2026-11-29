@@ -37,7 +37,7 @@ Btrfs capabilities such as subvolumes, compression, scrub, quotas, RAID, encrypt
 
 ## Related architecture
 
-- [GRUB2 and dracut initramfs](SYSTEMD-BOOT-AND-dracut initramfs.md)
+- [GRUB2 and dracut initramfs](GRUB2-AND-DRACUT-BOOT.md)
 - Aurea Time owns backup history and restore behavior.
 - Aurea Recovery provides the independent environment for full-system recovery.
 
