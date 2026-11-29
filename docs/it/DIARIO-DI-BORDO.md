@@ -67,3 +67,7 @@ La nuova esecuzione è in corso o da verificare. Non sono ancora dichiarati rius
 ## Regola di consegna
 
 Non dichiarare una build, un test o un boot riuscito senza output verificabile. Conservare workspace, log, checksum e ISO candidate delle esecuzioni fallite.
+
+### Correzioni Fedora 45 emerse dal primo prepare
+
+Il primo tentativo KIWI ha identificato due problemi concreti: i nomi dei pacchetti Wayland runtime erano errati (ora `libwayland-client` e `libwayland-server`) e il backend DNF5 di KIWI passava nomi di plugin legacy non disponibili in Fedora 45. È stato aggiunto uno shim Python locale e limitato al processo che rimuove soltanto quell'argomento obsoleto. È stata inoltre disattivata la verifica delle firme dei metadati repository, mantenendo la verifica delle firme dei pacchetti RPM.
