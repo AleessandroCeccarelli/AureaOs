@@ -6,7 +6,7 @@
 
 AureaOS deve essere adatto a bambini, anziani, utenti alle prime armi, studenti, professionisti creativi e d'ufficio, amministratori e sviluppatori, attraverso un unico desktop coerente. Accessibilità, multimedialità e produttività sono requisiti fondamentali del prodotto.
 
-Il progetto adotta tre livelli di selezione tecnologica: fondamenta mature e compatibili con Debian per i percorsi critici; infrastruttura Linux consolidata integrata tramite esperienza e API AureaOS; prototipi isolati per tecnologie nuove o immature. I componenti sperimentali non devono diventare silenziosamente dipendenze obbligatorie del rilascio.
+Il progetto adotta tre livelli di selezione tecnologica: fondamenta mature e compatibili con Fedora per i percorsi critici; infrastruttura Linux consolidata integrata tramite esperienza e API AureaOS; prototipi isolati per tecnologie nuove o immature. I componenti sperimentali non devono diventare silenziosamente dipendenze obbligatorie del rilascio.
 
 La mappa tecnologica dettagliata, i criteri di adozione, i confini multimediali, la strategia dei portali, gli obiettivi di accessibilità, i criteri di valutazione del toolkit UI e le priorità immediate sono descritti nella [Strategia del desktop universale e delle tecnologie](docs/architecture/UNIVERSAL-DESKTOP-TECHNOLOGY-STRATEGY.md).
 
@@ -16,16 +16,16 @@ La mappa tecnologica dettagliata, i criteri di adozione, i confini multimediali,
 
 Nella comunicazione pubblica, quando si parla di codice o architettura, preferire le espressioni *sviluppato da AureaOS*, *prima parte* o *nativo AureaOS* a *proprietario*. La titolarità del prodotto e dell’identità visiva non equivale a una licenza software proprietaria. Si veda [Identità e terminologia del progetto](../PROJECT-IDENTITY-AND-TERMINOLOGY.md).
 
-AureaOS Roma 1.0 è destinato a Debian GNU/Linux 13 (Trixie) su amd64 (x86-64).
+AureaOS Roma 1.0 è destinato a Fedora Linux 45 su amd64 (x86-64).
 
 AureaOS è una distribuzione Linux orientata all’interfaccia grafica e destinata a una sessione desktop esclusivamente Wayland. Non è previsto un livello di compatibilità X11 o XWayland: è un vincolo di compatibilità deliberato, non la dichiarazione che tutte le applicazioni Linux esistenti funzioneranno.
 
 L’architettura è suddivisa in due livelli principali:
 
-- **Fondazione Debian:** fornisce kernel Linux, driver, firmware, pacchetti di sistema fondamentali e infrastruttura Linux consolidata.
+- **Fondazione Fedora:** fornisce kernel Linux, driver, firmware, pacchetti di sistema fondamentali e infrastruttura Linux consolidata.
 - **Livello prodotto AureaOS:** fornisce ambiente desktop, integrazione di sistema, esperienza utente e applicazioni sviluppate specificamente per AureaOS.
 
-Debian è la fondazione tecnica, non l’identità dell’esperienza desktop.
+Fedora è la fondazione tecnica, non l’identità dell’esperienza desktop.
 
 AureaOS progetta e sviluppa il proprio livello superiore. Questo non significa che ogni applicazione disponibile agli utenti debba essere sviluppata dal progetto.
 
@@ -123,9 +123,9 @@ AureaOS prevede una funzionalità di prima parte per screenshot e registrazione 
 
 Per le applicazioni isolate, l'interoperabilità passa dalle interfacce XDG Screenshot e ScreenCast. Il backend deve dichiarare solo versioni e sorgenti realmente supportate. Un flusso video ScreenCast non garantisce di per sé l'acquisizione dell'audio di sistema: l'audio richiede una sorgente PipeWire e un'autorizzazione separate.
 
-Il protocollo Wayland `ext-image-copy-capture-v1` potrà essere valutato con la sua maturazione, ma non è una dipendenza obbligatoria finché resta in staging. Il protocollo deprecato `wlr-screencopy` non è una dipendenza architetturale.
+Il protocollo Wayland `ext-image-copy-cdnf5ure-v1` potrà essere valutato con la sua maturazione, ma non è una dipendenza obbligatoria finché resta in staging. Il protocollo deprecato `wlr-screencopy` non è una dipendenza architetturale.
 
-Per responsabilità, sicurezza, pipeline e verifiche si veda [Acquisizione e registrazione dello schermo](../architecture/SCREEN-CAPTURE-AND-RECORDING.md).
+Per responsabilità, sicurezza, pipeline e verifiche si veda [Acquisizione e registrazione dello schermo](../architecture/SCREEN-CDNF5URE-AND-RECORDING.md).
 
 ## 5. Modularità e responsabilità
 
@@ -157,7 +157,7 @@ L’integrazione deve rispettare standard Linux documentati e mantenere confini 
 
 AureaOS distingue tre domini di aggiornamento:
 
-1. **Base Debian:** pacchetti e aggiornamenti di sicurezza forniti da Debian.
+1. **Base Fedora:** pacchetti e aggiornamenti di sicurezza forniti da Fedora.
 2. **Sistema AureaOS:** componenti desktop, applicazioni, servizi e risorse di sistema mantenuti dal progetto.
 3. **Applicazioni Flatpak:** applicazioni di terze parti installate e gestite tramite Aurea Store e Flatpak, da sorgenti supportate come Flathub.
 
