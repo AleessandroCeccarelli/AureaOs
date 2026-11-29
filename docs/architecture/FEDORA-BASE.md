@@ -27,6 +27,9 @@ The machine-readable image definition lives in `tools/iso/fedora/config.xml`. Th
 
 The image definition owns:
 - Fedora 45 base and updates repositories, using Fedora metalinks.
+- Downstream product identity: use Fedora's `generic-release` package as the trademark-safe release-file baseline, then publish the AureaOS Roma 1.0 identity. Do not ship `fedora-release`, `fedora-logos` or `fedora-release-notes` in the branded AureaOS image. Keep Fedora repository definitions and Fedora signing keys where needed to consume the Fedora package base.
+
+AureaOS is a separately branded Fedora-derived distribution, not an official Fedora Spin or a Fedora Remix. Do not use Fedora logos or imply Fedora Project endorsement. Review the Fedora Remix and trademark guidance before public distribution: https://fedoraproject.org/wiki/Remix and https://fedoraproject.org/wiki/Legal:Secondary_trademark_usage_guidelines.
 - Fedora RPM package-signature verification. Repository metadata signature verification is not enabled because Fedora metalinks do not publish signed repomd metadata at the configured endpoints.
 - Runtime and build-time package selection.
 - KIWI Live image type and dracut Live integration.
