@@ -16,7 +16,7 @@ The intended installed layout is:
 - One EFI System Partition (ESP), formatted for UEFI firmware.
 - One Btrfs partition containing the complete installed operating system.
 - No separate partitions for `/home`, `/var`, cache, snapshots or backup.
-- No XBOOTLDR partition in the current systemd-boot design.
+- No XBOOTLDR partition in the current GRUB2 design.
 
 The exact ESP size, filesystem mount options and installer behavior require validation. The Btrfs partition is the sole system filesystem partition; external backup storage is not part of the system disk layout.
 
@@ -37,7 +37,7 @@ Btrfs capabilities such as subvolumes, compression, scrub, quotas, RAID, encrypt
 
 ## Related architecture
 
-- [systemd-boot and UKI](SYSTEMD-BOOT-AND-UKI.md)
+- [GRUB2 and dracut initramfs](SYSTEMD-BOOT-AND-dracut initramfs.md)
 - Aurea Time owns backup history and restore behavior.
 - Aurea Recovery provides the independent environment for full-system recovery.
 
