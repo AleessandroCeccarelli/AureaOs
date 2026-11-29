@@ -27,7 +27,7 @@ def within_root(root: str, candidate: str) -> bool:
 
 
 def has_run_lock_rule(root: str) -> bool:
-    config = Path(root) / "usr/lib/tmpfiles.d/debian.conf"
+    config_paths = list((Path(root) / "usr/lib/tmpfiles.d").glob("*.conf")) + list((Path(root) / "etc/tmpfiles.d").glob("*.conf"))
     try:
         content = config.read_text(encoding="utf-8")
     except OSError:
