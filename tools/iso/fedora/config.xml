@@ -25,9 +25,9 @@
       <signing key="file:///usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-primary"/>
     </source>
   </repository>
-  <repository type="rpm-md" alias="updates" repository_gpgcheck="true" package_gpgcheck="true" sourcetype="metalink">
+  <repository type="rpm-md" alias="updates" package_gpgcheck="true" sourcetype="metalink">
     <source path="https://mirrors.fedoraproject.org/metalink?repo=updates-released-f45&amp;arch=x86_64">
-      <signing key="file:///usr/share/distribution-gpg-keys/fedora/RPM-GPG-KEY-fedora-45-primary"/>
+      <signing key="file:///usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-primary"/>
     </source>
   </repository>
 
@@ -50,6 +50,7 @@
     <package name="fedora-release"/>
     <package name="fedora-gpg-keys"/>
     <package name="ca-certificates"/>
+    <package name="selinux-policy-targeted"/>
     <package name="coreutils"/>
     <package name="util-linux"/>
     <package name="systemd"/>
