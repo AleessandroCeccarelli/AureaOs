@@ -27,16 +27,19 @@ def within_root(root: str, candidate: str) -> bool:
 
 
 def has_run_lock_rule(root: str) -> bool:
-    config_paths = list((Path(root) / "usr/lib/tmpfiles.d").glob("*.conf")) + list((Path(root) / "etc/tmpfiles.d").glob("*.conf"))
+    config_paths = (
+        list((Path(root) / "usr/lib/tmpfiles.d").glob("*.conf"))
+        + list((Path(root) / "etc/tmpfiles.d").glob("*.conf"))
+    )
     try:
-        content = config.read_text(encoding="utf-8")
+        contents = [path.read_text(encoding="utf-8") for path in config_paths]
     except OSError:
         return False
     return any(
         re.match(r"^\s*d\s+/run/lock(?:\s|$)", line)
+        for content in contents
         for line in content.splitlines()
     )
-
 
 def runtime_exception(root: str, relative: str, target: str) -> bool:
     if RUNTIME_PROC_LINKS.get(relative) == target:
