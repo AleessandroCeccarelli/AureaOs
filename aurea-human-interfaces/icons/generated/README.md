@@ -26,7 +26,7 @@ bash tools/assets/render-trash-icons.sh
 
 Host tools:
 
-- Debian 13: `sudo apt install librsvg2-bin`
+- Fedora Linux 45: `sudo dnf5 install librsvg2-bin`
 - Fedora: `sudo dnf install librsvg2-tools`
 - Python 3 is required; the converter has no third-party Python package dependency.
 
