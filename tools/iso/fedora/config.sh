@@ -24,6 +24,18 @@ for branded_package in fedora-release fedora-logos fedora-release-notes; do
         fail "Fedora-branded package must not be shipped in AureaOS: $branded_package"
     fi
 done
+
+# Enable the signed RPM Fusion Free and Nonfree repositories in the target
+# image. They expand the available package set; they do not install every
+# package or select a proprietary driver for hardware that may not need it.
+FEDORA_RELEASE="$(rpm -E '%fedora')"
+[[ "$FEDORA_RELEASE" == "45" ]] || fail "RPM Fusion repository setup expects Fedora 45, got $FEDORA_RELEASE"
+dnf5 install -y \
+    "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-${FEDORA_RELEASE}.noarch.rpm" \
+    "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-${FEDORA_RELEASE}.noarch.rpm"
+dnf5 makecache --refresh
+dnf5 repolist --enabled | grep -q 'rpmfusion-free' || fail "RPM Fusion Free repository is not enabled"
+dnf5 repolist --enabled | grep -q 'rpmfusion-nonfree' || fail "RPM Fusion Nonfree repository is not enabled"
 [[ -s "$SYSTEMD_SOURCE" && -s "$PAM_SOURCE" && -s "$SESSION_SOURCE" ]] || fail "desktop session integration files are missing"
 [[ -s /usr/lib64/security/pam_systemd.so ]] || fail "Fedora systemd-pam module is missing"
 
