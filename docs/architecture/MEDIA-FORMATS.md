@@ -4,14 +4,14 @@
 
 - Status: **Official product policy**
 - Version: 1.0
-- Date: 2026-11-24
+- Date: 2026-11-29
 - Primary language: English
 - Italian companion: [MEDIA-FORMATS-it.md](MEDIA-FORMATS-it.md)
 - Scope: formats accepted by AureaOS applications and system services. This registry is authoritative; implementation status is tracked separately.
 
 ## 1. Policy
 
-AureaOS supports a deliberately selected set of media formats. A format is not supported merely because a third-party library can decode it. New formats require an explicit product decision, a Fedora-compatible implementation, licensing and dependency review, resource limits, tests, and an update to both language versions of this registry.
+AureaOS supports a deliberately selected set of media formats. A format is not supported merely because a third-party library can decode it. New formats require an explicit product decision, an implementation compatible with Fedora Linux 45, licensing and dependency review, resource limits, tests, and an update to both language versions of this registry.
 
 The wallpaper system accepts **still raster images only**. Animated images and video files are not desktop wallpaper formats.
 
@@ -19,7 +19,7 @@ File extensions are hints for file pickers, not a security boundary. Importers m
 
 ## 2. Official desktop wallpaper image formats
 
-The following formats are approved for the AureaOS wallpaper format policy. “Approved” describes the product decision; it does not claim that every decoder has already been integrated or verified on Fedora and Fedora.
+The following formats are approved for the AureaOS wallpaper format policy. “Approved” describes the product decision; it does not claim that every decoder has already been integrated or verified on Fedora Linux 45.
 
 | Format | Accepted extensions | Intended use | Implementation status |
 |---|---|---|---|
@@ -28,16 +28,17 @@ The following formats are approved for the AureaOS wallpaper format policy. “A
 | BMP | `.bmp` | Bitmap compatibility and legacy images | Decoder source present; build/test verification pending |
 | TIFF | `.tif`, `.tiff` | Professional photography, scans, publishing and archival images | Decoder source present; build/test verification pending |
 | WebP (static) | `.webp` | Efficient web and general-purpose still images | Decoder source present; build/test verification pending |
-| HEIF / HEIC (still image) | `.heif`, `.heic` | Modern camera and smartphone photographs | Approved; libheif still-image adapter pending |
-| AVIF (still image) | `.avif` | Efficient modern still images | Approved; libheif/AV1 still-image adapter pending |
+| HEIC / HEIF (HEVC still image) | `.heif`, `.heic` | Modern camera and smartphone photographs | Deferred: no approved HEVC still-image decoder is available in the official Fedora 45 repositories |
+| AVIF (still image) | `.avif` | Efficient modern still images | AVIF-only libheif adapter selected; Fedora package integration pending |
+
 
 ### Image handling rules
 
-- JPEG, PNG, BMP, TIFF, WebP, HEIF/HEIC and AVIF are the complete approved wallpaper image-format list for this policy version.
+- JPEG, PNG, BMP, TIFF, WebP and AVIF are the approved wallpaper image-format list for this policy version. HEIC/HEIF remains deferred.
 - GIF is **not accepted**, including as a first-frame still image.
 - APNG and animated WebP are rejected. The importer must not silently turn an animated asset into a wallpaper by selecting a frame.
 - TIFF is a still-image format. If a TIFF container has multiple pages/images, the wallpaper importer uses the first page only. It does not play or cycle through pages.
-- HEIF/HEIC and AVIF support means still-image decoding only. It does not authorize HEVC or AV1 video playback.
+- AVIF support means still-image decoding only. It does not authorize AV1 video playback. HEIC/HEIF remains unsupported until an approved HEVC decoder is available.
 - Decoded wallpaper pixels are normalized to the compositor's validated RGBA8 input contract. High-bit-depth or HDR source preservation and color-managed HDR output are not implied by this initial wallpaper policy.
 - Extensions alone never establish support. Content signatures and decoder capability must agree.
 
@@ -56,6 +57,7 @@ The following formats are outside the approved wallpaper list for version 1.0:
 | PDF | Not accepted as a wallpaper input; document rasterization is a separate product decision |
 | Camera RAW formats | Not accepted in the initial wallpaper scope |
 | JPEG 2000 | Not approved |
+| HEIC / HEIF still images requiring HEVC decoding | Deferred; no approved HEVC decoder is available in the official Fedora 45 repositories |
 | OpenEXR | Not approved in the initial wallpaper scope |
 
 This list is intentionally closed. Do not add fallback decoders or silently accept additional formats without a registry decision.
@@ -70,7 +72,7 @@ This section is reserved for future product decisions covering, at minimum:
 - metadata and cover-art handling;
 - recording, streaming and system-sound requirements, if approved separately.
 
-Do not infer audio support from the presence of a library, Linux system package, or another application's capability. Audio formats must be added here only after an explicit decision and compatibility/licensing review for Fedora.
+Do not infer audio support from the presence of a library, Linux system package, or another application's capability. Audio formats must be added here only after an explicit decision and compatibility/licensing review for Fedora Linux 45.
 
 ## 5. Other media categories
 
