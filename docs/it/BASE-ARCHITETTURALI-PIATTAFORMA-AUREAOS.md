@@ -13,7 +13,7 @@ La domanda guida è: **quale esperienza vogliamo offrire e qual è il modo corre
 ## Fondamenta tecnologiche
 - Fedora Linux 45, inizialmente x86_64.
 - Btrfs come filesystem di sistema scelto, con una sola partizione Btrfs per l'intero sistema installato; backup e ripristino sono responsabilità di Aurea Time.
-- GRUB2 come bootloader ibrido BIOS/UEFI generato da KIWI NG; Secure Boot è disabilitato in Roma 1.0.
+- GRUB2 come bootloader UEFI generato da KIWI NG; Secure Boot è disabilitato in Roma 1.0.
 - Rust come linguaggio principale per servizi, API, shell e componenti desktop.
 - Wayland + Smithay come architettura nativa display/compositor; niente X11 o XWayland.
 - Vulkan come API grafica esclusiva; nessun ripiego OpenGL.
@@ -23,7 +23,7 @@ La domanda guida è: **quale esperienza vogliamo offrire e qual è il modo corre
 Queste scelte sono vincoli, non un motivo per duplicare funzionalità già offerte da Linux.
 
 ## Architettura di avvio
-La ISO Live utilizza KIWI NG per generare un layout GRUB2 ibrido BIOS/UEFI. Il modulo Live KIWI di dracut individua e monta il root SquashFS con overlay. Secure Boot non rientra nella validazione iniziale di Roma 1.0. Boot e partizionamento del sistema installato saranno definiti separatamente dalla ISO Live. Vedi [Avvio GRUB2 e dracut Live](AVVIO-GRUB2-DRACUT.md).
+La ISO Live utilizza KIWI NG per generare il layout GRUB2 UEFI. Il modulo Live KIWI di dracut individua e monta il root SquashFS con overlay. Secure Boot non rientra nella validazione iniziale di Roma 1.0. Boot e partizionamento del sistema installato saranno definiti separatamente dalla ISO Live. Vedi [Avvio GRUB2 e dracut Live](AVVIO-GRUB2-DRACUT.md).
 
 ## Confini del sistema
 - **Aurea Desktop:** superficie desktop, disposizione elementi, selezione e stato di presentazione.
