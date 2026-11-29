@@ -96,14 +96,15 @@ The test checks the output byte count, an opaque-black corner outside the triang
 The compositor owns a format-cached cursor-trail pipeline separate from ordinary surface draws. It reuses the sampled native Xcursor frame and the surface-texture vertex shader; the fragment shader multiplies premultiplied RGB and alpha by a per-impression opacity supplied at byte offset 4. The shared transform value remains at byte offset 0. The pipeline layout exposes an eight-byte push-constant range to vertex and fragment stages, and the blend state follows the compositor's premultiplied-alpha contract. This path is enabled only when trail samples intersect the current output.
 
 
-## Roma 1.0 hardware support baseline
+## Hardware support direction
 
-The product-level CPU/GPU family boundaries are defined in [HARDWARE-REQUIREMENTS.md](HARDWARE-REQUIREMENTS.md) and are deliberately capability-gated rather than PCI-ID allowlists:
+The product-level compatibility policy is defined in [HARDWARE-REQUIREMENTS.md](HARDWARE-REQUIREMENTS.md). The goal is to investigate and support capable systems across roughly fifteen years of x86-64 hardware, without promising that every old GPU has a maintained Vulkan driver.
 
-- CPU ISA floor: x86-64-v3; practical family target: Intel Core 8th generation (Coffee Lake)+ or AMD Ryzen 2000-series (Zen+)+, 4 cores / 8 threads or better. 8 GiB RAM is the minimum, 16 GiB is recommended.
-- Intel integrated graphics: Gen9.5 (UHD 620/630, Iris Plus class) and newer.
-- AMD integrated graphics: Vega and newer; discrete: Polaris / RX 400–500 and newer.
-- NVIDIA discrete graphics: Pascal / GeForce GTX 10 and newer, initially through the proprietary Vulkan driver. NVK is a separate path that must be certified before it is treated as a supported production route.
-- Baseline experience target: one 1080p/60 Hz output with correct composition, wallpaper, pointer, browser UI and supported video playback. Higher modes and multiple displays need separate performance certification.
+- The current modern renderer path uses Vulkan 1.3, Dynamic Rendering and Synchronization 2.
+- These features are not the universal product minimum. A complete legacy Vulkan render-pass/synchronization renderer is required for older accelerated devices and remains unverified.
+- Mesa lavapipe is a possible software Vulkan route where the CPU and memory budget make it usable.
+- DMA-BUF, DRM modifiers, direct scanout and foreign queue-family ownership are optimizations, not mandatory conditions for every supported device.
+- Physical hardware certification must verify the active Fedora kernel, driver, Vulkan feature set, Smithay presentation path, output and input devices.
 
-These are intended product-support families, not unconditional compatibility claims. Each physical GPU must still pass the live Vulkan 1.3, Dynamic Rendering, Synchronization 2, DRM/KMS, GBM allocation and output-presentation checks. The current renderer's legacy-render-pass helper is not a complete fallback backend; the AAG compatibility path remains disabled. The policy must not be weakened by accepting an API version without the features the active renderer actually uses.
+The installer preflight script still contains the previous x86-64-v3, 8-GiB and hardware-Vulkan-1.3 hard gates. Those checks are not yet aligned with the new compatibility policy and must be revised before the installer can enforce the updated hardware target. No claim is made that the compatibility renderer or older hardware support is implemented.
+
