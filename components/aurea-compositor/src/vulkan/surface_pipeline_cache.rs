@@ -22,10 +22,10 @@ use crate::{
 
 use super::{
     VulkanGraphicsPipeline, VulkanGraphicsPipelineError, VulkanGraphicsShaders,
-    VulkanLogicalDevice, VulkanNativeCursorTexture, VulkanSampler,
-    VulkanSamplerError, VulkanShaderError, VulkanShaderModule, VulkanShmTexture,
-    VulkanTextureBindingError, VulkanTextureBindingPool, VulkanTextureDescriptorSetLayout,
-    VulkanTextureLayoutError, VulkanWallpaperTexture,
+    VulkanLogicalDevice, VulkanNativeCursorTexture, VulkanSampler, VulkanSamplerError,
+    VulkanShaderError, VulkanShaderModule, VulkanShmTexture, VulkanTextureBindingError,
+    VulkanTextureBindingPool, VulkanTextureDescriptorSetLayout, VulkanTextureLayoutError,
+    VulkanWallpaperTexture,
     desktop_icon_texture_cache::{
         VulkanDesktopIconTextureCache, VulkanDesktopIconTextureCacheError,
     },
@@ -37,9 +37,9 @@ use super::{
 
 #[cfg(feature = "legacy-vulkan-frame")]
 use super::{
-    VulkanLegacyGraphicsPipeline, VulkanLegacyRenderPass, VulkanLegacyRenderPassError,
-    VulkanLegacyRenderPassManager, VulkanLegacyDisplayColorManager,
-    VulkanDisplayColorPassError, VulkanSharedLegacyDisplayColorPass,
+    VulkanDisplayColorPassError, VulkanLegacyDisplayColorManager, VulkanLegacyGraphicsPipeline,
+    VulkanLegacyRenderPass, VulkanLegacyRenderPassError, VulkanLegacyRenderPassManager,
+    VulkanSharedLegacyDisplayColorPass,
 };
 
 /// Errors returned while preparing cached surface-composition resources.
