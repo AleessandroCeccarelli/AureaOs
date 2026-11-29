@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 set -Eeuo pipefail
 
+[[ ! -f /.kconfig ]] || . /.kconfig
+
 SOURCE=/usr/src/aureaos
 SYSTEMD_SOURCE="$SOURCE/tools/iso/systemd/aurea-desktop.service"
 PAM_SOURCE="$SOURCE/tools/iso/pam/aurea-desktop"
