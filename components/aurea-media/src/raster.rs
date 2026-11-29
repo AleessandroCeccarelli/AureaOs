@@ -35,7 +35,7 @@ fn to_backend_format(format: ImageFormat) -> Result<image::ImageFormat, DecodeEr
         ImageFormat::Bmp => Ok(image::ImageFormat::Bmp),
         ImageFormat::Tiff => Ok(image::ImageFormat::Tiff),
         ImageFormat::WebP => Ok(image::ImageFormat::WebP),
-        ImageFormat::Jpeg | ImageFormat::Heic | ImageFormat::Avif => {
+        ImageFormat::Jpeg | ImageFormat::Avif => {
             Err(DecodeError::UnsupportedFormat)
         }
     }
