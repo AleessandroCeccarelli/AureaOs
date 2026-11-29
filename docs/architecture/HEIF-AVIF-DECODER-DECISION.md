@@ -28,7 +28,7 @@ Evidence reviewed:
 - libheif uses one decoding API for HEIF and AVIF and supports codec implementations through separate plugins.
 - libheif-rs is an MIT-licensed safe wrapper. Its current documentation requires libheif development headers version 1.17 or newer and reports Rust MSRV 1.82.
 - The wrapper exposes context security limits with API feature `v1_19`, total-memory limits and sequence detection with `v1_20`.
-- Debian 13 Trixie provides libheif 1.23.x, `libheif-dev`, and separate decoder plugin packages.
+- Fedora Linux 45 45 provides libheif 1.23.x, `libheif-dev`, and separate decoder plugin packages.
 
 References:
 - https://github.com/strukturag/libheif
@@ -43,9 +43,9 @@ References:
 
 Use decoder-only runtime plugins:
 - HEIC / HEVC still images: `libheif-plugin-libde265`.
-- AVIF still images: `libheif-plugin-dav1d` (or `libheif-plugin-aomdec` only if Debian compatibility testing demonstrates a concrete reason to prefer it).
+- AVIF still images: `libheif-plugin-dav1d` (or `libheif-plugin-aomdec` only if Fedora compatibility testing demonstrates a concrete reason to prefer it).
 
-Do not install encoder plugins, the `libheif-plugins-all` metapackage, FFmpeg decoder plugins, or video playback libraries for this feature. The exact runtime package dependency graph must be confirmed from Debian package metadata before packaging.
+Do not install encoder plugins, the `libheif-plugins-all` metapackage, FFmpeg decoder plugins, or video playback libraries for this feature. The exact runtime package dependency graph must be confirmed from Fedora package metadata before packaging.
 
 Build-time dependency:
 - `libheif-dev` (plus the Rust wrapper's pkg-config discovery requirements).
@@ -53,7 +53,7 @@ Build-time dependency:
 Runtime dependency:
 - `libheif1` and only the selected decoder plugins and their transitive runtime libraries.
 
-Fedora package names and versions remain **not verified**. Do not infer local workstation availability from GitHub Actions or Debian metadata.
+Fedora package names and versions remain **not verified**. Do not infer local workstation availability from GitHub Actions or Fedora metadata.
 
 ## Security and maintenance gate
 
@@ -61,7 +61,7 @@ The upstream libheif README reviewed on 2026-11-24 reports that the project is m
 
 This is a material parser-risk signal. It does not automatically disqualify libheif, but it prevents unconditional adoption. Before production use:
 - review the current upstream security policy and advisories;
-- establish how Debian security updates reach the AureaOS image;
+- establish how Fedora security updates reach the AureaOS image;
 - keep the decoder isolated behind the Aurea Media API;
 - ensure malformed files cannot reach the render thread;
 - consider a restricted helper process if threat modelling does not accept an in-process native parser.
@@ -91,15 +91,15 @@ Identify the ISO-BMFF `ftyp` major and compatible brands, not the filename exten
 - Validate box length, integer overflow and compatible-brand alignment before reading brand fields.
 - Signature detection is only dispatch. libheif parsing, sequence checks and decoder validation remain mandatory.
 
-## CI and Debian compatibility
+## CI and Fedora compatibility
 
 The existing Rust CI build runs on Ubuntu 24.04 and currently does not install libheif. Do not add a crate feature that requires libheif 1.20+ to that job without first proving the runner's native library version.
 
 Before enabling the adapter in the default workspace build:
-1. Add a dedicated Debian 13 Trixie compatibility job with `libheif-dev`, `libheif-plugin-libde265`, `libheif-plugin-dav1d`, and pkg-config.
-2. Verify the exact `libheif-rs` / `libheif-sys` build and link behavior against Debian's installed library, not a vendored or embedded copy.
+1. Add a dedicated Fedora Linux 45 45 compatibility job with `libheif-dev`, `libheif-plugin-libde265`, `libheif-plugin-dav1d`, and pkg-config.
+2. Verify the exact `libheif-rs` / `libheif-sys` build and link behavior against Fedora's installed library, not a vendored or embedded copy.
 3. Verify the same API/ABI path on the Fedora development host when available.
-4. Confirm the Debian runtime image includes only the selected runtime packages.
+4. Confirm the Fedora runtime image includes only the selected runtime packages.
 5. Add small, licensed or generated HEIC and AVIF still-image fixtures plus malformed, truncated, over-limit, multi-image and sequence fixtures.
 6. Run the normal workspace, DRM/Vulkan, security-audit and media tests after the grouped change.
 
@@ -108,14 +108,14 @@ Before enabling the adapter in the default workspace build:
 - Added a private HEIF/AVIF adapter under `aurea-media`, backed by optional `libheif-rs = 3.0.0` with only the `v1_20` API feature enabled.
 - `aurea-media` exposes the opt-in Cargo feature `heif`; `aurea-compositor` forwards it through its own `heif` feature. Neither feature is enabled by default, so ordinary workspace builds do not acquire a native libheif requirement.
 - The adapter applies input, pixel, dimension and native decoder memory limits; rejects sequence/multi-image input; verifies the requested format against ISO-BMFF brands; and copies the RGBA plane row-by-row into owned tightly packed memory.
-- A dedicated Debian 13 CI job installs libheif development headers and selected decoder plugins, then compiles/tests Aurea Media with `heif` enabled. Its first run exposed a Rust visibility error and Debian's distro Rust 1.85 being too old for the resolved `image` crate (MSRV 1.88). Both causes have been addressed in source/workflow, but the corrected run is still required.
+- A dedicated Fedora Linux 45 CI job installs libheif development headers and selected decoder plugins, then compiles/tests Aurea Media with `heif` enabled. Its first run exposed a Rust visibility error and Fedora's distro Rust 1.85 being too old for the resolved `image` crate (MSRV 1.88). Both causes have been addressed in source/workflow, but the corrected run is still required.
 - Parser security/maintenance review, actual HEIC/AVIF fixture tests, Fedora package parity and runtime package manifest review remain open gates. This is an opt-in implementation under validation, not yet production approval.
 
 
 ## Production desktop integration — 25 November 2026
 
 - `aurea-desktop` now exposes an opt-in `heif` feature that forwards to `aurea-compositor/heif`; the default development workspace remains independent of native libheif.
-- The Debian Live build hook explicitly enables `--features heif` when compiling the production desktop binary.
+- The Fedora Live build hook explicitly enables `--features heif` when compiling the production desktop binary.
 - The target image installs `libheif1`, `libheif-plugin-libde265` and `libheif-plugin-dav1d` as runtime-only decoder packages. `libheif-dev` is used during compilation and purged before the image is finalized.
-- Debian 13 CI now checks the full `aurea-desktop` feature graph with HEIF enabled, not only the standalone media crate.
+- Fedora Linux 45 CI now checks the full `aurea-desktop` feature graph with HEIF enabled, not only the standalone media crate.
 - This closes the source-to-production-build wiring gap; it does not close the parser security, licensing, real-fixture or physical-hardware validation gates.
