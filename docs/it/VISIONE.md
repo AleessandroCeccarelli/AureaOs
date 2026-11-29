@@ -24,15 +24,15 @@ La tecnologia deve sostenere l’esperienza, non diventare un ostacolo.
 
 ## Il nostro approccio
 
-AureaOS è una distribuzione Linux orientata all’interfaccia grafica e a Wayland, basata su Debian GNU/Linux 13 (Trixie), destinata ad architettura `amd64` (x86-64). La prima versione prevista è **AureaOS Roma 1.0**.
+AureaOS è una distribuzione Linux orientata all’interfaccia grafica e a Wayland, basata su Fedora Linux 45, destinata ad architettura `amd64` (x86-64). La prima versione prevista è **AureaOS Roma 1.0**.
 
-Debian fornisce le fondamenta del sistema. AureaOS sviluppa il proprio ambiente desktop, l’integrazione di sistema, l’identità visiva e le applicazioni fondamentali.
+Fedora fornisce le fondamenta del sistema. AureaOS sviluppa il proprio ambiente desktop, l’integrazione di sistema, l’identità visiva e le applicazioni fondamentali.
 
-L’obiettivo è costruire un’esperienza coerente, non limitarsi a riconfezionare Debian cambiandone l’aspetto.
+L’obiettivo è costruire un’esperienza coerente, non limitarsi a riconfezionare Fedora cambiandone l’aspetto.
 
 AureaOS riutilizzerà infrastrutture Linux mature e software di terze parti selezionato quando ciò sarà tecnicamente e praticamente appropriato.
 
-Il repository ha superato la sola fase iniziale di bootstrap Debian. Include prime implementazioni Rust di `aurea-shell` e `aurea-compositor`, insieme alle fondamenta per Wayland, rilevamento dei dispositivi DRM e gestione delle uscite video.
+Il repository ha superato la sola fase iniziale di bootstrap Fedora. Include prime implementazioni Rust di `aurea-shell` e `aurea-compositor`, insieme alle fondamenta per Wayland, rilevamento dei dispositivi DRM e gestione delle uscite video.
 
 Questi componenti costituiscono una base tecnica iniziale, non un desktop grafico completo. Interfaccia desktop, pipeline Vulkan completa di rendering e presentazione, programma di installazione, immagine avviabile e applicazioni di uso finale sviluppate dal progetto sono ancora in sviluppo o pianificate.
 
@@ -102,7 +102,7 @@ AureaOS segue un’architettura modulare e utilizza Rust come linguaggio princip
 
 La direzione tecnologica comprende:
 
-- Debian GNU/Linux 13 (Trixie).
+- Fedora Linux 45.
 - Wayland e Smithay per l’architettura grafica desktop.
 - Vulkan come API esclusiva scelta per il rendering grafico.
 - PipeWire per l’infrastruttura multimediale.
@@ -113,7 +113,7 @@ La direzione tecnologica comprende:
 
 La scelta di queste tecnologie non significa che la loro integrazione completa sia già stata realizzata.
 
-AureaOS vuole mantenere responsabilità ben separate tra base Debian, componenti di sistema AureaOS, infrastruttura desktop, applicazioni sviluppate dal progetto e software di terze parti.
+AureaOS vuole mantenere responsabilità ben separate tra base Fedora, componenti di sistema AureaOS, infrastruttura desktop, applicazioni sviluppate dal progetto e software di terze parti.
 
 L’architettura dovrà restare modulare, verificabile e manutenibile durante la crescita del progetto.
 
@@ -125,7 +125,7 @@ AureaOS dovrà offrire:
 
 - Un processo di installazione chiaro e affidabile.
 - Aggiornamenti prevedibili.
-- Responsabilità di aggiornamento separate per Debian, AureaOS e applicazioni Flatpak.
+- Responsabilità di aggiornamento separate per Fedora, AureaOS e applicazioni Flatpak.
 - Procedure comprensibili di backup e ripristino tramite Aurea Time.
 - Confini di sicurezza adeguati e permessi applicativi trasparenti.
 - Interfacce accessibili e comportamento coerente.
@@ -137,9 +137,9 @@ Affidabilità, manutenibilità e fiducia degli utenti devono avere priorità ris
 
 **AureaOS Roma 1.0** è il primo obiettivo di rilascio del progetto.
 
-La piattaforma iniziale è Debian 13 Trixie su `amd64`.
+La piattaforma iniziale è Fedora Linux 45 su `amd64`.
 
-La prima versione dovrà stabilire una base Debian affidabile e offrire un desktop AureaOS coerente, con le applicazioni fondamentali e l’integrazione di sistema essenziale.
+La prima versione dovrà stabilire una base Fedora affidabile e offrire un desktop AureaOS coerente, con le applicazioni fondamentali e l’integrazione di sistema essenziale.
 
 Dovrà inoltre consentire l’accesso ad applicazioni di terze parti consolidate attraverso Aurea Store.
 
