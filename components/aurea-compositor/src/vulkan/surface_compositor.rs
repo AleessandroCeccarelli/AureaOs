@@ -934,8 +934,9 @@ pub(super) fn render_frame(
                 if !surface.is_cursor {
                     continue;
                 }
-                let source = &dmabuf_views[index];
-                let binding = &dmabuf_bindings[index];
+                let image_index = surface.image_index;
+                let source = &dmabuf_views[image_index];
+                let binding = &dmabuf_bindings[image_index];
                 let geometry = surface.geometry;
                 let clipped = surface.scissor;
                 let viewport = vk::Viewport {
