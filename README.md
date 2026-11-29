@@ -12,7 +12,7 @@
 
 AureaOS is a Linux distribution project built on Fedora Linux 45 for `x86_64`. Its first release is **AureaOS Roma 1.0**.
 
-AureaOS aims to make Linux feel natural, coherent, and designed to respect users. Fedora Linux 45 provides the lower-level system foundation, while AureaOS develops its own desktop experience, system integration, visual identity, and core applications.
+AureaOS aims to make Linux feel natural, coherent, and designed to respect users. Fedora Linux 45 provides the kernel, drivers, firmware, services, package ecosystem and maintained system infrastructure. AureaOS develops its own Rust desktop environment, UI toolkit, system integration, visual identity and first-party applications. The desktop is not based on GNOME, KDE Plasma, Xfce or another desktop environment.
 
 AureaOS is an independently branded Fedora-derived distribution. It is not an official Fedora Spin or Fedora Remix and is not affiliated with or endorsed by the Fedora Project or Red Hat. Fedora names and marks are used only to identify the upstream software foundation; the shipped product identity and artwork are AureaOS-owned.
 
@@ -36,16 +36,7 @@ The Rust workspace is organized under `components/` and currently contains seven
 
 The shell, compositor, API, and composition root are separate components with explicit responsibilities. Their presence in the workspace does not mean that Aurea Desktop is complete.
 
-The compositor also includes foundational graphics-device and display-output management:
-
-- DRM device discovery and device lifecycle management.
-- GPU inventory and rendering-preference foundations.
-- Udev event handling for device discovery and removal.
-- DRM device event integration with the compositor event loop.
-- Display-output registration and removal.
-- Wayland output publication and lifecycle management.
-
-These capabilities represent an important step in the graphics architecture, but they do not yet constitute a complete display system.
+The current compositor contains early graphics and output integration. This code is subject to an architecture audit: Fedora/Linux, Mesa, libinput, udev, libseat and Smithay must own their respective platform responsibilities wherever supported APIs exist. AureaOS must retain only the compositor-specific integration, scene composition, desktop policy and presentation work. The presence of custom GPU/DRM modules is not a commitment to maintain a parallel hardware stack.
 
 AureaOS is not yet a usable graphical desktop. Several essential capabilities remain under development:
 
@@ -108,10 +99,10 @@ AureaOS follows a modular architecture and aims to reuse established Linux infra
 
 Its current technical direction includes:
 
-- Fedora Linux 45, `x86_64`.
+- Fedora Linux 45, `x86_64`, with Fedora official repositories and RPM Fusion Free and Nonfree enabled in the target image.
 - Btrfs as the selected default installed filesystem.
 - Wayland-only desktop target (no X11 or XWayland compatibility layer planned).
-- Rust as the primary programming language for first-party AureaOS development where appropriate.
+- Rust as the implementation language for all first-party AureaOS desktop, shell, UI and system-application code, except a narrowly justified and documented exception.
 - Smithay as the current Wayland compositor framework.
 - Wayland protocols for desktop communication.
 - Calloop for event-loop integration.
@@ -154,6 +145,7 @@ The main documentation files are:
 - [Development records](docs/development/README.md) — chronological engineering diary, verification results, known limitations, and next actions.
 - [Documentazione in italiano](docs/it/README.md) — visione, filosofia, scelte tecnologiche, roadmap, interoperabilità e diario di bordo tradotti in italiano.
 - [Application and Component Catalog](docs/product/APPLICATION-CATALOG.md) — authoritative inventory of first-party apps, tools, desktop components, services, and shared design resources.
+- [Desktop Platform Architecture](docs/architecture/AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md) — authoritative Fedora/AureaOS boundary, Rust-native desktop, Vulkan-only renderer and legacy-hardware policy.
 - [Initial architecture](docs/architecture/INITIAL-ARCHITECTURE.md) — system layers and open decisions.
 - [Universal Desktop and Technology Strategy](docs/architecture/UNIVERSAL-DESKTOP-TECHNOLOGY-STRATEGY.md) — universal usability, accessibility, multimedia, productivity, technology maturity lanes, interoperability, and research policy.
 - [Aurea Link and Aurea Share](docs/architecture/AUREA-LINK-SHARE.md) — local-first sharing between devices and the system-wide Share experience.
