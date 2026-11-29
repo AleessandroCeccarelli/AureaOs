@@ -94,6 +94,7 @@ rm -f /tmp/aurea-desktop.ldd
 
 systemd-analyze verify /etc/systemd/system/aurea-desktop.service
 systemctl --root=/ mask getty@tty1.service
+systemctl --root=/ enable NetworkManager.service
 systemctl --root=/ enable aurea-desktop.service
 systemctl --root=/ set-default multi-user.target
 systemctl --root=/ is-enabled aurea-desktop.service >/dev/null || fail "native desktop service was not enabled"
