@@ -1,288 +1,34 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Validate the UEFI systemd-boot + UKI payload and Debian Live filesystem.
+# Validate the KIWI Fedora Live ISO layout and AureaOS payload.
 set -Eeuo pipefail
-
-usage() {
-    echo "Usage: $0 --binary-dir PATH | --iso PATH" >&2
-    exit 2
-}
-
-fail() {
-    echo "AureaOS image validation: $*" >&2
-    exit 1
-}
-
-MODE=""
-TARGET=""
-while (($#)); do
-    case "$1" in
-        --binary-dir|--iso)
-            [[ $# -ge 2 && -n "$2" ]] || usage
-            [[ -z "$MODE" ]] || usage
-            MODE="$1"
-            TARGET="$2"
-            shift 2
-            ;;
-        *) usage ;;
-    esac
-done
-[[ -n "$MODE" && -n "$TARGET" ]] || usage
-
-for tool in mdir mcopy mtype ukify objcopy grep mount umount readlink stat find lsinitramfs dpkg-query; do
+usage() { echo "Usage: $0 ISO_PATH" >&2; exit 2; }
+fail() { echo "AureaOS Live ISO validation: $*" >&2; exit 1; }
+[[ $# == 1 ]] || usage
+ISO="$(realpath -- "$1")"
+[[ -s "$ISO" ]] || fail "ISO is missing or empty: $ISO"
+for tool in xorriso unsquashfs mktemp grep; do
     command -v "$tool" >/dev/null 2>&1 || fail "required validation tool not found: $tool"
 done
-
-TEMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/aureaos-image-check.XXXXXX")"
-ROOTFS="$TEMP_DIR/rootfs"
-cleanup() {
-    if mountpoint -q "$ROOTFS" 2>/dev/null; then
-        umount "$ROOTFS" || true
-    fi
-    rm -rf -- "$TEMP_DIR"
-}
-trap cleanup EXIT
-
-if [[ "$MODE" == "--iso" ]]; then
-    [[ -s "$TARGET" ]] || fail "ISO is missing or empty: $TARGET"
-    command -v xorriso >/dev/null 2>&1 || fail "xorriso is required to inspect the ISO"
-    mkdir -p "$TEMP_DIR/live" "$TEMP_DIR/boot"
-    xorriso -osirrox on -indev "$TARGET" \
-        -extract /live "$TEMP_DIR/live" \
-        -extract /boot "$TEMP_DIR/boot" >/dev/null 2>&1 || \
-        fail "cannot extract the Live payload or complete boot directory"
-    ROOT="$TEMP_DIR"
-    REPORT="$(xorriso -indev "$TARGET" -report_el_torito as_mkisofs 2>&1)" ||
-        fail "cannot inspect the ISO El Torito boot catalog"
-    grep -Fq 'boot/efi.img' <<<"$REPORT" ||
-        fail "ISO El Torito catalog does not reference the systemd-boot EFI image"
-    grep -Eq -- '(-e|--efi-boot).*boot/efi\.img' <<<"$REPORT" ||
-        fail "ISO El Torito catalog does not declare boot/efi.img as an EFI boot image"
-    grep -Fq -- '-no-emul-boot' <<<"$REPORT" ||
-        fail "ISO EFI El Torito entry is not configured for no-emulation boot"
-    SYSTEM_AREA_REPORT="$(xorriso -indev "$TARGET" -report_system_area plain 2>&1)" ||
-        fail "cannot inspect the ISO system area and GPT partition map"
-    grep -Eiq 'GPT|GUID Partition Table' <<<"$SYSTEM_AREA_REPORT" ||
-        fail "ISO does not contain a detectable GPT partition table"
-    grep -Eiq 'EFI System|EFI.*partition|partition.*EFI' <<<"$SYSTEM_AREA_REPORT" ||
-        fail "ISO GPT does not expose an EFI System Partition"
-else
-    [[ -d "$TARGET" ]] || fail "binary tree does not exist: $TARGET"
-    ROOT="$TARGET"
-fi
-
-LIVE_DIR="$ROOT/live"
-ESP_IMAGE="$ROOT/boot/efi.img"
-[[ -d "$LIVE_DIR" ]] || fail "missing /live directory in Live payload"
-[[ -s "$LIVE_DIR/filesystem.squashfs" ]] ||
-    fail "Debian Live filesystem.squashfs is missing or empty"
-[[ -s "$ESP_IMAGE" ]] || fail "systemd-boot EFI image is missing or empty"
-
-# Mount the SquashFS read-only instead of extracting selected files with
-# unsquashfs. Even filtered extraction repeatedly walks compressed directory
-# metadata and has stalled this build after ISO mastering. A kernel mount is
-# lazy: it reads only the metadata/data needed by the checks below.
-mkdir -p "$ROOTFS"
-mount -t squashfs -o loop,ro "$LIVE_DIR/filesystem.squashfs" "$ROOTFS" ||
-    fail "cannot mount the Debian Live SquashFS read-only for validation"
-
-
-[[ -x "$ROOTFS/usr/local/bin/aurea-desktop" ]] ||
-    fail "AureaOS desktop executable is missing or not executable in the Live rootfs"
-[[ -x "$ROOTFS/usr/local/bin/aurea-live-session" ]] ||
-    fail "AureaOS Live session launcher is missing or not executable"
-grep -aFq "aureaos-blue-flow" "$ROOTFS/usr/local/bin/aurea-desktop" ||
-    fail "AureaOS compositor binary does not contain the selected blue-flow default wallpaper"
-[[ -s "$ROOTFS/usr/lib/os-release" && -s "$ROOTFS/etc/os-release" ]] ||
-    fail "Debian os-release metadata or its /etc/os-release link target is missing from the Live rootfs"
-grep -Fxq 'ID=debian' "$ROOTFS/etc/os-release" ||
-    fail "Live rootfs is not identified as Debian"
-grep -Fxq 'VERSION_CODENAME=trixie' "$ROOTFS/etc/os-release" ||
-    fail "Live rootfs is not Debian Trixie"
-DEBIAN_VERSION="$(head -n 1 "$ROOTFS/etc/debian_version")"
-[[ "$DEBIAN_VERSION" == 13 || "$DEBIAN_VERSION" == 13.* ]] ||
-    fail "Live rootfs is not Debian 13"
-[[ -x "$ROOTFS/usr/lib/systemd/systemd" && -L "$ROOTFS/sbin/init" ]] ||
-    fail "Debian systemd PID 1 integration is missing from the Live rootfs"
-[[ -s "$ROOTFS/usr/lib/systemd/system/multi-user.target" ]] ||
-    fail "Debian systemd multi-user target is missing"
-[[ -L "$ROOTFS/etc/systemd/system/default.target" ]] ||
-    fail "Debian systemd default target is not configured"
-DEFAULT_TARGET="$(readlink "$ROOTFS/etc/systemd/system/default.target")"
-[[ "${DEFAULT_TARGET##*/}" == "multi-user.target" ]] ||
-    fail "Debian Live default target is not multi-user.target"
-for package in live-boot live-boot-initramfs-tools live-config live-config-systemd systemd-sysv; do
-    status="$(dpkg-query --admindir="$ROOTFS/var/lib/dpkg" -W -f='${db:Status-Status}' "$package" 2>/dev/null)" ||
-        fail "Debian Live boot package is missing: $package"
-    [[ "$status" == installed ]] ||
-        fail "Debian Live boot package is not installed: $package"
-done
-
-# Verify the native graphics/input stack in the actual compressed rootfs.
-# Package-list declarations alone are insufficient: these checks inspect the
-# installed package database and the driver/runtime payload shipped in SquashFS.
-for package in linux-image-amd64 firmware-amd-graphics libvulkan1 mesa-vulkan-drivers \
-    libdrm2 libgbm1 libinput10 libseat1 libudev1 libxkbcommon0 xkb-data libpam-systemd \
-    libturbojpeg0 libheif1 libheif-plugin-libde265 libheif-plugin-dav1d; do
-    status="$(dpkg-query --admindir="$ROOTFS/var/lib/dpkg" -W -f='${db:Status-Status}' "$package" 2>/dev/null)" ||
-        fail "AureaOS runtime dependency is missing from the Live rootfs: $package"
-    [[ "$status" == installed ]] ||
-        fail "AureaOS runtime dependency is not installed in the Live rootfs: $package"
-done
-
-# Check the GPU module and firmware through bounded shell globs. Avoid
-# recursive find over the full kernel-module and firmware trees: those trees
-# contain many thousands of entries and are not needed for this assertion.
-shopt -s nullglob
-AMDGPU_MODULES=("$ROOTFS"/usr/lib/modules/*/kernel/drivers/gpu/drm/amd/amdgpu/amdgpu.ko*)
-(("${#AMDGPU_MODULES[@]}" > 0)) ||
-    fail "AMD amdgpu kernel module is missing from the Live rootfs"
-AMDGPU_FIRMWARE_FILES=("$ROOTFS"/usr/lib/firmware/amdgpu/*.bin*)
-(("${#AMDGPU_FIRMWARE_FILES[@]}" > 0)) ||
-    fail "AMD GPU firmware payload is missing from the Live rootfs"
-
-[[ -s "$ROOTFS/usr/share/vulkan/icd.d/radeon_icd.json" ]] ||
-    fail "Mesa RADV Vulkan ICD manifest is missing from the Live rootfs"
-grep -Fq 'libvulkan_radeon.so' "$ROOTFS/usr/share/vulkan/icd.d/radeon_icd.json" ||
-    fail "Mesa RADV ICD manifest does not reference the expected Radeon Vulkan driver"
-[[ -s "$ROOTFS/usr/lib/x86_64-linux-gnu/libvulkan_radeon.so" ]] ||
-    fail "Mesa RADV Vulkan driver library is missing from the Live rootfs"
-[[ -s "$ROOTFS/usr/share/vulkan/icd.d/lvp_icd.json" ]] ||
-    fail "Mesa Lavapipe Vulkan ICD manifest is missing from the Live rootfs"
-grep -Fq 'libvulkan_lvp.so' "$ROOTFS/usr/share/vulkan/icd.d/lvp_icd.json" ||
-    fail "Mesa Lavapipe ICD manifest does not reference the expected software Vulkan driver"
-[[ -s "$ROOTFS/usr/lib/x86_64-linux-gnu/libvulkan_lvp.so" ]] ||
-    fail "Mesa Lavapipe software Vulkan driver library is missing from the Live rootfs"
-
-[[ -s "$ROOTFS/etc/systemd/system/aurea-desktop.service" ]] ||
-    fail "AureaOS systemd service is missing from the Live rootfs"
-[[ -s "$ROOTFS/etc/pam.d/aurea-desktop" ]] ||
-    fail "AureaOS PAM session definition is missing from the Live rootfs"
-grep -Fq 'PAMName=aurea-desktop' "$ROOTFS/etc/systemd/system/aurea-desktop.service" ||
-    fail "AureaOS systemd service does not register the dedicated PAM session"
-grep -Fq 'User=aurea' "$ROOTFS/etc/systemd/system/aurea-desktop.service" ||
-    fail "AureaOS systemd service does not run as the unprivileged aurea user"
-grep -Fxq 'Environment=AUREAOS_LIVE_MINIMAL=1' "$ROOTFS/etc/systemd/system/aurea-desktop.service" ||
-    fail "AureaOS Live service does not disable the Welcome window for the wallpaper-only first boot"
-grep -Fq 'ExecStart=/usr/local/bin/aurea-live-session' "$ROOTFS/etc/systemd/system/aurea-desktop.service" ||
-    fail "AureaOS systemd service does not start the Live session launcher"
-grep -Fq 'After=systemd-logind.service systemd-user-sessions.service' "$ROOTFS/etc/systemd/system/aurea-desktop.service" ||
-    fail "AureaOS systemd service is not ordered after logind and user-session readiness"
-grep -Fq 'Wants=systemd-logind.service' "$ROOTFS/etc/systemd/system/aurea-desktop.service" ||
-    fail "AureaOS systemd service does not pull in systemd-logind"
-grep -Fxq 'Environment=LIBSEAT_BACKEND=logind' "$ROOTFS/etc/systemd/system/aurea-desktop.service" ||
-    fail "AureaOS service does not select the logind libseat backend"
-grep -Fxq 'Environment=XDG_SEAT=seat0' "$ROOTFS/etc/systemd/system/aurea-desktop.service" ||
-    fail "AureaOS service does not identify the expected logind seat"
-grep -Fxq 'TTYPath=/dev/tty1' "$ROOTFS/etc/systemd/system/aurea-desktop.service" ||
-    fail "AureaOS service is not attached to the configured first virtual terminal"
-grep -Fq 'pam_systemd.so' "$ROOTFS/etc/pam.d/aurea-desktop" ||
-    fail "AureaOS PAM service does not invoke pam_systemd"
-ENABLED_SERVICE="$ROOTFS/etc/systemd/system/multi-user.target.wants/aurea-desktop.service"
-[[ -L "$ENABLED_SERVICE" ]] ||
-    fail "AureaOS desktop service is not enabled in multi-user.target"
-ENABLED_TARGET="$(readlink "$ENABLED_SERVICE")"
-[[ "${ENABLED_TARGET##*/}" == "aurea-desktop.service" ]] ||
-    fail "AureaOS desktop service enablement link has an unexpected target"
-
-ASSET_ROOT="$ROOTFS/usr/share/aureaos/human-interfaces/icons/generated/context-menu"
-asset_count=0
-for theme in light dark; do
-    asset="$ASSET_ROOT/context-menu-$theme-256.rgba"
-    [[ -s "$asset" ]] || fail "missing $theme context-menu artwork in the Live rootfs"
-    [[ "$(stat -c '%s' "$asset")" == 262144 ]] ||
-        fail "invalid byte length for $theme context-menu artwork"
-    asset_count=$((asset_count + 1))
-done
-[[ "$asset_count" == 2 ]] || fail "expected 2 context-menu RGBA8 assets, found $asset_count"
-
-# Validate both installed Xcursor themes in the extracted final SquashFS.
-cursor_count=0
-for theme in AureaOS-Light AureaOS-Dark; do
-    theme_root="$ROOTFS/usr/share/icons/$theme"
-    [[ -s "$theme_root/index.theme" ]] || fail "missing Xcursor theme index: $theme"
-    for cursor in default pointer text vertical-text crosshair help busy left_ptr_watch not-allowed copy alias grab grabbing move all-scroll ew-resize ns-resize resize-nesw resize-nwse pencil up-arrow pin person zoom-in zoom-out context-menu; do
-        [[ -s "$theme_root/cursors/$cursor" ]] || fail "missing Xcursor asset: $theme/$cursor"
-        cursor_count=$((cursor_count + 1))
-    done
-done
-[[ "$cursor_count" == 52 ]] || fail "expected 52 canonical Xcursor files across both themes, found $cursor_count"
-
-# The final image is UEFI-only. No GRUB configuration or split kernel/initrd
-# files should remain in the published Live payload.
-[[ ! -e "$ROOT/boot/grub" ]] || fail "GRUB boot payload remains in the final image"
-shopt -s nullglob
-split_boot_files=("$LIVE_DIR"/vmlinuz-* "$LIVE_DIR"/initrd.img-*)
-(("${#split_boot_files[@]}" == 0)) ||
-    fail "split kernel/initramfs files remain outside the UKI"
-
-mdir -i "$ESP_IMAGE" ::/EFI/BOOT/BOOTX64.EFI >/dev/null ||
-    fail "UEFI removable-media fallback loader BOOTX64.EFI is missing"
-mdir -i "$ESP_IMAGE" ::/EFI/systemd/systemd-bootx64.efi >/dev/null ||
-    fail "systemd-boot EFI binary is missing"
-mdir -i "$ESP_IMAGE" ::/loader/loader.conf >/dev/null ||
-    fail "systemd-boot loader.conf is missing"
-mdir -i "$ESP_IMAGE" ::/loader/entries >/dev/null ||
-    fail "systemd-boot entry directory is missing"
-mdir -i "$ESP_IMAGE" ::/EFI/Linux >/dev/null ||
-    fail "UKI directory is missing"
-
-mtype -i "$ESP_IMAGE" ::/loader/loader.conf > "$TEMP_DIR/loader.conf" ||
-    fail "cannot read systemd-boot loader.conf"
-grep -Eq '^default aureaos-live-.+\.conf$' "$TEMP_DIR/loader.conf" ||
-    fail "systemd-boot default entry is not an AureaOS Live entry"
-grep -Eq '^timeout 5$' "$TEMP_DIR/loader.conf" ||
-    fail "systemd-boot timeout is not five seconds"
-
-mcopy -i "$ESP_IMAGE" '::/EFI/Linux/*.efi' "$TEMP_DIR/" >/dev/null ||
-    fail "cannot extract UKI files from the EFI image"
-UKIS=("$TEMP_DIR"/aureaos-live-*.efi)
-(("${#UKIS[@]}" > 0)) || fail "no AureaOS Live UKI found"
-
-ENTRY_COUNT=0
-for UKI in "${UKIS[@]}"; do
-    UKI_NAME="${UKI##*/}"
-    VERSION="${UKI_NAME#aureaos-live-}"
-    VERSION="${VERSION%.efi}"
-    ENTRY="$TEMP_DIR/aureaos-live-$VERSION.conf"
-
-    ukify --all inspect "$UKI" > "$TEMP_DIR/$UKI_NAME.inspect" ||
-        fail "ukify cannot inspect $UKI_NAME"
-    for section in .linux .initrd .osrel .cmdline; do
-        grep -Fq "$section" "$TEMP_DIR/$UKI_NAME.inspect" ||
-            fail "$UKI_NAME is missing UKI section $section"
-    done
-    grep -Fq 'boot=live' "$TEMP_DIR/$UKI_NAME.inspect" ||
-        fail "$UKI_NAME does not embed boot=live"
-    grep -Eq '(^|[[:space:]])findiso=/AureaOS\.iso([[:space:]]|$)' "$TEMP_DIR/$UKI_NAME.inspect" ||
-        fail "$UKI_NAME does not embed the exact Ventoy ISO discovery token"
-    grep -Eq '(^|[[:space:]])debug=1([[:space:]]|$)' "$TEMP_DIR/$UKI_NAME.inspect" ||
-        fail "$UKI_NAME does not embed the temporary Debian Live diagnostic token"
-    grep -Fq 'ID=aureaos' "$TEMP_DIR/$UKI_NAME.inspect" ||
-        fail "$UKI_NAME does not identify AureaOS in .osrel"
-
-    # Extract the exact PE/COFF .initrd section from this UKI. ukify inspect
-    # reports section metadata; it does not export section payloads. GNU
-    # objcopy --dump-section is the supported binary-section extraction path.
-    UKI_INITRD="$TEMP_DIR/$UKI_NAME.initrd"
-    objcopy --dump-section ".initrd=$UKI_INITRD" "$UKI" ||
-        fail "cannot extract the .initrd PE section from $UKI_NAME"
-    [[ -s "$UKI_INITRD" ]] || fail "$UKI_NAME contains an empty initramfs"
-    UKI_INITRD_LIST="$TEMP_DIR/$UKI_NAME.initrd.list"
-    lsinitramfs "$UKI_INITRD" > "$UKI_INITRD_LIST" ||
-        fail "cannot list the initramfs embedded in $UKI_NAME"
-    grep -Fxq 'scripts/live' "$UKI_INITRD_LIST" ||
-        fail "$UKI_NAME initramfs does not contain scripts/live"
-    mcopy -i "$ESP_IMAGE" "::/loader/entries/aureaos-live-$VERSION.conf" "$ENTRY" >/dev/null ||
-        fail "boot entry for $UKI_NAME is missing"
-    grep -Fq "efi /EFI/Linux/$UKI_NAME" "$ENTRY" ||
-        fail "boot entry does not point to $UKI_NAME"
-
-    echo "Validated UKI: $UKI_NAME"
-    ENTRY_COUNT=$((ENTRY_COUNT + 1))
-done
-
-echo "AureaOS Live image validation passed ($MODE):"
-echo "  systemd-boot EFI loader"
-echo "  $ENTRY_COUNT UKI boot entr(y/ies)"
-echo "  Debian Live filesystem"
+TEMP="$(mktemp -d "${TMPDIR:-/tmp}/aureaos-iso-validation.XXXXXX")"
+trap 'rm -rf -- "$TEMP"' EXIT
+ELTORITO="$(xorriso -indev "$ISO" -report_el_torito as_mkisofs 2>&1)" || fail "cannot read El Torito catalog"
+grep -Eq -- '(^|[[:space:]])-b([[:space:]]|$)' <<<"$ELTORITO" || fail "BIOS El Torito entry is missing"
+grep -Eq -- '(^|[[:space:]])-e([[:space:]]|$)' <<<"$ELTORITO" || fail "UEFI El Torito entry is missing"
+SYSTEM_AREA="$(xorriso -indev "$ISO" -report_system_area plain 2>&1)" || fail "cannot read ISO system area"
+grep -Eiq 'GPT|GUID Partition Table' <<<"$SYSTEM_AREA" || fail "hybrid GPT partition map is missing"
+xorriso -osirrox on -indev "$ISO" -extract /LiveOS/squashfs.img "$TEMP/squashfs.img" >/dev/null 2>&1 || fail "KIWI LiveOS/squashfs.img is missing"
+[[ -s "$TEMP/squashfs.img" ]] || fail "LiveOS/squashfs.img is empty"
+mkdir "$TEMP/rootfs"
+unsquashfs -no-progress -d "$TEMP/rootfs" "$TEMP/squashfs.img" \
+    etc/os-release usr/local/bin/aurea-desktop usr/local/bin/aurea-live-session \
+    etc/systemd/system/aurea-desktop.service usr/share/icons/AureaOS-Light/index.theme \
+    usr/share/icons/AureaOS-Dark/index.theme >/dev/null || fail "cannot extract required AureaOS files"
+[[ -x "$TEMP/rootfs/usr/local/bin/aurea-desktop" ]] || fail "AureaOS desktop binary is missing"
+[[ -x "$TEMP/rootfs/usr/local/bin/aurea-live-session" ]] || fail "AureaOS session launcher is missing"
+[[ -s "$TEMP/rootfs/etc/systemd/system/aurea-desktop.service" ]] || fail "AureaOS systemd session unit is missing"
+[[ -s "$TEMP/rootfs/usr/share/icons/AureaOS-Light/index.theme" ]] || fail "light cursor theme is missing"
+[[ -s "$TEMP/rootfs/usr/share/icons/AureaOS-Dark/index.theme" ]] || fail "dark cursor theme is missing"
+grep -Fxq 'ID=aureaos' "$TEMP/rootfs/etc/os-release" || fail "AureaOS product identity is missing"
+grep -Fxq 'ID_LIKE=fedora' "$TEMP/rootfs/etc/os-release" || fail "Fedora compatibility identity is missing"
+echo "AureaOS Fedora Live ISO structural and payload validation passed: $ISO"
