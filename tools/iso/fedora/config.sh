@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 set -Eeuo pipefail
 
+# shellcheck disable=SC1091
 [[ ! -f /.kconfig ]] || . /.kconfig
 
 SOURCE=/usr/src/aureaos
