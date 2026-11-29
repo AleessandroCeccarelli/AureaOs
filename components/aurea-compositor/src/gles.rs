@@ -48,6 +48,7 @@ impl Error for GlesBackendInitError {}
 /// its EGL context. Keeping both here makes their lifetime explicit and
 /// prevents the GBM/EGL resources from being torn down before the renderer.
 pub struct GlesBackend {
+    gbm: GbmDevice<DrmDeviceFd>,
     display: EGLDisplay,
     renderer: GlesRenderer,
 }
@@ -66,7 +67,7 @@ impl GlesBackend {
         // could terminate a display created with the same native parameters.
         // AureaOS centralizes EGL ownership in this backend and does not call
         // eglTerminate through another library.
-        let display = unsafe { EGLDisplay::new(gbm) }
+        let display = unsafe { EGLDisplay::new(gbm.clone()) }
             .map_err(|error| GlesBackendInitError::new("display", error))?;
 
         let context = EGLContext::new(&display)
@@ -78,7 +79,19 @@ impl GlesBackend {
         let renderer = unsafe { GlesRenderer::new(context) }
             .map_err(|error| GlesBackendInitError::new("renderer", error))?;
 
-        Ok(Self { display, renderer })
+        Ok(Self {
+            gbm,
+            display,
+            renderer,
+        })
+    }
+
+    /// GBM device used to allocate renderable and scanout buffers.
+    ///
+    /// The caller must use the same device for the DRM output's allocator
+    /// and framebuffer exporter so buffer ownership stays on one DRM node.
+    pub fn gbm_device(&self) -> &GbmDevice<DrmDeviceFd> {
+        &self.gbm
     }
 
     /// Mutable access to the Smithay GLES2 renderer.
