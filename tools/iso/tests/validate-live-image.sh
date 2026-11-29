@@ -29,7 +29,7 @@ while (($#)); do
 done
 [[ -n "$MODE" && -n "$TARGET" ]] || usage
 
-for tool in mdir mcopy mtype ukify grep mount umount readlink stat find lsinitramfs dpkg-query; do
+for tool in mdir mcopy mtype ukify objcopy grep mount umount readlink stat find lsinitramfs dpkg-query; do
     command -v "$tool" >/dev/null 2>&1 || fail "required validation tool not found: $tool"
 done
 
@@ -261,11 +261,12 @@ for UKI in "${UKIS[@]}"; do
     grep -Fq 'ID=aureaos' "$TEMP_DIR/$UKI_NAME.inspect" ||
         fail "$UKI_NAME does not identify AureaOS in .osrel"
 
-    # Inspect the initramfs embedded in this exact UKI, not merely the source
-    # initrd that existed earlier in the live-build workspace.
+    # Extract the exact PE/COFF .initrd section from this UKI. ukify inspect
+    # reports section metadata; it does not export section payloads. GNU
+    # objcopy --dump-section is the supported binary-section extraction path.
     UKI_INITRD="$TEMP_DIR/$UKI_NAME.initrd"
-    ukify --section=".initrd:binary@$UKI_INITRD" inspect "$UKI" >/dev/null ||
-        fail "cannot extract the initramfs embedded in $UKI_NAME"
+    objcopy --dump-section ".initrd=$UKI_INITRD" "$UKI" ||
+        fail "cannot extract the .initrd PE section from $UKI_NAME"
     [[ -s "$UKI_INITRD" ]] || fail "$UKI_NAME contains an empty initramfs"
     UKI_INITRD_LIST="$TEMP_DIR/$UKI_NAME.initrd.list"
     lsinitramfs "$UKI_INITRD" > "$UKI_INITRD_LIST" ||
