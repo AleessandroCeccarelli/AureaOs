@@ -7,10 +7,10 @@ Repository: `AleessandroCeccarelli/AureaOs`
 ## Product and platform contract
 
 - AureaOS Roma 1.0 target: Fedora Linux 45, x86_64.
-- First-party desktop: Rust, Wayland-only, Vulkan-only, Smithay.
-- No X11 server, XWayland, OpenGL rendering backend, GNOME, KDE or Xfce desktop dependencies.
+- First-party desktop: Rust and Wayland-native, using Smithay 0.7. XWayland is permitted as an optional compatibility layer. The first compositor renderer should use Smithay's supported GLES2/EGL path; Vulkan remains a later renderer/application capability, not a first-ISO blocker.
+- No Xorg desktop/session or GNOME/KDE/Xfce dependency in the target image. Optional XWayland compatibility is allowed. GLES2/EGL is accepted for the Smithay compositor renderer.
 - Native session is launched by `aurea-desktop.service` on tty1 and registered with systemd-logind through PAM.
-- GRUB2 is the selected UEFI bootloader for the Live ISO.
+- GRUB2 is the selected UEFI bootloader for the Live ISO; systemd-boot is not being pursued for Roma 1.0.
 - KIWI NG builds the root tree and Live ISO; dracut with `dracut-kiwi-live` provides the Live root discovery/mount path.
 - KIWI Live mode is `flags="overlay"` with a SquashFS root.
 - Secure Boot is outside the first Roma 1.0 validation target.
@@ -69,7 +69,13 @@ Default workspace: `/var/tmp/aureaos-kiwi-build-<commit>`.
 - Physical Ventoy boot on the target Lenovo.
 - Hardware validation: pointer, touchpad, touchscreen, tablet, DRM/KMS, Vulkan, networking and audio.
 
-A successful ISO build and structural validator are not proof of a successful hardware boot. The first Fedora/KIWI end-to-end build and all boot tests remain pending until actual logs are supplied.
+A successful ISO build and structural validator are not proof of a successful hardware boot. The first Fedora/KIWI end-to-end build and all boot tests remain pending until actual logs are supplied. The 2026-11-29 Actions run failed during Fedora package resolution because the profile used nonexistent package names `wayland-libs-client` and `wayland-libs-server`; these were corrected to `libwayland-client` and `libwayland-server` in commit `13dabb97ab584395c9ef0e061e88f37c55f37f6a`. A new run must verify package resolution.
+
+## Pragmatic decisions
+
+See `tools/iso/BUILD-STRATEGY.md` for the researched decisions: GRUB2 stays; XWayland is permitted optionally; host Xfce is not a build blocker; Smithay stays, but the first compositor renderer uses its supported GLES2/EGL implementation rather than requiring a custom Vulkan renderer. Vulkan-only is no longer a release blocker.
+
+The laptop's exact Fedora version must be identified locally. Fedora 44 is supported and can build the Fedora 45 image; do not reinstall the host solely to change desktop environments. With 8 GB RAM / dual-core AMD A9, use one Cargo build job and prefer physical Ventoy boot over QEMU.
 
 ## Research references
 
