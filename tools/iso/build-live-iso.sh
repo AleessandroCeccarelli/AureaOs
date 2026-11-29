@@ -122,8 +122,8 @@ source_remote=$SOURCE_REMOTE
 builder=KIWI NG
 target_distribution=Fedora Linux 45
 architecture=x86_64
-image_type=hybrid-live-iso
-bootloader=GRUB2
+image_type=uefi-live-iso
+bootloader=GRUB2-UEFI
 live_initrd=dracut-kiwi-live
 EOF
 
@@ -178,14 +178,13 @@ manifest = {
     "builder": "KIWI NG",
     "distribution": "Fedora Linux 45",
     "architecture": "x86_64",
-    "image_type": "hybrid-live-iso",
-    "bootloader": "GRUB2",
+    "image_type": "uefi-live-iso",
+    "bootloader": "GRUB2-UEFI",
     "live_initrd": "dracut-kiwi-live",
     "validation": {
         "iso_non_empty": True,
-        "el_torito_bios": True,
-        "el_torito_uefi": True,
-        "hybrid_gpt": True,
+        "uefi_el_torito": True,
+        "legacy_bios": "not_targeted",
         "aureaos_payload": True,
         "hardware_boot": "pending"
     },
