@@ -7,7 +7,7 @@ SOURCE_DIR="${REPO_ROOT}/components/aurea-compositor/shaders"
 OUTPUT_DIR="${1:-${REPO_ROOT}/target/aurea-shaders}"
 
 if ! command -v glslangValidator >/dev/null 2>&1; then
-    printf '%s\n' "glslangValidator is required." "  Fedora Linux 45: sudo dnf5 install glslang-tools" "  Fedora:    sudo dnf install glslang"
+    printf '%s\n' "glslangValidator is required." "  Fedora Linux 45: sudo dnf install glslang" "  Fedora:    sudo dnf install glslang"
     exit 1
 fi
 
