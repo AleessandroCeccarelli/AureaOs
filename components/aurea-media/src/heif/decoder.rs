@@ -3,7 +3,7 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Bounded HEIC/AVIF decoding through the system libheif implementation.
+//! Bounded AVIF still-image decoding through the system libheif implementation.
 
 use crate::{DecodeError, DecodeLimits, ImageFormat};
 use libheif_rs::{ColorSpace, DecodingOptions, HeifContext, LibHeif, RgbChroma, SecurityLimits};
