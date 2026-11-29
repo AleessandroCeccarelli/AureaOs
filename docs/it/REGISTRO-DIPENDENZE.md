@@ -10,6 +10,17 @@ Questo registro è la fonte ingegneristica per librerie, pacchetti di sistema, c
 
 Il registro distingue una scelta architetturale da un pacchetto effettivamente risolto, compilato, installato o testato. I valori non noti sono indicati come **Non verificato**.
 
+## Identità del prodotto e marchi Fedora
+
+| Scopo | Pacchetto Fedora 45 | Stato / regola |
+|---|---|---|
+| Base dei file di release | `generic-release` | Selezionato nel bootstrap e nel profilo KIWI come alternativa rispettosa dei marchi a `fedora-release`; l'hook applica poi l'identità AureaOS |
+| Pacchetto release con marchio Fedora | `fedora-release` | Non deve essere installato nell'immagine AureaOS con marchio proprio |
+| Loghi e note di rilascio Fedora | `fedora-logos`, `fedora-release-notes` | Non devono essere installati o ridistribuiti nell'immagine AureaOS; si usano risorse e documentazione proprietarie |
+| Repository e chiavi Fedora | `fedora-repos`, `fedora-gpg-keys` | Mantenuti solo per scaricare pacchetti Fedora e verificarne le firme; nessun branding grafico Fedora |
+
+AureaOS usa nome, grafica e identità di release propri. Non viene presentata come Fedora Spin ufficiale né come Fedora Remix. Riferimenti: https://fedoraproject.org/wiki/Remix e https://fedoraproject.org/wiki/Legal:Secondary_trademark_usage_guidelines.
+
 ## Dipendenze della ISO Factory
 
 | Scopo | Pacchetto Fedora 45 | Stato |
