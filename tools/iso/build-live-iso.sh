@@ -28,7 +28,7 @@ if (($#)); then
     case "$1" in --help|-h) usage; exit 0 ;; *) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;; esac
 fi
 
-for tool in git tar realpath flock sudo dnf sha256sum xorriso python3; do
+for tool in git tar realpath flock sudo dnf sha256sum xorriso python3 find install stat awk date; do
     command -v "$tool" >/dev/null 2>&1 || { echo "Required Fedora host command not found: $tool" >&2; exit 1; }
 done
 
@@ -153,6 +153,7 @@ CANDIDATE="$OUTPUT_DIR/$CANDIDATE_NAME"
 install -m 0644 "$ISO_PATH" "$CANDIDATE"
 ISO_SHA256="$(sha256sum "$CANDIDATE" | awk '{print $1}')"
 ISO_BYTES="$(stat -c '%s' "$CANDIDATE")"
+export BUILD_ID SOURCE_COMMIT SOURCE_BRANCH ISO_SHA256 ISO_BYTES
 printf '%s  %s\n' "$ISO_SHA256" "$CANDIDATE_NAME" > "$CANDIDATE.sha256"
 
 python3 - "$OUTPUT_DIR/AureaOS-$BUILD_ID.manifest.json" <<'PY'
