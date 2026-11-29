@@ -79,4 +79,4 @@ The 1.0 pointing-device scope is the native mouse and touchpad path, plus the ex
 
 ### Remaining acceptance checks
 
-No claim of runtime completion is made until the agreed grouped Fedora validation has passed. The remaining work is formatting, native DRM build/check, unit tests, then physical mouse and touchpad tests including hotplug, reconnect, session pause/resume, wheel axes and simultaneous devices. Debian 13 remains the target compatibility baseline; Fedora is only the development host.
+No claim of runtime completion is made until the agreed grouped Fedora validation has passed. The remaining work is formatting, native DRM build/check, unit tests, then physical mouse and touchpad tests including hotplug, reconnect, session pause/resume, wheel axes and simultaneous devices. Fedora 13 remains the target compatibility baseline; Fedora is only the development host.
