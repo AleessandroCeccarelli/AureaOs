@@ -33,7 +33,8 @@ Fonti:
 | Compilatore Rust | `rust` | Build | Selezionato; versione NEVRA da registrare al primo build |
 | Cargo | `cargo` | Build | Selezionato; versione NEVRA da registrare al primo build |
 | Toolchain C | `gcc`, `make`, `pkgconf-pkg-config` | Build | Selezionati |
-| Wayland | `wayland-devel`, `wayland-protocols-devel` | Build | Selezionati; risoluzione pacchetti da verificare |
+| Wayland runtime | `libwayland-client`, `libwayland-server` | Runtime | Pacchetti Fedora 45 confermati |
+| Wayland sviluppo | `wayland-devel`, `wayland-protocols-devel` | Build | Selezionati; risoluzione pacchetti da verificare |
 | Input | `libinput`, `libinput-devel` | Runtime / build | Selezionati |
 | Seat | `libseat`, `libseat-devel` | Runtime / build | Disponibile Fedora 45; versione osservata 0.9.3-2.fc45 |
 | DRM | `libdrm`, `libdrm-devel` | Runtime / build | Selezionati |
