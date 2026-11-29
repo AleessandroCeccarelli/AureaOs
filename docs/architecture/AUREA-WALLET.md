@@ -935,7 +935,7 @@ Every security-critical dependency must be evaluated for:
 - Maintenance and upstream support.
 - Security history.
 - Licensing.
-- Compatibility with Debian 13.
+- Compatibility with Fedora Linux 45.
 - Integration with Rust.
 - Hardware requirements.
 - Long-term sustainability.
