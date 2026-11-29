@@ -18,68 +18,6 @@ use super::{
 #[cfg(feature = "drm")]
 use super::visible_surfaces::VisibleDmabufSurface;
 
-/// Records one class of Wayland surfaces while preserving their scene order.
-fn record_surface_class<'pass, 'view, 'image, 'pass_device, 'view_device>(
-    command_buffer: vk::CommandBuffer,
-    target: &VulkanLegacyRenderTarget<'pass, 'view, 'image, 'pass_device, 'view_device>,
-    pipeline: &VulkanSharedLegacyGraphicsPipeline,
-    surfaces: &[VisibleSurface],
-    views: &[&VulkanImageView<'_, '_>],
-    bindings: &[VulkanTextureBinding<'_, '_, '_, '_>],
-    cursor_surfaces: bool,
-) -> Result<(), VulkanSurfaceCompositionError> {
-    if surfaces.len() != views.len() || views.len() != bindings.len() {
-        return Err(VulkanSurfaceCompositionError::FrameResourceCountMismatch);
-    }
-
-    for ((surface, source), binding) in surfaces.iter().zip(views).zip(bindings) {
-        if surface.is_cursor != cursor_surfaces {
-            continue;
-        }
-
-        let source_scissor = surface.scissor;
-        let viewport = vk::Viewport {
-            x: surface.geometry.x() as f32,
-            y: surface.geometry.y() as f32,
-            width: surface.geometry.width() as f32,
-            height: surface.geometry.height() as f32,
-            min_depth: 0.0,
-            max_depth: 1.0,
-        };
-        let scissor = vk::Rect2D {
-            offset: vk::Offset2D {
-                x: i32::try_from(source_scissor.x)
-                    .map_err(|_| VulkanSurfaceCompositionError::InvalidSurfaceGeometry)?,
-                y: i32::try_from(source_scissor.y)
-                    .map_err(|_| VulkanSurfaceCompositionError::InvalidSurfaceGeometry)?,
-            },
-            extent: vk::Extent2D {
-                width: source_scissor.width,
-                height: source_scissor.height,
-            },
-        };
-
-        VulkanLegacyFrameRecorder::surface_region(
-            command_buffer,
-            target,
-            pipeline,
-            source,
-            binding,
-            VulkanImageState::ShaderRead,
-            VulkanImageState::General,
-            VulkanImageState::General,
-            viewport,
-            scissor,
-            surface.texture_transform,
-        )
-        .map_err(|error: VulkanLegacyFrameRecorderError| {
-            VulkanSurfaceCompositionError::Command(error.to_string())
-        })?;
-    }
-
-    Ok(())
-}
-
 /// Records SHM and DMA-BUF surfaces in the exact order supplied by the scene.
 fn record_ordered_surface_class(
     command_buffer: vk::CommandBuffer,
@@ -201,69 +139,6 @@ fn record_ordered_surface_class(
     Ok(())
 }
 
-/// Records DMA-BUF surfaces using explicit foreign ownership transitions.
-#[cfg(feature = "drm")]
-fn record_dmabuf_surface_class(
-    command_buffer: vk::CommandBuffer,
-    target: &VulkanLegacyRenderTarget<'_, '_, '_, '_, '_>,
-    pipeline: &VulkanSharedLegacyGraphicsPipeline,
-    surfaces: &[VisibleDmabufSurface],
-    views: &[&VulkanImageView<'_, '_>],
-    bindings: &[VulkanTextureBinding<'_, '_, '_, '_>],
-    cursor_surfaces: bool,
-) -> Result<(), VulkanSurfaceCompositionError> {
-    if views.len() != bindings.len() {
-        return Err(VulkanSurfaceCompositionError::FrameResourceCountMismatch);
-    }
-    for surface in surfaces {
-        if surface.is_cursor != cursor_surfaces {
-            continue;
-        }
-        let source = views
-            .get(surface.image_index)
-            .ok_or(VulkanSurfaceCompositionError::FrameResourceCountMismatch)?;
-        let binding = bindings
-            .get(surface.image_index)
-            .ok_or(VulkanSurfaceCompositionError::FrameResourceCountMismatch)?;
-        let geometry = surface.geometry;
-        let clipped = surface.scissor;
-        let viewport = vk::Viewport {
-            x: geometry.x() as f32,
-            y: geometry.y() as f32,
-            width: geometry.width() as f32,
-            height: geometry.height() as f32,
-            min_depth: 0.0,
-            max_depth: 1.0,
-        };
-        let scissor = vk::Rect2D {
-            offset: vk::Offset2D {
-                x: i32::try_from(clipped.x)
-                    .map_err(|_| VulkanSurfaceCompositionError::InvalidSurfaceGeometry)?,
-                y: i32::try_from(clipped.y)
-                    .map_err(|_| VulkanSurfaceCompositionError::InvalidSurfaceGeometry)?,
-            },
-            extent: vk::Extent2D {
-                width: clipped.width,
-                height: clipped.height,
-            },
-        };
-        VulkanLegacyFrameRecorder::foreign_surface_region(
-            command_buffer,
-            target,
-            pipeline,
-            source,
-            binding,
-            VulkanImageState::General,
-            VulkanImageState::General,
-            viewport,
-            scissor,
-            surface.texture_transform,
-        )
-        .map_err(|error| VulkanSurfaceCompositionError::Command(error.to_string()))?;
-    }
-    Ok(())
-}
-
 /// Records the desktop context-menu artwork between normal surfaces and client cursors.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn record_context_menu<'pass, 'view, 'image, 'pass_device, 'view_device>(
@@ -375,46 +250,6 @@ pub(super) fn record_cursor_trail<'pass, 'view, 'image, 'pass_device, 'view_devi
         .map_err(|error| VulkanSurfaceCompositionError::Command(error.to_string()))?;
     }
     Ok(())
-}
-
-/// Records ordinary client surfaces.
-pub(super) fn record_normal_surfaces<'pass, 'view, 'image, 'pass_device, 'view_device>(
-    command_buffer: vk::CommandBuffer,
-    target: &VulkanLegacyRenderTarget<'pass, 'view, 'image, 'pass_device, 'view_device>,
-    pipeline: &VulkanSharedLegacyGraphicsPipeline,
-    surfaces: &[VisibleSurface],
-    views: &[&VulkanImageView<'_, '_>],
-    bindings: &[VulkanTextureBinding<'_, '_, '_, '_>],
-) -> Result<(), VulkanSurfaceCompositionError> {
-    record_surface_class(
-        command_buffer,
-        target,
-        pipeline,
-        surfaces,
-        views,
-        bindings,
-        false,
-    )
-}
-
-/// Records client-provided cursor surfaces above the context menu.
-pub(super) fn record_client_cursor_surfaces<'pass, 'view, 'image, 'pass_device, 'view_device>(
-    command_buffer: vk::CommandBuffer,
-    target: &VulkanLegacyRenderTarget<'pass, 'view, 'image, 'pass_device, 'view_device>,
-    pipeline: &VulkanSharedLegacyGraphicsPipeline,
-    surfaces: &[VisibleSurface],
-    views: &[&VulkanImageView<'_, '_>],
-    bindings: &[VulkanTextureBinding<'_, '_, '_, '_>],
-) -> Result<(), VulkanSurfaceCompositionError> {
-    record_surface_class(
-        command_buffer,
-        target,
-        pipeline,
-        surfaces,
-        views,
-        bindings,
-        true,
-    )
 }
 
 /// Optional wallpaper draw resources and output-local geometry.
