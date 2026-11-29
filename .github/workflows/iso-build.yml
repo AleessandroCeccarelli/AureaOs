@@ -1,24 +1,9 @@
 name: AureaOS Fedora Live ISO
 
+# ISO production is performed on the Fedora workstation. Keep this workflow
+# available only for an explicitly requested remote diagnostic build.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/iso-build.yml"
-      - "Cargo.toml"
-      - "Cargo.lock"
-      - "components/**"
-      - "aurea-human-interfaces/**"
-      - "tools/assets/**"
-      - "tools/build/bootstrap-fedora.sh"
-      - "tools/iso/build-live-iso.sh"
-      - "tools/iso/fedora/**"
-      - "tools/iso/kiwi-compat/**"
-      - "tools/iso/scripts/**"
-      - "tools/iso/systemd/**"
-      - "tools/iso/pam/**"
-      - "tools/iso/tests/**"
 
 permissions:
   contents: read
