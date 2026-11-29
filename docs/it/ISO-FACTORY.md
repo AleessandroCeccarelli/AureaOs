@@ -114,3 +114,9 @@ Una build KIWI riuscita o un report strutturale positivo non dimostrano il boot 
 ## 8. Stato attuale
 
 La descrizione KIWI Fedora 45, il bootstrap del root tree, l'hook di integrazione desktop, il coordinatore ISO e il validatore strutturale sono stati aggiunti al repository. Non sono ancora stati eseguiti sul computer Fedora dell'utente. Restano da eseguire la prima fase KIWI prepare/create, il boot QEMU e il boot fisico tramite Ventoy.
+
+### Compatibilità Fedora 45
+
+Il coordinatore passa `tools/iso/kiwi-compat` come `PYTHONPATH` a KIWI. Il file `sitecustomize.py` rimuove dal vettore argomenti DNF5 di KIWI il selettore obsoleto `--disable-plugin=priorities,versionlock`. Fedora 45 DNF5 non fornisce questi nomi di plugin legacy e rifiuta la disattivazione di plugin inesistenti. La correzione è limitata al processo, non modifica il pacchetto KIWI installato e diventa un'operazione nulla quando upstream rimuoverà l'argomento.
+
+I repository Fedora via metalink mantengono attiva la verifica delle firme RPM. La verifica della firma dei metadati repository non è attivata perché gli endpoint metalink selezionati non pubblicano file `repomd.xml.asc` firmati.
