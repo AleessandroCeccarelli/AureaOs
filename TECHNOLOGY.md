@@ -88,15 +88,18 @@ These are software boundaries, not permission to duplicate Fedora's platform ser
 
 The desktop is not complete. A real visible desktop, full input behavior, shared Rust-native controls and physical presentation validation remain outstanding.
 
-### Vulkan
+### OpenGL ES and EGL
 
-Vulkan is the selected and exclusive graphics rendering API for AureaOS. OpenGL is not part of the planned AureaOS rendering backend. This restriction applies to AureaOS system rendering; third-party application compatibility must be evaluated separately.
+OpenGL ES 2 through EGL is the selected baseline rendering path for the AureaOS compositor, using Smithay's maintained GL renderer and Fedora/Mesa. The desktop remains Wayland-only; choosing GLES does not introduce X11 or XWayland.
 
-The project will not introduce alternative rendering APIs, including OpenGL, as parallel graphics backends. This can exclude applications that require X11/XWayland or OpenGL; compatibility must be measured rather than assumed.
+Smithay's Pixman renderer is the only planned software fallback and must be enabled only when the actual DRM/presentation path and measured performance make it useful. Vulkan is no longer a required graphics API for installation or desktop startup.
 
-This is an architectural decision, not a claim that the rendering pipeline is already complete.
+The existing Vulkan implementation is transitional. Do not expand it. The migration order is: integrate the Smithay GLES renderer; connect it to the existing AureaOS scene and output policy; establish real DRM/KMS presentation; verify client surfaces, wallpaper and cursor; then remove obsolete Vulkan modules, dependencies, shaders, Cargo features, installer checks and documentation. No tests or builds are claimed by this architecture decision.
 
-An initial Vulkan SHM scene-composition and DRM/KMS scanout path, batched uploads and texture cache now exist in source. The seven compositor compiler errors found on 15 November were fixed. GitHub Actions on Ubuntu 24.04 subsequently passed workspace and DRM-feature compilation, workspace and compositor tests, shader compilation, and an offscreen Mesa lavapipe smoke test (17 November 2026). Physical DRM/KMS presentation remains unverified; see [Vulkan / DRM Scanout status](docs/architecture/VULKAN-SCANOUT-STATUS.md).
+The compositor should reuse Smithay's maintained EGL/GL, DRM/KMS, GBM, libinput, udev and libseat abstractions. Fedora/Mesa owns drivers and userspace graphics implementation. AureaOS must not maintain a duplicate GPU inventory, driver stack, session manager or general DRM/GBM backend.
+
+DMA-BUF import, modifiers, direct scanout, HDR, explicit synchronization and multi-GPU rendering are optional optimizations. They are not prerequisites for the first visible desktop.
+
 
 ### Screen capture and recording (planned architecture)
 
