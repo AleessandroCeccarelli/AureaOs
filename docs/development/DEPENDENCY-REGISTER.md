@@ -6,7 +6,7 @@
 
 **Fedora Linux 45, x86_64, is the target system platform and package compatibility authority for AureaOS Roma 1.0.** The Fedora workstation is also the intended image-build host. The first-party desktop remains Rust, Wayland-only, Vulkan-only and Smithay-based; no X11 server, XWayland, OpenGL renderer, GNOME, KDE or Xfce desktop is part of the target.
 
-This register distinguishes an architectural selection from a package that has been verified, compiled, installed or tested. Unknown values are explicitly marked **Not verified**.
+This register distinguishes an architectural selection from a package that has been verified, compiled, installed or tested. Fedora official repositories and RPM Fusion Free/Nonfree are the intended target-image package sources. Unknown values are explicitly marked **Not verified**.
 
 ## Product identity and Fedora trademark boundary
 
@@ -18,6 +18,15 @@ This register distinguishes an architectural selection from a package that has b
 | Fedora base repositories and signing keys | `fedora-repos`, `fedora-gpg-keys` | Retained only for Fedora package sourcing and RPM signature verification; no Fedora visual branding is included |
 
 AureaOS uses its own product name, artwork and release identity. It is not represented as an official Fedora Spin or Fedora Remix. See the Fedora [Remix guidance](https://fedoraproject.org/wiki/Remix) and [secondary trademark guidelines](https://fedoraproject.org/wiki/Legal:Secondary_trademark_usage_guidelines).
+
+## RPM Fusion repositories
+
+| Repository | Release package | Scope | Policy |
+|---|---|---|---|
+| RPM Fusion Free | `rpmfusion-free-release` | Additional free/open-source packages excluded from Fedora for policy or packaging reasons | Enabled in the Fedora 45 target image by `tools/iso/fedora/config.sh` |
+| RPM Fusion Nonfree | `rpmfusion-nonfree-release` | Additional packages with nonfree licensing, including selected proprietary drivers | Enabled in the Fedora 45 target image; package installation remains explicit and hardware/license-aware |
+
+The ISO hook installs the official Fedora-45 release RPMs from `mirrors.rpmfusion.org`, refreshes DNF5 metadata and checks that both repositories are enabled. It does not enable testing repositories and does not install every available package. RPM package signature verification remains required. Exact repository package versions and key fingerprints must be captured from a successful Fedora 45 image build.
 
 ## Image factory dependencies
 
@@ -73,4 +82,5 @@ The selected native library is Fedora's `turbojpeg` runtime package with `turboj
 - Verify runtime shared libraries with `ldd` inside the prepared image root.
 - Do not install an X server or desktop environment to satisfy cursor asset generation. `xcursorgen` is a build-time asset generator; Xcursor is a data format.
 - Do not claim Vulkan compatibility from the loader alone. Each GPU/driver family requires physical DRM/KMS and Vulkan validation.
-- If a selected package cannot be resolved from Fedora 45 official repositories, stop and revise the package set before substituting third-party repositories.
+- Resolve packages against Fedora official repositories and the explicitly approved RPM Fusion Free/Nonfree repositories. Do not silently add COPR, testing or arbitrary third-party sources.
+- Proprietary GPU drivers and codecs require per-hardware, license, security and redistribution review before inclusion.
