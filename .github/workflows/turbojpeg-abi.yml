@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Validate the legacy TurboJPEG API against the Debian target and Fedora
-# development environment without adding a production dependency.
+# Validate the TurboJPEG API against the Fedora 45 target package set.
 
 name: TurboJPEG ABI compatibility
 
@@ -33,35 +32,19 @@ concurrency:
 
 jobs:
   probe:
-    name: TurboJPEG probe (${{ matrix.distribution }})
+    name: TurboJPEG ABI compatibility (Fedora 45)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - distribution: Debian 13 Trixie
-            image: debian:trixie
-            install: |
-              apt-get update
-              DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends \
-                build-essential binutils libturbojpeg0-dev
-          - distribution: Fedora
-            image: fedora:latest
-            install: |
-              dnf install --assumeyes --setopt=install_weak_deps=False \
-                gcc binutils libjpeg-turbo-devel turbojpeg-devel
-
     container:
-      image: ${{ matrix.image }}
-
+      image: fedora:45
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Install native development package
-        shell: bash
-        run: ${{ matrix.install }}
+        run: |
+          dnf install --assumeyes --setopt=install_weak_deps=False \
+            gcc binutils turbojpeg-devel
 
       - name: Compile legacy TurboJPEG ABI probe
         run: |
