@@ -1751,3 +1751,56 @@ bash tools/iso/build-live-iso-podman.sh
 - È verificato che UEFI/systemd-boot/UKI hanno avviato il kernel e initramfs. Non dire semplicemente che "il bootloader è tutto funzionante": la catena è riuscita fino al kernel, mentre il boot Live resta fallito.
 - La prova che /dev/sdb1 era montabile e conteneva AureaOS.iso dimostra accesso al file nella shell initramfs, non che live-boot riesca a usare l'ISO.
 - Nessuna modifica è stata ancora pullata o testata localmente dopo i commit 867140f e 2613658.
+
+
+## 2026-11-29 — Preparazione ISO diagnostica Ventoy
+
+HEAD verificato prima dell'intervento: `00c7230d8972005fcda8aca0b1e05ea7a5fdeba2`. La cronologia non mostrava modifiche funzionali ISO dopo il checkpoint del 28 novembre: la sola correzione findiso era ancora non costruita e non testata.
+
+Controllo statico ripetuto dei file ISO su `main`:
+- `build-live-iso-podman.sh`: snapshot Git immutabile sul Fedora host, container Debian Trixie, lock `flock`, workspace persistente e resume cross-commit vincolato al marker.
+- `build-live-iso.sh`: workspace Debian Live standard, aggiornamento degli input, resume con marker e assemblaggio UKI separato.
+- `010-build-aureaos.hook.chroot`: compila il desktop, abilita la sessione, esegue il preflight initramfs prima del purge degli strumenti.
+- `validate-chroot-boot.sh`: controlla pacchetti Debian Live, hook/script live-boot, rigenera initramfs e richiede `scripts/live`.
+- `validate-live-image.sh`: controlla SquashFS, pacchetti, runtime, service, UKI e contenuto initramfs incorporato. Il controllo del percorso findiso è stato reso token-esatto.
+
+Modifiche pubblicate su main:
+- Commit `740aad18745a20cfb7fc2ebe58e642a67f8c46f6`: aggiunto temporaneamente `debug=1` alla command line UKI, mantenendo `findiso=/AureaOS.iso`.
+- Commit `4c8d409331df72ebe353a800b14440ae325fbc5d`: validatore finale richiede i token esatti `findiso=/AureaOS.iso` e `debug=1` nella sezione .cmdline della UKI.
+
+Motivo: la prossima ISO è una build diagnostica. Se live-boot fallisce ancora, il debug deve rendere disponibili informazioni più dettagliate e il log di boot, evitando un'altra prova cieca. `debug=1` è temporaneo e va rimosso dopo aver risolto la scoperta del supporto Live.
+
+Workspace da preservare:
+- Payload marker: `32198179c35a85335bc692becf6c7932bbb00cb4`.
+- Workspace: `/var/tmp/aureaos-podman-build-32198179c35a`.
+- Non cancellare né ricreare il workspace; verificare prima su Fedora che nessun processo Podman/build sia attivo.
+
+Comando previsto dopo pull, soltanto se workspace e marker sono ancora presenti e non ci sono processi/lock attivi:
+```bash
+cd ~/Documenti/vscode/AureaOs
+git switch main
+git pull --ff-only origin main
+
+bash -n tools/iso/build-live-iso.sh
+bash -n tools/iso/build-live-iso-podman.sh
+bash -n tools/iso/scripts/build-systemd-boot-live-iso.sh
+bash -n tools/iso/tests/validate-chroot-boot.sh
+bash -n tools/iso/tests/validate-live-image.sh
+
+RESUME=1 \
+RESUME_FROM_COMMIT=32198179c35a85335bc692becf6c7932bbb00cb4 \
+BUILD_PARENT=/var/tmp/aureaos-podman-build-32198179c35a \
+OUTPUT_DIR="$HOME/Documenti" \
+bash tools/iso/build-live-iso-podman.sh
+```
+
+Verifiche locali richieste prima della prova hardware:
+- build e validazione devono terminare con successo;
+- sidecar SHA-256 deve corrispondere;
+- manifest deve riportare payload commit e factory commit distinti;
+- UKI deve contenere i token esatti `boot=live`, `findiso=/AureaOS.iso`, `debug=1`;
+- initramfs incorporato deve contenere `scripts/live`;
+- controllare El Torito UEFI e GPT/ESP;
+- provare la ISO su Ventoy e raccogliere l'output dettagliato se fallisce.
+
+Nessuna build, bash -n, validazione ISO, CI o prova hardware è stata eseguita da ChatGPT. Le modifiche sono pubblicate e controllate staticamente soltanto. Non dichiarare risolto il boot Live finché il Lenovo non raggiunge il desktop.
