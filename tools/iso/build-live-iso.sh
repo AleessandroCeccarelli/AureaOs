@@ -109,6 +109,7 @@ else
 
     mkdir -p "$DESCRIPTION/root/usr/src/aureaos"
     cp -a "$PROFILE_SOURCE/." "$DESCRIPTION/"
+    chmod 0755 "$DESCRIPTION/config.sh"
     cp -a "$SOURCE_SNAPSHOT/." "$DESCRIPTION/root/usr/src/aureaos/"
     rm -rf -- "$SOURCE_SNAPSHOT"
     trap - EXIT
