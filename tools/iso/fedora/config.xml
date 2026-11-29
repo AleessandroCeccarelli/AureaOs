@@ -64,6 +64,7 @@
     <package name="kernel"/>
     <package name="dracut"/>
     <package name="dracut-kiwi-live"/>
+    <package name="veritysetup"/>
     <package name="grub2"/>
     <package name="grubby"/>
     <package name="NetworkManager"/>
