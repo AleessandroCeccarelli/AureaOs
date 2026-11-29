@@ -27,7 +27,7 @@ use super::super::{DmabufSyncWaitSet, VulkanDmabufImage};
 #[cfg(feature = "drm")]
 use super::visible_surfaces::VisibleDmabufSurface;
 use super::{
-    VulkanCommandBuffer, VulkanImageState, VulkanImageView, VulkanReadbackBuffer,
+    VulkanCommandBuffer, VulkanImageState, VulkanImageTransition, VulkanImageView, VulkanReadbackBuffer,
     VulkanSurfaceCompositionError, VulkanSurfacePipelineCache, VulkanTextureBinding,
     cursor_trail_geometry::CursorTrailDraw,
     legacy_layers::{
@@ -512,80 +512,100 @@ pub(super) fn render_frame_legacy(
         .map_err(|error| VulkanSurfaceCompositionError::Command(error.to_string()))?;
     }
 
-    let submit_result = if let Some(readback) = readback.as_ref().and_then(|slot| slot.as_ref()) {
-        readback
-            .record_transition_and_copy_rgba8(
-                device,
-                command_buffer.handle(),
-                output_view,
-                VulkanImageState::General,
-            )
-            .map_err(|error| VulkanSurfaceCompositionError::Command(error.to_string()))?;
-        VulkanLegacyFrameRecorder::submit_readback(
-            &mut command_buffer,
-            device,
-            output_view,
-            on_submitted,
-        )
-    } else {
-        // The scene pass (and optional display-color pass) leaves the output
-        // in GENERAL. Do not reuse the pre-frame state after recording has
-        // already transitioned and written the image.
-        #[cfg(feature = "drm")]
-        {
-            command_buffer
-                .end()
-                .map_err(|error| VulkanSurfaceCompositionError::Command(format!("{error:?}")))?;
-            command_buffer
-                .submit_and_wait_with_semaphores(
-                    dmabuf_sync_wait_set.wait_semaphores(),
+    let submit_result: Result<(), VulkanSurfaceCompositionError> =
+        if let Some(readback) = readback.as_ref().and_then(|slot| slot.as_ref()) {
+            readback
+                .record_transition_and_copy_rgba8(
+                    device,
+                    command_buffer.handle(),
+                    output_view,
+                    VulkanImageState::General,
+                )
+                .map_err(|error| VulkanSurfaceCompositionError::Command(error.to_string()))?;
+            #[cfg(feature = "drm")]
+            {
+                command_buffer
+                    .end()
+                    .map_err(|error| VulkanSurfaceCompositionError::Command(format!("{error:?}")))?;
+                command_buffer
+                    .submit_and_wait_with_semaphores(
+                        dmabuf_sync_wait_set.wait_semaphores(),
+                        on_submitted,
+                    )
+                    .map_err(VulkanSurfaceCompositionError::from_queue_submit_error)
+            }
+            #[cfg(not(feature = "drm"))]
+            {
+                VulkanLegacyFrameRecorder::submit_readback(
+                    &mut command_buffer,
+                    device,
+                    output_view,
                     on_submitted,
                 )
-                .map_err(VulkanSurfaceCompositionError::from_queue_submit_error)
-        }
-        #[cfg(not(feature = "drm"))]
-        {
-            VulkanLegacyFrameRecorder::release_and_submit(
-                &mut command_buffer,
-                device,
-                output_view,
-                VulkanImageState::General,
-                on_submitted,
-            )
-            .map_err(|error| VulkanSurfaceCompositionError::Command(error.to_string()))
-        }
-    };
+                .map_err(|error| VulkanSurfaceCompositionError::Command(error.to_string()))
+            }
+        } else {
+            // The scene pass (and optional display-color pass) leaves the output
+            // in GENERAL. Release it only for the DRM/KMS scanout path.
+            #[cfg(feature = "drm")]
+            {
+                VulkanImageTransition::record_release_to_foreign(
+                    device,
+                    command_buffer.handle(),
+                    output_view.image_handle(),
+                    VulkanImageState::General,
+                )
+                .map_err(|error| VulkanSurfaceCompositionError::Command(error.to_string()))?;
+                command_buffer
+                    .end()
+                    .map_err(|error| VulkanSurfaceCompositionError::Command(format!("{error:?}")))?;
+                command_buffer
+                    .submit_and_wait_with_semaphores(
+                        dmabuf_sync_wait_set.wait_semaphores(),
+                        on_submitted,
+                    )
+                    .map_err(VulkanSurfaceCompositionError::from_queue_submit_error)
+            }
+            #[cfg(not(feature = "drm"))]
+            {
+                VulkanLegacyFrameRecorder::release_and_submit(
+                    &mut command_buffer,
+                    device,
+                    output_view,
+                    VulkanImageState::General,
+                    on_submitted,
+                )
+                .map_err(|error| VulkanSurfaceCompositionError::Command(error.to_string()))
+            }
+        };
 
     if let Err(error) = submit_result {
-        match error {
-            VulkanLegacyFrameRecorderError::QueueSubmit(queue_error) => {
-                if queue_error.is_uncertain() {
-                    // A failed fence wait plus failed device-idle fallback does not
-                    // prove GPU completion. Intentionally retain every frame-owned
-                    // framebuffer and the descriptor pool rather than destroy
-                    // objects that an in-flight command buffer may still reference.
-                    std::mem::forget(clear_target);
-                    std::mem::forget(load_target);
-                    std::mem::forget(display_target);
-                    #[cfg(feature = "drm")]
-                    {
-                        dmabuf_sync_wait_set.quarantine();
-                        std::mem::forget(dmabuf_views);
-                        std::mem::forget(dmabuf_view_refs);
-                        std::mem::forget(dmabuf_bindings);
-                    }
-                    if let Some(readback_slot) = readback {
-                        if let Some(readback_buffer) = readback_slot.take() {
-                            std::mem::forget(readback_buffer);
-                        }
-                    }
-                }
-                return Err(VulkanSurfaceCompositionError::from_queue_submit_error(
-                    queue_error,
-                ));
+        if error.is_uncertain_submission() {
+            // Completion is unknown: retain every resource referenced by the
+            // possibly in-flight command buffer until the device is torn down.
+            std::mem::forget(clear_target);
+            std::mem::forget(load_target);
+            std::mem::forget(display_target);
+            #[cfg(feature = "drm")]
+            {
+                dmabuf_sync_wait_set.quarantine();
+                std::mem::forget(dmabuf_bindings);
+                std::mem::forget(dmabuf_view_refs);
+                std::mem::forget(dmabuf_views);
             }
-            other => return Err(VulkanSurfaceCompositionError::Command(other.to_string())),
+            if let Some(readback_slot) = readback {
+                if let Some(readback_buffer) = readback_slot.take() {
+                    std::mem::forget(readback_buffer);
+                }
+            }
+            std::mem::forget(binding_pool);
+            std::mem::forget(surface_bindings);
+            std::mem::forget(wallpaper_binding);
+            std::mem::forget(context_menu_binding);
+            std::mem::forget(cursor_binding);
+            std::mem::forget(display_binding);
         }
+        return Err(error);
     }
 
     Ok(())
