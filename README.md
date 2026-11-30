@@ -201,3 +201,16 @@ The latest Fedora 45 run resolved the package repositories and entered the nativ
 No Fedora KIWI ISO, structural validation, QEMU boot or physical Ventoy boot is yet claimed successful. The old ISO candidates and workspaces remain preserved for reference. The next acceptance gates are a completed Fedora image build, structural validation, QEMU/OVMF boot and a physical Ventoy boot on the target Lenovo.
 
 The installer, installed-disk partitioning, Btrfs deployment, update/recovery flows and final hardware support remain separate workstreams. The first immediate goal is a reliable Live ISO that reaches the AureaOS desktop; only then will the remaining pointer/input, DRM/KMS and GLES2/EGL hardware validation continue.
+
+
+## Engineering rule — one file, one responsibility
+
+AureaOS follows a strict single-responsibility source-file rule: **one file must have one clear reason to change**. A file may contain the cohesive types and operations required for that responsibility, but it must not become a general-purpose container for unrelated lifecycle, policy, rendering, protocol, device-management, or resource-cleanup work.
+
+- Keep orchestration separate from implementation adapters.
+- Keep physical KMS mode transitions separate from frame dispatch and logical Wayland publication.
+- Keep artwork/resource preparation separate from output lifecycle and presentation.
+- Give each module explicit ownership boundaries and narrow interfaces; do not split code into trivial files merely to reduce line counts.
+- When a file accumulates a second independent reason to change, extract that responsibility into a named module before extending it further.
+
+This rule is an architectural constraint for new code and refactoring, not a formatting preference.
