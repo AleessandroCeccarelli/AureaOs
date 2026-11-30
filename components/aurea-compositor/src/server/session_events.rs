@@ -100,22 +100,26 @@ pub(super) fn register_session_events(
             }
 
             let cleanup_error = if is_pause {
-                // Release Smithay's per-output swapchains before legacy KMS cleanup
-                // and before libseat transfers the DRM device to another VT.
-                state.smithay_outputs.clear();
-                // Disable KMS planes while DRM access is still valid.
-                // GBM/Vulkan resources are dependencies of active scanout and
-                // must remain alive if any surface could not be disabled.
-                match clear_drm_surfaces(state) {
-                    None => {
-                        super::gbm_lifecycle::clear_gbm_devices(state);
-                        state.vulkan_backends.clear();
-                        // Stop advertising formats whose Vulkan import path has
-                        // just been torn down while another VT owns the devices.
-                        super::vulkan_lifecycle::refresh_dmabuf_feedback(state);
-                        None
+                // First disable every Smithay KMS plane while libseat still
+                // grants DRM access. Do not drop presenters or their GBM buffers
+                // unless all outputs have stopped scanning them out.
+                match state.smithay_outputs.disable_all() {
+                    Err(error) => Some(format!(
+                        "Smithay output shutdown failed; retaining presenter and graphics resources: {error}"
+                    )),
+                    Ok(()) => {
+                        state.smithay_outputs.clear();
+                        // Disable legacy KMS planes before releasing their allocators.
+                        match clear_drm_surfaces(state) {
+                            None => {
+                                super::gbm_lifecycle::clear_gbm_devices(state);
+                                state.vulkan_backends.clear();
+                                super::vulkan_lifecycle::refresh_dmabuf_feedback(state);
+                                None
+                            }
+                            error => error,
+                        }
                     }
-                    error => error,
                 }
             } else {
                 None
