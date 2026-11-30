@@ -11,12 +11,12 @@ use super::super::{
     VulkanImageState, VulkanImageTransition, VulkanImageView, VulkanLegacyFrameRecorder,
     VulkanLegacyRenderTarget, VulkanSharedLegacyGraphicsPipeline, VulkanTextureBinding,
 };
+#[cfg(feature = "drm")]
+use super::visible_surfaces::VisibleDmabufSurface;
 use super::{
     VulkanSurfaceCompositionError, cursor_trail_geometry::CursorTrailDraw,
     visible_surfaces::VisibleSurface,
 };
-#[cfg(feature = "drm")]
-use super::visible_surfaces::VisibleDmabufSurface;
 
 /// Records SHM and DMA-BUF surfaces in the exact order supplied by the scene.
 fn record_ordered_surface_class(
