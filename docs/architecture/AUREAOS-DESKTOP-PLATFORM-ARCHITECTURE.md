@@ -10,7 +10,7 @@
 - Compositor framework: Smithay.
 - AureaOS renderer API: OpenGL ES 2 through EGL, using Smithay's maintained GL renderer.
 - Software compatibility renderer: Smithay/Pixman, subject to performance validation.
-- Vulkan: not part of the required desktop rendering path; existing Vulkan implementation is transitional and must be retired after the GLES path is integrated.
+- Vulkan: excluded from the desktop architecture; no Vulkan renderer, loader, shader compiler or runtime capability is required.
 - Prohibited desktop dependencies: GNOME, KDE Plasma, Xfce, and other desktop-environment frameworks or session components.
 - Prohibited display compatibility layers: X11 and XWayland.
 - Prohibited desktop dependencies: any other desktop environment's compositor, shell, toolkit or session services.
@@ -143,7 +143,7 @@ The selected baseline renderer for the AureaOS compositor is **OpenGL ES 2 throu
 
 Smithay's Pixman renderer is the only planned software-rendering fallback. It may be enabled only when its presentation integration is supported and measured performance is sufficient for a usable desktop. It is not a promise that every old computer will be responsive.
 
-Vulkan is not a required platform capability and must not be required by the installer or desktop startup. The existing AureaOS Vulkan implementation is transitional: do not add features to it. First integrate GLES rendering and real DRM/KMS presentation. Then retire Vulkan-only code, dependencies, shader assets, Cargo features, installer checks and stale documentation in small, reviewable changes.
+OpenGL ES 2 through EGL via Smithay is the sole selected hardware renderer. Vulkan code is unregistered legacy residue and must not be reconnected. Remove it in controlled changes while preserving the active GLES, DRM/KMS, GBM and DMA-BUF paths.
 
 Prefer Smithay's EGL/GL, DRM/KMS, GBM, input and session abstractions wherever the pinned API supports the required path. Fedora/Mesa owns GPU drivers and userspace implementation. AureaOS must not build a second GPU driver stack or duplicate device/session management.
 
@@ -155,7 +155,7 @@ The compositor may:
 - Report unsupported hardware or missing required EGL/GBM capabilities clearly.
 
 The compositor must not:
-- Require Vulkan loader, Vulkan 1.3, Dynamic Rendering or Synchronization2.
+- Require a usable DRM/KMS device and validate EGL/GLES context creation, GBM allocation and presentation during compositor startup.
 - Implement a parallel GPU inventory, driver loader, DRM manager, GBM allocator or session manager when Fedora/Smithay already provides the abstraction.
 - Make multi-GPU rendering, direct scanout, HDR, DMA-BUF modifiers or explicit synchronization prerequisites for the first visible desktop.
 - Silently switch to X11, XWayland or another desktop compositor.
@@ -175,7 +175,7 @@ Support depends on CPU architecture, RAM, Fedora kernel, firmware, maintained Me
 - **Software rendering:** Smithay/Pixman can present a usable desktop with acceptable measured performance. This is not guaranteed on every CPU.
 - **Unsupported:** no usable GLES or software presentation path, unsupported CPU/platform requirements, or insufficient resources for a usable session.
 
-The installer must not require Vulkan or a Vulkan API version. The current preflight script still contains the previous x86-64-v3, 8 GiB RAM and Vulkan 1.3 gates; those checks are known migration debt and must be replaced by capability-oriented checks before the GLES-based image is declared ready.
+The installer preflight requires AMD64 and a DRM/KMS device. It treats 8 GiB RAM as a recommendation, not a hard gate, and does not probe Vulkan. The compositor performs authoritative EGL/GLES and presentation checks at runtime.
 
 ### Graceful visual adaptation
 
@@ -200,7 +200,7 @@ If the platform does not expose a control or capability, AureaOS must explain it
 - RPM Fusion Free and Nonfree are enabled in the target image; package selection remains explicit and license-aware.
 - Flatpak and Flathub are the primary distribution path for third-party graphical applications.
 - AureaOS first-party applications and shell components are built and maintained by the project.
-- Third-party application compatibility is evaluated individually. A Wayland-only session without XWayland and a Vulkan-only native compositor will not run every Linux application unchanged.
+- Third-party application compatibility is evaluated individually. A Wayland-only session without XWayland will not run every Linux application unchanged.
 
 The desktop must not pull in a complete GNOME/KDE/Xfce session merely to obtain one utility or library. Prefer a standalone service or protocol-compatible tool.
 
