@@ -28,8 +28,6 @@ pub mod drm;
 #[cfg(feature = "drm")]
 pub mod service;
 
-#[cfg(feature = "vulkan")]
-pub mod vulkan;
 
 pub use compositor::AureaCompositor;
 pub use gpu::{GpuAvailability, GpuDevice, GpuManager, GpuManagerError, GpuSelectionMetadata};
