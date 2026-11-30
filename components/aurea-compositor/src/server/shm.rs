@@ -51,26 +51,13 @@ impl DmabufHandler for AureaCompositor {
         dmabuf: Dmabuf,
         notifier: ImportNotifier,
     ) {
-        let Ok(layout) = crate::vulkan::DmabufImportLayout::from_dmabuf(&dmabuf) else {
-            notifier.failed();
-            return;
-        };
+        use smithay::backend::allocator::Buffer;
 
-        // An advertised buffer must be importable by every active rendering
-        // device, not merely by whichever GPU happened to receive the request.
-        // Import is performed once here to reject unsupported external memory
-        // before the client receives a wl_buffer; frame rendering imports its
-        // own retained image resources later.
-        let devices = self.dmabuf_devices().to_vec();
-        if devices.is_empty() {
+        // Match the exact FourCC/modifier pair advertised from EGL/GLES.
+        // The texture itself is imported later by its owning GLES renderer.
+        if !self.supports_dmabuf_format(dmabuf.format()) {
             notifier.failed();
             return;
-        }
-        for device in devices {
-            if crate::vulkan::VulkanDmabufImage::import(device, layout.clone()).is_err() {
-                notifier.failed();
-                return;
-            }
         }
 
         let _ = notifier.successful::<Self>();
