@@ -7,8 +7,6 @@
 
 use std::collections::HashSet;
 
-use crate::server::vulkan_lifecycle::initialize_vulkan_backend;
-
 use super::{
     super::state::WaylandState,
     device::{initialize_drm_surfaces, open_and_integrate},
@@ -41,7 +39,6 @@ pub(in crate::server) fn activate_discovered_devices(state: &mut WaylandState) {
     for node in existing_nodes {
         #[cfg(feature = "gles")]
         super::super::gles_lifecycle::initialize_gles_backend(state, node);
-        initialize_vulkan_backend(state, node);
         let restore_result = restore_before_publish(
             state,
             |state| initialize_drm_surfaces(state, node),
