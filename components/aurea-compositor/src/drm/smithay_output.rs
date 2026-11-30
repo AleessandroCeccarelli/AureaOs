@@ -56,6 +56,8 @@ pub struct SmithayDrmOutput {
     native_modes: Vec<(crate::drm::output::DrmModeInfo, smithay::reexports::drm::control::Mode)>,
     /// True only after queue_frame accepted a frame awaiting its CRTC VBlank.
     frame_pending: bool,
+    /// Previous native timing retained until the first frame in the new mode completes.
+    staged_previous_mode: Option<smithay::reexports::drm::control::Mode>,
 }
 
 impl SmithayDrmOutput {
@@ -98,6 +100,7 @@ impl SmithayDrmOutput {
             wallpaper_cache: GlesWallpaperTextureCache::default(),
             native_modes,
             frame_pending: false,
+            staged_previous_mode: None,
         })
     }
 
@@ -147,6 +150,7 @@ impl SmithayDrmOutput {
             .map_err(|error| format!("Smithay GLES output rendering failed: {error}"))?;
 
         if frame.is_empty {
+            self.abort_staged_mode()?;
             return Ok(false);
         }
 
@@ -154,15 +158,16 @@ impl SmithayDrmOutput {
         // waited when the frame reports that synchronization is necessary.
         if frame.needs_sync() {
             if let PrimaryPlaneElement::Swapchain(primary) = &frame.primary_element {
-                primary.sync.wait().map_err(|error| {
-                    format!("Smithay GLES primary-plane render fence wait failed: {error:?}")
-                })?;
+                if let Err(error) = primary.sync.wait() {
+                    let message = format!("Smithay GLES primary-plane render fence wait failed: {error:?}");
+                    return Err(self.rollback_error(message));
+                }
             }
         }
 
-        self.compositor
-            .queue_frame(())
-            .map_err(|error| format!("Smithay KMS frame submission failed: {error}"))?;
+        if let Err(error) = self.compositor.queue_frame(()) {
+            return Err(self.rollback_error(format!("Smithay KMS frame submission failed: {error}")));
+        }
 
         self.frame_pending = true;
         Ok(true)
@@ -182,6 +187,9 @@ impl SmithayDrmOutput {
             .map(|completed| completed.is_some())
             .map_err(|error| format!("Smithay KMS VBlank completion failed: {error}"))?;
         self.frame_pending = false;
+        if completed {
+            self.staged_previous_mode = None;
+        }
         Ok(completed)
     }
 
@@ -230,11 +238,38 @@ impl SmithayDrmOutput {
             return Err(format!("logical mode {width}x{height}@{refresh_millihz}mHz maps to multiple native DRM timings"));
         }
         if self.compositor.current_mode() != native {
+            if self.frame_pending || self.staged_previous_mode.is_some() {
+                return Err("cannot stage a mode change while a frame or previous mode change is pending".into());
+            }
+            let previous = self.compositor.current_mode();
             self.use_mode(native)?;
-            self.frame_pending = false;
             self.compositor.reset_buffers();
+            self.staged_previous_mode = Some(previous);
         }
         Ok(())
+    }
+
+    /// Aborts a staged mode before KMS accepts a frame in that mode.
+    pub fn abort_staged_mode(&mut self) -> Result<(), String> {
+        if self.frame_pending {
+            return Err("cannot roll back a mode while a KMS frame is pending".into());
+        }
+        let Some(previous) = self.staged_previous_mode else {
+            return Ok(());
+        };
+        self.compositor.use_mode(previous).map_err(|error| format!(
+            "Smithay failed to restore the previous KMS mode after an abandoned change: {error}"
+        ))?;
+        self.compositor.reset_buffers();
+        self.staged_previous_mode = None;
+        Ok(())
+    }
+
+    fn rollback_error(&mut self, original: String) -> String {
+        match self.abort_staged_mode() {
+            Ok(()) => original,
+            Err(rollback) => format!("{original}; mode rollback also failed: {rollback}"),
+        }
     }
     /// Stages a native KMS mode and resizes Smithay's GBM swapchain with it.
     pub fn use_mode(&mut self, mode: smithay::reexports::drm::control::Mode) -> Result<(), String> {
