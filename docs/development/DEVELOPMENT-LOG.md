@@ -234,3 +234,14 @@ validation is claimed.
 - Conservati discovery/ownership delle superfici native e il recovery del failed handoff in `DrmSurfaceManager`.
 
 La pulizia è stata applicata a `main`. Il successivo controllo CI deve verificare che nessun riferimento implicito o test rimasto dipenda dai moduli eliminati. Il vecchio albero `src/vulkan/` resta da inventariare e rimuovere in modo controllato; nessuna verifica hardware/ISO è dichiarata.
+
+
+
+### 30 novembre 2026 — Rimozione degli helper GBM per upload CPU non più utilizzati
+
+- Rimossi `gbm_buffer_allocator.rs`, `gbm_buffer_writer.rs`, `gbm_framebuffer.rs` e `gbm_upload_layout.rs`: costituivano il vecchio percorso di upload CPU in buffer GBM e non avevano call site nel runtime attivo.
+- Rimosso anche il vecchio namespace `modeset_transaction.rs`, che era soltanto un re-export di compatibilità senza consumatori.
+- Eliminato il test dedicato al packing RGBA per il vecchio writer CPU e rimosse le dichiarazioni dei moduli da `drm.rs`.
+- Il GBM attivo resta quello utilizzato direttamente da Smithay `DrmCompositor` tramite `GbmAllocator` e `GbmFramebufferExporter`; non viene eliminata la gestione del device GBM condiviso necessaria alla pipeline GLES.
+
+La CI deve essere eseguita sul nuovo tree. La run precedente aveva già completato con successo format, check workspace, check compositor DRM/GLES, test workspace, test compositor DRM/GLES e compatibilità media; l'audit di sicurezza aveva completato i propri step ma la run non aveva ancora riportato lo stato terminale prima del nuovo push.
