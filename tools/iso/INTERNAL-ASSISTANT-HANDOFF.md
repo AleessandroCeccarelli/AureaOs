@@ -931,3 +931,14 @@ Next audit: inventory and remove the unregistered `components/aurea-compositor/s
 - CI first identified one rustfmt-only line-wrap issue in the new error display; it was corrected in commit `00c787e`. Formatting is now green. The Fedora workspace build/tests, native media compatibility and dependency audit are still running in workflow `46509846338` at the time of this note.
 
 Do not claim the block green until all four jobs complete successfully. The logical/physical output modeset acknowledgement gap and real hardware presentation remain open.
+
+
+
+## Retired CPU GBM helper removal — 2026-11-30
+
+- Removed the unreachable CPU-to-GBM upload chain: `gbm_buffer_allocator.rs`, `gbm_buffer_writer.rs`, `gbm_framebuffer.rs` and `gbm_upload_layout.rs`.
+- Removed the single-purpose RGBA packing test and the `modeset_transaction.rs` compatibility re-export, which had no call sites.
+- Removed the corresponding declarations from `drm.rs`. Kept `drm/gbm.rs`: the shared GBM device manager remains required by Smithay's active `GbmAllocator` / `GbmFramebufferExporter` pipeline.
+- Updated the DRM module header to state the active ownership boundary: Smithay GLES `DrmCompositor` owns output presentation; no custom AureaOS CPU-upload/page-flip backend is registered.
+
+A fresh grouped CI run is required for this cleanup. The preceding run had already passed formatting, workspace/compositor checks, workspace/compositor tests and native media compatibility; its dependency-audit steps completed successfully, but the workflow had not reached a terminal state before the next push.
