@@ -276,8 +276,8 @@ impl SmithayDrmOutput {
                 .map_err(|error| error.to_string())?;
 
             let location = (
-                f64::from(geometry.geometry.x()),
-                f64::from(geometry.geometry.y()),
+                geometry.geometry.x() as f64,
+                geometry.geometry.y() as f64,
             );
             let size = (
                 i32::try_from(geometry.geometry.width())
@@ -595,7 +595,7 @@ fn context_menu_geometry(
     )?;
 
     Some((
-        (f64::from(geometry.x()), f64::from(geometry.y())),
+        (geometry.x() as f64, geometry.y() as f64),
         (
             i32::try_from(geometry.width()).ok()?,
             i32::try_from(geometry.height()).ok()?,
