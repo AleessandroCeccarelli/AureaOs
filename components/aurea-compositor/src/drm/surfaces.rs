@@ -311,6 +311,18 @@ impl ManagedDrmSurface {
     }
 }
 
+/// Minimal KMS configuration needed to recreate a transferred surface.
+///
+/// Smithay's DrmSurface is not Clone. Keep this value across presenter
+/// construction so a failed DrmCompositor initialization can restore the
+/// original CRTC/connector/mode assignment.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct DrmSurfaceRecovery {
+    pub(crate) crtc: crtc::Handle,
+    pub(crate) connector: connector::Handle,
+    pub(crate) mode: smithay::reexports::drm::control::Mode,
+}
+
 /// Exclusive handoff of an idle native surface to Smithay's DrmCompositor.
 pub(crate) struct DrmSurfaceTransfer {
     pub(crate) output_id: OutputId,
@@ -319,6 +331,7 @@ pub(crate) struct DrmSurfaceTransfer {
         crate::drm::output::DrmModeInfo,
         smithay::reexports::drm::control::Mode,
     )>,
+    pub(crate) recovery: DrmSurfaceRecovery,
     pub(crate) surface: DrmSurface,
 }
 
@@ -446,11 +459,17 @@ impl DrmSurfaceManager {
             surface,
             ..
         } = managed;
+        let recovery = DrmSurfaceRecovery {
+            crtc: surface.crtc(),
+            connector,
+            mode: surface.current_mode(),
+        };
 
         Ok(DrmSurfaceTransfer {
             output_id,
             connector,
             native_modes,
+            recovery,
             surface,
         })
     }
