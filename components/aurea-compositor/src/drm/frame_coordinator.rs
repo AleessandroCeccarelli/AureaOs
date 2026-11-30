@@ -7,8 +7,8 @@
 
 use std::{collections::HashMap, error::Error, fmt};
 
-use crate::vulkan::{
-    VulkanFrameResourceId, VulkanFrameResourceRegistry, VulkanFrameResourceRegistryError,
+use super::gpu_frame_resource::{
+    GpuFrameResourceId, GpuFrameResourceRegistry, GpuFrameResourceRegistryError,
 };
 
 use super::presentation::{DrmFramebufferId, DrmPresentationError, DrmPresentationLifecycle};
@@ -25,7 +25,7 @@ pub enum DrmOutputFrameError {
     ForeignOwnershipNotReleased(DrmFramebufferId),
     FramebufferStillScannedOut(DrmFramebufferId),
     Lifecycle(DrmPresentationError),
-    Resource(VulkanFrameResourceRegistryError),
+    Resource(GpuFrameResourceRegistryError),
 }
 
 impl fmt::Display for DrmOutputFrameError {
@@ -87,8 +87,8 @@ impl From<DrmPresentationError> for DrmOutputFrameError {
     }
 }
 
-impl From<VulkanFrameResourceRegistryError> for DrmOutputFrameError {
-    fn from(error: VulkanFrameResourceRegistryError) -> Self {
+impl From<GpuFrameResourceRegistryError> for DrmOutputFrameError {
+    fn from(error: GpuFrameResourceRegistryError) -> Self {
         Self::Resource(error)
     }
 }
@@ -100,8 +100,8 @@ impl From<VulkanFrameResourceRegistryError> for DrmOutputFrameError {
 /// records needed to prevent reuse before GPU and KMS release.
 #[derive(Debug, Default)]
 pub struct DrmOutputFrameCoordinator {
-    resources: VulkanFrameResourceRegistry,
-    framebuffer_resources: HashMap<DrmFramebufferId, VulkanFrameResourceId>,
+    resources: GpuFrameResourceRegistry,
+    framebuffer_resources: HashMap<DrmFramebufferId, GpuFrameResourceId>,
     presentation: DrmPresentationLifecycle,
 }
 
@@ -115,7 +115,7 @@ impl DrmOutputFrameCoordinator {
     pub fn register_framebuffer(
         &mut self,
         framebuffer: DrmFramebufferId,
-    ) -> Result<VulkanFrameResourceId, DrmOutputFrameError> {
+    ) -> Result<GpuFrameResourceId, DrmOutputFrameError> {
         if self.framebuffer_resources.contains_key(&framebuffer) {
             return Err(DrmOutputFrameError::DuplicateFramebuffer(framebuffer));
         }
@@ -128,7 +128,7 @@ impl DrmOutputFrameCoordinator {
     pub fn resource_for(
         &self,
         framebuffer: DrmFramebufferId,
-    ) -> Result<VulkanFrameResourceId, DrmOutputFrameError> {
+    ) -> Result<GpuFrameResourceId, DrmOutputFrameError> {
         self.framebuffer_resources
             .get(&framebuffer)
             .copied()
