@@ -234,7 +234,6 @@ pub(super) fn build(
     #[cfg(feature = "gles")]
     super::gles_lifecycle::initialize_gles_backends(&mut state);
 
-
     // Publish only outputs with retained native KMS presentation surfaces.
     #[cfg(feature = "drm")]
     super::output_lifecycle::initialize_outputs(&mut state)?;
