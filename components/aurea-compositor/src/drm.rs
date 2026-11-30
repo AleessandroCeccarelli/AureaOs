@@ -3,7 +3,10 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Native DRM/KMS backend modules.
+//! Native DRM/KMS discovery and device ownership modules.
+//!
+//! Active output presentation is owned by Smithay's GLES `DrmCompositor`; no
+//! AureaOS-specific CPU-upload or custom page-flip backend is registered here.
 
 pub mod connector_identity;
 pub mod device;
