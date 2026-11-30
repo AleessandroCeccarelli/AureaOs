@@ -22,7 +22,7 @@ use crate::{
         PresentationSelector,
     },
     server::state::WaylandState,
-    renderer::{RenderBackend, RenderTarget},
+    renderer::RenderTarget,
     drm::smithay_output::SmithayDrmOutput,
 };
 
