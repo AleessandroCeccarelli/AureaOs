@@ -82,7 +82,16 @@ impl AureaCompositor {
         RenderScene::from_window_manager(&self.window_manager)
             .with_active_panel(self.desktop_interactions.active_panel())
             .with_context_menu(context_menu, self.desktop_manager.theme())
-            .with_desktop(self.desktop_manager.snapshot())
+            .with_desktop({
+                let desktop = self.desktop_manager.snapshot();
+                let selected = self.desktop_manager.wallpaper_manager().selected();
+                let pixels = self
+                    .wallpaper_runtime
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .refresh(selected);
+                desktop.with_wallpaper_pixels(pixels)
+            })
             .with_desktop_items(
                 crate::desktop::DesktopItemsSnapshot::capture(&self.desktop_items)
                     .with_selected_item(self.desktop_selection.selected_item()),
