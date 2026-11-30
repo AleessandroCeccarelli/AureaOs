@@ -849,3 +849,26 @@ Recent documentation commits:
 - `3755bc8` rendering pipeline status corrected.
 
 No build, formatting, test, CI, ISO or physical-display validation has been run for this block. Continue source/call-site audit and remove dead Vulkan code only after establishing that no generic functionality is still required.
+
+## Authoritative video-pipeline status correction — 2026-11-30
+
+A fresh inspection of the current `main` source supersedes the older audit notes above wherever they describe the presenter registry, live dispatcher or wallpaper redraw as missing:
+
+- `server/smithay_output_lifecycle.rs::initialize_device_outputs` is called after logical output publication from both initial startup (`server/builder.rs`) and hotplug reconciliation (`server/udev_events/outputs.rs`). It transfers each existing `DrmSurface` from the legacy manager, constructs one `SmithayDrmOutput` with the exact published Wayland `Output` and same-node GLES backend, and registers it in `SmithayOutputRegistry`.
+- Constructor failure is handled by recreating the consumed KMS surface from retained CRTC/connector/mode recovery metadata and restoring the legacy manager entry. Registration failure follows the same recovery route.
+- `server/rendering.rs` is the active GLES dispatcher. It selects pending registered presenters, prevents another frame while a KMS page flip is outstanding, and renders the immutable scene through `SmithayGlesOutputBackend`.
+- `SmithayOutputRegistry` enforces one presenter per output and one presenter per device-local CRTC. VBlank is matched by both DRM device identity and CRTC; `frame_submitted` advances the Smithay swapchain only when a frame is pending.
+- Session pause and normal shutdown disable every Smithay presenter before dropping its swapchain, GLES context and shared GBM device. Activation reconstructs GBM, GLES, KMS surfaces, published outputs and presenters. Device refresh disables and removes the previous presenter set before rebuilding it.
+- `SmithayDrmOutput` already submits the decoded wallpaper texture element together with Wayland surfaces and native shell elements. The immutable wallpaper snapshot carries its fit mode; the renderer consumes that mode. `poll_wallpaper_decode` requests output frames when asynchronous decode first becomes ready.
+
+The video pipeline is therefore beyond the initial adapter stage: the GLES dispatcher and per-output Smithay lifecycle are wired in source. This is not yet proof of successful physical presentation.
+
+### Remaining video-pipeline work
+
+1. Audit and simplify the now-secondary legacy CPU/GBM presentation bookkeeping in `DrmSurfaceManager`. Preserve the explicit failed-constructor recovery path and safe KMS cleanup; do not remove recovery metadata or DRM device ownership prematurely.
+2. Complete mode-change transaction coverage across the logical output manager and Smithay presenter, including rollback after render failure and confirmation only after the matching CRTC VBlank.
+3. Add focused tests for presenter registry identity, pending-frame/VBlank behavior, lifecycle rollback and wallpaper completion redraw where test seams permit.
+4. Remove obsolete legacy presentation modules and their dependencies only after the audit proves they have no required recovery or cleanup responsibility.
+5. Run one grouped GitHub Actions verification after the implementation block, then continue with ISO and physical display validation. A green CI run does not establish hardware presentation.
+
+This status is based on current source inspection on `main`; no new build, test, CI, ISO or physical hardware run is claimed by this documentation update.
