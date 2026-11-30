@@ -7,8 +7,9 @@
 
 use std::{collections::HashMap, error::Error, fmt};
 
-use super::gpu_frame_resource::{
-    GpuFrameResourceId, GpuFrameResourceRegistry, GpuFrameResourceRegistryError,
+use super::gpu_frame_resource::GpuFrameResourceId;
+use super::gpu_frame_resource_registry::{
+    GpuFrameResourceRegistry, GpuFrameResourceRegistryError,
 };
 
 use super::presentation::{DrmFramebufferId, DrmPresentationError, DrmPresentationLifecycle};
