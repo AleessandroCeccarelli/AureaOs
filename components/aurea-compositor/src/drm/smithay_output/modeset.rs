@@ -104,7 +104,7 @@ impl KmsModeTransition {
         Ok(())
     }
 
-    fn frame_completed(&mut self) {
+    pub(super) fn frame_completed(&mut self) {
         self.staged_previous_mode = None;
     }
 }
