@@ -20,7 +20,10 @@ fn main() {
         Err(error) => eprintln!("Aurea Desktop: persistent logging unavailable: {error}"),
     }
 
-    diagnostics::record("INFO", "Initializing AureaOS native shell and Wayland compositor");
+    diagnostics::record(
+        "INFO",
+        "Initializing AureaOS native shell and Wayland compositor",
+    );
     let config = ShellConfig::default();
     let selected_layout = KeyboardLayoutStore::new()
         .and_then(|store| store.load())
