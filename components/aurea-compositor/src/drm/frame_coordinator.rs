@@ -3,7 +3,7 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Coordinates GPU image ownership with one output's KMS page-flip lifecycle.
+//! Tracks legacy GPU frame-resource bookkeeping alongside one output's KMS page-flip lifecycle.
 
 use std::{collections::HashMap, error::Error, fmt};
 
@@ -124,7 +124,7 @@ impl DrmOutputFrameCoordinator {
         Ok(resource)
     }
 
-    /// Returns the Vulkan resource associated with a registered framebuffer.
+    /// Returns the GPU resource record associated with a registered framebuffer.
     pub fn resource_for(
         &self,
         framebuffer: DrmFramebufferId,
@@ -277,7 +277,7 @@ impl DrmOutputFrameCoordinator {
     /// Completes a page flip and releases the previous framebuffer's KMS ownership.
     ///
     /// The returned identity is the framebuffer no longer scanned out. It is
-    /// reusable only if its GPU and foreign-queue work have also completed.
+    /// reusable only if its GPU and any legacy external-ownership work have also completed.
     pub fn page_flip_complete(
         &mut self,
         displayed: DrmFramebufferId,
@@ -290,7 +290,7 @@ impl DrmOutputFrameCoordinator {
         Ok(released)
     }
 
-    /// Records that the Vulkan release barrier transferred a framebuffer to external ownership.
+    /// Records the legacy renderer's external-ownership release transition.
     pub fn mark_external_release_submitted(
         &mut self,
         framebuffer: DrmFramebufferId,
@@ -300,7 +300,7 @@ impl DrmOutputFrameCoordinator {
         Ok(())
     }
 
-    /// Records submission of the Vulkan acquire barrier after presentation is resolved.
+    /// Records the legacy renderer's external-ownership acquire transition after presentation is resolved.
     pub fn mark_external_acquire_submitted(
         &mut self,
         framebuffer: DrmFramebufferId,
@@ -310,7 +310,7 @@ impl DrmOutputFrameCoordinator {
         Ok(())
     }
 
-    /// Records completion of the Vulkan acquire barrier from external ownership.
+    /// Records completion of the legacy external-ownership acquire transition.
     pub fn mark_external_acquired(
         &mut self,
         framebuffer: DrmFramebufferId,
@@ -349,7 +349,7 @@ impl DrmOutputFrameCoordinator {
         self.presentation.pending_candidate()
     }
 
-    /// Whether a framebuffer released by KMS can reacquire Vulkan ownership.
+    /// Whether a framebuffer released by KMS can complete the legacy external-ownership acquire.
     pub fn can_acquire_from_foreign(
         &self,
         framebuffer: DrmFramebufferId,
@@ -358,7 +358,7 @@ impl DrmOutputFrameCoordinator {
         Ok(self.resources.can_acquire_from_foreign(resource)?)
     }
 
-    /// Returns whether a framebuffer's Vulkan image is ready for reuse.
+    /// Returns whether a framebuffer's GPU resource record is ready for reuse.
     pub fn is_available(&self, framebuffer: DrmFramebufferId) -> Result<bool, DrmOutputFrameError> {
         let resource = self.resource_for(framebuffer)?;
         Ok(self.resources.is_available(resource)?)
