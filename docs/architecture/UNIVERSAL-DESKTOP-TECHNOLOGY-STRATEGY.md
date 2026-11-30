@@ -145,7 +145,7 @@ Do not create a monolithic Aurea Media daemon now. Start with small libraries an
 
 ## 6. Interoperability and sandboxing
 
-A Wayland-only and Vulkan-only product has real compatibility costs. AureaOS must not imply that every Flatpak application will work.
+A Wayland-only product with a native GLES2/EGL compositor has real compatibility costs. AureaOS must not imply that every Flatpak application will work.
 
 - Prioritize native Wayland applications and test real Flatpak packages on Aurea Desktop.
 - Use XDG Desktop Portal as the supported permission-mediated bridge for file access, opening URIs, screenshots, screencasts, settings and other supported functions.
