@@ -459,7 +459,7 @@ fn surface_dmabuf_snapshot(surface: &WlSurface) -> Option<SurfaceDmabufSnapshot>
         }
 
         let dmabuf = get_dmabuf(&buffer).ok()?;
-        let layout = crate::vulkan::DmabufImportLayout::from_dmabuf(dmabuf).ok()?;
+        let layout = crate::render::dmabuf_layout::DmabufImportLayout::from_dmabuf(dmabuf).ok()?;
         Some(SurfaceDmabufSnapshot {
             buffer,
             layout,
