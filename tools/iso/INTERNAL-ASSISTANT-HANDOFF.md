@@ -9,7 +9,7 @@ Repository: `AleessandroCeccarelli/AureaOs`
 - AureaOS Roma 1.0 target: Fedora Linux 45, x86_64.
 - First-party desktop: Rust, Wayland-only, Smithay 0.7.
 - Approved graphics direction: Smithay GLES2 renderer through EGL as the primary path; Smithay Pixman as the optional software path after presentation/performance validation.
-- Vulkan is transitional legacy code only: do not add features, do not require Vulkan at install/startup, and retire it after GLES/EGL rendering and DRM/KMS presentation are integrated.
+- OpenGL ES 3.x through EGL is the sole approved hardware-rendering API. Vulkan is not a transitional target or fallback: remove its implementation, dependencies, tests, shaders, build steps and runtime references after each remaining responsibility has been safely migrated.
 - No X11 server, XWayland, GNOME, KDE or Xfce desktop dependencies.
 - Native session is launched by `aurea-desktop.service` on tty1 and registered with systemd-logind through PAM.
 - GRUB2 is the selected UEFI bootloader for the Live ISO.
@@ -40,7 +40,7 @@ Repository: `AleessandroCeccarelli/AureaOs`
 4. Keep the image definition declarative and modular. Do not recreate a custom EFI/UKI/boot-catalog generator.
 5. Preserve failed workspaces, logs and candidate images. Never clean them without explicit permission.
 6. Do not claim a build, test, validation or physical boot succeeded unless its output was actually observed.
-7. Preserve the approved product contract: Wayland only, Smithay GLES2/EGL primary rendering, optional Smithay Pixman after validation, and no GNOME/KDE/Xfce/X11/XWayland dependencies. Vulkan is migration debt, not a product requirement.
+7. Preserve the approved product contract: Wayland only, Smithay GLES2/EGL primary rendering, optional Smithay Pixman after validation, and no GNOME/KDE/Xfce/X11/XWayland dependencies. Vulkan is not part of the target architecture and must be removed, not retained as migration debt.
 8. Update this handoff and both language-specific ISO procedures whenever the pipeline changes.
 
 ## Build command
@@ -778,3 +778,21 @@ double-click activation and file/application operations are not implemented.
 - The active GLES path is `SmithayDrmOutput` with Smithay `DrmCompositor`, GBM allocator/exporter and EGL/GLES renderer. The separate `drm/scanout_renderer.rs` remains Vulkan-specific legacy code and has no discovered runtime construction call in the current search; verify all references before deleting it.
 - `ManagedDrmSurface` still owns `VulkanDrmFramePool`, the legacy presentation backend and CPU pool. These owners and their mode/VBlank/teardown paths remain to be removed or migrated before deleting `src/vulkan/`.
 - No compilation, tests, rustfmt or CI were run during this extraction block. Do not treat the migration as complete or green.
+
+
+## Authoritative GLES-only decision and DMA-BUF audit — 2026-11-30
+
+The product owner's current decision supersedes older migration wording in historical progress notes: **OpenGL ES through EGL is the only hardware renderer. Vulkan is not to remain as a fallback, compatibility mode, or future option.** Preserve historical notes as a record of what existed, not as current implementation status.
+
+Verified on `main`:
+- `RenderScene::render_elements` uses Smithay's `render_elements_from_surface_tree`; the active Smithay renderer implements `ImportAll`, so normal Wayland surface-tree import is delegated to Smithay GLES.
+- `server/gles_lifecycle.rs` computes linux-dmabuf feedback by intersecting `GlesBackend::dmabuf_formats()` from all active EGL renderers before publishing it.
+- `components/aurea-compositor/src/render/dmabuf_layout.rs` is renderer-neutral metadata and is no longer a Vulkan-owned type.
+- DMA-BUF layout tests now live at `tests/unit/dmabuf_layout.rs` and are registered under the DRM feature.
+- Vulkan-only unit-test registrations have been removed from `tests/unit.rs`.
+
+Important boundary:
+- The renderer-neutral DMA-BUF snapshot/retention code in `render/surface_tree.rs` is not proof of a completed explicit GLES import/synchronization pipeline. The regular Smithay surface-tree render path is the current supported import path. Do not invent a parallel EGL importer unless a concrete Smithay 0.7 limitation is demonstrated.
+- The legacy frame coordinator still models foreign queue ownership and must not be reused as-is for GLES. Determine the real EGL native-fence / DMA-BUF sync-file / KMS completion contract from Smithay 0.7 APIs before replacing it.
+- Pixman is not yet a validated live fallback. Its feature is enabled in the Cargo feature set, but the per-device `GlesBackend` lifecycle currently initializes GLES only. Do not describe Pixman as active until an actual Pixman renderer and presentation path are wired and validated.
+- No build, test, formatting, CI, ISO build or hardware validation was run for this block.
