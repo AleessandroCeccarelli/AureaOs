@@ -41,5 +41,6 @@ pub use wallpaper::{
     DecodedWallpaper, WallpaperAsset, WallpaperAssetError, WallpaperDecodeKey,
     WallpaperDecodeService, WallpaperDecodeServiceError, WallpaperDimensions,
     WallpaperDrawGeometry, WallpaperFitMode, WallpaperFormat, WallpaperLayout, WallpaperManager,
-    WallpaperPixelRect, WallpaperPixels, WallpaperPixelsError, WallpaperSnapshot, WallpaperUvRect,
+    WallpaperPixelRect, WallpaperPixels, WallpaperPixelsError, WallpaperRuntime, WallpaperSnapshot,
+    WallpaperUvRect,
 };
