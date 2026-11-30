@@ -92,8 +92,8 @@ fn cursor_geometry(
         (logical_y - f64::from(origin.1)) * output_scale,
     );
     let size: Size<i32, Logical> = (
-        (DEFAULT_CURSOR_WIDTH as f64 * cursor_scale).round() as i32,
-        (DEFAULT_CURSOR_HEIGHT as f64 * cursor_scale).round() as i32,
+        (f64::from(DEFAULT_CURSOR_WIDTH) * cursor_scale).round() as i32,
+        (f64::from(DEFAULT_CURSOR_HEIGHT) * cursor_scale).round() as i32,
     )
         .into();
 
@@ -122,8 +122,11 @@ mod tests {
         utils::{Logical, Point},
     };
 
-    fn scene(pointer: (f64, f64), cursor_scale: f64) -> RenderScene<'static> {
-        let windows = Box::leak(Box::new(WindowManager::new()));
+    fn scene<'a>(
+        windows: &'a WindowManager,
+        pointer: (f64, f64),
+        cursor_scale: f64,
+    ) -> RenderScene<'a> {
         RenderScene::from_window_manager(windows).with_cursor(
             &CursorImageStatus::default_named(),
             Some(Point::<f64, Logical>::from(pointer)),
@@ -139,7 +142,8 @@ mod tests {
 
     #[test]
     fn cursor_hotspot_is_anchored_and_scaled_on_a_hidpi_output() {
-        let scene = scene((100.0, 80.0), 1.0);
+        let windows = WindowManager::new();
+        let scene = scene(&windows, (100.0, 80.0), 1.0);
         let (location, size) = cursor_geometry(&scene, &target((0, 0), 2)).unwrap();
 
         assert_eq!(location, (190.0, 154.0));
@@ -148,7 +152,8 @@ mod tests {
 
     #[test]
     fn enlarged_cursor_keeps_its_hotspot_under_the_pointer() {
-        let scene = scene((100.0, 80.0), 2.0);
+        let windows = WindowManager::new();
+        let scene = scene(&windows, (100.0, 80.0), 2.0);
         let (location, size) = cursor_geometry(&scene, &target((0, 0), 1)).unwrap();
 
         assert_eq!(location, (90.0, 74.0));
@@ -157,7 +162,8 @@ mod tests {
 
     #[test]
     fn cursor_coordinates_are_relative_to_the_target_output() {
-        let scene = scene((2100.0, 80.0), 1.0);
+        let windows = WindowManager::new();
+        let scene = scene(&windows, (2100.0, 80.0), 1.0);
         let (location, _) = cursor_geometry(&scene, &target((1920, 0), 1)).unwrap();
 
         assert_eq!(location, (175.0, 77.0));
