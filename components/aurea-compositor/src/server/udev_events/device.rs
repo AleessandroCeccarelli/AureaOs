@@ -35,8 +35,7 @@ pub(in crate::server) fn handle_drm_event(
     match event {
         smithay::backend::drm::DrmEvent::VBlank(crtc) => {
             // A Smithay presenter owns its own swapchain lifecycle. Route the
-            // matching CRTC event there first; legacy retirement remains active
-            // only for outputs that have not completed the presenter handoff.
+            // A VBlank is consumed only by the Smithay presenter that owns its CRTC.
             match state.smithay_outputs.on_vblank(node, crtc) {
                 Ok(true) => return,
                 Ok(false) if state.smithay_outputs.owns_crtc(node, crtc) => return,
@@ -49,22 +48,7 @@ pub(in crate::server) fn handle_drm_event(
                 }
             }
 
-            if let Some(surfaces) = state.drm_surfaces.get_mut(&node) {
-                match surfaces.on_cpu_vblank(node, crtc) {
-                    Ok(Some(released)) => {
-                        if let Some(Err(error)) = surfaces.retire_released_cpu_frame(crtc, released)
-                        {
-                            eprintln!(
-                                "AureaOS: failed to retire released CPU scanout frame on {node}: {error}"
-                            );
-                        }
-                    }
-                    Ok(None) => {}
-                    Err(error) => eprintln!(
-                        "AureaOS: CPU KMS presentation completion failed for {node}: {error}"
-                    ),
-                }
-            }
+
         }
         smithay::backend::drm::DrmEvent::Error(error) => {
             state.error = Some(io::Error::other(format!("DRM device {node}: {error}")));
