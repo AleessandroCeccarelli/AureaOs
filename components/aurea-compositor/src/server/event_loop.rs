@@ -274,12 +274,12 @@ impl WaylandServer {
             ))),
             Ok(()) => {
                 // Release Smithay-owned swapchains only after every output has
-                // stopped scanning out. Then disable any legacy surfaces before
-                // releasing the shared GBM and renderer dependencies.
+                // stopped scanning out. Then disable untransferred native surfaces
+                // before releasing the shared GBM and renderer dependencies.
                 self.state.smithay_outputs.clear();
-                match super::session_events::clear_drm_surfaces(&mut self.state) {
+                match super::drm_surface_lifecycle::clear_all(&mut self.state) {
                     None => {
-                        // Smithay presenters and legacy surfaces are already
+                        // Smithay presenters and untransferred native surfaces are
                         // disabled. Drop GLES/EGL contexts before their shared
                         // GBM devices so no renderer retains a stale device.
                         self.state.gles_backends.clear();
