@@ -16,7 +16,7 @@ use aurea_desktop_api::{
     keyboard::KeyboardLayoutId,
 };
 
-/// Creates the compositor and starts the first native desktop client.
+/// Creates the native compositor service for the AureaOS desktop session.
 pub struct DesktopCompositorFactory {
     compositor: WaylandCompositorFactory,
 }
