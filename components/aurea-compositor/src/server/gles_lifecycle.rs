@@ -44,7 +44,6 @@ pub(super) fn initialize_gles_backend(state: &mut WaylandState, node: DrmNode) {
         Ok(backend) => {
             tracing::info!(
                 %node,
-                software = backend.is_software(),
                 "AureaOS: Smithay GLES2/EGL renderer initialized"
             );
             state.gles_backends.insert(node, backend);
