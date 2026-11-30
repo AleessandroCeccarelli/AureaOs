@@ -919,3 +919,15 @@ A second source/call-site audit removed the now-unreachable custom KMS frame lif
 - Kept the native DRM surface discovery and pre-handoff CRTC ownership manager, the Smithay handoff/recovery metadata, checked KMS cleanup and confirmed-device-removal release.
 
 Next audit: inventory and remove the unregistered `components/aurea-compositor/src/vulkan/` tree and all stale references, while retaining any generic source that has a real active GLES consumer. Also close the logical-output publication versus physical KMS modeset acknowledgement gap. Run and inspect grouped CI after this implementation block. No physical display or ISO validation is implied.
+
+
+
+## Vulkan tree retirement and current CI — 2026-11-30
+
+- Deleted all 69 source files under `components/aurea-compositor/src/vulkan/`, all 11 unregistered Vulkan unit-test files and all 9 old Vulkan GLSL shader files in one tree commit `85818590`. The current Git tree contains zero files in those paths.
+- The five orphaned custom DRM presentation/lifecycle modules and their associated tests were also removed in the preceding commits. `drm.rs` no longer registers the custom presentation state machine, backend, frame coordinator or external-ownership resource registry.
+- The remaining compositor rendering owner is Smithay GLES2/EGL through `SmithayDrmOutput` and `SmithayOutputRegistry`. `DrmSurfaceManager` is limited to pre-handoff native KMS surface ownership and safe recovery/cleanup.
+- Renamed stale manager errors so a missing managed surface is no longer reported as an unsupported logical mode, and an already-retained surface is reported as an ownership conflict.
+- CI first identified one rustfmt-only line-wrap issue in the new error display; it was corrected in commit `00c787e`. Formatting is now green. The Fedora workspace build/tests, native media compatibility and dependency audit are still running in workflow `46509846338` at the time of this note.
+
+Do not claim the block green until all four jobs complete successfully. The logical/physical output modeset acknowledgement gap and real hardware presentation remain open.
