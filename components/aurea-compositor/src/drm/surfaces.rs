@@ -8,14 +8,11 @@
 use std::{collections::HashMap, error::Error, fmt};
 
 use smithay::{
-    backend::drm::{DrmNode, DrmSurface},
+    backend::drm::DrmSurface,
     reexports::drm::control::{connector, crtc},
 };
 
-use crate::{
-    drm::presentation_backend::{DrmPresentationBackend, DrmPresentationBackendError},
-    output::OutputId,
-};
+use crate::output::OutputId;
 
 mod initialize;
 
@@ -26,21 +23,6 @@ pub enum DrmSurfaceManagerError {
     MissingNativeConfiguration(OutputId),
     UnsupportedMode {
         output_id: OutputId,
-    },
-    AmbiguousNativeMode {
-        output_id: OutputId,
-    },
-    PendingModeChange {
-        output_id: OutputId,
-    },
-    DuplicateBatchOutput(OutputId),
-    BatchRollback {
-        output_id: OutputId,
-        message: String,
-    },
-    ModeChange {
-        output_id: OutputId,
-        message: String,
     },
     ConnectorQuery {
         output_id: OutputId,
@@ -75,26 +57,6 @@ impl fmt::Display for DrmSurfaceManagerError {
                 f,
                 "DRM output {output_id} does not support the requested logical mode"
             ),
-            Self::AmbiguousNativeMode { output_id } => write!(
-                f,
-                "DRM output {output_id} has multiple native timings for the requested logical mode; selection is ambiguous"
-            ),
-            Self::PendingModeChange { output_id } => write!(
-                f,
-                "DRM output {output_id} already has a staged or pending mode change"
-            ),
-            Self::DuplicateBatchOutput(id) => write!(
-                f,
-                "DRM output {id} appears more than once in a mode-change batch"
-            ),
-            Self::BatchRollback { output_id, message } => write!(
-                f,
-                "DRM output {output_id} could not be restored after a batch mode-change failure: {message}"
-            ),
-            Self::ModeChange { output_id, message } => write!(
-                f,
-                "Failed to stage DRM mode for output {output_id}: {message}"
-            ),
             Self::ConnectorQuery { output_id, message } => write!(
                 f,
                 "Failed to query connector for output {output_id}: {message}"
@@ -125,7 +87,7 @@ impl fmt::Display for DrmSurfaceManagerError {
 
 impl Error for DrmSurfaceManagerError {}
 
-/// A physical output and its native KMS surface.
+/// A physical output and its native KMS surface before Smithay handoff.
 pub struct ManagedDrmSurface {
     output_id: OutputId,
     connector: connector::Handle,
@@ -134,20 +96,21 @@ pub struct ManagedDrmSurface {
         smithay::reexports::drm::control::Mode,
     )>,
     surface: DrmSurface,
-    presentation: DrmPresentationBackend,
-    staged_previous_mode: Option<smithay::reexports::drm::control::Mode>,
 }
 
 impl ManagedDrmSurface {
     pub fn output_id(&self) -> OutputId {
         self.output_id
     }
+
     pub fn connector(&self) -> connector::Handle {
         self.connector
     }
+
     pub fn crtc(&self) -> crtc::Handle {
         self.surface.crtc()
     }
+
     /// Returns the retained native DRM timings for this connector.
     pub fn native_modes(
         &self,
@@ -157,96 +120,9 @@ impl ManagedDrmSurface {
     )] {
         &self.native_modes
     }
+
     pub fn surface(&self) -> &DrmSurface {
         &self.surface
-    }
-    pub fn presentation(&self) -> &DrmPresentationBackend {
-        &self.presentation
-    }
-    pub fn presentation_mut(&mut self) -> &mut DrmPresentationBackend {
-        &mut self.presentation
-    }
-    /// Stages the unique native timing matching a requested logical output mode.
-    /// The frame renderer must allocate a framebuffer at this mode's dimensions
-    /// and submit it before the staged KMS change can take effect.
-    pub(crate) fn stage_native_mode(
-        &mut self,
-        mode: crate::output::OutputMode,
-    ) -> Result<(), DrmSurfaceManagerError> {
-        let mut matches = self
-            .native_modes
-            .iter()
-            .filter(|(info, _)| info.to_output_mode() == Some(mode));
-        let native = matches.next().map(|(_, native)| *native).ok_or(
-            DrmSurfaceManagerError::UnsupportedMode {
-                output_id: self.output_id,
-            },
-        )?;
-        if matches.next().is_some() {
-            return Err(DrmSurfaceManagerError::AmbiguousNativeMode {
-                output_id: self.output_id,
-            });
-        }
-        let current = self.surface.current_mode();
-        if current == native {
-            return Ok(());
-        }
-        if self.staged_previous_mode.is_some() || self.presentation.pending().is_some() {
-            return Err(DrmSurfaceManagerError::PendingModeChange {
-                output_id: self.output_id,
-            });
-        }
-        let previous = current;
-        self.surface
-            .use_mode(native)
-            .map_err(|error| DrmSurfaceManagerError::ModeChange {
-                output_id: self.output_id,
-                message: error.to_string(),
-            })?;
-        self.presentation.arm_mode_rollback(previous);
-        self.staged_previous_mode = Some(previous);
-        Ok(())
-    }
-    /// Returns the logical mode selected by a staged native KMS timing.
-    ///
-    /// The live output registry intentionally remains unchanged until the
-    /// coordinated modeset commits. Rendering must nevertheless allocate its
-    /// framebuffer using the staged timing's dimensions.
-    pub(crate) fn staged_output_mode(&self) -> Option<crate::output::OutputMode> {
-        self.staged_previous_mode?;
-        let current = self.surface.current_mode();
-        self.native_modes
-            .iter()
-            .find(|(_, native)| *native == current)
-            .and_then(|(info, _)| info.to_output_mode())
-    }
-
-    /// Abandons a staged mode when rendering fails before KMS submission.
-    /// A submitted/pending frame must be completed through its normal VBlank path.
-    pub(crate) fn abort_staged_mode(&mut self) -> Result<(), DrmSurfaceManagerError> {
-        let Some(previous) = self.staged_previous_mode else {
-            return Ok(());
-        };
-        if self.presentation.pending().is_some() {
-            return Err(DrmSurfaceManagerError::ModeChange {
-                output_id: self.output_id,
-                message: "cannot abort a mode while a KMS page flip is pending".into(),
-            });
-        }
-        self.surface
-            .use_mode(previous)
-            .map_err(|error| DrmSurfaceManagerError::ModeChange {
-                output_id: self.output_id,
-                message: format!("failed to restore abandoned mode: {error}"),
-            })?;
-        self.presentation.cancel_mode_rollback();
-        self.staged_previous_mode = None;
-        Ok(())
-    }
-
-    /// Marks a staged mode as physically active after a completed VBlank.
-    fn confirm_staged_mode(&mut self) {
-        self.staged_previous_mode = None;
     }
 }
 
@@ -312,131 +188,10 @@ impl DrmSurfaceManager {
         self.surfaces.get_mut(&output_id)
     }
 
-    /// Atomically preflights and transfers every idle output surface to Smithay.
-    ///
-    /// The preflight covers the complete device before removing any entry, so a
-    /// busy output cannot leave the device split between legacy and Smithay
-    /// presentation ownership. The caller must retain the returned transfers
-    /// until their matching logical outputs and GLES presenters are created.
-    pub(crate) fn take_all_for_smithay(
-        &mut self,
-    ) -> Result<Vec<DrmSurfaceTransfer>, DrmSurfaceManagerError> {
-        // Complete every fallible validation before changing ownership.
-        for (output_id, managed) in &self.surfaces {
-            let reason = if managed.staged_previous_mode.is_some() {
-                Some("a native mode transaction is still staged")
-            } else if managed.presentation.pending().is_some()
-                || managed.presentation.current().is_some()
-            {
-                Some("the legacy KMS presenter still owns a current or pending frame")
-            } else {
-                None
-            };
-
-            if let Some(reason) = reason {
-                return Err(DrmSurfaceManagerError::SurfaceTransferBusy {
-                    output_id: *output_id,
-                    reason,
-                });
-            }
-        }
-
-        // From this point onward the handoff is deliberately infallible:
-        // do not repeat lookups or validation after the first surface moves.
-        let managed_surfaces = std::mem::take(&mut self.surfaces);
-        self.crtc_owners.clear();
-
-        let mut transfers = Vec::with_capacity(managed_surfaces.len());
-        for (
-            output_id,
-            ManagedDrmSurface {
-                connector,
-                native_modes,
-                surface,
-                ..
-            },
-        ) in managed_surfaces
-        {
-            let recovery = DrmSurfaceRecovery {
-                crtc: surface.crtc(),
-                connector,
-                mode: surface.current_mode(),
-            };
-
-            transfers.push(DrmSurfaceTransfer {
-                output_id,
-                connector,
-                native_modes,
-                recovery,
-                surface,
-            });
-        }
-
-        Ok(transfers)
-    }
-
-    /// Transfers one completely idle surface to Smithay's native compositor.
-    ///
-    /// The old legacy GPU/CPU presentation owners are discarded only when they hold
-    /// no framebuffers, no KMS page flip is pending, and no mode transaction is
-    /// staged. This prevents two presentation lifecycles from owning one CRTC.
-    pub(crate) fn take_for_smithay(
-        &mut self,
-        output_id: OutputId,
-    ) -> Result<DrmSurfaceTransfer, DrmSurfaceManagerError> {
-        let managed = self
-            .surfaces
-            .get(&output_id)
-            .ok_or(DrmSurfaceManagerError::UnsupportedMode { output_id })?;
-
-        let reason = if managed.staged_previous_mode.is_some() {
-            Some("a native mode transaction is still staged")
-        } else if managed.presentation.pending().is_some()
-            || managed.presentation.current().is_some()
-        {
-            Some("the legacy KMS presenter still owns a current or pending frame")
-        } else {
-            None
-        };
-
-        if let Some(reason) = reason {
-            return Err(DrmSurfaceManagerError::SurfaceTransferBusy { output_id, reason });
-        }
-
-        let managed = self
-            .surfaces
-            .remove(&output_id)
-            .ok_or(DrmSurfaceManagerError::UnsupportedMode { output_id })?;
-        self.crtc_owners.remove(&managed.crtc());
-
-        let ManagedDrmSurface {
-            output_id,
-            connector,
-            native_modes,
-            surface,
-            ..
-        } = managed;
-        let recovery = DrmSurfaceRecovery {
-            crtc: surface.crtc(),
-            connector,
-            mode: surface.current_mode(),
-        };
-
-        Ok(DrmSurfaceTransfer {
-            output_id,
-            connector,
-            native_modes,
-            recovery,
-            surface,
-        })
-    }
-
-    /// Restores legacy ownership after Smithay consumed a surface but failed
-    /// to construct its native compositor.
-    ///
-    /// Smithay's constructor does not return the consumed DrmSurface on error.
-    /// Recreate it from the retained CRTC/connector/mode while the DRM device
-    /// is still active, then rebuild empty legacy bookkeeping around that surface.
+    /// Recreates the DRM surface after Smithay consumed it but failed to
+    /// construct its native compositor. Smithay does not return the consumed
+    /// surface on error, so the retained CRTC/connector/mode tuple is the
+    /// recovery source. The manager remains a surface-ownership registry only.
     pub(crate) fn restore_after_failed_smithay_handoff(
         &mut self,
         device: &mut crate::drm::device::DrmDevice,
@@ -458,11 +213,6 @@ impl DrmSurfaceManager {
             return Err(DrmSurfaceManagerError::DuplicateCrtc(recovery.crtc));
         }
 
-        let node = device.node().map_err(|error| {
-            DrmSurfaceManagerError::Discovery(format!(
-                "cannot identify DRM device while restoring output {output_id}: {error}"
-            ))
-        })?;
         let surface = device.recreate_surface(recovery).map_err(|error| {
             DrmSurfaceManagerError::SurfaceCreation {
                 output_id,
@@ -470,137 +220,17 @@ impl DrmSurfaceManager {
             }
         })?;
 
-        // Recreated surfaces start with empty frame ownership: the failed
-        // Smithay constructor never returned a presenter or queued a frame.
+        // Smithay's failed constructor never returned a presenter. The
+        // recreated surface is therefore idle and ready for a later handoff.
         let managed = ManagedDrmSurface {
             output_id,
             connector,
             native_modes,
-            presentation: DrmPresentationBackend::new(node, &surface),
             surface,
-            staged_previous_mode: None,
         };
 
         self.crtc_owners.insert(recovery.crtc, output_id);
         self.surfaces.insert(output_id, managed);
-        Ok(())
-    }
-
-    /// Stages a supported logical mode on the native KMS surface.
-    ///
-    /// The caller must render a framebuffer matching `mode` and submit it
-    /// through the normal presentation backend. That backend performs atomic
-    /// TEST_ONLY and commits the pending modeset with the new framebuffer.
-    /// The previous native mode is returned so the caller can explicitly
-    /// restore it if rendering or presentation is abandoned.
-    pub fn stage_mode(
-        &mut self,
-        output_id: OutputId,
-        mode: crate::output::OutputMode,
-    ) -> Result<smithay::reexports::drm::control::Mode, DrmSurfaceManagerError> {
-        let managed = self
-            .surfaces
-            .get_mut(&output_id)
-            .ok_or(DrmSurfaceManagerError::UnsupportedMode { output_id })?;
-        let mut matches = managed
-            .native_modes
-            .iter()
-            .filter(|(info, _)| info.to_output_mode() == Some(mode));
-        let native = matches
-            .next()
-            .map(|(_, native)| *native)
-            .ok_or(DrmSurfaceManagerError::UnsupportedMode { output_id })?;
-        if matches.next().is_some() {
-            return Err(DrmSurfaceManagerError::AmbiguousNativeMode { output_id });
-        }
-        let current = managed.surface.current_mode();
-        if current == native {
-            return Ok(current);
-        }
-        if managed.staged_previous_mode.is_some() || managed.presentation.pending().is_some() {
-            return Err(DrmSurfaceManagerError::PendingModeChange { output_id });
-        }
-        let previous = current;
-        managed
-            .surface
-            .use_mode(native)
-            .map_err(|error| DrmSurfaceManagerError::ModeChange {
-                output_id,
-                message: error.to_string(),
-            })?;
-        managed.presentation.arm_mode_rollback(previous);
-        managed.staged_previous_mode = Some(previous);
-        Ok(previous)
-    }
-
-    /// Stages a set of native modes as one preflight operation.
-    ///
-    /// No frame is submitted here. If any output cannot be staged, every
-    /// earlier output in the batch is restored before the error is returned.
-    /// The returned previous modes are retained by the caller for the later
-    /// coordinated KMS/VBlank transaction.
-    pub fn stage_modes_batch(
-        &mut self,
-        changes: &[(OutputId, crate::output::OutputMode)],
-    ) -> Result<Vec<(OutputId, smithay::reexports::drm::control::Mode)>, DrmSurfaceManagerError>
-    {
-        let mut seen = std::collections::HashSet::with_capacity(changes.len());
-        for (output_id, _) in changes {
-            if !seen.insert(*output_id) {
-                return Err(DrmSurfaceManagerError::DuplicateBatchOutput(*output_id));
-            }
-        }
-
-        let mut staged = Vec::with_capacity(changes.len());
-        for (output_id, mode) in changes {
-            match self.stage_mode(*output_id, *mode) {
-                Ok(previous) => staged.push((*output_id, previous)),
-                Err(error) => {
-                    for (staged_id, _) in staged.iter().rev() {
-                        if let Err(rollback_error) = self
-                            .surfaces
-                            .get_mut(staged_id)
-                            .ok_or(DrmSurfaceManagerError::UnsupportedMode {
-                                output_id: *staged_id,
-                            })
-                            .and_then(ManagedDrmSurface::abort_staged_mode)
-                        {
-                            return Err(DrmSurfaceManagerError::BatchRollback {
-                                output_id: *staged_id,
-                                message: format!("{error}; rollback failed: {rollback_error}"),
-                            });
-                        }
-                    }
-                    return Err(error);
-                }
-            }
-        }
-
-        Ok(staged)
-    }
-
-    /// Restores a previously active native mode after an abandoned change.
-    ///
-    /// Restoration is staged and takes effect only when the caller submits a
-    /// framebuffer through the normal TEST_ONLY/commit presentation path.
-    pub fn restore_mode(
-        &mut self,
-        output_id: OutputId,
-        previous: smithay::reexports::drm::control::Mode,
-    ) -> Result<(), DrmSurfaceManagerError> {
-        let managed = self
-            .surfaces
-            .get_mut(&output_id)
-            .ok_or(DrmSurfaceManagerError::UnsupportedMode { output_id })?;
-        managed
-            .surface
-            .use_mode(previous)
-            .map_err(|error| DrmSurfaceManagerError::ModeChange {
-                output_id,
-                message: error.to_string(),
-            })?;
-        managed.presentation.cancel_mode_rollback();
-        managed.staged_previous_mode = None;
         Ok(())
     }
 
@@ -610,65 +240,6 @@ impl DrmSurfaceManager {
 
     pub fn crtc_owner(&self, crtc: crtc::Handle) -> Option<OutputId> {
         self.crtc_owners.get(&crtc).copied()
-    }
-
-    /// Routes a VBlank event to the presentation lifecycle for its CRTC.
-    pub fn on_vblank(
-        &mut self,
-        node: DrmNode,
-        crtc: crtc::Handle,
-    ) -> Result<Option<crate::drm::presentation::DrmFramebufferId>, DrmPresentationBackendError>
-    {
-        self.on_vblank_with_confirmation(node, crtc, true)
-    }
-
-    /// Completes a legacy GPU page flip without confirming a staged modeset.
-    /// The transaction owner must confirm it after every target CRTC completes.
-    pub fn on_vblank_deferred(
-        &mut self,
-        node: DrmNode,
-        crtc: crtc::Handle,
-    ) -> Result<Option<crate::drm::presentation::DrmFramebufferId>, DrmPresentationBackendError>
-    {
-        self.on_vblank_with_confirmation(node, crtc, false)
-    }
-
-    fn on_vblank_with_confirmation(
-        &mut self,
-        node: DrmNode,
-        crtc: crtc::Handle,
-        confirm_mode: bool,
-    ) -> Result<Option<crate::drm::presentation::DrmFramebufferId>, DrmPresentationBackendError>
-    {
-        let Some(output_id) = self.crtc_owners.get(&crtc).copied() else {
-            return Ok(None);
-        };
-        let Some(output) = self.surfaces.get_mut(&output_id) else {
-            return Ok(None);
-        };
-        if output.presentation().pending().is_none() {
-            return Ok(None);
-        }
-        let completed = output.presentation_mut().on_vblank(node, crtc)?;
-        if completed.is_some() && confirm_mode {
-            output.confirm_staged_mode();
-        }
-        Ok(completed)
-    }
-
-    /// Confirms a staged mode after its page flip has been included in a
-    /// successfully completed coordinated transaction.
-    pub fn confirm_staged_mode(
-        &mut self,
-        output_id: OutputId,
-    ) -> Result<(), DrmSurfaceManagerError> {
-        let output = self
-            .surfaces
-            .get_mut(&output_id)
-            .ok_or(DrmSurfaceManagerError::UnsupportedMode { output_id })?;
-        output.presentation.cancel_mode_rollback();
-        output.confirm_staged_mode();
-        Ok(())
     }
 
     /// Releases userspace references after Udev confirms physical device removal.
