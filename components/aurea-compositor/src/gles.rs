@@ -11,6 +11,9 @@
 
 use std::{error::Error, fmt};
 
+#[path = "gles/wallpaper.rs"]
+pub mod wallpaper;
+
 use smithay::backend::{
     allocator::gbm::GbmDevice,
     drm::DrmDeviceFd,
