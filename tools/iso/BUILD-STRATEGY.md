@@ -40,14 +40,15 @@ The host desktop environment used by the developer does not determine the target
 
 ## 4. Smithay and graphics API policy
 
-**Decision: Smithay 0.7 with the AureaOS Vulkan-only renderer. No OpenGL/GLES fallback.**
+**Decision: Smithay 0.7 with OpenGL ES 2 through EGL as the primary renderer. Smithay/Pixman is the only planned software fallback, subject to validation. Vulkan is legacy migration debt, not a product requirement.**
 
 - Rust is the implementation language.
 - Smithay provides Wayland protocol handling and DRM/KMS, GBM, libinput, libseat and device integration.
 - The renderer is the project-owned Vulkan implementation in `components/aurea-compositor/src/vulkan/`.
-- Vulkan is the only accelerated graphics API. OpenGL, GLES2, EGL rendering backends and Pixman fallbacks are not permitted in the product renderer.
-- The target hardware acceptance gate requires the Vulkan capabilities defined by the compositor. Unsupported hardware is recorded as incompatible; the graphics architecture is not silently relaxed to OpenGL.
-- Runtime capability checks must fail clearly and safely when a required Vulkan feature is unavailable. They must not switch to an unapproved graphics API.
+- The accelerated graphics path is Smithay GLES2/EGL, using Fedora/Mesa drivers; do not require Vulkan loader/API support.
+- Smithay/Pixman is the only planned software fallback and must be integrated and performance-validated before being advertised as supported.
+- Runtime checks must report missing EGL/GLES/GBM/DRM capabilities clearly. Do not introduce a second renderer or custom GPU driver stack.
+- Installer preflight, package manifests and validation must be capability-oriented and must not reject hardware solely for missing Vulkan support.
 
 Smithay's `backend_vulkan` feature exposes Vulkan backend/device functionality; it is not itself a ready-made compositor renderer. AureaOS owns the rendering implementation and its resource lifecycle.
 
