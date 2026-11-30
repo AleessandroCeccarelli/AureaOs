@@ -208,3 +208,17 @@ Committed on `main` (46ab907):
 **Important boundary:** this connects wallpaper to the Smithay GLES output adapter, but does not activate that adapter in `server/rendering.rs`; the live dispatcher is still Vulkan. No Cargo check, rustfmt, tests, CI, ISO or hardware validation was run. The first live GLES frame is therefore not yet established.
 
 **Next priority:** add compositor-owned native cursor and context-menu render elements to the same ordered GLES scene. The existing `RenderScene` already carries cursor identity/location and menu geometry; the old Vulkan renderer is the reference for theme assets, hotspot, scaling, output clipping and menu artwork. Then wire the Smithay output lifecycle into the server dispatcher and remove the Vulkan route only after the GLES path is complete and validated. Keep scope to wallpaper, cursor, context menu and the minimum output lifecycle needed to display them.
+
+
+## Scope correction — video block only — 2026-11-30
+
+The user explicitly confirmed that mouse, touchpad and cursor/input work already exists. Do not redo or expand input work. Do not work on context-menu artwork or other desktop features while the video block remains open.
+
+The immediate work is exclusively the video pipeline:
+1. Transfer each native DRM surface into Smithay `DrmCompositor` ownership without retaining competing custom KMS/framebuffer owners.
+2. Store and drive one `SmithayDrmOutput` per physical output using the matching DRM/GBM/GLES renderer.
+3. Route the matching DRM VBlank event to `SmithayDrmOutput::frame_submitted` and handle reset, mode changes, hotplug, session pause/resume and safe teardown.
+4. Replace `server/rendering.rs` Vulkan dispatch with GLES scene rendering, including the existing wallpaper element and correct Smithay front-to-back element order.
+5. Add completion-driven redraw for asynchronous wallpaper decode, then build/check/test the full GLES path and validate on physical hardware.
+
+Do not claim the video block complete until the GLES presenter is active, the wallpaper is visible in the actual output frame, KMS lifecycle is connected, and build/test/hardware evidence is available. Cursor, mouse, touchpad, context menu, panels and other features are explicitly out of scope until the video block is completed and verified.
