@@ -75,7 +75,7 @@ fn validate_active_outputs(state: &mut WaylandState) -> io::Result<()> {
     let output_manager = state.compositor.output_manager();
     if output_manager.active_output_count() == 0 {
         return Err(io::Error::other(
-            "No usable display output was initialized: check DRM/KMS, GBM, Vulkan rendering support, and connected monitors",
+            "No usable display output was initialized: check DRM/KMS, GBM, GLES2/EGL rendering support, and connected monitors",
         ));
     }
 
