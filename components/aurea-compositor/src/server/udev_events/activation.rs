@@ -26,8 +26,10 @@ pub(in crate::server) fn activate_discovered_devices(state: &mut WaylandState) {
     // Restore GBM for devices that remained registered across session pause.
     super::super::gbm_lifecycle::initialize_gbm_devices(state);
 
-    // Restore Vulkan for existing DRM devices. The pause handler releases
-    // these backends, so they must be recreated after session activation.
+    // Recreate renderer contexts only after the session and GBM devices
+    // are active again. GLES owns a clone of each GBM device plus EGL state,
+    // so the pause path must drop it before GBM teardown and this path must
+    // construct a fresh renderer before any Smithay presenter is rebuilt.
     let existing_nodes = state
         .drm_devices
         .iter()
@@ -37,6 +39,8 @@ pub(in crate::server) fn activate_discovered_devices(state: &mut WaylandState) {
     let mut restored_nodes = HashSet::new();
 
     for node in existing_nodes {
+        #[cfg(feature = "gles")]
+        super::super::gles_lifecycle::initialize_gles_backend(state, node);
         initialize_vulkan_backend(state, node);
         let restore_result = restore_before_publish(
             state,
@@ -58,6 +62,9 @@ pub(in crate::server) fn activate_discovered_devices(state: &mut WaylandState) {
             }
         }
     }
+
+    #[cfg(feature = "gles")]
+    super::super::gles_lifecycle::refresh_gles_dmabuf_feedback(state);
 
     // Integrate devices discovered while the session was inactive.
     let discovered = state
