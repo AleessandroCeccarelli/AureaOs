@@ -85,7 +85,7 @@ Il workspace `Cargo.toml` contiene sette crate. Il README che parla di cinque cr
 | `aurea-desktop-api` | Contratti condivisi, interazioni, input, display, tastiera, desktop | Implementato come API; audit di stabilità e completezza contratti da completare |
 | `aurea-shell` | Ciclo di vita sessione, runtime, eventi e stato desktop | Parzialmente integrato; modelli presenti, UI finale non dimostrata |
 | `aurea-compositor` | Server Wayland, input, finestre, output, DRM e rendering Vulkan | Ampio prototipo implementato; hardware/integrazione end-to-end non verificati |
-| `aurea-desktop` | Composition root, avvio sessione, factory e client Welcome | Entry point operativo in CI; non è ancora il desktop completo |
+| `aurea-desktop` | Composition root, avvio sessione e factory del compositor nativo | Entry point operativo in CI; non è ancora il desktop completo |
 | `aurea-media` | Rilevamento e decodifica immagini/media | Decodifica immagini con HEIF opzionale; fixture reali e hardening da completare |
 | `aurea-color` | Parsing/identità ICC, storage profili e trasformazioni colore | Moduli implementati; integrazione end-to-end display/UI da verificare |
 | `aurea-capture` | Richieste, frame, coda e coordinamento cattura | Core presente; adapter compositor/media e workflow utente non implementati |
@@ -103,7 +103,7 @@ Percorso osservato:
 5. `components/aurea-compositor/src/service.rs` costruisce il server Wayland e applica le preferenze iniziali supportate.
 6. Il runtime shell riceve eventi e interazioni compositor.
 
-**Limite:** questo percorso avvia il compositor e un client Welcome. Non dimostra l'esistenza del Dock, Launcher, Settings o desktop grafico finale.
+**Limite storico (superato):** la factory avviava un client dimostrativo Welcome. Quel client artificiale è stato eliminato; la factory ora avvia esclusivamente il compositor nativo. Questo non dimostra ancora che Dock, Launcher, Settings o tutte le superfici del desktop siano completati.
 
 ### 5.2 Tastiera e shortcut
 - `components/aurea-compositor/src/compositor/keyboard.rs` inizializza XKB, inoltra gli eventi e filtra shortcut globali.
@@ -714,7 +714,7 @@ L'input non è più soltanto un puntatore dimostrativo: nel compositor esistono 
 
 | ID | Priorità | Elemento | Classificazione | Azione |
 |---|---|---|---|---|
-| AUD-034 | Critica | Factory avvia compositor e Welcome, ma non Dock/Launcher/Settings/Quick Settings/Notifications come superfici native | Integrazione desktop mancante | Definire primo client shell nativo e lifecycle delle superfici |
+| AUD-034 | Critica | Factory avviava compositor e Welcome dimostrativo, senza Dock/Launcher/Settings/Quick Settings/Notifications nativi | Storico: Welcome eliminato; superfici shell ancora da integrare | Integrare le superfici native direttamente nella scena AureaOS, senza client desktop fittizi |
 | AUD-035 | Alta | XDG popup: configure/reposition iniziali ora gestiti; output constraints, PopupManager/grab, dismiss e rendering/hit-test restano mancanti | Protocollo e presentazione parziali | Integrare PopupManager per seat, constrain su output, scene/render/hit-test e dismiss annidato |
 | AUD-036 | Alta | DesktopItemActivated viene accodato ma non consumato; nessun launch service Fides/app | Integrazione servizio mancante | Collegare intent a un servizio applicazioni/file con policy e feedback |
 | AUD-037 | Alta | Icone desktop e selezione non sono disegnate nel frame Vulkan | Rendering mancante | Collegare raster assets/cache/geometry al frame pass e test visuale |
@@ -740,7 +740,7 @@ L'input non è più soltanto un puntatore dimostrativo: nel compositor esistono 
 - `components/aurea-compositor/src/render.rs`
 - `docs/architecture/DESKTOP-RENDERING-AND-MEDIA-PIPELINE.md`
 
-**Esito fase Shell/desktop:** i modelli Shell, il lifecycle del compositor, il rendering delle superfici Wayland, il focus/raise al click e una parte della gestione workspace sono presenti. Il prodotto desktop visibile resta però incompleto: la factory avvia Welcome, non una shell nativa completa; popup XDG sono ignorati; icone e attivazione desktop non arrivano a un servizio applicazioni; le principali operazioni di window management e le superfici Dock/Launcher/pannelli devono ancora essere integrate. Nessuna modifica al codice, build, rustfmt o test eseguiti in questa fase.
+**Esito fase Shell/desktop:** i modelli Shell, il lifecycle del compositor, il rendering delle superfici Wayland, il focus/raise al click e una parte della gestione workspace sono presenti. Il prodotto desktop visibile resta però incompleto: la factory ora avvia soltanto il compositor nativo; Welcome è stato eliminato e non va reintrodotto. La shell nativa completa è ancora in costruzione; popup XDG sono ignorati; icone e attivazione desktop non arrivano a un servizio applicazioni; le principali operazioni di window management e le superfici Dock/Launcher/pannelli devono ancora essere integrate. Nessuna modifica al codice, build, rustfmt o test eseguiti in questa fase.
 
 | AUD-043 | Alta | Popup XDG tracciati ma non ancora renderizzati/interattivi | Integrazione parziale | Aggiungere placement vincolato all'output, grab coordinati, scena e hit testing |
 
