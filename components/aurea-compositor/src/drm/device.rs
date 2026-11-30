@@ -158,6 +158,23 @@ impl DrmDevice {
         &mut self.device
     }
 
+    /// Recreates a KMS surface after a failed Smithay presenter handoff.
+    ///
+    /// DrmSurface is not Clone and DrmCompositor::new consumes it. The
+    /// transfer therefore retains only the original routing configuration;
+    /// this method rebuilds that surface while the same libseat-owned DRM
+    /// device is still active.
+    pub(crate) fn recreate_surface(
+        &mut self,
+        recovery: crate::drm::surfaces::DrmSurfaceRecovery,
+    ) -> Result<smithay::backend::drm::DrmSurface, DrmDeviceError> {
+        self.device
+            .create_surface(recovery.crtc, recovery.mode, &[recovery.connector])
+            .map_err(|error| DrmDeviceError::OpenFailed(format!(
+                "failed to restore transferred KMS surface: {error}"
+            )))
+    }
+
     /// Returns a reference to the DRM device file descriptor.
     pub fn fd(&self) -> &DrmDeviceFd {
         self.device.device_fd()
