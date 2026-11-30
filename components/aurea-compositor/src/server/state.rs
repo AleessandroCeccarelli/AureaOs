@@ -38,8 +38,8 @@ use crate::AureaCompositor;
 use crate::{
     drm::{
         DrmSession, device_manager::DrmDeviceManager, gbm::GbmDeviceManager,
-        identity_registry::DrmDisplayIdentityRegistry, registry::DrmDeviceRegistry,
-        surfaces::DrmSurfaceManager, output_registry::SmithayOutputRegistry,
+        identity_registry::DrmDisplayIdentityRegistry, output_registry::SmithayOutputRegistry,
+        registry::DrmDeviceRegistry, surfaces::DrmSurfaceManager,
     },
     gles::GlesBackend,
     gpu::GpuManager,
