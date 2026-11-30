@@ -10,7 +10,7 @@ This document records external projects and specifications used to review AureaO
 |---|---|---|
 | [Wayland protocol](https://gitlab.freedesktop.org/wayland/wayland) | Normative protocol definitions and interoperability requirements | Protocol behavior is authoritative; implementation details are not copied from unrelated compositors |
 | [Smithay](https://github.com/Smithay/smithay) | Rust infrastructure used by Aurea Compositor | Use its public APIs and documented extension points; AureaOS owns its compositor policy and implementation |
-| [Vulkan](https://github.com/KhronosGroup/Vulkan-Docs) | Graphics API specification and validation reference | Vulkan is the exclusive AureaOS rendering API |
+| [OpenGL ES](https://www.khronos.org/opengles/) / EGL | Accelerated graphics API and context/presentation interface | Approved AureaOS renderer API: GLES 2 through Smithay; platform driver supplied by Fedora/Mesa |
 | [COSMIC compositor](https://github.com/pop-os/cosmic-comp) | Comparative implementation and engineering reference | Read-only study; not a runtime dependency, code source, or architectural template |
 
 ## COSMIC comparison policy
@@ -25,7 +25,7 @@ COSMIC is included as a permanent comparative reference because it is a substant
 
 Every adopted idea must be independently evaluated against AureaOS requirements, implemented in AureaOS-owned code, and covered by project-specific tests. No COSMIC source code is copied into AureaOS, and COSMIC is not added as a Cargo dependency.
 
-AureaOS explicitly excludes incompatible rendering and platform paths from its target architecture, including OpenGL/GLES rendering, Pixman rendering, X11, and XWayland. The presence of such paths in a reference project does not change AureaOS's Wayland-only and Vulkan-only requirements.
+AureaOS's approved graphics path is OpenGL ES 2 through EGL with Smithay; Smithay/Pixman is the only planned software fallback, subject to validation. Vulkan is transitional legacy implementation and is not a target dependency. X11 and XWayland remain excluded.
 
 ## Decision record
 
