@@ -18,17 +18,18 @@ use crate::{
     renderer::RenderTarget,
 };
 
-use super::super::{
-    VulkanDisplayColorPassError, VulkanLegacyFrameRecorder,
-    VulkanSharedLegacyDisplayColorPass, surface_pipeline_cache::LegacyPipelineLoad,
-};
 #[cfg(feature = "drm")]
 use super::super::{DmabufSyncWaitSet, VulkanDmabufImage};
+use super::super::{
+    VulkanDisplayColorPassError, VulkanLegacyFrameRecorder, VulkanSharedLegacyDisplayColorPass,
+    surface_pipeline_cache::LegacyPipelineLoad,
+};
 #[cfg(feature = "drm")]
 use super::visible_surfaces::VisibleDmabufSurface;
 use super::{
-    VulkanCommandBuffer, VulkanImageState, VulkanImageTransition, VulkanImageView, VulkanReadbackBuffer,
-    VulkanSurfaceCompositionError, VulkanSurfacePipelineCache, VulkanTextureBinding,
+    VulkanCommandBuffer, VulkanImageState, VulkanImageTransition, VulkanImageView,
+    VulkanReadbackBuffer, VulkanSurfaceCompositionError, VulkanSurfacePipelineCache,
+    VulkanTextureBinding,
     cursor_trail_geometry::CursorTrailDraw,
     legacy_layers::{
         self, LegacyContextMenuLayer, LegacyCursorTrailLayer, LegacyFrameLayers,
@@ -229,9 +230,13 @@ pub(super) fn render_frame_legacy(
     let binding_count = visible.len()
         + {
             #[cfg(feature = "drm")]
-            { dmabuf_views.len() }
+            {
+                dmabuf_views.len()
+            }
             #[cfg(not(feature = "drm"))]
-            { 0 }
+            {
+                0
+            }
         }
         + usize::from(wallpaper_view.is_some())
         + usize::from(context_menu_view.is_some())
@@ -526,9 +531,9 @@ pub(super) fn render_frame_legacy(
                 .map_err(|error| VulkanSurfaceCompositionError::Command(error.to_string()))?;
             #[cfg(feature = "drm")]
             {
-                command_buffer
-                    .end()
-                    .map_err(|error| VulkanSurfaceCompositionError::Command(format!("{error:?}")))?;
+                command_buffer.end().map_err(|error| {
+                    VulkanSurfaceCompositionError::Command(format!("{error:?}"))
+                })?;
                 command_buffer
                     .submit_and_wait_with_semaphores(
                         dmabuf_sync_wait_set.wait_semaphores(),
@@ -558,9 +563,9 @@ pub(super) fn render_frame_legacy(
                     VulkanImageState::General,
                 )
                 .map_err(|error| VulkanSurfaceCompositionError::Command(error.to_string()))?;
-                command_buffer
-                    .end()
-                    .map_err(|error| VulkanSurfaceCompositionError::Command(format!("{error:?}")))?;
+                command_buffer.end().map_err(|error| {
+                    VulkanSurfaceCompositionError::Command(format!("{error:?}"))
+                })?;
                 command_buffer
                     .submit_and_wait_with_semaphores(
                         dmabuf_sync_wait_set.wait_semaphores(),
