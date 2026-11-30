@@ -49,7 +49,10 @@ impl fmt::Display for DrmSurfaceManagerError {
                 "DRM output {id} has no native connector/mode configuration"
             ),
             Self::MissingSurface(output_id) => {
-                write!(f, "DRM output {output_id} has no managed native KMS surface")
+                write!(
+                    f,
+                    "DRM output {output_id} has no managed native KMS surface"
+                )
             }
             Self::ConnectorQuery { output_id, message } => write!(
                 f,
