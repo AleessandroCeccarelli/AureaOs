@@ -1009,3 +1009,13 @@ La precedente sezione di migrazione che descriveva l'adattatore GLES come non at
 - Il workflow `Rust CI` ha già corretto la prima formattazione fallita; la run associata al commit `00c787e` deve completare build/test, audit dipendenze e compatibilità media prima di dichiarare verde l'intero blocco.
 
 Restano aperti: transazione atomica tra candidato logico OutputManager e modeset fisico confermato a VBlank; test/hardware per DRM/KMS, hotplug e VT pause/resume; integrazione del passaggio colore Night Light in GLES; eventuale percorso Pixman, non ancora certificato. La CI non dimostra presentazione visibile su hardware.
+
+
+
+## CI green after GLES-only source cleanup — 30 novembre 2026
+
+La run `46511207941` sul commit `50347be9f6d452618f57a3f168a2068f954407fd` è conclusa con successo per tutti i job. Sono passati formattazione, audit sicurezza dipendenze, build/test workspace Fedora 45 con feature DRM/GLES e compatibilità media/desktop nativa Fedora 45.
+
+Il tree sorgente del compositor non contiene più `src/vulkan/`, gli shader Vulkan, il selettore di presentazione Vulkan, il lifecycle KMS custom o gli helper CPU-upload GBM ritirati. La presentazione attiva è di proprietà Smithay GLES2/EGL.
+
+La CI verde non certifica un'immagine ISO avviabile né la presentazione visibile su monitor fisico. Rimangono da completare il confine transazionale tra configurazione logica degli output e conferma del modeset fisico a VBlank, oltre alla validazione hardware di hotplug, VT pause/resume e scanout.
