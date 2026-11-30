@@ -39,7 +39,7 @@ impl WallpaperRuntime {
                 tracing::error!(%error, "Unable to start wallpaper decode worker");
                 Self {
                     decoder: None,
-                    selected_asset_id: None,
+                    selected_asset_key: None,
                     pixels: None,
                 }
             }
