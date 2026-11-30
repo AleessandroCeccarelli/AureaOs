@@ -152,3 +152,13 @@ Removed the artificial `aurea-welcome` Wayland demo window. The desktop no longe
 - No Vulkan resource is used by the new runtime.
 
 The GLES output adapter still does not import or draw the pixels. Worker-completion redraw scheduling is also outstanding, so completion may wait for another frame request. No build, rustfmt, tests, CI, ISO or hardware validation was run.
+
+
+### 30 November 2026 — Smithay GLES wallpaper texture adapter
+
+- Added a feature-gated GLES wallpaper adapter using Smithay 0.7 `TextureBuffer` and `TextureRenderElement`.
+- RGBA8 decoder output is imported as `Fourcc::Abgr8888`, which Smithay's GLES format table maps to GL RGBA/UNSIGNED_BYTE.
+- Added a renderer-local content-hash cache to prevent repeated texture uploads.
+- Reused the existing wallpaper fit/layout and UV clipping calculations to prepare an output-local render element.
+
+The adapter is not yet consumed by `SmithayDrmOutput`; wallpaper is not yet visible through the GLES live path. The active server dispatcher is still Vulkan. No build, formatting, tests, CI, ISO or hardware validation was run.
