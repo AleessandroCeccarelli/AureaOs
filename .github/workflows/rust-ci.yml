@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # AureaOS Rust continuous integration.
-# Validates formatting, workspace compilation and DRM/Vulkan compositor tests.
+# Validates formatting, workspace compilation and GLES/DRM compositor tests.
 
 name: Rust CI
 
@@ -77,7 +77,7 @@ jobs:
             libheif-devel turbojpeg-devel \
             libinput-devel libseat-devel libdrm-devel mesa-libgbm-devel pixman-devel \
             libxkbcommon-devel wayland-devel wayland-protocols-devel \
-            vulkan-loader-devel systemd-devel glslang
+            systemd-devel
       - name: Check out repository
         uses: actions/checkout@v6
       - name: Install stable Rust
@@ -115,9 +115,8 @@ jobs:
           dnf install --assumeyes --setopt=install_weak_deps=False \
             sudo git curl gcc make pkgconf-pkg-config shellcheck \
             libdrm-devel mesa-libgbm-devel pixman-devel libinput-devel libseat-devel \
-            turbojpeg-devel systemd-devel vulkan-loader-devel \
-            wayland-devel libxkbcommon-devel glslang librsvg2-tools \
-            mesa-vulkan-drivers vulkan-tools xcursorgen
+            turbojpeg-devel systemd-devel \
+            wayland-devel libxkbcommon-devel librsvg2-tools xcursorgen
 
       - name: Check out repository
         uses: actions/checkout@v7
@@ -154,20 +153,14 @@ jobs:
       - name: Check workspace
         run: cargo check --workspace
 
-      - name: Check compositor with DRM and Vulkan
+      - name: Check compositor with DRM and GLES
         run: cargo check -p aurea-compositor --features drm
 
       - name: Test workspace
         run: cargo test --workspace
 
-      - name: Test compositor with DRM and Vulkan
+      - name: Test compositor with DRM and GLES
         run: cargo test -p aurea-compositor --features drm
-
-      - name: Check opt-in legacy Vulkan frame compatibility backend
-        run: cargo check -p aurea-compositor --features "drm legacy-vulkan-frame"
-
-      - name: Test opt-in legacy Vulkan frame compatibility backend
-        run: cargo test -p aurea-compositor --features "drm legacy-vulkan-frame"
 
       - name: Preserve resolved lockfile for review
         if: always()
@@ -187,36 +180,4 @@ jobs:
             aurea-human-interfaces/cursors/generated/AureaOS-Dark/
           if-no-files-found: error
           retention-days: 7
-
-      - name: Compile Vulkan diagnostic shaders
-        run: bash tools/shaders/compile-vulkan-shaders.sh
-
-      - name: Run offscreen Vulkan triangle smoke test with Mesa lavapipe
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          ICD_PATH="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f \
-            \( -iname '*lvp*.json' -o -iname '*lavapipe*.json' \) \
-            -print -quit)"
-
-          if [[ -z "${ICD_PATH}" ]]; then
-            echo "Mesa lavapipe Vulkan ICD was not installed."
-            find /usr/share/vulkan -maxdepth 3 -type f -print || true
-            exit 1
-          fi
-
-          echo "Using Vulkan ICD: ${ICD_PATH}"
-          cat "${ICD_PATH}"
-          export VK_ICD_FILENAMES="${ICD_PATH}"
-          export VK_DRIVER_FILES="${ICD_PATH}"
-
-          echo "Installed Vulkan loader and drivers:"
-          ldconfig -p | grep -E 'libvulkan|libVkLayer' || true
-
-          echo "Vulkan device discovery:"
-          vulkaninfo --summary
-
-          cargo test -p aurea-compositor --features drm --test unit \
-            renders_triangle_and_reads_back_expected_pixels -- --ignored --nocapture
 
