@@ -370,3 +370,10 @@ The active Smithay output adapter now treats a logical-to-native mode change as 
 The previous mode is retained after successful queueing and cleared only when Smithay confirms completion of the corresponding frame at VBlank. A VBlank that does not confirm completion does not release the pending-frame guard or authorize rollback. This avoids treating an event alone as proof that KMS has released the submitted buffer.
 
 This is source-level transaction handling only. Atomic KMS behavior, failure injection, build/test results, hotplug and VT transitions, and physical monitor modesets still require runtime verification. The broader migration is not complete: legacy Vulkan presentation code and its dependencies remain in the repository and are not covered by this GLES mode transaction.
+
+
+### Smithay scanout shutdown ordering — 30 November 2026
+
+The normal Wayland server shutdown path now mirrors the safe libseat pause ordering: it first disables every Smithay-managed KMS output, retains all presenter and graphics resources if any disable fails, and only after successful disable drops the Smithay presenter registry. Legacy KMS surfaces are then cleared; shared GBM and renderer resources are released only if that second stage also succeeds. This closes a lifecycle gap where the pause path was safe but normal event-loop shutdown could previously release GBM dependencies without first disabling Smithay-owned scanout.
+
+Source inspection only; no runtime KMS teardown, fault-injection, compile or test result is claimed.
