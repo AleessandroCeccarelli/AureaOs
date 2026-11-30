@@ -120,7 +120,15 @@ impl SmithayDrmOutput {
         let (width, height) = self.compositor.current_mode().size();
         let output_size = (u32::from(width), u32::from(height));
 
-        let mut elements = Vec::<AureaGlesRenderElement>::new();
+        // Smithay DrmCompositor expects render elements front-to-back.
+        // Application surfaces therefore precede the wallpaper so the
+        // wallpaper remains the bottom-most desktop layer.
+        let mut elements = scene
+            .render_elements(renderer, scale, output_origin)
+            .into_iter()
+            .map(Into::into)
+            .collect::<Vec<AureaGlesRenderElement>>();
+
         if let Some(wallpaper) = scene.desktop().wallpaper() {
             self.wallpaper_cache
                 .prepare(renderer, wallpaper)
@@ -135,15 +143,6 @@ impl SmithayDrmOutput {
         } else {
             self.wallpaper_cache.clear();
         }
-
-        // The wallpaper is deliberately inserted first: all application
-        // surface trees are composited above the desktop background.
-        elements.extend(
-            scene
-                .render_elements(renderer, scale, output_origin)
-                .into_iter()
-                .map(Into::into),
-        );
 
         let clear_color = scene.desktop().surface().background_color();
         let frame = self
