@@ -83,20 +83,21 @@ impl SmithayDrmOutput {
         Ok(Self { compositor })
     }
 
-    /// Renders mapped Wayland surface trees and queues the resulting KMS frame.
+    /// Renders the current Wayland surface trees over the captured desktop color.
     ///
-    /// AureaOS-owned desktop artwork and wallpaper are deliberately not faked
-    /// as client surfaces here; they must be supplied as native Smithay render
-    /// elements by the scene adapter before this becomes the active dispatcher.
+    /// The desktop background comes from the immutable frame snapshot rather
+    /// than a caller-provided color, keeping the visual state and rendered frame
+    /// consistent. Wallpaper and AureaOS-owned scene elements are added by the
+    /// subsequent native scene-element adapter.
     pub fn render_wayland_surfaces(
         &mut self,
         renderer: &mut GlesRenderer,
         scene: &RenderScene<'_>,
         scale: f64,
         output_origin: (i32, i32),
-        clear_color: [f32; 4],
     ) -> Result<bool, String> {
         let elements = scene.render_elements(renderer, scale, output_origin);
+        let clear_color = scene.desktop().surface().background_color();
         let frame = self
             .compositor
             .render_frame::<_, _>(renderer, &elements, clear_color, FrameFlags::DEFAULT)
@@ -110,7 +111,7 @@ impl SmithayDrmOutput {
         // waited when the frame reports that synchronization is necessary.
         if frame.needs_sync() {
             if let PrimaryPlaneElement::Swapchain(primary) = &frame.primary_element {
-                primary.sync.wait();
+                let _ = primary.sync.wait();
             }
         }
 
