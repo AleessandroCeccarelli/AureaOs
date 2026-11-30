@@ -9,9 +9,9 @@ pub mod adaptive_graphics;
 pub mod compositor;
 pub mod desktop;
 pub mod frame;
-pub mod gpu;
 #[cfg(feature = "gles")]
 pub mod gles;
+pub mod gpu;
 pub mod input;
 pub mod presentation_selector;
 pub mod server;
