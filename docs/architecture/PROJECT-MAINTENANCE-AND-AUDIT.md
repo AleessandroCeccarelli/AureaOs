@@ -294,9 +294,9 @@ I test hardware e Vulkan fisici sono separati e richiedono la macchina e i dispo
 **Nota di affidabilità:** questo documento registra una prima ricognizione del ramo `main` al commit indicato. Le conclusioni su funzioni non testate sono marcate come statiche o non verificate. Non costituisce una certificazione di release né una dichiarazione che AureaOS sia pronta per l'uso quotidiano.
 
 
-## 12. Audit approfondito — GPU, Vulkan e presentazione DRM/KMS (25 novembre 2026)
+## 12. Audit storico — renderer Vulkan precedente (25 novembre 2026)
 
-### 12.1 Percorso di inizializzazione verificato
+### 12.1 Percorso storico, non più rappresentativo del runtime attuale
 
 Percorso staticamente ricostruito:
 1. `server/vulkan_lifecycle.rs::initialize_vulkan_backends` enumera ogni DRM node aperto.
@@ -307,7 +307,7 @@ Percorso staticamente ricostruito:
 6. `server/rendering.rs` sceglie per ogni output una GPU di rendering inizializzata e una GPU di presentazione. Se coincidono e tutte le capability sono presenti, sceglie direct Vulkan; altrimenti tenta la composizione Vulkan + readback CPU + upload GBM/KMS.
 7. Direct Vulkan può essere disabilitato per output dopo un errore pre-presentazione; se il frame è già pending o il device è lost, non viene tentato un retry potenzialmente insicuro.
 
-Questo percorso è più maturo di un semplice renderer offscreen: il codice ha un dispatch per output e una via CPU-readback. Rimane tuttavia una verifica statica; l'effettiva affidabilità di ogni combinazione GPU/driver/connector richiede hardware reale.
+Nel contesto storico, questo percorso era più maturo di un semplice renderer offscreen: il codice ha un dispatch per output e una via CPU-readback. Rimane tuttavia una verifica statica; l'effettiva affidabilità di ogni combinazione GPU/driver/connector richiede hardware reale.
 
 ### 12.2 Requisito Vulkan 1.3: scelta esplicita, impatto rilevante
 
@@ -318,7 +318,7 @@ I seguenti punti rendono il requisito Vulkan 1.3 un vincolo reale, non solo una 
 - Shader e pass principali sono compilati/documentati per Vulkan 1.3.
 - `HARDWARE-REQUIREMENTS.md` esclude esplicitamente GPU senza Vulkan 1.3 e tali feature.
 
-**Decisione attuale nel repository:** Roma 1.0 richiede hardware Vulkan 1.3. Il desiderio espresso in una fase precedente di coprire Vulkan 1.0–1.4 non è compatibile con questa decisione attuale. Non abbassare il requisito senza un progetto di backend alternativo: servirebbero feature negotiation, fallback render pass tradizionale o altro backend, shader target differenziati e una matrice hardware/driver dedicata. Il requisito 1.3 riduce il parco macchine supportato ma semplifica il renderer iniziale.
+**Decisione superata:** questa sezione descriveva una precedente architettura Vulkan. La decisione attuale di AureaOS è GLES2/EGL tramite Smithay; nessun requisito Vulkan 1.3 deve essere applicato al prodotto attuale. Il desiderio espresso in una fase precedente di coprire Vulkan 1.0–1.4 non è compatibile con questa decisione attuale. Non abbassare il requisito senza un progetto di backend alternativo: servirebbero feature negotiation, fallback render pass tradizionale o altro backend, shader target differenziati e una matrice hardware/driver dedicata. Il requisito 1.3 riduce il parco macchine supportato ma semplifica il renderer iniziale.
 
 **Rischio di prodotto:** il portatile Fedora AMD A9/Stoney menzionato nei log precedenti deve essere trattato come hardware da verificare, non come prova di supporto. L'utente ha già osservato Vulkan loader 1.4, ma ciò non dimostra che la GPU esponga Vulkan 1.3 o le due feature richieste. La CI lavapipe verde non sostituisce la prova su quella GPU.
 
@@ -389,6 +389,9 @@ Il codice separa correttamente, almeno a livello di modello:
 
 **Esito fase GPU/Vulkan:** architettura e percorsi principali ricostruiti staticamente; nessuna modifica al codice e nessuna build locale eseguita. Audit di ogni resource pool e prova fisica ancora da completare.
 
+
+
+> Nota di stato (30 novembre 2026): la sezione seguente è conservata come traccia storica. Non descrive l'architettura attuale, che usa Smithay GLES2/EGL per il rendering e il percorso DRM/KMS attivo. I residui Vulkan nel codice sono debito di migrazione da rimuovere, non un backend supportato.
 
 ## 13. Audit approfondito — output, monitor e geometrie multi-display (25 novembre 2026)
 
