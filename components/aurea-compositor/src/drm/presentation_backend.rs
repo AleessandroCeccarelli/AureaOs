@@ -148,7 +148,7 @@ impl DrmPresentationBackend {
     pub fn register_framebuffer(
         &mut self,
         framebuffer: DrmFramebufferId,
-    ) -> Result<crate::drm::gpu_frame_resource::GpuFrameResourceId, DrmPresentationBackendError>
+    ) -> Result<crate::drm::gpu_frame_resource_registry::GpuFrameResourceId, DrmPresentationBackendError>
     {
         self.frames
             .register_framebuffer(framebuffer)
