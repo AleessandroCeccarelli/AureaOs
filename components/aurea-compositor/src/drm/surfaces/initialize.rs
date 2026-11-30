@@ -13,7 +13,6 @@ use crate::drm::{
     device::DrmDevice,
     discovery::discover_connected_outputs,
     output::DrmOutputDescriptor,
-    presentation_backend::DrmPresentationBackend,
     surfaces::{
         DrmSurfaceInitFailure, DrmSurfaceManager, DrmSurfaceManagerError, ManagedDrmSurface,
     },
@@ -55,10 +54,6 @@ impl DrmSurfaceManager {
 
         let resources = match device.fd().resource_handles() {
             Ok(resources) => resources,
-            Err(error) => fail!(DrmSurfaceManagerError::Discovery(error.to_string())),
-        };
-        let node = match device.node() {
-            Ok(node) => node,
             Err(error) => fail!(DrmSurfaceManagerError::Discovery(error.to_string())),
         };
         let available_crtcs = device.device().crtcs().to_vec();
@@ -130,7 +125,6 @@ impl DrmSurfaceManager {
                 }),
             };
 
-            let presentation = DrmPresentationBackend::new(node, &surface);
             manager.crtc_owners.insert(crtc, output_id);
             manager.surfaces.insert(
                 output_id,
@@ -139,8 +133,6 @@ impl DrmSurfaceManager {
                     connector: connector_handle,
                     native_modes: descriptor.native_modes().to_vec(),
                     surface,
-                    presentation,
-                    staged_previous_mode: None,
                 },
             );
         }
