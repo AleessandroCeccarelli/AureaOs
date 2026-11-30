@@ -334,3 +334,37 @@ The exact logical-output lookup has now been located; the earlier audit's wordin
 - Hotplug reconciliation can add, update or remove IDs without replacing the whole DRM device. Presenter reconciliation must therefore compare the manager's owned IDs against the new logical output set, preserve presenters for retained IDs where safe, and remove presenters for disconnected/disabled outputs only after KMS teardown succeeds.
 
 No presenter was constructed or transferred in this inspection. The legacy manager remains the sole live KMS owner and the active rendering dispatcher remains Vulkan. The missing safety primitive is still failure-safe transfer/recovery for the non-cloneable `DrmSurface`: the current bulk transfer removes ownership from `DrmSurfaceManager`, while `SmithayDrmOutput::new` can fail. Implement an explicit recovery/disable transaction before wiring this into startup or hotplug.
+
+
+## Smithay constructor ownership contract — 2026-11-30
+
+The Smithay 0.7.0 source for `DrmCompositor::new` resolves an important
+handoff detail:
+
+- Its signature consumes `DrmSurface` and returns `FrameResult<Self, A, F>`.
+  The error type is `FrameError<A, B, F>`; it contains the initialization
+  failure but does **not** return the consumed surface.
+- The constructor wraps the surface in `Arc` internally and may fail while
+  querying the DRM driver, claiming/testing the primary plane, or creating
+  the swapchain. A caller cannot recover the original `DrmSurface` from the
+  returned error.
+- Therefore the existing `DrmSurfaceRecovery` metadata is not enough to
+  restore ownership by putting the same Rust value back. Recovery must recreate
+  a fresh Smithay `DrmSurface` from the owning `DrmDevice` using the retained
+  CRTC, connector and mode, then rebuild the legacy owner (or, preferably,
+  complete a safe KMS disable and keep the device resources retained if that
+  recreation fails).
+- Do not implement rollback by trying to clone the surface or by creating a
+  second surface on the same CRTC before the first has been released. The
+  transfer transaction must explicitly model the consumed-surface failure
+  branch and preserve the GBM/GLES/DRM dependencies until recovery or disable
+  has been confirmed.
+- The Smithay 0.7 API also confirms that `frame_submitted()` must only be
+  called after the VBlank corresponding to a successful `queue_frame()`; it
+  advances the internal swapchain and can submit a queued successor. CRTC
+  matching and the pending-frame guard are therefore correctness requirements,
+  not optional optimizations.
+
+This is an API-contract finding based on Smithay 0.7.0 source documentation,
+not a runtime test. It supersedes the earlier assumption that the original
+surface could be retained from a `DrmCompositor::new` error value.
