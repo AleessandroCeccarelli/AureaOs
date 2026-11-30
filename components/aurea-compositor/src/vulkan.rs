@@ -86,7 +86,6 @@ mod upload_batch;
 mod upload_buffer;
 mod wallpaper_texture;
 mod wallpaper_texture_cache;
-mod xcursor_file;
 
 use std::{error::Error, fmt};
 
