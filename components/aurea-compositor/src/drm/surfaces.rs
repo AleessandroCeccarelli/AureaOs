@@ -502,6 +502,63 @@ impl DrmSurfaceManager {
         })
     }
 
+    /// Restores legacy ownership after Smithay consumed a surface but failed
+    /// to construct its native compositor.
+    ///
+    /// Smithay's constructor does not return the consumed DrmSurface on error.
+    /// Recreate it from the retained CRTC/connector/mode while the DRM device
+    /// is still active, then rebuild empty legacy bookkeeping around that surface.
+    pub(crate) fn restore_after_failed_smithay_handoff(
+        &mut self,
+        device: &mut crate::drm::device::DrmDevice,
+        output_id: OutputId,
+        connector: connector::Handle,
+        native_modes: Vec<(
+            crate::drm::output::DrmModeInfo,
+            smithay::reexports::drm::control::Mode,
+        )>,
+        recovery: DrmSurfaceRecovery,
+    ) -> Result<(), DrmSurfaceManagerError> {
+        if self.surfaces.contains_key(&output_id) {
+            return Err(DrmSurfaceManagerError::SurfaceTransferBusy {
+                output_id,
+                reason: "the output already has a managed KMS surface",
+            });
+        }
+        if self.crtc_owners.contains_key(&recovery.crtc) {
+            return Err(DrmSurfaceManagerError::DuplicateCrtc(recovery.crtc));
+        }
+
+        let node = device.node().map_err(|error| DrmSurfaceManagerError::Discovery(
+            format!("cannot identify DRM device while restoring output {output_id}: {error}")
+        ))?;
+        let surface = device.recreate_surface(recovery).map_err(|error| {
+            DrmSurfaceManagerError::SurfaceCreation {
+                output_id,
+                message: error.to_string(),
+            }
+        })?;
+
+        // Recreated surfaces start with empty frame ownership: the failed
+        // Smithay constructor never returned a presenter or queued a frame.
+        let managed = ManagedDrmSurface {
+            output_id,
+            connector,
+            native_modes,
+            presentation: DrmPresentationBackend::new(node, &surface),
+            frame_pool: VulkanDrmFramePool::new(),
+            cpu_frame_pool: GbmCpuFramebufferPool::new(),
+            cpu_presentation: CpuPresentationBackend::new(node, &surface),
+            surface,
+            direct_scanout_disabled: false,
+            staged_previous_mode: None,
+        };
+
+        self.crtc_owners.insert(recovery.crtc, output_id);
+        self.surfaces.insert(output_id, managed);
+        Ok(())
+    }
+
     /// Stages a supported logical mode on the native KMS surface.
     ///
     /// The caller must render a framebuffer matching `mode` and submit it
