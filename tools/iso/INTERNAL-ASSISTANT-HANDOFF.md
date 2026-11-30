@@ -522,40 +522,35 @@ Next migration work must remove the legacy fallback as a coordinated unit:
 Do not claim Vulkan removal is complete until those source modules, dependencies
 and stale references have actually been removed and the grouped CI matrix passes.
 
-## Additional migration blocker — linux-dmabuf protocol ownership
+## GLES linux-dmabuf feedback — current state (2026-11-30)
 
-A source audit of `compositor.rs` on 2026-11-30 found that the remaining
-Vulkan dependency is not limited to output scanout:
+The earlier blocker text below this heading was superseded by the GLES lifecycle
+migration and must not be used as the current architecture description.
 
-- `AureaCompositor` stores the active DMA-BUF import devices as
-  `Arc<VulkanLogicalDevice>`.
-- Its `initialize_dmabuf_global` publishes the Wayland linux-dmabuf global
-  using format/modifier feedback aggregated from Vulkan devices.
-- The surface-tree DMA-BUF lifecycle currently validates/imports client
-  buffers against that Vulkan-owned device set.
-- `server/vulkan_lifecycle.rs` refreshes this feedback when devices are
-  initialized, removed, or a session is restored.
+Verified current implementation:
+- `server/gles_lifecycle.rs::refresh_gles_dmabuf_feedback` collects the
+  `dmabuf_formats()` from active `GlesBackend` instances and intersects the
+  sets before publishing feedback.
+- `AureaCompositor::initialize_dmabuf_global` stores the GLES-derived
+  `FormatSet`, feedback object and main DRM device identity. It does not own
+  Vulkan logical devices.
+- The GLES lifecycle refreshes feedback after renderer initialization; inspect
+  the device removal and session restore call sites before changing lifecycle
+  behavior.
+- SHM remains available through the compositor's mandatory wl_shm formats.
 
-Therefore deleting `vulkan_backends` from `WaylandState` alone would leave
-the compositor's DMA-BUF protocol and client-buffer import contract broken.
-This is an independent architectural migration, not merely a stale renderer
-reference.
+This closes the earlier claim that the linux-dmabuf global is still backed by
+Vulkan devices. It does not by itself prove every advertised modifier can be
+imported and rendered on every driver. The next verification must trace
+`GlesBackend::dmabuf_formats()` to EGL import capabilities and Smithay's actual
+GLES DMA-BUF import path, and confirm the feedback set excludes unsupported
+modifier combinations. Do not invent EGL APIs or duplicate Smithay's importer.
 
-Before Vulkan can be removed, implement a renderer-neutral DMA-BUF import
-capability model backed by the actual GLES/EGL device and its supported
-formats/modifiers. Publish feedback only from capabilities the GLES import
-path can really consume. If a driver exposes no safe import path, do not
-advertise those formats; retain SHM as the interoperable client-buffer path.
-Keep device identity, feedback replacement, client buffer lifetime and VT
-restore/removal behavior coherent. Do not advertise guessed format/modifier
-pairs or a second, unvalidated Vulkan import path.
-
-The event-loop polling helper `VulkanBackend::has_pending_render_resource_work`
-also wraps wallpaper decode and native cursor upload state. Those resources
-must be moved to a renderer-independent runtime owner (or to the GLES
-renderer where GPU upload truly belongs) before deleting the helper. Preserve
-the frame-polling behavior that lets the first wallpaper and native cursor
-finish asynchronously without relying on unrelated client input.
+The old `VulkanBackend::has_pending_render_resource_work` note is also stale:
+the current runtime uses GLES backends and Smithay presenters. Verify where
+wallpaper decode and native cursor upload pending work is polled before
+removing any remaining Vulkan module; preserve asynchronous first-frame
+warmup behavior.
 
 
 ## Smithay connector-refresh teardown hardening — 2026-11-30
