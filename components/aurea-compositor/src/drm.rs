@@ -13,13 +13,13 @@ pub mod discovery;
 pub mod edid;
 pub mod edid_hdr;
 pub mod frame_coordinator;
-pub(crate) mod gpu_frame_resource;
 pub mod gbm;
 pub(crate) mod gbm_buffer_allocator;
 pub mod gbm_buffer_writer;
 pub(crate) mod gbm_framebuffer;
 pub(crate) mod gbm_framebuffer_pool;
 pub mod gbm_upload_layout;
+pub(crate) mod gpu_frame_resource;
 pub mod hdr_link;
 pub mod identity;
 pub mod identity_registry;
@@ -39,4 +39,3 @@ pub use plane_formats::{
     DrmPlaneFormatError, DrmPrimaryPlaneFormatCapabilities, discover_primary_plane_formats,
 };
 pub use session::{DrmSession, DrmSessionError};
-
