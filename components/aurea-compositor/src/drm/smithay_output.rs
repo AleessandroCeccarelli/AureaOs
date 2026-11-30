@@ -37,7 +37,7 @@ use smithay::{
 
 use crate::{
     desktop::{
-        DesktopIconTextureKey, WallpaperFitMode, desktop_icon_asset, desktop_item_geometries,
+        DesktopIconTextureKey, desktop_icon_asset, desktop_item_geometries,
         load_desktop_icon_snapshot,
     },
     gles::{
@@ -158,7 +158,7 @@ impl SmithayDrmOutput {
                 .map_err(|error| format!("AureaOS wallpaper preparation failed: {error}"))?;
             if let Some(element) =
                 self.wallpaper_cache
-                    .render_element(output_size, scale, WallpaperFitMode::Fill)
+                    .render_element(output_size, scale, wallpaper.fit_mode())
             {
                 elements.push(element.into());
             }
