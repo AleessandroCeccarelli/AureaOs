@@ -7,23 +7,11 @@
 
 mod compositor_factory;
 mod diagnostics;
-mod welcome;
-mod welcome_process;
-
-use std::ffi::OsStr;
 
 use aurea_desktop::keyboard_layout_store::KeyboardLayoutStore;
 use aurea_shell::{app, config::ShellConfig};
 
 fn main() {
-    if std::env::args_os().nth(1).as_deref() == Some(OsStr::new("--welcome-client")) {
-        if let Err(error) = welcome::run() {
-            eprintln!("Aurea Welcome: {error}");
-            std::process::exit(1);
-        }
-        return;
-    }
-
     match diagnostics::initialize() {
         Ok(path) => diagnostics::record(
             "INFO",
@@ -32,7 +20,7 @@ fn main() {
         Err(error) => eprintln!("Aurea Desktop: persistent logging unavailable: {error}"),
     }
 
-    diagnostics::record("INFO", "Initializing shell and DRM/Vulkan compositor");
+    diagnostics::record("INFO", "Initializing AureaOS native shell and Wayland compositor");
     let config = ShellConfig::default();
     let selected_layout = KeyboardLayoutStore::new()
         .and_then(|store| store.load())
