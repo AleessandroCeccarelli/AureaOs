@@ -2,12 +2,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 set -Eeuo pipefail
 
-# AureaOS installation preflight. This checks host CPU/RAM and the presence
-# of at least one hardware Vulkan 1.3 GPU. It does not certify scanout.
+# AureaOS installation preflight. This checks host CPU/RAM and DRM/KMS
+# device presence. EGL/GLES initialization is validated by the compositor.
 readonly MIN_MEMORY_KIB=$((8 * 1024 * 1024))
 CPUINFO_PATH="${AUREAOS_CPUINFO_PATH:-/proc/cpuinfo}"
 MEMINFO_PATH="${AUREAOS_MEMINFO_PATH:-/proc/meminfo}"
-VULKANINFO_BIN="${AUREAOS_VULKANINFO_BIN:-vulkaninfo}"
 
 failures=0
 
@@ -69,42 +68,10 @@ else
   printf 'DRM/KMS: %d dispositivo/i rilevato/i\\n' "${#drm_nodes[@]}"
 fi
 
-if ! command -v "$VULKANINFO_BIN" >/dev/null 2>&1; then
-  fail "vulkaninfo non disponibile: installare vulkan-tools e i driver Vulkan della GPU"
-else
-  vulkan_summary="$( "$VULKANINFO_BIN" --summary 2>&1 )" || {
-    fail "Vulkan non è inizializzabile: $vulkan_summary"
-    vulkan_summary=""
-  }
-
-  if [[ -n "$vulkan_summary" ]]; then
-    # Inspect each physical-device block independently. A CPU Vulkan
-    # implementation (for example lavapipe) is not a qualifying display GPU.
-    if printf '%s\n' "$vulkan_summary" | awk '
-      /^GPU[0-9]+:/ {
-        if (in_gpu && is_hardware_gpu && api_13) found = 1
-        in_gpu = 1
-        is_hardware_gpu = 0
-        api_13 = 0
-        next
-      }
-      /deviceType =/ && /INTEGRATED_GPU|DISCRETE_GPU/ { is_hardware_gpu = 1 }
-      /apiVersion =/ {
-        version = $3
-        split(version, parts, ".")
-        if (parts[1] > 1 || (parts[1] == 1 && parts[2] >= 3)) api_13 = 1
-      }
-      END {
-        if (in_gpu && is_hardware_gpu && api_13) found = 1
-        exit(found ? 0 : 1)
-      }
-    '; then
-      echo "GPU: almeno una GPU integrata o dedicata espone Vulkan 1.3"
-    else
-      fail "Nessuna GPU hardware con Vulkan 1.3 rilevata (le GPU CPU/software non sono sufficienti)"
-    fi
-  fi
-fi
+# Do not gate installation on a renderer API loader. The supported graphics
+# path is Smithay GLES2/EGL; only the live compositor can validate the actual
+# EGL device, GLES context, GBM allocator and KMS presentation combination.
+echo "Grafica: DRM/KMS presente; EGL/GLES verrà verificato all’avvio del compositor"
 
 if ((failures > 0)); then
   printf '\nInstallazione bloccata: %d requisito/i non soddisfatto/i.\n' "$failures" >&2
@@ -114,7 +81,7 @@ fi
 cat <<'NOTICE'
 
 Preflight superato.
-NOTA: questa verifica non certifica ancora DMA-BUF, formati/modifier,
-sincronizzazione o presentazione DRM/KMS. Questi requisiti devono essere
-verificati dal test di compatibilità grafica e dal compositor sul dispositivo.
+NOTA: la presenza di DRM/KMS non certifica EGL/GLES, DMA-BUF, formati/modifier,
+sincronizzazione o presentazione. Il compositor deve verificare queste capacità
+sul dispositivo durante l'inizializzazione grafica.
 NOTICE
