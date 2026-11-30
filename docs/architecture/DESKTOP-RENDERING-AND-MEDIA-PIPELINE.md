@@ -347,3 +347,10 @@ The Vulkan surface pipeline cache now exposes preparation of canonical desktop-i
 The compositor now owns a `WallpaperRuntime` outside the Vulkan pipeline cache. It polls the bounded image decoder without blocking, retains the ready RGBA8 buffer in an `Arc`, and attaches that immutable CPU pixel buffer to the per-frame `WallpaperSnapshot`. The runtime has no graphics API dependency, so each future GLES renderer can upload the same immutable pixels into its own context-local texture cache.
 
 This is a CPU data-ownership milestone only. The Smithay GLES output adapter does not yet consume the snapshot pixels, create a texture, or draw a wallpaper element. Decode completion also does not yet have a dedicated event-loop redraw notification; if decoding completes after the current frame, another frame request may be needed before the ready pixels are observed. The next step is the per-renderer GLES texture cache and ordered wallpaper render element, together with completion-driven redraw scheduling. No build or tests were run for this change.
+
+
+### Smithay GLES wallpaper texture adapter — 30 November 2026
+
+A feature-gated GLES adapter now imports decoded RGBA8 wallpaper pixels into a Smithay `TextureBuffer<GlesTexture>` using `Fourcc::Abgr8888`, the Smithay 0.7 memory format that maps to GL RGBA/UNSIGNED_BYTE. A per-renderer cache hashes dimensions and pixel content to avoid repeat uploads. The adapter can create a `TextureRenderElement` from the existing output-local wallpaper layout/UV geometry, preserving Fill, Fit, Stretch and Center.
+
+This is not yet part of the active frame: `SmithayDrmOutput` still renders Wayland surface elements only, and the server dispatcher still uses Vulkan. The next step is to make the cache part of the active GLES output lifecycle and combine wallpaper + Wayland elements in bottom-to-top order, including output transform and scale correctness. No build or tests were run.
