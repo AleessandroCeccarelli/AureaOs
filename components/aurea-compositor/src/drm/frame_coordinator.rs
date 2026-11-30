@@ -7,8 +7,8 @@
 
 use std::{collections::HashMap, error::Error, fmt};
 
-use crate::drm::gpu_frame_resource::{
-    GpuFrameResourceId, GpuFrameResourceRegistry, GpuFrameResourceRegistryError,
+use crate::vulkan::{
+    VulkanFrameResourceId, VulkanFrameResourceRegistry, VulkanFrameResourceRegistryError,
 };
 
 use super::presentation::{DrmFramebufferId, DrmPresentationError, DrmPresentationLifecycle};
@@ -25,7 +25,7 @@ pub enum DrmOutputFrameError {
     ForeignOwnershipNotReleased(DrmFramebufferId),
     FramebufferStillScannedOut(DrmFramebufferId),
     Lifecycle(DrmPresentationError),
-    Resource(GpuFrameResourceRegistryError),
+    Resource(VulkanFrameResourceRegistryError),
 }
 
 impl fmt::Display for DrmOutputFrameError {
@@ -101,7 +101,7 @@ impl From<VulkanFrameResourceRegistryError> for DrmOutputFrameError {
 #[derive(Debug, Default)]
 pub struct DrmOutputFrameCoordinator {
     resources: VulkanFrameResourceRegistry,
-    framebuffer_resources: HashMap<DrmFramebufferId, GpuFrameResourceId>,
+    framebuffer_resources: HashMap<DrmFramebufferId, VulkanFrameResourceId>,
     presentation: DrmPresentationLifecycle,
 }
 
