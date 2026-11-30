@@ -7,6 +7,8 @@
 
 use std::{collections::BTreeMap, error::Error, fmt};
 
+use super::gpu_frame_resource::{GpuFrameResource, GpuFrameResourceError};
+
 // Resource state and registry share this renderer-neutral module.
 
 /// Stable identifier assigned to one registered render-target image.
@@ -40,7 +42,7 @@ impl fmt::Display for GpuFrameResourceRegistryError {
             }
             Self::ResourceBusy(id) => {
                 write!(formatter, "GPU frame resource {} is still owned", id.get())
-            },
+            }
             Self::Lifecycle(error) => {
                 write!(formatter, "GPU frame-resource lifecycle failed: {error}")
             }
