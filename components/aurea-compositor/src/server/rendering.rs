@@ -43,15 +43,25 @@ impl crate::renderer::RenderBackend for SmithayGlesOutputBackend<'_> {
         self.presenter
             .ensure_mode(target.width(), target.height(), target.refresh_millihz())
             .map_err(io::Error::other)?;
-        self.presenter
-            .render_wayland_surfaces(
-                self.renderer,
-                scene,
-                target.effective_scale(),
-                target.logical_origin(),
-            )
-            .map(|_| ())
-            .map_err(io::Error::other)
+        match self.presenter.render_wayland_surfaces(
+            self.renderer,
+            scene,
+            target.effective_scale(),
+            target.logical_origin(),
+        ) {
+            Ok(_) => Ok(()),
+            Err(error) => {
+                // A rendering/fence/submission failure before queue_frame
+                // acceptance must not leave the logical output on a staged mode.
+                let rollback = self.presenter.abort_staged_mode();
+                match rollback {
+                    Ok(()) => Err(io::Error::other(error)),
+                    Err(rollback_error) => Err(io::Error::other(format!(
+                        "{error}; previous output mode could not be restored: {rollback_error}"
+                    ))),
+                }
+            }
+        }
     }
 }
 
