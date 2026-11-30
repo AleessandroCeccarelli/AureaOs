@@ -664,3 +664,37 @@ Committed `943b6d35a3de8c8f4421f32a64e6ef2f5f3d5726`:
 - Keep the existing pending-frame guard and staged-mode rollback behavior.
 
 No CI/build/test was triggered. Grouped validation remains pending.
+
+
+## Native pointer fallback in the GLES scene — 2026-11-30
+
+The live GLES presenter consumed client-provided Wayland cursor surfaces, but
+the compositor-owned named cursor path was still rendered only by the legacy
+Vulkan surface compositor. This meant a desktop using the default named arrow
+could lose its pointer during the GLES migration.
+
+Committed on `main`:
+
+- Added `gles/native_cursor.rs`, which uploads the existing AureaOS high-
+  contrast RGBA arrow into a renderer-local Smithay `TextureBuffer`.
+- The GLES output presenter inserts a `Kind::Cursor` texture element at the
+  top of the front-to-back render stack for named cursor states.
+- Cursor hotspot, native pointer position, user enlargement and per-output
+  scale/origin are resolved without file I/O or GPU work in the geometry helper.
+- Added unit tests for HiDPI placement, enlargement around the hotspot and
+  multi-monitor output-local coordinates.
+- Commits:
+  `4d58b3924118a48b3eba446d971addb87ec22ab3`,
+  `b139b65a254cbcccb749798fd2ea46d4276a14de`,
+  `99f4a79531b5809ca4dcad0f903216492c8ad4a8`,
+  `d4a1b257e82f7976dce4ca9b6d81ef846f0cc993`.
+
+**Known migration boundary:** this is the static high-contrast fallback arrow,
+not the complete Light/Dark Xcursor theme and animation implementation. Until
+the Xcursor decode/cache is moved to a renderer-independent CPU asset service
+and GLES-local texture cache, every named cursor currently uses the fallback
+arrow. Client-provided cursor surfaces continue through Smithay's Wayland
+surface render elements. Do not remove the legacy Vulkan cursor cache until
+the full theme path has been migrated.
+
+No build, formatting, test or CI run was triggered for these related edits.
