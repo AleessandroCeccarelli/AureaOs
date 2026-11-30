@@ -170,7 +170,6 @@ pub(super) fn open_and_integrate(state: &mut WaylandState, node: DrmNode) -> io:
         super::super::gles_lifecycle::refresh_gles_dmabuf_feedback(state);
     }
 
-
     let result = (|| {
         if !state.gbm_devices.contains(node) {
             return Err(io::Error::other(format!(
