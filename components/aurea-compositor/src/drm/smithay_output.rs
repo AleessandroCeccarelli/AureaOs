@@ -53,6 +53,8 @@ pub type NativeDrmCompositor =
 pub struct SmithayDrmOutput {
     compositor: NativeDrmCompositor,
     wallpaper_cache: GlesWallpaperTextureCache,
+    /// True only after queue_frame accepted a frame awaiting its CRTC VBlank.
+    frame_pending: bool,
 }
 
 impl SmithayDrmOutput {
@@ -92,6 +94,7 @@ impl SmithayDrmOutput {
         Ok(Self {
             compositor,
             wallpaper_cache: GlesWallpaperTextureCache::default(),
+            frame_pending: false,
         })
     }
 
@@ -156,15 +159,30 @@ impl SmithayDrmOutput {
             .queue_frame(())
             .map_err(|error| format!("Smithay KMS frame submission failed: {error}"))?;
 
+        self.frame_pending = true;
         Ok(true)
     }
 
     /// Completes Smithay's swapchain ownership transition after the matching VBlank.
     pub fn frame_submitted(&mut self) -> Result<bool, String> {
-        self.compositor
+        // DRM devices can deliver VBlank events for CRTCs that have no
+        // Smithay frame queued. Never advance the swapchain for those events.
+        if !self.frame_pending {
+            return Ok(false);
+        }
+
+        let completed = self
+            .compositor
             .frame_submitted()
             .map(|completed| completed.is_some())
-            .map_err(|error| format!("Smithay KMS VBlank completion failed: {error}"))
+            .map_err(|error| format!("Smithay KMS VBlank completion failed: {error}"))?;
+        self.frame_pending = false;
+        Ok(completed)
+    }
+
+    /// Returns whether a queued frame is waiting for its matching CRTC VBlank.
+    pub fn has_pending_frame(&self) -> bool {
+        self.frame_pending
     }
 
     /// Resets swapchain contents after a session/device state transition.
