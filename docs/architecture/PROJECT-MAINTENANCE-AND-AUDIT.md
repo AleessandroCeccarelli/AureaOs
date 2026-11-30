@@ -995,3 +995,17 @@ Dopo il trasferimento della proprietà KMS a `SmithayDrmOutput`, è stato comple
 Non sono stati rimossi i componenti ancora necessari: `DrmSurfaceManager` conserva discovery, CRTC allocation prima del handoff, trasferimento della superficie, recovery in caso di costruttore Smithay fallito, cleanup KMS controllato e release dopo rimozione fisica confermata.
 
 **Limiti:** questa eliminazione non certifica ancora la rimozione dell'intero albero `src/vulkan/`, né la chiusura della transazione logica/fisica dei cambi modalità. La CI va osservata sui commit di questa pulizia; nessuna validazione su monitor fisico o ISO è implicata.
+
+
+
+## Stato autorevole dopo rimozione Vulkan — 30 novembre 2026
+
+La precedente sezione di migrazione che descriveva l'adattatore GLES come non attivo e il manager DRM come proprietario di pool/presentazione è superata. La verifica del sorgente corrente su `main` conferma:
+
+- `server/rendering.rs` usa il dispatcher Smithay GLES e `SmithayDrmOutput` per gli output registrati.
+- Smithay `DrmCompositor` possiede swapchain GBM, export framebuffer, composizione e submission KMS; `SmithayOutputRegistry` instrada il VBlank al presenter che possiede il CRTC.
+- `DrmSurfaceManager` conserva soltanto superfici native prima del handoff, allocazione CRTC, metadati di recovery, ricreazione dopo fallimento del costruttore Smithay, cleanup KMS controllato e release dopo rimozione fisica confermata.
+- Sono stati eliminati i moduli custom KMS non raggiungibili e l'intero albero `components/aurea-compositor/src/vulkan/`, insieme ai test Vulkan non registrati e agli shader GLSL Vulkan. Il tree Git corrente non contiene più tali percorsi.
+- Il workflow `Rust CI` ha già corretto la prima formattazione fallita; la run associata al commit `00c787e` deve completare build/test, audit dipendenze e compatibilità media prima di dichiarare verde l'intero blocco.
+
+Restano aperti: transazione atomica tra candidato logico OutputManager e modeset fisico confermato a VBlank; test/hardware per DRM/KMS, hotplug e VT pause/resume; integrazione del passaggio colore Night Light in GLES; eventuale percorso Pixman, non ancora certificato. La CI non dimostra presentazione visibile su hardware.
