@@ -2,6 +2,8 @@
 
 # AureaOS Initial Architecture
 
+> **Historical snapshot:** this document records an earlier architecture and implementation state. Its Vulkan rendering and presentation descriptions are superseded. The approved and active compositor renderer is Smithay GLES2 through EGL; the Vulkan source tree, shaders and custom presentation lifecycle have been removed. Consult `AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md` and the current [desktop rendering pipeline](DESKTOP-RENDERING-AND-MEDIA-PIPELINE.md) for the current renderer contract.
+
 ## 1. Purpose
 
 This document describes the architecture of AureaOS Roma 1.0.
