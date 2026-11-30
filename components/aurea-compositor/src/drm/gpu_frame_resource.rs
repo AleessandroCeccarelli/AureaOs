@@ -3,7 +3,7 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Tracks GPU completion and external ownership for reusable frame resources.
+//! Tracks GPU completion and legacy external ownership for reusable frame resources.
 
 use std::{error::Error, fmt};
 
@@ -71,7 +71,7 @@ enum FrameResourceState {
 
 /// Tracks when a GPU-produced image can safely be reused.
 ///
-/// GPU completion, KMS release, and completion of the GPU acquire barrier
+/// GPU completion, KMS release, and completion of the legacy external-ownership acquire
 /// are independent conditions. A resource becomes available only after every
 /// owner has released it and all GPU work has completed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -354,7 +354,7 @@ impl GpuFrameResource {
         Ok(())
     }
 
-    /// Records submission of the GPU acquire barrier after KMS has released
+    /// Records submission of the legacy external-ownership acquire transition after KMS has released
     /// the framebuffer. This does not yet make the resource reusable.
     pub fn mark_external_acquire_submitted(&mut self) -> Result<(), GpuFrameResourceError> {
         let FrameResourceState::Submitted {
@@ -504,7 +504,7 @@ impl From<GpuFrameResourceError> for GpuFrameResourceRegistryError {
 ///
 /// The registry deliberately stores lifecycle state only: GPU images and
 /// GBM/DRM framebuffer objects remain owned by the output's resource pool.
-/// An entry can be removed only after GPU, KMS and foreign-queue ownership
+/// An entry can be removed only after GPU, KMS and legacy external ownership
 /// have all been resolved.
 #[derive(Debug, Default)]
 pub struct GpuFrameResourceRegistry {
@@ -571,7 +571,7 @@ impl GpuFrameResourceRegistry {
         Ok(self.resource(id)?.is_gpu_complete())
     }
 
-    /// Whether a released resource is ready for its GPU foreign-ownership acquire.
+    /// Whether a released resource is ready for its legacy external-ownership acquire.
     pub fn can_acquire_from_foreign(
         &self,
         id: GpuFrameResourceId,
@@ -659,7 +659,7 @@ impl GpuFrameResourceRegistry {
         Ok(())
     }
 
-    /// Records that a foreign-queue release barrier was submitted.
+    /// Records that a legacy external-ownership release transition was submitted.
     pub fn mark_external_release_submitted(
         &mut self,
         id: GpuFrameResourceId,
@@ -677,7 +677,7 @@ impl GpuFrameResourceRegistry {
         Ok(())
     }
 
-    /// Records completion of the foreign-queue acquire submission.
+    /// Records completion of the legacy external-ownership acquire transition.
     pub fn mark_external_acquired(
         &mut self,
         id: GpuFrameResourceId,
