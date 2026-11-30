@@ -182,3 +182,17 @@ Committed on `main`:
 **Not yet complete:** the Smithay GLES output adapter does not consume these pixels yet; there is no GLES texture cache or wallpaper render element. The render loop also still needs an explicit worker-completion redraw signal so a decode finishing after the current frame is guaranteed to be displayed without waiting for unrelated input. Do not claim wallpaper presentation is active. Next implement the GLES texture import/cache and ordered wallpaper element, then wire completion-driven redraw scheduling.
 
 No build, formatting, tests, CI, ISO build or hardware validation was run for these commits.
+
+
+## GLES wallpaper texture adapter — 2026-11-30
+
+Committed on `main`:
+
+- Added `components/aurea-compositor/src/gles/wallpaper.rs`, registered under the feature-gated GLES module.
+- The adapter imports the decoder's RGBA8 bytes through Smithay `TextureBuffer::from_memory` using `Fourcc::Abgr8888`. Smithay 0.7 maps this format to GL RGBA/UNSIGNED_BYTE; do not swap channels.
+- Added a renderer-local `GlesWallpaperTextureCache` keyed by SHA-256 of dimensions and pixel bytes. Each cache owns its own `TextureBuffer<GlesTexture>`; never share the texture across independent EGL contexts.
+- Added construction of a Smithay `TextureRenderElement` using the existing `WallpaperLayout` and `WallpaperDrawGeometry`, preserving Fill/Fit/Stretch/Center crop and output scale.
+
+**Still not connected to the live output:** `SmithayDrmOutput::render_wayland_surfaces` still submits only Wayland surface elements and clears to the desktop color. The new cache must be owned by the active Smithay output/renderer lifecycle, and its wallpaper element must be combined with Wayland elements in the correct bottom-to-top order. The live dispatcher remains Vulkan. Also check output transform and physical/logical sizing when wiring the element. No build, rustfmt, tests, CI, ISO or hardware validation was run.
+
+Smithay 0.7 references checked for this adapter: `TextureBuffer::from_memory`, `TextureRenderElement::from_texture_buffer`, GLES memory import and `Fourcc::Abgr8888` mapping to GL RGBA. See https://docs.rs/smithay/0.7.0/smithay/backend/renderer/element/texture/index.html and https://docs.rs/smithay/0.7.0/src/smithay/backend/renderer/gles/format.rs.html.
