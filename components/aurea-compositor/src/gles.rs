@@ -11,10 +11,10 @@
 
 use std::{error::Error, fmt};
 
-#[path = "gles/wallpaper.rs"]
-pub mod wallpaper;
 #[path = "gles/desktop_artwork.rs"]
 pub mod desktop_artwork;
+#[path = "gles/wallpaper.rs"]
+pub mod wallpaper;
 
 use smithay::backend::{
     allocator::{format::FormatSet, gbm::GbmDevice},
