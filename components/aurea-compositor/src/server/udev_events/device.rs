@@ -34,8 +34,8 @@ pub(in crate::server) fn handle_drm_event(
 ) {
     match event {
         smithay::backend::drm::DrmEvent::VBlank(crtc) => {
-            // A Smithay presenter owns its own swapchain lifecycle. Route the
-            // A VBlank is consumed only by the Smithay presenter that owns its CRTC.
+            // A Smithay presenter owns its swapchain lifecycle. VBlank is
+            // consumed only by the Smithay presenter that owns its CRTC.
             match state.smithay_outputs.on_vblank(node, crtc) {
                 Ok(true) => return,
                 Ok(false) if state.smithay_outputs.owns_crtc(node, crtc) => return,

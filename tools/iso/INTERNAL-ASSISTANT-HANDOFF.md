@@ -835,7 +835,7 @@ The current `main` source has been rechecked. Treat these as the present facts, 
 
 - `components/aurea-compositor/Cargo.toml` has no Vulkan feature or direct Vulkan crate dependency. The DRM feature enables the Smithay GLES/EGL path and Pixman renderer feature.
 - `server/rendering.rs` dispatches pending output frames through `SmithayDrmOutput` and the per-device Smithay GLES renderer.
-- `server/udev_events/device.rs` routes VBlank events to the Smithay presenter registry first. If a CRTC is not owned by Smithay, the old CPU/GBM presentation manager can still receive the event.
+- `server/udev_events/device.rs` routes VBlank events exclusively to the Smithay presenter registry. The retired CPU/GBM fallback no longer receives VBlank events.
 - The GLES output adapter currently includes decoded wallpaper, mapped Wayland surfaces, context menu, selection outline and native cursor elements. Desktop icon artwork and display-color processing remain to be checked/completed.
 - `src/vulkan/` still exists as a large, unregistered implementation tree. It is not the active output dispatcher, but must be removed in a controlled cleanup after checking all tests, docs and any generic helpers that were extracted from it. Do not restore or extend it.
 - `DrmOutputFrameCoordinator` and `GpuFrameResourceRegistry` are still referenced by `drm/presentation_backend.rs`, which is part of the legacy CPU/GBM presentation machinery. They cannot be deleted independently without first removing or redesigning that path.
@@ -865,10 +865,22 @@ The video pipeline is therefore beyond the initial adapter stage: the GLES dispa
 
 ### Remaining video-pipeline work
 
-1. Audit and simplify the now-secondary legacy CPU/GBM presentation bookkeeping in `DrmSurfaceManager`. Preserve the explicit failed-constructor recovery path and safe KMS cleanup; do not remove recovery metadata or DRM device ownership prematurely.
+1. Remove the now-unreferenced legacy `DrmPresentationBackend` / `DrmOutputFrameCoordinator` lifecycle from `DrmSurfaceManager`. Its KMS surface discovery, exclusive CRTC ownership, handoff recovery metadata and explicit `clear()` teardown remain required and must be preserved.
 2. Complete mode-change transaction coverage across the logical output manager and Smithay presenter, including rollback after render failure and confirmation only after the matching CRTC VBlank.
 3. Add focused tests for presenter registry identity, pending-frame/VBlank behavior, lifecycle rollback and wallpaper completion redraw where test seams permit.
 4. Remove obsolete legacy presentation modules and their dependencies only after the audit proves they have no required recovery or cleanup responsibility.
 5. Run one grouped GitHub Actions verification after the implementation block, then continue with ISO and physical display validation. A green CI run does not establish hardware presentation.
 
 This status is based on current source inspection on `main`; no new build, test, CI, ISO or physical hardware run is claimed by this documentation update.
+
+
+## Legacy CPU/KMS presentation audit — 2026-11-30
+
+- Commit `be2c435` removed the standalone CPU presentation backend and GBM framebuffer pool, and removed the CPU VBlank fallback from the live DRM event handler.
+- Commit `217842f` restored the required DRM node acquisition for KMS surface initialization and fixed the grouped Rust formatting/build issues.
+- GitHub Actions run `46504811015` completed successfully: dependency security audit, Rust formatting, Fedora workspace build/tests, and native media/desktop compatibility all passed.
+- A fresh call-site audit confirms the live VBlank path is owned by `SmithayOutputRegistry`; no legacy CPU VBlank fallback remains.
+- Remaining orphaned legacy state is still attached to `ManagedDrmSurface`: `DrmPresentationBackend`, its frame coordinator/resource registry, the legacy presentation lifecycle and the old staged-mode/rollback methods. Smithay's active `SmithayDrmOutput` independently owns frame-pending state and mode staging/rollback. Remove the duplicate lifecycle only after replacing the pre-handoff manager checks with explicit surface-transfer invariants.
+- The failed Smithay-constructor recovery primitive, retained connector/native-mode metadata, CRTC ownership map, and checked KMS `clear()`/device-removal cleanup are active safety responsibilities. They are not orphaned and must remain.
+- The unregistered `src/vulkan/` implementation tree remains a separate cleanup task. It is not compiled by the compositor's `lib.rs` and is not part of the active GLES renderer; inspect any generic helpers and historical documentation before deleting it.
+- This is a source and CI audit only. No physical display or ISO boot validation is implied.
