@@ -340,3 +340,10 @@ The DRM event loop keeps output frames flowing while the native cursor texture o
 ## Desktop item artwork preparation (2026-11-26)
 
 The Vulkan surface pipeline cache now exposes preparation of canonical desktop-item artwork. It resolves the approved asset variant using theme, Trash contents and effective output scale; loads and validates the RGBA8 payload under the configured Human Interfaces root; retains the decoded snapshot by texture key; and queues it in the existing desktop icon texture cache. Unsupported item kinds return no asset. This does not yet render the icon: per-output geometry, descriptor binding and draw submission in `surface_compositor`, plus selected-item highlighting, remain follow-up work. No build/tests were run.
+
+
+### Renderer-independent wallpaper decode ownership — 30 November 2026
+
+The compositor now owns a `WallpaperRuntime` outside the Vulkan pipeline cache. It polls the bounded image decoder without blocking, retains the ready RGBA8 buffer in an `Arc`, and attaches that immutable CPU pixel buffer to the per-frame `WallpaperSnapshot`. The runtime has no graphics API dependency, so each future GLES renderer can upload the same immutable pixels into its own context-local texture cache.
+
+This is a CPU data-ownership milestone only. The Smithay GLES output adapter does not yet consume the snapshot pixels, create a texture, or draw a wallpaper element. Decode completion also does not yet have a dedicated event-loop redraw notification; if decoding completes after the current frame, another frame request may be needed before the ready pixels are observed. The next step is the per-renderer GLES texture cache and ordered wallpaper render element, together with completion-driven redraw scheduling. No build or tests were run for this change.
