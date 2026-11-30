@@ -20,6 +20,7 @@ pub(crate) mod gbm_framebuffer;
 pub(crate) mod gbm_framebuffer_pool;
 pub mod gbm_upload_layout;
 pub(crate) mod gpu_frame_resource;
+pub(crate) mod gpu_frame_resource_registry;
 pub mod hdr_link;
 pub mod identity;
 pub mod identity_registry;
