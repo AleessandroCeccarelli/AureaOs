@@ -112,8 +112,13 @@ pub(super) fn register_session_events(
                         // Disable legacy KMS planes before releasing their allocators.
                         match clear_drm_surfaces(state) {
                             None => {
-                                super::gbm_lifecycle::clear_gbm_devices(state);
+                                // GLES renderers retain the GBM device and EGL
+                                // context they were created from. Drop them only
+                                // after every KMS surface/presenter is disabled,
+                                // but before releasing the shared GBM devices.
+                                state.gles_backends.clear();
                                 state.vulkan_backends.clear();
+                                super::gbm_lifecycle::clear_gbm_devices(state);
                                 super::gles_lifecycle::refresh_gles_dmabuf_feedback(state);
                                 None
                             }
