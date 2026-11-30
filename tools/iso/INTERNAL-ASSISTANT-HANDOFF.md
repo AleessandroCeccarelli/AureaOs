@@ -1,6 +1,6 @@
 # AureaOS ISO Factory — Internal Assistant Handoff
 
-Last updated: 2026-11-29  
+Last updated: 2026-11-30  
 Branch: `main`  
 Repository: `AleessandroCeccarelli/AureaOs`
 
@@ -153,3 +153,12 @@ Committed on `main`:
 **Next code task:** implement a first-party, ordered GLES scene-element adapter for desktop background/wallpaper and native desktop/shell visuals, preserving the existing immutable `RenderScene` contracts and per-output geometry. Then integrate Wayland surface elements in the same ordered scene, move per-output GBM/KMS ownership to Smithay, and only after the full lifecycle is wired replace the active Vulkan dispatcher. Keep this task exclusively on the video/rendering block.
 
 No build, formatting, tests, CI, ISO build or hardware validation was run for this continuation.
+
+
+## Documentation alignment and next rendering task — 2026-11-30
+
+The README, English/Italian roadmaps, ISO build strategy, technical reference boundaries, platform architecture, maintenance/audit ledger, desktop rendering pipeline and development log have been aligned to GLES2/EGL primary + planned Pixman software fallback. Historical Vulkan implementation notes are retained as inventory and must not be interpreted as the target architecture.
+
+Smithay 0.7 publicly provides `TextureBuffer` / `TextureRenderElement` for static accelerated textures and `MemoryRenderBuffer` for software-originated content; `GlesRenderer` implements memory import. Use these Smithay abstractions for wallpaper and native assets. Do not create a parallel AureaOS shader/texture/presentation stack. The wallpaper selection snapshot currently owns the compressed `WallpaperAsset`; decoded `WallpaperPixels` are owned by `WallpaperDecodeService` when ready, and the frame snapshot does not yet carry the decoded pixels. The next implementation must connect the decode result to a bounded per-renderer GLES texture cache without decoding or file I/O on the render thread, preserve Fill/Fit/Stretch/Center geometry and output scale/transform/clipping, and invalidate stale revisions safely. Then adapt desktop icons, panels and context menu to Smithay render elements, and only then replace the active Vulkan dispatcher and migrate DRM/KMS lifecycle.
+
+Do not claim wallpaper or shell visuals are GLES-rendered until their render elements are actually consumed by `SmithayDrmOutput` and verified. No build/tests/CI/hardware validation were run for the documentation alignment.
