@@ -12,7 +12,6 @@ pub mod frame;
 pub mod gles;
 pub mod gpu;
 pub mod input;
-pub mod presentation_selector;
 pub mod server;
 mod window_manager;
 mod xdg_shell;

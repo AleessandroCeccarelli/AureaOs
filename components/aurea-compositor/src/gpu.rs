@@ -28,8 +28,8 @@ pub enum GpuAvailability {
 
 /// Hardware and administrator selection hints used by the primary-GPU policy.
 ///
-/// These values are discovery metadata, not proof that a Vulkan renderer can
-/// use the device. The caller must still validate the Vulkan device separately.
+/// These values are discovery metadata, not proof that a GLES renderer can use
+/// the device. The caller must still validate the live renderer separately.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct GpuSelectionMetadata {
     /// The device was explicitly marked as the preferred primary by system policy.
@@ -40,7 +40,7 @@ pub struct GpuSelectionMetadata {
     pub is_platform_device: bool,
     /// The firmware identifies this device as the boot VGA device.
     pub is_boot_vga: bool,
-    /// Vulkan reports a usable non-CPU renderer for this GPU.
+    /// A hardware-accelerated renderer is available for this GPU.
     pub hardware_rendering: bool,
 }
 
@@ -171,7 +171,7 @@ impl GpuManager {
         Ok(())
     }
 
-    /// Updates policy metadata after DRM, sysfs, udev and Vulkan discovery.
+    /// Updates policy metadata after DRM, sysfs, udev and renderer discovery.
     pub fn set_selection_metadata(
         &mut self,
         path: &Path,
@@ -290,9 +290,9 @@ impl GpuManager {
 
     /// Selects a rendering GPU for one output.
     ///
-    /// The caller must negotiate the exact rendering/presentation pair.
-    /// Cross-GPU compatibility is permitted only through the explicit
-    /// host-memory readback path; direct DMA-BUF scanout remains same-GPU.
+    /// The active Smithay output path renders on the DRM device that owns
+    /// each output. This helper chooses a candidate only; it does not establish
+    /// cross-GPU import, readback or scanout compatibility.
     pub fn selected_render_device_for_output(
         &self,
         output_device_path: &Path,
