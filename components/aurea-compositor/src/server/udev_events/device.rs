@@ -230,8 +230,19 @@ pub(super) fn open_and_integrate(state: &mut WaylandState, node: DrmNode) -> io:
 
 pub(super) fn initialize_drm_surfaces(state: &mut WaylandState, node: DrmNode) -> io::Result<()> {
     // A connector/mode refresh invalidates the old per-output swapchains.
-    // Drop Smithay ownership before recreating native KMS surfaces.
-    state.smithay_outputs.remove_device(node.dev_id() as u64);
+    // First disable every Smithay-owned KMS plane while this DRM device is
+    // still active. If any disable fails, retain every presenter and its
+    // graphics dependencies rather than dropping buffers that may still scan out.
+    let device_id = node.dev_id() as u64;
+    state
+        .smithay_outputs
+        .disable_device(device_id)
+        .map_err(|error| {
+            io::Error::other(format!(
+                "cannot refresh DRM surfaces for {node}; Smithay presenters remain owned: {error}"
+            ))
+        })?;
+    state.smithay_outputs.remove_device(device_id);
 
     if !super::super::gbm_lifecycle::output_presentation_ready(state.gbm_devices.contains(node)) {
         return Err(io::Error::other(format!(
@@ -329,9 +340,10 @@ pub(super) fn changed_device(state: &mut WaylandState, node: DrmNode) -> io::Res
             );
 
             if let Err(error) = restore_result {
-                // Do not leave stale Wayland globals advertising outputs whose
-                // KMS surfaces or logical output state could not be restored.
-                remove_device_outputs(state, node);
+                // Keep the existing output/presenter ownership intact on a
+                // failed refresh. In particular, a failed Smithay KMS disable
+                // must never be followed by dropping the presenter through
+                // remove_device_outputs().
                 return Err(error);
             }
 
