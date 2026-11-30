@@ -199,3 +199,27 @@ A source review of the current `main` branch corrects several stale statements i
 The current hardware policy is documented in `docs/architecture/HARDWARE-REQUIREMENTS.md`. The installer preflight now treats 8 GiB as a recommendation rather than a hard gate and no longer requires x86-64-v3. Presence of a DRM node remains only a coarse preflight result; EGL/GLES and physical KMS presentation must be validated by the compositor.
 
 No build, rustfmt, test, CI, ISO generation or physical hardware validation was run for these documentation and installer changes.
+
+
+### 30 November 2026 — DRM surface manager presentation-lifecycle removal
+
+- Removed `DrmPresentationBackend` ownership from `ManagedDrmSurface`.
+- Removed the manager's duplicate staged-mode state, batch/rollback helpers,
+  VBlank completion methods and presentation-backend accessors. Physical mode
+  staging, swapchain reset, pending-frame gating and rollback remain owned by
+  `SmithayDrmOutput`.
+- Kept the manager's required responsibilities: connector/native-mode
+  metadata, exclusive CRTC bookkeeping before handoff, transfer of the
+  non-cloneable `DrmSurface`, failed-constructor surface recreation, checked
+  `clear()`, and confirmed-device-removal release.
+- Simplified initialization so it creates and registers the native surface
+  without constructing a second presentation lifecycle.
+
+The constructor-failure path still retains CRTC/connector/mode recovery data
+outside the consumed `DrmSurface` and recreates that surface if Smithay
+construction fails. The manager now contains no presentation backend,
+staged-mode state, pending-frame state or VBlank handler.
+
+Source changes are committed on `main`. CI status for these commits has not
+yet been observed; no local build, formatting, test, ISO or physical-display
+validation is claimed.
