@@ -9,11 +9,22 @@ This document records the implementation state and boundaries for the first usab
 ## Platform and engineering constraints
 
 - Fedora Linux 45 is both the target system and the reference native development/build environment for Roma 1.0. The host desktop environment is not copied into the target image.
-- The compositor uses Smithay, Wayland and Vulkan. X11, XWayland and OpenGL are excluded.
+- The compositor uses Smithay and Wayland, with OpenGL ES 2 through EGL as the approved accelerated renderer and Smithay/Pixman as the planned software fallback. Vulkan is transitional legacy code and must not be extended. X11 and XWayland are excluded.
 - Keep modules small and single-purpose. The compositor owns GPU resources and presentation, not file discovery or media policy.
 - Decode and asset preparation must stay off the render thread. Queues and memory budgets must be bounded.
 - New native packages require Fedora availability, licensing, build-time/runtime classification and least-privilege review before adoption.
 - Do not add a permanent daemon where an in-process bounded worker is sufficient.
+
+
+## Graphics migration status — 30 November 2026
+
+The approved target architecture is Smithay GLES2/EGL, with Pixman as the only planned software fallback. The Vulkan implementation described in the historical sections below is the legacy renderer being replaced; those sections document existing behavior and must not be read as the target architecture.
+
+The current migration foundation includes a per-DRM-node Smithay GLES renderer and a `SmithayDrmOutput` adapter based on Smithay 0.7 `DrmCompositor`, `GbmAllocator` and `GbmFramebufferExporter`. The adapter now takes the fallback desktop color from the immutable `RenderScene` snapshot and renders mapped Wayland toplevel/popup surface trees through the GLES renderer. This keeps desktop appearance state in the frame snapshot rather than passing a separate, potentially inconsistent clear color.
+
+**This is not yet the live output path.** The adapter does not yet render the wallpaper, desktop icons, native panels, context menu, or other AureaOS-owned artwork. `server/rendering.rs` still dispatches to Vulkan scanout and Vulkan CPU-readback backends, while `ManagedDrmSurface` still owns the legacy framebuffer/presentation pools. No Vulkan code has yet been removed. Do not claim that GLES currently drives the physical display.
+
+The next implementation gate is to port the remaining AureaOS scene layers to Smithay render elements and establish one ordered scene list (desktop background/wallpaper, desktop items and shell surfaces, Wayland surfaces, overlays) before changing the live dispatcher and KMS ownership. Build, CI and physical-display validation remain pending.
 
 ## Current implementation
 
