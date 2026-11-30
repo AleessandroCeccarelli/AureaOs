@@ -1,4 +1,4 @@
-# Native DRM/Vulkan test procedure
+# Native DRM/GLES2-EGL test procedure
 
 This procedure is for controlled physical-display tests of AureaOS on a dedicated
 test machine. It does not guarantee recovery from a kernel, GPU, firmware, or
@@ -49,16 +49,16 @@ client is launched. Press Ctrl+C in the launching TTY to request graceful
 shutdown. The launcher first
 attempts to recover unfinished diagnostic sessions from the previous boot, then
 builds the desktop binaries with the committed lockfile and starts the native
-DRM/Vulkan desktop. Each session gets a private report directory under
+DRM/GLES2/EGL desktop. Each session gets a private report directory under
 `diagnostics/runs/`; the launcher captures stdout/stderr and a hardware,
-driver, and Vulkan summary snapshot.
+driver, and EGL/GLES capability summary snapshot.
 The launcher records compositor startup, DRM/KMS output activity, libinput
 device add/remove metadata and rate-limited pointer motion/position samples.
 Application Wayland clients may be launched separately when testing their
 surface lifecycle; they are not part of desktop startup.
 The hardware snapshot includes the kernel input-device inventory, libinput device
 inventory when available, seat status, input device nodes, DRM/GPU drivers, and
-Vulkan summary. The client connects
+EGL/GLES capability summary. The client connects
 to the compositor's `wayland-0` socket. The launcher enables Rust backtraces,
 stores output under `$XDG_STATE_HOME/aureaos/logs` (or
 `~/.local/state/aureaos/logs`), and waits for an interactive shutdown by default. With AUREA_TEST_TIMEOUT set,
@@ -110,7 +110,7 @@ was registered, the compositor presented a frame containing the native desktop s
 
 ## Pointer and touchpad acceptance test
 
-Run this checklist during the first successful native DRM/Vulkan session. These
+Run this checklist during the first successful native DRM/GLES2/EGL session. These
 are physical acceptance checks; Cargo tests and a successful compositor start
 do not replace them.
 
