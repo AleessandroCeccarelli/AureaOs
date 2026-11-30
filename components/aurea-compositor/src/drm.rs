@@ -6,7 +6,6 @@
 //! Native DRM/KMS backend modules.
 
 pub mod connector_identity;
-pub(crate) mod cpu_presentation_backend;
 pub mod device;
 pub mod device_manager;
 pub mod discovery;
@@ -17,7 +16,6 @@ pub mod gbm;
 pub(crate) mod gbm_buffer_allocator;
 pub mod gbm_buffer_writer;
 pub(crate) mod gbm_framebuffer;
-pub(crate) mod gbm_framebuffer_pool;
 pub mod gbm_upload_layout;
 pub(crate) mod gpu_frame_resource;
 pub(crate) mod gpu_frame_resource_registry;
