@@ -162,3 +162,13 @@ The GLES output adapter still does not import or draw the pixels. Worker-complet
 - Reused the existing wallpaper fit/layout and UV clipping calculations to prepare an output-local render element.
 
 The adapter is not yet consumed by `SmithayDrmOutput`; wallpaper is not yet visible through the GLES live path. The active server dispatcher is still Vulkan. No build, formatting, tests, CI, ISO or hardware validation was run.
+
+
+### 30 November 2026 — Wallpaper element connected to Smithay GLES output adapter
+
+- `SmithayDrmOutput` now owns a local `GlesWallpaperTextureCache` and prepares it from decoded pixels carried by the immutable desktop snapshot.
+- The wallpaper `TextureRenderElement` is placed at the bottom of the render-element sequence, followed by mapped Wayland surface trees.
+- Output dimensions are read from Smithay's active DRM mode; initial placement uses Fill and the existing wallpaper crop/UV calculation.
+- Clearing the selected wallpaper drops the renderer-local cache entry; the desktop background color remains the clear fallback.
+
+This change updates the Smithay GLES adapter only. The active server dispatcher remains on Vulkan, so this is not yet a wallpaper visible on physical output. Cursor and context-menu native visuals still need GLES elements. No Cargo check, rustfmt, tests, CI, ISO or hardware validation was run.
