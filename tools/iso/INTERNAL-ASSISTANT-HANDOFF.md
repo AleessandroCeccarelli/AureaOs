@@ -263,3 +263,50 @@ A follow-up source audit confirms the migration boundary is still not connected 
 **Implementation constraint:** do not call `take_all_for_smithay()` as an isolated change. The transfer removes surfaces from the legacy manager; until a presenter registry, matching logical-output association, VBlank routing, modeset/rollback and failure-safe teardown all exist, doing so would orphan active outputs. Implement the new presenter registry and lifecycle as one coordinated migration, then switch the renderer dispatcher. Keep the old owner intact until the new path is fully wired.
 
 This audit is source inspection only. No source code, build, formatting, tests, CI, ISO or hardware validation was performed for this audit.
+
+## Smithay VBlank and surface-transfer follow-up — 2026-11-30
+
+The next source pass located the exact legacy event path and confirmed why a
+surface-only handoff is not yet safe:
+
+- `server/udev_events/device.rs::handle_drm_event` routes every DRM VBlank
+  through `DrmSurfaceManager::on_cpu_vblank`, then
+  `DrmSurfaceManager::on_vblank`, and retires the released CPU/Vulkan
+  framebuffer. There is currently no lookup or dispatch to a
+  `SmithayDrmOutput` by CRTC.
+- Both initial startup (`server/builder.rs`) and hotplug
+  (`server/udev_events/device.rs::register_device_notifier`) use this same
+  Calloop DRM notifier handler. The Smithay presenter must be integrated in
+  this shared path, not only the initial-startup path.
+- `DrmSurfaceManager::take_all_for_smithay` preflights all outputs before
+  transfer, but then removes their entries and CRTC ownership. The caller
+  must retain the returned `DrmSurfaceTransfer` objects while constructing
+  per-output presenters; an error during presenter construction needs a
+  defined rollback/recovery path.
+- The existing surface initializer still constructs the legacy Vulkan frame
+  pool and CPU/GBM presentation objects for each output. These owners and
+  their VBlank retirement code must be retired as part of the same migration.
+- Session pause currently disables legacy surfaces, then clears GBM and
+  Vulkan. A Smithay registry must instead reset/disable its presenters while
+  DRM access is valid, retain/release EGL and GBM in the correct order, and
+  reconstruct or restore presenters after activation.
+- Hot-unplug currently releases legacy surface references before removing GLES,
+  GBM and DRM device owners. The new presenter registry must be drained before
+  those owners are removed.
+
+Implementation order:
+1. Add a per-output Smithay presenter registry with explicit DRM-node, logical
+   output ID and CRTC association.
+2. Make construction transactional: retain transfers until every presenter
+   and logical output association succeeds; restore or safely clear KMS on
+   failure without dropping a live CRTC owner.
+3. Route the shared Calloop VBlank callback to the presenter for the matching
+   node/CRTC and request the next frame only after completion.
+4. Migrate mode changes, connector reconciliation, session pause/resume,
+   hot-unplug and shutdown to that registry.
+5. Only then remove the legacy frame pools, custom scanout presenters,
+   Vulkan backend initialization/dispatch and Vulkan package/feature debt.
+
+This follow-up is an audit and implementation-order record; it does not claim
+that the presenter registry, VBlank migration, tests, CI, ISO or hardware
+validation are complete.
