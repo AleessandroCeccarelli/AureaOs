@@ -557,3 +557,29 @@ Next: continue the Smithay output lifecycle audit, especially the interaction
 between session resume, output mode changes and the per-output presenter
 registry. Preserve presenter/GBM/GLES/DRM ownership whenever a KMS disable or
 rollback operation fails.
+
+
+## Per-device rollback and session-restore ownership hardening — 2026-11-30
+
+The first connector-refresh fix exposed two adjacent paths that could also
+withdraw outputs after a partial Smithay handoff:
+
+- `open_and_integrate` may successfully register presenters for earlier
+  outputs and then fail while constructing a later output. Its rollback now
+  disables every presenter for that DRM device before removing logical outputs
+  or releasing GLES/GBM/DRM resources. If disabling fails, the function returns
+  while retaining the complete dependency set.
+- Session activation and deferred connector-refresh failure previously called
+  `remove_device_outputs` directly. They now use
+  `withdraw_outputs_after_disable`, which removes logical outputs only after
+  all Smithay presenters on that device have successfully disabled. A failed
+  disable keeps the presenter registry and logs the retained ownership.
+
+Commits:
+- `035fdbd193c26aee62669baf1ddd44d406a2338`
+- `b502b408d7d3063e8135aa265cafb61399a8b711`
+
+No per-edit GitHub Actions run was requested or triggered. These related
+lifecycle edits are intentionally being accumulated for one grouped
+format/build/test pass. Runtime VT resume, partial presenter construction,
+connector refresh and physical KMS teardown still require hardware validation.
