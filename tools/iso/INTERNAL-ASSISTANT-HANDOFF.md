@@ -698,3 +698,43 @@ surface render elements. Do not remove the legacy Vulkan cursor cache until
 the full theme path has been migrated.
 
 No build, formatting, test or CI run was triggered for these related edits.
+
+
+## Shared Xcursor decoding and native GLES context-menu artwork — 2026-11-30
+
+The bounds-checked Xcursor parser was moved from the Vulkan module into
+`input/xcursor_file.rs`. Vulkan now consumes the shared input asset decoder;
+the format parser is no longer owned by a graphics backend. This is the
+foundation for bringing the existing Light/Dark Xcursor themes, per-frame
+hotspots and animation metadata to GLES without duplicating file-format code.
+
+The native desktop context menu was also connected to the Smithay GLES output
+adapter:
+
+- Resolve the existing Light/Dark pre-rasterized context-menu asset through
+  `desktop_context_menu_asset`.
+- Load and validate its RGBA8 snapshot once per output presenter, then upload
+  it through the renderer-local `GlesDesktopArtworkCache`.
+- Convert the shared `DesktopContextMenuLayout` bounds from global logical
+  coordinates to output-local physical geometry, reusing the compositor's
+  integer/fractional scale and output transform helpers.
+- Insert the menu above mapped application surfaces and below the native
+  pointer. Missing artwork remains non-fatal and does not add filesystem I/O
+  to subsequent frames.
+- Added geometry tests for native scale, 2x HiDPI and a secondary monitor.
+
+Commits:
+- `e6efdc51070ebd0f67057100057b5ad87c894d4c` — shared parser extraction
+- `20f12846231bbec3c383ac6555b77016fb026572` — input module registration
+- `5c4122c1908e80c97d3f83bcb87e9fb5924c6993` — remove Vulkan-local module
+- `e27d36e58775a0c39b1a09d0755e4c51df2e52e3` — Vulkan shared decoder import
+- `0f7aabef8f38ca46dfbda82a1d81c8d166e58190` — remove duplicate parser
+- `6937ee28e335b3bde99a7d6491b666b545460d5b` — GLES context-menu integration
+- `2e822b91a9211273782a21d8657ddaf2a5ccc1c4` — geometry tests
+
+No build, rustfmt, test or GitHub Actions run was triggered for these edits.
+The GLES context-menu path is source-integrated only; the generated RGBA
+artwork must exist in the configured Human Interfaces root for it to be
+visible. The active server dispatcher still needs a separate migration audit
+before claiming that this GLES presenter is the runtime path. Context-menu
+command dispatch and visual inspection on hardware remain outstanding.
