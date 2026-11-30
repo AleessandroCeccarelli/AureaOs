@@ -439,7 +439,6 @@ impl GpuFrameResource {
     }
 }
 
-
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // AureaOS
@@ -480,11 +479,9 @@ impl fmt::Display for GpuFrameResourceRegistryError {
             Self::UnknownResource(id) => {
                 write!(formatter, "Unknown GPU frame resource {}", id.get())
             }
-            Self::ResourceBusy(id) => write!(
-                formatter,
-                "GPU frame resource {} is still owned",
-                id.get()
-            ),
+            Self::ResourceBusy(id) => {
+                write!(formatter, "GPU frame resource {} is still owned", id.get())
+            },
             Self::Lifecycle(error) => {
                 write!(formatter, "GPU frame-resource lifecycle failed: {error}")
             }
