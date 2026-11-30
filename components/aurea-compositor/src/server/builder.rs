@@ -253,7 +253,11 @@ pub(super) fn build(
 
     #[cfg(feature = "drm")]
     if state.session_active {
-        let nodes = state.drm_devices.iter().map(|(node, _)| *node).collect::<Vec<_>>();
+        let nodes = state
+            .drm_devices
+            .iter()
+            .map(|(node, _)| *node)
+            .collect::<Vec<_>>();
         for node in nodes {
             super::smithay_output_lifecycle::initialize_device_outputs(&mut state, node)?;
         }
