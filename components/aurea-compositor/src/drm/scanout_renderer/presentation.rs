@@ -3,7 +3,7 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Vulkan frame composition, ownership release and atomic KMS submission.
+//! GLES frame composition, ownership release and atomic KMS submission.
 
 use smithay::{
     backend::drm::{DrmSurface, PlaneConfig, PlaneState},
