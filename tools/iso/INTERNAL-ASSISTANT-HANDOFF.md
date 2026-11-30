@@ -377,3 +377,13 @@ surface could be retained from a `DrmCompositor::new` error value.
 - The change does not yet construct `SmithayDrmOutput` instances, recover a consumed surface after `DrmCompositor::new` fails, or route VBlank events to Smithay. Those remain mandatory before switching the live dispatcher away from the legacy owner.
 - Commit: `a8e6a9f12195a5cd0c24cc3841cf93f0263a1ad1`.
 - Validation: GitHub returned no status checks or workflow runs for this commit at inspection time. No local Cargo build/test was available in this session; do not treat the change as verified.
+
+## 2026-11-30 — Failed Smithay constructor recovery primitive
+
+- Added `DrmSurfaceManager::restore_after_failed_smithay_handoff()`.
+- It checks output/CRTC ownership conflicts, asks the still-active owning `DrmDevice` to recreate the consumed KMS surface from the retained CRTC/connector/mode, then rebuilds empty legacy presentation bookkeeping and restores manager ownership.
+- This addresses the constructor ownership contract: `DrmCompositor::new` consumes `DrmSurface` and does not return it on failure.
+- The primitive is not yet called by production presenter construction because the production per-output presenter registry and transactional constructor loop are not wired yet.
+- A failed recreation is returned as an error; callers must retain the DRM device, GBM device and notifier rather than dropping dependencies while KMS ownership is uncertain.
+- Commit: `86fc35736ab17f76545e893b39e31e1ef429a1a9`.
+- Validation: not compiled or hardware-tested in this session; check GitHub Actions before considering it verified.
