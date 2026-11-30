@@ -90,7 +90,7 @@ jobs:
           pkg-config --modversion libturbojpeg
           glslangValidator --version
       - name: Test bounded media decoder with AVIF enabled
-        run: cargo test --locked -p aurea-media --features heif
+        run: cargo test -p aurea-media --features heif
       - name: Compile native AureaOS desktop against Fedora libraries
         run: cargo check --locked --package aurea-desktop --features heif
       - name: Preserve resolved workspace lockfile
