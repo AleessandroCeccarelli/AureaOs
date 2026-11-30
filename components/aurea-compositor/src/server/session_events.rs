@@ -117,7 +117,6 @@ pub(super) fn register_session_events(
                                 // after every KMS surface/presenter is disabled,
                                 // but before releasing the shared GBM devices.
                                 state.gles_backends.clear();
-                                state.vulkan_backends.clear();
                                 super::gbm_lifecycle::clear_gbm_devices(state);
                                 super::gles_lifecycle::refresh_gles_dmabuf_feedback(state);
                                 None
