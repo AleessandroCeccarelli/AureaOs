@@ -69,6 +69,27 @@ impl<E: Error + 'static> std::fmt::Display for CompositorRenderError<E> {
 impl<E: Error + 'static> Error for CompositorRenderError<E> {}
 
 impl AureaCompositor {
+    /// Polls the asynchronous wallpaper decoder and schedules a frame when its
+    /// pixels become available. This keeps worker completion independent from
+    /// unrelated input or client damage events.
+    pub fn poll_wallpaper_decode(&mut self) -> bool {
+        let selected = self.desktop_manager.wallpaper_manager().selected();
+        let became_ready = {
+            let mut runtime = self
+                .wallpaper_runtime
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let was_ready = runtime.pixels().is_some();
+            runtime.refresh(selected).is_some() && !was_ready
+        };
+
+        if became_ready {
+            self.request_all_output_frames();
+        }
+
+        became_ready
+    }
+
     /// Builds a snapshot of the currently mapped surfaces and pointer image.
     pub fn render_scene(&self) -> RenderScene<'_> {
         let pointer_location = self
