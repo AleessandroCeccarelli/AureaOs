@@ -39,7 +39,7 @@ use crate::{
     drm::{
         DrmSession, device_manager::DrmDeviceManager, gbm::GbmDeviceManager,
         identity_registry::DrmDisplayIdentityRegistry, registry::DrmDeviceRegistry,
-        surfaces::DrmSurfaceManager,
+        surfaces::DrmSurfaceManager, output_registry::SmithayOutputRegistry,
     },
     gles::GlesBackend,
     gpu::GpuManager,
@@ -90,6 +90,10 @@ pub(super) struct WaylandState {
     /// Native KMS surfaces grouped by their owning DRM device.
     #[cfg(feature = "drm")]
     pub(super) drm_surfaces: HashMap<DrmNode, DrmSurfaceManager>,
+
+    /// Active Smithay GLES presenters keyed by physical output ID.
+    #[cfg(feature = "drm")]
+    pub(super) smithay_outputs: SmithayOutputRegistry,
 
     /// GBM buffer allocation devices keyed by their DRM identity.
     #[cfg(feature = "drm")]
