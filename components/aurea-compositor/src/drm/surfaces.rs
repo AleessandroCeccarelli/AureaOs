@@ -360,6 +360,47 @@ impl DrmSurfaceManager {
         self.surfaces.get_mut(&output_id)
     }
 
+    /// Atomically preflights and transfers every idle output surface to Smithay.
+    ///
+    /// The preflight covers the complete device before removing any entry, so a
+    /// busy output cannot leave the device split between legacy and Smithay
+    /// presentation ownership. The caller must retain the returned transfers
+    /// until their matching logical outputs and GLES presenters are created.
+    pub(crate) fn take_all_for_smithay(
+        &mut self,
+    ) -> Result<Vec<DrmSurfaceTransfer>, DrmSurfaceManagerError> {
+        for (output_id, managed) in &self.surfaces {
+            let reason = if managed.staged_previous_mode.is_some() {
+                Some("a native mode transaction is still staged")
+            } else if managed.presentation.pending().is_some()
+                || managed.presentation.current().is_some()
+            {
+                Some("the legacy KMS presenter still owns a current or pending frame")
+            } else if !managed.frame_pool.is_empty() {
+                Some("the Vulkan scanout pool still retains framebuffers")
+            } else if managed.cpu_frame_pool.pending().is_some()
+                || !managed.cpu_frame_pool.is_empty()
+            {
+                Some("the CPU/GBM presenter still retains or awaits framebuffers")
+            } else {
+                None
+            };
+
+            if let Some(reason) = reason {
+                return Err(DrmSurfaceManagerError::SurfaceTransferBusy {
+                    output_id: *output_id,
+                    reason,
+                });
+            }
+        }
+
+        let output_ids = self.surfaces.keys().copied().collect::<Vec<_>>();
+        output_ids
+            .into_iter()
+            .map(|output_id| self.take_for_smithay(output_id))
+            .collect()
+    }
+
     /// Transfers one completely idle surface to Smithay's native compositor.
     ///
     /// The old Vulkan/CPU presentation owners are discarded only when they hold
