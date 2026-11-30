@@ -21,7 +21,6 @@ use crate::drm::{
     },
 };
 
-
 impl DrmSurfaceManager {
     /// Discovers outputs and creates one KMS surface for each usable connector.
     ///
