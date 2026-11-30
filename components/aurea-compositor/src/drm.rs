@@ -25,6 +25,7 @@ pub mod identity;
 pub mod identity_registry;
 pub mod modeset_transaction;
 pub mod output;
+pub(crate) mod output_registry;
 pub mod outputs;
 pub mod plane_formats;
 pub mod presentation;
