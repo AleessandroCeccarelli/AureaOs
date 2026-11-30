@@ -172,3 +172,12 @@ The adapter is not yet consumed by `SmithayDrmOutput`; wallpaper is not yet visi
 - Clearing the selected wallpaper drops the renderer-local cache entry; the desktop background color remains the clear fallback.
 
 This change updates the Smithay GLES adapter only. The active server dispatcher remains on Vulkan, so this is not yet a wallpaper visible on physical output. Cursor and context-menu native visuals still need GLES elements. No Cargo check, rustfmt, tests, CI, ISO or hardware validation was run.
+
+
+### 30 November 2026 — Smithay GLES render-element stacking correction
+
+- Corrected `SmithayDrmOutput` element ordering: Smithay's `DrmCompositor::render_frame` contract consumes elements front-to-back, so mapped Wayland surfaces must precede the wallpaper element.
+- The wallpaper is now appended after the application surface trees and remains the bottom-most background layer; it can no longer be composited over application windows due to reversed ordering.
+- Confirmed the ordering contract against Smithay 0.7's DRM compositor documentation and source: https://docs.rs/smithay/latest/src/smithay/backend/drm/compositor/mod.rs.html.
+
+This is a source-level correction in the inactive GLES adapter. The active dispatcher remains Vulkan; native DRM surface ownership, GLES VBlank integration and live output presentation are still outstanding. No build, formatting, tests, CI, ISO or hardware validation was run.
