@@ -178,7 +178,10 @@ pub(super) fn open_and_integrate(state: &mut WaylandState, node: DrmNode) -> io:
     }
 
     #[cfg(feature = "gles")]
-    super::super::gles_lifecycle::initialize_gles_backend(state, node);
+    {
+        super::super::gles_lifecycle::initialize_gles_backend(state, node);
+        super::super::gles_lifecycle::refresh_gles_dmabuf_feedback(state);
+    }
 
     super::super::vulkan_lifecycle::initialize_vulkan_backend(state, node);
 
