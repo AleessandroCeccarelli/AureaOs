@@ -36,7 +36,7 @@ use smithay::{
 use smithay::wayland::dmabuf::{DmabufFeedback, DmabufGlobal, DmabufState};
 
 use crate::{
-    desktop::DesktopManager,
+    desktop::{DesktopManager, WallpaperRuntime},
     frame::FrameScheduler,
     input::{
         cursor_animation::CursorLocateAnimation,
@@ -119,6 +119,8 @@ pub struct AureaCompositor {
     popup_manager: smithay::desktop::PopupManager,
     pub(crate) popup_placement_registry: popup_placement::PopupPlacementRegistry,
     desktop_manager: DesktopManager,
+    /// Decodes selected wallpaper assets off the render thread and retains CPU pixels.
+    wallpaper_runtime: std::sync::Mutex<WallpaperRuntime>,
     desktop_items: DesktopItemsManager,
     output_manager: OutputManager,
     frame_scheduler: FrameScheduler,
@@ -217,6 +219,7 @@ impl AureaCompositor {
             popup_manager: smithay::desktop::PopupManager::default(),
             popup_placement_registry: popup_placement::PopupPlacementRegistry::default(),
             desktop_manager: DesktopManager::default(),
+            wallpaper_runtime: std::sync::Mutex::new(WallpaperRuntime::new()),
             desktop_items: DesktopItemsManager::default(),
             output_manager: OutputManager::new(),
             frame_scheduler: FrameScheduler::new(),
