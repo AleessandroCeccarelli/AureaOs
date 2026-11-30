@@ -5,7 +5,7 @@
 
 //! Technology-independent capture session coordination.
 //!
-//! This crate deliberately contains no Wayland, Vulkan, PipeWire or encoder
+//! This crate deliberately contains no Wayland, graphics API, PipeWire or encoder
 //! dependencies. Platform adapters belong in separate modules or services.
 
 mod coordinator;
