@@ -293,6 +293,4 @@ impl DrmSurfaceManager {
         self.surfaces.clear();
         self.crtc_owners.clear();
     }
-
-
-
+}
