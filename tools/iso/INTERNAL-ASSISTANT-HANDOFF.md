@@ -583,3 +583,33 @@ No per-edit GitHub Actions run was requested or triggered. These related
 lifecycle edits are intentionally being accumulated for one grouped
 format/build/test pass. Runtime VT resume, partial presenter construction,
 connector refresh and physical KMS teardown still require hardware validation.
+
+
+## GLES/EGL renderer lifetime across VT pause and resume — 2026-11-30
+
+A further session-lifecycle trace found that the Smithay presenters were
+disabled and cleared on VT pause, but the per-device `GlesBackend` objects
+were not. Each backend retains a GBM device clone and EGL/GLES renderer state.
+The resume path also rebuilt GBM and Vulkan but did not explicitly recreate
+GLES before attempting to construct Smithay presenters. This could leave a
+stale EGL context after VT activation or prevent presenter reconstruction.
+
+Changes committed to `main`:
+
+- After all Smithay presenters and legacy KMS surfaces are successfully
+  disabled, the pause path now drops `gles_backends` before clearing the
+  shared GBM device manager. It then refreshes GLES DMA-BUF feedback.
+- Session activation now initializes a fresh GLES backend for each retained
+  DRM node after GBM restoration and before recreating KMS surfaces and
+  Smithay presenters. GLES DMA-BUF feedback is refreshed after the renderer
+  initialization pass.
+- Normal event-loop shutdown now drops GLES renderers after KMS teardown and
+  before releasing GBM devices.
+- Commits:
+  `efe9923bb9387ae1bd68c784ed55c8da3bdc3422`,
+  `dcaadf1a98024dfabaa9595e342e333cd5e36da1`,
+  `4fd5722acad1f5e91c370eb06ffb7e1be942999b`.
+
+These edits are grouped with the preceding presenter teardown changes for the
+next validation pass. No GitHub Actions run was triggered for each individual
+edit. VT pause/resume and EGL reinitialization still need real-device testing.
