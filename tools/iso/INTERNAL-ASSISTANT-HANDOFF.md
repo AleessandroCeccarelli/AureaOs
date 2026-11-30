@@ -322,3 +322,15 @@ A direct inspection of `drm/smithay_output.rs` refines the wallpaper status:
 - The current adapter hard-codes `WallpaperFitMode::Fill`. Before calling this complete, verify whether the selected wallpaper fit mode is meant to come from the desktop snapshot; if so, carry that immutable setting through the snapshot rather than reading mutable global state during rendering.
 
 The next implementation unit remains the transactional per-output presenter registry and shared CRTC/VBlank lifecycle. Keep the existing wallpaper adapter and connect it to that lifecycle; do not report wallpaper-on-screen until a real KMS frame is observed.
+
+## Logical Smithay Output association — 2026-11-30
+
+The exact logical-output lookup has now been located; the earlier audit's wording that association still needed to be discovered is superseded by this finding:
+
+- `AureaCompositor::wayland_output(output_id)` in `compositor/output_publication.rs` returns a retained clone of the exact Smithay `Output` published for that physical `OutputId`. Its documentation explicitly requires DRM presenters to use this same object so Wayland surface membership, mode and identity remain aligned.
+- Startup/hotplug currently calls `initialize_drm_surfaces` before `refresh_device_outputs` in `server/udev_events/device.rs::open_and_integrate`. Thus the native KMS surface exists first; the logical Smithay `Output` becomes available only after successful output reconciliation/publication.
+- `DrmSurfaceManager::initialize` and `refresh_device_outputs` independently rediscover connectors, but both derive IDs from the same DRM connector identity. A future presenter-construction phase must validate that every transferred surface ID has a published Smithay Output and that the output is enabled before consuming the surface.
+- This gives a concrete integration point: after successful `refresh_device_outputs`, perform a transactional per-device presenter construction using `wayland_output(id)`, the device's GBM allocation device, and its GLES renderer. Do not attempt construction inside `initialize_outputs` before Wayland output publication.
+- Hotplug reconciliation can add, update or remove IDs without replacing the whole DRM device. Presenter reconciliation must therefore compare the manager's owned IDs against the new logical output set, preserve presenters for retained IDs where safe, and remove presenters for disconnected/disabled outputs only after KMS teardown succeeds.
+
+No presenter was constructed or transferred in this inspection. The legacy manager remains the sole live KMS owner and the active rendering dispatcher remains Vulkan. The missing safety primitive is still failure-safe transfer/recovery for the non-cloneable `DrmSurface`: the current bulk transfer removes ownership from `DrmSurfaceManager`, while `SmithayDrmOutput::new` can fail. Implement an explicit recovery/disable transaction before wiring this into startup or hotplug.
