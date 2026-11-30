@@ -135,7 +135,7 @@ A concrete rendering backend, physical frame presentation, complete DRM/KMS mode
 
 Rust is the primary programming language for AureaOS components where appropriate.
 
-**Vulkan is the selected and exclusive graphics rendering API for AureaOS.** The architectural decision is established, but the complete rendering and presentation pipeline remains under development.
+**OpenGL ES 2 through EGL using Smithay is the selected accelerated graphics API; Smithay/Pixman is the only planned software fallback, subject to validation. Vulkan is transitional legacy code.** The architectural decision is established, but the complete rendering and presentation pipeline remains under development.
 
 ## 6. First-Party Applications and System Integration
 
