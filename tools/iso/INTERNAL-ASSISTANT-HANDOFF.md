@@ -767,3 +767,13 @@ menu are integrated into the Smithay GLES render-element list at source level;
 their appearance, alpha blending, z-order and clipping still require grouped
 runtime validation. Selection interaction remains a semantic state update;
 double-click activation and file/application operations are not implemented.
+
+
+### Renderer decoupling update — 2026-11-30
+- Added `components/aurea-compositor/src/drm/gpu_frame_resource.rs` and registered it in `drm.rs`. The frame-resource types and registry have been extracted from the Vulkan namespace into DRM/GPU-neutral ownership code.
+- `drm/frame_coordinator.rs` and `drm/presentation_backend.rs` now refer to the extracted identifiers.
+- External ownership terminology replaced Vulkan foreign-queue terminology in the extracted lifecycle and coordinator. This is a naming/namespace extraction only: the legacy lifecycle still needs a correctness review before it can be considered the GLES synchronization implementation.
+- Confirmed `render::dmabuf_layout` is publicly declared by `src/render.rs`; the renderer-neutral DMA-BUF layout import in `surface_tree.rs` therefore has a valid module path.
+- The active GLES path is `SmithayDrmOutput` with Smithay `DrmCompositor`, GBM allocator/exporter and EGL/GLES renderer. The separate `drm/scanout_renderer.rs` remains Vulkan-specific legacy code and has no discovered runtime construction call in the current search; verify all references before deleting it.
+- `ManagedDrmSurface` still owns `VulkanDrmFramePool`, the legacy presentation backend and CPU pool. These owners and their mode/VBlank/teardown paths remain to be removed or migrated before deleting `src/vulkan/`.
+- No compilation, tests, rustfmt or CI were run during this extraction block. Do not treat the migration as complete or green.
