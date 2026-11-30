@@ -169,3 +169,16 @@ Do not claim wallpaper or shell visuals are GLES-rendered until their render ele
 The artificial `aurea-welcome` Wayland demo client has been removed completely. Its standalone binary, hand-written painter/typography, SHM frame allocator, protocol handlers and child-process lifecycle were deleted. `aurea-desktop` no longer has a `--welcome-client` mode and `DesktopCompositorFactory` returns the native compositor service directly. The `AUREAOS_LIVE_MINIMAL` environment switch was removed from the systemd unit; there is no longer a developer-vs-Live Welcome toggle. The native compositor is the only desktop surface composition root. Do not recreate or reintroduce a fake desktop/window to make the screen look populated: render the real AureaOS desktop scene directly through the approved GLES2/EGL pipeline. Application windows remain ordinary independent Wayland clients.
 
 The Wayland surface lifecycle, native DRM test procedure, Saturday boot acceptance test and audit ledger were updated. Old diagnostic captures mentioning Welcome are retained as historical evidence and must not be mistaken for the current runtime. No build, Cargo lockfile regeneration, tests, ISO build or hardware validation has been run for this removal. Continue exclusively with the native GLES video/rendering migration.
+
+
+## Wallpaper CPU decode ownership — 2026-11-30
+
+Committed on `main`:
+
+- Added `desktop/wallpaper/runtime.rs` with a renderer-independent `WallpaperRuntime`. It owns the existing bounded `WallpaperDecodeService`, reconciles selected asset identity, polls without blocking, and retains completed RGBA8 pixels in `Arc<WallpaperPixels>`.
+- Added the runtime to `AureaCompositor`; each immutable render snapshot now carries the ready decoded pixel buffer through `DesktopSnapshot` → `WallpaperSnapshot`. The compressed asset remains available as before.
+- The runtime does not know about EGL/GLES/Vulkan/Pixman/DRM. This is the CPU-side ownership boundary required before creating one GPU texture per GLES renderer.
+
+**Not yet complete:** the Smithay GLES output adapter does not consume these pixels yet; there is no GLES texture cache or wallpaper render element. The render loop also still needs an explicit worker-completion redraw signal so a decode finishing after the current frame is guaranteed to be displayed without waiting for unrelated input. Do not claim wallpaper presentation is active. Next implement the GLES texture import/cache and ordered wallpaper element, then wire completion-driven redraw scheduling.
+
+No build, formatting, tests, CI, ISO build or hardware validation was run for these commits.
