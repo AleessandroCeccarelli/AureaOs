@@ -188,6 +188,39 @@ impl DrmSurfaceManager {
         self.surfaces.get_mut(&output_id)
     }
 
+    /// Transfers the native surface to Smithay while retaining enough
+    /// connector/mode metadata to recreate it if presenter construction fails.
+    pub(crate) fn take_for_smithay(
+        &mut self,
+        output_id: OutputId,
+    ) -> Result<DrmSurfaceTransfer, DrmSurfaceManagerError> {
+        let managed = self
+            .surfaces
+            .remove(&output_id)
+            .ok_or(DrmSurfaceManagerError::UnsupportedMode { output_id })?;
+        self.crtc_owners.remove(&managed.crtc());
+
+        let ManagedDrmSurface {
+            output_id,
+            connector,
+            native_modes,
+            surface,
+        } = managed;
+        let recovery = DrmSurfaceRecovery {
+            crtc: surface.crtc(),
+            connector,
+            mode: surface.current_mode(),
+        };
+
+        Ok(DrmSurfaceTransfer {
+            output_id,
+            connector,
+            native_modes,
+            recovery,
+            surface,
+        })
+    }
+
     /// Recreates the DRM surface after Smithay consumed it but failed to
     /// construct its native compositor. Smithay does not return the consumed
     /// surface on error, so the retained CRTC/connector/mode tuple is the
