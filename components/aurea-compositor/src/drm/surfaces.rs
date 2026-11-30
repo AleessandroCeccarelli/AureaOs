@@ -62,6 +62,10 @@ pub enum DrmSurfaceManagerError {
         output_id: OutputId,
         message: String,
     },
+    SurfaceTransferBusy {
+        output_id: OutputId,
+        reason: &'static str,
+    },
 }
 
 impl fmt::Display for DrmSurfaceManagerError {
@@ -115,6 +119,10 @@ impl fmt::Display for DrmSurfaceManagerError {
             Self::SurfaceCreation { output_id, message } => write!(
                 f,
                 "Failed to create DRM surface for output {output_id}: {message}"
+            ),
+            Self::SurfaceTransferBusy { output_id, reason } => write!(
+                f,
+                "Cannot transfer DRM surface for output {output_id} to Smithay: {reason}"
             ),
         }
     }
@@ -303,6 +311,17 @@ impl ManagedDrmSurface {
     }
 }
 
+/// Exclusive handoff of an idle native surface to Smithay's DrmCompositor.
+pub(crate) struct DrmSurfaceTransfer {
+    pub(crate) output_id: OutputId,
+    pub(crate) connector: connector::Handle,
+    pub(crate) native_modes: Vec<(
+        crate::drm::output::DrmModeInfo,
+        smithay::reexports::drm::control::Mode,
+    )>,
+    pub(crate) surface: DrmSurface,
+}
+
 /// Owns all KMS surfaces created for one DRM device.
 ///
 /// CRTC allocation is exclusive within this manager. A manager must be
@@ -339,6 +358,62 @@ impl DrmSurfaceManager {
 
     pub fn get_mut(&mut self, output_id: OutputId) -> Option<&mut ManagedDrmSurface> {
         self.surfaces.get_mut(&output_id)
+    }
+
+    /// Transfers one completely idle surface to Smithay's native compositor.
+    ///
+    /// The old Vulkan/CPU presentation owners are discarded only when they hold
+    /// no framebuffers, no KMS page flip is pending, and no mode transaction is
+    /// staged. This prevents two presentation lifecycles from owning one CRTC.
+    pub(crate) fn take_for_smithay(
+        &mut self,
+        output_id: OutputId,
+    ) -> Result<DrmSurfaceTransfer, DrmSurfaceManagerError> {
+        let managed = self
+            .surfaces
+            .get(&output_id)
+            .ok_or(DrmSurfaceManagerError::UnsupportedMode { output_id })?;
+
+        let reason = if managed.staged_previous_mode.is_some() {
+            Some("a native mode transaction is still staged")
+        } else if managed.presentation.pending().is_some()
+            || managed.presentation.current().is_some()
+        {
+            Some("the legacy KMS presenter still owns a current or pending frame")
+        } else if !managed.frame_pool.is_empty() {
+            Some("the Vulkan scanout pool still retains framebuffers")
+        } else if managed.cpu_frame_pool.pending().is_some()
+            || !managed.cpu_frame_pool.is_empty()
+        {
+            Some("the CPU/GBM presenter still retains or awaits framebuffers")
+        } else {
+            None
+        };
+
+        if let Some(reason) = reason {
+            return Err(DrmSurfaceManagerError::SurfaceTransferBusy { output_id, reason });
+        }
+
+        let managed = self
+            .surfaces
+            .remove(&output_id)
+            .ok_or(DrmSurfaceManagerError::UnsupportedMode { output_id })?;
+        self.crtc_owners.remove(&managed.crtc());
+
+        let ManagedDrmSurface {
+            output_id,
+            connector,
+            native_modes,
+            surface,
+            ..
+        } = managed;
+
+        Ok(DrmSurfaceTransfer {
+            output_id,
+            connector,
+            native_modes,
+            surface,
+        })
     }
 
     /// Stages a supported logical mode on the native KMS surface.
