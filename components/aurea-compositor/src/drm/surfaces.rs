@@ -286,11 +286,11 @@ impl DrmSurfaceManager {
         self.crtc_owners.clear();
     }
 
-    /// Disables every KMS surface before releasing its buffers and ownership.
+    /// Disables every untransferred KMS surface before releasing its ownership.
     ///
     /// Every surface is attempted. Successfully disabled surfaces are removed;
     /// failed surfaces and their CRTC ownership remain retained so callers can
-    /// retry teardown and must not release dependent GBM/GLES resources.
+    /// retry teardown before releasing dependent DRM/GBM/GLES resources.
     pub fn clear(&mut self) -> Result<(), String> {
         let output_ids: Vec<_> = self.surfaces.keys().copied().collect();
         let mut errors = Vec::new();
