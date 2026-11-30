@@ -44,13 +44,13 @@ The host desktop environment used by the developer does not determine the target
 
 - Rust is the implementation language.
 - Smithay provides Wayland protocol handling and DRM/KMS, GBM, libinput, libseat and device integration.
-- The renderer is the project-owned Vulkan implementation in `components/aurea-compositor/src/vulkan/`.
+- The renderer is Smithay's GLES2/EGL renderer integrated with AureaOS-owned scene and presentation policy.
 - The accelerated graphics path is Smithay GLES2/EGL, using Fedora/Mesa drivers; do not require Vulkan loader/API support.
 - Smithay/Pixman is the only planned software fallback and must be integrated and performance-validated before being advertised as supported.
 - Runtime checks must report missing EGL/GLES/GBM/DRM capabilities clearly. Do not introduce a second renderer or custom GPU driver stack.
 - Installer preflight, package manifests and validation must be capability-oriented and must not reject hardware solely for missing Vulkan support.
 
-Smithay's `backend_vulkan` feature exposes Vulkan backend/device functionality; it is not itself a ready-made compositor renderer. AureaOS owns the rendering implementation and its resource lifecycle.
+Smithay provides the maintained GLES/EGL renderer and platform integration. AureaOS owns scene policy and desktop behavior; it must not maintain a parallel Vulkan renderer.
 
 ## 5. Developer host and target separation
 
@@ -70,9 +70,9 @@ For constrained hardware, the build uses one Cargo job and disables incremental 
 6. Boot the exact candidate in QEMU/OVMF UEFI.
 7. Boot the same checksum-verified candidate from Ventoy on the Lenovo.
 8. Confirm the native AureaOS desktop is visible.
-9. Continue pointer, touchpad, touchscreen, tablet, DRM/KMS and Vulkan hardware tests.
+9. Continue pointer, touchpad, touchscreen, tablet, DRM/KMS and GLES2/EGL hardware tests.
 
-The desktop's graphics requirements are not relaxed to make the ISO appear to boot. If the target GPU cannot satisfy the Vulkan contract, record the incompatibility and address hardware support within the approved Vulkan architecture.
+The desktop's graphics requirements are not relaxed to make the ISO appear to boot. Validate GLES2/EGL and the supported DRM/KMS presentation path on target hardware; record incompatible devices explicitly.
 
 ## 7. Fedora 45 / KIWI DNF5 compatibility
 
@@ -94,7 +94,7 @@ The next Fedora 45 KIWI run must prove that package resolution and the prepare p
 - KIWI NG prepare: https://osinside.github.io/kiwi/commands/system_prepare.html
 - KIWI NG create: https://osinside.github.io/kiwi/commands/system_create.html
 - Smithay 0.7 features: https://docs.rs/crate/smithay/0.7.0/features
-- Smithay 0.7 Vulkan backend: https://smithay.github.io/smithay/smithay/backend/renderer/vulkan/index.html
+- Smithay 0.7 GLES renderer: https://smithay.github.io/smithay/smithay/backend/renderer/gles/index.html
 - Fedora 45 KIWI CLI: https://packages.fedoraproject.org/pkgs/kiwi/kiwi-cli/fedora-45.html
 - Fedora 45 KIWI Live module: https://packages.fedoraproject.org/pkgs/kiwi/dracut-kiwi-live/fedora-45.html
 
