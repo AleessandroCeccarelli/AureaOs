@@ -37,14 +37,10 @@ use smithay::{
 
 use crate::{
     desktop::{
-        DesktopIconTextureKey, DesktopTheme, WallpaperFitMode, desktop_icon_asset,
+        DesktopIconTextureKey, WallpaperFitMode, desktop_icon_asset,
         desktop_item_geometries, load_desktop_icon_snapshot,
     },
-    gles::{
-        GlesBackend,
-        desktop_artwork::GlesDesktopArtworkCache,
-        wallpaper::GlesWallpaperTextureCache,
-    },
+    gles::{GlesBackend, desktop_artwork::GlesDesktopArtworkCache, wallpaper::GlesWallpaperTextureCache},
     render::{RenderScene, shm_buffer::ShmBufferSnapshot},
     renderer::RenderTarget,
 };
@@ -223,12 +219,9 @@ impl SmithayDrmOutput {
             else {
                 continue;
             };
-            let Some(descriptor) = desktop_icon_asset(
-                item,
-                theme,
-                trash_state,
-                target.effective_scale(),
-            ) else {
+            let Some(descriptor) =
+                desktop_icon_asset(item, theme, trash_state, target.effective_scale())
+            else {
                 continue;
             };
             let key = descriptor.key;
@@ -247,7 +240,10 @@ impl SmithayDrmOutput {
                 self.desktop_artwork_snapshots.insert(key, snapshot);
             }
 
-            let Some(snapshot) = self.desktop_artwork_snapshots.get(&key).and_then(Option::as_ref)
+            let Some(snapshot) = self
+                .desktop_artwork_snapshots
+                .get(&key)
+                .and_then(Option::as_ref)
             else {
                 continue;
             };
@@ -257,7 +253,10 @@ impl SmithayDrmOutput {
 
             if let Some(element) = self.desktop_artwork_cache.render_element(
                 &key,
-                (f64::from(geometry.geometry.x()), f64::from(geometry.geometry.y())),
+                (
+                    f64::from(geometry.geometry.x()),
+                    f64::from(geometry.geometry.y()),
+                ),
                 (geometry.geometry.width(), geometry.geometry.height()),
                 smithay::backend::renderer::element::Kind::Unspecified,
             ) {

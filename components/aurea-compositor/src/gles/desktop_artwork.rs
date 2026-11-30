@@ -22,10 +22,7 @@ use smithay::{
     utils::Size,
 };
 
-use crate::{
-    desktop::DesktopIconTextureKey,
-    render::shm_buffer::ShmBufferSnapshot,
-};
+use crate::{desktop::DesktopIconTextureKey, render::shm_buffer::ShmBufferSnapshot};
 
 /// Maximum number of distinct desktop artwork textures retained by one EGL context.
 pub const MAX_DESKTOP_ARTWORK_TEXTURES: usize = 64;
@@ -47,7 +44,9 @@ pub enum GlesDesktopArtworkError {
 impl std::fmt::Display for GlesDesktopArtworkError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::InvalidDimensions => formatter.write_str("Desktop artwork dimensions are invalid"),
+            Self::InvalidDimensions => {
+                formatter.write_str("Desktop artwork dimensions are invalid")
+            }
             Self::CacheCapacity => formatter.write_str("Desktop artwork texture cache is full"),
             Self::Upload(error) => write!(formatter, "GLES desktop artwork upload failed: {error}"),
         }
@@ -99,8 +98,7 @@ impl GlesDesktopArtworkCache {
             return Ok(false);
         }
 
-        if !self.textures.contains_key(&key)
-            && self.textures.len() >= MAX_DESKTOP_ARTWORK_TEXTURES
+        if !self.textures.contains_key(&key) && self.textures.len() >= MAX_DESKTOP_ARTWORK_TEXTURES
         {
             return Err(GlesDesktopArtworkError::CacheCapacity);
         }
