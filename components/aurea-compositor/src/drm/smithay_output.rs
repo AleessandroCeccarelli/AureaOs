@@ -37,8 +37,8 @@ use smithay::{
 
 use crate::{
     desktop::{
-        DesktopIconTextureKey, desktop_icon_asset, desktop_item_geometries,
-        load_desktop_icon_snapshot,
+        DesktopIconTextureKey, desktop_context_menu_asset, desktop_icon_asset,
+        desktop_item_geometries, load_desktop_icon_snapshot,
     },
     gles::{
         GlesBackend, desktop_artwork::GlesDesktopArtworkCache,
@@ -154,6 +154,7 @@ impl SmithayDrmOutput {
             .collect::<Vec<AureaGlesRenderElement>>();
 
         self.prepare_desktop_artwork(renderer, scene, target, &mut elements)?;
+        self.prepare_context_menu_artwork(renderer, scene, target, &mut elements)?;
 
         // Named Wayland cursor icons are compositor-owned assets. Until the
         // full Xcursor theme decoder is moved out of the legacy Vulkan cache,
@@ -287,6 +288,65 @@ impl SmithayDrmOutput {
                 smithay::backend::renderer::element::Kind::Unspecified,
             ) {
                 elements.push(element.into());
+            }
+        }
+
+        Ok(())
+    }
+
+    /// Loads the selected native context-menu artwork and inserts it above
+    /// application surfaces but below the pointer, without filesystem work
+    /// after the immutable asset snapshot has been captured.
+    fn prepare_context_menu_artwork(
+        &mut self,
+        renderer: &mut GlesRenderer,
+        scene: &RenderScene<'_>,
+        target: &RenderTarget,
+        elements: &mut Vec<AureaGlesRenderElement>,
+    ) -> Result<(), String> {
+        let Some(menu) = scene.context_menu() else {
+            return Ok(());
+        };
+        let descriptor = desktop_context_menu_asset(scene.context_menu_theme());
+        let key = descriptor.key;
+
+        if !self.desktop_artwork_snapshots.contains_key(&key) {
+            let root = std::env::var_os("AUREA_HUMAN_INTERFACES_ROOT")
+                .map(PathBuf::from)
+                .unwrap_or_else(|| PathBuf::from("/usr/share/aureaos/human-interfaces"));
+            let snapshot = match load_desktop_icon_snapshot(&root, &descriptor) {
+                Ok((_, snapshot)) => Some(snapshot),
+                Err(error) => {
+                    eprintln!("AureaOS: context-menu artwork unavailable: {error}");
+                    None
+                }
+            };
+            self.desktop_artwork_snapshots.insert(key, snapshot);
+        }
+
+        let Some(snapshot) = self
+            .desktop_artwork_snapshots
+            .get(&key)
+            .and_then(Option::as_ref)
+        else {
+            return Ok(());
+        };
+
+        self.desktop_artwork_cache
+            .prepare(renderer, key, snapshot.clone())
+            .map_err(|error| error.to_string())?;
+
+        if let Some((location, size)) = context_menu_geometry(menu, target) {
+            if let Some(element) = self.desktop_artwork_cache.render_element(
+                &key,
+                location,
+                size,
+                smithay::backend::renderer::element::Kind::Unspecified,
+            ) {
+                // Render elements are front-to-back: put the menu in front of
+                // mapped surfaces. The native pointer is inserted at index 0
+                // immediately afterwards and remains the topmost scene item.
+                elements.insert(0, element.into());
             }
         }
 
@@ -432,3 +492,54 @@ impl SmithayDrmOutput {
             .map_err(|error| format!("Smithay KMS mode change failed: {error}"))
     }
 }
+
+/// Converts the shared global-logical context-menu bounds to one output's
+/// transformed physical coordinates. Geometry is output-local and clipped
+/// by the KMS target rather than assuming a single-monitor desktop origin.
+fn context_menu_geometry(
+    menu: &aurea_desktop_api::desktop::DesktopContextMenuLayout,
+    target: &RenderTarget,
+) -> Option<((f64, f64), (i32, i32))> {
+    use smithay::utils::Transform;
+
+    let bounds = menu.placement().bounds();
+    let origin = bounds.origin();
+    let logical_origin = (origin.x, origin.y);
+    let logical_size = (bounds.width(), bounds.height());
+
+    let geometry = if let Some(scale) = target.fractional_scale() {
+        crate::render::geometry::surface_geometry_with_fractional_scale(
+            logical_origin,
+            logical_size,
+            1,
+            Transform::Normal,
+            target.logical_origin(),
+            scale,
+        )?
+    } else {
+        crate::render::geometry::surface_geometry(
+            logical_origin,
+            logical_size,
+            1,
+            Transform::Normal,
+            target.logical_origin(),
+            target.scale(),
+        )?
+    };
+
+    let geometry = crate::render::geometry::transform_geometry_for_output(
+        geometry,
+        target.width(),
+        target.height(),
+        target.transform(),
+    )?;
+
+    Some((
+        (f64::from(geometry.x()), f64::from(geometry.y())),
+        (
+            i32::try_from(geometry.width()).ok()?,
+            i32::try_from(geometry.height()).ok()?,
+        ),
+    ))
+}
+
