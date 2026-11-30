@@ -49,7 +49,13 @@ impl SmithayOutputRegistry {
         self.outputs.get(&output_id)
     }
 
-    pub(crate) fn get_mut(&mut self, output_id: OutputId) -> Option<&mut SmithayDrmOutput> {\n        self.outputs.get_mut(&output_id)\n    }\n\n    pub(crate) fn iter(&self) -> impl Iterator<Item = (&OutputId, &SmithayDrmOutput)> {\n        self.outputs.iter()\n    }\n\n    pub(crate) fn insert(\n        &mut self,
+    pub(crate) fn get_mut(&mut self, output_id: OutputId) -> Option<&mut SmithayDrmOutput> {
+        self.outputs.get_mut(&output_id)
+    }
+
+    pub(crate) fn iter(&self) -> impl Iterator<Item = (&OutputId, &SmithayDrmOutput)> {
+        self.outputs.iter()
+    }\n\n    pub(crate) fn insert(\n        &mut self,
         output_id: OutputId,
         presenter: SmithayDrmOutput,
     ) -> Result<(), SmithayOutputRegistryError> {
@@ -91,6 +97,24 @@ impl SmithayOutputRegistry {
     pub(crate) fn remove_device(&mut self, device_id: u64) {
         self.outputs
             .retain(|output_id, _| (*output_id >> 32) as u64 != device_id);
+    }
+
+    /// Disables every active KMS output before releasing any presenter resources.
+    ///
+    /// All presenters remain owned by the registry if any disable operation
+    /// fails, so their GBM buffers cannot be dropped while scanout may use them.
+    pub(crate) fn disable_all(&mut self) -> Result<(), String> {
+        let mut errors = Vec::new();
+        for (output_id, presenter) in self.outputs.iter_mut() {
+            if let Err(error) = presenter.disable() {
+                errors.push(format!("output {output_id}: {error}"));
+            }
+        }
+        if errors.is_empty() {
+            Ok(())
+        } else {
+            Err(errors.join("; "))
+        }
     }
 
     pub(crate) fn clear(&mut self) {
