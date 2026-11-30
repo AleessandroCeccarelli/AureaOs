@@ -229,7 +229,7 @@ impl GlesNativeCursorTexture {
             let Some(mut byte_len) = byte_len else { continue };
             if byte_len > MAX_ASSET_BYTES {
                 metadata.truncate(1);
-                byte_len = metadata[0].rgba8.len();
+                byte_len = metadata.first().map_or(0, |frame| frame.rgba8.len());
             }
             if metadata.is_empty() || byte_len > MAX_CACHED_BYTES {
                 continue;
@@ -388,8 +388,32 @@ fn cursor_geometry(
 
 #[cfg(test)]
 mod tests {
-    use super::{frame_index_for_elapsed, cache_key};
-    use crate::desktop::DesktopTheme;
+    use super::{cache_key, cursor_geometry, frame_index_for_elapsed};
+    use crate::{
+        desktop::DesktopTheme,
+        render::RenderScene,
+        renderer::RenderTarget,
+        window_manager::WindowManager,
+        output::{DisplayOutput, OutputMode},
+    };
+    use smithay::{
+        input::pointer::CursorImageStatus,
+        utils::{Logical, Point},
+    };
+
+    fn scene(windows: &WindowManager) -> RenderScene<'_> {
+        RenderScene::from_window_manager(windows).with_cursor(
+            &CursorImageStatus::default_named(),
+            Some(Point::<f64, Logical>::from((100.0, 80.0))),
+            1.0,
+        )
+    }
+
+    fn target(scale: u32) -> RenderTarget {
+        let mode = OutputMode::new(1920, 1080, 60_000).unwrap();
+        let output = DisplayOutput::new(1, "DP-1", vec![mode], mode, scale).unwrap();
+        RenderTarget::from_output(&output, (0, 0)).unwrap()
+    }
 
     #[test]
     fn cursor_animation_uses_xcursor_delays_and_wraps() {
@@ -417,5 +441,26 @@ mod tests {
             cache_key("default", DesktopTheme::Light, 32),
             cache_key("pointer", DesktopTheme::Light, 32)
         );
+    }
+
+    #[test]
+    fn themed_cursor_uses_its_xcursor_hotspot() {
+        let windows = WindowManager::new();
+        let scene = scene(&windows);
+        let (location, size) =
+            cursor_geometry(&scene, &target(1), 64, 48, (12, 7)).unwrap();
+
+        assert_eq!(location, (88.0, 73.0));
+        assert_eq!((size.w, size.h), (64, 48));
+    }
+
+    #[test]
+    fn hidpi_cursor_hotspot_is_converted_back_to_logical_coordinates() {
+        let windows = WindowManager::new();
+        let scene = scene(&windows);
+        let (location, _) =
+            cursor_geometry(&scene, &target(2), 64, 64, (20, 12)).unwrap();
+
+        assert_eq!(location, (180.0, 148.0));
     }
 }
