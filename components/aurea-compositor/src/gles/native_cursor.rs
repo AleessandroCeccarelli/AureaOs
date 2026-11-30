@@ -84,6 +84,7 @@ pub struct GlesNativeCursorTexture {
     decode_tx: Option<SyncSender<CursorDecodeRequest>>,
     decode_rx: Receiver<CursorDecodeResult>,
     cached_bytes: usize,
+    active_key: Option<String>,
 }
 
 impl GlesNativeCursorTexture {
@@ -131,6 +132,7 @@ impl GlesNativeCursorTexture {
             decode_tx: worker.map(|_| request_tx),
             decode_rx: result_rx,
             cached_bytes: 0,
+            active_key: None,
         })
     }
 
@@ -149,6 +151,7 @@ impl GlesNativeCursorTexture {
             .round()
             .clamp(16.0, 256.0) as u32;
         let key = cache_key(name, scene.context_menu_theme(), requested_size);
+        self.active_key = Some(key.clone());
         self.request_asset(name, scene.context_menu_theme(), requested_size, &key);
 
         let now = Instant::now();
@@ -189,6 +192,13 @@ impl GlesNativeCursorTexture {
             Some(geometry.1),
             Kind::Cursor,
         ))
+    }
+
+    /// Keeps the event loop polling while a themed cursor is decoding or animating.
+    pub fn has_pending_render_work(&self) -> bool {
+        !self.pending_keys.is_empty()
+            || self.active_key.as_ref().and_then(|key| self.assets.get(key))
+                .is_some_and(|asset| asset.frames.len() > 1)
     }
 
     fn request_asset(&mut self, name: &str, theme: DesktopTheme, requested_size: u32, key: &str) {
