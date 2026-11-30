@@ -75,7 +75,7 @@ jobs:
           dnf install --assumeyes --setopt=install_weak_deps=False \
             curl gcc make pkgconf-pkg-config \
             libheif-devel turbojpeg-devel \
-            libinput-devel libseat-devel libdrm-devel mesa-libgbm-devel \
+            libinput-devel libseat-devel libdrm-devel mesa-libgbm-devel pixman-devel \
             libxkbcommon-devel wayland-devel wayland-protocols-devel \
             vulkan-loader-devel systemd-devel glslang
       - name: Check out repository
@@ -114,7 +114,7 @@ jobs:
         run: |
           dnf install --assumeyes --setopt=install_weak_deps=False \
             sudo git curl gcc make pkgconf-pkg-config shellcheck \
-            libdrm-devel mesa-libgbm-devel libinput-devel libseat-devel \
+            libdrm-devel mesa-libgbm-devel pixman-devel libinput-devel libseat-devel \
             turbojpeg-devel systemd-devel vulkan-loader-devel \
             wayland-devel libxkbcommon-devel glslang librsvg2-tools \
             mesa-vulkan-drivers vulkan-tools xcursorgen
