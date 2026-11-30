@@ -86,7 +86,11 @@ impl SmithayOutputRegistry {
     /// CRTC handles are device-local and can have the same numeric value on
     /// different GPUs. Device identity must therefore participate in every
     /// lookup, including idle-output ownership checks.
-    pub(crate) fn owns_crtc(&self, node: smithay::backend::drm::DrmNode, crtc: crtc::Handle) -> bool {
+    pub(crate) fn owns_crtc(
+        &self,
+        node: smithay::backend::drm::DrmNode,
+        crtc: crtc::Handle,
+    ) -> bool {
         let device_id = node.dev_id() as u64;
         self.outputs.iter().any(|(output_id, output)| {
             ((*output_id >> 32) as u64) == device_id && output.crtc() == crtc
@@ -104,8 +108,7 @@ impl SmithayOutputRegistry {
     ) -> Result<bool, String> {
         let device_id = node.dev_id() as u64;
         let Some(presenter) = self.outputs.iter_mut().find_map(|(output_id, output)| {
-            (((*output_id >> 32) as u64) == device_id && output.crtc() == crtc)
-                .then_some(output)
+            (((*output_id >> 32) as u64) == device_id && output.crtc() == crtc).then_some(output)
         }) else {
             return Ok(false);
         };
