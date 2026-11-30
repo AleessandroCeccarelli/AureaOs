@@ -122,7 +122,7 @@ The GLES migration has begun on `main`, but is not complete:
 - `server/gles_lifecycle.rs` initializes renderers per DRM node; startup and Udev hotplug/removal paths retain and release them.
 - `WaylandState` now stores the GLES renderers.
 
-**Do not claim that GLES is presenting frames yet.** The active `server/rendering.rs` still uses `VulkanOutputScanoutBackend` and `VulkanCpuOutputBackend`; `ManagedDrmSurface` still owns Vulkan and CPU-upload pools. Vulkan remains in Cargo because those active paths depend on it.
+**The active frame dispatcher now uses GLES.** `server/rendering.rs` renders pending outputs through `SmithayDrmOutput` and the per-device `GlesBackend`; Smithay owns the per-output swapchain and KMS submission. The legacy `ManagedDrmSurface` pools and VBlank retirement methods remain compiled for untransferred/recovered surfaces and teardown, so Vulkan is not yet removable.
 
 Next task is the actual video/rendering block rewrite: migrate per-output surface buffers and KMS page-flip ownership to Smithay GBM buffered surfaces; render the AureaOS scene through `GlesRenderer`; replace the Vulkan dispatcher and feedback lifecycle; integrate and validate Pixman; then delete Vulkan code/dependencies/assets/configuration and stale docs. Keep DRM/KMS, Wayland surfaces, scene ordering, wallpaper, desktop elements, color policy, output modes and hotplug behavior.
 
@@ -255,9 +255,10 @@ A follow-up source audit confirms the migration boundary is still not connected 
 
 - `server/output_lifecycle.rs` initializes and retains `DrmSurfaceManager`, then validates enabled logical outputs against surfaces still owned by that manager. It does not construct `SmithayDrmOutput`.
 - `DrmSurfaceManager::take_all_for_smithay()` and `take_for_smithay()` implement an idle-surface transfer, but no production call site invokes either method.
-- `WaylandState` has per-node `GlesBackend` storage but no per-output `SmithayDrmOutput` registry. The active output state still stores Vulkan backends.
-- `server/rendering.rs` still selects Vulkan render devices and dispatches `VulkanOutputScanoutBackend` / `VulkanCpuOutputBackend`.
-- `server/event_loop.rs` still requests frames and tracks pending render work through the Vulkan backend collection. Shutdown and session pause clear legacy DRM surfaces before releasing GBM/Vulkan resources.
+- `WaylandState` stores per-device `GlesBackend` instances and a per-output `SmithayOutputRegistry`; the active renderer is Smithay GLES/EGL.
+- `server/rendering.rs` dispatches pending output frames through `SmithayDrmOutput`; Smithay owns swapchain allocation, KMS queueing and frame completion.
+- `server/udev_events/device.rs` routes VBlank to Smithay first and uses the legacy surface-manager path only when the CRTC has not been handed to a Smithay presenter.
+- `ManagedDrmSurface` and its initialization, rollback, VBlank and teardown methods still retain the legacy Vulkan/CPU presentation owners. Those must be removed only after the remaining fallback/recovery and cleanup paths are migrated.
 - `ManagedDrmSurface` still owns the non-Smithay presentation backend, Vulkan frame pool, CPU/GBM pool and CPU presenter. Its mode transaction and teardown logic also depends on those owners.
 
 **Implementation constraint:** do not call `take_all_for_smithay()` as an isolated change. The transfer removes surfaces from the legacy manager; until a presenter registry, matching logical-output association, VBlank routing, modeset/rollback and failure-safe teardown all exist, doing so would orphan active outputs. Implement the new presenter registry and lifecycle as one coordinated migration, then switch the renderer dispatcher. Keep the old owner intact until the new path is fully wired.
