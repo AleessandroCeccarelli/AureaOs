@@ -114,7 +114,7 @@ pub(super) fn register_session_events(
                             None => {
                                 super::gbm_lifecycle::clear_gbm_devices(state);
                                 state.vulkan_backends.clear();
-                                super::vulkan_lifecycle::refresh_dmabuf_feedback(state);
+                                super::gles_lifecycle::refresh_gles_dmabuf_feedback(state);
                                 None
                             }
                             error => error,
