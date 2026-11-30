@@ -212,11 +212,11 @@ impl WaylandServer {
         #[cfg(feature = "drm")]
         {
             eprintln!(
-                "AureaOS compositor: session_active={} discovered_drm_devices={} output_surface_managers={} vulkan_backends={}",
+                "AureaOS compositor: session_active={} discovered_drm_devices={} output_surface_managers={} gles_backends={}",
                 self.state.session_active,
                 self.state.udev_device_ids.len(),
                 self.state.drm_surfaces.len(),
-                self.state.vulkan_backends.len()
+                self.state.gles_backends.len()
             );
             self.state.compositor.request_all_output_frames();
         }
@@ -224,12 +224,7 @@ impl WaylandServer {
         let run_result = (|| {
             while !shutdown.load(Ordering::Acquire) {
                 #[cfg(feature = "drm")]
-                let animation_active = self.state.compositor.cursor_animation_active()
-                    || self
-                        .state
-                        .vulkan_backends
-                        .values()
-                        .any(|backend| backend.has_pending_render_resource_work());
+                let animation_active = self.state.compositor.cursor_animation_active();
 
                 #[cfg(not(feature = "drm"))]
                 let animation_active = false;
@@ -288,12 +283,11 @@ impl WaylandServer {
                         // disabled. Drop GLES/EGL contexts before their shared
                         // GBM devices so no renderer retains a stale device.
                         self.state.gles_backends.clear();
-                        self.state.vulkan_backends.clear();
                         super::gbm_lifecycle::clear_gbm_devices(&mut self.state);
                         Ok(())
                     }
                     Some(error) => Err(io::Error::other(format!(
-                        "{error}; dependent GBM/Vulkan resources were retained"
+                        "{error}; dependent GBM resources were retained"
                     ))),
                 }
             }
