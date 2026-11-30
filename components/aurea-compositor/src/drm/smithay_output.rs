@@ -23,8 +23,7 @@ use smithay::{
         },
         renderer::{
             element::{
-                render_elements,
-                surface::WaylandSurfaceRenderElement,
+                render_elements, surface::WaylandSurfaceRenderElement,
                 texture::TextureRenderElement,
             },
             gles::{GlesRenderer, GlesTexture},
@@ -47,12 +46,8 @@ render_elements! {
 }
 
 /// Smithay's native per-output DRM compositor type used by AureaOS.
-pub type NativeDrmCompositor = DrmCompositor<
-    GbmAllocator<DrmDeviceFd>,
-    GbmFramebufferExporter<DrmDeviceFd>,
-    (),
-    DrmDeviceFd,
->;
+pub type NativeDrmCompositor =
+    DrmCompositor<GbmAllocator<DrmDeviceFd>, GbmFramebufferExporter<DrmDeviceFd>, (), DrmDeviceFd>;
 
 /// A single physical output driven by Smithay's GLES/GBM/KMS pipeline.
 pub struct SmithayDrmOutput {
@@ -79,11 +74,7 @@ impl SmithayDrmOutput {
             GbmBufferFlags::RENDERING | GbmBufferFlags::SCANOUT,
         );
         let exporter = GbmFramebufferExporter::new(gbm.clone(), Some(node));
-        let renderer_formats = gles
-            .display()
-            .dmabuf_render_formats()
-            .iter()
-            .copied();
+        let renderer_formats = gles.display().dmabuf_render_formats().iter().copied();
 
         let compositor = DrmCompositor::new(
             output,
@@ -133,11 +124,10 @@ impl SmithayDrmOutput {
             self.wallpaper_cache
                 .prepare(renderer, wallpaper)
                 .map_err(|error| format!("AureaOS wallpaper preparation failed: {error}"))?;
-            if let Some(element) = self.wallpaper_cache.render_element(
-                output_size,
-                scale,
-                WallpaperFitMode::Fill,
-            ) {
+            if let Some(element) =
+                self.wallpaper_cache
+                    .render_element(output_size, scale, WallpaperFitMode::Fill)
+            {
                 elements.push(element.into());
             }
         } else {
@@ -193,10 +183,7 @@ impl SmithayDrmOutput {
     }
 
     /// Stages a native KMS mode and resizes Smithay's GBM swapchain with it.
-    pub fn use_mode(
-        &mut self,
-        mode: smithay::reexports::drm::control::Mode,
-    ) -> Result<(), String> {
+    pub fn use_mode(&mut self, mode: smithay::reexports::drm::control::Mode) -> Result<(), String> {
         self.compositor
             .use_mode(mode)
             .map_err(|error| format!("Smithay KMS mode change failed: {error}"))
