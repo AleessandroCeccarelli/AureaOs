@@ -980,3 +980,18 @@ Questa sezione aggiorna le precedenti descrizioni Vulkan-only presenti nelle sez
 Stato effettivo del codice su `main`: renderer GLES per DRM inizializzato e adattatore `SmithayDrmOutput` presente; l'adattatore usa il colore del desktop dal frame snapshot e converte le superfici Wayland in render elements Smithay. Non è ancora il presenter attivo. Il dispatcher `server/rendering.rs`, i pool in `ManagedDrmSurface`, la gestione DMA-BUF e la composizione di wallpaper/icone/pannelli/menu restano legati al percorso Vulkan. Nessuna rimozione Vulkan è stata completata. La migrazione e la validazione CI/hardware restano aperte.
 
 Le sezioni precedenti che descrivono Vulkan, CPU readback o direct scanout vanno lette come inventario storico del codice esistente, non come decisioni di architettura approvate. Non cancellare dettagli d'inventario finché il percorso sostitutivo non è stato integrato e verificato.
+
+
+
+## Rimozione del lifecycle KMS custom non raggiungibile — 30 novembre 2026
+
+Dopo il trasferimento della proprietà KMS a `SmithayDrmOutput`, è stato completato un secondo audit dei riferimenti:
+
+- Rimossi da `drm.rs` i moduli `presentation`, `presentation_backend`, `frame_coordinator`, `gpu_frame_resource` e `gpu_frame_resource_registry`.
+- Eliminati i relativi file sorgente e i test che esercitavano il vecchio modello custom TEST_ONLY/commit/page-flip e la sua proprietà esterna delle immagini.
+- Rimosso il modulo di test legacy dalla suite unitaria e cancellati anche i test del frame coordinator non più registrati.
+- Il percorso di presentazione runtime rimane `SmithayDrmOutput` / `SmithayOutputRegistry`; i moduli rimossi non avevano più call site nel percorso runtime attivo. I loro ultimi riferimenti erano il vecchio adapter, i test dedicati e il vecchio albero Vulkan non registrato.
+
+Non sono stati rimossi i componenti ancora necessari: `DrmSurfaceManager` conserva discovery, CRTC allocation prima del handoff, trasferimento della superficie, recovery in caso di costruttore Smithay fallito, cleanup KMS controllato e release dopo rimozione fisica confermata.
+
+**Limiti:** questa eliminazione non certifica ancora la rimozione dell'intero albero `src/vulkan/`, né la chiusura della transazione logica/fisica dei cambi modalità. La CI va osservata sui commit di questa pulizia; nessuna validazione su monitor fisico o ISO è implicata.
