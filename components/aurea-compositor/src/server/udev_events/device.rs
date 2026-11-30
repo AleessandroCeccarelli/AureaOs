@@ -37,9 +37,9 @@ pub(in crate::server) fn handle_drm_event(
             // A Smithay presenter owns its own swapchain lifecycle. Route the
             // matching CRTC event there first; legacy retirement remains active
             // only for outputs that have not completed the presenter handoff.
-            match state.smithay_outputs.on_vblank(crtc) {
+            match state.smithay_outputs.on_vblank(node, crtc) {
                 Ok(true) => return,
-                Ok(false) if state.smithay_outputs.owns_crtc(crtc) => return,
+                Ok(false) if state.smithay_outputs.owns_crtc(node, crtc) => return,
                 Ok(false) => {}
                 Err(error) => {
                     state.error = Some(io::Error::other(format!(
