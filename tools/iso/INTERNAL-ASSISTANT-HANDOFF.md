@@ -310,3 +310,15 @@ Implementation order:
 This follow-up is an audit and implementation-order record; it does not claim
 that the presenter registry, VBlank migration, tests, CI, ISO or hardware
 validation are complete.
+
+## GLES scene-composition correction — 2026-11-30
+
+A direct inspection of `drm/smithay_output.rs` refines the wallpaper status:
+
+- `SmithayDrmOutput::render_wayland_surfaces` already reads the immutable `RenderScene`, prepares the decoded desktop wallpaper through `GlesWallpaperTextureCache`, creates a `TextureRenderElement`, and submits it together with the Wayland surface elements to Smithay's `DrmCompositor::render_frame`.
+- Therefore, the GLES output adapter's scene composition is not limited to a flat background color: the wallpaper element is implemented at the adapter boundary.
+- This does **not** mean wallpaper is visible on a real display yet. The adapter still has no production constructor/caller, no per-output registry, and no VBlank event routing. The live dispatcher remains the legacy Vulkan path.
+- The comment above `render_wayland_surfaces` should be read as describing the adapter's scene snapshot and future native scene additions; wallpaper preparation itself is already present. Do not duplicate or rewrite the wallpaper cache when wiring the presenter into the live path.
+- The current adapter hard-codes `WallpaperFitMode::Fill`. Before calling this complete, verify whether the selected wallpaper fit mode is meant to come from the desktop snapshot; if so, carry that immutable setting through the snapshot rather than reading mutable global state during rendering.
+
+The next implementation unit remains the transactional per-output presenter registry and shared CRTC/VBlank lifecycle. Keep the existing wallpaper adapter and connect it to that lifecycle; do not report wallpaper-on-screen until a real KMS frame is observed.
