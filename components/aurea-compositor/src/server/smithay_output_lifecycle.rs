@@ -64,7 +64,14 @@ pub(super) fn initialize_device_outputs(state: &mut WaylandState, node: DrmNode)
         let presenter = match presenter {
             Ok(presenter) => presenter,
             Err(error) => {
-                restore_unhanded_surface(state, node, output_id, connector, native_modes, recovery)?;
+                restore_unhanded_surface(
+                    state,
+                    node,
+                    output_id,
+                    connector,
+                    native_modes,
+                    recovery,
+                )?;
                 return Err(io::Error::other(format!(
                     "AureaOS: Smithay presenter construction failed for {output_id}: {error}"
                 )));
