@@ -33,6 +33,7 @@ impl crate::renderer::RenderBackend for SmithayGlesOutputBackend<'_> {
             scene,
             target.effective_scale(),
             target.logical_origin(),
+            target,
         ) {
             Ok(_) => Ok(()),
             Err(error) => {

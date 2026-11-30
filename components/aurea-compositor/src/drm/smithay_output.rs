@@ -10,6 +10,8 @@
 //! Smithay owns the GBM swapchain, framebuffer export, plane assignment,
 //! damage tracking and KMS submission lifecycle.
 
+use std::{collections::HashMap, path::PathBuf};
+
 use smithay::{
     backend::{
         allocator::{
@@ -34,14 +36,23 @@ use smithay::{
 };
 
 use crate::{
-    desktop::WallpaperFitMode,
-    gles::{GlesBackend, wallpaper::GlesWallpaperTextureCache},
-    render::RenderScene,
+    desktop::{
+        DesktopIconTextureKey, DesktopTheme, WallpaperFitMode, desktop_icon_asset,
+        desktop_item_geometries, load_desktop_icon_snapshot,
+    },
+    gles::{
+        GlesBackend,
+        desktop_artwork::GlesDesktopArtworkCache,
+        wallpaper::GlesWallpaperTextureCache,
+    },
+    render::{RenderScene, shm_buffer::ShmBufferSnapshot},
+    renderer::RenderTarget,
 };
 
 render_elements! {
     AureaGlesRenderElement<=GlesRenderer>;
     Wallpaper=TextureRenderElement<GlesTexture>,
+    Artwork=TextureRenderElement<GlesTexture>,
     Surface=WaylandSurfaceRenderElement<GlesRenderer>,
 }
 
@@ -53,6 +64,8 @@ pub type NativeDrmCompositor =
 pub struct SmithayDrmOutput {
     compositor: NativeDrmCompositor,
     wallpaper_cache: GlesWallpaperTextureCache,
+    desktop_artwork_cache: GlesDesktopArtworkCache,
+    desktop_artwork_snapshots: HashMap<DesktopIconTextureKey, Option<ShmBufferSnapshot>>,
     native_modes: Vec<(
         crate::drm::output::DrmModeInfo,
         smithay::reexports::drm::control::Mode,
@@ -106,6 +119,8 @@ impl SmithayDrmOutput {
         Ok(Self {
             compositor,
             wallpaper_cache: GlesWallpaperTextureCache::default(),
+            desktop_artwork_cache: GlesDesktopArtworkCache::default(),
+            desktop_artwork_snapshots: HashMap::new(),
             native_modes,
             frame_pending: false,
             staged_previous_mode: None,
@@ -124,6 +139,7 @@ impl SmithayDrmOutput {
         scene: &RenderScene<'_>,
         scale: f64,
         output_origin: (i32, i32),
+        target: &RenderTarget,
     ) -> Result<bool, String> {
         let (width, height) = self.compositor.current_mode().size();
         let output_size = (u32::from(width), u32::from(height));
@@ -136,6 +152,8 @@ impl SmithayDrmOutput {
             .into_iter()
             .map(Into::into)
             .collect::<Vec<AureaGlesRenderElement>>();
+
+        self.prepare_desktop_artwork(renderer, scene, target, &mut elements)?;
 
         if let Some(wallpaper) = scene.desktop().wallpaper() {
             self.wallpaper_cache
@@ -182,6 +200,72 @@ impl SmithayDrmOutput {
 
         self.frame_pending = true;
         Ok(true)
+    }
+
+    /// Loads and uploads the visible desktop artwork outside the filesystem hot path.
+    fn prepare_desktop_artwork(
+        &mut self,
+        renderer: &mut GlesRenderer,
+        scene: &RenderScene<'_>,
+        target: &RenderTarget,
+        elements: &mut Vec<AureaGlesRenderElement>,
+    ) -> Result<(), String> {
+        let theme = scene.context_menu_theme();
+        let trash_state = scene.desktop_items().trash_state();
+        let geometries = desktop_item_geometries(scene.desktop_items(), target);
+
+        for geometry in geometries {
+            let Some(item) = scene
+                .desktop_items()
+                .items()
+                .iter()
+                .find(|item| item.id() == &geometry.item_id)
+            else {
+                continue;
+            };
+            let Some(descriptor) = desktop_icon_asset(
+                item,
+                theme,
+                trash_state,
+                target.effective_scale(),
+            ) else {
+                continue;
+            };
+            let key = descriptor.key;
+
+            if !self.desktop_artwork_snapshots.contains_key(&key) {
+                let root = std::env::var_os("AUREA_HUMAN_INTERFACES_ROOT")
+                    .map(PathBuf::from)
+                    .unwrap_or_else(|| PathBuf::from("/usr/share/aureaos/human-interfaces"));
+                let snapshot = match load_desktop_icon_snapshot(&root, &descriptor) {
+                    Ok((_, snapshot)) => Some(snapshot),
+                    Err(error) => {
+                        eprintln!("AureaOS: desktop artwork unavailable: {error}");
+                        None
+                    }
+                };
+                self.desktop_artwork_snapshots.insert(key, snapshot);
+            }
+
+            let Some(snapshot) = self.desktop_artwork_snapshots.get(&key).and_then(Option::as_ref)
+            else {
+                continue;
+            };
+            self.desktop_artwork_cache
+                .prepare(renderer, key, snapshot.clone())
+                .map_err(|error| error.to_string())?;
+
+            if let Some(element) = self.desktop_artwork_cache.render_element(
+                &key,
+                (f64::from(geometry.geometry.x()), f64::from(geometry.geometry.y())),
+                (geometry.geometry.width(), geometry.geometry.height()),
+                smithay::backend::renderer::element::Kind::Unspecified,
+            ) {
+                elements.push(element.into());
+            }
+        }
+
+        Ok(())
     }
 
     /// Completes Smithay's swapchain ownership transition after the matching VBlank.
