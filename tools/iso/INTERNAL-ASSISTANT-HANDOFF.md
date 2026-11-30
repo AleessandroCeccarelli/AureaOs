@@ -827,3 +827,25 @@ Important boundary:
 - The legacy frame coordinator still models foreign queue ownership and must not be reused as-is for GLES. Determine the real EGL native-fence / DMA-BUF sync-file / KMS completion contract from Smithay 0.7 APIs before replacing it.
 - Pixman is not yet a validated live fallback. Its feature is enabled in the Cargo feature set, but the per-device `GlesBackend` lifecycle currently initializes GLES only. Do not describe Pixman as active until an actual Pixman renderer and presentation path are wired and validated.
 - No build, test, formatting, CI, ISO build or hardware validation was run for this block.
+
+
+## 30 November 2026 — Current renderer and migration handoff correction
+
+The current `main` source has been rechecked. Treat these as the present facts, superseding older handoff statements that say the live dispatcher is Vulkan or that the GLES output adapter is inactive:
+
+- `components/aurea-compositor/Cargo.toml` has no Vulkan feature or direct Vulkan crate dependency. The DRM feature enables the Smithay GLES/EGL path and Pixman renderer feature.
+- `server/rendering.rs` dispatches pending output frames through `SmithayDrmOutput` and the per-device Smithay GLES renderer.
+- `server/udev_events/device.rs` routes VBlank events to the Smithay presenter registry first. If a CRTC is not owned by Smithay, the old CPU/GBM presentation manager can still receive the event.
+- The GLES output adapter currently includes decoded wallpaper, mapped Wayland surfaces, context menu, selection outline and native cursor elements. Desktop icon artwork and display-color processing remain to be checked/completed.
+- `src/vulkan/` still exists as a large, unregistered implementation tree. It is not the active output dispatcher, but must be removed in a controlled cleanup after checking all tests, docs and any generic helpers that were extracted from it. Do not restore or extend it.
+- `DrmOutputFrameCoordinator` and `GpuFrameResourceRegistry` are still referenced by `drm/presentation_backend.rs`, which is part of the legacy CPU/GBM presentation machinery. They cannot be deleted independently without first removing or redesigning that path.
+- `ManagedDrmSurface` still stages/restores KMS modes and owns CPU/GBM lifecycle resources before handoff. Preserve these responsibilities until Smithay ownership covers initialization failure, modeset rollback, refresh/hotplug, VT pause/resume, teardown and unplug.
+- `HARDWARE-REQUIREMENTS.md` now specifies GLES2/EGL, GBM and DRM/KMS. Pixman is explicitly a planned, not certified, complete software presentation route. Installer preflight no longer enforces x86-64-v3 or an 8-GiB hard minimum.
+
+Recent documentation commits:
+- `14ad225` hardware policy aligned with GLES2/EGL.
+- `20b9dba` installer preflight made consistent with architecture.
+- `0189b92` development log status corrected.
+- `3755bc8` rendering pipeline status corrected.
+
+No build, formatting, test, CI, ISO or physical-display validation has been run for this block. Continue source/call-site audit and remove dead Vulkan code only after establishing that no generic functionality is still required.
