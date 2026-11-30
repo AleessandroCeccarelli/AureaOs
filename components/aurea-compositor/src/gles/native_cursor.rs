@@ -18,7 +18,10 @@ use smithay::{
     backend::{
         allocator::Fourcc,
         renderer::{
-            element::{Kind, texture::{TextureBuffer, TextureRenderElement}},
+            element::{
+                Kind,
+                texture::{TextureBuffer, TextureRenderElement},
+            },
             gles::{GlesRenderer, GlesTexture},
         },
     },
@@ -28,7 +31,13 @@ use smithay::{
 use crate::{
     desktop::DesktopTheme,
     input::xcursor_file::{XcursorFrame, decode_xcursor},
-    render::{RenderScene, cursor::{DEFAULT_CURSOR_HEIGHT, DEFAULT_CURSOR_HOTSPOT, DEFAULT_CURSOR_WIDTH, default_cursor_snapshot}},
+    render::{
+        RenderScene,
+        cursor::{
+            DEFAULT_CURSOR_HEIGHT, DEFAULT_CURSOR_HOTSPOT, DEFAULT_CURSOR_WIDTH,
+            default_cursor_snapshot,
+        },
+    },
     renderer::RenderTarget,
 };
 
@@ -67,8 +76,14 @@ struct GlesCursorAsset {
 
 impl GlesCursorAsset {
     fn frame_at(&self, now: Instant) -> &GlesCursorFrame {
-        let delays = self.frames.iter().map(|frame| frame.delay_ms).collect::<Vec<_>>();
-        let elapsed = now.saturating_duration_since(self.animation_started_at).as_millis() as u64;
+        let delays = self
+            .frames
+            .iter()
+            .map(|frame| frame.delay_ms)
+            .collect::<Vec<_>>();
+        let elapsed = now
+            .saturating_duration_since(self.animation_started_at)
+            .as_millis() as u64;
         &self.frames[frame_index_for_elapsed(&delays, elapsed)]
     }
 }
@@ -116,9 +131,16 @@ impl GlesNativeCursorTexture {
             .name("aurea-gles-xcursor-decode".to_owned())
             .spawn(move || {
                 while let Ok(request) = request_rx.recv() {
-                    let frames = load_cursor_frames(&request.name, request.theme, request.requested_size)
-                        .map_err(|error| error.to_string());
-                    if result_tx.send(CursorDecodeResult { key: request.key, frames }).is_err() {
+                    let frames =
+                        load_cursor_frames(&request.name, request.theme, request.requested_size)
+                            .map_err(|error| error.to_string());
+                    if result_tx
+                        .send(CursorDecodeResult {
+                            key: request.key,
+                            frames,
+                        })
+                        .is_err()
+                    {
                         break;
                     }
                 }
@@ -147,9 +169,7 @@ impl GlesNativeCursorTexture {
         let name = scene.native_cursor_asset()?;
         self.poll_decoded_frames(renderer);
 
-        let requested_size = (32.0 * target.effective_scale())
-            .round()
-            .clamp(16.0, 256.0) as u32;
+        let requested_size = (32.0 * target.effective_scale()).round().clamp(16.0, 256.0) as u32;
         let key = cache_key(name, scene.context_menu_theme(), requested_size);
         self.active_key = Some(key.clone());
         self.request_asset(name, scene.context_menu_theme(), requested_size, &key);
@@ -197,7 +217,10 @@ impl GlesNativeCursorTexture {
     /// Keeps the event loop polling while a themed cursor is decoding or animating.
     pub fn has_pending_render_work(&self) -> bool {
         !self.pending_keys.is_empty()
-            || self.active_key.as_ref().and_then(|key| self.assets.get(key))
+            || self
+                .active_key
+                .as_ref()
+                .and_then(|key| self.assets.get(key))
                 .is_some_and(|asset| asset.frames.len() > 1)
     }
 
@@ -215,7 +238,9 @@ impl GlesNativeCursorTexture {
             requested_size,
         };
         match sender.try_send(request) {
-            Ok(()) => { self.pending_keys.insert(key.to_owned()); }
+            Ok(()) => {
+                self.pending_keys.insert(key.to_owned());
+            }
             Err(TrySendError::Full(_)) => {}
             Err(TrySendError::Disconnected(_)) => {}
         }
@@ -233,10 +258,12 @@ impl GlesNativeCursorTexture {
             let Ok(metadata) = result.frames else {
                 continue;
             };
-            let byte_len = metadata.iter().try_fold(0usize, |total, frame| {
-                total.checked_add(frame.rgba8.len())
-            });
-            let Some(mut byte_len) = byte_len else { continue };
+            let byte_len = metadata
+                .iter()
+                .try_fold(0usize, |total, frame| total.checked_add(frame.rgba8.len()));
+            let Some(mut byte_len) = byte_len else {
+                continue;
+            };
             if byte_len > MAX_ASSET_BYTES {
                 metadata.truncate(1);
                 byte_len = metadata.first().map_or(0, |frame| frame.rgba8.len());
@@ -298,11 +325,14 @@ impl GlesNativeCursorTexture {
                 continue;
             }
             self.cached_bytes = self.cached_bytes.saturating_add(byte_len);
-            self.assets.insert(result.key, GlesCursorAsset {
-                frames,
-                byte_len,
-                animation_started_at: Instant::now(),
-            });
+            self.assets.insert(
+                result.key,
+                GlesCursorAsset {
+                    frames,
+                    byte_len,
+                    animation_started_at: Instant::now(),
+                },
+            );
         }
     }
 }
@@ -330,7 +360,10 @@ fn load_cursor_frames(
     let path = root.join(theme_name).join("cursors").join(name);
     let metadata = fs::metadata(&path).map_err(|error| format!("{}: {error}", path.display()))?;
     if !metadata.is_file() || metadata.len() > MAX_CURSOR_FILE_BYTES {
-        return Err(format!("{} is not a regular Xcursor file within the 16 MiB limit", path.display()));
+        return Err(format!(
+            "{} is not a regular Xcursor file within the 16 MiB limit",
+            path.display()
+        ));
     }
     let bytes = fs::read(&path).map_err(|error| format!("{}: {error}", path.display()))?;
     let frames = decode_xcursor(&bytes).map_err(|error| error.to_string())?;
@@ -339,14 +372,21 @@ fn load_cursor_frames(
         .map(|frame| frame.width.max(frame.height))
         .min_by_key(|size| size.abs_diff(requested_size))
         .ok_or_else(|| "Xcursor file contains no usable frames".to_owned())?;
-    Ok(frames.into_iter().filter(|frame| frame.width.max(frame.height) == selected_size).collect())
+    Ok(frames
+        .into_iter()
+        .filter(|frame| frame.width.max(frame.height) == selected_size)
+        .collect())
 }
 
 fn frame_index_for_elapsed(delays_ms: &[u32], elapsed_ms: u64) -> usize {
     if delays_ms.len() <= 1 {
         return 0;
     }
-    let total_ms = delays_ms.iter().map(|delay| u64::from((*delay).max(1))).sum::<u64>().max(1);
+    let total_ms = delays_ms
+        .iter()
+        .map(|delay| u64::from((*delay).max(1)))
+        .sum::<u64>()
+        .max(1);
     let mut position_ms = elapsed_ms % total_ms;
     for (index, delay) in delays_ms.iter().enumerate() {
         let duration = u64::from((*delay).max(1));
@@ -388,7 +428,8 @@ fn cursor_geometry(
     let size: Size<i32, Logical> = (
         (f64::from(frame_width) * cursor_scale).round() as i32,
         (f64::from(frame_height) * cursor_scale).round() as i32,
-    ).into();
+    )
+        .into();
 
     if !location.0.is_finite() || !location.1.is_finite() || size.w <= 0 || size.h <= 0 {
         return None;
@@ -401,10 +442,10 @@ mod tests {
     use super::{cache_key, cursor_geometry, frame_index_for_elapsed};
     use crate::{
         desktop::DesktopTheme,
+        output::{DisplayOutput, OutputMode},
         render::RenderScene,
         renderer::RenderTarget,
         window_manager::WindowManager,
-        output::{DisplayOutput, OutputMode},
     };
     use smithay::{
         input::pointer::CursorImageStatus,
@@ -457,8 +498,7 @@ mod tests {
     fn themed_cursor_uses_its_xcursor_hotspot() {
         let windows = WindowManager::new();
         let scene = scene(&windows);
-        let (location, size) =
-            cursor_geometry(&scene, &target(1), 64, 48, (12, 7)).unwrap();
+        let (location, size) = cursor_geometry(&scene, &target(1), 64, 48, (12, 7)).unwrap();
 
         assert_eq!(location, (88.0, 73.0));
         assert_eq!((size.w, size.h), (64, 48));
@@ -468,8 +508,7 @@ mod tests {
     fn hidpi_cursor_hotspot_is_converted_back_to_logical_coordinates() {
         let windows = WindowManager::new();
         let scene = scene(&windows);
-        let (location, _) =
-            cursor_geometry(&scene, &target(2), 64, 64, (20, 12)).unwrap();
+        let (location, _) = cursor_geometry(&scene, &target(2), 64, 64, (20, 12)).unwrap();
 
         assert_eq!(location, (180.0, 148.0));
     }
