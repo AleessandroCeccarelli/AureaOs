@@ -356,18 +356,17 @@ end-to-end request queue from display settings through KMS completion to the
 Wayland commit is not yet connected. Until that integration is complete,
 physical mode changes must not be advertised as fully transactional.
 
-## Overlapping KMS mode requests (2026-11-27)
+## Overlapping KMS mode requests (2026-11-30)
 
-The KMS surface manager now rejects a second, different mode request while an
-earlier mode change is staged or has a page flip pending. This prevents a new
-request from replacing the original rollback target before the first request
-has either completed at VBlank or been explicitly aborted. Repeating the
-already-staged target remains idempotent, and a request for the currently
-active native mode remains a no-op.
+The active guard now lives entirely in `SmithayDrmOutput::ensure_mode`.
+A different mode cannot replace the retained rollback target while a frame is
+pending or another mode transition is staged. Repeating the active native
+timing is a no-op; ambiguous logical-to-native timing matches are rejected.
 
-This guard applies to both the public surface-manager staging API and the
-server's automatic render-time staging path. It does not implement the missing
-display-settings request queue or logical Wayland publication transaction.
+There is no longer a public KMS staging API on `DrmSurfaceManager`: that
+manager is deliberately outside the presentation lifecycle. The missing
+display-settings request queue and logical Wayland publication transaction
+remain separate work.
 
 ## Coordinated multi-output candidate publication (2026-11-28)
 
