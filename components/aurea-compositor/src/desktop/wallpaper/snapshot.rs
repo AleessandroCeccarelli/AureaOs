@@ -18,7 +18,10 @@ pub struct WallpaperSnapshot {
 
 impl WallpaperSnapshot {
     pub(super) fn new(asset: WallpaperAsset) -> Self {
-        Self { asset, pixels: None }
+        Self {
+            asset,
+            pixels: None,
+        }
     }
 
     pub fn asset(&self) -> &WallpaperAsset {
