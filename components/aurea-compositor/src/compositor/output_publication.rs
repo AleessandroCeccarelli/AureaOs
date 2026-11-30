@@ -150,6 +150,15 @@ impl AureaCompositor {
         removed
     }
 
+    /// Returns a retained clone of the published Smithay output for a physical ID.
+    ///
+    /// The DRM presenter must use this exact logical output so that Smithay's
+    /// surface membership, mode and output identity remain aligned with the
+    /// Wayland global published by AureaOS.
+    pub(crate) fn wayland_output(&self, output_id: OutputId) -> Option<smithay::output::Output> {
+        self.wayland_outputs.get(&output_id).cloned()
+    }
+
     /// Returns whether an output currently has a published Wayland global.
     pub fn has_published_wayland_output(&self, output_id: OutputId) -> bool {
         self.wayland_outputs.contains_key(&output_id)
