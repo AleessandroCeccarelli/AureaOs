@@ -37,10 +37,12 @@ use smithay::{
 
 use crate::{
     desktop::{
-        DesktopIconTextureKey, WallpaperFitMode, desktop_icon_asset,
-        desktop_item_geometries, load_desktop_icon_snapshot,
+        DesktopIconTextureKey, WallpaperFitMode, desktop_icon_asset, desktop_item_geometries,
+        load_desktop_icon_snapshot,
     },
-    gles::{GlesBackend, desktop_artwork::GlesDesktopArtworkCache, wallpaper::GlesWallpaperTextureCache},
+    gles::{
+        GlesBackend, desktop_artwork::GlesDesktopArtworkCache, wallpaper::GlesWallpaperTextureCache,
+    },
     render::{RenderScene, shm_buffer::ShmBufferSnapshot},
     renderer::RenderTarget,
 };
@@ -252,10 +254,7 @@ impl SmithayDrmOutput {
 
             if let Some(element) = self.desktop_artwork_cache.render_element(
                 &key,
-                (
-                    geometry.geometry.x() as f64,
-                    geometry.geometry.y() as f64,
-                ),
+                (geometry.geometry.x() as f64, geometry.geometry.y() as f64),
                 (
                     i32::try_from(geometry.geometry.width())
                         .map_err(|_| "Desktop icon width exceeds GLES bounds")?,
