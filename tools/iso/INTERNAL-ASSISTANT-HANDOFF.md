@@ -196,3 +196,15 @@ Committed on `main`:
 **Still not connected to the live output:** `SmithayDrmOutput::render_wayland_surfaces` still submits only Wayland surface elements and clears to the desktop color. The new cache must be owned by the active Smithay output/renderer lifecycle, and its wallpaper element must be combined with Wayland elements in the correct bottom-to-top order. The live dispatcher remains Vulkan. Also check output transform and physical/logical sizing when wiring the element. No build, rustfmt, tests, CI, ISO or hardware validation was run.
 
 Smithay 0.7 references checked for this adapter: `TextureBuffer::from_memory`, `TextureRenderElement::from_texture_buffer`, GLES memory import and `Fourcc::Abgr8888` mapping to GL RGBA. See https://docs.rs/smithay/0.7.0/smithay/backend/renderer/element/texture/index.html and https://docs.rs/smithay/0.7.0/src/smithay/backend/renderer/gles/format.rs.html.
+### Smithay GLES wallpaper enters the output scene — 2026-11-30
+
+Committed on `main` (46ab907):
+
+- `SmithayDrmOutput` now owns a renderer-local `GlesWallpaperTextureCache`.
+- Each frame imports/reuses decoded `WallpaperSnapshot` pixels and creates a Smithay `TextureRenderElement` sized from the active DRM mode.
+- The wallpaper element is inserted before mapped Wayland surface-tree elements, preserving the required bottom-to-top order. The current initial fit policy is Fill.
+- The clear color remains the desktop fallback when no wallpaper pixels are ready.
+
+**Important boundary:** this connects wallpaper to the Smithay GLES output adapter, but does not activate that adapter in `server/rendering.rs`; the live dispatcher is still Vulkan. No Cargo check, rustfmt, tests, CI, ISO or hardware validation was run. The first live GLES frame is therefore not yet established.
+
+**Next priority:** add compositor-owned native cursor and context-menu render elements to the same ordered GLES scene. The existing `RenderScene` already carries cursor identity/location and menu geometry; the old Vulkan renderer is the reference for theme assets, hotspot, scaling, output clipping and menu artwork. Then wire the Smithay output lifecycle into the server dispatcher and remove the Vulkan route only after the GLES path is complete and validated. Keep scope to wallpaper, cursor, context menu and the minimum output lifecycle needed to display them.
