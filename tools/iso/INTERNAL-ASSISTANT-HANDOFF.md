@@ -387,3 +387,14 @@ surface could be retained from a `DrmCompositor::new` error value.
 - A failed recreation is returned as an error; callers must retain the DRM device, GBM device and notifier rather than dropping dependencies while KMS ownership is uncertain.
 - Commit: `86fc35736ab17f76545e893b39e31e1ef429a1a9`.
 - Validation: not compiled or hardware-tested in this session; check GitHub Actions before considering it verified.
+
+## 2026-11-30 — Per-output Smithay presenter registry and VBlank routing
+
+- Added `drm/output_registry.rs` with exclusive `OutputId -> SmithayDrmOutput` ownership.
+- Registration rejects duplicate output IDs and duplicate CRTC ownership.
+- VBlank completion is routed by the event's CRTC and advances only the matching presenter; unrelated VBlank events do not advance a swapchain.
+- Added the registry to `WaylandState` and initialized it in the server builder.
+- The DRM notifier now checks the Smithay registry before falling through to legacy CPU/Vulkan frame retirement. This preserves the legacy path for outputs not yet handed off.
+- This is the runtime ownership/routing foundation only. No production presenter construction or insertion exists yet; the registry is therefore empty until the transactional startup/hotplug handoff is implemented. Session pause, hot-unplug, modeset and shutdown still require coordinated Smithay teardown before legacy owners can be removed.
+- Commits: `41fa25ea05557dba90577a9399389814273a26b2`, `d562c5f71f27e80d4088c4eb7238eb32cdd17d17`, `a2fc211737225253f5f22478eeb00ea400310738`, `1349dacda3c5ebe24369cb774d285472223db3f2`.
+- Validation: GitHub Actions/status checks have not yet been confirmed for these commits; no local build or hardware test was run in this session.
