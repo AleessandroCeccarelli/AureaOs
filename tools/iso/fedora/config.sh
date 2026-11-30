@@ -49,12 +49,11 @@ export PATH="/usr/bin:/bin"
 cd "$SOURCE"
 rustc --version
 cargo --version
-glslangValidator --version
 
 cargo build \
     --manifest-path "$SOURCE/Cargo.toml" \
     --release --locked \
-    --features heif,legacy-vulkan-frame \
+    --features heif \
     --package aurea-desktop \
     --bin aurea-desktop
 
