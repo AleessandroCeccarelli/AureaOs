@@ -190,6 +190,18 @@ impl SmithayDrmOutput {
         self.frame_pending
     }
 
+    /// Disables Smithay-managed KMS planes while the libseat session is active.
+    ///
+    /// This must succeed before the presenter and its GBM buffers are dropped;
+    /// otherwise scanout may still reference resources owned by this object.
+    pub fn disable(&mut self) -> Result<(), String> {
+        self.compositor
+            .clear()
+            .map_err(|error| format!("Smithay KMS output disable failed: {error}"))?;
+        self.frame_pending = false;
+        Ok(())
+    }
+
     /// Resets swapchain contents after a session/device state transition.
     pub fn reset_buffers(&mut self) {
         self.compositor.reset_buffers();
