@@ -3,7 +3,7 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Executes the KMS side of a Vulkan framebuffer presentation.
+//! Executes the KMS side of a GPU framebuffer presentation.
 //!
 //! The adapter owns one output's frame-lifecycle coordinator while leaving
 //! framebuffer object storage and render scheduling to their respective
@@ -27,7 +27,7 @@ use super::{
 pub enum DrmPresentationBackendError {
     /// Atomic TEST_ONLY is required; legacy KMS cannot provide that guarantee.
     LegacySurfaceUnsupported,
-    /// Every active Vulkan plane must provide a sync-file IN_FENCE_FD.
+    /// Every active GPU plane must provide a sync-file IN_FENCE_FD.
     MissingActivePlane,
     /// Every active Vulkan plane must provide a sync-file IN_FENCE_FD.
     MissingInFence,
@@ -48,12 +48,12 @@ impl fmt::Display for DrmPresentationBackendError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::LegacySurfaceUnsupported => {
-                formatter.write_str("Vulkan presentation requires atomic DRM TEST_ONLY support")
+                formatter.write_str("GPU presentation requires atomic DRM TEST_ONLY support")
             }
             Self::MissingActivePlane => formatter
                 .write_str("Vulkan presentation requires at least one configured DRM plane"),
             Self::MissingInFence => formatter.write_str(
-                "Vulkan KMS presentation requires a sync-file fence on every active plane",
+                "GPU KMS presentation requires a sync-file fence on every active plane",
             ),
             Self::UnexpectedCrtc => {
                 formatter.write_str("DRM vblank event does not belong to this presentation surface")
@@ -190,11 +190,11 @@ impl DrmPresentationBackend {
     }
 
     /// Tests and submits a frame after the caller has synchronously waited for
-    /// all Vulkan work that writes its framebuffer to complete.
+    /// all GPU work that writes its framebuffer to complete.
     ///
     /// This path intentionally permits planes without IN_FENCE_FD because the
     /// GPU-completion wait has already established that KMS can safely read
-    /// the image. Do not use it with an in-flight Vulkan submission.
+    /// the image. Do not use it with an in-flight GPU submission.
     pub fn submit_after_gpu_completion(
         &mut self,
         surface: &DrmSurface,
@@ -244,7 +244,7 @@ impl DrmPresentationBackend {
         }
 
         if let Err(error) = surface.test_state(planes.iter().cloned(), requires_modeset) {
-            let operation = format!("Atomic TEST_ONLY rejected the Vulkan framebuffer: {error}");
+            let operation = format!("Atomic TEST_ONLY rejected the GPU framebuffer: {error}");
             let rollback = self.rollback_mode_change(surface);
             return match self.frames.presentation_test_failed() {
                 Ok(_) => Err(DrmPresentationBackendError::KmsOperation(match rollback {
