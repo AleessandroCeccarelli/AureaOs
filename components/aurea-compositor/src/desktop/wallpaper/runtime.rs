@@ -12,6 +12,8 @@
 
 use std::sync::Arc;
 
+use sha2::{Digest, Sha256};
+
 use super::{
     WallpaperAsset, WallpaperDecodeService, WallpaperDecodeServiceError, WallpaperPixels,
 };
@@ -19,7 +21,7 @@ use super::{
 /// Owns wallpaper decoding and the latest decoded CPU image independently of a renderer.
 pub struct WallpaperRuntime {
     decoder: Option<WallpaperDecodeService>,
-    selected_asset_id: Option<String>,
+    selected_asset_key: Option<(String, [u8; 32])>,
     pixels: Option<Arc<WallpaperPixels>>,
 }
 
@@ -30,7 +32,7 @@ impl WallpaperRuntime {
         match WallpaperDecodeService::new() {
             Ok(decoder) => Self {
                 decoder: Some(decoder),
-                selected_asset_id: None,
+                selected_asset_key: None,
                 pixels: None,
             },
             Err(error) => {
@@ -53,9 +55,12 @@ impl WallpaperRuntime {
         &mut self,
         selected: Option<&WallpaperAsset>,
     ) -> Option<Arc<WallpaperPixels>> {
-        let selected_id = selected.map(|asset| asset.id().to_owned());
-        if selected_id != self.selected_asset_id {
-            self.selected_asset_id = selected_id;
+        let selected_key = selected.map(|asset| {
+            let digest: [u8; 32] = Sha256::digest(asset.bytes()).into();
+            (asset.id().to_owned(), digest)
+        });
+        if selected_key != self.selected_asset_key {
+            self.selected_asset_key = selected_key;
             self.pixels = None;
             let Some(decoder) = self.decoder.as_mut() else {
                 return None;
