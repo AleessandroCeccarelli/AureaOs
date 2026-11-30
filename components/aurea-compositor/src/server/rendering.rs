@@ -22,9 +22,76 @@ use crate::{
         PresentationSelector,
     },
     server::state::WaylandState,
+    renderer::{RenderBackend, RenderTarget},
+    drm::smithay_output::SmithayDrmOutput,
 };
 
+/// Adapts one Smithay GLES presenter to AureaOS's backend-independent renderer contract.
+struct SmithayGlesOutputBackend<'a> {
+    presenter: &'a mut SmithayDrmOutput,
+    renderer: &'a mut smithay::backend::renderer::gles::GlesRenderer,
+}
+
+impl crate::renderer::RenderBackend for SmithayGlesOutputBackend<'_> {
+    type Error = io::Error;
+
+    fn render_frame(
+        &mut self,
+        target: &RenderTarget,
+        scene: &crate::render::RenderScene<'_>,
+    ) -> Result<(), Self::Error> {
+        self.presenter
+            .render_wayland_surfaces(
+                self.renderer,
+                scene,
+                target.effective_scale(),
+                target.logical_origin(),
+            )
+            .map(|_| ())
+            .map_err(io::Error::other)
+    }
+}
+
 pub(super) fn render_pending_outputs(state: &mut WaylandState) -> io::Result<()> {
+    // Smithay presenters are rendered through the same immutable scene and
+    // output-target contract as every AureaOS backend. Their swapchain and KMS
+    // submission remain entirely owned by Smithay.
+    let smithay_pending = state
+        .smithay_outputs
+        .iter()
+        .filter_map(|(output_id, _)| {
+            state
+                .compositor
+                .has_pending_output_frame(*output_id)
+                .then_some(*output_id)
+        })
+        .collect::<Vec<_>>();
+
+    for output_id in smithay_pending {
+        let node = smithay::backend::drm::DrmNode::from_dev_id((output_id >> 32) as u64)
+            .map_err(io::Error::other)?;
+        let (compositor, presenters, renderers) = (
+            &mut state.compositor,
+            &mut state.smithay_outputs,
+            &mut state.gles_backends,
+        );
+        let presenter = presenters.get_mut(output_id).ok_or_else(|| {
+            io::Error::other(format!("Smithay presenter disappeared for output {output_id}"))
+        })?;
+        let renderer = renderers.get_mut(&node).ok_or_else(|| {
+            io::Error::other(format!("GLES2/EGL renderer disappeared for output {output_id}"))
+        })?;
+        let mut backend = SmithayGlesOutputBackend {
+            presenter,
+            renderer: renderer.renderer(),
+        };
+        compositor
+            .render_output(&mut backend, output_id)
+            .map_err(|error| io::Error::other(format!(
+                "AureaOS: Smithay GLES rendering failed for output {output_id}: {error}"
+            )))?;
+    }
+
     let WaylandState {
         compositor,
         drm_devices,
