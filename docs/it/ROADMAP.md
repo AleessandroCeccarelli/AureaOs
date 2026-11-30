@@ -6,7 +6,7 @@ Questa roadmap registra lo stato attuale dell’implementazione e le priorità d
 
 AureaOS Roma 1.0 è destinato a Fedora Linux 45, architettura `amd64` (x86-64).
 
-Fedora fornisce kernel, driver, firmware, Mesa/Vulkan, servizi e repository. Ambiente desktop Rust, toolkit UI, controlli, funzioni, applicazioni fondamentali e identità del prodotto sono sviluppati e mantenuti da AureaOS. Non sono ammesse dipendenze da GNOME, KDE Plasma, Xfce o altri ambienti desktop.
+Fedora fornisce kernel, driver, firmware, Mesa/EGL/OpenGL ES, servizi e repository. Ambiente desktop Rust, toolkit UI, controlli, funzioni, applicazioni fondamentali e identità del prodotto sono sviluppati e mantenuti da AureaOS. Non sono ammesse dipendenze da GNOME, KDE Plasma, Xfce o altri ambienti desktop.
 
 ## Direzione del prodotto
 
@@ -43,7 +43,7 @@ Questa esecuzione verifica i controlli configurati nella CI. Non dimostra il fun
 3. Realizzare le fondamenta del toolkit nativo Rust Aurea Human Interfaces.
 4. Ottenere il primo desktop visibile: sfondo, puntatore, input, dock e launcher.
 5. Completare il blocco puntatore/input prima di passare alla configurazione monitor e agli effetti opzionali.
-6. Definire e validare fisicamente i percorsi Vulkan moderno, legacy e software per hardware datato.
+6. Completare la pipeline Smithay GLES2/EGL e validarla fisicamente; valutare Pixman soltanto come percorso software distinto e dopo integrazione KMS.
 
 Vedi [Architettura della piattaforma desktop](ARCHITETTURA-PIATTAFORMA-DESKTOP-AUREAOS.md) e [Requisiti hardware](../architecture/HARDWARE-REQUIREMENTS.md).
 
@@ -74,7 +74,7 @@ Vedi [Architettura della piattaforma desktop](ARCHITETTURA-PIATTAFORMA-DESKTOP-A
 - Pubblicazione e rimozione delle uscite registrate come global Wayland.
 - Modello iniziale di preferenza e pianificazione locale per Night Light nella shell, con validazione e test unitari.
 - Controller condiviso e lock-free per il colore del display, collegato dal runtime della shell tramite API desktop allo stato del server Wayland.
-- Percorso iniziale Vulkan per Night Light: pipeline colore memorizzata in cache per dispositivo e formato, immagine intermedia composta su richiesta, composizione dell’intera scena (sfondo incluso), passaggio colore finale e ripiego sul direct scanout quando il percorso opzionale di formato o immagine non è disponibile. La sorgente supera i controlli CI di compilazione workspace/DRM, test automatizzati, compilazione shader e smoke test offscreen lavapipe; la validazione fisica DRM/Vulkan è ancora in sospeso. Servizio di attivazione degli orari, persistenza, comunicazione delle capacità e controlli visibili sono ancora da completare.
+- Il controller Night Light e la politica colore condivisa sono fondamenta di prodotto; il passaggio colore finale nel renderer GLES non è ancora completato né validato. Non esiste un percorso Vulkan attivo o previsto. Servizio di attivazione degli orari, persistenza, comunicazione delle capacità e controlli visibili sono ancora da completare.
 
 Questi componenti costituiscono una base iniziale per desktop e dispositivi grafici. Non sono ancora un desktop grafico utilizzabile né una pipeline grafica completa.
 
@@ -98,14 +98,14 @@ L’obiettivo Wayland-only/GLES2/EGL richiede inoltre un programma misurato di v
 
 ### 1. Fondamenta desktop e grafiche
 
-- Completare, compilare e validare la composizione Vulkan SHM esistente e la presentazione fisica dei fotogrammi DRM/KMS.
+- Completare la composizione della scena AureaOS attraverso Smithay GLES2/EGL e validare la presentazione fisica DRM/KMS.
 - Completare impostazione delle modalità DRM/KMS e configurazione fisica dei display.
 - Completare gestione di puntatore, touch e gesti, inclusi i gesti del touchpad per i workspace.
 - Sviluppare gestione completa delle finestre e interazioni desktop.
 - Integrare rendering, presentazione e ciclo di vita delle uscite del compositor.
 - Validare la pipeline grafica su hardware rappresentativo.
 
-Vulkan è l’API esclusiva scelta per il rendering AureaOS. Workspace e funzionalità DRM/Vulkan compilano in CI e un test offscreen lavapipe passa. Composizione SHM end-to-end e uscita fisica DRM/KMS restano da verificare.
+Smithay GLES2 tramite EGL è l’unico renderer hardware approvato. La CI verifica la compilazione e i test del percorso DRM/GLES; composizione end-to-end e presentazione visibile su hardware fisico restano da verificare.
 
 ### 2. Display Intelligence
 
@@ -115,7 +115,7 @@ Vulkan è l’API esclusiva scelta per il rendering AureaOS. Workspace e funzion
 - Fornire modalità Automatica — AureaOS e configurazione manuale in Impostazioni → Display e video.
 - Implementare ripieghi sicuri per capacità non supportate o non disponibili.
 - Implementare Night Light come regolazione della temperatura colore delle uscite a livello di sistema, con intensità manuale, orari alba/tramonto e pianificazione locale personalizzata.
-- Validare su hardware DRM/Vulkan fisico il primo stadio Vulkan di Night Light; nel codice è collegato dopo la composizione completa della scena, con immagine intermedia opzionale e ripiego sul direct scanout quando il formato non è disponibile.
+- Integrare e validare Night Light nel passaggio colore della pipeline Smithay GLES, con fallback sicuri per capacità non supportate.
 - Completare attivazione degli orari, persistenza, comunicazione delle capacità e utilizzo della politica condivisa shell-compositor tramite API desktop e stato del server Wayland.
 - Considerare gestione di spazio colore e funzioni di trasferimento, formati di uscita, HDR e preferenze di accessibilità prima di attivare il filtro come impostazione predefinita.
 
@@ -182,7 +182,7 @@ Le applicazioni di terze parti non sono prodotti sviluppati direttamente da Aure
 L’ordine seguente descrive le priorità tecniche attuali. Alcuni filoni potranno procedere in parallelo quando le dipendenze lo consentiranno.
 
 1. Continuare la verifica di shell e compositor, inclusi i test automatizzati.
-2. Implementare un backend Vulkan concreto e stabilire una presentazione fisica affidabile dei fotogrammi.
+2. Completare e validare la presentazione fisica tramite Smithay GLES2/EGL e DRM/KMS.
 3. Completare impostazione delle modalità DRM/KMS e configurazione dei display fisici.
 4. Implementare gestione input e proseguire con il ciclo di vita di finestre e superfici del compositor.
 5. Validare rilevamento delle uscite, hotplug, cambi di sessione e gestione display su hardware fisico.
@@ -205,7 +205,7 @@ La direzione di prodotto Roma 1.0 comprende Aurea Desktop, AureaOS Human Interfa
 
 Ambito e implementazione restano soggetti a sviluppo e validazione. L’inclusione nella direzione Roma 1.0 non significa che i componenti siano già implementati o completi.
 
-Aurea Display Intelligence resta un sottosistema pianificato. Nel compositor esistono fondamenta iniziali per dispositivi DRM e ciclo di vita delle uscite. Il percorso iniziale di elaborazione Vulkan Night Light è collegato nel codice, ma non è ancora validato su hardware. Impostazione delle modalità video, controllo VRR, politica di refresh adattivo, servizio e persistenza degli orari, comunicazione delle capacità e interfaccia delle impostazioni restano incompleti.
+Aurea Display Intelligence resta un sottosistema pianificato. Nel compositor esistono fondamenta iniziali per dispositivi DRM e ciclo di vita delle uscite. Il controllo colore Night Light è presente a livello di policy/API; l'elaborazione colore nel renderer GLES e la validazione hardware sono ancora da completare. Impostazione delle modalità video, controllo VRR, politica di refresh adattivo, servizio e persistenza degli orari, comunicazione delle capacità e interfaccia delle impostazioni restano incompleti.
 
 Sonus, Visio ed Explora restano candidati. Explora, se sviluppato, potrebbe essere un futuro browser di prima parte AureaOS, ma non è un requisito per Roma 1.0. Si veda [Applicazioni di prima parte pianificate](../product/PLANNED-APPLICATIONS.md).
 
