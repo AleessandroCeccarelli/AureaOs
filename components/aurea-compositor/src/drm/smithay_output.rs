@@ -64,14 +64,9 @@ pub struct SmithayDrmOutput {
     desktop_artwork_cache: GlesDesktopArtworkCache,
     native_cursor_texture: Option<GlesNativeCursorTexture>,
     desktop_artwork_snapshots: HashMap<DesktopIconTextureKey, Option<ShmBufferSnapshot>>,
-    native_modes: Vec<(
-        crate::drm::output::DrmModeInfo,
-        smithay::reexports::drm::control::Mode,
-    )>,
+    mode_transition: modeset::KmsModeTransition,
     /// True only after queue_frame accepted a frame awaiting its CRTC VBlank.
     frame_pending: bool,
-    /// Previous native timing retained until the first frame in the new mode completes.
-    staged_previous_mode: Option<smithay::reexports::drm::control::Mode>,
 }
 
 impl SmithayDrmOutput {
@@ -120,9 +115,8 @@ impl SmithayDrmOutput {
             desktop_artwork_cache: GlesDesktopArtworkCache::default(),
             native_cursor_texture: None,
             desktop_artwork_snapshots: HashMap::new(),
-            native_modes,
+            mode_transition: modeset::KmsModeTransition::new(native_modes),
             frame_pending: false,
-            staged_previous_mode: None,
         })
     }
 
@@ -236,7 +230,7 @@ impl SmithayDrmOutput {
             .map_err(|error| format!("Smithay KMS VBlank completion failed: {error}"))?;
         if completed {
             self.frame_pending = false;
-            self.staged_previous_mode = None;
+            self.mode_transition.frame_completed();
         }
         // A VBlank without a completed Smithay frame is not proof that KMS
         // released the submitted buffer. Keep ownership pending and do not

@@ -5,18 +5,39 @@
 
 //! Native KMS mode selection, staging and rollback for a Smithay output.
 
-use super::SmithayDrmOutput;
+use super::{NativeDrmCompositor, SmithayDrmOutput};
 
-impl SmithayDrmOutput {
-    /// Applies the logical output mode to the native KMS timing before rendering.
-    /// Ambiguous logical-to-native mappings are rejected rather than guessed.
-    pub fn ensure_mode(
+/// Owns the native timing catalogue and the rollback target for one output.
+pub(super) struct KmsModeTransition {
+    native_modes: Vec<(
+        crate::drm::output::DrmModeInfo,
+        smithay::reexports::drm::control::Mode,
+    )>,
+    staged_previous_mode: Option<smithay::reexports::drm::control::Mode>,
+}
+
+impl KmsModeTransition {
+    pub(super) fn new(
+        native_modes: Vec<(
+            crate::drm::output::DrmModeInfo,
+            smithay::reexports::drm::control::Mode,
+        )>,
+    ) -> Self {
+        Self {
+            native_modes,
+            staged_previous_mode: None,
+        }
+    }
+
+    fn ensure_mode(
         &mut self,
+        compositor: &mut NativeDrmCompositor,
+        frame_pending: bool,
         width: u32,
         height: u32,
         refresh_millihz: u32,
     ) -> Result<(), String> {
-        let current = self.compositor.current_mode();
+        let current = compositor.current_mode();
 
         // Logical output modes intentionally collapse duplicate timings.
         // If the requested logical mode already corresponds to the active
@@ -47,36 +68,69 @@ impl SmithayDrmOutput {
             ));
         }
         if current != native {
-            if self.frame_pending || self.staged_previous_mode.is_some() {
+            if frame_pending || self.staged_previous_mode.is_some() {
                 return Err(
                     "cannot stage a mode change while a frame or previous mode change is pending"
                         .into(),
                 );
             }
-            let previous = current;
-            self.use_mode(native)?;
-            self.compositor.reset_buffers();
-            self.staged_previous_mode = Some(previous);
+            compositor
+                .use_mode(native)
+                .map_err(|error| format!("Smithay KMS mode change failed: {error}"))?;
+            compositor.reset_buffers();
+            self.staged_previous_mode = Some(current);
         }
         Ok(())
     }
 
-    /// Aborts a staged mode before KMS accepts a frame in that mode.
-    pub fn abort_staged_mode(&mut self) -> Result<(), String> {
-        if self.frame_pending {
+    fn abort(
+        &mut self,
+        compositor: &mut NativeDrmCompositor,
+        frame_pending: bool,
+    ) -> Result<(), String> {
+        if frame_pending {
             return Err("cannot roll back a mode while a KMS frame is pending".into());
         }
         let Some(previous) = self.staged_previous_mode else {
             return Ok(());
         };
-        self.compositor.use_mode(previous).map_err(|error| {
+        compositor.use_mode(previous).map_err(|error| {
             format!(
                 "Smithay failed to restore the previous KMS mode after an abandoned change: {error}"
             )
         })?;
-        self.compositor.reset_buffers();
+        compositor.reset_buffers();
         self.staged_previous_mode = None;
         Ok(())
+    }
+
+    fn frame_completed(&mut self) {
+        self.staged_previous_mode = None;
+    }
+}
+
+impl SmithayDrmOutput {
+    /// Applies the logical output mode to the native KMS timing before rendering.
+    /// Ambiguous logical-to-native mappings are rejected rather than guessed.
+    pub fn ensure_mode(
+        &mut self,
+        width: u32,
+        height: u32,
+        refresh_millihz: u32,
+    ) -> Result<(), String> {
+        self.mode_transition.ensure_mode(
+            &mut self.compositor,
+            self.frame_pending,
+            width,
+            height,
+            refresh_millihz,
+        )
+    }
+
+    /// Aborts a staged mode before KMS accepts a frame in that mode.
+    pub fn abort_staged_mode(&mut self) -> Result<(), String> {
+        self.mode_transition
+            .abort(&mut self.compositor, self.frame_pending)
     }
 
     pub(super) fn rollback_error(&mut self, original: String) -> String {
@@ -85,6 +139,7 @@ impl SmithayDrmOutput {
             Err(rollback) => format!("{original}; mode rollback also failed: {rollback}"),
         }
     }
+
     /// Stages a native KMS mode and resizes Smithay's GBM swapchain with it.
     pub fn use_mode(&mut self, mode: smithay::reexports::drm::control::Mode) -> Result<(), String> {
         self.compositor
