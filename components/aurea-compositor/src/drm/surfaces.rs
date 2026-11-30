@@ -529,9 +529,11 @@ impl DrmSurfaceManager {
             return Err(DrmSurfaceManagerError::DuplicateCrtc(recovery.crtc));
         }
 
-        let node = device.node().map_err(|error| DrmSurfaceManagerError::Discovery(
-            format!("cannot identify DRM device while restoring output {output_id}: {error}")
-        ))?;
+        let node = device.node().map_err(|error| {
+            DrmSurfaceManagerError::Discovery(format!(
+                "cannot identify DRM device while restoring output {output_id}: {error}"
+            ))
+        })?;
         let surface = device.recreate_surface(recovery).map_err(|error| {
             DrmSurfaceManagerError::SurfaceCreation {
                 output_id,
