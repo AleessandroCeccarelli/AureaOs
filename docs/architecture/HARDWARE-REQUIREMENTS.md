@@ -6,9 +6,9 @@
 
 AureaOS aims to support a broad range of x86-64 computers, from systems approximately fifteen years old to current hardware. This is a product compatibility goal, not a promise that every machine from that period has a supported accelerated GPU.
 
-Support is decided by the complete platform capability: Fedora kernel and firmware, CPU, RAM, maintained graphics driver, Vulkan implementation and features, DRM/KMS presentation, display and input devices. A GPU name or the presence of the Vulkan loader alone is not proof of support.
+Support is decided by the complete platform capability: Fedora kernel and firmware, CPU, RAM, maintained graphics driver, OpenGL ES/EGL implementation and features, DRM/KMS presentation, display and input devices. A GPU name or the presence of the Vulkan loader alone is not proof of support.
 
-The product must remain Wayland-only and Vulkan-only. It will not add X11, XWayland, OpenGL or GLES compatibility paths to make unsupported hardware appear supported.
+The product must remain Wayland-only with GLES2/EGL acceleration and planned Pixman fallback. It will not add X11, XWayland, Vulkan dependencies or X11/XWayland compatibility paths to make unsupported hardware appear supported.
 
 ## Platform baseline
 
