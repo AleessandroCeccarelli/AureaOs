@@ -5,7 +5,10 @@
 
 //! Smithay GLES2/EGL renderer lifecycle for DRM-owned devices.
 
-use smithay::backend::drm::DrmNode;
+use smithay::{
+    backend::{allocator::format::FormatSet, drm::DrmNode},
+    wayland::dmabuf::DmabufFeedbackBuilder,
+};
 
 use crate::gles::GlesBackend;
 
@@ -27,6 +30,7 @@ pub(super) fn initialize_gles_backends(state: &mut WaylandState) {
     for node in nodes {
         initialize_gles_backend(state, node);
     }
+    refresh_gles_dmabuf_feedback(state);
 }
 
 /// Initializes Smithay GLES2/EGL for one DRM node using a retained DRM fd.
@@ -56,6 +60,59 @@ pub(super) fn initialize_gles_backend(state: &mut WaylandState, node: DrmNode) {
             tracing::warn!(%node, %error, "AureaOS: Smithay GLES2/EGL renderer unavailable");
         }
     }
+}
+
+/// Publishes only format/modifier pairs shared by every active GLES renderer.
+pub(super) fn refresh_gles_dmabuf_feedback(state: &mut WaylandState) {
+    use smithay::backend::renderer::ImportDma;
+
+    let mut backends = state.gles_backends.values();
+    let Some(first) = backends.next() else {
+        state.compositor.clear_dmabuf_formats();
+        tracing::info!("AureaOS: linux-dmabuf disabled; no active GLES renderer");
+        return;
+    };
+
+    let mut formats = first.dmabuf_formats();
+    for backend in backends {
+        let supported = backend.dmabuf_formats();
+        formats = formats
+            .intersection(&supported)
+            .cloned()
+            .collect::<FormatSet>();
+    }
+
+    let main_device = state
+        .gpu_manager
+        .primary_device()
+        .and_then(|primary| {
+            state.udev_device_ids.iter()
+                .find(|(_, path)| path == primary.path())
+                .and_then(|(node, _)| node.dev_id().ok())
+        })
+        .or_else(|| state.compositor.dmabuf_main_device());
+
+    let Some(main_device) = main_device else {
+        state.compositor.clear_dmabuf_formats();
+        tracing::warn!("AureaOS: linux-dmabuf feedback unavailable; no DRM identity");
+        return;
+    };
+
+    if formats.iter().next().is_none() {
+        state.compositor.clear_dmabuf_formats();
+        tracing::info!("AureaOS: linux-dmabuf disabled; GLES renderers share no import formats");
+        return;
+    }
+
+    let feedback = match DmabufFeedbackBuilder::new(main_device, formats.iter().cloned()).build() {
+        Ok(feedback) => feedback,
+        Err(error) => {
+            tracing::warn!(%error, "AureaOS: unable to build GLES linux-dmabuf feedback");
+            return;
+        }
+    };
+    let display_handle = state.display.handle();
+    state.compositor.initialize_dmabuf_global(&display_handle, formats, feedback, main_device);
 }
 
 /// Releases the renderer only after its DRM-owned KMS surfaces have been
