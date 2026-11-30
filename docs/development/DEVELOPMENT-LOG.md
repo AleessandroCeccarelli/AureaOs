@@ -255,3 +255,16 @@ La CI deve essere eseguita sul nuovo tree. La run precedente aveva già completa
 - Nessun percorso Vulkan o CPU-readback resta selezionabile dal codice attivo del compositor.
 
 La precedente run CI sul commit `1341e97` ha completato con successo tutti i quattro job, inclusi audit dipendenze, build/test Fedora, formato e compatibilità media. La nuova run sul commit `50347be` è in esecuzione per validare anche questa ultima rimozione.
+
+
+
+### 30 novembre 2026 — Verifica finale dopo la rimozione dei residui Vulkan
+
+La run GitHub Actions `46511207941`, sul commit `50347be9f6d452618f57a3f168a2068f954407fd`, è terminata con esito **success** per tutti e quattro i job:
+
+- Rust formatting.
+- Rust dependency security audit (`cargo audit`).
+- Fedora 45 build and test workspace: script validation, primo client Wayland, `cargo check --workspace`, `cargo check -p aurea-compositor --features drm`, `cargo test --workspace` e `cargo test -p aurea-compositor --features drm`.
+- Fedora 45 native media and desktop compatibility.
+
+La pipeline CI è verde sul codice che rimuove l'albero Vulkan, il selettore Vulkan, il lifecycle KMS custom e gli helper GBM CPU non più utilizzati. Non è stata eseguita una build ISO né una verifica di presentazione su monitor fisico; il gap di transazione logica/fisica dei cambi modalità rimane aperto.
