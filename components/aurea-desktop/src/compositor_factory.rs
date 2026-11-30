@@ -26,7 +26,6 @@ impl Default for DesktopCompositorFactory {
         Self::with_keyboard_layout(None)
     }
 }
-
 impl DesktopCompositorFactory {
     /// Creates the desktop compositor with an optional persisted keyboard layout.
     pub fn with_keyboard_layout(layout: Option<KeyboardLayoutId>) -> Self {
