@@ -100,10 +100,10 @@ impl SmithayDrmOutput {
 
     /// Renders the current Wayland surface trees over the captured desktop color.
     ///
-    /// The desktop background comes from the immutable frame snapshot rather
-    /// than a caller-provided color, keeping the visual state and rendered frame
-    /// consistent. Wallpaper and AureaOS-owned scene elements are added by the
-    /// subsequent native scene-element adapter.
+    /// The desktop background and decoded wallpaper come from the immutable
+    /// frame snapshot, keeping the visual state and rendered frame consistent.
+    /// Wallpaper is submitted as the bottom-most GLES texture element; future
+    /// AureaOS-owned scene elements can be added alongside the Wayland elements.
     pub fn render_wayland_surfaces(
         &mut self,
         renderer: &mut GlesRenderer,
