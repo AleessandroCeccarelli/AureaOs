@@ -410,3 +410,76 @@ surface could be retained from a `DrmCompositor::new` error value.
 - Remaining work before claiming the video block complete: validate Smithay surface teardown semantics under VT pause/hot-unplug; migrate output mode changes to Smithay's `use_mode` transaction with retained native timings; ensure wallpaper fit mode and full desktop-owned render elements are preserved; remove legacy Vulkan/CPU scanout code and dependencies; run CI and hardware tests.
 - Commits in this phase: `76d961f58b4de4a8f0c887257666285ac1dd30c3`, `618a9c3897cca8eb94c7e221938865b4bda1e3c7`, `20e2adcbde01526b5de831fd062d435daec98c3c`, `43e03d16923f4adcf3bef852f1410ff4f5026f5d`, `23d8e458f62830124825519cf97dbc29d3999c1c`, `091e37d6e66865f78aa4b46aaedb2b18ec68cc27`, `585c17a0a9780aa238bc26db61364f0385cae68c`, `5861468b6581519a3c87114b7ef76d69cb865847`, `e85d29e24fe5953558acb7f9d8ab966972d07d7c`.
 - Validation: no GitHub Actions workflow run or commit status was returned for the latest commit at inspection time. No local compilation or physical DRM hardware test was available in this session. Do not mark this phase green yet.
+
+
+## Live Smithay presenter integration — verified source state, 2026-11-30
+
+This section supersedes earlier statements in this handoff that the presenter
+registry or production presenter construction had not yet been wired.
+
+A fresh inspection of `main` confirms:
+
+- `server/smithay_output_lifecycle.rs::initialize_device_outputs` is a
+  production call path. It resolves the exact published Wayland `Output`,
+  obtains the same-node GLES backend, transfers the existing non-cloneable
+  `DrmSurface`, constructs `SmithayDrmOutput`, and registers it in
+  `SmithayOutputRegistry`.
+- Startup in `server/builder.rs` invokes this lifecycle after Wayland output
+  publication. Hotplug/output refresh also invokes it through the shared
+  device/output lifecycle.
+- `server/rendering.rs` dispatches frames to registered Smithay presenters.
+  The presenter owns its swapchain, GBM framebuffer allocation/export, plane
+  selection, KMS queueing and frame completion.
+- `server/udev_events/device.rs::handle_drm_event` routes VBlank to the
+  Smithay registry first. The separate `owns_crtc` guard prevents an idle
+  Smithay-owned CRTC from falling through to legacy CPU/Vulkan retirement.
+- Failed presenter construction recreates the consumed KMS surface through
+  the still-active `DrmDevice` and restores legacy bookkeeping.
+
+The migration is nevertheless incomplete:
+
+- `ManagedDrmSurface` still contains `DrmPresentationBackend`,
+  `VulkanDrmFramePool`, `GbmCpuFramebufferPool` and
+  `CpuPresentationBackend`. Their mode staging, VBlank completion,
+  retirement and teardown paths remain compiled and active for outputs that
+  have not transferred.
+- `server/builder.rs`, `server/state.rs` and session activation still
+  initialize/store Vulkan backends. The activation path rebuilds Vulkan
+  before restoring DRM surfaces and GLES presenters.
+- Mode changes, session pause/resume, connector refresh, failed teardown and
+  device removal must be audited as one ownership lifecycle before removing
+  the legacy managers or Vulkan dependencies. Do not remove a legacy owner
+  merely because a presenter exists for some outputs.
+- The GLES presenter adapter currently composes its supported scene elements;
+  do not assume every AureaOS-owned shell layer or wallpaper-fit preference is
+  fully represented without inspecting the current snapshot/render-element
+  path.
+
+### Next implementation sequence
+
+1. Trace and migrate output mode changes to Smithay presenter's native timing
+   and modeset transaction. Keep logical output state and native KMS state
+   consistent, including rollback and multi-output changes.
+2. Make session pause and shutdown disable Smithay presenters while DRM
+   access is valid, and retain their resources if disabling fails.
+3. Make resume and connector refresh reconstruct/reconcile presenters without
+   reinitializing Vulkan as a prerequisite for GLES.
+4. Make hot-unplug drain presenter ownership before releasing GLES, GBM and
+   DRM resources; preserve safe failure behavior.
+5. Once every output lifecycle is Smithay-owned, remove legacy CPU/Vulkan
+   presentation pools and dispatch, then remove Vulkan state, initialization,
+   dependencies, features, shaders, CI checks and stale documentation.
+6. Keep grouped validation in GitHub Actions. Physical DRM/KMS output and
+   VT/hotplug behavior still require hardware validation; CI green alone does
+   not establish that.
+
+### CI evidence
+
+GitHub Actions run
+[46378451673](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/46378451673)
+for commit `77d57517e411afee9c6b83af4cde384422b79956` completed successfully
+on 2026-11-30. Rust formatting, Fedora 45 workspace build/tests, native media
+and desktop compatibility, and the Rust dependency security audit all passed.
+The workflow still includes Vulkan-specific build/test steps, so this green
+run validates the current transitional codebase; it does not prove Vulkan
+removal or physical display operation.
