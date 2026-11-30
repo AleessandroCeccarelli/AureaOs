@@ -223,3 +223,14 @@ staged-mode state, pending-frame state or VBlank handler.
 Source changes are committed on `main`. CI status for these commits has not
 yet been observed; no local build, formatting, test, ISO or physical-display
 validation is claimed.
+
+
+
+### 30 novembre 2026 — Rimozione dei moduli custom di presentazione KMS non raggiungibili
+
+- Rimossi i moduli DRM `presentation`, `presentation_backend`, `frame_coordinator`, `gpu_frame_resource` e `gpu_frame_resource_registry`, non più usati dal percorso runtime GLES.
+- Rimossa la registrazione della vecchia suite `drm_presentation` ed eliminati i test associati, incluso il file del frame coordinator non registrato.
+- Conservato il lifecycle reale di Smithay: `DrmCompositor`, swapchain GBM, submission KMS e VBlank sono gestiti da `SmithayDrmOutput` e dal registry dei presenter.
+- Conservati discovery/ownership delle superfici native e il recovery del failed handoff in `DrmSurfaceManager`.
+
+La pulizia è stata applicata a `main`. Il successivo controllo CI deve verificare che nessun riferimento implicito o test rimasto dipenda dai moduli eliminati. Il vecchio albero `src/vulkan/` resta da inventariare e rimuovere in modo controllato; nessuna verifica hardware/ISO è dichiarata.
