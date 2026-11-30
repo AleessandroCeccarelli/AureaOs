@@ -77,9 +77,9 @@ impl SmithayDrmOutput {
         cursor_size: Size<u32, Buffer>,
         gles: &GlesBackend,
         native_modes: Vec<(
-        crate::drm::output::DrmModeInfo,
-        smithay::reexports::drm::control::Mode,
-    )>,
+            crate::drm::output::DrmModeInfo,
+            smithay::reexports::drm::control::Mode,
+        )>,
     ) -> Result<Self, String> {
         let allocator = GbmAllocator::new(
             gbm.clone(),
