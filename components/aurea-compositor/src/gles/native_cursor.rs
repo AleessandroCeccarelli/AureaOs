@@ -176,7 +176,10 @@ impl GlesNativeCursorTexture {
             target,
             DEFAULT_CURSOR_WIDTH,
             DEFAULT_CURSOR_HEIGHT,
-            (DEFAULT_CURSOR_HOTSPOT.0 as u32, DEFAULT_CURSOR_HOTSPOT.1 as u32),
+            (
+                (DEFAULT_CURSOR_HOTSPOT.0 as f64 * target.effective_scale()).round() as u32,
+                (DEFAULT_CURSOR_HOTSPOT.1 as f64 * target.effective_scale()).round() as u32,
+            ),
         )?;
         Some(TextureRenderElement::from_texture_buffer(
             geometry.0,
@@ -215,17 +218,11 @@ impl GlesNativeCursorTexture {
                 Err(TryRecvError::Empty | TryRecvError::Disconnected) => break,
             };
             self.pending_keys.remove(&result.key);
-            let Ok(mut metadata) = result.frames else {
+            // The worker has already selected the raster nearest to this
+            // request's output scale. Preserve that choice for HiDPI displays.
+            let Ok(metadata) = result.frames else {
                 continue;
             };
-            let Some(selected_size) = metadata
-                .iter()
-                .map(|frame| frame.width.max(frame.height))
-                .min_by_key(|size| size.abs_diff(32))
-            else {
-                continue;
-            };
-            metadata.retain(|frame| frame.width.max(frame.height) == selected_size);
             let byte_len = metadata.iter().try_fold(0usize, |total, frame| {
                 total.checked_add(frame.rgba8.len())
             });
@@ -370,8 +367,10 @@ fn cursor_geometry(
     }
 
     let origin = target.logical_origin();
-    let logical_x = pointer.x - hotspot.0 as f64 * cursor_scale;
-    let logical_y = pointer.y - hotspot.1 as f64 * cursor_scale;
+    // Xcursor hotspots are stored in the selected raster's pixel space.
+    // Convert them back to logical units before applying the user's cursor scale.
+    let logical_x = pointer.x - (hotspot.0 as f64 / output_scale) * cursor_scale;
+    let logical_y = pointer.y - (hotspot.1 as f64 / output_scale) * cursor_scale;
     let location = (
         (logical_x - f64::from(origin.0)) * output_scale,
         (logical_y - f64::from(origin.1)) * output_scale,
