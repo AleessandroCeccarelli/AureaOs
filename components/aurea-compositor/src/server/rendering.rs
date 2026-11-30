@@ -8,9 +8,7 @@
 use std::io;
 
 use crate::{
-    drm::smithay_output::SmithayDrmOutput,
-    renderer::RenderTarget,
-    server::state::WaylandState,
+    drm::smithay_output::SmithayDrmOutput, renderer::RenderTarget, server::state::WaylandState,
 };
 
 /// Adapts one Smithay GLES presenter to AureaOS's backend-independent renderer contract.
