@@ -640,3 +640,27 @@ Committed on `main`:
 No build, formatting, test or CI run was triggered for these individual edits.
 The wallpaper fit policy is now carried to the GLES render element, but
 physical on-screen validation remains part of the grouped graphics validation.
+
+
+## Native mode resolution with duplicate logical timings — 2026-11-30
+
+The per-output GLES presenter maps the immutable logical `OutputMode` back
+to the connector's retained native DRM timings. The public output model
+intentionally de-duplicates logical modes, so two native timings can share the
+same dimensions and rounded refresh value.
+
+The previous `ensure_mode` implementation rejected every multi-match before
+checking whether the active KMS timing was already one of those matches. This
+could prevent an output from rendering at its already-active mode on monitors
+that advertise equivalent timings.
+
+Committed `943b6d35a3de8c8f4421f32a64e6ef2f5f3d5726`:
+
+- Resolve the current native KMS mode first.
+- If the requested logical mode describes that exact active timing, keep it
+  without staging an unnecessary modeset.
+- Continue rejecting ambiguous alternatives when an actual native timing
+  change is required; do not guess which refresh timing the user intended.
+- Keep the existing pending-frame guard and staged-mode rollback behavior.
+
+No CI/build/test was triggered. Grouped validation remains pending.
