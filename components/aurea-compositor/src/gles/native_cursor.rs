@@ -255,7 +255,7 @@ impl GlesNativeCursorTexture {
             self.pending_keys.remove(&result.key);
             // The worker has already selected the raster nearest to this
             // request's output scale. Preserve that choice for HiDPI displays.
-            let Ok(metadata) = result.frames else {
+            let Ok(mut metadata) = result.frames else {
                 continue;
             };
             let byte_len = metadata
