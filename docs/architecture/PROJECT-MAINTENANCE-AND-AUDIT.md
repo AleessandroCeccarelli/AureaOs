@@ -1019,3 +1019,8 @@ La run `46511207941` sul commit `50347be9f6d452618f57a3f168a2068f954407fd` è co
 Il tree sorgente del compositor non contiene più `src/vulkan/`, gli shader Vulkan, il selettore di presentazione Vulkan, il lifecycle KMS custom o gli helper CPU-upload GBM ritirati. La presentazione attiva è di proprietà Smithay GLES2/EGL.
 
 La CI verde non certifica un'immagine ISO avviabile né la presentazione visibile su monitor fisico. Rimangono da completare il confine transazionale tra configurazione logica degli output e conferma del modeset fisico a VBlank, oltre alla validazione hardware di hotplug, VT pause/resume e scanout.
+
+
+### 30 novembre 2026 — KMS cleanup ownership
+
+The pre-handoff `DrmSurfaceManager` no longer performs KMS disable operations and has no KMS-effecting destructor. It stores native surface ownership, CRTC reservations and the recovery metadata needed to reconstruct a surface if Smithay consumes it and its presenter constructor fails. Explicit cleanup now lives in the server lifecycle module `drm_surface_lifecycle.rs`, which retains entries whose KMS disable fails. Once a surface is handed to Smithay, only `SmithayOutputRegistry` and the Smithay GLES `DrmCompositor` own its presentation teardown. This removes competing KMS lifecycle behavior without losing the constructor-failure recovery path.

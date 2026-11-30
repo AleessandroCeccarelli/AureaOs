@@ -268,3 +268,12 @@ La run GitHub Actions `46511207941`, sul commit `50347be9f6d452618f57a3f168a2068
 - Fedora 45 native media and desktop compatibility.
 
 La pipeline CI è verde sul codice che rimuove l'albero Vulkan, il selettore Vulkan, il lifecycle KMS custom e gli helper GBM CPU non più utilizzati. Non è stata eseguita una build ISO né una verifica di presentazione su monitor fisico; il gap di transazione logica/fisica dei cambi modalità rimane aperto.
+
+
+### 30 novembre 2026 — Separazione del cleanup KMS dal registro delle superfici
+
+- `DrmSurfaceManager` è ora un registro di ownership e metadati per le superfici DRM non ancora trasferite a Smithay. Non esegue più `DrmSurface::clear()` e non possiede un distruttore con side effect KMS.
+- Il cleanup esplicito è stato spostato in `server/drm_surface_lifecycle.rs`: tenta la disattivazione di tutte le superfici, rimuove dal registro solo quelle disattivate con successo e conserva le superfici/CRTC per le quali il disable fallisce.
+- Il percorso di handoff mantiene la recovery: se `SmithayDrmOutput::new` consuma la `DrmSurface` ma fallisce, il server ricrea la superficie con la stessa coppia CRTC/connector e il timing nativo prima di restituire l'errore.
+- Il cleanup dei presenter già trasferiti resta esclusivamente in `SmithayOutputRegistry`/Smithay. Pause VT, refresh e rollback disabilitano prima i presenter Smithay e poi le superfici ancora non trasferite.
+- La prima esecuzione CI sul cambiamento ha segnalato soltanto due differenze di formattazione, corrette nei commit successivi. La verifica completa deve essere considerata pendente finché non termina la run sul nuovo HEAD.

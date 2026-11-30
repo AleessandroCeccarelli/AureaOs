@@ -960,3 +960,12 @@ GitHub Actions run `46511207941` for commit `50347be9f6d452618f57a3f168a2068f954
 The verified source cleanup removes the unregistered Vulkan tree/shaders/tests, Vulkan presentation selector, custom KMS presentation backend/frame coordinator/resource registry, and unused CPU-to-GBM upload helpers. Active presentation remains Smithay GLES2/EGL through `SmithayDrmOutput` and Smithay `DrmCompositor`.
 
 This green CI result is not physical-display validation. ISO build/boot, actual scanout on representative hardware, and the logical OutputManager versus physical KMS mode-change acknowledgement transaction remain open.
+
+
+## KMS lifecycle ownership split — 2026-11-30
+
+- `DrmSurfaceManager` is now a passive pre-handoff ownership registry. Its old `clear()` method and KMS-side-effecting `Drop` implementation were removed.
+- Explicit disable/cleanup moved to `server/drm_surface_lifecycle.rs`. It attempts every untransferred surface, removes only successfully disabled entries and retains failed surfaces plus CRTC ownership for retry.
+- Smithay presenters are disabled only through `SmithayOutputRegistry` and Smithay's `DrmCompositor`. Session pause, connector refresh and integration rollback disable transferred presenters first, then clear any surfaces still awaiting handoff.
+- Failed `SmithayDrmOutput::new` construction still reconstructs the consumed native surface from the retained CRTC/connector/mode tuple through `DrmDevice::recreate_surface`. The helper is named `restore_unhanded_surface`; no legacy presenter is reintroduced.
+- The first CI attempt exposed formatting-only differences, which were fixed in follow-up commits. Treat full validation as pending until the workflow for the current HEAD completes.
