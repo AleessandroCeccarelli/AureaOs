@@ -333,6 +333,21 @@ impl SmithayDrmOutput {
         height: u32,
         refresh_millihz: u32,
     ) -> Result<(), String> {
+        let current = self.compositor.current_mode();
+
+        // Logical output modes intentionally collapse duplicate timings.
+        // If the requested logical mode already corresponds to the active
+        // native timing, keep it instead of rejecting an otherwise harmless
+        // refresh because the monitor also advertises equivalent timings.
+        if self.native_modes.iter().any(|(info, native)| {
+            *native == current
+                && info.width() == width
+                && info.height() == height
+                && info.refresh_millihz() == refresh_millihz
+        }) {
+            return Ok(());
+        }
+
         let mut matches = self.native_modes.iter().filter(|(info, _)| {
             info.width() == width
                 && info.height() == height
@@ -348,14 +363,14 @@ impl SmithayDrmOutput {
                 "logical mode {width}x{height}@{refresh_millihz}mHz maps to multiple native DRM timings"
             ));
         }
-        if self.compositor.current_mode() != native {
+        if current != native {
             if self.frame_pending || self.staged_previous_mode.is_some() {
                 return Err(
                     "cannot stage a mode change while a frame or previous mode change is pending"
                         .into(),
                 );
             }
-            let previous = self.compositor.current_mode();
+            let previous = current;
             self.use_mode(native)?;
             self.compositor.reset_buffers();
             self.staged_previous_mode = Some(previous);
