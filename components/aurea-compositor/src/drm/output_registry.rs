@@ -70,11 +70,10 @@ impl SmithayOutputRegistry {
         }
 
         let crtc = presenter.crtc();
-        if self
-            .outputs
-            .values()
-            .any(|existing| existing.crtc() == crtc)
-        {
+        let device_id = (output_id >> 32) as u64;
+        if self.outputs.iter().any(|(existing_id, existing)| {
+            ((*existing_id >> 32) as u64) == device_id && existing.crtc() == crtc
+        }) {
             return Err(SmithayOutputRegistryError::DuplicateCrtc(crtc));
         }
 
@@ -82,25 +81,32 @@ impl SmithayOutputRegistry {
         Ok(())
     }
 
-    /// Returns whether a Smithay presenter owns this CRTC.
+    /// Returns whether a Smithay presenter on this DRM device owns the CRTC.
     ///
-    /// Ownership is independent of whether a frame is currently pending. This
-    /// prevents VBlank events for an idle Smithay output from reaching the
-    /// legacy presentation backends.
-    pub(crate) fn owns_crtc(&self, crtc: crtc::Handle) -> bool {
-        self.outputs.values().any(|output| output.crtc() == crtc)
+    /// CRTC handles are device-local and can have the same numeric value on
+    /// different GPUs. Device identity must therefore participate in every
+    /// lookup, including idle-output ownership checks.
+    pub(crate) fn owns_crtc(&self, node: smithay::backend::drm::DrmNode, crtc: crtc::Handle) -> bool {
+        let device_id = node.dev_id() as u64;
+        self.outputs.iter().any(|(output_id, output)| {
+            ((*output_id >> 32) as u64) == device_id && output.crtc() == crtc
+        })
     }
 
-    /// Completes a queued frame only for the presenter owning this CRTC.
+    /// Completes a queued frame only for the presenter owning this device/CRTC.
     ///
     /// Returns false when no frame is awaiting VBlank; returns true when the
-    /// matching swapchain advanced.
-    pub(crate) fn on_vblank(&mut self, crtc: crtc::Handle) -> Result<bool, String> {
-        let Some(presenter) = self
-            .outputs
-            .values_mut()
-            .find(|output| output.crtc() == crtc)
-        else {
+    /// matching swapchain advanced. CRTC handles are not globally unique.
+    pub(crate) fn on_vblank(
+        &mut self,
+        node: smithay::backend::drm::DrmNode,
+        crtc: crtc::Handle,
+    ) -> Result<bool, String> {
+        let device_id = node.dev_id() as u64;
+        let Some(presenter) = self.outputs.iter_mut().find_map(|(output_id, output)| {
+            (((*output_id >> 32) as u64) == device_id && output.crtc() == crtc)
+                .then_some(output)
+        }) else {
             return Ok(false);
         };
         presenter.frame_submitted()
