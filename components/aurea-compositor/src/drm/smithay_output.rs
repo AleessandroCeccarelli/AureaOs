@@ -41,7 +41,8 @@ use crate::{
         load_desktop_icon_snapshot,
     },
     gles::{
-        GlesBackend, desktop_artwork::GlesDesktopArtworkCache, wallpaper::GlesWallpaperTextureCache,
+        GlesBackend, desktop_artwork::GlesDesktopArtworkCache,
+        native_cursor::GlesNativeCursorTexture, wallpaper::GlesWallpaperTextureCache,
     },
     render::{RenderScene, shm_buffer::ShmBufferSnapshot},
     renderer::RenderTarget,
@@ -62,6 +63,7 @@ pub struct SmithayDrmOutput {
     compositor: NativeDrmCompositor,
     wallpaper_cache: GlesWallpaperTextureCache,
     desktop_artwork_cache: GlesDesktopArtworkCache,
+    native_cursor_texture: Option<GlesNativeCursorTexture>,
     desktop_artwork_snapshots: HashMap<DesktopIconTextureKey, Option<ShmBufferSnapshot>>,
     native_modes: Vec<(
         crate::drm::output::DrmModeInfo,
@@ -117,6 +119,7 @@ impl SmithayDrmOutput {
             compositor,
             wallpaper_cache: GlesWallpaperTextureCache::default(),
             desktop_artwork_cache: GlesDesktopArtworkCache::default(),
+            native_cursor_texture: None,
             desktop_artwork_snapshots: HashMap::new(),
             native_modes,
             frame_pending: false,
@@ -151,6 +154,26 @@ impl SmithayDrmOutput {
             .collect::<Vec<AureaGlesRenderElement>>();
 
         self.prepare_desktop_artwork(renderer, scene, target, &mut elements)?;
+
+        // Named Wayland cursor icons are compositor-owned assets. Until the
+        // full Xcursor theme decoder is moved out of the legacy Vulkan cache,
+        // render the native high-contrast AureaOS arrow through a context-local
+        // Smithay texture so the GLES desktop never loses its pointer.
+        if scene.native_cursor_asset().is_some() {
+            if self.native_cursor_texture.is_none() {
+                self.native_cursor_texture = Some(
+                    GlesNativeCursorTexture::new(renderer)
+                        .map_err(|error| format!("AureaOS native cursor preparation failed: {error}"))?,
+                );
+            }
+            if let Some(cursor) = self
+                .native_cursor_texture
+                .as_ref()
+                .and_then(|texture| texture.render_element(scene, target))
+            {
+                elements.insert(0, cursor.into());
+            }
+        }
 
         if let Some(wallpaper) = scene.desktop().wallpaper() {
             self.wallpaper_cache
