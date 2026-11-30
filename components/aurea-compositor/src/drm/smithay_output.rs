@@ -161,10 +161,10 @@ impl SmithayDrmOutput {
         // and decodes the selected Light/Dark Xcursor theme off the render thread.
         if scene.native_cursor_asset().is_some() {
             if self.native_cursor_texture.is_none() {
-                self.native_cursor_texture = Some(
-                    GlesNativeCursorTexture::new(renderer)
-                        .map_err(|error| format!("AureaOS native cursor preparation failed: {error}"))?,
-                );
+                self.native_cursor_texture =
+                    Some(GlesNativeCursorTexture::new(renderer).map_err(|error| {
+                        format!("AureaOS native cursor preparation failed: {error}")
+                    })?);
             }
             if let Some(cursor) = self
                 .native_cursor_texture
@@ -306,10 +306,8 @@ impl SmithayDrmOutput {
                     pixel_size: 64,
                 };
                 if !self.desktop_artwork_snapshots.contains_key(&selection_key) {
-                    self.desktop_artwork_snapshots.insert(
-                        selection_key,
-                        Some(selection_outline_snapshot()?),
-                    );
+                    self.desktop_artwork_snapshots
+                        .insert(selection_key, Some(selection_outline_snapshot()?));
                 }
                 if let Some(selection) = self
                     .desktop_artwork_snapshots
@@ -533,7 +531,6 @@ impl SmithayDrmOutput {
     }
 }
 
-
 /// Creates a small premultiplied-alpha blue outline for selected desktop items.
 fn selection_outline_snapshot() -> Result<ShmBufferSnapshot, String> {
     const SIZE: usize = 64;
@@ -606,15 +603,14 @@ fn context_menu_geometry(
     ))
 }
 
-
 #[cfg(test)]
 mod context_menu_geometry_tests {
     use super::context_menu_geometry;
-    use aurea_desktop_api::desktop::{DesktopContextMenuLayout, DesktopPoint, DesktopRect};
     use crate::{
         output::{DisplayOutput, OutputMode},
         renderer::RenderTarget,
     };
+    use aurea_desktop_api::desktop::{DesktopContextMenuLayout, DesktopPoint, DesktopRect};
 
     fn target(origin: (i32, i32), scale: u32) -> RenderTarget {
         let mode = OutputMode::new(1920, 1080, 60_000).unwrap();
@@ -678,11 +674,11 @@ mod selection_outline_tests {
             [0, 0, 0, 0]
         );
 
-        assert!(snapshot
-            .pixels()
-            .chunks_exact(4)
-            .all(|pixel| pixel[0] <= pixel[3]
-                && pixel[1] <= pixel[3]
-                && pixel[2] <= pixel[3]));
+        assert!(
+            snapshot
+                .pixels()
+                .chunks_exact(4)
+                .all(|pixel| pixel[0] <= pixel[3] && pixel[1] <= pixel[3] && pixel[2] <= pixel[3])
+        );
     }
 }
