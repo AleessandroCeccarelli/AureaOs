@@ -22,7 +22,7 @@ pub enum DrmOutputFrameError {
     ResourceNotSubmitted(DrmFramebufferId),
     ResourceAlreadyResolved(DrmFramebufferId),
     GpuWorkIncomplete(DrmFramebufferId),
-    ForeignOwnershipNotReleased(DrmFramebufferId),
+    ExternalOwnershipNotReleased(DrmFramebufferId),
     FramebufferStillScannedOut(DrmFramebufferId),
     Lifecycle(DrmPresentationError),
     Resource(GpuFrameResourceRegistryError),
@@ -59,9 +59,9 @@ impl fmt::Display for DrmOutputFrameError {
                 "DRM framebuffer {} has unfinished GPU work and no sync-file handoff",
                 id.value()
             ),
-            Self::ForeignOwnershipNotReleased(id) => write!(
+            Self::ExternalOwnershipNotReleased(id) => write!(
                 formatter,
-                "DRM framebuffer {} has not been released to the foreign queue family",
+                "DRM framebuffer {} has not been released to the external device ownership",
                 id.value()
             ),
             Self::FramebufferStillScannedOut(id) => write!(
@@ -220,8 +220,8 @@ impl DrmOutputFrameCoordinator {
         if !self.resources.can_present(resource)? {
             return Err(DrmOutputFrameError::ResourceAlreadyResolved(framebuffer));
         }
-        if !self.resources.is_foreign_owned(resource)? {
-            return Err(DrmOutputFrameError::ForeignOwnershipNotReleased(
+        if !self.resources.is_externally_owned(resource)? {
+            return Err(DrmOutputFrameError::ExternalOwnershipNotReleased(
                 framebuffer,
             ));
         }
@@ -249,8 +249,8 @@ impl DrmOutputFrameCoordinator {
         if !self.resources.can_present(resource)? {
             return Err(DrmOutputFrameError::ResourceAlreadyResolved(framebuffer));
         }
-        if !self.resources.is_foreign_owned(resource)? {
-            return Err(DrmOutputFrameError::ForeignOwnershipNotReleased(
+        if !self.resources.is_externally_owned(resource)? {
+            return Err(DrmOutputFrameError::ExternalOwnershipNotReleased(
                 framebuffer,
             ));
         }
@@ -290,33 +290,33 @@ impl DrmOutputFrameCoordinator {
         Ok(released)
     }
 
-    /// Records that the Vulkan release barrier transferred a framebuffer to foreign ownership.
-    pub fn mark_foreign_release_submitted(
+    /// Records that the Vulkan release barrier transferred a framebuffer to external ownership.
+    pub fn mark_external_release_submitted(
         &mut self,
         framebuffer: DrmFramebufferId,
     ) -> Result<(), DrmOutputFrameError> {
         let resource = self.resource_for(framebuffer)?;
-        self.resources.mark_foreign_release_submitted(resource)?;
+        self.resources.mark_external_release_submitted(resource)?;
         Ok(())
     }
 
     /// Records submission of the Vulkan acquire barrier after presentation is resolved.
-    pub fn mark_foreign_acquire_submitted(
+    pub fn mark_external_acquire_submitted(
         &mut self,
         framebuffer: DrmFramebufferId,
     ) -> Result<(), DrmOutputFrameError> {
         let resource = self.resource_for(framebuffer)?;
-        self.resources.mark_foreign_acquire_submitted(resource)?;
+        self.resources.mark_external_acquire_submitted(resource)?;
         Ok(())
     }
 
-    /// Records completion of the Vulkan acquire barrier from foreign ownership.
-    pub fn mark_foreign_acquired(
+    /// Records completion of the Vulkan acquire barrier from external ownership.
+    pub fn mark_external_acquired(
         &mut self,
         framebuffer: DrmFramebufferId,
     ) -> Result<(), DrmOutputFrameError> {
         let resource = self.resource_for(framebuffer)?;
-        self.resources.mark_foreign_acquired(resource)?;
+        self.resources.mark_external_acquired(resource)?;
         Ok(())
     }
 
