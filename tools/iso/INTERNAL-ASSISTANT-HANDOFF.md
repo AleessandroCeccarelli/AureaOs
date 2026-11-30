@@ -738,3 +738,32 @@ artwork must exist in the configured Human Interfaces root for it to be
 visible. The active server dispatcher still needs a separate migration audit
 before claiming that this GLES presenter is the runtime path. Context-menu
 command dispatch and visual inspection on hardware remain outstanding.
+
+
+## GLES desktop selection and context-menu overlay completion — 2026-11-30
+
+The selected-item state was already carried into per-output desktop geometry,
+but the GLES scene did not consume it. The native GLES desktop artwork pass now
+creates a small 64x64 premultiplied-alpha blue outline for selected entries,
+uploads it once into the renderer-local artwork cache, and draws it immediately
+behind the corresponding icon. The generated highlight does not require an
+external asset or filesystem access. A unit test checks its dimensions,
+transparent center and premultiplied-alpha invariant.
+
+The same output adapter now renders the shared native context-menu artwork
+above application surfaces and below the pointer, using global-logical layout
+bounds transformed into each output's local physical coordinates. Integer and
+fractional scale and output transform handling reuse the shared geometry path.
+The menu artwork is loaded once per presenter from the configured Human
+Interfaces asset root; missing generated assets are non-fatal.
+
+Commits:
+- `f6ff20f10476b9cd77ee887afacaf3bda7382b79` — GLES selection outline
+- `f86a754eb18c7b6ee3f524922f21c3b5d31aef99` — selection pixel test
+- `9ff7fc5664382fe30015f7db2b505dda70517471` — rendering pipeline documentation
+
+No build, rustfmt, test or GitHub Actions run was triggered. The outline and
+menu are integrated into the Smithay GLES render-element list at source level;
+their appearance, alpha blending, z-order and clipping still require grouped
+runtime validation. Selection interaction remains a semantic state update;
+double-click activation and file/application operations are not implemented.
