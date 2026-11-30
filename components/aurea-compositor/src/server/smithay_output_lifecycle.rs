@@ -10,7 +10,7 @@ use std::io;
 use smithay::{backend::drm::DrmNode, utils::Size};
 
 use crate::{
-    drm::{output_registry::SmithayOutputRegistryError, smithay_output::SmithayDrmOutput},
+    drm::smithay_output::SmithayDrmOutput,
     output::OutputId,
 };
 
@@ -116,9 +116,4 @@ fn restore_legacy_surface(
     manager
         .restore_after_failed_smithay_handoff(device, output_id, connector, native_modes, recovery)
         .map_err(io::Error::other)
-}
-
-#[allow(dead_code)]
-fn _registry_error_is_reported(error: SmithayOutputRegistryError) -> String {
-    error.to_string()
 }
