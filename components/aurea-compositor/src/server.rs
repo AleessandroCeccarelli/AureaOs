@@ -29,6 +29,9 @@ mod socket;
 mod state;
 
 #[cfg(feature = "drm")]
+mod smithay_output_lifecycle;
+
+#[cfg(feature = "drm")]
 mod udev_events;
 
 #[cfg(feature = "drm")]
