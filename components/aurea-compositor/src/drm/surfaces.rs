@@ -658,7 +658,6 @@ impl DrmSurfaceManager {
         }
         let completed = output.presentation_mut().on_vblank(node, crtc)?;
         if completed.is_some() && confirm_mode {
-            output.cpu_presentation.cancel_mode_rollback();
             output.confirm_staged_mode();
         }
         Ok(completed)
@@ -675,7 +674,6 @@ impl DrmSurfaceManager {
             .get_mut(&output_id)
             .ok_or(DrmSurfaceManagerError::UnsupportedMode { output_id })?;
         output.presentation.cancel_mode_rollback();
-        output.cpu_presentation.cancel_mode_rollback();
         output.confirm_staged_mode();
         Ok(())
     }

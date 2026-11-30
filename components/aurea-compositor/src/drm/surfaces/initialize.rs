@@ -57,10 +57,6 @@ impl DrmSurfaceManager {
             Ok(resources) => resources,
             Err(error) => fail!(DrmSurfaceManagerError::Discovery(error.to_string())),
         };
-        let node = match device.node() {
-            Ok(node) => node,
-            Err(error) => fail!(DrmSurfaceManagerError::Discovery(error.to_string())),
-        };
         let available_crtcs = device.device().crtcs().to_vec();
         let mut reserved = HashSet::new();
 
