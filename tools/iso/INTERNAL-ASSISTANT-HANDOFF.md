@@ -138,3 +138,18 @@ Added `components/aurea-compositor/src/drm/smithay_output.rs` and registered it 
 Next: port all AureaOS-owned scene layers to Smithay GLES render elements (including wallpaper, desktop icons, panels, context menu and SHM/DMA-BUF surface handling); then make Smithay's output compositor the sole per-output KMS owner and route mode changes/hotplug/VBlank through it. After CI and physical output validation, remove the custom presentation managers, CPU upload/readback pools, Vulkan modules/dependencies/assets and stale Vulkan-only policy.
 
 No build, formatting, tests, ISO build or hardware validation was run for this adapter.
+
+
+## Compositor graphics migration progress — 2026-11-30 (continued)
+
+Committed on `main`:
+
+- `components/aurea-compositor/src/drm/smithay_output.rs`: `render_wayland_surfaces` now reads the desktop fallback color from the immutable `RenderScene` snapshot (`scene.desktop().surface().background_color()`) rather than receiving a separate clear-color argument. The desktop snapshot is now the source of truth for the base color of this GLES frame. The conditional Smithay render-fence wait remains guarded by `needs_sync()` and explicitly consumes the wait result.
+- `components/aurea-compositor/src/server/output_lifecycle.rs`: the no-output diagnostic now names GLES2/EGL rather than Vulkan as the required graphics direction.
+- `docs/architecture/DESKTOP-RENDERING-AND-MEDIA-PIPELINE.md` now explicitly marks its Vulkan sections as historical/legacy and records the actual GLES migration boundary.
+
+**Important limits:** `SmithayDrmOutput` still renders only mapped Wayland toplevel/popup surface trees over the desktop fallback color. Wallpaper pixels/cache, desktop icons, native panels, context-menu artwork, and the rest of the AureaOS-owned scene are not yet represented as Smithay render elements. `server/rendering.rs` still dispatches to the legacy Vulkan scanout and CPU-readback backends; `ManagedDrmSurface` still owns the old Vulkan/CPU pools. Vulkan has not been removed and GLES is not yet presenting the live desktop.
+
+**Next code task:** implement a first-party, ordered GLES scene-element adapter for desktop background/wallpaper and native desktop/shell visuals, preserving the existing immutable `RenderScene` contracts and per-output geometry. Then integrate Wayland surface elements in the same ordered scene, move per-output GBM/KMS ownership to Smithay, and only after the full lifecycle is wired replace the active Vulkan dispatcher. Keep this task exclusively on the video/rendering block.
+
+No build, formatting, tests, CI, ISO build or hardware validation was run for this continuation.
