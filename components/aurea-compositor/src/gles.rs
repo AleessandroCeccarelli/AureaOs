@@ -15,10 +15,10 @@ use std::{error::Error, fmt};
 pub mod wallpaper;
 
 use smithay::backend::{
-    allocator::gbm::GbmDevice,
+    allocator::{format::FormatSet, gbm::GbmDevice},
     drm::DrmDeviceFd,
     egl::{context::EGLContext, display::EGLDisplay},
-    renderer::gles::GlesRenderer,
+    renderer::{gles::GlesRenderer, ImportDma},
 };
 
 /// Failure while initializing the Smithay GLES2 renderer for a DRM device.
@@ -99,6 +99,11 @@ impl GlesBackend {
     /// and framebuffer exporter so buffer ownership stays on one DRM node.
     pub fn gbm_device(&self) -> &GbmDevice<DrmDeviceFd> {
         &self.gbm
+    }
+
+    /// DMA-BUF formats and modifiers EGL can import as GLES textures.
+    pub fn dmabuf_formats(&self) -> FormatSet {
+        self.renderer.dmabuf_formats()
     }
 
     /// Mutable access to the Smithay GLES2 renderer.
