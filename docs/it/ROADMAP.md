@@ -94,7 +94,7 @@ L’architettura dei servizi desktop è progettata secondo il principio **local-
 
 Controllo ortografico e correzione automatica globali, dizionari personali e sostituzioni di testo sono obiettivi progettuali, non codice attualmente disponibile. La sincronizzazione futura opzionale di contatti, posta, calendari, note e impostazioni non dovrà essere un prerequisito per utilizzare il desktop.
 
-L’obiettivo Wayland-only/Vulkan-only richiede inoltre un programma misurato di verifica della compatibilità delle applicazioni Flatpak. Non viene dichiarata compatibilità universale con Flathub.
+L’obiettivo Wayland-only/GLES2/EGL richiede inoltre un programma misurato di verifica della compatibilità delle applicazioni Flatpak. Non viene dichiarata compatibilità universale con Flathub.
 
 ### 1. Fondamenta desktop e grafiche
 
