@@ -884,3 +884,25 @@ This status is based on current source inspection on `main`; no new build, test,
 - The failed Smithay-constructor recovery primitive, retained connector/native-mode metadata, CRTC ownership map, and checked KMS `clear()`/device-removal cleanup are active safety responsibilities. They are not orphaned and must remain.
 - The unregistered `src/vulkan/` implementation tree remains a separate cleanup task. It is not compiled by the compositor's `lib.rs` and is not part of the active GLES renderer; inspect any generic helpers and historical documentation before deleting it.
 - This is a source and CI audit only. No physical display or ISO boot validation is implied.
+
+
+
+## DRM surface manager simplification — 2026-11-30
+
+The next task from the legacy CPU/KMS audit has been implemented on `main`:
+
+- `ManagedDrmSurface` no longer owns `DrmPresentationBackend` or duplicate staged-mode/pending-frame state.
+- `DrmSurfaceManager` no longer exposes legacy mode staging, batch rollback, VBlank completion or presentation-backend accessors. The physical presentation and mode transaction owner is `SmithayDrmOutput` only.
+- Surface initialization no longer creates a parallel presentation backend.
+- `take_for_smithay` now transfers the idle native `DrmSurface` together with connector, native timing and CRTC recovery metadata. No legacy presenter state needs to be drained because the manager never submits frames.
+- If Smithay's constructor consumes the surface and fails, `restore_after_failed_smithay_handoff` recreates it from the retained CRTC/connector/mode tuple. The recovery path remains intact.
+- The manager still tracks CRTC ownership for surfaces not yet transferred, and retains checked `clear()` / confirmed physical-removal cleanup. These paths must not be deleted with the legacy presentation code.
+
+The manager is now a DRM surface discovery/ownership/recovery component, not a presentation component. Smithay GLES remains the sole active presentation owner. Logical output publication still needs a coordinated acknowledgement boundary around physical modeset completion.
+
+Commits:
+- `a0291b3` — remove legacy presentation lifecycle from surface manager
+- `1441ef4` — retain explicit failed-handoff surface recovery
+- `6689d70` — initialize DRM surfaces without legacy presenter state
+
+The follow-up documentation records this ownership split. GitHub Actions for the new commits have not yet been observed; no physical display or ISO validation is implied.
