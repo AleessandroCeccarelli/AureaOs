@@ -132,3 +132,62 @@ impl GlesWallpaperTexture {
         ))
     }
 }
+
+
+/// One renderer-local cache entry; never share it between independent EGL contexts.
+#[derive(Default)]
+pub struct GlesWallpaperTextureCache {
+    texture: Option<GlesWallpaperTexture>,
+}
+
+impl GlesWallpaperTextureCache {
+    /// Returns the cached texture when content is unchanged, otherwise uploads a new one.
+    pub fn prepare(
+        &mut self,
+        renderer: &mut GlesRenderer,
+        wallpaper: &WallpaperSnapshot,
+    ) -> Result<bool, String> {
+        let Some(pixels) = wallpaper.pixels() else {
+            self.texture = None;
+            return Ok(false);
+        };
+
+        let width = i32::try_from(pixels.width())
+            .map_err(|_| "Wallpaper width exceeds GLES texture limits".to_owned())?;
+        let height = i32::try_from(pixels.height())
+            .map_err(|_| "Wallpaper height exceeds GLES texture limits".to_owned())?;
+        let mut hasher = Sha256::new();
+        hasher.update(width.to_ne_bytes());
+        hasher.update(height.to_ne_bytes());
+        hasher.update(pixels.rgba8());
+        let content_key: [u8; 32] = hasher.finalize().into();
+
+        if self
+            .texture
+            .as_ref()
+            .is_some_and(|cached| cached.content_key() == &content_key)
+        {
+            return Ok(true);
+        }
+
+        self.texture = GlesWallpaperTexture::new(renderer, wallpaper)?;
+        Ok(self.texture.is_some())
+    }
+
+    /// Builds the wallpaper element from the cached context-local texture.
+    pub fn render_element(
+        &self,
+        output_size: (u32, u32),
+        output_scale: f64,
+        fit: WallpaperFitMode,
+    ) -> Option<TextureRenderElement<GlesTexture>> {
+        self.texture
+            .as_ref()?
+            .render_element(output_size, output_scale, fit)
+    }
+
+    /// Releases the cached texture, for example when the wallpaper is cleared.
+    pub fn clear(&mut self) {
+        self.texture = None;
+    }
+}
