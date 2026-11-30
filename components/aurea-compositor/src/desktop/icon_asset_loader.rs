@@ -8,6 +8,7 @@
 use std::{
     error::Error,
     fmt, fs,
+    io::Read,
     path::{Component, Path},
 };
 
@@ -58,6 +59,33 @@ impl Error for DesktopIconAssetLoadError {
     }
 }
 
+/// Reads exactly the descriptor-sized payload without trusting a prior metadata check.
+///
+/// The extra byte detects a file that grows between metadata inspection and the
+/// read. The bounded reader also prevents an unexpectedly replaced asset from
+/// causing an unbounded allocation.
+fn read_asset_bytes(
+    file: fs::File,
+    expected_len: u64,
+) -> Result<Vec<u8>, DesktopIconAssetLoadError> {
+    let capacity = usize::try_from(expected_len)
+        .map_err(|_| DesktopIconAssetLoadError::InvalidRelativePath)?;
+    let mut bytes = Vec::with_capacity(capacity);
+    file.take(expected_len.saturating_add(1))
+        .read_to_end(&mut bytes)
+        .map_err(DesktopIconAssetLoadError::Io)?;
+
+    let actual_len = bytes.len() as u64;
+    if actual_len != expected_len {
+        return Err(DesktopIconAssetLoadError::UnexpectedFileLength {
+            expected: expected_len,
+            actual: actual_len,
+        });
+    }
+
+    Ok(bytes)
+}
+
 /// Reads one generated RGBA8 asset beneath an explicit runtime asset directory.
 ///
 /// The caller owns the asset-root policy and should call this outside the frame
@@ -101,7 +129,10 @@ pub(crate) fn load_desktop_icon_snapshot(
         });
     }
 
-    let bytes = fs::read(canonical_asset).map_err(DesktopIconAssetLoadError::Io)?;
+    // Open the canonical target and bound the read independently of metadata:
+    // the file may change after the length check above.
+    let file = fs::File::open(&canonical_asset).map_err(DesktopIconAssetLoadError::Io)?;
+    let bytes = read_asset_bytes(file, expected_len)?;
     let snapshot = descriptor
         .snapshot(&bytes)
         .map_err(DesktopIconAssetLoadError::InvalidPixels)?;
@@ -137,6 +168,42 @@ mod tests {
             },
             relative_path: path.to_owned(),
         }
+    }
+
+    #[test]
+    fn bounded_reader_rejects_a_payload_larger_than_the_descriptor() {
+        let root = temporary_root();
+        fs::create_dir_all(&root).expect("create root");
+        let path = root.join("growing.rgba");
+        fs::write(&path, [1_u8, 2, 3, 4, 5]).expect("write fixture");
+
+        let result = super::read_asset_bytes(fs::File::open(path).expect("open fixture"), 4);
+        assert!(matches!(
+            result,
+            Err(DesktopIconAssetLoadError::UnexpectedFileLength {
+                expected: 4,
+                actual: 5
+            })
+        ));
+        fs::remove_dir_all(root).expect("remove root");
+    }
+
+    #[test]
+    fn bounded_reader_rejects_a_truncated_payload() {
+        let root = temporary_root();
+        fs::create_dir_all(&root).expect("create root");
+        let path = root.join("truncated.rgba");
+        fs::write(&path, [1_u8, 2, 3]).expect("write fixture");
+
+        let result = super::read_asset_bytes(fs::File::open(path).expect("open fixture"), 4);
+        assert!(matches!(
+            result,
+            Err(DesktopIconAssetLoadError::UnexpectedFileLength {
+                expected: 4,
+                actual: 3
+            })
+        ));
+        fs::remove_dir_all(root).expect("remove root");
     }
 
     #[test]
