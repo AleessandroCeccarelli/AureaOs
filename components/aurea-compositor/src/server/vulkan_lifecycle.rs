@@ -5,13 +5,13 @@
 
 //! Vulkan renderer lifecycle for DRM-owned outputs.
 
-use smithay::{backend::drm::DrmNode, wayland::dmabuf::DmabufFeedbackBuilder};
+use smithay::backend::drm::DrmNode;
 
 use crate::{
     gpu::GpuSelectionMetadata,
     renderer::RenderPreference,
     server::state::WaylandState,
-    vulkan::{VulkanBackend, VulkanDeviceType, VulkanDmabufImportSupport},
+    vulkan::{VulkanBackend, VulkanDeviceType},
 };
 
 /// Initializes one renderer for every opened DRM device.
