@@ -222,3 +222,28 @@ The immediate work is exclusively the video pipeline:
 5. Add completion-driven redraw for asynchronous wallpaper decode, then build/check/test the full GLES path and validate on physical hardware.
 
 Do not claim the video block complete until the GLES presenter is active, the wallpaper is visible in the actual output frame, KMS lifecycle is connected, and build/test/hardware evidence is available. Cursor, mouse, touchpad, context menu, panels and other features are explicitly out of scope until the video block is completed and verified.
+### DRM/GLES ownership audit — 30 November 2026
+
+A focused source audit of the active main branch confirms the next migration boundary:
+
+- DrmSurfaceManager::initialize in drm/surfaces/initialize.rs creates each DrmSurface and inserts it into ManagedDrmSurface.
+- ManagedDrmSurface currently owns that surface together with DrmPresentationBackend, VulkanDrmFramePool, GbmCpuFramebufferPool and CpuPresentationBackend. Its mode staging/rollback, VBlank completion, frame retirement and clear() teardown all directly depend on those legacy owners.
+- SmithayDrmOutput::new requires ownership of the same non-cloneable DrmSurface, plus the matching logical Smithay Output, DRM node, GBM device, cursor size and GLES backend. It creates the DrmCompositor which must become the sole per-output swapchain/KMS presentation owner.
+- server/output_lifecycle.rs currently initializes the surface manager before publishing/associating logical outputs. The migration must establish a deterministic output-ID → Smithay Output association before constructing each native presenter; it must not create a second surface for the same connector/CRTC.
+- server/rendering.rs still routes pending frames through Vulkan direct scanout or Vulkan CPU-readback/GBM upload. It has no access to the GLES backend or a Smithay output presenter.
+- The current event loop receives DRM device notifications, but the legacy surface manager consumes VBlank and retires old frame pools. The GLES path must route each matching CRTC VBlank to SmithayDrmOutput::frame_submitted(); without this, Smithay's swapchain buffers are not returned for reuse.
+- Session pause/shutdown currently clears surfaces first and then drops GBM and Vulkan resources. Udev removal follows the same dependency ordering. The new presenter must be explicitly cleared/dropped before its GBM device and GLES renderer are released, while preserving failed teardown ownership.
+- Mode changes must call the Smithay compositor's use_mode and keep the logical output registry transaction consistent. Do not retain the old DrmSurface::use_mode rollback as a second KMS owner.
+
+**Safe implementation sequence (video block only):**
+
+1. Add a dedicated per-device Smithay presenter manager keyed by OutputId, with explicit CRTC ownership and a single owner of each DrmSurface. Construct it only after logical output association and GLES/GBM initialization are available.
+2. Migrate mode staging/rollback and output teardown to the presenter manager; preserve partial initialization and failed-clear retention.
+3. Route DRM VBlank events to the matching presenter's frame_submitted(), and handle empty frames, render-fence synchronization and pending-frame backpressure.
+4. Switch the pending-frame dispatcher to the GLES presenter and render the existing immutable scene snapshot (Wayland surfaces + wallpaper). Ensure wallpaper decode completion requests another frame.
+5. Migrate pause/resume, hotplug, device removal and shutdown dependency order; only then delete the legacy manager and Vulkan/CPU frame ownership.
+6. Run the agreed grouped compile/test/CI verification. Do not claim a working desktop until physical DRM/KMS output is observed.
+
+Do not perform a partial handoff of DrmSurface while the old manager's methods still assume direct ownership. Do not temporarily create two DrmSurface instances for one connector/CRTC. Do not switch the live dispatcher before VBlank, mode-change and teardown ownership are migrated.
+
+This audit is source inspection only. No code build, rustfmt, tests, CI, ISO build or physical hardware validation was run.
