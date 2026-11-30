@@ -950,3 +950,13 @@ A fresh grouped CI run is required for this cleanup. The preceding run had alrea
 - Deleted `presentation_selector.rs` and removed its public module declaration from `lib.rs`. It exposed only DirectVulkan and CPU-readback Compatibility paths, neither of which belongs to the approved GLES architecture.
 - Reworded GPU-manager documentation to refer to GLES renderer validation and to make clear that candidate GPU selection does not prove cross-GPU import/readback or scanout compatibility.
 - The preceding workflow for commit `1341e97` completed all four jobs successfully: formatting, Fedora workspace build/tests, native media compatibility and dependency audit. A new workflow for `50347be` is running to validate this final selector removal.
+
+
+
+## Final verification — 2026-11-30
+
+GitHub Actions run `46511207941` for commit `50347be9f6d452618f57a3f168a2068f954407fd` completed successfully. All four jobs passed: Rust formatting, locked dependency security audit, Fedora 45 workspace build/tests (including compositor DRM+GLES check and tests), and Fedora 45 native media/desktop compatibility.
+
+The verified source cleanup removes the unregistered Vulkan tree/shaders/tests, Vulkan presentation selector, custom KMS presentation backend/frame coordinator/resource registry, and unused CPU-to-GBM upload helpers. Active presentation remains Smithay GLES2/EGL through `SmithayDrmOutput` and Smithay `DrmCompositor`.
+
+This green CI result is not physical-display validation. ISO build/boot, actual scanout on representative hardware, and the logical OutputManager versus physical KMS mode-change acknowledgement transaction remain open.
