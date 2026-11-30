@@ -17,7 +17,7 @@ pub mod wallpaper;
 use smithay::backend::{
     allocator::gbm::GbmDevice,
     drm::DrmDeviceFd,
-    egl::{display::EGLDisplay, context::EGLContext},
+    egl::{context::EGLContext, display::EGLDisplay},
     renderer::gles::GlesRenderer,
 };
 
@@ -39,7 +39,11 @@ impl GlesBackendInitError {
 
 impl fmt::Display for GlesBackendInitError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(formatter, "GLES/EGL {} initialization failed: {}", self.stage, self.message)
+        write!(
+            formatter,
+            "GLES/EGL {} initialization failed: {}",
+            self.stage, self.message
+        )
     }
 }
 
@@ -63,8 +67,8 @@ impl GlesBackend {
     /// device descriptor; this function never opens a device or bypasses
     /// libseat/session ownership.
     pub fn new(drm_fd: DrmDeviceFd) -> Result<Self, GlesBackendInitError> {
-        let gbm = GbmDevice::new(drm_fd)
-            .map_err(|error| GlesBackendInitError::new("GBM", error))?;
+        let gbm =
+            GbmDevice::new(drm_fd).map_err(|error| GlesBackendInitError::new("GBM", error))?;
 
         // Smithay requires this call to be unsafe because external EGL users
         // could terminate a display created with the same native parameters.
