@@ -33,7 +33,7 @@ Before adding an external dependency or adapting a design, the change must ident
 
 1. The concrete AureaOS problem being solved.
 2. The relevant protocol or API contract.
-3. Why the selected approach fits the Wayland-only, Vulkan-only architecture.
+3. Why the selected approach fits the Wayland-only, GLES2/EGL architecture.
 4. Its ownership, lifecycle, security, and resource limits.
 5. The tests and hardware validation required.
 
