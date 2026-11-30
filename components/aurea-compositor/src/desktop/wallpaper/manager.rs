@@ -5,18 +5,20 @@
 
 //! Selects a still-image desktop wallpaper and exposes immutable snapshots.
 
-use super::{WallpaperAsset, WallpaperSnapshot};
+use super::{WallpaperAsset, WallpaperFitMode, WallpaperSnapshot};
 
-/// Owns still-image wallpaper selection independently from Vulkan resources.
+/// Owns still-image wallpaper selection and output fit policy independently from GPU resources.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WallpaperManager {
     selected: Option<WallpaperAsset>,
+    fit_mode: WallpaperFitMode,
 }
 
 impl WallpaperManager {
     pub fn with_default_wallpaper() -> Self {
         Self {
             selected: WallpaperAsset::default_wallpaper(),
+            fit_mode: WallpaperFitMode::Fill,
         }
     }
 
@@ -24,13 +26,26 @@ impl WallpaperManager {
         self.selected.as_ref()
     }
 
+    /// Returns the selected output-local wallpaper fit policy.
+    pub const fn fit_mode(&self) -> WallpaperFitMode {
+        self.fit_mode
+    }
+
+    /// Changes the wallpaper fit policy without replacing the selected asset.
+    pub fn set_fit_mode(&mut self, fit_mode: WallpaperFitMode) {
+        self.fit_mode = fit_mode;
+    }
+
     pub fn snapshot(&self) -> Option<WallpaperSnapshot> {
-        self.selected.clone().map(WallpaperSnapshot::new)
+        self.selected
+            .clone()
+            .map(|asset| WallpaperSnapshot::new(asset, self.fit_mode))
     }
 
     pub fn select(&mut self, asset: WallpaperAsset) {
         self.selected = Some(asset);
     }
+
     pub fn clear_selection(&mut self) {
         self.selected = None;
     }
@@ -46,6 +61,7 @@ impl From<WallpaperAsset> for WallpaperManager {
     fn from(asset: WallpaperAsset) -> Self {
         Self {
             selected: Some(asset),
+            fit_mode: WallpaperFitMode::Fill,
         }
     }
 }
@@ -53,14 +69,19 @@ impl From<WallpaperAsset> for WallpaperManager {
 #[cfg(test)]
 mod tests {
     use super::WallpaperManager;
-    use crate::desktop::wallpaper::WallpaperAsset;
+    use crate::desktop::{WallpaperAsset, WallpaperFitMode};
 
     #[test]
-    fn default_manager_selects_the_aureaos_wallpaper() {
+    fn default_manager_selects_the_aureaos_wallpaper_and_fill_policy() {
         let manager = WallpaperManager::default();
         assert_eq!(
             manager.selected().map(|asset| asset.id()),
             Some("aureaos-blue-flow")
+        );
+        assert_eq!(manager.fit_mode(), WallpaperFitMode::Fill);
+        assert_eq!(
+            manager.snapshot().map(|snapshot| snapshot.fit_mode()),
+            Some(WallpaperFitMode::Fill)
         );
     }
 
@@ -72,6 +93,22 @@ mod tests {
         assert_eq!(
             manager.selected().map(|asset| asset.id()),
             Some("user-test")
+        );
+    }
+
+    #[test]
+    fn fit_policy_is_captured_in_the_immutable_snapshot() {
+        let mut manager = WallpaperManager::default();
+        manager.set_fit_mode(WallpaperFitMode::Fit);
+
+        let snapshot = manager.snapshot().expect("selected wallpaper");
+        assert_eq!(snapshot.fit_mode(), WallpaperFitMode::Fit);
+
+        manager.set_fit_mode(WallpaperFitMode::Center);
+        assert_eq!(snapshot.fit_mode(), WallpaperFitMode::Fit);
+        assert_eq!(
+            manager.snapshot().map(|snapshot| snapshot.fit_mode()),
+            Some(WallpaperFitMode::Center)
         );
     }
 
