@@ -156,10 +156,9 @@ impl SmithayDrmOutput {
         self.prepare_desktop_artwork(renderer, scene, target, &mut elements)?;
         self.prepare_context_menu_artwork(renderer, scene, target, &mut elements)?;
 
-        // Named Wayland cursor icons are compositor-owned assets. Until the
-        // full Xcursor theme decoder is moved out of the legacy Vulkan cache,
-        // render the native high-contrast AureaOS arrow through a context-local
-        // Smithay texture so the GLES desktop never loses its pointer.
+        // Named Wayland cursor icons are compositor-owned assets. The GLES
+        // presenter keeps a renderer-local fallback while a bounded worker reads
+        // and decodes the selected Light/Dark Xcursor theme off the render thread.
         if scene.native_cursor_asset().is_some() {
             if self.native_cursor_texture.is_none() {
                 self.native_cursor_texture = Some(
@@ -169,8 +168,8 @@ impl SmithayDrmOutput {
             }
             if let Some(cursor) = self
                 .native_cursor_texture
-                .as_ref()
-                .and_then(|texture| texture.render_element(scene, target))
+                .as_mut()
+                .and_then(|texture| texture.render_element(renderer, scene, target))
             {
                 elements.insert(0, cursor.into());
             }
