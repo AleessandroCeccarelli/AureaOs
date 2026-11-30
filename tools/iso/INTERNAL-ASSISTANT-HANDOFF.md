@@ -368,3 +368,12 @@ handoff detail:
 This is an API-contract finding based on Smithay 0.7.0 source documentation,
 not a runtime test. It supersedes the earlier assumption that the original
 surface could be retained from a `DrmCompositor::new` error value.
+
+## 2026-11-30 — Atomic batch transfer hardening
+
+- Updated `DrmSurfaceManager::take_all_for_smithay()` so every output is preflighted before ownership changes.
+- After successful preflight, the manager now drains the complete surface map with one `mem::take`, clears the matching CRTC-owner map, and constructs transfer records without further fallible lookups.
+- This closes the partial-batch-removal window caused by calling the individually fallible `take_for_smithay()` repeatedly after the initial preflight.
+- The change does not yet construct `SmithayDrmOutput` instances, recover a consumed surface after `DrmCompositor::new` fails, or route VBlank events to Smithay. Those remain mandatory before switching the live dispatcher away from the legacy owner.
+- Commit: `a8e6a9f12195a5cd0c24cc3841cf93f0263a1ad1`.
+- Validation: GitHub returned no status checks or workflow runs for this commit at inspection time. No local Cargo build/test was available in this session; do not treat the change as verified.
