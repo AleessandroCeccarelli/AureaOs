@@ -245,3 +245,13 @@ La pulizia è stata applicata a `main`. Il successivo controllo CI deve verifica
 - Il GBM attivo resta quello utilizzato direttamente da Smithay `DrmCompositor` tramite `GbmAllocator` e `GbmFramebufferExporter`; non viene eliminata la gestione del device GBM condiviso necessaria alla pipeline GLES.
 
 La CI deve essere eseguita sul nuovo tree. La run precedente aveva già completato con successo format, check workspace, check compositor DRM/GLES, test workspace, test compositor DRM/GLES e compatibilità media; l'audit di sicurezza aveva completato i propri step ma la run non aveva ancora riportato lo stato terminale prima del nuovo push.
+
+
+
+### 30 novembre 2026 — Rimozione del selettore di presentazione Vulkan non più applicabile
+
+- Eliminato `presentation_selector.rs` e rimossa la relativa esportazione pubblica da `lib.rs`: il selettore offriva soltanto i percorsi DirectVulkan e CPU-readback Compatibility, entrambi ritirati.
+- Aggiornati i commenti del GPU manager per descrivere la verifica del renderer GLES e chiarire che la selezione di una GPU è una scelta candidata, non una prova di compatibilità cross-GPU o di scanout.
+- Nessun percorso Vulkan o CPU-readback resta selezionabile dal codice attivo del compositor.
+
+La precedente run CI sul commit `1341e97` ha completato con successo tutti i quattro job, inclusi audit dipendenze, build/test Fedora, formato e compatibilità media. La nuova run sul commit `50347be` è in esecuzione per validare anche questa ultima rimozione.
