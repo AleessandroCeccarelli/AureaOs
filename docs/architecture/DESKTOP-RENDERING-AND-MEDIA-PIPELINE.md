@@ -377,3 +377,10 @@ This is source-level transaction handling only. Atomic KMS behavior, failure inj
 The normal Wayland server shutdown path now mirrors the safe libseat pause ordering: it first disables every Smithay-managed KMS output, retains all presenter and graphics resources if any disable fails, and only after successful disable drops the Smithay presenter registry. Legacy KMS surfaces are then cleared; shared GBM and renderer resources are released only if that second stage also succeeds. This closes a lifecycle gap where the pause path was safe but normal event-loop shutdown could previously release GBM dependencies without first disabling Smithay-owned scanout.
 
 Source inspection only; no runtime KMS teardown, fault-injection, compile or test result is claimed.
+
+
+### GLES presenter recreation after libseat resume — 30 November 2026
+
+The resume path now restores native DRM/KMS surfaces and immediately reconciles/publishes each existing device's outputs. Output reconciliation constructs the Smithay GLES presenter for each output, so the compositor does not resume with only the legacy surface manager after the pause path has correctly released the old Smithay presenters. If either KMS surface restoration or GLES presenter construction fails, the affected device's stale output globals are withdrawn rather than left advertised without a working presentation path.
+
+This closes a lifecycle gap found by tracing the actual startup, hotplug, pause and resume call graph. It remains source-level verification; runtime VT switching and hardware presentation still need testing.
