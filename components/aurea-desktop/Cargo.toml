@@ -22,7 +22,3 @@ legacy-vulkan-frame = ["aurea-compositor/legacy-vulkan-frame"]
 aurea-desktop-api = { path = "../aurea-desktop-api" }
 aurea-shell = { path = "../aurea-shell" }
 aurea-compositor = { path = "../aurea-compositor", features = ["drm", "vulkan"] }
-wayland-client = "0.31"
-wayland-protocols = { version = "0.32", features = ["client"] }
-memmap2 = "0.9"
-libc = "0.2"
