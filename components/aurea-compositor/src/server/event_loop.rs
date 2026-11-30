@@ -284,8 +284,12 @@ impl WaylandServer {
                 self.state.smithay_outputs.clear();
                 match super::session_events::clear_drm_surfaces(&mut self.state) {
                     None => {
-                        super::gbm_lifecycle::clear_gbm_devices(&mut self.state);
+                        // Smithay presenters and legacy surfaces are already
+                        // disabled. Drop GLES/EGL contexts before their shared
+                        // GBM devices so no renderer retains a stale device.
+                        self.state.gles_backends.clear();
                         self.state.vulkan_backends.clear();
+                        super::gbm_lifecycle::clear_gbm_devices(&mut self.state);
                         Ok(())
                     }
                     Some(error) => Err(io::Error::other(format!(
