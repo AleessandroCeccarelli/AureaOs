@@ -142,3 +142,13 @@ The Smithay adapter remains a foundation, not the active presenter. It still ren
 ## Native desktop startup cleanup — 2026-11-30
 
 Removed the artificial `aurea-welcome` Wayland demo window. The desktop no longer compiles a pixel-painted fake welcome screen, spawns a child Wayland client, or supports a `--welcome-client` executable mode. The `DesktopCompositorFactory` now returns the native compositor service directly, and the Live systemd unit no longer sets the `AUREAOS_LIVE_MINIMAL` switch because there is no alternate Welcome mode to disable. Removed the Welcome-only Rust source tree and its direct `wayland-client`, `wayland-protocols`, `memmap2` and `libc` dependencies from `aurea-desktop`. Updated the Wayland lifecycle, native DRM test, pointer boot acceptance test, audit ledger and assistant handoff. Historical diagnostic captures are retained as historical records only. No Cargo build, lockfile regeneration, tests, ISO build or hardware validation was run for this cleanup.
+
+
+### 30 November 2026 — Wallpaper decode moved to renderer-independent compositor ownership
+
+- Added `desktop/wallpaper/runtime.rs`: a renderer-agnostic owner for the bounded asynchronous decoder and its completed RGBA8 CPU buffer.
+- `AureaCompositor` now owns the runtime separately from `DesktopManager`; render snapshots poll it without blocking and retain ready pixels via `Arc<WallpaperPixels>`.
+- Extended `WallpaperSnapshot` so a frame can carry both the compressed source asset and its decoded immutable pixels. This creates the CPU-side handoff needed by context-local GLES texture caches.
+- No Vulkan resource is used by the new runtime.
+
+The GLES output adapter still does not import or draw the pixels. Worker-completion redraw scheduling is also outstanding, so completion may wait for another frame request. No build, rustfmt, tests, CI, ISO or hardware validation was run.
