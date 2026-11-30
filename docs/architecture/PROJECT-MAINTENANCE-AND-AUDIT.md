@@ -956,7 +956,7 @@ The previous Vulkan-first paragraphs in this audit are historical implementation
 
 #### Important incomplete work
 
-This is the renderer initialization foundation, not a completed renderer migration. The active frame dispatcher still calls `VulkanOutputScanoutBackend` and `VulkanCpuOutputBackend`. `ManagedDrmSurface` still owns Vulkan and CPU-upload pools. GLES renderers are initialized but are not yet used to render/present the desktop scene. Vulkan Cargo dependencies and modules therefore remain temporarily required by the current code.
+The active frame dispatcher now renders pending outputs through `SmithayDrmOutput` and the per-device Smithay GLES/EGL renderer; Smithay's `DrmCompositor` owns the output swapchain and KMS submission. The old `VulkanOutputScanoutBackend` and `VulkanCpuOutputBackend` source files were unreachable (not registered by `drm.rs`) and have been removed. The migration is still incomplete: `ManagedDrmSurface` and its manager retain legacy presentation/frame-pool bookkeeping for surfaces before handoff, rollback and teardown, and the old Vulkan namespace/import/synchronization modules and Cargo dependencies remain. Do not treat those retained legacy resources as an active renderer or as the approved CPU fallback.
 
 #### Required next work
 
