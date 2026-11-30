@@ -36,11 +36,6 @@ pub(super) fn initialize_device_outputs(state: &mut WaylandState, node: DrmNode)
                 "AureaOS: cannot create Smithay presenter for {output_id}: its Wayland output is not published"
             )));
         };
-        let Some(gbm) = state.gbm_devices.get(node).cloned() else {
-            return Err(io::Error::other(format!(
-                "AureaOS: cannot create Smithay presenter for {output_id}: GBM device {node} is unavailable"
-            )));
-        };
         let Some(gles) = state.gles_backends.get(&node) else {
             return Err(io::Error::other(format!(
                 "AureaOS: cannot create Smithay presenter for {output_id}: GLES2/EGL renderer {node} is unavailable"
@@ -61,7 +56,6 @@ pub(super) fn initialize_device_outputs(state: &mut WaylandState, node: DrmNode)
             &output,
             transfer.surface,
             node,
-            gbm,
             Size::from((64, 64)),
             gles,
             native_modes.clone(),
