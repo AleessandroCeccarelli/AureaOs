@@ -3,7 +3,7 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Validated DMA-BUF metadata used at the Vulkan import boundary.
+//! Renderer-neutral validated DMA-BUF metadata.
 
 use std::{error::Error, fmt, os::fd::BorrowedFd};
 
@@ -21,7 +21,7 @@ pub struct DmabufPlaneLayout {
     pub stride: u32,
 }
 
-/// Immutable metadata snapshot for importing a DMA-BUF into Vulkan.
+/// Immutable metadata snapshot for importing a client DMA-BUF.
 ///
 /// The snapshot deliberately does not duplicate file descriptors. The
 /// originating Dmabuf must remain alive while an importer consumes its
@@ -31,7 +31,7 @@ pub struct DmabufImportLayout {
     width: u32,
     height: u32,
     format: smithay::backend::allocator::Format,
-    /// Strong owner for every plane FD used by the Vulkan import operation.
+    /// Strong owner for every plane FD used by a renderer import operation.
     /// Cloning this layout keeps the client buffer alive across asynchronous GPU work.
     dmabuf: Dmabuf,
     planes: Vec<DmabufPlaneLayout>,
@@ -138,7 +138,7 @@ impl DmabufImportLayout {
         self.format
     }
     /// Strong reference to the original client buffer and its borrowed plane handles.
-    /// Keep this owner alive until every Vulkan operation using an imported plane completes.
+    /// Keep this owner alive until every renderer operation using an imported plane completes.
     pub fn dmabuf(&self) -> &Dmabuf {
         &self.dmabuf
     }
