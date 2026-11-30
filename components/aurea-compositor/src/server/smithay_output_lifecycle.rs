@@ -9,10 +9,7 @@ use std::io;
 
 use smithay::{backend::drm::DrmNode, utils::Size};
 
-use crate::{
-    drm::smithay_output::SmithayDrmOutput,
-    output::OutputId,
-};
+use crate::{drm::smithay_output::SmithayDrmOutput, output::OutputId};
 
 use super::state::WaylandState;
 
@@ -102,18 +99,16 @@ fn restore_legacy_surface(
     )>,
     recovery: crate::drm::surfaces::DrmSurfaceRecovery,
 ) -> io::Result<()> {
-    let device = state
-        .drm_devices
-        .get_mut(node)
-        .ok_or_else(|| io::Error::other(format!(
+    let device = state.drm_devices.get_mut(node).ok_or_else(|| {
+        io::Error::other(format!(
             "DRM device {node} disappeared while restoring output {output_id}"
-        )))?;
-    let manager = state
-        .drm_surfaces
-        .get_mut(&node)
-        .ok_or_else(|| io::Error::other(format!(
+        ))
+    })?;
+    let manager = state.drm_surfaces.get_mut(&node).ok_or_else(|| {
+        io::Error::other(format!(
             "DRM surface manager {node} disappeared while restoring output {output_id}"
-        )))?;
+        ))
+    })?;
     manager
         .restore_after_failed_smithay_handoff(device, output_id, connector, native_modes, recovery)
         .map_err(io::Error::other)
