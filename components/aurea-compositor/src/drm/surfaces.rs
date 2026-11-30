@@ -21,9 +21,7 @@ mod initialize;
 pub enum DrmSurfaceManagerError {
     Discovery(String),
     MissingNativeConfiguration(OutputId),
-    UnsupportedMode {
-        output_id: OutputId,
-    },
+    MissingSurface(OutputId),
     ConnectorQuery {
         output_id: OutputId,
         message: String,
@@ -39,10 +37,7 @@ pub enum DrmSurfaceManagerError {
         output_id: OutputId,
         message: String,
     },
-    SurfaceTransferBusy {
-        output_id: OutputId,
-        reason: &'static str,
-    },
+    SurfaceAlreadyManaged(OutputId),
 }
 
 impl fmt::Display for DrmSurfaceManagerError {
@@ -53,10 +48,9 @@ impl fmt::Display for DrmSurfaceManagerError {
                 f,
                 "DRM output {id} has no native connector/mode configuration"
             ),
-            Self::UnsupportedMode { output_id } => write!(
-                f,
-                "DRM output {output_id} does not support the requested logical mode"
-            ),
+            Self::MissingSurface(output_id) => {
+                write!(f, "DRM output {output_id} has no managed native KMS surface")
+            }
             Self::ConnectorQuery { output_id, message } => write!(
                 f,
                 "Failed to query connector for output {output_id}: {message}"
@@ -77,9 +71,9 @@ impl fmt::Display for DrmSurfaceManagerError {
                 f,
                 "Failed to create DRM surface for output {output_id}: {message}"
             ),
-            Self::SurfaceTransferBusy { output_id, reason } => write!(
+            Self::SurfaceAlreadyManaged(output_id) => write!(
                 f,
-                "Cannot transfer DRM surface for output {output_id} to Smithay: {reason}"
+                "DRM output {output_id} already has a managed native KMS surface"
             ),
         }
     }
@@ -197,7 +191,7 @@ impl DrmSurfaceManager {
         let managed = self
             .surfaces
             .remove(&output_id)
-            .ok_or(DrmSurfaceManagerError::UnsupportedMode { output_id })?;
+            .ok_or(DrmSurfaceManagerError::MissingSurface(output_id))?;
         self.crtc_owners.remove(&managed.crtc());
 
         let ManagedDrmSurface {
@@ -237,10 +231,7 @@ impl DrmSurfaceManager {
         recovery: DrmSurfaceRecovery,
     ) -> Result<(), DrmSurfaceManagerError> {
         if self.surfaces.contains_key(&output_id) {
-            return Err(DrmSurfaceManagerError::SurfaceTransferBusy {
-                output_id,
-                reason: "the output already has a managed KMS surface",
-            });
+            return Err(DrmSurfaceManagerError::SurfaceAlreadyManaged(output_id));
         }
         if self.crtc_owners.contains_key(&recovery.crtc) {
             return Err(DrmSurfaceManagerError::DuplicateCrtc(recovery.crtc));
