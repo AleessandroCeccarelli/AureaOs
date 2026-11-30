@@ -275,7 +275,4 @@ impl SmithayDrmOutput {
     pub fn surface(&self) -> &DrmSurface {
         self.compositor.surface()
     }
-
-
 }
-
