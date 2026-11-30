@@ -605,12 +605,14 @@ pub(super) fn render_frame_legacy(
                     std::mem::forget(readback_buffer);
                 }
             }
-            std::mem::forget(binding_pool);
+            // Texture bindings borrow the descriptor pool. Quarantine them
+            // before forgetting the pool so the borrow ends in a valid order.
             std::mem::forget(surface_bindings);
             std::mem::forget(wallpaper_binding);
             std::mem::forget(context_menu_binding);
             std::mem::forget(cursor_binding);
             std::mem::forget(display_binding);
+            std::mem::forget(binding_pool);
         }
         return Err(error);
     }
