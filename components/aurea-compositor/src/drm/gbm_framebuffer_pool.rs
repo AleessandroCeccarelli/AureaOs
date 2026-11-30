@@ -191,6 +191,11 @@ impl GbmCpuFramebufferPool {
         self.lifecycle.pending_candidate()
     }
 
+    /// Returns whether this pool has no GBM allocations retained.
+    pub(crate) fn is_empty(&self) -> bool {
+        self.buffers.is_empty()
+    }
+
     /// Releases all CPU-upload buffers after the owning KMS output is confirmed disabled.
     ///
     /// A pending atomic transaction or page flip prevents cleanup. On success,
