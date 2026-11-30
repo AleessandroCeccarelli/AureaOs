@@ -13,7 +13,7 @@ use smithay::reexports::drm::control::crtc;
 use crate::{drm::smithay_output::SmithayDrmOutput, output::OutputId};
 
 /// Errors returned when the Smithay output ownership registry is inconsistent.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug)]
 pub(crate) enum SmithayOutputRegistryError {
     DuplicateOutput(OutputId),
     DuplicateCrtc(crtc::Handle),
