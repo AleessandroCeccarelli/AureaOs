@@ -44,17 +44,18 @@ bash tools/run-aurea-native-test.sh
 ```
 
 The launcher is interactive by default: it does not impose a 45-second deadline.
-Aurea Welcome remains alive for the lifetime of the compositor session. Press
-Ctrl+C in the launching TTY to request graceful shutdown. The launcher first
+The native AureaOS desktop runs directly in the compositor; no Welcome/demo
+client is launched. Press Ctrl+C in the launching TTY to request graceful
+shutdown. The launcher first
 attempts to recover unfinished diagnostic sessions from the previous boot, then
 builds the desktop binaries with the committed lockfile and starts the native
 DRM/Vulkan desktop. Each session gets a private report directory under
 `diagnostics/runs/`; the launcher captures stdout/stderr and a hardware,
 driver, and Vulkan summary snapshot.
-The desktop composition root starts and owns its Welcome Wayland client itself;
-the launcher deliberately does not start a second client. The log records
-Welcome connection, XDG configure, and first SHM frame submission, plus libinput
+The launcher records compositor startup, DRM/KMS output activity, libinput
 device add/remove metadata and rate-limited pointer motion/position samples.
+Application Wayland clients may be launched separately when testing their
+surface lifecycle; they are not part of desktop startup.
 The hardware snapshot includes the kernel input-device inventory, libinput device
 inventory when available, seat status, input device nodes, DRM/GPU drivers, and
 Vulkan summary. The client connects
@@ -95,8 +96,7 @@ status proves that the GPU or kernel is healthy.
 ## Limits of the safety measures
 
 The timeout bounds the compositor userspace process only while the kernel continues to
-schedule it. The desktop owns and stops the Welcome client when the compositor
-exits. It cannot prevent or recover from a kernel panic, GPU driver deadlock,
+schedule it. The desktop session is owned by the native compositor process. It cannot prevent or recover from a kernel panic, GPU driver deadlock,
 firmware hang, or complete hardware lockup. The persistent desktop log records
 startup, normal termination, errors, and Rust panic details; the launcher
 additionally captures compositor stderr/stdout, a hardware/driver snapshot,
@@ -106,8 +106,7 @@ truncate the final log entries.
 
 A successful process start is not a successful display test. Record separately
 whether libseat acquired the session, DRM/KMS initialized, a physical output
-was registered, Vulkan presented a frame, and the Wayland Welcome client
-connected and became visible.
+was registered, the compositor presented a frame containing the native desktop scene.
 
 ## Pointer and touchpad acceptance test
 
