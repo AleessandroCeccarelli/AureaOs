@@ -104,7 +104,7 @@ impl DmabufImportLayout {
             }
             // A one-plane image uses this stride for every row. Validate
             // the full addressed byte range, not merely offset + one stride,
-            // before passing the layout to Vulkan.
+            // before passing the layout to a graphics importer.
             let addressed_bytes = stride
                 .checked_mul(size.h as u32)
                 .and_then(|bytes| offset.checked_add(bytes))
@@ -144,9 +144,9 @@ impl DmabufImportLayout {
     }
     /// Borrowed file descriptors in the same order as [`Self::planes`].
     ///
-    /// These descriptors must never be closed or transferred directly to Vulkan:
+    /// These descriptors must never be closed or transferred directly to a graphics API:
     /// the importer must duplicate each descriptor before passing ownership to
-    /// `VK_KHR_external_memory_fd`.
+    /// the renderer's external-memory import API.
     pub fn plane_handles(&self) -> impl Iterator<Item = BorrowedFd<'_>> + '_ {
         self.dmabuf.handles()
     }
