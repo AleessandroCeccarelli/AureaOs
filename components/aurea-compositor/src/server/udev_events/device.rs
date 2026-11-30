@@ -224,6 +224,10 @@ pub(super) fn open_and_integrate(state: &mut WaylandState, node: DrmNode) -> io:
 }
 
 pub(super) fn initialize_drm_surfaces(state: &mut WaylandState, node: DrmNode) -> io::Result<()> {
+    // A connector/mode refresh invalidates the old per-output swapchains.
+    // Drop Smithay ownership before recreating native KMS surfaces.
+    state.smithay_outputs.remove_device(node.dev_id() as u64);
+
     if !super::super::gbm_lifecycle::output_presentation_ready(state.gbm_devices.contains(node)) {
         return Err(io::Error::other(format!(
             "DRM device {node} has no usable GBM presentation device"
