@@ -43,7 +43,6 @@ use crate::{
     },
     gles::GlesBackend,
     gpu::GpuManager,
-    vulkan::VulkanBackend,
 };
 
 /// Runtime state accessed by the server event loop.
@@ -125,16 +124,7 @@ pub(super) struct WaylandState {
     #[cfg(feature = "drm")]
     pub(super) udev_changed_devices: Vec<DrmNode>,
 
-    /// Vulkan rendering backends keyed by their associated DRM device.
-    ///
-    /// Each backend is responsible for one GPU. Output-to-device association
-    /// is derived from the DRM identity encoded in each output ID.
-    #[cfg(feature = "drm")]
-    pub(super) vulkan_backends: HashMap<DrmNode, VulkanBackend>,
-
     /// Smithay GLES2/EGL renderers keyed by the DRM device that owns their GBM display.
-    /// This is the target renderer path; Vulkan remains temporarily present only
-    /// until DRM scanout and surface ownership have been migrated.
     #[cfg(feature = "gles")]
     pub(super) gles_backends: HashMap<DrmNode, GlesBackend>,
 }
