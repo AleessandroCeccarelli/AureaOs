@@ -27,7 +27,7 @@ The desktop foundation is under active development. It is not yet a complete gra
 
 Rust is the primary programming language for AureaOS-developed applications and components where appropriate. A non-Rust choice requires a documented technical reason. This is not a requirement for third-party software, visual assets, or web styling such as CSS.
 
-Vulkan is the selected and exclusive graphics rendering API for AureaOS. Its complete rendering and presentation pipeline is not yet implemented.
+OpenGL ES 2 through EGL using Smithay is the selected accelerated graphics API; Smithay/Pixman is the only planned software fallback, subject to validation. Vulkan is transitional legacy code. Its complete rendering and presentation pipeline is not yet implemented.
 
 No native UI toolkit has been selected. System-wide spellcheck/autocorrect, a personal dictionary, local-first desktop services and optional future account synchronization are design directions, not implemented components. The current `aurea-desktop-api` crate defines internal contracts between desktop crates; it is not yet a stable public application SDK or a complete permission broker.
 
