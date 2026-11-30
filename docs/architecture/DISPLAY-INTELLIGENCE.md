@@ -16,7 +16,7 @@ The technology-independent display API foundation now exists in `components/aure
 
 - AureaOS, not the Fedora base distribution, owns display policy and user-facing decisions.
 - Linux kernel drivers and DRM/KMS provide the hardware interfaces used to discover capabilities and apply supported configurations.
-- Vulkan is the selected and exclusive graphics rendering API for AureaOS.
+- OpenGL ES 2 through EGL, using Smithay's GLES renderer, is the selected accelerated graphics API. Smithay/Pixman is the only planned software fallback, subject to integration and performance validation. Vulkan is transitional legacy code and is not a platform requirement.
 - The monitor and graphics driver define the actual limits. AureaOS must never request unsupported resolutions, refresh rates, or VRR ranges.
 - Automatic management is the default experience; manual configuration remains available.
 - Each connected display is discovered and managed independently.
