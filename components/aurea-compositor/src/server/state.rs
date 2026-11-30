@@ -41,9 +41,9 @@ use crate::{
         identity_registry::DrmDisplayIdentityRegistry, registry::DrmDeviceRegistry,
         surfaces::DrmSurfaceManager,
     },
+    gles::GlesBackend,
     gpu::GpuManager,
     vulkan::VulkanBackend,
-    gles::GlesBackend,
 };
 
 /// Runtime state accessed by the server event loop.
