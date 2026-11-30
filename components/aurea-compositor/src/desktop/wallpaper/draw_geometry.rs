@@ -3,7 +3,7 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Output-local Vulkan draw geometry derived from wallpaper fit calculations.
+//! Output-local wallpaper draw geometry derived from fit calculations; renderer API independent.
 
 use super::{WallpaperLayout, WallpaperPixelRect};
 
@@ -49,7 +49,7 @@ impl WallpaperDrawGeometry {
     ///
     /// The viewport is the clipped destination in output-local physical pixels.
     /// Callers must use the returned destination as both viewport and scissor;
-    /// this avoids negative Vulkan scissor offsets while preserving the correct
+    /// this avoids negative scissor offsets while preserving the correct
     /// source crop for Center and any future oversized layout.
     pub fn for_output(
         layout: WallpaperLayout,
