@@ -20,6 +20,7 @@ use std::{
 
 use crate::{
     desktop::DesktopTheme,
+    input::xcursor_file::{XcursorFileError, XcursorFrame, decode_xcursor},
     render::{
         cursor::{DEFAULT_CURSOR_HOTSPOT, default_cursor_snapshot},
         shm_buffer::ShmBufferSnapshot,
@@ -28,7 +29,6 @@ use crate::{
 
 use super::{
     VulkanLogicalDevice, VulkanPendingUpload, VulkanShmTexture, VulkanShmTextureError,
-    xcursor_file::{XcursorFileError, XcursorFrame, decode_xcursor},
 };
 
 const MAX_CURSOR_FILE_BYTES: u64 = 16 * 1024 * 1024;
