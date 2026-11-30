@@ -13,7 +13,7 @@
 mod artwork;
 mod modeset;
 
-use std::{collections::HashMap, path::PathBuf};
+use std::collections::HashMap;
 
 use smithay::{
     backend::{
@@ -39,14 +39,12 @@ use smithay::{
 };
 
 use crate::{
-    desktop::{
-        DesktopIconTextureKey,
-    },
+    desktop::DesktopIconTextureKey,
     gles::{
-        GlesBackend, native_cursor::GlesNativeCursorTexture,
-        wallpaper::GlesWallpaperTextureCache,
+        GlesBackend, desktop_artwork::GlesDesktopArtworkCache,
+        native_cursor::GlesNativeCursorTexture, wallpaper::GlesWallpaperTextureCache,
     },
-    render::RenderScene,
+    render::{RenderScene, shm_buffer::ShmBufferSnapshot},
 };
 
 render_elements! {
