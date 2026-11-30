@@ -102,11 +102,6 @@ impl GlesBackend {
         &mut self.renderer
     }
 
-    /// Whether Mesa/EGL reports this renderer as software-backed.
-    pub fn is_software(&self) -> bool {
-        self.renderer.is_software()
-    }
-
     /// Access to the EGL display used by this renderer.
     pub fn display(&self) -> &EGLDisplay {
         &self.display
