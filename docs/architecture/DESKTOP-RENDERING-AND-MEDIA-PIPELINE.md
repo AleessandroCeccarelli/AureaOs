@@ -361,3 +361,12 @@ This is not yet part of the active frame: `SmithayDrmOutput` still renders Wayla
 The native `SmithayDrmOutput` adapter now owns a per-output/per-renderer `GlesWallpaperTextureCache`. When a frame snapshot contains decoded wallpaper pixels, it imports or reuses the static texture and inserts its `TextureRenderElement` before the Wayland surface-tree elements. The element dimensions come from the active DRM mode; the initial output policy is Fill. The desktop fallback color remains the clear color while a wallpaper is absent or still decoding.
 
 This is a source-level integration into the Smithay output adapter, not proof of live display: `server/rendering.rs` still dispatches through the legacy Vulkan backends, and the Smithay output adapter is not yet the active presenter. Native cursor and context-menu artwork are also not yet part of the GLES element list. No build, formatting, tests, CI, ISO or physical-display validation was run.
+
+
+### Smithay GLES native mode rollback — 30 November 2026
+
+The active Smithay output adapter now treats a logical-to-native mode change as staged state. Before changing the Smithay surface timing it retains the previous native DRM mode, rejects another change while a frame or prior mode transaction is outstanding, and resets the swapchain for the new dimensions. If GLES rendering, primary-plane fence waiting, or KMS frame submission fails before Smithay accepts the frame, AureaOS attempts to restore the previous timing and resets the swapchain again. A rollback failure is preserved in the returned error rather than hidden.
+
+The previous mode is retained after successful queueing and cleared only when Smithay confirms completion of the corresponding frame at VBlank. A VBlank that does not confirm completion does not release the pending-frame guard or authorize rollback. This avoids treating an event alone as proof that KMS has released the submitted buffer.
+
+This is source-level transaction handling only. Atomic KMS behavior, failure injection, build/test results, hotplug and VT transitions, and physical monitor modesets still require runtime verification. The broader migration is not complete: legacy Vulkan presentation code and its dependencies remain in the repository and are not covered by this GLES mode transaction.
