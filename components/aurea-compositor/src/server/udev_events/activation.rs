@@ -38,12 +38,19 @@ pub(in crate::server) fn activate_discovered_devices(state: &mut WaylandState) {
 
     for node in existing_nodes {
         initialize_vulkan_backend(state, node);
-        match initialize_drm_surfaces(state, node) {
+        let restore_result = restore_before_publish(
+            state,
+            |state| initialize_drm_surfaces(state, node),
+            |state| refresh_device_outputs(state, node),
+        );
+        match restore_result {
             Ok(()) => {
+                // refresh_device_outputs also reconstructs the Smithay GLES
+                // presenters after publishing/reconciling the native outputs.
                 restored_nodes.insert(node);
             }
             Err(error) => {
-                eprintln!("AureaOS: unable to restore KMS surfaces for {node}: {error}");
+                eprintln!("AureaOS: unable to restore KMS/GLES outputs for {node}: {error}");
                 // The old output globals are no longer backed by active KMS
                 // surfaces; withdraw them until the device becomes ready again.
                 remove_device_outputs(state, node);
