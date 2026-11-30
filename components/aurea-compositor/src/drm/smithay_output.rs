@@ -275,10 +275,7 @@ impl SmithayDrmOutput {
                 .prepare(renderer, key, snapshot.clone())
                 .map_err(|error| error.to_string())?;
 
-            let location = (
-                geometry.geometry.x() as f64,
-                geometry.geometry.y() as f64,
-            );
+            let location = (geometry.geometry.x() as f64, geometry.geometry.y() as f64);
             let size = (
                 i32::try_from(geometry.geometry.width())
                     .map_err(|_| "Desktop icon width exceeds GLES bounds")?,
