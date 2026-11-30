@@ -145,7 +145,7 @@ The main documentation files are:
 - [Development records](docs/development/README.md) — chronological engineering diary, verification results, known limitations, and next actions.
 - [Documentazione in italiano](docs/it/README.md) — visione, filosofia, scelte tecnologiche, roadmap, interoperabilità e diario di bordo tradotti in italiano.
 - [Application and Component Catalog](docs/product/APPLICATION-CATALOG.md) — authoritative inventory of first-party apps, tools, desktop components, services, and shared design resources.
-- [Desktop Platform Architecture](docs/architecture/AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md) — authoritative Fedora/AureaOS boundary, Rust-native desktop, Vulkan-only renderer and legacy-hardware policy.
+- [Desktop Platform Architecture](docs/architecture/AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md) — authoritative Fedora/AureaOS boundary, Rust-native desktop, GLES2/EGL renderer and Pixman fallback policy.
 - [Initial architecture](docs/architecture/INITIAL-ARCHITECTURE.md) — system layers and open decisions.
 - [Universal Desktop and Technology Strategy](docs/architecture/UNIVERSAL-DESKTOP-TECHNOLOGY-STRATEGY.md) — universal usability, accessibility, multimedia, productivity, technology maturity lanes, interoperability, and research policy.
 - [Aurea Link and Aurea Share](docs/architecture/AUREA-LINK-SHARE.md) — local-first sharing between devices and the system-wide Share experience.
