@@ -53,7 +53,10 @@ pub type NativeDrmCompositor =
 pub struct SmithayDrmOutput {
     compositor: NativeDrmCompositor,
     wallpaper_cache: GlesWallpaperTextureCache,
-    native_modes: Vec<(crate::drm::output::DrmModeInfo, smithay::reexports::drm::control::Mode)>,
+    native_modes: Vec<(
+        crate::drm::output::DrmModeInfo,
+        smithay::reexports::drm::control::Mode,
+    )>,
     /// True only after queue_frame accepted a frame awaiting its CRTC VBlank.
     frame_pending: bool,
     /// Previous native timing retained until the first frame in the new mode completes.
@@ -73,7 +76,10 @@ impl SmithayDrmOutput {
         gbm: GbmDevice<DrmDeviceFd>,
         cursor_size: Size<u32, Buffer>,
         gles: &GlesBackend,
-        native_modes: Vec<(crate::drm::output::DrmModeInfo, smithay::reexports::drm::control::Mode)>,
+        native_modes: Vec<(
+        crate::drm::output::DrmModeInfo,
+        smithay::reexports::drm::control::Mode,
+    )>,
     ) -> Result<Self, String> {
         let allocator = GbmAllocator::new(
             gbm.clone(),
@@ -159,14 +165,17 @@ impl SmithayDrmOutput {
         if frame.needs_sync() {
             if let PrimaryPlaneElement::Swapchain(primary) = &frame.primary_element {
                 if let Err(error) = primary.sync.wait() {
-                    let message = format!("Smithay GLES primary-plane render fence wait failed: {error:?}");
+                    let message =
+                        format!("Smithay GLES primary-plane render fence wait failed: {error:?}");
                     return Err(self.rollback_error(message));
                 }
             }
         }
 
         if let Err(error) = self.compositor.queue_frame(()) {
-            return Err(self.rollback_error(format!("Smithay KMS frame submission failed: {error}")));
+            return Err(
+                self.rollback_error(format!("Smithay KMS frame submission failed: {error}"))
+            );
         }
 
         self.frame_pending = true;
@@ -230,19 +239,33 @@ impl SmithayDrmOutput {
 
     /// Applies the logical output mode to the native KMS timing before rendering.
     /// Ambiguous logical-to-native mappings are rejected rather than guessed.
-    pub fn ensure_mode(&mut self, width: u32, height: u32, refresh_millihz: u32) -> Result<(), String> {
+    pub fn ensure_mode(
+        &mut self,
+        width: u32,
+        height: u32,
+        refresh_millihz: u32,
+    ) -> Result<(), String> {
         let mut matches = self.native_modes.iter().filter(|(info, _)| {
-            info.width() == width && info.height() == height && info.refresh_millihz() == refresh_millihz
+            info.width() == width
+                && info.height() == height
+                && info.refresh_millihz() == refresh_millihz
         });
-        let native = matches.next().map(|(_, mode)| *mode).ok_or_else(|| format!(
-            "no native DRM timing matches requested mode {width}x{height}@{refresh_millihz}mHz"
-        ))?;
+        let native = matches.next().map(|(_, mode)| *mode).ok_or_else(|| {
+            format!(
+                "no native DRM timing matches requested mode {width}x{height}@{refresh_millihz}mHz"
+            )
+        })?;
         if matches.next().is_some() {
-            return Err(format!("logical mode {width}x{height}@{refresh_millihz}mHz maps to multiple native DRM timings"));
+            return Err(format!(
+                "logical mode {width}x{height}@{refresh_millihz}mHz maps to multiple native DRM timings"
+            ));
         }
         if self.compositor.current_mode() != native {
             if self.frame_pending || self.staged_previous_mode.is_some() {
-                return Err("cannot stage a mode change while a frame or previous mode change is pending".into());
+                return Err(
+                    "cannot stage a mode change while a frame or previous mode change is pending"
+                        .into(),
+                );
             }
             let previous = self.compositor.current_mode();
             self.use_mode(native)?;
@@ -260,9 +283,11 @@ impl SmithayDrmOutput {
         let Some(previous) = self.staged_previous_mode else {
             return Ok(());
         };
-        self.compositor.use_mode(previous).map_err(|error| format!(
-            "Smithay failed to restore the previous KMS mode after an abandoned change: {error}"
-        ))?;
+        self.compositor.use_mode(previous).map_err(|error| {
+            format!(
+                "Smithay failed to restore the previous KMS mode after an abandoned change: {error}"
+            )
+        })?;
         self.compositor.reset_buffers();
         self.staged_previous_mode = None;
         Ok(())
