@@ -282,3 +282,13 @@ La pipeline CI è verde sul codice che rimuove l'albero Vulkan, il selettore Vul
 ### Verifica conclusiva — commit `9c8f93659d1efffe6ee678190873be4e73f111ae`
 
 La GitHub Actions run `46513898787` è terminata con esito **success** per tutti e quattro i job: Rust formatting, Fedora 45 workspace build/test, Fedora 45 native media/desktop compatibility e Rust dependency security audit. Nel job principale sono passati anche `cargo check --workspace`, `cargo check -p aurea-compositor --features drm`, `cargo test --workspace` e `cargo test -p aurea-compositor --features drm`. La verifica conferma il refactor del lifecycle KMS separato dal registro pre-handoff e il routing dello shutdown verso il nuovo modulo. Non costituisce certificazione su monitor fisico o validazione ISO.
+
+
+### 30 novembre 2026 — Separazione del backend di rendering e ownership del modeset
+
+- Estratto l'adattatore Smithay GLES dal dispatcher in `server/rendering/smithay_gles_backend.rs`. Il dispatcher resta responsabile soltanto della selezione degli output con frame pendenti e dell'orchestrazione del rendering; il nuovo modulo adatta il presenter Smithay al contratto `RenderBackend`.
+- Incapsulati catalogo dei timing nativi e target di rollback in `KmsModeTransition`, dentro `drm/smithay_output/modeset.rs`. `SmithayDrmOutput` conserva la proprietà del compositor Smithay e delega al componente di transizione la selezione, lo staging, il rollback e la conferma VBlank.
+- La conferma del frame chiude il target di rollback; un frame pendente continua a impedire rollback e nuovi modeset.
+- Documentata in `README.md` la regola architetturale vincolante: un file, una responsabilità; niente moduli contenitore e niente frammentazione artificiale.
+- Modifiche pubblicate su `main` nei commit `720ab62`, `b9eb5a7` e `2e03fdc`.
+- **Validazione deliberatamente rinviata:** come richiesto, non sono stati eseguiti format, build, test o CI durante questo blocco. La compilazione e i controlli vanno eseguiti dopo il completamento del blocco di lavoro successivo.
