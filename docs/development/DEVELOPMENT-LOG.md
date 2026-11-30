@@ -1,6 +1,6 @@
 # AureaOS Development Log
 
-Last updated: 2026-11-29  
+Last updated: 2026-11-30  
 Primary branch: `main`  
 Target base: Fedora Linux 45, x86_64  
 Image factory: KIWI NG
@@ -129,3 +129,11 @@ Smithay 0.7 API reference used for this implementation: `backend::drm::composito
 - Added a migration-status correction to `DESKTOP-RENDERING-AND-MEDIA-PIPELINE.md`: historical Vulkan descriptions now explicitly identify the legacy implementation and the active GLES migration boundary.
 
 The Smithay adapter remains a foundation, not the active presenter. It still renders only mapped Wayland surface trees over the desktop fallback color; wallpaper, native desktop artwork and shell overlays are not yet migrated. The live dispatcher and `ManagedDrmSurface` still depend on Vulkan. No build, formatting, tests, CI run, ISO build or physical-display validation was performed for this change.
+
+
+## 30 November 2026 — documentation alignment and GLES scene migration review
+
+- Aligned README, English and Italian roadmaps, ISO build strategy, technical reference boundaries, desktop rendering pipeline, platform architecture, maintenance/audit ledger and assistant handoff with the approved GLES2/EGL + Smithay target and planned Pixman fallback.
+- Corrected stale Vulkan-only wording in architecture summaries and removed renderer-specific wording from wallpaper output geometry comments. The existing push-constant byte encoder remains because the legacy Vulkan compositor still calls it; it must be removed or replaced when that legacy path is retired.
+- Re-reviewed Smithay 0.7's public render-element APIs. Smithay provides memory-backed and texture-backed render elements, and GLES implements memory import; this is the intended integration surface for wallpaper/native artwork rather than a parallel AureaOS shader/presentation framework.
+- No live wallpaper GLES element/cache or native desktop-artwork GLES renderer has been integrated in this change. The live dispatcher remains Vulkan. No build, formatting, tests, CI or physical validation was run.
