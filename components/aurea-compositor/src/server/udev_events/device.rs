@@ -219,7 +219,8 @@ pub(super) fn open_and_integrate(state: &mut WaylandState, node: DrmNode) -> io:
         state.drm_devices.remove(node);
         // Refresh after all resources for the failed integration have been
         // removed, so the active renderer set cannot include this device.
-        super::super::vulkan_lifecycle::refresh_dmabuf_feedback(state);
+        #[cfg(feature = "gles")]
+        super::super::gles_lifecycle::refresh_gles_dmabuf_feedback(state);
 
         return Err(error);
     }
