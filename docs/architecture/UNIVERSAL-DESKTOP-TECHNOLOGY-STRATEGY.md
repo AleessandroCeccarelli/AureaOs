@@ -112,7 +112,7 @@ This is a direction and evaluation map, not a claim that the components are inte
 | Base OS | Fedora Linux 45 stable, kernel and packaged drivers; RPM Fusion Free and Nonfree enabled in the target image | Product integration, package policy and supported hardware matrix | Foundation; install individual third-party packages only after license/security/hardware review |
 | Session and services | systemd, D-Bus, logind/session mechanisms already selected | Aurea session lifecycle, service policy and user-facing controls | Foundation |
 | Wayland compositor | Smithay, Wayland protocols, Calloop, libseat; Fedora DRM/KMS, udev and libinput interfaces | Aurea compositor, shell, scene composition, input policy and window behavior | Foundation; reuse upstream backends, avoid parallel platform managers |
-| Rendering | Vulkan only for AureaOS rendering | Aurea render graph, resource lifecycle and presentation | Foundation; physical hardware validation still required |
+| Rendering | Smithay GLES2 through EGL; Smithay Pixman is the only planned software renderer | Aurea scene composition, output policy and presentation integration | GLES path active in source; physical hardware validation still required; Pixman presentation not yet certified |
 | Input | libinput, xkbcommon, kernel input interfaces | Unified settings, interaction policy, gestures and accessible behavior | Foundation |
 | Audio/video routing | PipeWire + WirePlumber | Aurea controls, device UX, privacy indicators and routing UI | Foundation/product integration |
 | Media pipelines | GStreamer 1.x | Aurea Media API, supported-format policy, capture/playback workflows | Product integration; Fedora Linux 45 packages GStreamer 1.26.x |
@@ -135,7 +135,7 @@ Multimedia must be a system capability with clear boundaries.
 
 - PipeWire transports and routes audio/video streams; WirePlumber manages session policy and device behavior.
 - GStreamer provides modular playback, recording, encoding, muxing, streaming and media pipeline building blocks. Select plugins and codecs deliberately; plugin availability, patent/licensing and redistribution rules vary.
-- aurea-media provides a stable AureaOS-owned API for still-image decoding and future image operations. It must not own Vulkan textures or compositor scene composition.
+- aurea-media provides a stable AureaOS-owned API for still-image decoding and future image operations. It must not own renderer textures or compositor scene composition.
 - aurea-capture coordinates capture sessions and permissions; PipeWire/GStreamer adapters perform stream transport and encoding. The compositor supplies only the authorized final frames.
 - Hardware acceleration is an optimization, never the only path. Keep a tested software fallback where feasible.
 - Decode and encode work must not block the compositor render/presentation thread.
@@ -152,7 +152,7 @@ A Wayland-only product with a native GLES2/EGL compositor has real compatibility
 - Develop an AureaOS portal backend for the interfaces the compositor and shell can genuinely provide. Do not depend on GNOME/KDE desktop backends or import their desktop session.
 - Keep the portal frontend's security model: validate requests, enforce least privilege, require consent for sensitive resources and isolate applications.
 - Publish a compatibility matrix with tested application, architecture, runtime, Wayland protocol and graphics requirements.
-- If an application requires X11/XWayland or OpenGL, mark it incompatible or unsupported unless a separately approved solution exists. Do not quietly violate the product's Wayland/Vulkan decisions.
+- If an application requires X11/XWayland or OpenGL, mark it incompatible or unsupported unless a separately approved solution exists. Do not quietly violate the product's Wayland/GLES2/EGL decisions.
 
 ## 6.1 Cross-device continuity and sharing
 
@@ -183,7 +183,7 @@ Full research and architecture: [Aurea Share Online Integrations](AUREA-SHARE-ON
 
 Do not select a toolkit because it is popular or because it is written in Rust. A native AureaOS toolkit must be evaluated against:
 - Wayland client and compositor integration without X11/XWayland;
-- Vulkan rendering compatibility without silently introducing OpenGL;
+- GLES2/EGL compatibility without silently introducing Vulkan;
 - text shaping, bidi, complex scripts, font fallback, IME and clipboard;
 - AT-SPI2/AccessKit semantics and screen-reader behavior;
 - keyboard, pointer, touch, stylus, high-DPI and fractional scaling;
@@ -230,12 +230,12 @@ The quality bar applies to the default experience, not only to an optional acces
 
 ## 10. Immediate priorities
 
-1. Continue the current desktop foundations and complete real hardware validation of the Vulkan/display/input path.
+1. Continue the current desktop foundations and complete real hardware validation of the Smithay GLES2/EGL, DRM/KMS, display and input path.
 2. Keep the JPEG task narrowly scoped: validate the existing TurboJPEG probe on Fedora and Fedora before implementing aurea-media.
 3. Preserve and advance aurea-capture through explicit PipeWire/GStreamer adapters and portal contracts, without moving encoding into the compositor.
 4. Design the AureaOS portal backend requirements before relying on Flatpak applications for core workflows.
 5. Establish accessibility contracts in Human Interfaces and evaluate AT-SPI2/AccessKit before choosing the native widget toolkit.
-6. Prototype candidate text/UI stacks with the actual Wayland/Vulkan constraints before making a toolkit decision.
+6. Prototype candidate text/UI stacks with the actual Wayland/GLES2/EGL constraints before making a toolkit decision.
 7. Build the application compatibility matrix and curate the Roma 1.0 productivity/media app set.
 8. Review and prototype Aurea Link interoperability before approving any network-transfer dependency or companion application.
 
