@@ -384,3 +384,20 @@ Source inspection only; no runtime KMS teardown, fault-injection, compile or tes
 The resume path now restores native DRM/KMS surfaces and immediately reconciles/publishes each existing device's outputs. Output reconciliation constructs the Smithay GLES presenter for each output, so the compositor does not resume with only the legacy surface manager after the pause path has correctly released the old Smithay presenters. If either KMS surface restoration or GLES presenter construction fails, the affected device's stale output globals are withdrawn rather than left advertised without a working presentation path.
 
 This closes a lifecycle gap found by tracing the actual startup, hotplug, pause and resume call graph. It remains source-level verification; runtime VT switching and hardware presentation still need testing.
+
+
+### Smithay GLES context-menu overlay — 30 November 2026
+
+The active Smithay GLES output adapter now consumes the same immutable
+`DesktopContextMenuLayout` and Light/Dark asset descriptor as the Vulkan
+composition path. It loads the validated RGBA8 artwork once per presenter,
+uploads it to the renderer-local desktop artwork cache, and inserts the
+texture element above application surfaces and below the native pointer.
+Geometry is converted from global logical coordinates to output-local
+physical coordinates using the existing integer/fractional scale and output
+transform helpers. Source tests cover 1x, 2x and secondary-monitor placement.
+
+The overlay remains non-fatal when the generated context-menu RGBA payload is
+missing. Its four menu commands remain semantic intents; this rendering change
+does not implement command dispatch. No build, test, rustfmt or physical visual
+validation has been run for this change.
