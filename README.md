@@ -18,7 +18,7 @@ AureaOS is an independently branded Fedora-derived distribution. It is not an of
 
 ## Project Status
 
-**CI status (29 November 2026):** GitHub Actions caught and helped correct a Bash syntax error in the ISO coordinator, a Rust formatting mismatch, and a missing Fedora `xcursorgen` build dependency. The Fedora-native media compatibility job and TurboJPEG ABI probe have passed. The full Fedora 45 workspace test pipeline and the KIWI Live ISO build are still being rerun; do not treat the repository as fully green until those jobs complete successfully. The Rust dependency audit currently reports the known transitive `cgmath 0.18.0` advisories (unmaintained and unsound) and is not warning-free. See [GitHub Actions](https://github.com/AleessandroCeccarelli/AureaOs/actions), the [security audit](docs/security/SECURITY-AUDIT-2026-11-13.md), and [Vulkan / DRM scanout status](docs/architecture/VULKAN-SCANOUT-STATUS.md).
+**CI status (29 November 2026):** GitHub Actions caught and helped correct a Bash syntax error in the ISO coordinator, a Rust formatting mismatch, and a missing Fedora `xcursorgen` build dependency. The Fedora-native media compatibility job and TurboJPEG ABI probe have passed. The full Fedora 45 workspace test pipeline and the KIWI Live ISO build are still being rerun; do not treat the repository as fully green until those jobs complete successfully. The Rust dependency audit currently reports the known transitive `cgmath 0.18.0` advisories (unmaintained and unsound) and is not warning-free. See [GitHub Actions](https://github.com/AleessandroCeccarelli/AureaOs/actions), the [security audit](docs/security/SECURITY-AUDIT-2026-11-13.md), and [Desktop rendering and media pipeline](docs/architecture/DESKTOP-RENDERING-AND-MEDIA-PIPELINE.md).
 
 AureaOS is in an early prototype stage. The repository includes a Fedora 45 KIWI Live image profile, a native desktop build hook, ISO validation scripts, design resources, and the Rust components for the desktop session. The first end-to-end ISO attempt did not produce an accepted bootable system: a previous Ventoy test stopped in initramfs because the expected live script was missing. KIWI build, structural validation, UEFI virtual boot and physical boot remain release gates.
 
@@ -40,7 +40,7 @@ The current compositor contains early graphics and output integration. This code
 
 AureaOS is not yet a usable graphical desktop. Several essential capabilities remain under development:
 
-- Physical DRM/KMS validation of the now-compiling Vulkan SHM scene-composition and scanout path. GitHub Actions has verified workspace compilation, DRM-feature compilation, tests, shader compilation, and an offscreen lavapipe smoke test; physical output remains unverified.
+- Physical DRM/KMS validation of the Smithay GLES2/EGL scene-composition and scanout path remains outstanding.
 - Complete DRM/KMS display configuration, robust output recovery, and full session validation.
 - Complete keyboard, pointer, touch, and gesture input handling.
 - Full window management and desktop interaction.
@@ -108,7 +108,7 @@ Its current technical direction includes:
 - Calloop for event-loop integration.
 - libseat for session and device access management.
 - DRM and Udev for graphics-device discovery and output lifecycle foundations.
-- Vulkan as the selected and exclusive graphics rendering API (no OpenGL rendering backend planned).
+- Smithay GLES2/EGL as the native graphics path, with Smithay Pixman as the planned software fallback.
 - PipeWire for multimedia infrastructure.
 - NetworkManager for network management.
 - systemd for system and service management.
@@ -118,7 +118,7 @@ Its current technical direction includes:
 
 The selected technologies do not imply that their complete integration is already implemented.
 
-In particular, full Vulkan scene composition, physical scanout validation, complete display configuration, and the final bootable system image remain under development.
+In particular, complete GLES2/EGL scene composition, physical scanout validation, complete display configuration, and the final bootable system image remain under development.
 
 Aurea Time will own system backup and restore. Btrfs native snapshots are not the planned backup and restore workflow.
 
@@ -140,7 +140,7 @@ The main documentation files are:
 - [Philosophy](PHILOSOPHY.md) — project principles.
 - [Product experience](PRODUCT_EXPERIENCE.md) — planned workflows and components.
 - [Technology principles](TECHNOLOGY.md) — technical direction and selection criteria.
-- [Project identity and terminology](docs/PROJECT-IDENTITY-AND-TERMINOLOGY.md) — explains first-party ownership, open-source licensing, local-first services, and the Wayland/Vulkan compatibility trade-offs.
+- [Project identity and terminology](docs/PROJECT-IDENTITY-AND-TERMINOLOGY.md) — explains first-party ownership, open-source licensing, local-first services, and the Wayland/GLES2-EGL compatibility trade-offs.
 - [Roadmap](ROADMAP.md) — development status and priorities.
 - [Development records](docs/development/README.md) — chronological engineering diary, verification results, known limitations, and next actions.
 - [Documentazione in italiano](docs/it/README.md) — visione, filosofia, scelte tecnologiche, roadmap, interoperabilità e diario di bordo tradotti in italiano.
@@ -150,7 +150,7 @@ The main documentation files are:
 - [Universal Desktop and Technology Strategy](docs/architecture/UNIVERSAL-DESKTOP-TECHNOLOGY-STRATEGY.md) — universal usability, accessibility, multimedia, productivity, technology maturity lanes, interoperability, and research policy.
 - [Aurea Link and Aurea Share](docs/architecture/AUREA-LINK-SHARE.md) — local-first sharing between devices and the system-wide Share experience.
 - [Aurea Share Online Integrations](docs/architecture/AUREA-SHARE-ONLINE-INTEGRATIONS.md) — provider APIs, OAuth, capability limits, security and service-specific adapters.
-- [Minimum hardware requirements](docs/architecture/HARDWARE-REQUIREMENTS.md) — the vendor-neutral Roma 1.0 CPU, memory, Vulkan, DRM/KMS, and GBM support floor.
+- [Minimum hardware requirements](docs/architecture/HARDWARE-REQUIREMENTS.md) — the vendor-neutral Roma 1.0 CPU, memory, GLES2/EGL, DRM/KMS, and GBM support floor.
 - [GRUB2 and dracut Live boot](docs/architecture/GRUB2-AND-DRACUT-BOOT.md) — UEFI boot path, KIWI Live integration and validation gates.
 - [Fedora base](docs/architecture/FEDORA-BASE.md) — Fedora 45 package and image architecture.
 - [ISO factory](docs/development/ISO-FACTORY.md) — repeatable KIWI build, validation and recovery procedure.
@@ -188,7 +188,7 @@ The project is not adopting a proprietary or dual-licensing model at this stage.
 
 ## Current engineering checkpoint — 29 November 2026
 
-AureaOS development remains focused on the native desktop and first-party applications. The Rust desktop composition root, Aurea Shell, and Smithay/DRM/Vulkan compositor are evolving prototypes, not a finished graphical environment.
+AureaOS development remains focused on the native desktop and first-party applications. The Rust desktop composition root, Aurea Shell, and Smithay/DRM/GLES2-EGL compositor are evolving prototypes, not a finished graphical environment.
 
 The ISO strategy has been reset to **Fedora Linux 45 + KIWI NG**. The new pipeline uses KIWI's two-phase `system prepare` / `system create` workflow, GRUB2, dracut's `dracut-kiwi-live` module and a SquashFS Live root with overlay. The Fedora profile compiles the AureaOS desktop inside the target root, configures the systemd/PAM session and validates the required runtime payload before creating the ISO.
 
@@ -200,4 +200,4 @@ The latest Fedora 45 run resolved the package repositories and entered the nativ
 
 No Fedora KIWI ISO, structural validation, QEMU boot or physical Ventoy boot is yet claimed successful. The old ISO candidates and workspaces remain preserved for reference. The next acceptance gates are a completed Fedora image build, structural validation, QEMU/OVMF boot and a physical Ventoy boot on the target Lenovo.
 
-The installer, installed-disk partitioning, Btrfs deployment, update/recovery flows and final hardware support remain separate workstreams. The first immediate goal is a reliable Live ISO that reaches the AureaOS desktop; only then will the remaining pointer/input, DRM/KMS and Vulkan hardware validation continue.
+The installer, installed-disk partitioning, Btrfs deployment, update/recovery flows and final hardware support remain separate workstreams. The first immediate goal is a reliable Live ISO that reaches the AureaOS desktop; only then will the remaining pointer/input, DRM/KMS and GLES2/EGL hardware validation continue.
