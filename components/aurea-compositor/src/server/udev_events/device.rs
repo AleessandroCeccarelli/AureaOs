@@ -34,6 +34,20 @@ pub(in crate::server) fn handle_drm_event(
 ) {
     match event {
         smithay::backend::drm::DrmEvent::VBlank(crtc) => {
+            // A Smithay presenter owns its own swapchain lifecycle. Route the
+            // matching CRTC event there first; legacy retirement remains active
+            // only for outputs that have not completed the presenter handoff.
+            match state.smithay_outputs.on_vblank(crtc) {
+                Ok(true) => return,
+                Ok(false) => {}
+                Err(error) => {
+                    state.error = Some(io::Error::other(format!(
+                        "Smithay GLES presentation completion failed for {node}, CRTC {crtc:?}: {error}"
+                    )));
+                    return;
+                }
+            }
+
             if let Some(surfaces) = state.drm_surfaces.get_mut(&node) {
                 match surfaces.on_cpu_vblank(node, crtc) {
                     Ok(Some(released)) => {
