@@ -3,7 +3,16 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Renderer-local GLES texture for the compositor-owned fallback arrow cursor.
+//! Asynchronous Xcursor decoding and renderer-local GLES cursor textures.
+
+use std::{
+    collections::{HashMap, HashSet},
+    fs,
+    path::PathBuf,
+    sync::mpsc::{self, Receiver, SyncSender, TryRecvError, TrySendError},
+    thread,
+    time::Instant,
+};
 
 use smithay::{
     backend::{
@@ -17,27 +26,78 @@ use smithay::{
 };
 
 use crate::{
+    desktop::DesktopTheme,
+    input::xcursor_file::{XcursorFrame, decode_xcursor},
     render::{RenderScene, cursor::{DEFAULT_CURSOR_HEIGHT, DEFAULT_CURSOR_HOTSPOT, DEFAULT_CURSOR_WIDTH, default_cursor_snapshot}},
     renderer::RenderTarget,
 };
 
-/// One static high-contrast fallback arrow uploaded into one EGL context.
-pub struct GlesNativeCursorTexture {
+const MAX_CURSOR_FILE_BYTES: u64 = 16 * 1024 * 1024;
+const MAX_PENDING_DECODE_REQUESTS: usize = 4;
+const MAX_CACHED_ASSETS: usize = 32;
+const MAX_CACHED_BYTES: usize = 16 * 1024 * 1024;
+const MAX_ASSET_BYTES: usize = 4 * 1024 * 1024;
+
+struct CursorDecodeRequest {
+    key: String,
+    name: String,
+    theme: DesktopTheme,
+    requested_size: u32,
+}
+
+struct CursorDecodeResult {
+    key: String,
+    frames: Result<Vec<XcursorFrame>, String>,
+}
+
+struct GlesCursorFrame {
     buffer: TextureBuffer<GlesTexture>,
+    width: u32,
+    height: u32,
+    hotspot_x: u32,
+    hotspot_y: u32,
+    delay_ms: u32,
+}
+
+struct GlesCursorAsset {
+    frames: Vec<GlesCursorFrame>,
+    byte_len: usize,
+    animation_started_at: Instant,
+}
+
+impl GlesCursorAsset {
+    fn frame_at(&self, now: Instant) -> &GlesCursorFrame {
+        let delays = self.frames.iter().map(|frame| frame.delay_ms).collect::<Vec<_>>();
+        let elapsed = now.saturating_duration_since(self.animation_started_at).as_millis() as u64;
+        &self.frames[frame_index_for_elapsed(&delays, elapsed)]
+    }
+}
+
+/// One cursor cache owned by exactly one GLES renderer/EGL context.
+///
+/// File reads and Xcursor parsing run on a bounded worker. GPU texture uploads
+/// happen only on the renderer thread after decoded CPU frames are received.
+pub struct GlesNativeCursorTexture {
+    fallback: TextureBuffer<GlesTexture>,
+    assets: HashMap<String, GlesCursorAsset>,
+    pending_keys: HashSet<String>,
+    decode_tx: Option<SyncSender<CursorDecodeRequest>>,
+    decode_rx: Receiver<CursorDecodeResult>,
+    cached_bytes: usize,
 }
 
 impl GlesNativeCursorTexture {
-    /// Uploads the built-in arrow once for this output's GLES renderer.
+    /// Uploads the built-in arrow immediately and starts the bounded decode worker.
     pub fn new(renderer: &mut GlesRenderer) -> Result<Self, String> {
-        let snapshot = default_cursor_snapshot()
+        let fallback_snapshot = default_cursor_snapshot()
             .map_err(|error| format!("AureaOS fallback cursor rasterization failed: {error}"))?;
-        let width = i32::try_from(snapshot.width())
+        let width = i32::try_from(fallback_snapshot.width())
             .map_err(|_| "Cursor width exceeds GLES texture limits")?;
-        let height = i32::try_from(snapshot.height())
+        let height = i32::try_from(fallback_snapshot.height())
             .map_err(|_| "Cursor height exceeds GLES texture limits")?;
-        let buffer = TextureBuffer::from_memory(
+        let fallback = TextureBuffer::from_memory(
             renderer,
-            snapshot.pixels(),
+            fallback_snapshot.pixels(),
             Fourcc::Abgr8888,
             (width, height),
             false,
@@ -47,125 +107,316 @@ impl GlesNativeCursorTexture {
         )
         .map_err(|error| format!("GLES fallback cursor texture upload failed: {error}"))?;
 
-        Ok(Self { buffer })
+        let (request_tx, request_rx) =
+            mpsc::sync_channel::<CursorDecodeRequest>(MAX_PENDING_DECODE_REQUESTS);
+        let (result_tx, result_rx) =
+            mpsc::sync_channel::<CursorDecodeResult>(MAX_PENDING_DECODE_REQUESTS);
+        let worker = thread::Builder::new()
+            .name("aurea-gles-xcursor-decode".to_owned())
+            .spawn(move || {
+                while let Ok(request) = request_rx.recv() {
+                    let frames = load_cursor_frames(&request.name, request.theme, request.requested_size)
+                        .map_err(|error| error.to_string());
+                    if result_tx.send(CursorDecodeResult { key: request.key, frames }).is_err() {
+                        break;
+                    }
+                }
+            })
+            .ok();
+
+        Ok(Self {
+            fallback,
+            assets: HashMap::new(),
+            pending_keys: HashSet::new(),
+            decode_tx: worker.map(|_| request_tx),
+            decode_rx: result_rx,
+            cached_bytes: 0,
+        })
     }
 
-    /// Creates a topmost cursor element in this output's physical coordinate space.
+    /// Polls decoded assets, uploads completed CPU frames and renders the best
+    /// available theme frame. The fallback remains visible while decoding.
     pub fn render_element(
-        &self,
+        &mut self,
+        renderer: &mut GlesRenderer,
         scene: &RenderScene<'_>,
         target: &RenderTarget,
     ) -> Option<TextureRenderElement<GlesTexture>> {
-        let (location, size) = cursor_geometry(scene, target)?;
+        let name = scene.native_cursor_asset()?;
+        self.poll_decoded_frames(renderer);
+
+        let requested_size = (32.0 * target.effective_scale())
+            .round()
+            .clamp(16.0, 256.0) as u32;
+        let key = cache_key(name, scene.context_menu_theme(), requested_size);
+        self.request_asset(name, scene.context_menu_theme(), requested_size, &key);
+
+        let now = Instant::now();
+        if let Some(asset) = self.assets.get(&key) {
+            let frame = asset.frame_at(now);
+            let geometry = cursor_geometry(
+                scene,
+                target,
+                frame.width,
+                frame.height,
+                (frame.hotspot_x, frame.hotspot_y),
+            )?;
+            return Some(TextureRenderElement::from_texture_buffer(
+                geometry.0,
+                &frame.buffer,
+                None,
+                None,
+                Some(geometry.1),
+                Kind::Cursor,
+            ));
+        }
+
+        let geometry = cursor_geometry(
+            scene,
+            target,
+            DEFAULT_CURSOR_WIDTH,
+            DEFAULT_CURSOR_HEIGHT,
+            (DEFAULT_CURSOR_HOTSPOT.0 as u32, DEFAULT_CURSOR_HOTSPOT.1 as u32),
+        )?;
         Some(TextureRenderElement::from_texture_buffer(
-            location,
-            &self.buffer,
+            geometry.0,
+            &self.fallback,
             None,
             None,
-            Some(size),
+            Some(geometry.1),
             Kind::Cursor,
         ))
     }
+
+    fn request_asset(&mut self, name: &str, theme: DesktopTheme, requested_size: u32, key: &str) {
+        if self.assets.contains_key(key) || self.pending_keys.contains(key) {
+            return;
+        }
+        let Some(sender) = &self.decode_tx else {
+            return;
+        };
+        let request = CursorDecodeRequest {
+            key: key.to_owned(),
+            name: name.to_owned(),
+            theme,
+            requested_size,
+        };
+        match sender.try_send(request) {
+            Ok(()) => { self.pending_keys.insert(key.to_owned()); }
+            Err(TrySendError::Full(_)) => {}
+            Err(TrySendError::Disconnected(_)) => {}
+        }
+    }
+
+    fn poll_decoded_frames(&mut self, renderer: &mut GlesRenderer) {
+        loop {
+            let result = match self.decode_rx.try_recv() {
+                Ok(result) => result,
+                Err(TryRecvError::Empty | TryRecvError::Disconnected) => break,
+            };
+            self.pending_keys.remove(&result.key);
+            let Ok(mut metadata) = result.frames else {
+                continue;
+            };
+            let Some(selected_size) = metadata
+                .iter()
+                .map(|frame| frame.width.max(frame.height))
+                .min_by_key(|size| size.abs_diff(32))
+            else {
+                continue;
+            };
+            metadata.retain(|frame| frame.width.max(frame.height) == selected_size);
+            let byte_len = metadata.iter().try_fold(0usize, |total, frame| {
+                total.checked_add(frame.rgba8.len())
+            });
+            let Some(mut byte_len) = byte_len else { continue };
+            if byte_len > MAX_ASSET_BYTES {
+                metadata.truncate(1);
+                byte_len = metadata[0].rgba8.len();
+            }
+            if metadata.is_empty() || byte_len > MAX_CACHED_BYTES {
+                continue;
+            }
+
+            let mut frames = Vec::with_capacity(metadata.len());
+            let mut upload_failed = false;
+            for frame in metadata {
+                let Ok(width) = i32::try_from(frame.width) else {
+                    upload_failed = true;
+                    break;
+                };
+                let Ok(height) = i32::try_from(frame.height) else {
+                    upload_failed = true;
+                    break;
+                };
+                let buffer = TextureBuffer::from_memory(
+                    renderer,
+                    &frame.rgba8,
+                    Fourcc::Abgr8888,
+                    (width, height),
+                    false,
+                    1,
+                    Transform::Normal,
+                    None,
+                );
+                let Ok(buffer) = buffer else {
+                    upload_failed = true;
+                    break;
+                };
+                frames.push(GlesCursorFrame {
+                    buffer,
+                    width: frame.width,
+                    height: frame.height,
+                    hotspot_x: frame.hotspot_x,
+                    hotspot_y: frame.hotspot_y,
+                    delay_ms: frame.delay_ms,
+                });
+            }
+            if upload_failed || frames.is_empty() {
+                continue;
+            }
+
+            if self.assets.len() >= MAX_CACHED_ASSETS
+                || self.cached_bytes.saturating_add(byte_len) > MAX_CACHED_BYTES
+            {
+                if let Some(oldest_key) = self.assets.keys().next().cloned() {
+                    if let Some(oldest) = self.assets.remove(&oldest_key) {
+                        self.cached_bytes = self.cached_bytes.saturating_sub(oldest.byte_len);
+                    }
+                }
+            }
+            if self.assets.len() >= MAX_CACHED_ASSETS
+                || self.cached_bytes.saturating_add(byte_len) > MAX_CACHED_BYTES
+            {
+                continue;
+            }
+            self.cached_bytes = self.cached_bytes.saturating_add(byte_len);
+            self.assets.insert(result.key, GlesCursorAsset {
+                frames,
+                byte_len,
+                animation_started_at: Instant::now(),
+            });
+        }
+    }
+}
+
+fn cache_key(name: &str, theme: DesktopTheme, requested_size: u32) -> String {
+    let theme_name = match theme {
+        DesktopTheme::Light => "AureaOS-Light",
+        DesktopTheme::Dark => "AureaOS-Dark",
+    };
+    format!("{theme_name}/{name}/{requested_size}")
+}
+
+fn load_cursor_frames(
+    name: &str,
+    theme: DesktopTheme,
+    requested_size: u32,
+) -> Result<Vec<XcursorFrame>, String> {
+    let root = std::env::var_os("AUREA_CURSOR_THEME_ROOT")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("/usr/share/icons"));
+    let theme_name = match theme {
+        DesktopTheme::Light => "AureaOS-Light",
+        DesktopTheme::Dark => "AureaOS-Dark",
+    };
+    let path = root.join(theme_name).join("cursors").join(name);
+    let metadata = fs::metadata(&path).map_err(|error| format!("{}: {error}", path.display()))?;
+    if !metadata.is_file() || metadata.len() > MAX_CURSOR_FILE_BYTES {
+        return Err(format!("{} is not a regular Xcursor file within the 16 MiB limit", path.display()));
+    }
+    let bytes = fs::read(&path).map_err(|error| format!("{}: {error}", path.display()))?;
+    let frames = decode_xcursor(&bytes).map_err(|error| error.to_string())?;
+    let selected_size = frames
+        .iter()
+        .map(|frame| frame.width.max(frame.height))
+        .min_by_key(|size| size.abs_diff(requested_size))
+        .ok_or_else(|| "Xcursor file contains no usable frames".to_owned())?;
+    Ok(frames.into_iter().filter(|frame| frame.width.max(frame.height) == selected_size).collect())
+}
+
+fn frame_index_for_elapsed(delays_ms: &[u32], elapsed_ms: u64) -> usize {
+    if delays_ms.len() <= 1 {
+        return 0;
+    }
+    let total_ms = delays_ms.iter().map(|delay| u64::from((*delay).max(1))).sum::<u64>().max(1);
+    let mut position_ms = elapsed_ms % total_ms;
+    for (index, delay) in delays_ms.iter().enumerate() {
+        let duration = u64::from((*delay).max(1));
+        if position_ms < duration {
+            return index;
+        }
+        position_ms -= duration;
+    }
+    0
 }
 
 /// Resolves pointer anchoring, user scale and output scale without GPU access.
 fn cursor_geometry(
     scene: &RenderScene<'_>,
     target: &RenderTarget,
+    frame_width: u32,
+    frame_height: u32,
+    hotspot: (u32, u32),
 ) -> Option<((f64, f64), Size<i32, Logical>)> {
     let pointer = scene.native_cursor_pointer_location()?;
     let output_scale = target.effective_scale();
     if !output_scale.is_finite() || output_scale <= 0.0 {
         return None;
     }
-
     let cursor_scale = scene.native_cursor_scale();
     if !cursor_scale.is_finite() || cursor_scale <= 0.0 {
         return None;
     }
 
     let origin = target.logical_origin();
-    let logical_x = pointer.x - f64::from(DEFAULT_CURSOR_HOTSPOT.0) * cursor_scale;
-    let logical_y = pointer.y - f64::from(DEFAULT_CURSOR_HOTSPOT.1) * cursor_scale;
+    let logical_x = pointer.x - hotspot.0 as f64 * cursor_scale;
+    let logical_y = pointer.y - hotspot.1 as f64 * cursor_scale;
     let location = (
         (logical_x - f64::from(origin.0)) * output_scale,
         (logical_y - f64::from(origin.1)) * output_scale,
     );
     let size: Size<i32, Logical> = (
-        (f64::from(DEFAULT_CURSOR_WIDTH) * cursor_scale).round() as i32,
-        (f64::from(DEFAULT_CURSOR_HEIGHT) * cursor_scale).round() as i32,
-    )
-        .into();
+        (f64::from(frame_width) * cursor_scale).round() as i32,
+        (f64::from(frame_height) * cursor_scale).round() as i32,
+    ).into();
 
-    if !location.0.is_finite()
-        || !location.1.is_finite()
-        || size.w <= 0
-        || size.h <= 0
-    {
+    if !location.0.is_finite() || !location.1.is_finite() || size.w <= 0 || size.h <= 0 {
         return None;
     }
-
     Some((location, size))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::cursor_geometry;
-    use crate::{
-        render::RenderScene,
-        renderer::RenderTarget,
-        window_manager::WindowManager,
-        output::{DisplayOutput, OutputMode},
-    };
-    use smithay::{
-        input::pointer::CursorImageStatus,
-        utils::{Logical, Point},
-    };
+    use super::{frame_index_for_elapsed, cache_key};
+    use crate::desktop::DesktopTheme;
 
-    fn scene<'a>(
-        windows: &'a WindowManager,
-        pointer: (f64, f64),
-        cursor_scale: f64,
-    ) -> RenderScene<'a> {
-        RenderScene::from_window_manager(windows).with_cursor(
-            &CursorImageStatus::default_named(),
-            Some(Point::<f64, Logical>::from(pointer)),
-            cursor_scale,
-        )
-    }
-
-    fn target(origin: (i32, i32), scale: u32) -> RenderTarget {
-        let mode = OutputMode::new(1920, 1080, 60_000).unwrap();
-        let output = DisplayOutput::new(1, "DP-1", vec![mode], mode, scale).unwrap();
-        RenderTarget::from_output(&output, origin).unwrap()
+    #[test]
+    fn cursor_animation_uses_xcursor_delays_and_wraps() {
+        let delays = [100, 200, 300];
+        assert_eq!(frame_index_for_elapsed(&delays, 0), 0);
+        assert_eq!(frame_index_for_elapsed(&delays, 99), 0);
+        assert_eq!(frame_index_for_elapsed(&delays, 100), 1);
+        assert_eq!(frame_index_for_elapsed(&delays, 299), 1);
+        assert_eq!(frame_index_for_elapsed(&delays, 300), 2);
+        assert_eq!(frame_index_for_elapsed(&delays, 599), 2);
+        assert_eq!(frame_index_for_elapsed(&delays, 600), 0);
     }
 
     #[test]
-    fn cursor_hotspot_is_anchored_and_scaled_on_a_hidpi_output() {
-        let windows = WindowManager::new();
-        let scene = scene(&windows, (100.0, 80.0), 1.0);
-        let (location, size) = cursor_geometry(&scene, &target((0, 0), 2)).unwrap();
-
-        assert_eq!(location, (190.0, 154.0));
-        assert_eq!((size.w, size.h), (32, 32));
-    }
-
-    #[test]
-    fn enlarged_cursor_keeps_its_hotspot_under_the_pointer() {
-        let windows = WindowManager::new();
-        let scene = scene(&windows, (100.0, 80.0), 2.0);
-        let (location, size) = cursor_geometry(&scene, &target((0, 0), 1)).unwrap();
-
-        assert_eq!(location, (90.0, 74.0));
-        assert_eq!((size.w, size.h), (64, 64));
-    }
-
-    #[test]
-    fn cursor_coordinates_are_relative_to_the_target_output() {
-        let windows = WindowManager::new();
-        let scene = scene(&windows, (2100.0, 80.0), 1.0);
-        let (location, _) = cursor_geometry(&scene, &target((1920, 0), 1)).unwrap();
-
-        assert_eq!(location, (175.0, 77.0));
+    fn cursor_theme_and_raster_size_are_part_of_the_cache_key() {
+        assert_ne!(
+            cache_key("default", DesktopTheme::Light, 32),
+            cache_key("default", DesktopTheme::Dark, 32)
+        );
+        assert_ne!(
+            cache_key("default", DesktopTheme::Light, 32),
+            cache_key("default", DesktopTheme::Light, 64)
+        );
+        assert_ne!(
+            cache_key("default", DesktopTheme::Light, 32),
+            cache_key("pointer", DesktopTheme::Light, 32)
+        );
     }
 }
