@@ -276,18 +276,59 @@ impl SmithayDrmOutput {
                 .prepare(renderer, key, snapshot.clone())
                 .map_err(|error| error.to_string())?;
 
+            let location = (
+                f64::from(geometry.geometry.x()),
+                f64::from(geometry.geometry.y()),
+            );
+            let size = (
+                i32::try_from(geometry.geometry.width())
+                    .map_err(|_| "Desktop icon width exceeds GLES bounds")?,
+                i32::try_from(geometry.geometry.height())
+                    .map_err(|_| "Desktop icon height exceeds GLES bounds")?,
+            );
+
             if let Some(element) = self.desktop_artwork_cache.render_element(
                 &key,
-                (geometry.geometry.x() as f64, geometry.geometry.y() as f64),
-                (
-                    i32::try_from(geometry.geometry.width())
-                        .map_err(|_| "Desktop icon width exceeds GLES bounds")?,
-                    i32::try_from(geometry.geometry.height())
-                        .map_err(|_| "Desktop icon height exceeds GLES bounds")?,
-                ),
+                location,
+                size,
                 smithay::backend::renderer::element::Kind::Unspecified,
             ) {
                 elements.push(element.into());
+            }
+
+            // Keep the selection treatment in the same renderer-local artwork
+            // cache as the icon. It is appended after the icon so the icon is
+            // visually above the translucent outline, while both remain below
+            // mapped application surfaces and the context menu.
+            if geometry.is_selected {
+                let selection_key = DesktopIconTextureKey {
+                    asset_id: "system:desktop-selection",
+                    revision: 1,
+                    pixel_size: 64,
+                };
+                if !self.desktop_artwork_snapshots.contains_key(&selection_key) {
+                    self.desktop_artwork_snapshots.insert(
+                        selection_key,
+                        Some(selection_outline_snapshot()?),
+                    );
+                }
+                if let Some(selection) = self
+                    .desktop_artwork_snapshots
+                    .get(&selection_key)
+                    .and_then(Option::as_ref)
+                {
+                    self.desktop_artwork_cache
+                        .prepare(renderer, selection_key, selection.clone())
+                        .map_err(|error| error.to_string())?;
+                    if let Some(element) = self.desktop_artwork_cache.render_element(
+                        &selection_key,
+                        location,
+                        size,
+                        smithay::backend::renderer::element::Kind::Unspecified,
+                    ) {
+                        elements.push(element.into());
+                    }
+                }
             }
         }
 
@@ -491,6 +532,29 @@ impl SmithayDrmOutput {
             .use_mode(mode)
             .map_err(|error| format!("Smithay KMS mode change failed: {error}"))
     }
+}
+
+
+/// Creates a small premultiplied-alpha blue outline for selected desktop items.
+fn selection_outline_snapshot() -> Result<ShmBufferSnapshot, String> {
+    const SIZE: usize = 64;
+    const BORDER: usize = 3;
+    const ALPHA: u8 = 144;
+    // Premultiplied RGBA: every color component is bounded by alpha.
+    const COLOR: [u8; 4] = [36, 84, 144, ALPHA];
+
+    let mut pixels = vec![0_u8; SIZE * SIZE * 4];
+    for y in 0..SIZE {
+        for x in 0..SIZE {
+            if x < BORDER || y < BORDER || x >= SIZE - BORDER || y >= SIZE - BORDER {
+                let offset = (y * SIZE + x) * 4;
+                pixels[offset..offset + 4].copy_from_slice(&COLOR);
+            }
+        }
+    }
+
+    ShmBufferSnapshot::from_rgba8(SIZE as u32, SIZE as u32, pixels)
+        .map_err(|error| format!("AureaOS desktop selection artwork is invalid: {error}"))
 }
 
 /// Converts the shared global-logical context-menu bounds to one output's
