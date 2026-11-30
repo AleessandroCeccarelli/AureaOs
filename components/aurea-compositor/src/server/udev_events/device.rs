@@ -183,7 +183,6 @@ pub(super) fn open_and_integrate(state: &mut WaylandState, node: DrmNode) -> io:
         super::super::gles_lifecycle::refresh_gles_dmabuf_feedback(state);
     }
 
-    super::super::vulkan_lifecycle::initialize_vulkan_backend(state, node);
 
     let result = (|| {
         if !state.gbm_devices.contains(node) {
@@ -223,7 +222,6 @@ pub(super) fn open_and_integrate(state: &mut WaylandState, node: DrmNode) -> io:
         #[cfg(feature = "gles")]
         super::super::gles_lifecycle::remove_gles_backend(state, node);
         super::super::gbm_lifecycle::remove_gbm_device(state, node);
-        state.vulkan_backends.remove(&node);
         state.drm_devices.remove(node);
         // Refresh after all resources for the failed integration have been
         // removed, so the active renderer set cannot include this device.
@@ -374,7 +372,7 @@ pub(super) fn remove_device(state: &mut WaylandState, node: DrmNode) -> io::Resu
     // This path runs only after Udev has confirmed device removal. The
     // kernel has detached the DRM device and torn down its KMS state, so do
     // not issue further KMS ioctls against the unplugged device. Release
-    // userspace scanout references first, then their GBM/Vulkan/DRM owners.
+    // userspace scanout references first, then their GBM/GLES/DRM owners.
     remove_device_notifier(state, node);
     if let Some(surfaces) = state.drm_surfaces.get_mut(&node) {
         surfaces.release_after_device_removal();
