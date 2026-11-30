@@ -50,11 +50,11 @@ impl fmt::Display for DrmPresentationBackendError {
             Self::LegacySurfaceUnsupported => {
                 formatter.write_str("GPU presentation requires atomic DRM TEST_ONLY support")
             }
-            Self::MissingActivePlane => formatter
-                .write_str("GPU presentation requires at least one configured DRM plane"),
-            Self::MissingInFence => formatter.write_str(
-                "GPU KMS presentation requires a sync-file fence on every active plane",
-            ),
+            Self::MissingActivePlane => {
+                formatter.write_str("GPU presentation requires at least one configured DRM plane")
+            }
+            Self::MissingInFence => formatter
+                .write_str("GPU KMS presentation requires a sync-file fence on every active plane"),
             Self::UnexpectedCrtc => {
                 formatter.write_str("DRM vblank event does not belong to this presentation surface")
             }
@@ -148,7 +148,8 @@ impl DrmPresentationBackend {
     pub fn register_framebuffer(
         &mut self,
         framebuffer: DrmFramebufferId,
-    ) -> Result<crate::drm::gpu_frame_resource::GpuFrameResourceId, DrmPresentationBackendError> {
+    ) -> Result<crate::drm::gpu_frame_resource::GpuFrameResourceId, DrmPresentationBackendError>
+    {
         self.frames
             .register_framebuffer(framebuffer)
             .map_err(Into::into)
