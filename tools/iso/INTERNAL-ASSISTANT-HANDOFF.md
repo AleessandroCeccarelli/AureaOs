@@ -942,3 +942,11 @@ Do not claim the block green until all four jobs complete successfully. The logi
 - Updated the DRM module header to state the active ownership boundary: Smithay GLES `DrmCompositor` owns output presentation; no custom AureaOS CPU-upload/page-flip backend is registered.
 
 A fresh grouped CI run is required for this cleanup. The preceding run had already passed formatting, workspace/compositor checks, workspace/compositor tests and native media compatibility; its dependency-audit steps completed successfully, but the workflow had not reached a terminal state before the next push.
+
+
+
+## Retired Vulkan presentation selector removal — 2026-11-30
+
+- Deleted `presentation_selector.rs` and removed its public module declaration from `lib.rs`. It exposed only DirectVulkan and CPU-readback Compatibility paths, neither of which belongs to the approved GLES architecture.
+- Reworded GPU-manager documentation to refer to GLES renderer validation and to make clear that candidate GPU selection does not prove cross-GPU import/readback or scanout compatibility.
+- The preceding workflow for commit `1341e97` completed all four jobs successfully: formatting, Fedora workspace build/tests, native media compatibility and dependency audit. A new workflow for `50347be` is running to validate this final selector removal.
