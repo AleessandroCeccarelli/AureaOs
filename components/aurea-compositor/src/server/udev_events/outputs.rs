@@ -46,6 +46,7 @@ pub(in crate::server) fn remove_device_outputs(state: &mut WaylandState, node: D
     let ids = output_ids_for_device(state, node);
 
     for id in ids {
+        state.smithay_outputs.remove(id);
         state.drm_display_identities.remove(id);
         state.compositor.unpublish_wayland_output(id);
         state.compositor.forget_output_frame_state(id);
@@ -87,6 +88,7 @@ pub(in crate::server) fn refresh_device_outputs(
     // Like Smithay Anvil, schedule an initial frame as soon as a hotplugged
     // output has been published and its native KMS surface is ready.
     state.compositor.request_all_output_frames();
+    super::super::smithay_output_lifecycle::initialize_device_outputs(state, node)?;
     Ok(())
 }
 
