@@ -449,7 +449,7 @@ impl GpuFrameResource {
 
 use std::{collections::BTreeMap, error::Error, fmt};
 
-use super::{GpuFrameResource, GpuFrameResourceError};
+// Resource state and registry share this renderer-neutral module.
 
 /// Stable identifier assigned to one registered render-target image.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
