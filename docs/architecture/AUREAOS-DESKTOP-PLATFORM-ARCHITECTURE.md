@@ -238,8 +238,8 @@ This document defines the platform/compositor/shell boundary. Related documents 
 
 - [Fedora Base](FEDORA-BASE.md) — image and package repositories.
 - [Hardware Requirements](HARDWARE-REQUIREMENTS.md) — capability-based support tiers and certification.
-- [Vulkan Device Foundation](VULKAN-DEVICE-FOUNDATION.md) — renderer implementation details within the platform boundary.
-- [Vulkan DMA-BUF Boundary](VULKAN-DMABUF-BOUNDARY.md) — optional buffer interoperability.
+- [Desktop Rendering and Media Pipeline](DESKTOP-RENDERING-AND-MEDIA-PIPELINE.md) — current GLES2/EGL migration status and rendering ownership.
+- [Technical Reference Boundaries](TECHNICAL-REFERENCE-BOUNDARIES.md) — external specifications and dependency boundaries.
 - [Universal Desktop and Technology Strategy](UNIVERSAL-DESKTOP-TECHNOLOGY-STRATEGY.md) — toolkit, accessibility and interoperability.
 - [Roadmap](../../ROADMAP.md) — current delivery order.
 - [Application and Component Catalog](../product/APPLICATION-CATALOG.md) — product feature ownership.
