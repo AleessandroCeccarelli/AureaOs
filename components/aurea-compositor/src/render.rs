@@ -6,6 +6,7 @@
 //! Collects mapped surfaces into a renderable scene.
 
 pub mod cursor;
+pub mod dmabuf_layout;
 pub mod geometry;
 pub mod hit_test;
 pub mod shm_buffer;

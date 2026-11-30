@@ -25,8 +25,6 @@ mod dmabuf_image;
 #[cfg(feature = "drm")]
 mod dmabuf_import_support;
 #[cfg(feature = "drm")]
-mod dmabuf_layout;
-#[cfg(feature = "drm")]
 mod dmabuf_sync_file;
 mod draw_pass;
 #[cfg(feature = "drm")]
@@ -136,7 +134,7 @@ pub(crate) use dmabuf_image::VulkanDmabufImage;
 #[cfg(feature = "drm")]
 pub(crate) use dmabuf_import_support::{VulkanDmabufImportSupport, VulkanDmabufImportSupportError};
 #[cfg(feature = "drm")]
-pub use dmabuf_layout::{DmabufImportLayout, DmabufLayoutError, DmabufPlaneLayout};
+pub use crate::render::dmabuf_layout::{DmabufImportLayout, DmabufLayoutError, DmabufPlaneLayout};
 #[cfg(feature = "drm")]
 pub(crate) use dmabuf_sync_file::DmabufSyncWaitSet;
 pub use draw_pass::{VulkanDrawPass, VulkanDrawPassError};
