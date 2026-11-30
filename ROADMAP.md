@@ -6,7 +6,7 @@ This roadmap records the current implementation status and intended development 
 
 AureaOS Roma 1.0 targets Fedora Linux 45, `amd64` (x86-64).
 
-AureaOS uses Fedora as its platform foundation (kernel, drivers, firmware, Mesa/Vulkan, services and repositories). The Rust desktop environment, UI toolkit, controls, system functions, core applications and product identity are developed and maintained by AureaOS. No GNOME, KDE Plasma, Xfce or other desktop-environment framework is a runtime dependency.
+AureaOS uses Fedora as its platform foundation (kernel, drivers, firmware, Mesa, services and repositories). The Rust desktop environment, UI toolkit, controls, system functions, core applications and product identity are developed and maintained by AureaOS. No GNOME, KDE Plasma, Xfce or other desktop-environment framework is a runtime dependency.
 
 ## Product Direction
 
@@ -32,7 +32,7 @@ Developing first-party replacements for these application categories may be cons
 
 ## Current Status
 
-**Latest fully green GitHub Actions run (Ubuntu 24.04, 17 November 2026; commit `29bb966975312d7ca862fcf18a826b8caf477f41`):** Rust formatting, desktop client compilation, locked workspace compilation, DRM/Vulkan compositor compilation and tests, workspace tests, shader compilation, and the Mesa lavapipe offscreen triangle smoke test all passed. The RustSec audit completed with two explicitly allowed warnings for transitive `cgmath 0.18.0` (`RUSTSEC-2026-0196` unmaintained and `RUSTSEC-2026-0197` unsound); this is not a clean dependency report. This CI run does not validate physical DRM/KMS output or a bootable installation image. Subsequent small Vulkan warning-cleanup changes are being revalidated. See [the CI run](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/44090184494) and [Vulkan / DRM scanout status](docs/architecture/VULKAN-SCANOUT-STATUS.md).
+**Latest fully green GitHub Actions run (Ubuntu 24.04, 17 November 2026; commit `29bb966975312d7ca862fcf18a826b8caf477f41`):** Rust formatting, desktop client compilation, locked workspace compilation, compositor compilation and tests, and workspace tests all passed. The RustSec audit completed with two explicitly allowed warnings for transitive `cgmath 0.18.0` (`RUSTSEC-2026-0196` unmaintained and `RUSTSEC-2026-0197` unsound); this is not a clean dependency report. This CI run does not validate physical DRM/KMS output or a bootable installation image. That historical CI run predates the GLES2/EGL migration and does not validate the current renderer or physical DRM/KMS output.
 
 
 ### Immediate architecture priorities
@@ -42,7 +42,7 @@ Developing first-party replacements for these application categories may be cons
 3. Establish the Rust-native AureaOS Human Interfaces toolkit and reusable controls.
 4. Produce the first real visible desktop: background, cursor, input, dock and launcher.
 5. Complete the pointer/input block before advancing to monitor configuration and optional visual effects.
-6. Define and physically validate modern Vulkan, legacy Vulkan and software Vulkan support classes for older hardware.
+6. Validate GLES2/EGL capability detection, DRM/KMS presentation and the planned Pixman fallback on representative hardware.
 
 See [Desktop Platform Architecture](docs/architecture/AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md) and [Hardware Requirements](docs/architecture/HARDWARE-REQUIREMENTS.md).
 
@@ -74,7 +74,7 @@ See [Desktop Platform Architecture](docs/architecture/AUREAOS-DESKTOP-PLATFORM-A
 - Publication and removal of registered outputs as Wayland output globals.
 - Initial Night Light preference and local schedule model in the shell, with validation and unit tests.
 - Shared lock-free display color controller connected from the shell runtime through the desktop API into Wayland server state.
-- Initial Vulkan Night Light output path: a per-device/per-format cached color pipeline, on-demand intermediate composition image, full-scene composition (including the background), final color pass, and fallback to direct scanout when the optional format/image path is unavailable. The source passes GitHub Actions workspace/DRM compilation, automated tests, shader compilation and the lavapipe offscreen smoke test; physical DRM/Vulkan validation is still pending. Aurea Lumen ambient-sensor and solar scheduling providers, automatic policy coordination, persistence, capability reporting and visible controls also remain pending.
+- Initial display color policy and shell-to-compositor contracts are present. The GLES output color-processing path, ambient-sensor and solar scheduling providers, automatic policy coordination, persistence, capability reporting and visible controls remain pending validation or implementation. Aurea Lumen ambient-sensor and solar scheduling providers, automatic policy coordination, persistence, capability reporting and visible controls also remain pending.
 
 These components establish an initial desktop and graphics-device foundation. They do not yet constitute a usable graphical desktop or a complete graphics pipeline.
 
@@ -95,14 +95,14 @@ The planned desktop-services architecture is **local-first**: native services an
 
 ### 1. Desktop and Graphics Foundation
 
-- Complete, compile, and validate the existing Vulkan SHM composition and DRM/KMS physical frame presentation implementation.
+- Complete GLES2/EGL SHM surface composition and DRM/KMS physical frame presentation.
 - Complete DRM/KMS mode setting and physical display configuration.
 - Complete pointer, touch, and gesture input handling, including touchpad workspace gestures.
 - Develop complete window management and desktop interactions.
 - Integrate compositor rendering, presentation, and output lifecycle responsibilities.
 - Validate the graphics pipeline on representative hardware.
 
-OpenGL ES 2 through EGL using Smithay is the selected accelerated graphics API; Smithay/Pixman is the only planned software fallback, subject to validation. Vulkan is transitional legacy code. The current workspace and DRM/Vulkan feature compile in CI, and an offscreen lavapipe rendering test passes. End-to-end SHM scene composition and physical DRM/KMS output remain unverified.
+OpenGL ES 2 through EGL using Smithay is the selected accelerated graphics API; Smithay/Pixman is the only planned software fallback, subject to validation. Vulkan is not part of the product architecture. The current GLES2/EGL source path requires fresh CI compilation and end-to-end validation. End-to-end SHM scene composition and physical DRM/KMS output remain unverified.
 
 ### 2. Display Intelligence
 
@@ -112,7 +112,7 @@ OpenGL ES 2 through EGL using Smithay is the selected accelerated graphics API; 
 - Provide Automatic — AureaOS and manual display configuration through Settings → Display & Video.
 - Implement safe fallbacks for unsupported or unavailable display capabilities.
 - Implement Night Light as a system-wide output color-temperature adjustment, with manual intensity, sunset-to-sunrise and custom local schedules.
-- Validate the initial Night Light Vulkan output stage on physical DRM/Vulkan hardware; it is now connected in source after complete scene composition, with an optional intermediate image and a direct-scanout fallback when the format path is unavailable.
+- Implement and validate the Night Light GLES output stage after complete scene composition, including a safe direct-scanout path when composition is not required.
 - Complete schedule activation, persistence, capability reporting and consume the shared shell-to-compositor display policy through the desktop API and Wayland server state.
 - Account for color-space/transfer-function handling, output formats, HDR behavior and accessibility preferences before enabling the filter by default.
 
@@ -124,7 +124,7 @@ The architecture and responsibilities are documented in [Display Intelligence](d
 
 - Integrate the capture coordinator with shell-owned user consent, source selection, and persistent recording state.
 - Define a narrow compositor frame-source contract without moving capture policy or media encoding into the compositor.
-- Implement the first screenshot path with bounded asynchronous Vulkan readback and PNG export.
+- Implement the first screenshot path with bounded asynchronous GLES/EGL readback and PNG export.
 - Add XDG Screenshot and ScreenCast portal support for sandboxed clients, advertising only verified capabilities.
 - Add PipeWire system-audio and microphone adapters with separate permission grants.
 - Add GStreamer recording, timestamp synchronization, bounded buffering, and validated encoder/container selection.
@@ -202,7 +202,7 @@ See [System Time and Time Zones](docs/architecture/SYSTEM-TIME-AND-TIMEZONES.md)
 The following order describes the current engineering priorities. Some workstreams may progress in parallel when their dependencies allow it.
 
 1. Continue validating the shell and compositor workspace, including automated tests.
-2. Implement a concrete Vulkan rendering backend and establish reliable physical frame presentation.
+2. Complete the Smithay GLES2/EGL renderer integration and establish reliable physical DRM/KMS frame presentation.
 3. Complete physical DRM/KMS mode setting and display configuration.
 4. Implement input handling and advance the compositor's window and surface lifecycle.
 5. Validate output discovery, hotplug, session changes, and display handling on physical hardware.
@@ -226,7 +226,7 @@ The Roma 1.0 product direction includes Aurea Desktop, AureaOS Human Interfaces,
 
 Their scope and implementation remain subject to development and validation. Inclusion in the Roma 1.0 direction is not a claim that the components are already implemented or complete.
 
-Aurea Display Intelligence remains a planned system subsystem. Its architecture and responsibilities are documented in [Display Intelligence](docs/architecture/DISPLAY-INTELLIGENCE.md). Initial DRM device and output lifecycle foundations exist in the compositor. Night Light's initial Vulkan processing path is connected in source but remains uncompiled and unvalidated on hardware; display mode setting, VRR control, adaptive refresh policy, schedule service/persistence, capability reporting and the user-facing settings interface remain incomplete.
+Aurea Display Intelligence remains a planned system subsystem. Its architecture and responsibilities are documented in [Display Intelligence](docs/architecture/DISPLAY-INTELLIGENCE.md). Initial DRM device and output lifecycle foundations exist in the compositor. Night Light's GLES processing path remains to be implemented and validated; display mode setting, VRR control, adaptive refresh policy, schedule service/persistence, capability reporting and the user-facing settings interface remain incomplete.
 
 Sonus, Visio, and Explora remain candidates. Explora, if pursued, would be a possible future AureaOS first-party browser, not a Roma 1.0 requirement. See [Planned First-Party Applications](docs/product/PLANNED-APPLICATIONS.md) for their concept notes.
 
