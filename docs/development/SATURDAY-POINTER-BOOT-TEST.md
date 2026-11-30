@@ -1,7 +1,7 @@
 # Saturday Pointer-on-Screen Acceptance Test
 
 Target: Saturday 28 November 2026  
-Scope: boot the Live USB to one graphical output showing only the default wallpaper and a visible, moving physical mouse pointer. No Welcome window, desktop icons, dock, launcher, menus, settings or additional UI are part of this milestone.
+Scope: boot the Live USB to one graphical output showing only the default wallpaper and a visible, moving physical mouse pointer. No synthetic client window is part of this milestone. Desktop icons, dock, launcher, menus, settings and additional UI remain outside this narrow acceptance target.
 
 ## What the source currently implements
 
@@ -24,11 +24,10 @@ texture upload. The event loop must continue requesting frames while either
 operation is pending; otherwise an idle desktop can remain on the clear-color
 background forever after its first frame.
 
-The readiness path now includes pending wallpaper decode and upload work in the
-same frame-polling condition used by native cursor assets. The Live systemd unit
-sets `AUREAOS_LIVE_MINIMAL=1`; the desktop factory uses this flag to skip the
-Welcome Wayland client, leaving the compositor wallpaper and native pointer as
-the only intended visible content. Normal development sessions retain Welcome.
+The readiness path includes pending wallpaper decode and upload work in the
+same frame-polling condition used by native cursor assets. The native compositor
+is the desktop: no demo client, Welcome window or environment flag is involved
+in selecting the visible desktop.
 
 On the physical boot:
 
@@ -65,7 +64,7 @@ It builds the desktop executable, captures PCI/DRM/input/libinput/Vulkan invento
 
 Once the graphical output is visible:
 
-1. Confirm no Welcome window or other desktop UI is covering the wallpaper.
+1. Confirm the compositor's own desktop scene is visible; no synthetic client window is launched.
 2. Confirm the wallpaper fills the active monitor without stretching or unintended margins.
 3. Confirm the white arrow with dark outline is visible without moving the mouse.
 4. Move the physical mouse slowly in all four directions. The arrow must follow continuously.
@@ -80,7 +79,7 @@ The Saturday minimum is met only when all are true:
 - The default pointer arrow is visible on that frame before any mouse movement.
 - Physical relative mouse motion moves the on-screen arrow.
 - Pointer motion remains within enabled output bounds.
-- The Live session contains no Welcome window or unrelated UI.
+- The Live session displays the compositor-owned desktop scene without a synthetic client window.
 - The run exits cleanly or the reason for failure is captured in the diagnostic report.
 
 If the cursor is absent, do not change themes or cursor assets first. Inspect in this order:
