@@ -14,7 +14,7 @@ use smithay::{
     backend::{
         allocator::{
             Fourcc,
-            gbm::{GbmAllocator, GbmBufferFlags, GbmDevice},
+            gbm::{GbmAllocator, GbmBufferFlags},
         },
         drm::{
             DrmDeviceFd, DrmNode, DrmSurface,
@@ -73,7 +73,6 @@ impl SmithayDrmOutput {
         output: &Output,
         surface: DrmSurface,
         node: DrmNode,
-        gbm: GbmDevice<DrmDeviceFd>,
         cursor_size: Size<u32, Buffer>,
         gles: &GlesBackend,
         native_modes: Vec<(
@@ -81,6 +80,9 @@ impl SmithayDrmOutput {
             smithay::reexports::drm::control::Mode,
         )>,
     ) -> Result<Self, String> {
+        // The allocator/exporter must use the exact GBM device backing the
+        // EGL display, not a second GBM instance opened on the same DRM fd.
+        let gbm = gles.gbm_device().clone();
         let allocator = GbmAllocator::new(
             gbm.clone(),
             GbmBufferFlags::RENDERING | GbmBufferFlags::SCANOUT,
