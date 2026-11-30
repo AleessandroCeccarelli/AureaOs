@@ -33,10 +33,7 @@ impl DesktopSnapshot {
     }
 
     /// Attaches renderer-independent decoded pixels to this frame's wallpaper snapshot.
-    pub(crate) fn with_wallpaper_pixels(
-        mut self,
-        pixels: Option<Arc<WallpaperPixels>>,
-    ) -> Self {
+    pub(crate) fn with_wallpaper_pixels(mut self, pixels: Option<Arc<WallpaperPixels>>) -> Self {
         if let Some(wallpaper) = self.wallpaper.take() {
             self.wallpaper = Some(wallpaper.with_pixels(pixels));
         }
