@@ -13,6 +13,7 @@ pub mod discovery;
 pub mod edid;
 pub mod edid_hdr;
 pub mod frame_coordinator;
+pub(crate) mod gpu_frame_resource;
 pub mod gbm;
 pub(crate) mod gbm_buffer_allocator;
 pub mod gbm_buffer_writer;
