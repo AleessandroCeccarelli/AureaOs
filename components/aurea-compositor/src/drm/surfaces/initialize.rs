@@ -21,7 +21,6 @@ use crate::drm::{
     },
 };
 
-use crate::vulkan::VulkanDrmFramePool;
 
 impl DrmSurfaceManager {
     /// Discovers outputs and creates one KMS surface for each usable connector.
@@ -145,7 +144,6 @@ impl DrmSurfaceManager {
                     native_modes: descriptor.native_modes().to_vec(),
                     surface,
                     presentation,
-                    frame_pool: VulkanDrmFramePool::new(),
                     cpu_frame_pool: GbmCpuFramebufferPool::new(),
                     cpu_presentation,
                     staged_previous_mode: None,
