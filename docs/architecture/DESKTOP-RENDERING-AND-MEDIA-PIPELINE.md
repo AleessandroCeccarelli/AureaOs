@@ -353,7 +353,7 @@ This is a CPU data-ownership milestone only. The Smithay GLES output adapter doe
 
 A feature-gated GLES adapter now imports decoded RGBA8 wallpaper pixels into a Smithay `TextureBuffer<GlesTexture>` using `Fourcc::Abgr8888`, the Smithay 0.7 memory format that maps to GL RGBA/UNSIGNED_BYTE. A per-renderer cache hashes dimensions and pixel content to avoid repeat uploads. The adapter can create a `TextureRenderElement` from the existing output-local wallpaper layout/UV geometry, preserving Fill, Fit, Stretch and Center.
 
-This is not yet part of the active frame: `SmithayDrmOutput` still renders Wayland surface elements only, and the server dispatcher still uses Vulkan. The next step is to make the cache part of the active GLES output lifecycle and combine wallpaper + Wayland elements in bottom-to-top order, including output transform and scale correctness. No build or tests were run.
+This is not yet part of the active frame: `SmithayDrmOutput` still renders Wayland surface elements only, and the server dispatcher still uses Vulkan. The next step is to transfer native DRM surface ownership to the Smithay output lifecycle, connect GLES presentation to the live dispatcher and validate output transform/scale correctness. No build or tests were run.
 
 
 ### Smithay GLES wallpaper output element — 30 November 2026
