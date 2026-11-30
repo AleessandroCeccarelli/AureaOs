@@ -41,6 +41,9 @@ impl crate::renderer::RenderBackend for SmithayGlesOutputBackend<'_> {
         scene: &crate::render::RenderScene<'_>,
     ) -> Result<(), Self::Error> {
         self.presenter
+            .ensure_mode(target.width(), target.height(), target.refresh_millihz())
+            .map_err(io::Error::other)?;
+        self.presenter
             .render_wayland_surfaces(
                 self.renderer,
                 scene,
