@@ -203,7 +203,7 @@ pub struct SurfaceTreeDmabufSnapshot {
     /// Global logical origin after accumulating subsurface positions.
     pub location: Point<i32, Logical>,
     /// Validated dimensions, DRM format, modifier and per-plane metadata.
-    pub layout: crate::render::dmabuf_layout::DmabufImportLayout,
+    pub layout: crate::vulkan::DmabufImportLayout,
     /// Committed buffer scale.
     pub buffer_scale: i32,
     /// Committed Wayland buffer transform.

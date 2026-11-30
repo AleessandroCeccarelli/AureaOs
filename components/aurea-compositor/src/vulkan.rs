@@ -111,6 +111,9 @@ impl fmt::Display for VulkanInitError {
 }
 impl Error for VulkanInitError {}
 
+#[cfg(feature = "drm")]
+pub use crate::render::dmabuf_layout::{DmabufImportLayout, DmabufLayoutError, DmabufPlaneLayout};
+
 pub use backend::VulkanBackend;
 #[cfg(feature = "drm")]
 pub use buffer_allocator::{VulkanBufferAllocator, VulkanBufferError, VulkanRenderTargetRequest};
@@ -133,8 +136,6 @@ pub use display_color_pass::{
 pub(crate) use dmabuf_image::VulkanDmabufImage;
 #[cfg(feature = "drm")]
 pub(crate) use dmabuf_import_support::{VulkanDmabufImportSupport, VulkanDmabufImportSupportError};
-#[cfg(feature = "drm")]
-pub use crate::render::dmabuf_layout::{DmabufImportLayout, DmabufLayoutError, DmabufPlaneLayout};
 #[cfg(feature = "drm")]
 pub(crate) use dmabuf_sync_file::DmabufSyncWaitSet;
 pub use draw_pass::{VulkanDrawPass, VulkanDrawPassError};

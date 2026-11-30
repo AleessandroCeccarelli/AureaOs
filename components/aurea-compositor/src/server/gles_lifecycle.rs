@@ -84,7 +84,9 @@ pub(super) fn refresh_gles_dmabuf_feedback(state: &mut WaylandState) {
         .gpu_manager
         .primary_device()
         .and_then(|primary| {
-            state.udev_device_ids.iter()
+            state
+                .udev_device_ids
+                .iter()
                 .find(|(_, path)| path == primary.path())
                 .map(|(node, _)| node.dev_id())
         })
