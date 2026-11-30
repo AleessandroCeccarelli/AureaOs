@@ -247,3 +247,19 @@ A focused source audit of the active main branch confirms the next migration bou
 Do not perform a partial handoff of DrmSurface while the old manager's methods still assume direct ownership. Do not temporarily create two DrmSurface instances for one connector/CRTC. Do not switch the live dispatcher before VBlank, mode-change and teardown ownership are migrated.
 
 This audit is source inspection only. No code build, rustfmt, tests, CI, ISO build or physical hardware validation was run.
+
+
+## DRM presenter integration audit — 2026-11-30
+
+A follow-up source audit confirms the migration boundary is still not connected to the live event loop:
+
+- `server/output_lifecycle.rs` initializes and retains `DrmSurfaceManager`, then validates enabled logical outputs against surfaces still owned by that manager. It does not construct `SmithayDrmOutput`.
+- `DrmSurfaceManager::take_all_for_smithay()` and `take_for_smithay()` implement an idle-surface transfer, but no production call site invokes either method.
+- `WaylandState` has per-node `GlesBackend` storage but no per-output `SmithayDrmOutput` registry. The active output state still stores Vulkan backends.
+- `server/rendering.rs` still selects Vulkan render devices and dispatches `VulkanOutputScanoutBackend` / `VulkanCpuOutputBackend`.
+- `server/event_loop.rs` still requests frames and tracks pending render work through the Vulkan backend collection. Shutdown and session pause clear legacy DRM surfaces before releasing GBM/Vulkan resources.
+- `ManagedDrmSurface` still owns the non-Smithay presentation backend, Vulkan frame pool, CPU/GBM pool and CPU presenter. Its mode transaction and teardown logic also depends on those owners.
+
+**Implementation constraint:** do not call `take_all_for_smithay()` as an isolated change. The transfer removes surfaces from the legacy manager; until a presenter registry, matching logical-output association, VBlank routing, modeset/rollback and failure-safe teardown all exist, doing so would orphan active outputs. Implement the new presenter registry and lifecycle as one coordinated migration, then switch the renderer dispatcher. Keep the old owner intact until the new path is fully wired.
+
+This audit is source inspection only. No source code, build, formatting, tests, CI, ISO or hardware validation was performed for this audit.
