@@ -444,7 +444,7 @@ impl DrmSurfaceManager {
         {
             Some("the legacy KMS presenter still owns a current or pending frame")
         } else if !managed.frame_pool.is_empty() {
-            Some("the Vulkan scanout pool still retains framebuffers")
+            Some("the legacy GPU scanout pool still retains framebuffers")
         } else if managed.cpu_frame_pool.pending().is_some() || !managed.cpu_frame_pool.is_empty() {
             Some("the CPU/GBM presenter still retains or awaits framebuffers")
         } else {
