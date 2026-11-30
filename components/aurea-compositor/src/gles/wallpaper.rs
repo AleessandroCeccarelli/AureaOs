@@ -10,7 +10,6 @@ use smithay::{
     backend::{
         allocator::Fourcc,
         renderer::{
-            ImportMem,
             element::{
                 Kind,
                 texture::{TextureBuffer, TextureRenderElement},
@@ -18,7 +17,7 @@ use smithay::{
             gles::{GlesRenderer, GlesTexture},
         },
     },
-    utils::{Logical, Physical, Rectangle, Size, Transform},
+    utils::{Logical, Rectangle, Size, Transform},
 };
 
 use crate::desktop::{WallpaperDrawGeometry, WallpaperFitMode, WallpaperLayout, WallpaperSnapshot};
@@ -117,7 +116,7 @@ impl GlesWallpaperTexture {
             )
                 .into(),
         );
-        let location: (f64, f64) = (f64::from(destination.x()), f64::from(destination.y()));
+        let location: (f64, f64) = (destination.x() as f64, destination.y() as f64);
         let size: Size<i32, Logical> = (
             (f64::from(destination.width()) / output_scale).round() as i32,
             (f64::from(destination.height()) / output_scale).round() as i32,
