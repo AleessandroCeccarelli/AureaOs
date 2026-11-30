@@ -7,7 +7,7 @@
 
 ## 1. Purpose
 
-AureaOS must provide system-integrated screenshots and screen recording without compromising the Wayland security model, compositor responsiveness or the project's Vulkan-only rendering architecture.
+AureaOS must provide system-integrated screenshots and screen recording without compromising the Wayland security model, compositor responsiveness or the project's GLES2/EGL rendering architecture.
 
 Screenshot and recording share source discovery, authorization, geometry and session lifecycle. They must not become one monolithic subsystem: image export, video encoding and audio capture have separate pipelines and failure modes.
 
