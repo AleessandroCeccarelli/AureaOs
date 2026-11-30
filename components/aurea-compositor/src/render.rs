@@ -394,14 +394,14 @@ impl<'a> RenderScene<'a> {
 
     /// Returns owned SHM snapshots for every mapped surface in tree render order.
     ///
-    /// Cursor snapshots are appended last so the Vulkan compositor draws them
+    /// Cursor snapshots are appended last so the GLES scene adapter draws them
     /// above application windows. Output clipping naturally handles monitors
     /// that do not intersect the cursor rectangle.
     pub fn shm_snapshots(&self) -> Vec<SurfaceTreeSnapshot> {
         let mut snapshots = Vec::new();
         for toplevel in &self.toplevels {
             let root = toplevel.surface.wl_surface();
-            // The Vulkan compositor draws snapshots in vector order. Keep the
+            // The scene adapter consumes snapshots in vector order. Keep the
             // parent tree first so every popup is composited above its owner.
             snapshots.extend(collect_surface_tree_snapshots(root, toplevel.location));
             for (popup, popup_offset) in PopupManager::popups_for_surface(root) {
@@ -427,8 +427,8 @@ impl<'a> RenderScene<'a> {
 
     /// Returns retained DMA-BUF snapshots in the same order as SHM surfaces.
     ///
-    /// This is the renderer-facing acquisition boundary. The Vulkan importer
-    /// must still validate device-specific format/modifier support before use.
+    /// This is the renderer-facing acquisition boundary. The active GLES importer
+    /// must validate device-specific format/modifier support before use.
     #[cfg(feature = "drm")]
     pub fn dmabuf_snapshots(&self) -> Vec<surface_tree::SurfaceTreeDmabufSnapshot> {
         let mut snapshots = Vec::new();
