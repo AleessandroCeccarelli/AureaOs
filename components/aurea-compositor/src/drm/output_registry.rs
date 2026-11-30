@@ -124,6 +124,27 @@ impl SmithayOutputRegistry {
             .retain(|output_id, _| (*output_id >> 32) as u64 != device_id);
     }
 
+    /// Disables every presenter belonging to one DRM device.
+    ///
+    /// Presenters remain registered if any disable operation fails. Callers
+    /// must not release their GBM/GLES/DRM dependencies until this succeeds.
+    pub(crate) fn disable_device(&mut self, device_id: u64) -> Result<(), String> {
+        let mut errors = Vec::new();
+        for (output_id, presenter) in self.outputs.iter_mut() {
+            if ((*output_id >> 32) as u64) != device_id {
+                continue;
+            }
+            if let Err(error) = presenter.disable() {
+                errors.push(format!("output {output_id}: {error}"));
+            }
+        }
+        if errors.is_empty() {
+            Ok(())
+        } else {
+            Err(errors.join("; "))
+        }
+    }
+
     /// Disables every active KMS output before releasing any presenter resources.
     ///
     /// All presenters remain owned by the registry if any disable operation
