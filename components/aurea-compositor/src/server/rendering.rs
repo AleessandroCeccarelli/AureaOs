@@ -81,6 +81,11 @@ pub(super) fn render_pending_outputs(state: &mut WaylandState) -> io::Result<()>
         let presenter = presenters.get_mut(output_id).ok_or_else(|| {
             io::Error::other(format!("Smithay presenter disappeared for output {output_id}"))
         })?;
+        // A new mode or frame must never replace buffers still owned by KMS.
+        // Wait for the matching CRTC VBlank before advancing this output.
+        if presenter.has_pending_frame() {
+            continue;
+        }
         let renderer = renderers.get_mut(&node).ok_or_else(|| {
             io::Error::other(format!("GLES2/EGL renderer disappeared for output {output_id}"))
         })?;
