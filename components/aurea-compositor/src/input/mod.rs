@@ -8,6 +8,7 @@
 pub mod cursor_animation;
 pub mod cursor_theme;
 pub mod cursor_trail;
+pub(crate) mod xcursor_file;
 pub mod interaction;
 #[cfg(feature = "drm")]
 pub mod pointer_acceleration;
