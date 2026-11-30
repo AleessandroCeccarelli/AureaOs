@@ -67,4 +67,3 @@ impl CompositorFactory for DesktopCompositorFactory {
         Ok(compositor)
     }
 }
-
