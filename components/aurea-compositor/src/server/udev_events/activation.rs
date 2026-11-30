@@ -51,9 +51,10 @@ pub(in crate::server) fn activate_discovered_devices(state: &mut WaylandState) {
             }
             Err(error) => {
                 eprintln!("AureaOS: unable to restore KMS/GLES outputs for {node}: {error}");
-                // The old output globals are no longer backed by active KMS
-                // surfaces; withdraw them until the device becomes ready again.
-                remove_device_outputs(state, node);
+                // Withdraw globals only after every retained Smithay plane
+                // has been disabled. A failed disable keeps presenters and
+                // their GBM/GLES/DRM dependencies alive.
+                withdraw_outputs_after_disable(state, node);
             }
         }
     }
@@ -108,8 +109,20 @@ pub(in crate::server) fn activate_discovered_devices(state: &mut WaylandState) {
 
     for (node, error) in failures {
         // A failed KMS restore or output reconciliation must not leave stale
-        // Wayland globals visible to clients.
-        remove_device_outputs(state, node);
+        // Wayland globals visible to clients, but scanout ownership takes
+        // precedence: never drop a presenter whose plane could still be active.
+        withdraw_outputs_after_disable(state, node);
         eprintln!("AureaOS: deferred DRM output refresh failed for {node}: {error}");
+    }
+}
+
+/// Withdraws logical outputs only after Smithay has stopped every plane on
+/// the device. On failure, retain the presenter registry and graphics owners.
+fn withdraw_outputs_after_disable(state: &mut WaylandState, node: smithay::backend::drm::DrmNode) {
+    match state.smithay_outputs.disable_device(node.dev_id() as u64) {
+        Ok(()) => remove_device_outputs(state, node),
+        Err(error) => eprintln!(
+            "AureaOS: retaining outputs and Smithay presenters for {node}; KMS disable failed: {error}"
+        ),
     }
 }
