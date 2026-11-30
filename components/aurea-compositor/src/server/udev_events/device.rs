@@ -47,8 +47,6 @@ pub(in crate::server) fn handle_drm_event(
                     return;
                 }
             }
-
-
         }
         smithay::backend::drm::DrmEvent::Error(error) => {
             state.error = Some(io::Error::other(format!("DRM device {node}: {error}")));

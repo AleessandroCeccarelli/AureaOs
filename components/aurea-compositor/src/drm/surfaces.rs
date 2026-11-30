@@ -13,9 +13,7 @@ use smithay::{
 };
 
 use crate::{
-    drm::{
-        presentation_backend::{DrmPresentationBackend, DrmPresentationBackendError},
-    },
+    drm::presentation_backend::{DrmPresentationBackend, DrmPresentationBackendError},
     output::OutputId,
 };
 
@@ -193,9 +191,7 @@ impl ManagedDrmSurface {
         if current == native {
             return Ok(());
         }
-        if self.staged_previous_mode.is_some()
-            || self.presentation.pending().is_some()
-        {
+        if self.staged_previous_mode.is_some() || self.presentation.pending().is_some() {
             return Err(DrmSurfaceManagerError::PendingModeChange {
                 output_id: self.output_id,
             });
@@ -252,7 +248,6 @@ impl ManagedDrmSurface {
     fn confirm_staged_mode(&mut self) {
         self.staged_previous_mode = None;
     }
-
 }
 
 /// Minimal KMS configuration needed to recreate a transferred surface.
@@ -522,9 +517,7 @@ impl DrmSurfaceManager {
         if current == native {
             return Ok(current);
         }
-        if managed.staged_previous_mode.is_some()
-            || managed.presentation.pending().is_some()
-        {
+        if managed.staged_previous_mode.is_some() || managed.presentation.pending().is_some() {
             return Err(DrmSurfaceManagerError::PendingModeChange { output_id });
         }
         let previous = current;
