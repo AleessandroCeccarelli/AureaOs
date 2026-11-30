@@ -4,68 +4,60 @@
 
 ## Purpose
 
-AureaOS aims to support a broad range of x86-64 computers, from systems approximately fifteen years old to current hardware. This is a product compatibility goal, not a promise that every machine from that period has a supported accelerated GPU.
+AureaOS targets a broad range of x86-64 computers. Compatibility is determined by the complete platform: Fedora kernel and firmware, CPU, memory, maintained graphics driver, EGL/OpenGL ES implementation, DRM/KMS presentation, display and input devices. A GPU model or the presence of a graphics loader alone is not proof of support.
 
-Support is decided by the complete platform capability: Fedora kernel and firmware, CPU, RAM, maintained graphics driver, OpenGL ES/EGL implementation and features, DRM/KMS presentation, display and input devices. A GPU name or the presence of the Vulkan loader alone is not proof of support.
+The selected hardware-rendering path is **OpenGL ES 2.x through EGL**, using Smithay's GLES renderer and GBM-backed DRM/KMS presentation. Vulkan is not a product requirement and must not be reintroduced as a renderer, fallback or dependency. A Pixman/CPU path is a planned compatibility option; it is not certified merely because the crate feature is available.
 
-The product must remain Wayland-only with GLES2/EGL acceleration and planned Pixman fallback. It will not add X11, XWayland, Vulkan dependencies or X11/XWayland compatibility paths to make unsupported hardware appear supported.
+AureaOS remains Wayland-only. It will not add X11, XWayland, GNOME, KDE or X11 compatibility paths to make unsupported hardware appear supported.
 
 ## Platform baseline
 
 - **Distribution:** Fedora Linux 45, x86_64 for Roma 1.0.
-- **CPU architecture:** x86-64. Do not impose x86-64-v3 as a blanket requirement for the fifteen-year compatibility goal. Any higher instruction-set requirement must be justified by a specific dependency and checked by the installer.
-- **Memory target:** 8 GiB is the practical target for a complete desktop and ordinary applications. A reduced session on 4 GiB may be investigated for legacy systems, but is not certified until boot, compositor, memory pressure and common workflows are measured.
-- **Firmware and kernel:** use the Fedora-supported kernel and firmware packages. AureaOS does not ship its own kernel driver stack.
+- **CPU architecture:** x86-64. Do not impose x86-64-v3 as a blanket requirement without a demonstrated dependency requirement.
+- **Memory:** 8 GiB is the practical target for the full desktop and ordinary applications. A reduced session on 4 GiB is an investigation target, not a certified configuration.
+- **Firmware and kernel:** use Fedora-supported kernel and firmware packages. AureaOS does not ship a parallel kernel-driver stack.
 - **Display:** at least one usable DRM/KMS output through a Fedora-supported kernel driver.
-- **Session access:** use Fedora's logind/libseat integration.
-- **Graphics API:** a usable Vulkan implementation, hardware accelerated where the installed GPU driver supports it, otherwise an approved software Vulkan implementation if performance is acceptable.
+- **Session access:** Fedora logind/libseat integration.
+- **Graphics API:** EGL with OpenGL ES 2.0 minimum for the baseline renderer. Higher GLES versions and optional extensions are capability-gated; never assume their presence from a GPU name.
 
-These values distinguish design targets from verified certification. Do not describe a configuration as supported until the exact system has passed physical validation.
+These are design targets, not certification claims. A configuration is supported only after the exact hardware/driver/output combination passes physical validation.
 
-## Four compatibility classes
+## Graphics compatibility classes
 
 | Class | Platform capability | AureaOS behavior | Support statement |
 |---|---|---|---|
-| Modern hardware Vulkan | Maintained GPU driver exposes the Vulkan features required by the modern renderer and a working presentation path | Full native renderer; optional effects enabled according to measured performance | Primary certification target |
-| Legacy hardware Vulkan | Maintained driver exposes Vulkan but lacks one or more modern renderer features | Use a separate legacy Vulkan render-pass/synchronization path only after the complete pipeline is implemented and validated | Compatibility target; not yet certified by family name |
-| Software Vulkan | No usable hardware Vulkan path, but Mesa lavapipe or another approved software Vulkan implementation is available | Same Vulkan API; reduce effects, resolution and frame workload according to measured performance | Best-effort legacy target; no performance guarantee |
-| Unsupported | No usable Vulkan implementation, no supported Wayland/DRM/KMS presentation path, or resources are insufficient for a usable session | Explain the specific missing capability; do not switch to OpenGL or X11 | Not supported |
+| GLES accelerated | Maintained driver provides EGL, GLES 2.0+, required texture/import operations and a working DRM/KMS presentation route | Native Smithay GLES renderer; optional effects depend on measured capabilities | Primary target; certify per tested hardware/driver |
+| GLES constrained | GLES works but optional formats, modifiers, extensions or performance are limited | Use conservative formats and disable optional effects; avoid assuming direct scanout or explicit sync | Compatibility target; not certified by GPU family name |
+| Software rendering | Hardware GLES path is unavailable or unsuitable, but a working Pixman renderer and compatible output presentation path are available | Reduced desktop composition on CPU | Planned fallback; not yet certified end-to-end |
+| Unsupported | No usable EGL/GLES path and no validated software renderer/presentation path, or resources are insufficient for a usable session | Report the specific missing capability; do not silently switch to Vulkan or X11 | Not supported |
 
-The software path is not a hidden OpenGL fallback. Lavapipe is a Vulkan implementation running on the CPU. It can provide a compatibility route on some older machines, but a weak CPU, limited RAM or slow memory may make the result impractical.
+Pixman availability in the dependency graph is not proof that its buffers can be allocated, exported and presented on the target DRM/KMS device. Its complete lifecycle must be implemented and tested before it can be advertised as a supported fallback.
 
 ## Fifteen-year hardware objective
 
-The project will actively investigate computers from approximately 2011 onward. The age of a computer is not itself the acceptance test.
+The project will investigate computers from approximately 2011 onward. Age alone is not the acceptance test.
 
-Some older AMD GCN GPUs can expose Vulkan through RADV, subject to the kernel driver generation and current kernel support. Other older integrated GPUs and legacy NVIDIA devices may lack a maintained Vulkan driver compatible with the current Fedora release. Driver maintenance and Vulkan feature support can be more restrictive than the physical age of the computer.
+- Prefer maintained kernel drivers and Mesa implementations supplied by Fedora.
+- Evaluate the actual EGL display, GLES version/extensions, renderable formats, GBM allocation, DMA-BUF import where needed, synchronization and physical KMS presentation.
+- Do not exclude a machine solely because of its release year.
+- Do not promise support solely because Linux boots or a GLES library is installed.
+- Avoid obsolete vendor drivers and unsupported kernel patches as permanent product dependencies.
+- Keep optional features capability-gated; a missing optional extension must not prevent the baseline desktop from starting if a supported fallback exists.
 
-Consequently:
+## Rendering and adaptive quality
 
-- Do not exclude an older computer solely because of its release year.
-- Do not promise support solely because Linux boots on it.
-- Check the active kernel driver, Vulkan device, required features, DRM/KMS output and actual frame presentation.
-- Prefer a legacy Vulkan renderer over raising the minimum Vulkan feature set unnecessarily, provided the implementation remains maintainable and secure.
-- Use software Vulkan only where measured performance is adequate for the intended reduced desktop.
-- Do not carry obsolete vendor drivers or unsupported kernel patches as a permanent product dependency.
+The baseline renderer must remain correct with GLES 2.0. GLES 3.x features and extensions are optional optimizations, not universal assumptions.
 
-## Rendering requirements and adaptive quality
-
-The modern renderer may use Vulkan 1.3 features such as Dynamic Rendering and Synchronization 2. These features are not automatically available on every older Vulkan device.
-
-A separate legacy renderer may use Vulkan render passes and the synchronization features available on older supported implementations. It must cover the complete desktop scene: wallpaper/background, windows, client surfaces, cursor, UI, clipping, alpha composition, resource lifetime and output presentation. A helper function or an enum value does not constitute a working compatibility renderer.
-
-DMA-BUF, DRM format modifiers, direct scanout, foreign queue-family ownership and explicit synchronization are optional optimizations. They must not be mandatory when a simpler supported Vulkan presentation route is available.
-
-The compositor and shell must adapt optional work without compromising usability:
+The compositor and shell should adapt optional work without compromising usability:
 
 - Reduce or disable blur, shadows and expensive transitions on constrained hardware.
-- Prefer short, simple animations and allow reduced-motion settings.
+- Prefer short animations and provide reduced-motion behavior.
 - Avoid unnecessary full-screen redraws and off-screen passes.
 - Use bounded resource pools and avoid blocking the presentation loop.
 - Adapt frame pacing and effects to measured rendering time.
 - Keep text legible, focus visible, hit targets usable and accessibility behavior consistent.
 
-The UI adapts to the logical size and scale information reported by the platform. AureaOS does not need to know the internal panel technology or vendor implementation.
+DMA-BUF, format modifiers, direct scanout and explicit synchronization are optimizations subject to runtime capability checks. They must not be treated as universally available.
 
 ## Display profiles
 
@@ -74,57 +66,57 @@ The UI adapts to the logical size and scale information reported by the platform
 - **Standard profile:** one 1920×1080 or 1920×1200 display at 60 Hz.
 - **Advanced profile:** higher resolutions, refresh rates above 60 Hz and multiple displays; each combination requires separate certification.
 
-Resolution is only one part of performance. CPU scheduling, GPU throughput, memory bandwidth, output timing and video decode capabilities must also be measured.
+Resolution alone does not determine performance. CPU scheduling, GPU throughput, memory bandwidth, output timing and video-decode capability must also be measured.
 
 ## Driver and vendor policy
 
-Fedora supplies kernel drivers, firmware, Mesa and the Vulkan loader. RPM Fusion Free and Nonfree are enabled in the AureaOS image to make additional packages available.
+Fedora supplies kernel drivers, firmware and Mesa. RPM Fusion repositories may provide additional driver packages; enabling a repository does not mean every driver is installed or suitable.
 
-- AMD: use Fedora's kernel driver and Mesa RADV where supported.
-- Intel: use Fedora's kernel driver and Mesa ANV where supported.
-- NVIDIA: use a supported Fedora/RPM Fusion driver package when required and compatible with the exact GPU and kernel. Proprietary driver packages are hardware-specific and are not installed indiscriminately.
-- Other devices: evaluate the maintained Fedora driver and Vulkan implementation on its actual capabilities.
+- **AMD:** use Fedora's supported kernel driver and Mesa EGL/GLES stack where available.
+- **Intel:** use Fedora's supported kernel driver and Mesa EGL/GLES stack where available.
+- **NVIDIA:** evaluate the exact supported driver, EGL implementation, GBM integration and DRM/KMS path. Do not assume compatibility from the vendor name.
+- **Other devices:** evaluate the maintained driver and actual EGL/GLES capabilities.
 
-AureaOS must not maintain a parallel driver catalog, install firmware by guessing vendor/model, or implement a replacement hardware discovery system.
+AureaOS must not maintain a parallel driver catalog, install firmware by guessing vendor/model, or implement a replacement hardware-discovery system.
 
 ## Installer and runtime checks
 
-Installer preflight should report capability results rather than use a rigid marketing-model whitelist. The current `tools/installer/check-hardware-requirements.sh` still enforces the previous x86-64-v3, 8-GiB and hardware-Vulkan-1.3 gates; that script is not yet aligned with this policy and must be revised before it is used to accept/reject the new hardware target.
+Installer preflight is intentionally a coarse check. It may verify architecture, memory, storage and the presence of a DRM node, but it cannot certify graphics support.
 
-The intended preflight checks are:
+The live compositor must perform the authoritative runtime checks:
 
-1. CPU architecture and any actually required instruction-set features.
-2. Available RAM and storage.
-3. Active DRM device and kernel driver.
-4. Vulkan physical devices and driver identity.
-5. Required Vulkan API version and individual feature support for each available renderer path.
-6. Whether the selected output can be presented through the supported Smithay/Linux backend.
-7. Whether software Vulkan is available when hardware Vulkan is insufficient.
+1. Open the selected DRM device and establish the session.
+2. Initialize GBM and the EGL display on the intended device.
+3. Create a GLES 2.0 context and verify the operations required by the baseline renderer.
+4. Query renderable formats and supported DMA-BUF import paths where used.
+5. Create the Smithay DRM presenter and validate actual KMS submission/completion.
+6. Report optional synchronization, modifiers, direct-scanout and higher GLES capabilities separately.
+7. Select Pixman only when its complete rendering-to-presentation route is available and validated.
 
-A Vulkan loader being installed does not mean a Vulkan device exists. A Vulkan device existing does not mean it supports the renderer. A renderer being able to create an offscreen image does not prove that it can present to a physical display.
+The presence of `/dev/dri/card*` does not prove that EGL/GLES initialization or physical presentation will work. A successful off-screen render does not prove that a frame reaches a monitor.
 
 ## Certification matrix
 
 The following are required validation targets, not claims of current support:
 
-- [ ] Modern AMD hardware using RADV and physical DRM/KMS output.
-- [ ] Modern Intel hardware using ANV and physical DRM/KMS output.
-- [ ] Supported NVIDIA proprietary driver path.
-- [ ] Older AMD GCN hardware with the Fedora kernel driver and RADV, where available.
-- [ ] Older Intel hardware with the actually available Vulkan driver/features.
+- [ ] Modern AMD hardware using the Fedora-supported Mesa EGL/GLES stack and physical DRM/KMS output.
+- [ ] Modern Intel hardware using the Fedora-supported Mesa EGL/GLES stack and physical DRM/KMS output.
+- [ ] Supported NVIDIA driver path with working EGL, GBM and DRM/KMS presentation.
+- [ ] Older AMD hardware with a currently maintained kernel/Mesa driver.
+- [ ] Older Intel hardware with a currently maintained kernel/Mesa driver.
 - [ ] Older NVIDIA hardware with a currently maintained compatible driver, where available.
-- [ ] Legacy Vulkan renderer on physical hardware.
-- [ ] Lavapipe software Vulkan on a low-resource CPU.
+- [ ] GLES 2.0 baseline on physical hardware.
+- [ ] GLES 3.x optional capabilities and format/modifier variations.
+- [ ] Pixman/CPU rendering through a complete physical KMS presentation path.
 - [ ] 4 GiB and 8 GiB memory-pressure profiles.
 - [ ] 720p legacy and 1366×768 low-end display profiles.
-- [ ] Hotplug and mixed-DPI multi-display behavior.
+- [ ] Hotplug, session pause/resume and mixed-DPI multi-display behavior.
 - [ ] Mouse, touchpad, touchscreen and tablet coexistence.
 
-No vendor family or year range is certified until a representative physical system completes the relevant tests. The existing Lenovo development laptop is a useful compatibility target, not proof that every older system is supported.
+No vendor family or year range is certified until a representative physical system completes the relevant tests. The Lenovo development laptop is a useful compatibility target, not proof that every older system is supported.
 
 ## Related architecture
 
 - [Desktop Platform Architecture](AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md)
 - [Fedora Base](FEDORA-BASE.md)
-- [Vulkan Device Foundation](VULKAN-DEVICE-FOUNDATION.md)
-- [Vulkan / DRM Scanout Status](VULKAN-SCANOUT-STATUS.md)
+- [Desktop Rendering and Media Pipeline](DESKTOP-RENDERING-AND-MEDIA-PIPELINE.md)
