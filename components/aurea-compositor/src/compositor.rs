@@ -181,8 +181,7 @@ impl AureaCompositor {
     /// Creates the compositor protocol states and managers.
     pub fn new(display: &DisplayHandle, desktop_interactions: DesktopInteractionSender) -> Self {
         let compositor_state = CompositorState::new::<Self>(display);
-        // Welcome and application clients use the two mandatory Wayland SHM formats.
-        // Advertising no formats prevents clients from creating their first buffer.
+        // Advertise the mandatory Wayland SHM formats for native desktop and application surfaces.
         let shm_state = ShmState::new::<Self>(display, vec![Format::Argb8888, Format::Xrgb8888]);
         #[cfg(feature = "drm")]
         let dmabuf_state = DmabufState::new();
