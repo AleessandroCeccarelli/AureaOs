@@ -102,7 +102,7 @@ pub struct AureaCompositor {
     #[cfg(feature = "drm")]
     dmabuf_global: Option<DmabufGlobal>,
     #[cfg(feature = "drm")]
-    dmabuf_devices: Vec<std::sync::Arc<crate::vulkan::VulkanLogicalDevice>>,
+    dmabuf_formats: smithay::backend::allocator::format::FormatSet,
     #[cfg(feature = "drm")]
     dmabuf_main_device: Option<libc::dev_t>,
     #[cfg(feature = "drm")]
@@ -204,7 +204,7 @@ impl AureaCompositor {
             #[cfg(feature = "drm")]
             dmabuf_global: None,
             #[cfg(feature = "drm")]
-            dmabuf_devices: Vec::new(),
+            dmabuf_formats: smithay::backend::allocator::format::FormatSet::default(),
             #[cfg(feature = "drm")]
             dmabuf_main_device: None,
             #[cfg(feature = "drm")]
@@ -292,27 +292,29 @@ impl AureaCompositor {
 
     /// Clears active DMA-BUF import targets while retaining the published protocol identity.
     #[cfg(feature = "drm")]
-    pub(crate) fn clear_dmabuf_devices(&mut self) {
-        self.dmabuf_devices.clear();
+    pub(crate) fn clear_dmabuf_formats(&mut self) {
+        self.dmabuf_formats = smithay::backend::allocator::format::FormatSet::default();
     }
 
-    /// Returns the devices against which advertised DMA-BUF imports are validated.
+    /// Checks the exact FourCC/modifier pair against active GLES import support.
     #[cfg(feature = "drm")]
-    pub(crate) fn dmabuf_devices(&self) -> &[std::sync::Arc<crate::vulkan::VulkanLogicalDevice>] {
-        &self.dmabuf_devices
+    pub(crate) fn supports_dmabuf_format(
+        &self,
+        format: smithay::backend::allocator::Format,
+    ) -> bool {
+        self.dmabuf_formats.contains(&format)
     }
 
-    /// Publishes linux-dmabuf feedback only after every active Vulkan renderer
-    /// has reported a common, importable single-plane format/modifier set.
+    /// Publishes linux-dmabuf feedback derived from active GLES renderers.
     #[cfg(feature = "drm")]
     pub(crate) fn initialize_dmabuf_global(
         &mut self,
         display: &DisplayHandle,
-        devices: Vec<std::sync::Arc<crate::vulkan::VulkanLogicalDevice>>,
+        formats: smithay::backend::allocator::format::FormatSet,
         feedback: DmabufFeedback,
         main_device: libc::dev_t,
     ) -> bool {
-        self.dmabuf_devices = devices;
+        self.dmabuf_formats = formats;
         self.dmabuf_main_device = Some(main_device);
         if let Some(global) = self.dmabuf_global.as_ref() {
             self.dmabuf_state.set_default_feedback(global, &feedback);
