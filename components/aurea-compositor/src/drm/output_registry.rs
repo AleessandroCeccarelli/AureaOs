@@ -23,7 +23,10 @@ impl fmt::Display for SmithayOutputRegistryError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::DuplicateOutput(output_id) => {
-                write!(formatter, "Smithay presenter already registered for output {output_id}")
+                write!(
+                    formatter,
+                    "Smithay presenter already registered for output {output_id}"
+                )
             }
             Self::DuplicateCrtc(crtc) => {
                 write!(formatter, "Smithay presenter already owns CRTC {crtc:?}")
@@ -67,7 +70,11 @@ impl SmithayOutputRegistry {
         }
 
         let crtc = presenter.crtc();
-        if self.outputs.values().any(|existing| existing.crtc() == crtc) {
+        if self
+            .outputs
+            .values()
+            .any(|existing| existing.crtc() == crtc)
+        {
             return Err(SmithayOutputRegistryError::DuplicateCrtc(crtc));
         }
 
@@ -79,11 +86,11 @@ impl SmithayOutputRegistry {
     ///
     /// Returns false when no Smithay presenter owns the CRTC or has a frame
     /// awaiting VBlank; returns true when the matching swapchain advanced.
-    pub(crate) fn on_vblank(
-        &mut self,
-        crtc: crtc::Handle,
-    ) -> Result<bool, String> {
-        let Some(presenter) = self.outputs.values_mut().find(|output| output.crtc() == crtc)
+    pub(crate) fn on_vblank(&mut self, crtc: crtc::Handle) -> Result<bool, String> {
+        let Some(presenter) = self
+            .outputs
+            .values_mut()
+            .find(|output| output.crtc() == crtc)
         else {
             return Ok(false);
         };
