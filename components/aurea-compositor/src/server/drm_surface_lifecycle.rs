@@ -38,7 +38,10 @@ pub(super) fn clear_manager(manager: &mut DrmSurfaceManager) -> Result<(), Strin
         let surface = manager
             .get_mut(output_id)
             .ok_or_else(|| "surface disappeared during KMS cleanup".to_owned())?;
-        surface.surface_mut().clear().map_err(|error| error.to_string())
+        surface
+            .surface_mut()
+            .clear()
+            .map_err(|error| error.to_string())
     });
 
     for output_id in cleared {
