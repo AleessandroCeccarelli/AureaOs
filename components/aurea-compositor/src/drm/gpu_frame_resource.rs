@@ -17,10 +17,10 @@ pub enum GpuFrameResourceError {
     PresentationAlreadyResolved,
     KmsDoesNotOwnResource,
     KmsAlreadyOwnsResource,
-    ForeignOwnershipNotReleased,
-    ForeignOwnershipAlreadyReleased,
-    ForeignAcquireNotSubmitted,
-    ForeignAcquireAlreadySubmitted,
+    ExternalOwnershipNotReleased,
+    ExternalOwnershipAlreadyReleased,
+    ExternalAcquireNotSubmitted,
+    ExternalAcquireAlreadySubmitted,
 }
 
 impl fmt::Display for GpuFrameResourceError {
@@ -37,17 +37,17 @@ impl fmt::Display for GpuFrameResourceError {
             }
             Self::KmsDoesNotOwnResource => "KMS does not currently own this frame resource",
             Self::KmsAlreadyOwnsResource => "KMS already owns this frame resource",
-            Self::ForeignOwnershipNotReleased => {
-                "The frame resource has not been released to the foreign queue family"
+            Self::ExternalOwnershipNotReleased => {
+                "The frame resource has not been released to the external device ownership"
             }
-            Self::ForeignOwnershipAlreadyReleased => {
-                "The frame resource is not currently owned by the foreign queue family"
+            Self::ExternalOwnershipAlreadyReleased => {
+                "The frame resource is not currently owned by the external device ownership"
             }
-            Self::ForeignAcquireNotSubmitted => {
-                "The foreign ownership acquire barrier has not been submitted"
+            Self::ExternalAcquireNotSubmitted => {
+                "The external ownership acquire barrier has not been submitted"
             }
-            Self::ForeignAcquireAlreadySubmitted => {
-                "The foreign ownership acquire barrier is already pending"
+            Self::ExternalAcquireAlreadySubmitted => {
+                "The external ownership acquire barrier is already pending"
             }
         };
         formatter.write_str(message)
@@ -64,8 +64,8 @@ enum FrameResourceState {
         gpu_complete: bool,
         presentation_resolved: bool,
         kms_owned: bool,
-        foreign_owned: bool,
-        foreign_acquire_pending: bool,
+        externally_owned: bool,
+        external_acquire_pending: bool,
     },
 }
 
@@ -128,26 +128,26 @@ impl GpuFrameResource {
         )
     }
 
-    /// Whether a completed presentation can now reacquire foreign ownership.
+    /// Whether a completed presentation can now reacquire external ownership.
     pub const fn can_acquire_from_foreign(&self) -> bool {
         matches!(
             self.state,
             FrameResourceState::Submitted {
                 presentation_resolved: true,
                 kms_owned: false,
-                foreign_owned: true,
-                foreign_acquire_pending: false,
+                externally_owned: true,
+                external_acquire_pending: false,
                 ..
             }
         )
     }
 
-    /// Returns whether ownership has been released to the foreign queue family.
-    pub const fn is_foreign_owned(&self) -> bool {
+    /// Returns whether ownership has been released to the external device ownership.
+    pub const fn is_externally_owned(&self) -> bool {
         matches!(
             self.state,
             FrameResourceState::Submitted {
-                foreign_owned: true,
+                externally_owned: true,
                 ..
             }
         )
@@ -180,8 +180,8 @@ impl GpuFrameResource {
             gpu_complete: false,
             presentation_resolved: false,
             kms_owned: false,
-            foreign_owned: false,
-            foreign_acquire_pending: false,
+            externally_owned: false,
+            external_acquire_pending: false,
         };
         Ok(())
     }
@@ -191,8 +191,8 @@ impl GpuFrameResource {
         let FrameResourceState::Submitted {
             presentation_resolved,
             kms_owned,
-            foreign_owned,
-            foreign_acquire_pending,
+            externally_owned,
+            external_acquire_pending,
             ..
         } = self.state
         else {
@@ -202,8 +202,8 @@ impl GpuFrameResource {
             true,
             presentation_resolved,
             kms_owned,
-            foreign_owned,
-            foreign_acquire_pending,
+            externally_owned,
+            external_acquire_pending,
         );
         Ok(())
     }
@@ -215,8 +215,8 @@ impl GpuFrameResource {
             gpu_complete,
             presentation_resolved,
             kms_owned,
-            foreign_owned,
-            foreign_acquire_pending,
+            externally_owned,
+            external_acquire_pending,
         } = self.state
         else {
             return Err(GpuFrameResourceError::NotSubmitted);
@@ -224,13 +224,13 @@ impl GpuFrameResource {
         if !gpu_complete {
             return Err(GpuFrameResourceError::GpuWorkIncomplete);
         }
-        self.validate_kms_commit(presentation_resolved, kms_owned, foreign_owned)?;
+        self.validate_kms_commit(presentation_resolved, kms_owned, externally_owned)?;
         self.update_submitted(
             gpu_complete,
             true,
             true,
-            foreign_owned,
-            foreign_acquire_pending,
+            externally_owned,
+            external_acquire_pending,
         );
         Ok(())
     }
@@ -241,19 +241,19 @@ impl GpuFrameResource {
             gpu_complete,
             presentation_resolved,
             kms_owned,
-            foreign_owned,
-            foreign_acquire_pending,
+            externally_owned,
+            external_acquire_pending,
         } = self.state
         else {
             return Err(GpuFrameResourceError::NotSubmitted);
         };
-        self.validate_kms_commit(presentation_resolved, kms_owned, foreign_owned)?;
+        self.validate_kms_commit(presentation_resolved, kms_owned, externally_owned)?;
         self.update_submitted(
             gpu_complete,
             true,
             true,
-            foreign_owned,
-            foreign_acquire_pending,
+            externally_owned,
+            external_acquire_pending,
         );
         Ok(())
     }
@@ -262,7 +262,7 @@ impl GpuFrameResource {
         &self,
         presentation_resolved: bool,
         kms_owned: bool,
-        foreign_owned: bool,
+        externally_owned: bool,
     ) -> Result<(), GpuFrameResourceError> {
         if presentation_resolved {
             return Err(GpuFrameResourceError::PresentationAlreadyResolved);
@@ -270,8 +270,8 @@ impl GpuFrameResource {
         if kms_owned {
             return Err(GpuFrameResourceError::KmsAlreadyOwnsResource);
         }
-        if !foreign_owned {
-            return Err(GpuFrameResourceError::ForeignOwnershipNotReleased);
+        if !externally_owned {
+            return Err(GpuFrameResourceError::ExternalOwnershipNotReleased);
         }
         Ok(())
     }
@@ -282,8 +282,8 @@ impl GpuFrameResource {
             gpu_complete,
             presentation_resolved,
             kms_owned,
-            foreign_owned,
-            foreign_acquire_pending,
+            externally_owned,
+            external_acquire_pending,
         } = self.state
         else {
             return Err(GpuFrameResourceError::NotSubmitted);
@@ -295,8 +295,8 @@ impl GpuFrameResource {
             gpu_complete,
             presentation_resolved,
             false,
-            foreign_owned,
-            foreign_acquire_pending,
+            externally_owned,
+            external_acquire_pending,
         );
         Ok(())
     }
@@ -307,8 +307,8 @@ impl GpuFrameResource {
             gpu_complete,
             presentation_resolved,
             kms_owned,
-            foreign_owned,
-            foreign_acquire_pending,
+            externally_owned,
+            external_acquire_pending,
         } = self.state
         else {
             return Err(GpuFrameResourceError::NotSubmitted);
@@ -323,64 +323,64 @@ impl GpuFrameResource {
             gpu_complete,
             true,
             false,
-            foreign_owned,
-            foreign_acquire_pending,
+            externally_owned,
+            external_acquire_pending,
         );
         Ok(())
     }
 
-    /// Records submission of the GPU release barrier to foreign ownership.
-    pub fn mark_foreign_release_submitted(&mut self) -> Result<(), GpuFrameResourceError> {
+    /// Records submission of the GPU release barrier to external ownership.
+    pub fn mark_external_release_submitted(&mut self) -> Result<(), GpuFrameResourceError> {
         let FrameResourceState::Submitted {
             gpu_complete,
             presentation_resolved,
             kms_owned,
-            foreign_owned,
-            foreign_acquire_pending,
+            externally_owned,
+            external_acquire_pending,
         } = self.state
         else {
             return Err(GpuFrameResourceError::NotSubmitted);
         };
-        if foreign_owned {
-            return Err(GpuFrameResourceError::ForeignOwnershipAlreadyReleased);
+        if externally_owned {
+            return Err(GpuFrameResourceError::ExternalOwnershipAlreadyReleased);
         }
         self.update_submitted(
             gpu_complete,
             presentation_resolved,
             kms_owned,
             true,
-            foreign_acquire_pending,
+            external_acquire_pending,
         );
         Ok(())
     }
 
     /// Records submission of the GPU acquire barrier after KMS has released
     /// the framebuffer. This does not yet make the resource reusable.
-    pub fn mark_foreign_acquire_submitted(&mut self) -> Result<(), GpuFrameResourceError> {
+    pub fn mark_external_acquire_submitted(&mut self) -> Result<(), GpuFrameResourceError> {
         let FrameResourceState::Submitted {
             gpu_complete,
             presentation_resolved,
             kms_owned,
-            foreign_owned,
-            foreign_acquire_pending,
+            externally_owned,
+            external_acquire_pending,
         } = self.state
         else {
             return Err(GpuFrameResourceError::NotSubmitted);
         };
-        if !foreign_owned {
-            return Err(GpuFrameResourceError::ForeignOwnershipNotReleased);
+        if !externally_owned {
+            return Err(GpuFrameResourceError::ExternalOwnershipNotReleased);
         }
         if !presentation_resolved || kms_owned {
             return Err(GpuFrameResourceError::KmsAlreadyOwnsResource);
         }
-        if foreign_acquire_pending {
-            return Err(GpuFrameResourceError::ForeignAcquireAlreadySubmitted);
+        if external_acquire_pending {
+            return Err(GpuFrameResourceError::ExternalAcquireAlreadySubmitted);
         }
         self.update_submitted(
             gpu_complete,
             presentation_resolved,
             kms_owned,
-            foreign_owned,
+            externally_owned,
             true,
         );
         Ok(())
@@ -388,13 +388,13 @@ impl GpuFrameResource {
 
     /// Records completion of the acquire submission. Call only after its
     /// GPU completion fence has signalled.
-    pub fn mark_foreign_acquired(&mut self) -> Result<(), GpuFrameResourceError> {
+    pub fn mark_external_acquired(&mut self) -> Result<(), GpuFrameResourceError> {
         let FrameResourceState::Submitted {
             gpu_complete,
             presentation_resolved,
             kms_owned,
-            foreign_owned,
-            foreign_acquire_pending,
+            externally_owned,
+            external_acquire_pending,
         } = self.state
         else {
             return Err(GpuFrameResourceError::NotSubmitted);
@@ -402,11 +402,11 @@ impl GpuFrameResource {
         if kms_owned {
             return Err(GpuFrameResourceError::KmsAlreadyOwnsResource);
         }
-        if !foreign_owned {
-            return Err(GpuFrameResourceError::ForeignOwnershipNotReleased);
+        if !externally_owned {
+            return Err(GpuFrameResourceError::ExternalOwnershipNotReleased);
         }
-        if !foreign_acquire_pending {
-            return Err(GpuFrameResourceError::ForeignAcquireNotSubmitted);
+        if !external_acquire_pending {
+            return Err(GpuFrameResourceError::ExternalAcquireNotSubmitted);
         }
         self.update_submitted(gpu_complete, presentation_resolved, kms_owned, false, false);
         Ok(())
@@ -417,14 +417,14 @@ impl GpuFrameResource {
         gpu_complete: bool,
         presentation_resolved: bool,
         kms_owned: bool,
-        foreign_owned: bool,
-        foreign_acquire_pending: bool,
+        externally_owned: bool,
+        external_acquire_pending: bool,
     ) {
         self.state = if gpu_complete
             && presentation_resolved
             && !kms_owned
-            && !foreign_owned
-            && !foreign_acquire_pending
+            && !externally_owned
+            && !external_acquire_pending
         {
             FrameResourceState::Available
         } else {
@@ -432,8 +432,8 @@ impl GpuFrameResource {
                 gpu_complete,
                 presentation_resolved,
                 kms_owned,
-                foreign_owned,
-                foreign_acquire_pending,
+                externally_owned,
+                external_acquire_pending,
             }
         };
     }
@@ -579,12 +579,12 @@ impl GpuFrameResourceRegistry {
         Ok(self.resource(id)?.can_acquire_from_foreign())
     }
 
-    /// Returns whether the resource has been released to the foreign queue family.
-    pub fn is_foreign_owned(
+    /// Returns whether the resource has been released to the external device ownership.
+    pub fn is_externally_owned(
         &self,
         id: GpuFrameResourceId,
     ) -> Result<bool, GpuFrameResourceRegistryError> {
-        Ok(self.resource(id)?.is_foreign_owned())
+        Ok(self.resource(id)?.is_externally_owned())
     }
 
     /// Begins rendering into a registered resource.
@@ -660,29 +660,29 @@ impl GpuFrameResourceRegistry {
     }
 
     /// Records that a foreign-queue release barrier was submitted.
-    pub fn mark_foreign_release_submitted(
+    pub fn mark_external_release_submitted(
         &mut self,
         id: GpuFrameResourceId,
     ) -> Result<(), GpuFrameResourceRegistryError> {
-        self.resource_mut(id)?.mark_foreign_release_submitted()?;
+        self.resource_mut(id)?.mark_external_release_submitted()?;
         Ok(())
     }
 
     /// Records submission of the acquire barrier after KMS released the image.
-    pub fn mark_foreign_acquire_submitted(
+    pub fn mark_external_acquire_submitted(
         &mut self,
         id: GpuFrameResourceId,
     ) -> Result<(), GpuFrameResourceRegistryError> {
-        self.resource_mut(id)?.mark_foreign_acquire_submitted()?;
+        self.resource_mut(id)?.mark_external_acquire_submitted()?;
         Ok(())
     }
 
     /// Records completion of the foreign-queue acquire submission.
-    pub fn mark_foreign_acquired(
+    pub fn mark_external_acquired(
         &mut self,
         id: GpuFrameResourceId,
     ) -> Result<(), GpuFrameResourceRegistryError> {
-        self.resource_mut(id)?.mark_foreign_acquired()?;
+        self.resource_mut(id)?.mark_external_acquired()?;
         Ok(())
     }
 
