@@ -187,8 +187,8 @@ impl SmithayDrmOutput {
 
         Ok(())
     }
-
 }
+
 /// Creates a small premultiplied-alpha blue outline for selected desktop items.
 fn selection_outline_snapshot() -> Result<ShmBufferSnapshot, String> {
     const SIZE: usize = 64;
@@ -260,7 +260,6 @@ fn context_menu_geometry(
         ),
     ))
 }
-
 
 #[cfg(test)]
 mod context_menu_geometry_tests {
