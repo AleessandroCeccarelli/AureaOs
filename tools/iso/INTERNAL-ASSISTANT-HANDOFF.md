@@ -483,3 +483,39 @@ and desktop compatibility, and the Rust dependency security audit all passed.
 The workflow still includes Vulkan-specific build/test steps, so this green
 run validates the current transitional codebase; it does not prove Vulkan
 removal or physical display operation.
+
+
+## Additional migration blocker — linux-dmabuf protocol ownership
+
+A source audit of `compositor.rs` on 2026-11-30 found that the remaining
+Vulkan dependency is not limited to output scanout:
+
+- `AureaCompositor` stores the active DMA-BUF import devices as
+  `Arc<VulkanLogicalDevice>`.
+- Its `initialize_dmabuf_global` publishes the Wayland linux-dmabuf global
+  using format/modifier feedback aggregated from Vulkan devices.
+- The surface-tree DMA-BUF lifecycle currently validates/imports client
+  buffers against that Vulkan-owned device set.
+- `server/vulkan_lifecycle.rs` refreshes this feedback when devices are
+  initialized, removed, or a session is restored.
+
+Therefore deleting `vulkan_backends` from `WaylandState` alone would leave
+the compositor's DMA-BUF protocol and client-buffer import contract broken.
+This is an independent architectural migration, not merely a stale renderer
+reference.
+
+Before Vulkan can be removed, implement a renderer-neutral DMA-BUF import
+capability model backed by the actual GLES/EGL device and its supported
+formats/modifiers. Publish feedback only from capabilities the GLES import
+path can really consume. If a driver exposes no safe import path, do not
+advertise those formats; retain SHM as the interoperable client-buffer path.
+Keep device identity, feedback replacement, client buffer lifetime and VT
+restore/removal behavior coherent. Do not advertise guessed format/modifier
+pairs or a second, unvalidated Vulkan import path.
+
+The event-loop polling helper `VulkanBackend::has_pending_render_resource_work`
+also wraps wallpaper decode and native cursor upload state. Those resources
+must be moved to a renderer-independent runtime owner (or to the GLES
+renderer where GPU upload truly belongs) before deleting the helper. Preserve
+the frame-polling behavior that lets the first wallpaper and native cursor
+finish asynchronously without relying on unrelated client input.
