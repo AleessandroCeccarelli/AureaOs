@@ -40,5 +40,4 @@ mod rendering;
 #[cfg(feature = "drm")]
 mod output_lifecycle;
 
-
 pub use event_loop::WaylandServer;
