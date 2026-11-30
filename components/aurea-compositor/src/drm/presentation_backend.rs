@@ -29,7 +29,7 @@ pub enum DrmPresentationBackendError {
     LegacySurfaceUnsupported,
     /// Every active GPU plane must provide a sync-file IN_FENCE_FD.
     MissingActivePlane,
-    /// Every active Vulkan plane must provide a sync-file IN_FENCE_FD.
+    /// Every active GPU plane must provide a sync-file IN_FENCE_FD.
     MissingInFence,
     /// The event belongs to a different DRM device or CRTC.
     UnexpectedCrtc,
@@ -51,7 +51,7 @@ impl fmt::Display for DrmPresentationBackendError {
                 formatter.write_str("GPU presentation requires atomic DRM TEST_ONLY support")
             }
             Self::MissingActivePlane => formatter
-                .write_str("Vulkan presentation requires at least one configured DRM plane"),
+                .write_str("GPU presentation requires at least one configured DRM plane"),
             Self::MissingInFence => formatter.write_str(
                 "GPU KMS presentation requires a sync-file fence on every active plane",
             ),
@@ -148,7 +148,7 @@ impl DrmPresentationBackend {
     pub fn register_framebuffer(
         &mut self,
         framebuffer: DrmFramebufferId,
-    ) -> Result<crate::vulkan::VulkanFrameResourceId, DrmPresentationBackendError> {
+    ) -> Result<crate::drm::gpu_frame_resource::GpuFrameResourceId, DrmPresentationBackendError> {
         self.frames
             .register_framebuffer(framebuffer)
             .map_err(Into::into)
@@ -294,7 +294,7 @@ impl DrmPresentationBackend {
         };
 
         if let Err(error) = submission {
-            let operation = format!("KMS rejected the Vulkan framebuffer commit: {error}");
+            let operation = format!("KMS rejected the GPU framebuffer commit: {error}");
             let rollback = self.rollback_mode_change(surface);
             return match self.frames.presentation_commit_failed() {
                 Ok(_) => Err(DrmPresentationBackendError::KmsOperation(match rollback {
@@ -317,7 +317,7 @@ impl DrmPresentationBackend {
     /// Completes the outstanding presentation when its DRM vblank arrives.
     ///
     /// Returns the previously scanned-out framebuffer. The caller may retire
-    /// it only after its independent Vulkan GPU-completion condition is met.
+    /// it only after its independent GPU-completion condition is met.
     pub fn on_vblank(
         &mut self,
         node: DrmNode,
