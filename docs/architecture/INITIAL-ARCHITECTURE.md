@@ -182,7 +182,7 @@ The compositor contains an initial Vulkan SHM composition and DRM/KMS scanout pa
 
 ### 4.7 Graphics and Display Architecture
 
-Vulkan is the selected and exclusive graphics rendering API for AureaOS.
+OpenGL ES 2 through EGL using Smithay is the selected accelerated graphics API; Smithay/Pixman is the only planned software fallback, subject to validation. Vulkan is transitional legacy code.
 
 The graphics architecture is built around the Linux graphics stack, with the compositor owning the initial DRM device and output lifecycle integration.
 
