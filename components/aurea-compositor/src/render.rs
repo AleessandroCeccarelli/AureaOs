@@ -346,6 +346,28 @@ impl<'a> RenderScene<'a> {
             }
         }
 
+        // A client-provided pointer surface is a distinct topmost scene layer.
+        // Keep it in the same GLES/Smithay surface-tree path as application
+        // content, but place it before the window elements in front-to-back order.
+        if let Some((surface, location, _pointer_anchor)) = &self.cursor_surface {
+            let cursor_location: Point<i32, Physical> = Point::<f64, Logical>::from((
+                f64::from(location.x) - f64::from(output_origin.0),
+                f64::from(location.y) - f64::from(output_origin.1),
+            ))
+            .to_physical(scale)
+            .to_i32_round();
+
+            let cursor_elements = render_elements_from_surface_tree(
+                renderer,
+                surface,
+                cursor_location,
+                scale,
+                1.0,
+                Kind::Cursor,
+            );
+            elements.splice(0..0, cursor_elements);
+        }
+
         elements
     }
 
