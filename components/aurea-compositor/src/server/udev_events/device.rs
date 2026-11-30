@@ -197,6 +197,14 @@ pub(super) fn open_and_integrate(state: &mut WaylandState, node: DrmNode) -> io:
     })();
 
     if let Err(error) = result {
+        // Presenter construction can fail after earlier outputs on this same
+        // device were already handed to Smithay. Disable all of them before
+        // withdrawing logical outputs or releasing their graphics owners.
+        if let Err(disable_error) = state.smithay_outputs.disable_device(node.dev_id() as u64) {
+            return Err(io::Error::other(format!(
+                "{error}; rollback could not disable Smithay presenters for {node}: {disable_error}; graphics dependencies remain retained"
+            )));
+        }
         remove_device_outputs(state, node);
 
         // A failed KMS clear means the kernel may still reference buffers
