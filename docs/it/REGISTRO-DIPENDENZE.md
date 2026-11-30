@@ -6,7 +6,7 @@
 
 Questo registro è la fonte ingegneristica per librerie, pacchetti di sistema, crate Rust, strumenti e servizi runtime usati o valutati da AureaOS.
 
-**Fedora Linux 45, x86_64, è sia la piattaforma di destinazione sia l'ambiente di build previsto per Roma 1.0.** Il desktop proprietario resta Rust, Wayland-only, Vulkan-only e basato su Smithay. Non sono previsti server X11, XWayland, renderer OpenGL, GNOME, KDE o Xfce.
+**Fedora Linux 45, x86_64, è sia la piattaforma di destinazione sia l'ambiente di build previsto per Roma 1.0.** Il desktop proprietario resta Rust, Wayland-only e basato su Smithay, con renderer OpenGL ES 2/EGL e fallback software Smithay/Pixman subordinato a verifica. Vulkan è codice legacy in migrazione, non requisito. Non sono previsti server X11, XWayland, GNOME, KDE o Xfce.
 
 Il registro distingue una scelta architetturale da un pacchetto effettivamente risolto, compilato, installato o testato. I valori non noti sono indicati come **Non verificato**.
 
