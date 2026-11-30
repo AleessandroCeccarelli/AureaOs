@@ -10,10 +10,8 @@ use std::collections::HashSet;
 use smithay::reexports::drm::control::{Device as DrmControlDevice, connector};
 
 use crate::drm::{
-    cpu_presentation_backend::CpuPresentationBackend,
     device::DrmDevice,
     discovery::discover_connected_outputs,
-    gbm_framebuffer_pool::GbmCpuFramebufferPool,
     output::DrmOutputDescriptor,
     presentation_backend::DrmPresentationBackend,
     surfaces::{
@@ -133,7 +131,6 @@ impl DrmSurfaceManager {
             };
 
             let presentation = DrmPresentationBackend::new(node, &surface);
-            let cpu_presentation = CpuPresentationBackend::new(node, &surface);
             manager.crtc_owners.insert(crtc, output_id);
             manager.surfaces.insert(
                 output_id,
@@ -143,8 +140,6 @@ impl DrmSurfaceManager {
                     native_modes: descriptor.native_modes().to_vec(),
                     surface,
                     presentation,
-                    cpu_frame_pool: GbmCpuFramebufferPool::new(),
-                    cpu_presentation,
                     staged_previous_mode: None,
                 },
             );
