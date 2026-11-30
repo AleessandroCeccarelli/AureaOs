@@ -175,13 +175,6 @@ impl ManagedDrmSurface {
     pub fn presentation_mut(&mut self) -> &mut DrmPresentationBackend {
         &mut self.presentation
     }
-    pub fn frame_pool(&self) -> &VulkanDrmFramePool {
-        &self.frame_pool
-    }
-    pub fn frame_pool_mut(&mut self) -> &mut VulkanDrmFramePool {
-        &mut self.frame_pool
-    }
-
     /// Stages the unique native timing matching a requested logical output mode.
     /// The frame renderer must allocate a framebuffer at this mode's dimensions
     /// and submit it before the staged KMS change can take effect.
