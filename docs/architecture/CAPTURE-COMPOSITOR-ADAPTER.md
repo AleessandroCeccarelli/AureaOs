@@ -2,8 +2,10 @@
 
 # Capture–Compositor Adapter
 
-**Status:** Design contract — implementation pending  
-**Scope:** Native display capture between the Vulkan compositor and `aurea-capture`
+**Status:** Historical Vulkan-specific design contract — not an active implementation  
+**Scope:** Future renderer-independent native display capture between the active Smithay GLES compositor and `aurea-capture`
+
+> **Status correction — 30 November 2026:** this document preserves a historical Vulkan-specific capture design. The Vulkan compositor and its readback implementation have been removed from the active source tree. None of the `VulkanOutputScanoutBackend`, `VulkanReadbackSubmission` or `VulkanReadbackCoordinator` integration described below is an active implementation path. Keep `aurea-capture` renderer-independent; redesign any compositor frame handoff against the active Smithay GLES/DRM path before implementing capture. Do not restore Vulkan code to satisfy this document.
 
 ## 1. Goal
 
