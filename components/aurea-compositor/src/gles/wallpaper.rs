@@ -10,20 +10,18 @@ use smithay::{
     backend::{
         allocator::Fourcc,
         renderer::{
+            ImportMem,
             element::{
                 Kind,
                 texture::{TextureBuffer, TextureRenderElement},
             },
             gles::{GlesRenderer, GlesTexture},
-            ImportMem,
         },
     },
     utils::{Logical, Physical, Rectangle, Size, Transform},
 };
 
-use crate::desktop::{
-    WallpaperDrawGeometry, WallpaperFitMode, WallpaperLayout, WallpaperSnapshot,
-};
+use crate::desktop::{WallpaperDrawGeometry, WallpaperFitMode, WallpaperLayout, WallpaperSnapshot};
 
 /// Static wallpaper texture retained by one GLES renderer/context.
 pub struct GlesWallpaperTexture {
@@ -92,13 +90,8 @@ impl GlesWallpaperTexture {
             return None;
         }
 
-        let layout = WallpaperLayout::calculate(
-            self.width,
-            self.height,
-            output_size.0,
-            output_size.1,
-            fit,
-        )?;
+        let layout =
+            WallpaperLayout::calculate(self.width, self.height, output_size.0, output_size.1, fit)?;
         let draw = WallpaperDrawGeometry::for_output(
             layout,
             self.width,
@@ -124,10 +117,7 @@ impl GlesWallpaperTexture {
             )
                 .into(),
         );
-        let location: (f64, f64) = (
-            f64::from(destination.x()),
-            f64::from(destination.y()),
-        );
+        let location: (f64, f64) = (f64::from(destination.x()), f64::from(destination.y()));
         let size: Size<i32, Logical> = (
             (f64::from(destination.width()) / output_scale).round() as i32,
             (f64::from(destination.height()) / output_scale).round() as i32,
