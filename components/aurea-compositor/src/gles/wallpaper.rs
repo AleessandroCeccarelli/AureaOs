@@ -10,12 +10,15 @@ use smithay::{
     backend::{
         allocator::Fourcc,
         renderer::{
-            ImportMem,
-            element::{Kind, texture::{TextureBuffer, TextureRenderElement}},
+            element::{
+                Kind,
+                texture::{TextureBuffer, TextureRenderElement},
+            },
             gles::{GlesRenderer, GlesTexture},
+            ImportMem,
         },
     },
-    utils::{Logical, Point, Rectangle, Size, Transform},
+    utils::{Logical, Physical, Rectangle, Size, Transform},
 };
 
 use crate::desktop::{
@@ -25,6 +28,8 @@ use crate::desktop::{
 /// Static wallpaper texture retained by one GLES renderer/context.
 pub struct GlesWallpaperTexture {
     content_key: [u8; 32],
+    width: u32,
+    height: u32,
     buffer: TextureBuffer<GlesTexture>,
 }
 
@@ -63,7 +68,12 @@ impl GlesWallpaperTexture {
         )
         .map_err(|error| format!("GLES wallpaper texture import failed: {error}"))?;
 
-        Ok(Some(Self { content_key, buffer }))
+        Ok(Some(Self {
+            content_key,
+            width: width as u32,
+            height: height as u32,
+            buffer,
+        }))
     }
 
     /// Stable content identity used to avoid redundant uploads.
@@ -82,57 +92,58 @@ impl GlesWallpaperTexture {
             return None;
         }
 
-        let width = u32::try_from(self.buffer.texture().size().w).ok()?;
-        let height = u32::try_from(self.buffer.texture().size().h).ok()?;
         let layout = WallpaperLayout::calculate(
-            width,
-            height,
+            self.width,
+            self.height,
             output_size.0,
             output_size.1,
             fit,
         )?;
         let draw = WallpaperDrawGeometry::for_output(
             layout,
-            width,
-            height,
+            self.width,
+            self.height,
             output_size.0,
             output_size.1,
         )?;
 
         let destination = draw.destination();
         let uv = draw.uv();
-        let source = Rectangle::from_loc_and_size(
+        // Smithay 0.7 expects the source rectangle in logical texture
+        // coordinates and the element location in physical output coordinates.
+        // TextureBuffer is imported at scale 1, so source coordinates are pixels.
+        let source: Rectangle<f64, Logical> = Rectangle::new(
             (
-                f64::from(uv.min()[0]) * f64::from(width),
-                f64::from(uv.min()[1]) * f64::from(height),
-            ),
+                f64::from(uv.min()[0]) * f64::from(self.width),
+                f64::from(uv.min()[1]) * f64::from(self.height),
+            )
+                .into(),
             (
-                f64::from(uv.max()[0] - uv.min()[0]) * f64::from(width),
-                f64::from(uv.max()[1] - uv.min()[1]) * f64::from(height),
-            ),
+                f64::from(uv.max()[0] - uv.min()[0]) * f64::from(self.width),
+                f64::from(uv.max()[1] - uv.min()[1]) * f64::from(self.height),
+            )
+                .into(),
         );
-        let location: Point<f64, Logical> = (
-            destination.x() as f64 / output_scale,
-            destination.y() as f64 / output_scale,
-        )
-            .into();
-        let size: Size<f64, Logical> = (
-            f64::from(destination.width()) / output_scale,
-            f64::from(destination.height()) / output_scale,
+        let location: (f64, f64) = (
+            f64::from(destination.x()),
+            f64::from(destination.y()),
+        );
+        let size: Size<i32, Logical> = (
+            (f64::from(destination.width()) / output_scale).round() as i32,
+            (f64::from(destination.height()) / output_scale).round() as i32,
         )
             .into();
 
         Some(TextureRenderElement::from_texture_buffer(
-            self.buffer.clone(),
             location,
-            1.0,
+            &self.buffer,
+            None,
             Some(source),
             Some(size),
             Kind::Unspecified,
         ))
     }
 }
-
 
 /// One renderer-local cache entry; never share it between independent EGL contexts.
 #[derive(Default)]
