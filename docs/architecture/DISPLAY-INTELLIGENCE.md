@@ -321,17 +321,23 @@ integration has not been built or tested and has not been validated on physical
 hardware.
 
 
-## Abandoned render rollback (2026-11-27)
+## Smithay-owned KMS mode rollback (2026-11-30)
 
-Each managed DRM surface now retains the previous native mode for the lifetime
-of a staged change. If frame rendering fails before either presentation path
-has a KMS flip pending, the server explicitly aborts the staged change and
-restores the previous Smithay mode. It refuses this abort while a Vulkan or
-CPU page flip remains pending, because KMS may still own the submitted frame.
-A completed VBlank clears the retained previous mode and disarms the unused
-presentation backend. This closes the pre-submission render-abandonment gap;
-it does not yet defer the logical output registry/Wayland mode publication
-until physical VBlank, which remains the outstanding transaction boundary.
+The per-output `SmithayDrmOutput` is the sole owner of physical mode staging,
+GBM swapchain resizing, pending-frame state and rollback. It retains the
+previous native timing until the matching Smithay frame completes at VBlank.
+If rendering or submission fails before a frame is pending, the presenter
+restores the previous mode and resets its swapchain buffers. A pending frame
+blocks another modeset or rollback until Smithay confirms completion.
+
+`DrmSurfaceManager` no longer stages modes, tracks pending frames, handles
+VBlank or owns a presentation backend. It only discovers and retains native
+DRM surfaces until handoff, records CRTC ownership, preserves recovery
+metadata if Smithay construction fails, and performs checked KMS cleanup.
+
+The separate logical publication boundary remains outstanding: physical
+modeset completion must be coordinated with the staged `OutputManager`
+candidate before the new logical mode is published.
 
 ## Two-phase output configuration
 
