@@ -27,7 +27,6 @@ pub mod drm;
 #[cfg(feature = "drm")]
 pub mod service;
 
-
 pub use compositor::AureaCompositor;
 pub use gpu::{GpuAvailability, GpuDevice, GpuManager, GpuManagerError, GpuSelectionMetadata};
 pub use renderer::{RenderBackend, RenderPreference};
