@@ -486,6 +486,42 @@ run validates the current transitional codebase; it does not prove Vulkan
 removal or physical display operation.
 
 
+## Current Smithay GLES presenter ownership — 2026-11-30
+
+The runtime event path has since been migrated beyond the earlier surface-only
+handoff assessment. The current `server/udev_events/device.rs::handle_drm_event`
+first dispatches VBlank to `SmithayOutputRegistry::on_vblank`. If that registry
+owns the CRTC, the event is consumed there (including the case where no frame
+completion is reported). The legacy `DrmSurfaceManager` VBlank path is reached
+only for a CRTC not owned by a Smithay presenter.
+
+The legacy manager is nevertheless still compiled and reachable. It retains
+`VulkanDrmFramePool`, the legacy GPU presentation coordinator, and a separate
+CPU/GBM presentation path. It is also used to preserve KMS surface ownership
+when presenter construction fails, during staged mode rollback, and during
+device teardown. Its presence is not evidence that Vulkan is an active renderer:
+the active presenter is Smithay GLES/EGL. However, the remaining legacy pool
+and coordinator still contain Vulkan-specific types and ownership semantics,
+so they cannot simply be renamed or deleted without replacing their KMS
+disable, pending-pageflip, rollback, and failure-retention behavior.
+
+Next migration work must remove the legacy fallback as a coordinated unit:
+- Make Smithay presenter creation and rollback the sole runtime output
+  presentation lifecycle, with explicit recovery for a consumed
+  `DrmSurface` when construction fails.
+- Keep DRM surface recovery metadata separate from renderer-owned frame pools.
+- Replace legacy staged-mode and VBlank fallback with the Smithay presenter's
+  actual modeset/pageflip lifecycle before removing the old manager methods.
+- Preserve the existing rule that failed KMS disable retains the presenter,
+  GBM, GLES and DRM owners; never drop scanout buffers merely to simplify
+  cleanup.
+- Once no production call site needs the legacy manager, remove its Vulkan
+  frame pool, CPU presentation fallback, coordinator and their direct
+  dependencies. Then audit Cargo features, tests and lockfile.
+
+Do not claim Vulkan removal is complete until those source modules, dependencies
+and stale references have actually been removed and the grouped CI matrix passes.
+
 ## Additional migration blocker — linux-dmabuf protocol ownership
 
 A source audit of `compositor.rs` on 2026-11-30 found that the remaining
