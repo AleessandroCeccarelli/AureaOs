@@ -613,3 +613,30 @@ Changes committed to `main`:
 These edits are grouped with the preceding presenter teardown changes for the
 next validation pass. No GitHub Actions run was triggered for each individual
 edit. VT pause/resume and EGL reinitialization still need real-device testing.
+
+
+## Immutable wallpaper fit policy in the GLES scene — 2026-11-30
+
+The GLES wallpaper adapter previously hard-coded `WallpaperFitMode::Fill`,
+even though the layout engine already supports Fill, Fit, Stretch and Center.
+The desktop snapshot did not carry a fit preference, so the renderer could not
+respect a user-selected policy without consulting mutable state.
+
+Committed on `main`:
+
+- `WallpaperManager` now owns a `WallpaperFitMode`, defaulting to Fill, and
+  exposes a setter/getter independently of the selected image asset.
+- `WallpaperSnapshot` captures the fit policy alongside the asset and decoded
+  pixel reference. A render frame therefore observes one immutable selection,
+  fit policy and pixel set.
+- `SmithayDrmOutput` now passes the snapshot's fit policy to the existing
+  Smithay texture element geometry rather than forcing Fill.
+- Added unit coverage for the default policy and for policy changes being
+  captured by snapshots without mutating already-created snapshots.
+- Commits: `0f2006807e853c5e1108a637aed4638818dff60c`,
+  `d9bd719d92e11b239d96cc19af328c17d67fc1ce`,
+  `b635f0ca34a32d076cd4d34c53acbe46d4bce63b`.
+
+No build, formatting, test or CI run was triggered for these individual edits.
+The wallpaper fit policy is now carried to the GLES render element, but
+physical on-screen validation remains part of the grouped graphics validation.
