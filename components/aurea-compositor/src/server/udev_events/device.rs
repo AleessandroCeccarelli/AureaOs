@@ -59,20 +59,7 @@ pub(in crate::server) fn handle_drm_event(
                             );
                         }
                     }
-                    Ok(None) => match surfaces.on_vblank(node, crtc) {
-                        Ok(Some(released)) => {
-                            if let Some(Err(error)) = surfaces.retire_released_frame(crtc, released)
-                            {
-                                eprintln!(
-                                    "AureaOS: failed to retire released legacy GPU scanout frame on {node}: {error}"
-                                );
-                            }
-                        }
-                        Ok(None) => {}
-                        Err(error) => eprintln!(
-                            "AureaOS: DRM presentation completion failed for {node}: {error}"
-                        ),
-                    },
+                    Ok(None) => {}
                     Err(error) => eprintln!(
                         "AureaOS: CPU KMS presentation completion failed for {node}: {error}"
                     ),
