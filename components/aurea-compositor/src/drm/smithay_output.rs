@@ -151,7 +151,9 @@ impl SmithayDrmOutput {
         // waited when the frame reports that synchronization is necessary.
         if frame.needs_sync() {
             if let PrimaryPlaneElement::Swapchain(primary) = &frame.primary_element {
-                let _ = primary.sync.wait();
+                primary.sync.wait().map_err(|error| {
+                    format!("Smithay GLES primary-plane render fence wait failed: {error:?}")
+                })?;
             }
         }
 
