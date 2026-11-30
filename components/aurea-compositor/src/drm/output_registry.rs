@@ -49,8 +49,7 @@ impl SmithayOutputRegistry {
         self.outputs.get(&output_id)
     }
 
-    pub(crate) fn insert(
-        &mut self,
+    pub(crate) fn get_mut(&mut self, output_id: OutputId) -> Option<&mut SmithayDrmOutput> {\n        self.outputs.get_mut(&output_id)\n    }\n\n    pub(crate) fn iter(&self) -> impl Iterator<Item = (&OutputId, &SmithayDrmOutput)> {\n        self.outputs.iter()\n    }\n\n    pub(crate) fn insert(\n        &mut self,
         output_id: OutputId,
         presenter: SmithayDrmOutput,
     ) -> Result<(), SmithayOutputRegistryError> {
