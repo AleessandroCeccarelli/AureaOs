@@ -74,10 +74,6 @@ dependencies = [
  "aurea-compositor",
  "aurea-desktop-api",
  "aurea-shell",
- "libc",
- "memmap2",
- "wayland-client",
- "wayland-protocols",
 ]
 
 [[package]]
