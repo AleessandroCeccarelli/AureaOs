@@ -100,6 +100,9 @@ pub(super) fn register_session_events(
             }
 
             let cleanup_error = if is_pause {
+                // Release Smithay's per-output swapchains before legacy KMS cleanup
+                // and before libseat transfers the DRM device to another VT.
+                state.smithay_outputs.clear();
                 // Disable KMS planes while DRM access is still valid.
                 // GBM/Vulkan resources are dependencies of active scanout and
                 // must remain alive if any surface could not be disabled.
