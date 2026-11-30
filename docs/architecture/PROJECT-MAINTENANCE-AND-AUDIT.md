@@ -1024,3 +1024,6 @@ La CI verde non certifica un'immagine ISO avviabile né la presentazione visibil
 ### 30 novembre 2026 — KMS cleanup ownership
 
 The pre-handoff `DrmSurfaceManager` no longer performs KMS disable operations and has no KMS-effecting destructor. It stores native surface ownership, CRTC reservations and the recovery metadata needed to reconstruct a surface if Smithay consumes it and its presenter constructor fails. Explicit cleanup now lives in the server lifecycle module `drm_surface_lifecycle.rs`, which retains entries whose KMS disable fails. Once a surface is handed to Smithay, only `SmithayOutputRegistry` and the Smithay GLES `DrmCompositor` own its presentation teardown. This removes competing KMS lifecycle behavior without losing the constructor-failure recovery path.
+
+
+**CI verification (2026-11-30):** workflow `46513898787` on commit `9c8f93659d1efffe6ee678190873be4e73f111ae` passed all four jobs, including formatting, Fedora 45 workspace checks/tests, compositor DRM+GLES checks/tests, native media/desktop compatibility and the dependency security audit. Hardware scanout and ISO boot remain outside this CI result.

@@ -277,3 +277,8 @@ La pipeline CI è verde sul codice che rimuove l'albero Vulkan, il selettore Vul
 - Il percorso di handoff mantiene la recovery: se `SmithayDrmOutput::new` consuma la `DrmSurface` ma fallisce, il server ricrea la superficie con la stessa coppia CRTC/connector e il timing nativo prima di restituire l'errore.
 - Il cleanup dei presenter già trasferiti resta esclusivamente in `SmithayOutputRegistry`/Smithay. Pause VT, refresh e rollback disabilitano prima i presenter Smithay e poi le superfici ancora non trasferite.
 - La prima esecuzione CI sul cambiamento ha segnalato soltanto due differenze di formattazione, corrette nei commit successivi. La verifica completa deve essere considerata pendente finché non termina la run sul nuovo HEAD.
+
+
+### Verifica conclusiva — commit `9c8f93659d1efffe6ee678190873be4e73f111ae`
+
+La GitHub Actions run `46513898787` è terminata con esito **success** per tutti e quattro i job: Rust formatting, Fedora 45 workspace build/test, Fedora 45 native media/desktop compatibility e Rust dependency security audit. Nel job principale sono passati anche `cargo check --workspace`, `cargo check -p aurea-compositor --features drm`, `cargo test --workspace` e `cargo test -p aurea-compositor --features drm`. La verifica conferma il refactor del lifecycle KMS separato dal registro pre-handoff e il routing dello shutdown verso il nuovo modulo. Non costituisce certificazione su monitor fisico o validazione ISO.

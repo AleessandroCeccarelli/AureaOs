@@ -969,3 +969,8 @@ This green CI result is not physical-display validation. ISO build/boot, actual 
 - Smithay presenters are disabled only through `SmithayOutputRegistry` and Smithay's `DrmCompositor`. Session pause, connector refresh and integration rollback disable transferred presenters first, then clear any surfaces still awaiting handoff.
 - Failed `SmithayDrmOutput::new` construction still reconstructs the consumed native surface from the retained CRTC/connector/mode tuple through `DrmDevice::recreate_surface`. The helper is named `restore_unhanded_surface`; no legacy presenter is reintroduced.
 - The first CI attempt exposed formatting-only differences, which were fixed in follow-up commits. Treat full validation as pending until the workflow for the current HEAD completes.
+
+
+## Verification result — 2026-11-30
+
+GitHub Actions run `46513898787` for commit `9c8f93659d1efffe6ee678190873be4e73f111ae` completed with **success** for all four jobs: formatting, Fedora 45 workspace build/tests, native media/desktop compatibility and dependency security audit. The main job passed workspace check, compositor DRM+GLES check, workspace tests and compositor DRM+GLES tests. This validates the source-level KMS lifecycle ownership split and shutdown routing; it does not certify physical monitor scanout or a booted ISO.
