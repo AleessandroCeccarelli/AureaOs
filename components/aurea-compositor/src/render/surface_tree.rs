@@ -266,9 +266,9 @@ pub fn collect_surface_tree_dmabuf_snapshots(
 
 /// Tracks the DMA-BUF currently retained by one surface.
 ///
-/// A replaced buffer is released from the compositor commit hook. Aurea's
-/// Vulkan frame submission is synchronous, so that hook runs only after any
-/// previous sampling submission has completed.
+/// A replaced buffer remains retained until the compositor's renderer-specific
+/// completion boundary releases its surface use. The registry tracks Wayland
+/// attachment ownership independently from GPU import and sampling.
 #[cfg(feature = "drm")]
 #[derive(Default)]
 struct SurfaceDmabufBufferState {
@@ -434,7 +434,7 @@ fn with_surface_states<T>(surface: &WlSurface, callback: impl FnOnce(&SurfaceDat
 #[cfg(feature = "drm")]
 struct SurfaceDmabufSnapshot {
     buffer: WlBuffer,
-    layout: crate::vulkan::DmabufImportLayout,
+    layout: crate::render::dmabuf_layout::DmabufImportLayout,
     buffer_scale: i32,
     buffer_transform: Transform,
 }
