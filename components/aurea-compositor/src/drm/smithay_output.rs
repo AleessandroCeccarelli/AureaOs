@@ -48,7 +48,6 @@ use crate::{
 render_elements! {
     AureaGlesRenderElement<=GlesRenderer>;
     Wallpaper=TextureRenderElement<GlesTexture>,
-    Artwork=TextureRenderElement<GlesTexture>,
     Surface=WaylandSurfaceRenderElement<GlesRenderer>,
 }
 
@@ -254,10 +253,15 @@ impl SmithayDrmOutput {
             if let Some(element) = self.desktop_artwork_cache.render_element(
                 &key,
                 (
-                    f64::from(geometry.geometry.x()),
-                    f64::from(geometry.geometry.y()),
+                    geometry.geometry.x() as f64,
+                    geometry.geometry.y() as f64,
                 ),
-                (geometry.geometry.width(), geometry.geometry.height()),
+                (
+                    i32::try_from(geometry.geometry.width())
+                        .map_err(|_| "Desktop icon width exceeds GLES bounds")?,
+                    i32::try_from(geometry.geometry.height())
+                        .map_err(|_| "Desktop icon height exceeds GLES bounds")?,
+                ),
                 smithay::backend::renderer::element::Kind::Unspecified,
             ) {
                 elements.push(element.into());
