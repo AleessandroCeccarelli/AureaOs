@@ -906,3 +906,16 @@ Commits:
 - `6689d70` — initialize DRM surfaces without legacy presenter state
 
 The follow-up documentation records this ownership split. GitHub Actions for the new commits have not yet been observed; no physical display or ISO validation is implied.
+
+
+
+## Custom KMS lifecycle removal — 2026-11-30
+
+A second source/call-site audit removed the now-unreachable custom KMS frame lifecycle:
+
+- Unregistered and deleted `drm/presentation.rs`, `drm/presentation_backend.rs`, `drm/frame_coordinator.rs`, `drm/gpu_frame_resource.rs` and `drm/gpu_frame_resource_registry.rs`.
+- Removed the obsolete `drm_presentation` test registration and its test source; deleted the unregistered frame-coordinator test source too.
+- The active presentation owner is exclusively `SmithayDrmOutput` / `SmithayOutputRegistry`. The removed modules had no live runtime call sites; remaining code references were confined to their old adapter, tests and the unregistered Vulkan source tree.
+- Kept the native DRM surface discovery and pre-handoff CRTC ownership manager, the Smithay handoff/recovery metadata, checked KMS cleanup and confirmed-device-removal release.
+
+Next audit: inventory and remove the unregistered `components/aurea-compositor/src/vulkan/` tree and all stale references, while retaining any generic source that has a real active GLES consumer. Also close the logical-output publication versus physical KMS modeset acknowledgement gap. Run and inspect grouped CI after this implementation block. No physical display or ISO validation is implied.
