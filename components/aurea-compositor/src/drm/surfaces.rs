@@ -14,8 +14,6 @@ use smithay::{
 
 use crate::{
     drm::{
-        cpu_presentation_backend::{CpuPresentationBackend, CpuPresentationError},
-        gbm_framebuffer_pool::{GbmCpuFramebufferPool, GbmCpuFramebufferPoolError},
         presentation_backend::{DrmPresentationBackend, DrmPresentationBackendError},
     },
     output::OutputId,
@@ -139,8 +137,6 @@ pub struct ManagedDrmSurface {
     )>,
     surface: DrmSurface,
     presentation: DrmPresentationBackend,
-    cpu_frame_pool: GbmCpuFramebufferPool,
-    cpu_presentation: CpuPresentationBackend,
     staged_previous_mode: Option<smithay::reexports::drm::control::Mode>,
 }
 
@@ -199,7 +195,6 @@ impl ManagedDrmSurface {
         }
         if self.staged_previous_mode.is_some()
             || self.presentation.pending().is_some()
-            || self.cpu_frame_pool.pending().is_some()
         {
             return Err(DrmSurfaceManagerError::PendingModeChange {
                 output_id: self.output_id,
@@ -213,7 +208,6 @@ impl ManagedDrmSurface {
                 message: error.to_string(),
             })?;
         self.presentation.arm_mode_rollback(previous);
-        self.cpu_presentation.arm_mode_rollback(previous);
         self.staged_previous_mode = Some(previous);
         Ok(())
     }
@@ -237,7 +231,7 @@ impl ManagedDrmSurface {
         let Some(previous) = self.staged_previous_mode else {
             return Ok(());
         };
-        if self.presentation.pending().is_some() || self.cpu_frame_pool.pending().is_some() {
+        if self.presentation.pending().is_some() {
             return Err(DrmSurfaceManagerError::ModeChange {
                 output_id: self.output_id,
                 message: "cannot abort a mode while a KMS page flip is pending".into(),
@@ -250,7 +244,6 @@ impl ManagedDrmSurface {
                 message: format!("failed to restore abandoned mode: {error}"),
             })?;
         self.presentation.cancel_mode_rollback();
-        self.cpu_presentation.cancel_mode_rollback();
         self.staged_previous_mode = None;
         Ok(())
     }
@@ -260,24 +253,6 @@ impl ManagedDrmSurface {
         self.staged_previous_mode = None;
     }
 
-    /// Returns whether a CPU-uploaded framebuffer is awaiting its KMS page flip.
-    pub(crate) fn cpu_presentation_pending(&self) -> bool {
-        self.cpu_frame_pool.pending().is_some()
-    }
-    /// Borrows the native surface and CPU-upload presentation resources.
-    pub(crate) fn cpu_parts_mut(
-        &mut self,
-    ) -> (
-        &DrmSurface,
-        &mut GbmCpuFramebufferPool,
-        &mut CpuPresentationBackend,
-    ) {
-        (
-            &self.surface,
-            &mut self.cpu_frame_pool,
-            &mut self.cpu_presentation,
-        )
-    }
 }
 
 /// Minimal KMS configuration needed to recreate a transferred surface.
@@ -359,10 +334,6 @@ impl DrmSurfaceManager {
                 || managed.presentation.current().is_some()
             {
                 Some("the legacy KMS presenter still owns a current or pending frame")
-            } else if managed.cpu_frame_pool.pending().is_some()
-                || !managed.cpu_frame_pool.is_empty()
-            {
-                Some("the CPU/GBM presenter still retains or awaits framebuffers")
             } else {
                 None
             };
@@ -429,8 +400,6 @@ impl DrmSurfaceManager {
             || managed.presentation.current().is_some()
         {
             Some("the legacy KMS presenter still owns a current or pending frame")
-        } else if managed.cpu_frame_pool.pending().is_some() || !managed.cpu_frame_pool.is_empty() {
-            Some("the CPU/GBM presenter still retains or awaits framebuffers")
         } else {
             None
         };
@@ -513,8 +482,6 @@ impl DrmSurfaceManager {
             connector,
             native_modes,
             presentation: DrmPresentationBackend::new(node, &surface),
-            cpu_frame_pool: GbmCpuFramebufferPool::new(),
-            cpu_presentation: CpuPresentationBackend::new(node, &surface),
             surface,
             staged_previous_mode: None,
         };
@@ -557,7 +524,6 @@ impl DrmSurfaceManager {
         }
         if managed.staged_previous_mode.is_some()
             || managed.presentation.pending().is_some()
-            || managed.cpu_frame_pool.pending().is_some()
         {
             return Err(DrmSurfaceManagerError::PendingModeChange { output_id });
         }
@@ -570,7 +536,6 @@ impl DrmSurfaceManager {
                 message: error.to_string(),
             })?;
         managed.presentation.arm_mode_rollback(previous);
-        managed.cpu_presentation.arm_mode_rollback(previous);
         managed.staged_previous_mode = Some(previous);
         Ok(previous)
     }
@@ -642,7 +607,6 @@ impl DrmSurfaceManager {
                 message: error.to_string(),
             })?;
         managed.presentation.cancel_mode_rollback();
-        managed.cpu_presentation.cancel_mode_rollback();
         managed.staged_previous_mode = None;
         Ok(())
     }
@@ -653,49 +617,6 @@ impl DrmSurfaceManager {
 
     pub fn crtc_owner(&self, crtc: crtc::Handle) -> Option<OutputId> {
         self.crtc_owners.get(&crtc).copied()
-    }
-
-    /// Completes a CPU-upload page flip for its owning output.
-    pub(crate) fn on_cpu_vblank(
-        &mut self,
-        node: DrmNode,
-        crtc: crtc::Handle,
-    ) -> Result<Option<crate::drm::presentation::DrmFramebufferId>, CpuPresentationError> {
-        self.on_cpu_vblank_with_confirmation(node, crtc, true)
-    }
-
-    fn on_cpu_vblank_with_confirmation(
-        &mut self,
-        node: DrmNode,
-        crtc: crtc::Handle,
-        confirm_mode: bool,
-    ) -> Result<Option<crate::drm::presentation::DrmFramebufferId>, CpuPresentationError> {
-        let Some(output_id) = self.crtc_owners.get(&crtc).copied() else {
-            return Ok(None);
-        };
-        let Some(output) = self.surfaces.get_mut(&output_id) else {
-            return Ok(None);
-        };
-        let completed =
-            output
-                .cpu_presentation
-                .on_vblank(node, crtc, &mut output.cpu_frame_pool)?;
-        if completed.is_some() && confirm_mode {
-            output.presentation.cancel_mode_rollback();
-            output.confirm_staged_mode();
-        }
-        Ok(completed)
-    }
-
-    /// Retires a CPU framebuffer after its page flip released KMS ownership.
-    pub(crate) fn retire_released_cpu_frame(
-        &mut self,
-        crtc: crtc::Handle,
-        framebuffer: crate::drm::presentation::DrmFramebufferId,
-    ) -> Option<Result<(), GbmCpuFramebufferPoolError>> {
-        let output_id = self.crtc_owners.get(&crtc).copied()?;
-        let output = self.surfaces.get_mut(&output_id)?;
-        Some(output.cpu_frame_pool.retire(framebuffer))
     }
 
     /// Routes a VBlank event to the presentation lifecycle for its CRTC.
@@ -787,13 +708,6 @@ impl DrmSurfaceManager {
 
             if let Err(error) = managed.surface.clear() {
                 errors.push(format!("output {output_id}: {}", error));
-                continue;
-            }
-
-            // CPU-upload buffers retain an independent KMS lifecycle and must
-            // have no pending flip before their GBM allocations are released.
-            if let Err(error) = managed.cpu_frame_pool.output_disabled() {
-                errors.push(format!("output {output_id} CPU framebuffer pool: {error}"));
                 continue;
             }
 
