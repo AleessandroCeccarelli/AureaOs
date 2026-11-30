@@ -11,6 +11,7 @@ mod draw_geometry;
 mod layout;
 mod manager;
 mod pixels;
+mod runtime;
 mod snapshot;
 
 pub use asset::{WallpaperAsset, WallpaperAssetError, WallpaperDimensions, WallpaperFormat};
@@ -21,4 +22,5 @@ pub use draw_geometry::{WallpaperDrawGeometry, WallpaperUvRect};
 pub use layout::{WallpaperFitMode, WallpaperLayout, WallpaperPixelRect};
 pub use manager::WallpaperManager;
 pub use pixels::{WallpaperPixels, WallpaperPixelsError};
+pub use runtime::WallpaperRuntime;
 pub use snapshot::WallpaperSnapshot;
