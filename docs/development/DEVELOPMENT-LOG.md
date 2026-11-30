@@ -58,7 +58,7 @@ No successful KIWI root preparation, desktop compilation, ISO creation, structur
 3. Generate the ISO and pass structural validation.
 4. Boot the exact ISO under QEMU/OVMF.
 5. Boot the checksum-verified image from Ventoy on the target Lenovo.
-6. Continue physical validation of pointer/input, DRM/KMS, Vulkan, networking and audio.
+6. Continue physical validation of pointer/input, DRM/KMS, GLES2/EGL, networking and audio.
 
 ## Delivery rule
 
