@@ -94,9 +94,11 @@ The approved source of truth is `docs/architecture/AUREAOS-DESKTOP-PLATFORM-ARCH
 - `components/aurea-compositor/src/server/gles_lifecycle.rs`: added per-DRM-node GLES initialization and removal lifecycle.
 - `server/state.rs`, `server/builder.rs`, `server.rs` and the DRM Udev device lifecycle now retain and initialize the GLES renderer across startup, hotplug, rollback and device removal.
 
-### Current migration boundary — not complete
+### Current migration boundary — active GLES, legacy ownership remains
 
-The existing frame dispatcher still calls `VulkanOutputScanoutBackend` and `VulkanCpuOutputBackend`. `DrmSurfaceManager` still owns Vulkan scanout pools plus the old CPU-upload pool. The new GLES renderer is initialized but is not yet the active scene renderer or KMS presenter. The old Vulkan path must not be described as removed or replaced.
+The active frame dispatcher in `server/rendering.rs` now renders pending outputs through `SmithayDrmOutput` and the per-device Smithay GLES2/EGL renderer. Smithay owns the active per-output GBM swapchain, KMS queueing and VBlank completion. `server/udev_events/device.rs` routes matching VBlank events to the Smithay registry first.
+
+The migration is not complete: `ManagedDrmSurface` still contains the legacy Vulkan frame pool, CPU-upload pool and presentation backends. Those remain involved in failed-handoff recovery, legacy VBlank fallback and surface-manager teardown. Vulkan client DMA-BUF import/feedback and asynchronous resource polling also require independent GLES-native replacements before the Vulkan namespace and dependencies can be deleted.
 
 ### Next implementation steps
 
