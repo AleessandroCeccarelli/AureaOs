@@ -382,6 +382,7 @@ impl DrmSurfaceManager {
     pub(crate) fn take_all_for_smithay(
         &mut self,
     ) -> Result<Vec<DrmSurfaceTransfer>, DrmSurfaceManagerError> {
+        // Complete every fallible validation before changing ownership.
         for (output_id, managed) in &self.surfaces {
             let reason = if managed.staged_previous_mode.is_some() {
                 Some("a native mode transaction is still staged")
@@ -407,11 +408,38 @@ impl DrmSurfaceManager {
             }
         }
 
-        let output_ids = self.surfaces.keys().copied().collect::<Vec<_>>();
-        output_ids
-            .into_iter()
-            .map(|output_id| self.take_for_smithay(output_id))
-            .collect()
+        // From this point onward the handoff is deliberately infallible:
+        // do not repeat lookups or validation after the first surface moves.
+        let managed_surfaces = std::mem::take(&mut self.surfaces);
+        self.crtc_owners.clear();
+
+        let mut transfers = Vec::with_capacity(managed_surfaces.len());
+        for (
+            output_id,
+            ManagedDrmSurface {
+                connector,
+                native_modes,
+                surface,
+                ..
+            },
+        ) in managed_surfaces
+        {
+            let recovery = DrmSurfaceRecovery {
+                crtc: surface.crtc(),
+                connector,
+                mode: surface.current_mode(),
+            };
+
+            transfers.push(DrmSurfaceTransfer {
+                output_id,
+                connector,
+                native_modes,
+                recovery,
+                surface,
+            });
+        }
+
+        Ok(transfers)
     }
 
     /// Transfers one completely idle surface to Smithay's native compositor.
