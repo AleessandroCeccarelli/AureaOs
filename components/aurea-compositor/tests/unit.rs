@@ -45,9 +45,9 @@ mod vulkan_drm_compatibility;
 #[path = "unit/vulkan_buffer_allocator.rs"]
 mod vulkan_buffer_allocator;
 
-#[cfg(all(feature = "drm", feature = "vulkan"))]
-#[path = "unit/vulkan_dmabuf_layout.rs"]
-mod vulkan_dmabuf_layout;
+#[cfg(feature = "drm")]
+#[path = "unit/dmabuf_layout.rs"]
+mod dmabuf_layout;
 
 #[cfg(feature = "vulkan")]
 #[path = "unit/vulkan_device_extensions.rs"]
