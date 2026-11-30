@@ -218,9 +218,9 @@ pub struct SurfaceTreeDmabufSnapshot {
 
 /// Collects DMA-BUF-backed surfaces in the same stacking order as SHM snapshots.
 ///
-/// This deliberately does not advertise the linux-dmabuf protocol or claim
-/// that a buffer is importable by Vulkan. It preserves validated buffer
-/// ownership and surface placement for the active renderer's device-specific import step.
+/// This snapshot preserves validated DMA-BUF ownership and surface placement.
+/// The active Smithay GLES surface-tree renderer performs the actual import;
+/// this metadata path is retained for ordered scene bookkeeping and lifecycle tracking.
 #[cfg(feature = "drm")]
 pub fn collect_surface_tree_dmabuf_snapshots(
     root: &WlSurface,
