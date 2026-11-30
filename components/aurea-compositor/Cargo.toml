@@ -15,18 +15,12 @@ license = "GPL-3.0-or-later"
 default = []
 # Native Smithay GLES2/EGL rendering and the optional Smithay Pixman renderer.
 gles = ["smithay/backend_egl", "smithay/renderer_gl", "smithay/renderer_pixman"]
-# Transitional only: retained while the old DRM surface/presentation ownership
-# is migrated. This feature must be removed when the GLES/KMS path replaces it.
-legacy-vulkan-frame = ["drm"]
 heif = ["aurea-media/heif"]
 
 # Native Linux desktop backend.
-#
-# DRM/KMS manages physical displays.
-# GBM provides graphics buffer allocation.
-# Smithay GLES2/EGL is the target rendering API; Vulkan remains transitional.
-# libinput, Udev and libseat provide input, device discovery
-# and session/device access.
+# DRM/KMS manages physical displays; GBM allocates presentation buffers.
+# Smithay GLES2/EGL is the sole hardware rendering API.
+# libinput, Udev and libseat provide input, device discovery and session access.
 drm = [
     "smithay/backend_drm",
     "smithay/backend_gbm",
@@ -38,11 +32,8 @@ drm = [
     "smithay/backend_session_libseat",
     "gles",
     "dep:libc",
-    "vulkan",
 ]
 
-# Native Vulkan rendering support.
-vulkan = ["smithay/backend_vulkan"]
 
 [dependencies]
 aurea-desktop-api = { path = "../aurea-desktop-api" }
