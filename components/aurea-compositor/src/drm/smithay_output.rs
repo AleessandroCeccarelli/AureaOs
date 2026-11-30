@@ -53,6 +53,7 @@ pub type NativeDrmCompositor =
 pub struct SmithayDrmOutput {
     compositor: NativeDrmCompositor,
     wallpaper_cache: GlesWallpaperTextureCache,
+    native_modes: Vec<(crate::drm::output::DrmModeInfo, smithay::reexports::drm::control::Mode)>,
     /// True only after queue_frame accepted a frame awaiting its CRTC VBlank.
     frame_pending: bool,
 }
@@ -70,6 +71,7 @@ impl SmithayDrmOutput {
         gbm: GbmDevice<DrmDeviceFd>,
         cursor_size: Size<u32, Buffer>,
         gles: &GlesBackend,
+        native_modes: Vec<(crate::drm::output::DrmModeInfo, smithay::reexports::drm::control::Mode)>,
     ) -> Result<Self, String> {
         let allocator = GbmAllocator::new(
             gbm.clone(),
@@ -94,6 +96,7 @@ impl SmithayDrmOutput {
         Ok(Self {
             compositor,
             wallpaper_cache: GlesWallpaperTextureCache::default(),
+            native_modes,
             frame_pending: false,
         })
     }
@@ -202,6 +205,25 @@ impl SmithayDrmOutput {
         self.compositor.surface()
     }
 
+    /// Applies the logical output mode to the native KMS timing before rendering.
+    /// Ambiguous logical-to-native mappings are rejected rather than guessed.
+    pub fn ensure_mode(&mut self, width: u32, height: u32, refresh_millihz: u32) -> Result<(), String> {
+        let mut matches = self.native_modes.iter().filter(|(info, _)| {
+            info.width() == width && info.height() == height && info.refresh_millihz() == refresh_millihz
+        });
+        let native = matches.next().map(|(_, mode)| *mode).ok_or_else(|| format!(
+            "no native DRM timing matches requested mode {width}x{height}@{refresh_millihz}mHz"
+        ))?;
+        if matches.next().is_some() {
+            return Err(format!("logical mode {width}x{height}@{refresh_millihz}mHz maps to multiple native DRM timings"));
+        }
+        if self.compositor.current_mode() != native {
+            self.use_mode(native)?;
+            self.frame_pending = false;
+            self.compositor.reset_buffers();
+        }
+        Ok(())
+    }
     /// Stages a native KMS mode and resizes Smithay's GBM swapchain with it.
     pub fn use_mode(&mut self, mode: smithay::reexports::drm::control::Mode) -> Result<(), String> {
         self.compositor
