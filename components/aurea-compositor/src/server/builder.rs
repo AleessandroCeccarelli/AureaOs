@@ -139,8 +139,6 @@ pub(super) fn build(
         #[cfg(feature = "drm")]
         udev_changed_devices: Vec::new(),
 
-        #[cfg(feature = "drm")]
-        vulkan_backends: std::collections::HashMap::new(),
         #[cfg(feature = "gles")]
         gles_backends: std::collections::HashMap::new(),
     };
@@ -232,14 +230,10 @@ pub(super) fn build(
     #[cfg(feature = "drm")]
     super::gbm_lifecycle::initialize_gbm_devices(&mut state);
 
-    // Initialize Smithay GLES2/EGL renderers from the active DRM/GBM devices.
-    // Vulkan is still initialized temporarily because the existing KMS surface
-    // pools and scanout adapters have not yet been replaced.
+    // Initialize the sole hardware renderer: Smithay GLES2/EGL on active DRM/GBM devices.
     #[cfg(feature = "gles")]
     super::gles_lifecycle::initialize_gles_backends(&mut state);
 
-    #[cfg(feature = "drm")]
-    super::vulkan_lifecycle::initialize_vulkan_backends(&mut state);
 
     // Publish only outputs with retained native KMS presentation surfaces.
     #[cfg(feature = "drm")]
