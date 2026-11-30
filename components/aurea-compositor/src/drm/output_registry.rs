@@ -57,7 +57,8 @@ impl SmithayOutputRegistry {
         self.outputs.iter()
     }
 
-    pub(crate) fn insert(\n        &mut self,
+    pub(crate) fn insert(
+        &mut self,
         output_id: OutputId,
         presenter: SmithayDrmOutput,
     ) -> Result<(), SmithayOutputRegistryError> {
