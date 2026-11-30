@@ -64,7 +64,7 @@ pub(super) fn initialize_device_outputs(state: &mut WaylandState, node: DrmNode)
         let presenter = match presenter {
             Ok(presenter) => presenter,
             Err(error) => {
-                restore_legacy_surface(state, node, output_id, connector, native_modes, recovery)?;
+                restore_unhanded_surface(state, node, output_id, connector, native_modes, recovery)?;
                 return Err(io::Error::other(format!(
                     "AureaOS: Smithay presenter construction failed for {output_id}: {error}"
                 )));
@@ -72,7 +72,7 @@ pub(super) fn initialize_device_outputs(state: &mut WaylandState, node: DrmNode)
         };
 
         if let Err(error) = state.smithay_outputs.insert(output_id, presenter) {
-            restore_legacy_surface(state, node, output_id, connector, native_modes, recovery)?;
+            restore_unhanded_surface(state, node, output_id, connector, native_modes, recovery)?;
             return Err(io::Error::other(format!(
                 "AureaOS: Smithay presenter registration failed for {output_id}: {error}"
             )));
@@ -82,7 +82,7 @@ pub(super) fn initialize_device_outputs(state: &mut WaylandState, node: DrmNode)
     Ok(())
 }
 
-fn restore_legacy_surface(
+fn restore_unhanded_surface(
     state: &mut WaylandState,
     node: DrmNode,
     output_id: OutputId,
