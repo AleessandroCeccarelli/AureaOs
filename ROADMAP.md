@@ -90,7 +90,7 @@ The Fedora KIWI bootstrap profile still needs package-resolution validation and 
 
 ## Planned Development
 
-The planned desktop-services architecture is **local-first**: native services and permission-controlled application APIs should work without a cloud account. System-wide spellchecking/autocorrect, personal dictionaries and text substitutions are design goals, not current code. Optional future synchronization (contacts, mail, calendars, notes, settings) must not be a prerequisite for using the desktop. The Wayland-only/Vulkan-only target also requires a measured Flatpak application compatibility program; universal Flathub compatibility is not claimed.
+The planned desktop-services architecture is **local-first**: native services and permission-controlled application APIs should work without a cloud account. System-wide spellchecking/autocorrect, personal dictionaries and text substitutions are design goals, not current code. Optional future synchronization (contacts, mail, calendars, notes, settings) must not be a prerequisite for using the desktop. The Wayland-only/GLES2-EGL target also requires a measured Flatpak application compatibility program; universal Flathub compatibility is not claimed.
 
 
 ### 1. Desktop and Graphics Foundation
