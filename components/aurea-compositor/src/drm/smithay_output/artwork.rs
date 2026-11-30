@@ -23,7 +23,7 @@ use super::{AureaGlesRenderElement, SmithayDrmOutput};
 
 impl SmithayDrmOutput {
     /// Loads and uploads the visible desktop artwork outside the filesystem hot path.
-    fn prepare_desktop_artwork(
+    pub(super) fn prepare_desktop_artwork(
         &mut self,
         renderer: &mut GlesRenderer,
         scene: &RenderScene<'_>,
@@ -132,7 +132,7 @@ impl SmithayDrmOutput {
     /// Loads the selected native context-menu artwork and inserts it above
     /// application surfaces but below the pointer, without filesystem work
     /// after the immutable asset snapshot has been captured.
-    fn prepare_context_menu_artwork(
+    pub(super) fn prepare_context_menu_artwork(
         &mut self,
         renderer: &mut GlesRenderer,
         scene: &RenderScene<'_>,
