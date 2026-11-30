@@ -253,73 +253,19 @@ until that path is implemented and tested. Refresh-rate precision remains
 limited by the current integer `vrefresh()` conversion.
 
 
-## Native KMS mode staging (2026-11-27)
+## Historical KMS mode staging implementation (2026-11-27)
 
-The native timing list is now copied into each `ManagedDrmSurface`. The
-surface manager exposes `stage_mode(output_id, logical_mode)`, which:
-- resolves the logical mode only when exactly one native DRM timing matches;
-- rejects unsupported and ambiguous mappings without changing KMS state;
-- stages the native timing with Smithay 0.7 `DrmSurface::use_mode()`;
-- returns the previously active native mode for explicit restoration.
+The following notes describe the superseded custom presentation architecture.
+They are retained as migration history only. `DrmSurfaceManager` no longer
+exposes `stage_mode()` or `restore_mode()`, and no longer owns either the
+KMS presentation backend or VBlank rollback state. Physical timing selection,
+GBM swapchain resizing, pending-frame gating and rollback now belong to the
+single active `SmithayDrmOutput` presenter. Do not reintroduce the old
+Vulkan/CPU dual-presenter behavior described in these historical notes.
 
-`restore_mode()` stages that previous timing again. Both operations are
-staging operations: the new state becomes active only when the caller submits
-a framebuffer through the existing presentation backend, which performs
-atomic TEST_ONLY and then the KMS commit/modeset.
-
-**Integration still required:** the display configuration transaction must
-coordinate this API with allocation/rendering of a framebuffer at the target
-size, call `restore_mode()` when rendering or presentation is abandoned, and
-publish the new logical `OutputMode` only after the KMS commit completes.
-The current output manager still updates logical state independently. No
-build, test, or physical monitor validation has been run for this change.
-
-
-## KMS mode rollback on presentation failure (2026-11-27)
-
-Both DRM presentation paths now retain the previous native mode while a mode
-change is staged. Vulkan presentation and CPU/GBM fallback restore that mode
-when TEST_ONLY rejects the target framebuffer, when the KMS commit fails, or
-when presentation setup/lifecycle validation fails before commit. A successful
-presentation keeps the new mode and clears rollback protection on its VBlank;
-the surface manager clears the unused alternate presenter's guard as well.
-
-This is a KMS staging rollback, not yet a complete user-facing display
-configuration transaction. If target-size rendering/allocation is abandoned
-before either presenter is invoked, the owner must call restore_mode().
-The compositor still needs to coordinate framebuffer allocation at the target
-physical dimensions, submit the corresponding plane state, and update the
-logical output registry only after successful KMS completion. No build, unit
-test, or physical monitor validation has been run for these changes.
-
-
-## Automatic KMS mode staging from output rendering (2026-11-27)
-
-The server render dispatcher now reads the selected logical `OutputMode` for
-each pending output and resolves it against the retained native timings before
-constructing the presentation backend. A unique match is staged on the
-Smithay DRM surface before rendering. The renderer's `RenderTarget` is derived
-from the same logical output mode, and the Vulkan scanout path allocates or
-reuses a framebuffer only when its physical width and height match that target.
-The primary-plane state is then submitted through atomic TEST_ONLY and KMS
-commit. CPU/GBM compatibility presentation reuses the same staged KMS mode.
-
-The `ManagedDrmSurface::stage_native_mode` helper rejects unsupported or
-ambiguous native mappings and arms both presenters with the previously active
-mode. If the target mode is already active, it does not stage a redundant
-modeset. Successful VBlank completion clears the unused presenter's rollback
-guard; failed TEST_ONLY/commit restores the previous staged timing.
-
-**Remaining transaction boundary:** `AureaCompositor::configure_output` still
-updates the logical `OutputManager` and Wayland publication before the server
-render dispatcher performs physical KMS staging. Therefore a physical modeset
-failure can still leave the logical registry describing the requested mode
-while the monitor remains in the previous mode. A server-owned configuration
-request/acknowledgement path is still required to defer logical publication
-until VBlank and restore the previous logical configuration on failure. This
-integration has not been built or tested and has not been validated on physical
-hardware.
-
+The current logical/physical transaction gap remains separate: the display
+configuration path must defer logical output publication until the Smithay
+modeset has completed successfully at the matching VBlank.
 
 ## Smithay-owned KMS mode rollback (2026-11-30)
 
