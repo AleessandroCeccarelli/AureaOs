@@ -249,6 +249,9 @@ impl WaylandServer {
                     .map_err(io::Error::other)?;
 
                 #[cfg(feature = "drm")]
+                self.state.compositor.poll_wallpaper_decode();
+
+                #[cfg(feature = "drm")]
                 self.state.compositor.apply_deferred_pointer_recenter();
 
                 #[cfg(feature = "drm")]
