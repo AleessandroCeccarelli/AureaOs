@@ -202,8 +202,8 @@ impl WaylandServer {
 
     /// Runs the server until shutdown is requested.
     ///
-    /// KMS outputs are explicitly disabled before their GBM/Vulkan resources
-    /// are released, both on normal shutdown and when the event loop fails.
+    /// Smithay and legacy KMS outputs are explicitly disabled before their
+    /// GBM and renderer resources are released, both on normal shutdown and when the event loop fails.
     pub fn run(&mut self, shutdown: &AtomicBool) -> io::Result<()> {
         eprintln!(
             "AureaOS compositor: entering Calloop event loop; shutdown_requested={}",
@@ -273,15 +273,26 @@ impl WaylandServer {
         })();
 
         #[cfg(feature = "drm")]
-        let cleanup_result = match super::session_events::clear_drm_surfaces(&mut self.state) {
-            None => {
-                super::gbm_lifecycle::clear_gbm_devices(&mut self.state);
-                self.state.vulkan_backends.clear();
-                Ok(())
-            }
-            Some(error) => Err(io::Error::other(format!(
-                "{error}; dependent GBM/Vulkan resources were retained"
+        let cleanup_result = match self.state.smithay_outputs.disable_all() {
+            Err(error) => Err(io::Error::other(format!(
+                "Smithay KMS shutdown failed; presenter and GBM/GLES resources were retained: {error}"
             ))),
+            Ok(()) => {
+                // Release Smithay-owned swapchains only after every output has
+                // stopped scanning out. Then disable any legacy surfaces before
+                // releasing the shared GBM and renderer dependencies.
+                self.state.smithay_outputs.clear();
+                match super::session_events::clear_drm_surfaces(&mut self.state) {
+                    None => {
+                        super::gbm_lifecycle::clear_gbm_devices(&mut self.state);
+                        self.state.vulkan_backends.clear();
+                        Ok(())
+                    }
+                    Some(error) => Err(io::Error::other(format!(
+                        "{error}; dependent GBM/Vulkan resources were retained"
+                    ))),
+                }
+            }
         };
 
         #[cfg(not(feature = "drm"))]
@@ -289,7 +300,7 @@ impl WaylandServer {
 
         if run_result.is_ok() {
             eprintln!(
-                "AureaOS compositor: event loop stopped cleanly; DRM/GBM/Vulkan cleanup completed={}",
+                "AureaOS compositor: event loop stopped cleanly; DRM/GBM/graphics cleanup completed={}",
                 cleanup_result.is_ok()
             );
         } else if let Err(error) = &run_result {
