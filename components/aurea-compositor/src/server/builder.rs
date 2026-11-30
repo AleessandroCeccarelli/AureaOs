@@ -251,6 +251,14 @@ pub(super) fn build(
         .publish_wayland_outputs(&display_handle)
         .map_err(io::Error::other)?;
 
+    #[cfg(feature = "drm")]
+    if state.session_active {
+        let nodes = state.drm_devices.iter().map(|(node, _)| *node).collect::<Vec<_>>();
+        for node in nodes {
+            super::smithay_output_lifecycle::initialize_device_outputs(&mut state, node)?;
+        }
+    }
+
     // A DRM compositor with an active display must start with a valid,
     // visible pointer location. Do not silently boot at (0, 0), which may be
     // outside a negative-origin or rearranged monitor layout.
