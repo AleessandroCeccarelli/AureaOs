@@ -108,3 +108,14 @@ The existing frame dispatcher still calls `VulkanOutputScanoutBackend` and `Vulk
 6. Reconcile the installer preflight and ISO package set with EGL/GLES capabilities, not Vulkan loader/API requirements.
 
 No build, cargo check, rustfmt, test, ISO generation or hardware validation was run for these source changes. CI and physical output validation remain pending.
+
+
+### 30 November 2026 — Smithay DRM output pipeline foundation
+
+- Added `components/aurea-compositor/src/drm/smithay_output.rs`, using Smithay 0.7 `DrmCompositor`, `GbmAllocator` and `GbmFramebufferExporter` as the intended owner of output swapchain buffers, DRM framebuffer export, plane assignment, damage tracking and KMS submission.
+- The adapter uses EGL's advertised renderable DMA-BUF formats, same-node GBM allocation/export and Smithay's `render_frame` → synchronization → `queue_frame` → VBlank `frame_submitted` lifecycle.
+- Registered the new module in `drm.rs`.
+
+This adapter is a migration foundation, **not yet the active output path**. It currently converts mapped Wayland toplevel/popup surface trees via `RenderScene::render_elements`; AureaOS-owned wallpaper, desktop icons, panels, context menu and other shell visuals are still drawn by the legacy Vulkan scene compositor and must be migrated into Smithay render elements before switching the live dispatcher. Existing `ManagedDrmSurface`, custom presentation managers, Vulkan/CPU framebuffer pools, `server/rendering.rs` and Vulkan DMA-BUF import feedback are still active. No old path has been deleted.
+
+Smithay 0.7 API reference used for this implementation: `backend::drm::compositor::DrmCompositor`, its documented `GbmAllocator` / `GbmFramebufferExporter` constructor and `queue_frame` / `frame_submitted` lifecycle. See https://smithay.github.io/smithay/smithay/backend/drm/compositor/index.html.
