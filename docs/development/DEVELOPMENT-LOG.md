@@ -183,3 +183,19 @@ This change updates the Smithay GLES adapter only. The active server dispatcher 
 - Confirmed the ordering contract against Smithay 0.7's DRM compositor documentation and source: https://docs.rs/smithay/latest/src/smithay/backend/drm/compositor/mod.rs.html.
 
 This is a source-level correction in the inactive GLES adapter. The active dispatcher remains Vulkan; native DRM surface ownership, GLES VBlank integration and live output presentation are still outstanding. No build, formatting, tests, CI, ISO or hardware validation was run.
+
+
+## 30 November 2026 — GLES migration status correction
+
+A source review of the current `main` branch corrects several stale statements in the earlier migration history above:
+
+- `components/aurea-compositor/Cargo.toml` no longer declares a Vulkan feature or direct Vulkan dependency. The DRM feature enables the Smithay GLES/EGL renderer and Pixman renderer features.
+- `server/rendering.rs` currently dispatches pending output frames through `SmithayDrmOutput` and the per-device Smithay GLES renderer. It is not the legacy Vulkan dispatcher described in the earlier entries.
+- The GLES output adapter already carries the decoded wallpaper texture element and the native shell overlays (context menu, desktop selection outline and cursor) were connected in subsequent commits. The old descriptions of those elements as not yet migrated are historical snapshots, not the current state.
+- `server/udev_events/device.rs` routes VBlank completion to Smithay presenters first. A remaining CPU/GBM legacy presentation path is still present for outputs not owned by Smithay; it must be audited before removal.
+- `ManagedDrmSurface` still owns CPU/GBM presentation bookkeeping and mode transaction/recovery responsibilities. These must not be deleted until modeset rollback, KMS disable, hotplug, session lifecycle and failed presenter handoff are handled safely.
+- The `src/vulkan/` source tree and Vulkan-specific implementation/tests/documentation still exist as unreferenced or historical migration residue and require a complete call-site/dependency audit. The migration is therefore not complete, despite the active GLES dispatcher.
+
+The current hardware policy is documented in `docs/architecture/HARDWARE-REQUIREMENTS.md`. The installer preflight now treats 8 GiB as a recommendation rather than a hard gate and no longer requires x86-64-v3. Presence of a DRM node remains only a coarse preflight result; EGL/GLES and physical KMS presentation must be validated by the compositor.
+
+No build, rustfmt, test, CI, ISO generation or physical hardware validation was run for these documentation and installer changes.
