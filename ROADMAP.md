@@ -102,7 +102,7 @@ The planned desktop-services architecture is **local-first**: native services an
 - Integrate compositor rendering, presentation, and output lifecycle responsibilities.
 - Validate the graphics pipeline on representative hardware.
 
-Vulkan is the selected and exclusive graphics rendering API for AureaOS. The current workspace and DRM/Vulkan feature compile in CI, and an offscreen lavapipe rendering test passes. End-to-end SHM scene composition and physical DRM/KMS output remain unverified.
+OpenGL ES 2 through EGL using Smithay is the selected accelerated graphics API; Smithay/Pixman is the only planned software fallback, subject to validation. Vulkan is transitional legacy code. The current workspace and DRM/Vulkan feature compile in CI, and an offscreen lavapipe rendering test passes. End-to-end SHM scene composition and physical DRM/KMS output remain unverified.
 
 ### 2. Display Intelligence
 
