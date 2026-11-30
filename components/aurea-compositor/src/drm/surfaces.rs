@@ -533,7 +533,6 @@ impl DrmSurfaceManager {
             cpu_frame_pool: GbmCpuFramebufferPool::new(),
             cpu_presentation: CpuPresentationBackend::new(node, &surface),
             surface,
-            direct_scanout_disabled: false,
             staged_previous_mode: None,
         };
 
