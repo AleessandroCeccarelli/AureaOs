@@ -19,7 +19,6 @@ use crate::{
         presentation_backend::{DrmPresentationBackend, DrmPresentationBackendError},
     },
     output::OutputId,
-    vulkan::{VulkanDrmFramePool, VulkanDrmFramePoolError},
 };
 
 mod initialize;
@@ -140,7 +139,6 @@ pub struct ManagedDrmSurface {
     )>,
     surface: DrmSurface,
     presentation: DrmPresentationBackend,
-    frame_pool: VulkanDrmFramePool,
     cpu_frame_pool: GbmCpuFramebufferPool,
     cpu_presentation: CpuPresentationBackend,
     staged_previous_mode: Option<smithay::reexports::drm::control::Mode>,
@@ -280,16 +278,6 @@ impl ManagedDrmSurface {
             &mut self.cpu_presentation,
         )
     }
-    /// Borrows the KMS surface and its mutable scanout ownership resources.
-    pub fn scanout_parts_mut(
-        &mut self,
-    ) -> (
-        &DrmSurface,
-        &mut VulkanDrmFramePool,
-        &mut DrmPresentationBackend,
-    ) {
-        (&self.surface, &mut self.frame_pool, &mut self.presentation)
-    }
 }
 
 /// Minimal KMS configuration needed to recreate a transferred surface.
@@ -371,8 +359,6 @@ impl DrmSurfaceManager {
                 || managed.presentation.current().is_some()
             {
                 Some("the legacy KMS presenter still owns a current or pending frame")
-            } else if !managed.frame_pool.is_empty() {
-                Some("the legacy GPU scanout pool still retains framebuffers")
             } else if managed.cpu_frame_pool.pending().is_some()
                 || !managed.cpu_frame_pool.is_empty()
             {
@@ -443,8 +429,6 @@ impl DrmSurfaceManager {
             || managed.presentation.current().is_some()
         {
             Some("the legacy KMS presenter still owns a current or pending frame")
-        } else if !managed.frame_pool.is_empty() {
-            Some("the legacy GPU scanout pool still retains framebuffers")
         } else if managed.cpu_frame_pool.pending().is_some() || !managed.cpu_frame_pool.is_empty() {
             Some("the CPU/GBM presenter still retains or awaits framebuffers")
         } else {
@@ -529,7 +513,6 @@ impl DrmSurfaceManager {
             connector,
             native_modes,
             presentation: DrmPresentationBackend::new(node, &surface),
-            frame_pool: VulkanDrmFramePool::new(),
             cpu_frame_pool: GbmCpuFramebufferPool::new(),
             cpu_presentation: CpuPresentationBackend::new(node, &surface),
             surface,
@@ -662,25 +645,6 @@ impl DrmSurfaceManager {
         managed.cpu_presentation.cancel_mode_rollback();
         managed.staged_previous_mode = None;
         Ok(())
-    }
-
-    /// Completes the legacy GPU ownership transition and retires a framebuffer released by KMS.
-    ///
-    /// `None` means the CRTC no longer belongs to a managed output.
-    pub fn retire_released_frame(
-        &mut self,
-        crtc: crtc::Handle,
-        framebuffer: crate::drm::presentation::DrmFramebufferId,
-    ) -> Option<Result<(), VulkanDrmFramePoolError>> {
-        let output_id = self.crtc_owners.get(&crtc).copied()?;
-        let output = self.surfaces.get_mut(&output_id)?;
-        let (_, frame_pool, presentation) = output.scanout_parts_mut();
-
-        Some((|| {
-            let coordinator = presentation.frame_coordinator_mut();
-            frame_pool.reacquire_and_recycle(framebuffer, coordinator)?;
-            Ok(())
-        })())
     }
 
     pub fn iter(&self) -> impl Iterator<Item = (&OutputId, &ManagedDrmSurface)> {
@@ -826,27 +790,10 @@ impl DrmSurfaceManager {
                 continue;
             }
 
-            // CPU-upload buffers have no Vulkan ownership transfer, but
-            // their independent KMS lifecycle must still have no pending flip
-            // before GBM allocations and framebuffer registrations are dropped.
+            // CPU-upload buffers retain an independent KMS lifecycle and must
+            // have no pending flip before their GBM allocations are released.
             if let Err(error) = managed.cpu_frame_pool.output_disabled() {
                 errors.push(format!("output {output_id} CPU framebuffer pool: {error}"));
-                continue;
-            }
-
-            // The successful clear ioctl proves that KMS no longer scans
-            // out the current frame. Convert that external release into an
-            // explicit lifecycle transition, then wait for Vulkan to reacquire
-            // foreign-owned images before releasing their backing allocations.
-            let retirement = (|| {
-                let coordinator = managed.presentation.frame_coordinator_mut();
-                coordinator.output_disabled()?;
-                managed.frame_pool.acquire_all_released(coordinator)?;
-                managed.frame_pool.retire_all(coordinator)?;
-                Ok::<(), VulkanDrmFramePoolError>(())
-            })();
-            if let Err(error) = retirement {
-                errors.push(format!("output {output_id}: {error}"));
                 continue;
             }
 
