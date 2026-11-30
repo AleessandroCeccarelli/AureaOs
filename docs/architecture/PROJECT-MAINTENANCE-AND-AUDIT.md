@@ -99,7 +99,7 @@ Percorso osservato:
 1. `components/aurea-desktop/src/main.rs` inizializza diagnostica, carica la preferenza layout tastiera e costruisce `DesktopCompositorFactory`.
 2. `components/aurea-shell/src/app.rs` crea `DisplayColorController`, il canale touchpad, `ShellRuntime`, event bus e canale interazioni.
 3. Il thread compositor invoca `CompositorFactory::create` passando display policy, interazioni e ricevitore touchpad.
-4. `components/aurea-desktop/src/compositor_factory.rs` crea il compositor e avvia `WelcomeClientProcess`.
+4. `components/aurea-desktop/src/compositor_factory.rs` crea e restituisce direttamente il servizio del compositor nativo.
 5. `components/aurea-compositor/src/service.rs` costruisce il server Wayland e applica le preferenze iniziali supportate.
 6. Il runtime shell riceve eventi e interazioni compositor.
 
@@ -670,8 +670,8 @@ L'input non è più soltanto un puntatore dimostrativo: nel compositor esistono 
 
 - `aurea-desktop/src/main.rs` avvia la composition root, inizializza diagnostica e carica il layout tastiera.
 - `aurea-shell/src/app.rs` crea ShellRuntime, canali display/input/interazioni e il thread proprietario del compositor.
-- `aurea-desktop/src/compositor_factory.rs` crea il server Wayland e avvia `WelcomeClientProcess`.
-- Il client Welcome è al momento il primo client grafico esplicito avviato dalla factory.
+- `aurea-desktop/src/compositor_factory.rs` crea il server Wayland e restituisce il servizio compositor senza avviare client dimostrativi.
+- Non viene avviato alcun client grafico dimostrativo: il desktop deve essere disegnato dal compositor nativo.
 - Non è stata trovata nella factory una composizione/registrazione di Dock, Launcher, pannelli, Quick Settings o notification center come superfici native. Il fatto che esistano i modelli di stato Shell non prova che esista la relativa UI.
 
 ### 22.2 Shell: stato e canali
