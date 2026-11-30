@@ -3,17 +3,17 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Coordinates Vulkan image ownership with one output's KMS page-flip lifecycle.
+//! Coordinates GPU image ownership with one output's KMS page-flip lifecycle.
 
 use std::{collections::HashMap, error::Error, fmt};
 
-use crate::vulkan::{
-    VulkanFrameResourceId, VulkanFrameResourceRegistry, VulkanFrameResourceRegistryError,
+use crate::drm::gpu_frame_resource::{
+    GpuFrameResourceId, GpuFrameResourceRegistry, GpuFrameResourceRegistryError,
 };
 
 use super::presentation::{DrmFramebufferId, DrmPresentationError, DrmPresentationLifecycle};
 
-/// Errors returned while coordinating one output's Vulkan/KMS frame lifecycle.
+/// Errors returned while coordinating one output's GPU/KMS frame lifecycle.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DrmOutputFrameError {
     NoPendingFrame,
@@ -25,7 +25,7 @@ pub enum DrmOutputFrameError {
     ForeignOwnershipNotReleased(DrmFramebufferId),
     FramebufferStillScannedOut(DrmFramebufferId),
     Lifecycle(DrmPresentationError),
-    Resource(VulkanFrameResourceRegistryError),
+    Resource(GpuFrameResourceRegistryError),
 }
 
 impl fmt::Display for DrmOutputFrameError {
@@ -73,7 +73,7 @@ impl fmt::Display for DrmOutputFrameError {
                 write!(formatter, "KMS presentation lifecycle failed: {error}")
             }
             Self::Resource(error) => {
-                write!(formatter, "Vulkan frame-resource lifecycle failed: {error}")
+                write!(formatter, "GPU frame-resource lifecycle failed: {error}")
             }
         }
     }
@@ -101,7 +101,7 @@ impl From<VulkanFrameResourceRegistryError> for DrmOutputFrameError {
 #[derive(Debug, Default)]
 pub struct DrmOutputFrameCoordinator {
     resources: VulkanFrameResourceRegistry,
-    framebuffer_resources: HashMap<DrmFramebufferId, VulkanFrameResourceId>,
+    framebuffer_resources: HashMap<DrmFramebufferId, GpuFrameResourceId>,
     presentation: DrmPresentationLifecycle,
 }
 
@@ -111,7 +111,7 @@ impl DrmOutputFrameCoordinator {
         Self::default()
     }
 
-    /// Registers a framebuffer and its associated Vulkan lifecycle record.
+    /// Registers a framebuffer and its associated GPU lifecycle record.
     pub fn register_framebuffer(
         &mut self,
         framebuffer: DrmFramebufferId,
@@ -135,7 +135,7 @@ impl DrmOutputFrameCoordinator {
             .ok_or(DrmOutputFrameError::UnknownFramebuffer(framebuffer))
     }
 
-    /// Begins rendering into a registered framebuffer's Vulkan image.
+    /// Begins rendering into a registered framebuffer's GPU image.
     pub fn begin_render(
         &mut self,
         framebuffer: DrmFramebufferId,
@@ -145,7 +145,7 @@ impl DrmOutputFrameCoordinator {
         Ok(())
     }
 
-    /// Cancels a render after a definitively rejected Vulkan submission.
+    /// Cancels a render after a definitively rejected GPU submission.
     pub fn cancel_render(
         &mut self,
         framebuffer: DrmFramebufferId,
