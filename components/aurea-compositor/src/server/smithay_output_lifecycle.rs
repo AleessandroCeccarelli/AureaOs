@@ -67,6 +67,7 @@ pub(super) fn initialize_device_outputs(state: &mut WaylandState, node: DrmNode)
             gbm,
             Size::from((64, 64)),
             gles,
+            native_modes.clone(),
         );
 
         let presenter = match presenter {
