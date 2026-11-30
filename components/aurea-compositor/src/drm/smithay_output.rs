@@ -21,13 +21,30 @@ use smithay::{
             compositor::{DrmCompositor, FrameFlags, PrimaryPlaneElement},
             exporter::gbm::GbmFramebufferExporter,
         },
-        renderer::gles::GlesRenderer,
+        renderer::{
+            element::{
+                render_elements,
+                surface::WaylandSurfaceRenderElement,
+                texture::TextureRenderElement,
+            },
+            gles::{GlesRenderer, GlesTexture},
+        },
     },
     output::Output,
     utils::{Buffer, Size},
 };
 
-use crate::{gles::GlesBackend, render::RenderScene};
+use crate::{
+    desktop::WallpaperFitMode,
+    gles::{GlesBackend, wallpaper::GlesWallpaperTextureCache},
+    render::RenderScene,
+};
+
+render_elements! {
+    AureaGlesRenderElement<=GlesRenderer>;
+    Wallpaper=TextureRenderElement<GlesTexture>,
+    Surface=WaylandSurfaceRenderElement<GlesRenderer>,
+}
 
 /// Smithay's native per-output DRM compositor type used by AureaOS.
 pub type NativeDrmCompositor = DrmCompositor<
@@ -40,6 +57,7 @@ pub type NativeDrmCompositor = DrmCompositor<
 /// A single physical output driven by Smithay's GLES/GBM/KMS pipeline.
 pub struct SmithayDrmOutput {
     compositor: NativeDrmCompositor,
+    wallpaper_cache: GlesWallpaperTextureCache,
 }
 
 impl SmithayDrmOutput {
@@ -80,7 +98,10 @@ impl SmithayDrmOutput {
         )
         .map_err(|error| format!("Smithay DRM compositor initialization failed: {error}"))?;
 
-        Ok(Self { compositor })
+        Ok(Self {
+            compositor,
+            wallpaper_cache: GlesWallpaperTextureCache::default(),
+        })
     }
 
     /// Renders the current Wayland surface trees over the captured desktop color.
@@ -96,7 +117,34 @@ impl SmithayDrmOutput {
         scale: f64,
         output_origin: (i32, i32),
     ) -> Result<bool, String> {
-        let elements = scene.render_elements(renderer, scale, output_origin);
+        let (width, height) = self.compositor.current_mode().size();
+        let output_size = (u32::from(width), u32::from(height));
+
+        let mut elements = Vec::<AureaGlesRenderElement>::new();
+        if let Some(wallpaper) = scene.desktop().wallpaper() {
+            self.wallpaper_cache
+                .prepare(renderer, wallpaper)
+                .map_err(|error| format!("AureaOS wallpaper preparation failed: {error}"))?;
+            if let Some(element) = self.wallpaper_cache.render_element(
+                output_size,
+                scale,
+                WallpaperFitMode::Fill,
+            ) {
+                elements.push(element.into());
+            }
+        } else {
+            self.wallpaper_cache.clear();
+        }
+
+        // The wallpaper is deliberately inserted first: all application
+        // surface trees are composited above the desktop background.
+        elements.extend(
+            scene
+                .render_elements(renderer, scale, output_origin)
+                .into_iter()
+                .map(Into::into),
+        );
+
         let clear_color = scene.desktop().surface().background_color();
         let frame = self
             .compositor
