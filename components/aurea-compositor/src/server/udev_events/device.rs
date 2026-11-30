@@ -64,7 +64,7 @@ pub(in crate::server) fn handle_drm_event(
                             if let Some(Err(error)) = surfaces.retire_released_frame(crtc, released)
                             {
                                 eprintln!(
-                                    "AureaOS: failed to reacquire released Vulkan scanout frame on {node}: {error}"
+                                    "AureaOS: failed to retire released legacy GPU scanout frame on {node}: {error}"
                                 );
                             }
                         }
