@@ -208,7 +208,7 @@ pub(super) fn open_and_integrate(state: &mut WaylandState, node: DrmNode) -> io:
 
         // A failed KMS clear means the kernel may still reference buffers
         // owned by this surface manager. Do not drop the manager or any of
-        // its GBM/Vulkan/DRM dependencies on this rollback path.
+        // its GBM/GLES/DRM dependencies on this rollback path.
         if let Some(surfaces) = state.drm_surfaces.get_mut(&node) {
             if let Err(clear_error) = surfaces.clear() {
                 return Err(io::Error::other(format!(
@@ -384,7 +384,6 @@ pub(super) fn remove_device(state: &mut WaylandState, node: DrmNode) -> io::Resu
     super::super::gles_lifecycle::remove_gles_backend(state, node);
     super::super::gbm_lifecycle::remove_gbm_device(state, node);
 
-    state.vulkan_backends.remove(&node);
     state.drm_devices.remove(node);
     state.drm_device_registry.remove(node);
 
