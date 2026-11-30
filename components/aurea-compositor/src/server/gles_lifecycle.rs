@@ -64,8 +64,6 @@ pub(super) fn initialize_gles_backend(state: &mut WaylandState, node: DrmNode) {
 
 /// Publishes only format/modifier pairs shared by every active GLES renderer.
 pub(super) fn refresh_gles_dmabuf_feedback(state: &mut WaylandState) {
-    use smithay::backend::renderer::ImportDma;
-
     let mut backends = state.gles_backends.values();
     let Some(first) = backends.next() else {
         state.compositor.clear_dmabuf_formats();
@@ -88,7 +86,7 @@ pub(super) fn refresh_gles_dmabuf_feedback(state: &mut WaylandState) {
         .and_then(|primary| {
             state.udev_device_ids.iter()
                 .find(|(_, path)| path == primary.path())
-                .and_then(|(node, _)| node.dev_id().ok())
+                .map(|(node, _)| node.dev_id())
         })
         .or_else(|| state.compositor.dmabuf_main_device());
 
@@ -107,12 +105,15 @@ pub(super) fn refresh_gles_dmabuf_feedback(state: &mut WaylandState) {
     let feedback = match DmabufFeedbackBuilder::new(main_device, formats.iter().cloned()).build() {
         Ok(feedback) => feedback,
         Err(error) => {
+            state.compositor.clear_dmabuf_formats();
             tracing::warn!(%error, "AureaOS: unable to build GLES linux-dmabuf feedback");
             return;
         }
     };
     let display_handle = state.display.handle();
-    state.compositor.initialize_dmabuf_global(&display_handle, formats, feedback, main_device);
+    state
+        .compositor
+        .initialize_dmabuf_global(&display_handle, formats, feedback, main_device);
 }
 
 /// Releases the renderer only after its DRM-owned KMS surfaces have been

@@ -18,7 +18,7 @@ use smithay::backend::{
     allocator::{format::FormatSet, gbm::GbmDevice},
     drm::DrmDeviceFd,
     egl::{context::EGLContext, display::EGLDisplay},
-    renderer::{gles::GlesRenderer, ImportDma},
+    renderer::{ImportDma, gles::GlesRenderer},
 };
 
 /// Failure while initializing the Smithay GLES2 renderer for a DRM device.

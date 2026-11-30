@@ -386,7 +386,8 @@ pub(super) fn remove_device(state: &mut WaylandState, node: DrmNode) -> io::Resu
     // Recompute feedback only after the GPU policy has selected its new
     // primary device. Refreshing before this point can still resolve the
     // unplugged GPU as primary and leave the old feedback published.
-    super::super::vulkan_lifecycle::refresh_dmabuf_feedback(state);
+    #[cfg(feature = "gles")]
+    super::super::gles_lifecycle::refresh_gles_dmabuf_feedback(state);
 
     Ok(())
 }
