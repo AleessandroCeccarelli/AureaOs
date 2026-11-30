@@ -39,6 +39,7 @@ pub(in crate::server) fn handle_drm_event(
             // only for outputs that have not completed the presenter handoff.
             match state.smithay_outputs.on_vblank(crtc) {
                 Ok(true) => return,
+                Ok(false) if state.smithay_outputs.owns_crtc(crtc) => return,
                 Ok(false) => {}
                 Err(error) => {
                     state.error = Some(io::Error::other(format!(

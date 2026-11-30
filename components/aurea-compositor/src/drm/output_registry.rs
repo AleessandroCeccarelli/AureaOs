@@ -82,10 +82,19 @@ impl SmithayOutputRegistry {
         Ok(())
     }
 
+    /// Returns whether a Smithay presenter owns this CRTC.
+    ///
+    /// Ownership is independent of whether a frame is currently pending. This
+    /// prevents VBlank events for an idle Smithay output from reaching the
+    /// legacy presentation backends.
+    pub(crate) fn owns_crtc(&self, crtc: crtc::Handle) -> bool {
+        self.outputs.values().any(|output| output.crtc() == crtc)
+    }
+
     /// Completes a queued frame only for the presenter owning this CRTC.
     ///
-    /// Returns false when no Smithay presenter owns the CRTC or has a frame
-    /// awaiting VBlank; returns true when the matching swapchain advanced.
+    /// Returns false when no frame is awaiting VBlank; returns true when the
+    /// matching swapchain advanced.
     pub(crate) fn on_vblank(&mut self, crtc: crtc::Handle) -> Result<bool, String> {
         let Some(presenter) = self
             .outputs
