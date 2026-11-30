@@ -92,9 +92,9 @@ The desktop is not complete. A real visible desktop, full input behavior, shared
 
 OpenGL ES 2 through EGL is the selected baseline rendering path for the AureaOS compositor, using Smithay's maintained GL renderer and Fedora/Mesa. The desktop remains Wayland-only; choosing GLES does not introduce X11 or XWayland.
 
-Smithay's Pixman renderer is the only planned software fallback and must be enabled only when the actual DRM/presentation path and measured performance make it useful. Vulkan is no longer a required graphics API for installation or desktop startup.
+Smithay's Pixman renderer is the only planned software fallback and must be enabled only when the actual DRM/presentation path and measured performance make it useful. OpenGL ES 2 through EGL is the sole selected hardware rendering API; Vulkan is not part of the product architecture.
 
-The existing Vulkan implementation is transitional. Do not expand it. The migration order is: integrate the Smithay GLES renderer; connect it to the existing AureaOS scene and output policy; establish real DRM/KMS presentation; verify client surfaces, wallpaper and cursor; then remove obsolete Vulkan modules, dependencies, shaders, Cargo features, installer checks and documentation. No tests or builds are claimed by this architecture decision.
+The compositor source of truth is the Smithay GLES2/EGL path. Do not reintroduce Vulkan modules, dependencies, shaders, feature flags or runtime checks. Preserve DRM/KMS, GBM, DMA-BUF and synchronization only where they are required by the active GLES presentation path. Pixman remains a planned fallback and is not considered validated until exercised end to end.
 
 The compositor should reuse Smithay's maintained EGL/GL, DRM/KMS, GBM, libinput, udev and libseat abstractions. Fedora/Mesa owns drivers and userspace graphics implementation. AureaOS must not maintain a duplicate GPU inventory, driver stack, session manager or general DRM/GBM backend.
 
