@@ -119,3 +119,13 @@ No build, cargo check, rustfmt, test, ISO generation or hardware validation was 
 This adapter is a migration foundation, **not yet the active output path**. It currently converts mapped Wayland toplevel/popup surface trees via `RenderScene::render_elements`; AureaOS-owned wallpaper, desktop icons, panels, context menu and other shell visuals are still drawn by the legacy Vulkan scene compositor and must be migrated into Smithay render elements before switching the live dispatcher. Existing `ManagedDrmSurface`, custom presentation managers, Vulkan/CPU framebuffer pools, `server/rendering.rs` and Vulkan DMA-BUF import feedback are still active. No old path has been deleted.
 
 Smithay 0.7 API reference used for this implementation: `backend::drm::compositor::DrmCompositor`, its documented `GbmAllocator` / `GbmFramebufferExporter` constructor and `queue_frame` / `frame_submitted` lifecycle. See https://smithay.github.io/smithay/smithay/backend/drm/compositor/index.html.
+
+
+### 30 November 2026 — GLES scene background connected
+
+- Updated `drm/smithay_output.rs` so the Smithay DRM compositor obtains its frame clear color from `RenderScene::desktop().surface().background_color()` instead of accepting an independent caller-supplied color. This makes the desktop snapshot the single source of truth for the fallback background in the GLES frame.
+- Kept the synchronization wait conditional on `RenderFrameResult::needs_sync()` and explicitly consumed the wait result, matching Smithay's documented 0.7 DRM compositor flow.
+- Updated the DRM output initialization diagnostic to report GLES2/EGL rather than Vulkan as the required renderer direction.
+- Added a migration-status correction to `DESKTOP-RENDERING-AND-MEDIA-PIPELINE.md`: historical Vulkan descriptions now explicitly identify the legacy implementation and the active GLES migration boundary.
+
+The Smithay adapter remains a foundation, not the active presenter. It still renders only mapped Wayland surface trees over the desktop fallback color; wallpaper, native desktop artwork and shell overlays are not yet migrated. The live dispatcher and `ManagedDrmSurface` still depend on Vulkan. No build, formatting, tests, CI run, ISO build or physical-display validation was performed for this change.
