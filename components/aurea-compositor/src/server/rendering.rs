@@ -14,6 +14,7 @@ use std::{
 static RENDERED_OUTPUT_FRAMES: AtomicU64 = AtomicU64::new(0);
 
 use crate::{
+    drm::smithay_output::SmithayDrmOutput,
     drm::{
         cpu_scanout_renderer::VulkanCpuOutputBackend, scanout_renderer::VulkanOutputScanoutBackend,
     },
@@ -21,9 +22,8 @@ use crate::{
         NoCompatiblePresentationPath, PresentationBackendSupport, PresentationPath,
         PresentationSelector,
     },
-    server::state::WaylandState,
     renderer::RenderTarget,
-    drm::smithay_output::SmithayDrmOutput,
+    server::state::WaylandState,
 };
 
 /// Adapts one Smithay GLES presenter to AureaOS's backend-independent renderer contract.
@@ -89,7 +89,9 @@ pub(super) fn render_pending_outputs(state: &mut WaylandState) -> io::Result<()>
             &mut state.gles_backends,
         );
         let presenter = presenters.get_mut(output_id).ok_or_else(|| {
-            io::Error::other(format!("Smithay presenter disappeared for output {output_id}"))
+            io::Error::other(format!(
+                "Smithay presenter disappeared for output {output_id}"
+            ))
         })?;
         // A new mode or frame must never replace buffers still owned by KMS.
         // Wait for the matching CRTC VBlank before advancing this output.
@@ -97,7 +99,9 @@ pub(super) fn render_pending_outputs(state: &mut WaylandState) -> io::Result<()>
             continue;
         }
         let renderer = renderers.get_mut(&node).ok_or_else(|| {
-            io::Error::other(format!("GLES2/EGL renderer disappeared for output {output_id}"))
+            io::Error::other(format!(
+                "GLES2/EGL renderer disappeared for output {output_id}"
+            ))
         })?;
         let mut backend = SmithayGlesOutputBackend {
             presenter,
@@ -105,9 +109,11 @@ pub(super) fn render_pending_outputs(state: &mut WaylandState) -> io::Result<()>
         };
         compositor
             .render_output(&mut backend, output_id)
-            .map_err(|error| io::Error::other(format!(
-                "AureaOS: Smithay GLES rendering failed for output {output_id}: {error}"
-            )))?;
+            .map_err(|error| {
+                io::Error::other(format!(
+                    "AureaOS: Smithay GLES rendering failed for output {output_id}: {error}"
+                ))
+            })?;
     }
 
     let WaylandState {
