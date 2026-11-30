@@ -186,10 +186,13 @@ impl SmithayDrmOutput {
             .frame_submitted()
             .map(|completed| completed.is_some())
             .map_err(|error| format!("Smithay KMS VBlank completion failed: {error}"))?;
-        self.frame_pending = false;
         if completed {
+            self.frame_pending = false;
             self.staged_previous_mode = None;
         }
+        // A VBlank without a completed Smithay frame is not proof that KMS
+        // released the submitted buffer. Keep ownership pending and do not
+        // permit another render or a mode rollback.
         Ok(completed)
     }
 
