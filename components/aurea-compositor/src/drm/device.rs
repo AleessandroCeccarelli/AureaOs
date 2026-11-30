@@ -170,9 +170,11 @@ impl DrmDevice {
     ) -> Result<smithay::backend::drm::DrmSurface, DrmDeviceError> {
         self.device
             .create_surface(recovery.crtc, recovery.mode, &[recovery.connector])
-            .map_err(|error| DrmDeviceError::OpenFailed(format!(
-                "failed to restore transferred KMS surface: {error}"
-            )))
+            .map_err(|error| {
+                DrmDeviceError::OpenFailed(format!(
+                    "failed to restore transferred KMS surface: {error}"
+                ))
+            })
     }
 
     /// Returns a reference to the DRM device file descriptor.
