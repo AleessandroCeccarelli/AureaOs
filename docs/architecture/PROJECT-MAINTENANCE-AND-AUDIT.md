@@ -15,7 +15,7 @@
 ## 1. Regole operative non negoziabili
 
 1. **Fedora Linux 45 amd64 è la base del prodotto e la piattaforma di destinazione.** Fedora è anche l'ambiente di sviluppo e build di riferimento.
-2. **Wayland nativo, Smithay, Vulkan.** Nessun X11, XWayland o backend OpenGL nel progetto desktop.
+2. **Wayland nativo, Smithay, OpenGL ES 2/EGL.** Pixman è l'unico fallback software previsto, subordinato a integrazione e verifica. Vulkan è codice legacy in migrazione, non architettura di destinazione. Nessun X11 o XWayland.
 3. Non introdurre dipendenze senza controllare disponibilità, versione, licenza, ABI, pacchetti Fedora Linux 45 e comportamento in runtime.
 4. Un modulo presente non equivale a una funzione completa. Tracciare sempre il percorso: configurazione → avvio → API → servizio → evento → UI → persistenza → test.
 5. **Modularità:** un file deve avere una responsabilità chiara. Evitare file monolitici; obiettivo ordinario sotto 400 righe. I file più grandi richiedono motivazione e piano di suddivisione.
@@ -38,7 +38,7 @@ AureaOS Roma 1.0 è una distribuzione Fedora con un livello desktop progettato e
 - GPL-3.0-or-later per il lavoro originale AureaOS; branding e proprietà del prodotto non significano software closed-source.
 
 ### 2.2 Stack desktop
-- Rust, Smithay, Wayland, Calloop, libseat, DRM/KMS, Udev, GBM e Vulkan.
+- Rust, Smithay, Wayland, Calloop, libseat, DRM/KMS, Udev, GBM, GLES2/EGL; Pixman è il fallback software pianificato.
 - PipeWire per multimedia, NetworkManager per rete, systemd per servizi.
 - Flatpak e Flathub per applicazioni di terze parti.
 - La compatibilità con applicazioni X11/OpenGL non è garantita dal solo supporto Flatpak: valutazione applicazione per applicazione.
@@ -968,3 +968,12 @@ This is the renderer initialization foundation, not a completed renderer migrati
 6. Align installer preflight and Fedora packages with EGL/GLES capabilities rather than Vulkan requirements.
 
 No build, cargo check, rustfmt, tests, ISO generation or physical hardware validation was run for the GLES source changes. CI and visible desktop presentation remain unverified.
+
+
+## Correzione architetturale grafica — 30 novembre 2026
+
+Questa sezione aggiorna le precedenti descrizioni Vulkan-only presenti nelle sezioni storiche del libro. La fonte autorevole è ora `docs/architecture/AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md`: renderer accelerato Smithay GLES2 tramite EGL; fallback software Smithay/Pixman soltanto dopo integrazione e verifica delle prestazioni. Vulkan non è richiesto dal prodotto e non deve essere aggiunto a installer, build o runtime come requisito.
+
+Stato effettivo del codice su `main`: renderer GLES per DRM inizializzato e adattatore `SmithayDrmOutput` presente; l'adattatore usa il colore del desktop dal frame snapshot e converte le superfici Wayland in render elements Smithay. Non è ancora il presenter attivo. Il dispatcher `server/rendering.rs`, i pool in `ManagedDrmSurface`, la gestione DMA-BUF e la composizione di wallpaper/icone/pannelli/menu restano legati al percorso Vulkan. Nessuna rimozione Vulkan è stata completata. La migrazione e la validazione CI/hardware restano aperte.
+
+Le sezioni precedenti che descrivono Vulkan, CPU readback o direct scanout vanno lette come inventario storico del codice esistente, non come decisioni di architettura approvate. Non cancellare dettagli d'inventario finché il percorso sostitutivo non è stato integrato e verificato.
