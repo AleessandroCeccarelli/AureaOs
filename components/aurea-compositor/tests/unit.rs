@@ -14,8 +14,6 @@ use aurea_compositor::output::{
 #[path = "unit/drm_presentation.rs"]
 mod drm_presentation;
 
-
-
 #[path = "unit/frame_scheduler.rs"]
 mod frame_scheduler;
 
@@ -31,17 +29,6 @@ mod output_manager;
 #[path = "unit/compositor_output_reconciliation.rs"]
 mod compositor_output_reconciliation;
 
-
-
 #[cfg(feature = "drm")]
 #[path = "unit/dmabuf_layout.rs"]
 mod dmabuf_layout;
-
-
-
-
-
-
-
-
-
