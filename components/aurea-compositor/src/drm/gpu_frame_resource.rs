@@ -445,7 +445,7 @@ impl GpuFrameResource {
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Stable identifiers and ownership lookup for GPU frames awaiting KMS release.
+// Stable identifiers and ownership lookup for GPU frames awaiting KMS release.
 
 use std::{collections::BTreeMap, error::Error, fmt};
 
