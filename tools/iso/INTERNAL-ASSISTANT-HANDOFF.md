@@ -519,3 +519,41 @@ must be moved to a renderer-independent runtime owner (or to the GLES
 renderer where GPU upload truly belongs) before deleting the helper. Preserve
 the frame-polling behavior that lets the first wallpaper and native cursor
 finish asynchronously without relying on unrelated client input.
+
+
+## Smithay connector-refresh teardown hardening — 2026-11-30
+
+A source audit of the live connector-refresh path found an ownership hazard:
+`initialize_drm_surfaces` removed a device's Smithay presenters directly
+before rebuilding native KMS surfaces. Unlike confirmed physical hot-unplug,
+a connector/mode refresh occurs while the DRM device is still active; dropping
+a presenter without first disabling its KMS plane could release GBM buffers
+that scanout may still reference. The refresh error path also removed logical
+outputs unconditionally, which could indirectly drop a presenter after a
+failed disable.
+
+Changes committed to `main`:
+
+- Added `SmithayOutputRegistry::disable_device(device_id)`. It attempts to
+  disable every presenter owned by that DRM device and reports aggregated
+  failures while retaining all registry entries.
+- `initialize_drm_surfaces` now requires successful per-device presenter
+  disable before removing presenter ownership or clearing/recreating legacy
+  surface state.
+- A failed connector refresh no longer calls `remove_device_outputs`; it
+  preserves existing presenter/output ownership rather than risking a drop
+  after a failed KMS disable.
+- Commits: `1d190ac099a3e2ecdfbf61a6ab7f8be16e2b7a08`,
+  `945bca67e66ae2baa9d02752ea3ebbb9b3202159`.
+
+Validation policy for this work pass: do not trigger GitHub Actions for each
+small source edit. Accumulate the related Smithay output-lifecycle changes,
+then run the workspace formatting/build/tests and inspect the complete CI
+matrix together. These two commits have not yet been compiled or tested.
+Physical connector refresh, VT switching and KMS buffer lifetime still require
+hardware validation.
+
+Next: continue the Smithay output lifecycle audit, especially the interaction
+between session resume, output mode changes and the per-output presenter
+registry. Preserve presenter/GBM/GLES/DRM ownership whenever a KMS disable or
+rollback operation fails.
