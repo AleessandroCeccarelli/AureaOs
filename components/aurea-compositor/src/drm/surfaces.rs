@@ -3,7 +3,7 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Owns native Smithay DRM surfaces for discovered physical outputs.
+//! Tracks native DRM surfaces awaiting exclusive handoff to Smithay GLES.
 
 use std::{collections::HashMap, error::Error, fmt};
 
@@ -121,6 +121,11 @@ impl ManagedDrmSurface {
     pub fn surface(&self) -> &DrmSurface {
         &self.surface
     }
+
+    /// Grants the server lifecycle exclusive mutable access for explicit KMS cleanup.
+    pub(crate) fn surface_mut(&mut self) -> &mut DrmSurface {
+        &mut self.surface
+    }
 }
 
 /// Minimal KMS configuration needed to recreate a transferred surface.
@@ -183,6 +188,15 @@ impl DrmSurfaceManager {
 
     pub fn get_mut(&mut self, output_id: OutputId) -> Option<&mut ManagedDrmSurface> {
         self.surfaces.get_mut(&output_id)
+    }
+
+    /// Removes an already-disabled or physically detached surface from the registry.
+    ///
+    /// This method only updates userspace ownership bookkeeping; it never issues KMS ioctls.
+    pub(crate) fn remove(&mut self, output_id: OutputId) -> Option<ManagedDrmSurface> {
+        let managed = self.surfaces.remove(&output_id)?;
+        self.crtc_owners.remove(&managed.crtc());
+        Some(managed)
     }
 
     /// Transfers the native surface to Smithay while retaining enough
@@ -280,78 +294,5 @@ impl DrmSurfaceManager {
         self.crtc_owners.clear();
     }
 
-    /// Disables every untransferred KMS surface before releasing its ownership.
-    ///
-    /// Every surface is attempted. Successfully disabled surfaces are removed;
-    /// failed surfaces and their CRTC ownership remain retained so callers can
-    /// retry teardown before releasing dependent DRM/GBM/GLES resources.
-    pub fn clear(&mut self) -> Result<(), String> {
-        let output_ids: Vec<_> = self.surfaces.keys().copied().collect();
-        let mut errors = Vec::new();
-        let mut cleared = Vec::new();
 
-        for output_id in output_ids {
-            let Some(managed) = self.surfaces.get_mut(&output_id) else {
-                continue;
-            };
 
-            if let Err(error) = managed.surface.clear() {
-                errors.push(format!("output {output_id}: {}", error));
-                continue;
-            }
-
-            cleared.push(output_id);
-        }
-
-        for output_id in cleared {
-            self.surfaces.remove(&output_id);
-        }
-
-        self.crtc_owners
-            .retain(|_, output_id| self.surfaces.contains_key(output_id));
-
-        if errors.is_empty() {
-            Ok(())
-        } else {
-            Err(errors.join("; "))
-        }
-    }
-}
-
-impl Drop for DrmSurfaceManager {
-    fn drop(&mut self) {
-        // Best-effort fallback for hot-unplug and partial startup teardown.
-        // Explicit pause/shutdown paths call clear() while they can report errors.
-        let _ = self.clear();
-    }
-}
-
-/// Clears map values and retains entries whose cleanup failed.
-#[cfg(test)]
-fn clear_and_retain<K, V, E>(
-    entries: &mut HashMap<K, V>,
-    mut clear: impl FnMut(&V) -> Result<(), E>,
-) -> Vec<String>
-where
-    K: Copy + Eq + std::hash::Hash,
-    E: fmt::Display,
-{
-    let mut cleared = Vec::new();
-    let mut errors = Vec::new();
-
-    for (key, value) in entries.iter() {
-        match clear(value) {
-            Ok(()) => cleared.push(*key),
-            Err(error) => errors.push(error.to_string()),
-        }
-    }
-
-    for key in cleared {
-        entries.remove(&key);
-    }
-
-    errors
-}
-
-#[cfg(test)]
-mod cleanup_tests;

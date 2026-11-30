@@ -178,7 +178,7 @@ pub(super) fn open_and_integrate(state: &mut WaylandState, node: DrmNode) -> io:
         // owned by this surface manager. Do not drop the manager or any of
         // its GBM/GLES/DRM dependencies on this rollback path.
         if let Some(surfaces) = state.drm_surfaces.get_mut(&node) {
-            if let Err(clear_error) = surfaces.clear() {
+            if let Err(clear_error) = super::super::drm_surface_lifecycle::clear_manager(surfaces) {
                 return Err(io::Error::other(format!(
                     "{error}; rollback could not disable KMS surfaces for {node}: {clear_error}; graphics dependencies remain retained"
                 )));
@@ -226,7 +226,7 @@ pub(super) fn initialize_drm_surfaces(state: &mut WaylandState, node: DrmNode) -
 
     // Never drop an existing manager until every KMS surface was disabled.
     if let Some(existing) = state.drm_surfaces.get_mut(&node) {
-        existing.clear().map_err(|error| {
+        super::super::drm_surface_lifecycle::clear_manager(existing).map_err(|error| {
             io::Error::other(format!(
                 "cannot replace DRM surfaces for {node}; previous surfaces remain owned: {error}"
             ))

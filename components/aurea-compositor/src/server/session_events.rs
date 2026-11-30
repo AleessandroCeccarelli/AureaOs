@@ -58,23 +58,6 @@ where
     Ok(())
 }
 
-/// Clears every managed KMS surface while the libseat session still owns DRM.
-#[cfg(feature = "drm")]
-pub(super) fn clear_drm_surfaces(state: &mut WaylandState) -> Option<String> {
-    let mut errors = Vec::new();
-
-    for (node, surfaces) in state.drm_surfaces.iter_mut() {
-        if let Err(error) = surfaces.clear() {
-            errors.push(format!("DRM device {node}: {error}"));
-        }
-    }
-
-    if errors.is_empty() {
-        None
-    } else {
-        Some(errors.join("; "))
-    }
-}
 
 /// Registers libseat activation and pause events with the event loop.
 #[cfg(feature = "drm")]
@@ -109,8 +92,8 @@ pub(super) fn register_session_events(
                     )),
                     Ok(()) => {
                         state.smithay_outputs.clear();
-                        // Disable legacy KMS planes before releasing their allocators.
-                        match clear_drm_surfaces(state) {
+                        // Clear untransferred native surfaces through the server lifecycle before releasing allocators.
+                        match super::drm_surface_lifecycle::clear_all(state) {
                             None => {
                                 // GLES renderers retain the GBM device and EGL
                                 // context they were created from. Drop them only

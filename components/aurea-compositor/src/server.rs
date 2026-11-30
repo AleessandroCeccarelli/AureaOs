@@ -11,6 +11,9 @@ mod display_events;
 mod event_loop;
 
 #[cfg(feature = "drm")]
+mod drm_surface_lifecycle;
+
+#[cfg(feature = "drm")]
 mod gbm_lifecycle;
 
 #[cfg(feature = "gles")]
