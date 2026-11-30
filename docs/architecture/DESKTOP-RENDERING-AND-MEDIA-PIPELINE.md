@@ -401,3 +401,15 @@ The overlay remains non-fatal when the generated context-menu RGBA payload is
 missing. Its four menu commands remain semantic intents; this rendering change
 does not implement command dispatch. No build, test, rustfmt or physical visual
 validation has been run for this change.
+
+
+### GLES desktop-item selection treatment — 30 November 2026
+
+The earlier Vulkan-only status above is superseded for the Smithay GLES output
+adapter. Per-output desktop item geometry now drives both the selected Trash
+artwork and a renderer-local 64×64 premultiplied-alpha blue outline. The
+outline is generated from bounded CPU pixel data, uploaded through the same
+GLES desktop-artwork cache, and layered immediately behind the icon. It is
+only emitted for the selected item in the immutable frame snapshot. This is
+source integration; visible alpha blending, z-order and interaction still
+require grouped runtime and physical-display validation.
