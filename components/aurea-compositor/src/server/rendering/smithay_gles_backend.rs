@@ -7,10 +7,7 @@
 
 use std::io;
 
-use crate::{
-    drm::smithay_output::SmithayDrmOutput,
-    renderer::RenderTarget,
-};
+use crate::{drm::smithay_output::SmithayDrmOutput, renderer::RenderTarget};
 
 /// Adapts one Smithay GLES presenter to AureaOS's backend-independent renderer contract.
 pub(super) struct SmithayGlesOutputBackend<'a> {
