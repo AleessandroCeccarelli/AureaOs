@@ -372,7 +372,7 @@ impl DrmSurfaceManager {
             {
                 Some("the legacy KMS presenter still owns a current or pending frame")
             } else if !managed.frame_pool.is_empty() {
-                Some("the Vulkan scanout pool still retains framebuffers")
+                Some("the legacy GPU scanout pool still retains framebuffers")
             } else if managed.cpu_frame_pool.pending().is_some()
                 || !managed.cpu_frame_pool.is_empty()
             {
@@ -425,7 +425,7 @@ impl DrmSurfaceManager {
 
     /// Transfers one completely idle surface to Smithay's native compositor.
     ///
-    /// The old Vulkan/CPU presentation owners are discarded only when they hold
+    /// The old legacy GPU/CPU presentation owners are discarded only when they hold
     /// no framebuffers, no KMS page flip is pending, and no mode transaction is
     /// staged. This prevents two presentation lifecycles from owning one CRTC.
     pub(crate) fn take_for_smithay(
@@ -664,7 +664,7 @@ impl DrmSurfaceManager {
         Ok(())
     }
 
-    /// Completes the Vulkan acquire and retires a framebuffer released by KMS.
+    /// Completes the legacy GPU ownership transition and retires a framebuffer released by KMS.
     ///
     /// `None` means the CRTC no longer belongs to a managed output.
     pub fn retire_released_frame(
@@ -744,7 +744,7 @@ impl DrmSurfaceManager {
         self.on_vblank_with_confirmation(node, crtc, true)
     }
 
-    /// Completes a Vulkan page flip without confirming a staged modeset.
+    /// Completes a legacy GPU page flip without confirming a staged modeset.
     /// The transaction owner must confirm it after every target CRTC completes.
     pub fn on_vblank_deferred(
         &mut self,
@@ -800,7 +800,7 @@ impl DrmSurfaceManager {
     /// This must only be used from a confirmed `UdevEvent::Removed` path. The
     /// kernel has already detached the DRM device and torn down its KMS state,
     /// so issuing further disable ioctls is both unnecessary and likely to fail.
-    /// Dependent GBM/Vulkan/DRM owners must still be released after this manager.
+    /// Dependent GBM/GLES/DRM owners must still be released after this manager.
     pub fn release_after_device_removal(&mut self) {
         self.surfaces.clear();
         self.crtc_owners.clear();
@@ -810,7 +810,7 @@ impl DrmSurfaceManager {
     ///
     /// Every surface is attempted. Successfully disabled surfaces are removed;
     /// failed surfaces and their CRTC ownership remain retained so callers can
-    /// retry teardown and must not release dependent GBM/Vulkan resources.
+    /// retry teardown and must not release dependent GBM/GLES resources.
     pub fn clear(&mut self) -> Result<(), String> {
         let output_ids: Vec<_> = self.surfaces.keys().copied().collect();
         let mut errors = Vec::new();
