@@ -58,7 +58,6 @@ where
     Ok(())
 }
 
-
 /// Registers libseat activation and pause events with the event loop.
 #[cfg(feature = "drm")]
 pub(super) fn register_session_events(
