@@ -113,6 +113,9 @@ pub(super) fn build(
         drm_surfaces: std::collections::HashMap::new(),
 
         #[cfg(feature = "drm")]
+        smithay_outputs: crate::drm::output_registry::SmithayOutputRegistry::new(),
+
+        #[cfg(feature = "drm")]
         gbm_devices: crate::drm::gbm::GbmDeviceManager::new(),
 
         #[cfg(feature = "drm")]
