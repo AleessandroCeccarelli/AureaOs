@@ -31,6 +31,7 @@ pub mod presentation;
 pub mod presentation_backend;
 pub mod registry;
 pub mod session;
+pub(crate) mod smithay_output;
 pub mod surfaces;
 
 pub use plane_formats::{
