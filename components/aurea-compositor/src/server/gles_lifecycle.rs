@@ -35,7 +35,11 @@ pub(super) fn initialize_gles_backend(state: &mut WaylandState, node: DrmNode) {
         return;
     }
 
-    let Some(drm_fd) = state.drm_devices.get(node).map(|device| device.fd().clone()) else {
+    let Some(drm_fd) = state
+        .drm_devices
+        .get(node)
+        .map(|device| device.fd().clone())
+    else {
         tracing::warn!(%node, "AureaOS: cannot initialize GLES; DRM device is not managed");
         return;
     };
