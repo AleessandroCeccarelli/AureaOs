@@ -127,3 +127,14 @@ The GLES migration has begun on `main`, but is not complete:
 Next task is the actual video/rendering block rewrite: migrate per-output surface buffers and KMS page-flip ownership to Smithay GBM buffered surfaces; render the AureaOS scene through `GlesRenderer`; replace the Vulkan dispatcher and feedback lifecycle; integrate and validate Pixman; then delete Vulkan code/dependencies/assets/configuration and stale docs. Keep DRM/KMS, Wayland surfaces, scene ordering, wallpaper, desktop elements, color policy, output modes and hotplug behavior.
 
 No local build, formatting, tests, ISO build or physical validation was run for the initial GLES foundation. Follow the agreed grouped verification workflow.
+
+
+## Compositor migration progress — 2026-11-30
+
+Added `components/aurea-compositor/src/drm/smithay_output.rs` and registered it from `drm.rs`. The new adapter is built around Smithay 0.7 `DrmCompositor<GbmAllocator, GbmFramebufferExporter, (), DrmDeviceFd>`. It uses EGL renderable DMA-BUF formats, same-node GBM allocation/export, Smithay plane/damage composition, explicit render-fence wait when requested, KMS queueing and VBlank completion.
+
+**Still not active or complete:** the adapter only converts mapped Wayland toplevel/popup surfaces. Wallpaper, desktop items, panels, context menus, native shell artwork and the rest of the AureaOS scene are still rendered by the legacy Vulkan scene compositor. The live dispatcher still uses Vulkan direct scanout and Vulkan CPU-readback compatibility. The custom KMS presentation/framebuffer lifecycle and Vulkan DMA-BUF feedback/import path also remain active. Do not switch the live output path until the full scene adapter, output initialization, hotplug, mode transactions, session pause/resume and VBlank routing are migrated together.
+
+Next: port all AureaOS-owned scene layers to Smithay GLES render elements (including wallpaper, desktop icons, panels, context menu and SHM/DMA-BUF surface handling); then make Smithay's output compositor the sole per-output KMS owner and route mode changes/hotplug/VBlank through it. After CI and physical output validation, remove the custom presentation managers, CPU upload/readback pools, Vulkan modules/dependencies/assets and stale Vulkan-only policy.
+
+No build, formatting, tests, ISO build or hardware validation was run for this adapter.
