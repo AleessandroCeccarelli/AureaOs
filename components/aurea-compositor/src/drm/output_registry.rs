@@ -515,7 +515,7 @@ impl SmithayOutputRegistry {
     pub(crate) fn disable_device(&mut self, device_id: u64) -> Result<(), String> {
         let mut errors = Vec::new();
         for (output_id, presenter) in self.outputs.iter_mut() {
-            if ((*output_id >> 32) as u64) != device_id {
+            if output_device_id(*output_id) != device_id {
                 continue;
             }
             if let Err(error) = presenter.disable() {
