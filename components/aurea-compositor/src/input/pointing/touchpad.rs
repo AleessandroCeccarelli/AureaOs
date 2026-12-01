@@ -36,9 +36,9 @@ pub(super) fn capabilities(device: &Device) -> TouchpadCapabilities {
     let click_methods = device.config_click_methods();
     let acceleration_profiles = device.config_accel_profiles();
 
-    #[cfg(feature = "drm")]
-    let disable_while_trackpointing = device.config_dwtp_is_available();
-    #[cfg(not(feature = "drm"))]
+    // The pinned libinput API exposes disable-while-typing (DWT), but not
+    // disable-while-trackpointing (DWTP). Do not advertise an unsupported
+    // setting as available.
     let disable_while_trackpointing = false;
 
     TouchpadCapabilities {
