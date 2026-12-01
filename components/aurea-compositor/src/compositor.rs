@@ -277,8 +277,14 @@ impl AureaCompositor {
 
     /// Marks a successfully queued output frame as retaining attached DMA-BUFs.
     #[cfg(feature = "drm")]
-    pub(crate) fn begin_dmabuf_frame(&self, output_id: OutputId) {
-        self.dmabuf_buffer_uses.begin_frame(output_id);
+    pub(crate) fn begin_dmabuf_frame(
+        &self,
+        output_id: OutputId,
+        buffers: impl IntoIterator<
+            Item = smithay::reexports::wayland_server::protocol::wl_buffer::WlBuffer,
+        >,
+    ) {
+        self.dmabuf_buffer_uses.begin_frame(output_id, buffers);
     }
 
     /// Releases retired DMA-BUFs after the output's matching VBlank.
@@ -287,16 +293,22 @@ impl AureaCompositor {
         self.dmabuf_buffer_uses.complete_frame(output_id);
     }
 
-    /// Releases retired DMA-BUFs after every presenter on a device is quiesced.
+    /// Drops pending and current scanout ownership after an output is disabled.
     #[cfg(feature = "drm")]
-    pub(crate) fn complete_dmabuf_device_frames(&self, device_id: u64) {
-        self.dmabuf_buffer_uses.complete_device_frames(device_id);
+    pub(crate) fn disable_dmabuf_output(&self, output_id: OutputId) {
+        self.dmabuf_buffer_uses.disable_output(output_id);
     }
 
-    /// Releases retired DMA-BUFs after all presenters have been disabled.
+    /// Drops pending and current scanout ownership after a DRM device is quiesced.
     #[cfg(feature = "drm")]
-    pub(crate) fn complete_all_dmabuf_frames(&self) {
-        self.dmabuf_buffer_uses.complete_all_frames();
+    pub(crate) fn disable_dmabuf_device_frames(&self, device_id: u64) {
+        self.dmabuf_buffer_uses.disable_device_frames(device_id);
+    }
+
+    /// Drops pending and current scanout ownership after every presenter is disabled.
+    #[cfg(feature = "drm")]
+    pub(crate) fn disable_all_dmabuf_frames(&self) {
+        self.dmabuf_buffer_uses.disable_all_frames();
     }
 
     /// Marks the client resource destroyed while retaining any surface or in-flight frame ownership.
