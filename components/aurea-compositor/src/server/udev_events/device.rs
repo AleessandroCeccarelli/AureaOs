@@ -117,17 +117,18 @@ pub(in crate::server) fn handle_drm_event(
                     if let Some(transaction) = state.pending_display_configuration.as_mut() {
                         transaction.on_vblank(output_id);
                     }
-                    let recovered = retry_invalidated_kms_batch(state);
+                    retry_invalidated_kms_batch(state);
                     super::super::display_configuration::complete_if_ready(state);
-                    if recovered {
-                        retry_queued_device_changes(state);
-                    }
+                    // Completing the last participant VBlank can release a
+                    // deferred Udev refresh even when no invalidated KMS batch
+                    // needed recovery. The retry helper itself verifies that
+                    // the display transaction and staged batch are fully clear.
+                    retry_queued_device_changes(state);
                     return;
                 }
                 Ok(None) if state.smithay_outputs.owns_crtc(node, crtc) => {
-                    if retry_invalidated_kms_batch(state) {
-                        retry_queued_device_changes(state);
-                    }
+                    retry_invalidated_kms_batch(state);
+                    retry_queued_device_changes(state);
                     return;
                 }
                 Ok(None) => {}
@@ -141,9 +142,8 @@ pub(in crate::server) fn handle_drm_event(
             // Even a VBlank unrelated to a queued frame is a safe event-loop
             // point: a previous rollback attempt may have failed transiently
             // and must not depend on another compositor frame being requested.
-            if retry_invalidated_kms_batch(state) {
-                retry_queued_device_changes(state);
-            }
+            retry_invalidated_kms_batch(state);
+            retry_queued_device_changes(state);
         }
         smithay::backend::drm::DrmEvent::Error(error) => {
             state.error = Some(io::Error::other(format!("DRM device {node}: {error}")));
