@@ -371,3 +371,17 @@ The DRM output lifecycle now requires both prerequisites before creating native 
 When no active output can be initialized, the startup error now includes each discovered DRM node and whether GBM and GLES2/EGL initialization succeeded. This narrows the next boot-log diagnosis to the actual failed stage without adding a software fallback or hiding the failure.
 
 No tests, compilation, CI, ISO build or hardware validation were run, as requested.
+
+## 1 December 2026 — VBlank routing and first visible desktop layers audit
+
+A focused follow-up traced the active DRM notifier and render-element path in the current source:
+
+- Startup and hotplug both register each DRM device's notifier with Calloop. The shared handler routes each VBlank to SmithayOutputRegistry::on_vblank using both the DRM node identity and the device-local CRTC handle.
+- The registry advances only the presenter that owns that CRTC. A VBlank without a queued frame does not release swapchain ownership; a queued frame remains pending until Smithay confirms completion.
+- The wallpaper selection defaults to the embedded aureaos-blue-flow asset. The compositor's bounded decoder is polled from the event loop, and successful decode schedules output frames.
+- The active Smithay GLES presenter prepares the wallpaper texture and appends it behind Wayland surfaces. Native cursor artwork is prepared as a front-most element; pointer placement and the cursor asset warm-up are started after outputs are published.
+- The initial output-frame request is made when the Calloop loop starts. The source path from output registration through render submission and matching VBlank is therefore connected; no missing VBlank dispatch or wallpaper scheduling link was found in this pass.
+
+This remains source-level evidence only. It cannot prove that the target GPU/driver accepts the selected KMS mode, GBM scanout formats, EGL context or page-flip sequence. No runtime boot journal or hardware DRM state was available, so no physical boot cause is claimed. The next meaningful discriminator remains the first-boot journal from aurea-desktop.service and kernel DRM messages.
+
+No code tests, compilation, CI, ISO generation or hardware validation were run, as requested.
