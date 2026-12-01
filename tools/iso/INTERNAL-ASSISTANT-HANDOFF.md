@@ -974,3 +974,23 @@ This green CI result is not physical-display validation. ISO build/boot, actual 
 ## Verification result — 2026-11-30
 
 GitHub Actions run `46513898787` for commit `9c8f93659d1efffe6ee678190873be4e73f111ae` completed with **success** for all four jobs: formatting, Fedora 45 workspace build/tests, native media/desktop compatibility and dependency security audit. The main job passed workspace check, compositor DRM+GLES check, workspace tests and compositor DRM+GLES tests. This validates the source-level KMS lifecycle ownership split and shutdown routing; it does not certify physical monitor scanout or a booted ISO.
+
+
+## 1 December 2026 — video/display block continuation
+
+The public display-management boundary is now connected on branch
+`work/video-block-display-manager-bridge`:
+
+- `server/display_manager.rs` implements the shared `DisplayManager`
+  contract and translates public `DisplayId` requests into the existing
+  Calloop-owned KMS configuration queue.
+- `DisplayInventory::reconcile_manager` maintains the public snapshot and
+  opaque-ID mapping from the authoritative `OutputManager`.
+- The transaction owner continues to stage Smithay native modes, render the
+  detached candidate's first frame, wait for every participating CRTC VBlank,
+  publish Wayland state, and explicitly finalize the KMS batch.
+- Enable/disable requests are rejected rather than changing logical state
+  without a matching native CRTC transition.
+- New bridge tests are present but not yet executed. Do not claim CI or
+  hardware validation until the full Fedora 45 checks and physical output
+  tests have completed.
