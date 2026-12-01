@@ -12,6 +12,8 @@ mod display_configuration;
 mod display_events;
 #[cfg(feature = "drm")]
 mod display_inventory;
+#[cfg(feature = "drm")]
+mod display_manager;
 mod event_loop;
 
 #[cfg(feature = "drm")]
@@ -49,4 +51,6 @@ mod output_lifecycle;
 
 #[cfg(feature = "drm")]
 pub use display_configuration::DisplayConfigurationHandle;
+#[cfg(feature = "drm")]
+pub use display_manager::CompositorDisplayManager;
 pub use event_loop::WaylandServer;
