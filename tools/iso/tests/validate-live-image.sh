@@ -7,7 +7,7 @@ fail() { echo "AureaOS Live ISO validation: $*" >&2; exit 1; }
 [[ $# == 1 ]] || usage
 ISO="$(realpath -- "$1")"
 [[ -s "$ISO" ]] || fail "ISO is missing or empty: $ISO"
-for tool in xorriso unsquashfs mktemp grep find mdir mtype lsinitrd; do
+for tool in xorriso unsquashfs mktemp grep find mdir lsinitrd; do
     command -v "$tool" >/dev/null 2>&1 || fail "required validation tool not found: $tool"
 done
 TEMP="$(mktemp -d "${TMPDIR:-/tmp}/aureaos-iso-validation.XXXXXX")"
