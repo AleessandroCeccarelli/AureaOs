@@ -6,10 +6,16 @@
 //! Runtime display inventory bridging public DisplayId values to compositor outputs.
 
 use std::collections::BTreeMap;
-use std::sync::{Arc, Mutex, RwLock, mpsc::{self, Receiver, Sender}};
+use std::sync::{
+    Arc, Mutex, RwLock,
+    mpsc::{self, Receiver, Sender},
+};
 
 use aurea_desktop_api::display::{
-    DisplayCapabilities, DisplayConfiguration, DisplayConnector, DisplayDescriptor, DisplayEvent, DisplayId, DisplayLayout, DisplayManagementMode, DisplayMode, DisplayOutputConfiguration, DisplayPlacement, DisplayPosition, DisplayRefreshPolicy, DisplayScale, DisplayManagerSnapshot,
+    DisplayCapabilities, DisplayConfiguration, DisplayConnector, DisplayDescriptor, DisplayEvent,
+    DisplayId, DisplayLayout, DisplayManagementMode, DisplayManagerSnapshot, DisplayMode,
+    DisplayOutputConfiguration, DisplayPlacement, DisplayPosition, DisplayRefreshPolicy,
+    DisplayScale,
 };
 
 use crate::output::{OutputId, OutputManager, OutputRegistry};
@@ -73,10 +79,17 @@ impl DisplayInventory {
 
     /// Reconciles the public inventory and publishes a complete API snapshot
     /// from the same authoritative logical output manager.
-    pub(super) fn reconcile_manager(&mut self, manager: &OutputManager) -> Result<(), &'static str> {
+    pub(super) fn reconcile_manager(
+        &mut self,
+        manager: &OutputManager,
+    ) -> Result<(), &'static str> {
         self.reconcile(manager.registry())?;
 
-        let previous = self.manager_snapshot.read().map_err(|_| "Display manager snapshot lock poisoned")?.clone();
+        let previous = self
+            .manager_snapshot
+            .read()
+            .map_err(|_| "Display manager snapshot lock poisoned")?
+            .clone();
         let mut output_ids = BTreeMap::new();
         let mut outputs = Vec::new();
         let mut placements = Vec::new();
@@ -103,7 +116,8 @@ impl DisplayInventory {
             });
 
             let position = manager.layout().get(output.id()).unwrap_or_default();
-            let scale_numerator = output.fractional_scale()
+            let scale_numerator = output
+                .fractional_scale()
                 .map(|scale| scale.numerator())
                 .or_else(|| output.scale().checked_mul(120))
                 .unwrap_or(120);
@@ -124,12 +138,21 @@ impl DisplayInventory {
             displays: self.snapshot(),
             configuration: DisplayConfiguration {
                 management_mode: previous.configuration.management_mode,
-                layout: DisplayLayout { placements, primary_display },
+                layout: DisplayLayout {
+                    placements,
+                    primary_display,
+                },
                 outputs,
             },
         };
-        *self.manager_output_ids.write().map_err(|_| "Display manager mapping lock poisoned")? = output_ids;
-        *self.manager_snapshot.write().map_err(|_| "Display manager snapshot lock poisoned")? = snapshot;
+        *self
+            .manager_output_ids
+            .write()
+            .map_err(|_| "Display manager mapping lock poisoned")? = output_ids;
+        *self
+            .manager_snapshot
+            .write()
+            .map_err(|_| "Display manager snapshot lock poisoned")? = snapshot;
         Ok(())
     }
 
@@ -287,8 +310,8 @@ fn connector_from_name(name: &str) -> DisplayConnector {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use aurea_desktop_api::display::DisplayManager;
     use crate::output::{DisplayOutput, OutputMode};
+    use aurea_desktop_api::display::DisplayManager;
 
     fn registry(id: OutputId, name: &str) -> OutputRegistry {
         let mode = OutputMode::new(1920, 1080, 60_000).unwrap();
