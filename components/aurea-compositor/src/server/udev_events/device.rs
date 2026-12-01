@@ -335,6 +335,13 @@ pub(super) fn changed_device(state: &mut WaylandState, node: DrmNode) -> io::Res
 }
 
 pub(super) fn remove_device(state: &mut WaylandState, node: DrmNode) -> io::Result<()> {
+    // Invalidate any in-flight multi-output transaction before its presenters
+    // are removed. Surviving outputs are rolled back now or after their VBlank.
+    state.smithay_outputs
+        .invalidate_batch_for_device(node.dev_id() as u64)
+        .map_err(|error| io::Error::other(format!(
+            "cannot recover KMS mode transaction after removing {node}: {error}"
+        )))?;
     remove_device_outputs(state, node);
 
     // This path runs only after Udev has confirmed device removal. The

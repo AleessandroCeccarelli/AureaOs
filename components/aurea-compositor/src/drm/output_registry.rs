@@ -45,6 +45,8 @@ pub(crate) struct SmithayOutputRegistry {
     staged_mode_batch: Option<HashSet<OutputId>>,
     /// Members still waiting for their first post-modeset VBlank.
     awaiting_mode_vblank: Option<HashSet<OutputId>>,
+    /// True when a participant disappeared and surviving staged modes must roll back.
+    invalidated_mode_batch: bool,
 }
 
 impl SmithayOutputRegistry {
@@ -225,6 +227,7 @@ impl SmithayOutputRegistry {
         if errors.is_empty() && covers_complete_batch {
             self.staged_mode_batch = None;
             self.awaiting_mode_vblank = None;
+            self.invalidated_mode_batch = false;
             Ok(())
         } else if errors.is_empty() {
             Err("rollback request did not cover the complete staged KMS batch".into())
@@ -294,9 +297,13 @@ impl SmithayOutputRegistry {
                     .iter()
                     .copied()
                     .collect::<Vec<_>>();
-                self.commit_staged_modes(&completed_batch)?;
-                self.staged_mode_batch = None;
-                self.awaiting_mode_vblank = None;
+                if self.invalidated_mode_batch {
+                    self.abort_staged_mode_batch()?;
+                } else {
+                    self.commit_staged_modes(&completed_batch)?;
+                    self.staged_mode_batch = None;
+                    self.awaiting_mode_vblank = None;
+                }
             }
         } else if self.staged_mode_batch.is_none() {
             // A batch with no VBlank wait set is not an ordinary single-output
@@ -310,6 +317,34 @@ impl SmithayOutputRegistry {
         }
 
         Ok(true)
+    }
+
+    /// Invalidates a transaction when one of its DRM devices is unplugged.
+    ///
+    /// The removed device can no longer be rolled back through KMS. Surviving
+    /// participants are retained and rolled back; if they still have queued
+    /// frames, recovery is deferred until their matching VBlanks arrive.
+    pub(crate) fn invalidate_batch_for_device(&mut self, device_id: u64) -> Result<(), String> {
+        let Some(batch) = self.staged_mode_batch.as_mut() else {
+            return Ok(());
+        };
+        let removed = batch.iter().copied()
+            .filter(|output_id| ((*output_id >> 32) as u64) == device_id)
+            .collect::<Vec<_>>();
+        if removed.is_empty() {
+            return Ok(());
+        }
+        self.invalidated_mode_batch = true;
+        for output_id in removed {
+            batch.remove(&output_id);
+            if let Some(awaiting) = self.awaiting_mode_vblank.as_mut() {
+                awaiting.remove(&output_id);
+            }
+        }
+        if self.awaiting_mode_vblank.as_ref().is_some_and(HashSet::is_empty) {
+            self.abort_staged_mode_batch()?;
+        }
+        Ok(())
     }
 
     pub(crate) fn remove(&mut self, output_id: OutputId) -> Option<SmithayDrmOutput> {
@@ -373,6 +408,7 @@ impl SmithayOutputRegistry {
     pub(crate) fn clear(&mut self) {
         self.staged_mode_batch = None;
         self.awaiting_mode_vblank = None;
+        self.invalidated_mode_batch = false;
         self.outputs.clear();
     }
 }
