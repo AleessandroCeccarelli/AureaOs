@@ -5,7 +5,7 @@
 
 //! Calloop-owned state for an in-flight multi-output display transaction.
 
-use std::collections::BTreeSet;
+use std::{collections::BTreeSet, sync::mpsc::Sender};
 
 use crate::{output::{OutputId, manager::OutputManager}};
 
@@ -17,6 +17,7 @@ pub(super) struct PendingDisplayConfiguration {
     changed_outputs: Vec<OutputId>,
     awaiting_vblank: BTreeSet<OutputId>,
     invalidated: bool,
+    completion: Option<Sender<Result<(), String>>>,
 }
 
 impl PendingDisplayConfiguration {
@@ -60,7 +61,19 @@ impl PendingDisplayConfiguration {
             changed_outputs,
             awaiting_vblank,
             invalidated: false,
+            completion: None,
         })
+    }
+
+    pub(super) fn with_completion(mut self, completion: Sender<Result<(), String>>) -> Self {
+        self.completion = Some(completion);
+        self
+    }
+
+    pub(super) fn complete(self, result: Result<(), String>) {
+        if let Some(completion) = self.completion {
+            let _ = completion.send(result);
+        }
     }
 
     /// Records completion only for an output participating in this transaction.
@@ -106,12 +119,13 @@ impl PendingDisplayConfiguration {
 
     /// Consumes the transaction only after the caller has independently
     /// verified KMS batch readiness and successful Wayland publication.
-    pub(super) fn into_candidate(self) -> Result<(OutputManager, Vec<OutputId>), Self> {
+    pub(super) fn into_candidate(self) -> Result<(OutputManager, Vec<OutputId>, Sender<Result<(), String>>), Self> {
         if !self.is_ready() {
             return Err(self);
         }
 
-        Ok((self.candidate, self.changed_outputs))
+        let completion = self.completion.expect("staged display transaction must have a completion channel");
+        Ok((self.candidate, self.changed_outputs, completion))
     }
 }
 
