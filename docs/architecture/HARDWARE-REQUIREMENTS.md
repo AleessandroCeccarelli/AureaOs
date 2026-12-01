@@ -28,7 +28,7 @@ These are design targets, not certification claims. A configuration is supported
 |---|---|---|---|
 | GLES accelerated | Maintained driver provides EGL, GLES 2.0+, required texture/import operations and a working DRM/KMS presentation route | Native Smithay GLES renderer; optional effects depend on measured capabilities | Primary target; certify per tested hardware/driver |
 | GLES constrained | GLES works but optional formats, modifiers, extensions or performance are limited | Use conservative formats and disable optional effects; avoid assuming direct scanout or explicit sync | Compatibility target; not certified by GPU family name |
-| Software rendering | Hardware GLES path is unavailable or unsuitable, but a working Pixman renderer and compatible output presentation path are available | Reduced desktop composition on CPU | Planned fallback; not yet certified end-to-end |
+| Unsupported graphics | No usable GLES2/EGL path or no compatible DRM/KMS presentation route | Report the specific missing capability; do not silently switch to another graphics backend or X11 | Not supported |
 | Unsupported | No usable EGL/GLES path and no validated software renderer/presentation path, or resources are insufficient for a usable session | Report the specific missing capability; do not silently switch to another graphics backend or X11 | Not supported |
 
 Pixman availability in the dependency graph is not proof that its buffers can be allocated, exported and presented on the target DRM/KMS device. Its complete lifecycle must be implemented and tested before it can be advertised as a supported fallback.
