@@ -37,7 +37,7 @@ The initial target is UEFI x86_64. Legacy BIOS/CSM is not a Roma 1.0 acceptance 
 - Verify the ISO checksum and write the exact candidate directly with Fedora Media Writer.
 - Boot the direct-written USB on the target Lenovo in UEFI mode.
 - Record GRUB `videoinfo` output and confirm the graphical menu uses the best firmware-supported mode.
-- If dracut stalls, perform one diagnostic boot with `rd.shell rd.debug rd.live.debug=1 log_buf_len=1M` and preserve `/run/initramfs/rdsosreport.txt`, `/run/initramfs/init.log`, `journalctl -b`, `dmesg` and `/proc/cmdline`.
+- If dracut stalls, perform one diagnostic boot with `rd.shell rd.debug rd.kiwi.debug=1 log_buf_len=1M` and preserve `/run/initramfs/rdsosreport.txt`, `/run/initramfs/init.log`, `journalctl -b`, `dmesg` and `/proc/cmdline`.
 - Confirm that systemd starts the AureaOS desktop service and the desktop reaches a visible session.
 - Test Ventoy separately as an optional compatibility check.
 
