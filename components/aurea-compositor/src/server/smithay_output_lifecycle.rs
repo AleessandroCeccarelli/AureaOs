@@ -49,7 +49,7 @@ fn preflight_device_outputs(state: &mut WaylandState, node: DrmNode) -> io::Resu
                 "AureaOS: cannot create Smithay presenter for {output_id}: its Wayland output is not published"
             )));
         }
-        if state.smithay_outputs.owns_crtc(node, managed.crtc()) {
+        if state.smithay_outputs.owns_crtc(node.clone(), managed.crtc()) {
             return Err(io::Error::other(format!(
                 "AureaOS: CRTC {:?} for output {output_id} is already owned by a Smithay presenter",
                 managed.crtc()
