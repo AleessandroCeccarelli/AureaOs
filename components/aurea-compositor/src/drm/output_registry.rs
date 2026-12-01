@@ -214,9 +214,7 @@ impl SmithayOutputRegistry {
                 format!("no Smithay presenter is registered for output {output_id}")
             })?;
             if presenter.has_pending_frame() {
-                return Err(format!(
-                    "output {output_id} still has a pending KMS frame"
-                ));
+                return Err(format!("output {output_id} still has a pending KMS frame"));
             }
         }
 
