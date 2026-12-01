@@ -309,13 +309,10 @@ impl SmithayOutputRegistry {
     }
 
     pub(crate) fn remove(&mut self, output_id: OutputId) -> Option<SmithayDrmOutput> {
-        if let Some(batch) = self.staged_mode_batch.as_mut() {
-            batch.remove(&output_id);
-            if batch.is_empty() {
-                self.staged_mode_batch = None;
-                self.awaiting_mode_vblank = None;
-            }
-        }
+        // Do not silently shrink an in-flight batch: doing so would allow the
+        // remaining CRTCs to commit a configuration whose participant vanished.
+        // The stale participant deliberately keeps the transaction fail-closed;
+        // the lifecycle owner must abort/recover it before starting another batch.
         self.outputs.remove(&output_id)
     }
 
@@ -323,13 +320,9 @@ impl SmithayOutputRegistry {
     ///
     /// AureaOS OutputId reserves its upper 32 bits for the DRM device ID.
     pub(crate) fn remove_device(&mut self, device_id: u64) {
-        if let Some(batch) = self.staged_mode_batch.as_mut() {
-            batch.retain(|output_id| (*output_id >> 32) as u64 != device_id);
-            if batch.is_empty() {
-                self.staged_mode_batch = None;
-                self.awaiting_mode_vblank = None;
-            }
-        }
+        // A disappearing DRM device invalidates, rather than completes, every
+        // transaction that included one of its CRTCs. Keep the participant IDs
+        // so neither VBlank nor a later caller can commit the surviving subset.
         self.outputs
             .retain(|output_id, _| (*output_id >> 32) as u64 != device_id);
     }
