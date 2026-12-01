@@ -483,7 +483,8 @@ impl DmabufBufferUseRegistry {
 /// Updates retained DMA-BUF ownership throughout a committed surface tree.
 ///
 /// A buffer remains unreleased while it is the surface's current attachment.
-/// Replacing it, detaching it, or switching to SHM releases the old buffer.
+/// Replacing it, detaching it, or switching to SHM retires the old attachment;
+/// the release event is deferred until every output's submitted frame completes.
 #[cfg(feature = "drm")]
 pub fn update_surface_tree_dmabuf_buffer_lifecycle(
     root: &WlSurface,
