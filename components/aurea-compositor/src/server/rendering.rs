@@ -14,6 +14,18 @@ use crate::{renderer::RenderTarget, server::state::WaylandState};
 use smithay_gles_backend::SmithayGlesOutputBackend;
 
 pub(super) fn render_pending_outputs(state: &mut WaylandState) -> io::Result<()> {
+    // An unplugged participant invalidates the whole mode transaction. Retry
+    // its rollback at this event-loop safe point, but never render through an
+    // unresolved transaction or while a participant still owns a queued frame.
+    match state.smithay_outputs.retry_invalidated_mode_batch() {
+        Ok(true) => {}
+        Ok(false) => return Ok(()),
+        Err(error) => {
+            return Err(io::Error::other(format!(
+                "AureaOS: retrying invalidated KMS mode transaction failed: {error}"
+            )));
+        }
+    }
     // Smithay presenters are rendered through the same immutable scene and
     // output-target contract as every AureaOS backend. Their swapchain and KMS
     // submission remain entirely owned by Smithay.
