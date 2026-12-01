@@ -219,6 +219,20 @@ impl DisplayInventory {
     /// an inventory validation/allocation failure cannot leave public display
     /// descriptors behind the compositor's committed configuration.
     pub(super) fn validate_reconcile(&self, registry: &OutputRegistry) -> Result<(), &'static str> {
+        // Match reconcile_manager's full public-API validation before the
+        // compositor commits its logical candidate. A scale that cannot be
+        // represented must fail before physical KMS state is finalized.
+        for output in registry.iter() {
+            let numerator = output
+                .fractional_scale()
+                .map(|scale| scale.numerator())
+                .or_else(|| output.scale().checked_mul(120))
+                .ok_or("Compositor output scale overflowed the display API range")?;
+            if DisplayScale::new(numerator).is_none() {
+                return Err("Compositor output scale is outside the public display API range");
+            }
+        }
+
         let mut preview = Self {
             next_id: self.next_id,
             outputs: self.outputs.clone(),
@@ -416,6 +430,22 @@ mod tests {
         );
         assert_eq!(inventory.snapshot(), original);
         assert!(receiver.try_recv().is_err());
+    }
+
+
+    #[test]
+    fn rejects_unrepresentable_scale_before_candidate_commit() {
+        let mode = OutputMode::new(1920, 1080, 60_000).unwrap();
+        let mut registry = OutputRegistry::new();
+        assert!(registry.register(
+            DisplayOutput::new(10, "DP-1", vec![mode], mode, 5).unwrap()
+        ));
+
+        let inventory = DisplayInventory::new();
+        assert_eq!(
+            inventory.validate_reconcile(&registry),
+            Err("Compositor output scale is outside the public display API range")
+        );
     }
 
     #[test]
