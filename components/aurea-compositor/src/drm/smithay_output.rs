@@ -45,6 +45,7 @@ use crate::{
         native_cursor::GlesNativeCursorTexture, wallpaper::GlesWallpaperTextureCache,
     },
     render::{RenderScene, shm_buffer::ShmBufferSnapshot},
+    renderer::RenderTarget,
 };
 
 render_elements! {

@@ -14,7 +14,6 @@ use crate::{
         DesktopIconTextureKey, desktop_context_menu_asset, desktop_icon_asset,
         desktop_item_geometries, load_desktop_icon_snapshot,
     },
-    gles::desktop_artwork::GlesDesktopArtworkCache,
     render::{RenderScene, shm_buffer::ShmBufferSnapshot},
     renderer::RenderTarget,
 };

@@ -9,7 +9,7 @@ mod smithay_gles_backend;
 
 use std::io;
 
-use crate::{renderer::RenderTarget, server::state::WaylandState};
+use crate::server::state::WaylandState;
 
 use smithay_gles_backend::SmithayGlesOutputBackend;
 
@@ -100,7 +100,7 @@ pub(super) fn render_pending_outputs(state: &mut WaylandState) -> io::Result<()>
 }
 
 /// Rolls back staged KMS modes for every failure before frame submission.
-fn render_failure(state: &mut WaylandState, output_id: u64, error: String) -> io::Error {
+fn render_failure(state: &mut WaylandState, output_id: u128, error: String) -> io::Error {
     let rollback = state.smithay_outputs.abort_staged_mode_batch();
     io::Error::other(match rollback {
         Ok(()) => format!(
