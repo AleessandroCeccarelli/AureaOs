@@ -387,7 +387,7 @@ impl SmithayOutputRegistry {
         node: smithay::backend::drm::DrmNode,
         crtc: crtc::Handle,
     ) -> Result<Option<OutputId>, String> {
-        let Some(output_id) = self.output_for_crtc(node, crtc) else {
+        let Some(output_id) = self.output_for_crtc(node.clone(), crtc) else {
             return Ok(None);
         };
         let completed = self
