@@ -108,7 +108,7 @@ Its current technical direction includes:
 - Calloop for event-loop integration.
 - libseat for session and device access management.
 - DRM and Udev for graphics-device discovery and output lifecycle foundations.
-- Smithay GLES2/EGL as the native graphics path, with Smithay Pixman as the planned software fallback.
+- Smithay GLES2/EGL as the sole compositor rendering and presentation path; no software-renderer fallback is planned.
 - PipeWire for multimedia infrastructure.
 - NetworkManager for network management.
 - systemd for system and service management.
