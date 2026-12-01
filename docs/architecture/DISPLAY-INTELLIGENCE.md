@@ -10,13 +10,13 @@ Its goal is to make display configuration automatic by default while keeping cle
 
 The Aurea compositor already provides initial DRM device discovery, connector discovery, output lifecycle management, and Wayland output publication.
 
-The technology-independent display API foundation now exists in `components/aurea-desktop-api/src/display/`. It describes modes, verified capabilities, VRR ranges, logical placement, per-display scaling, automatic/manual policy, lifecycle events, and a transactional display-manager contract. This is an API contract, not a running service. Complete DRM/KMS mode setting, physical frame presentation, VRR control, and adaptive refresh policy remain future work.
+The technology-independent display API foundation exists in `components/aurea-desktop-api/src/display/`. It describes modes, verified capabilities, VRR ranges, logical placement, per-display scaling, automatic/manual policy, lifecycle events, and a transactional display-manager contract. The compositor now has an initial `CompositorDisplayManager` provider connected to its Calloop-owned KMS configuration queue. The service supports validated fixed-mode, scale, and position requests; enable/disable, verified VRR, adaptive refresh, and the user-facing Settings interface remain incomplete.
 
 ## Product Principles
 
 - AureaOS, not the Fedora base distribution, owns display policy and user-facing decisions.
 - Linux kernel drivers and DRM/KMS provide the hardware interfaces used to discover capabilities and apply supported configurations.
-- OpenGL ES 2 through EGL, using Smithay's GLES renderer, is the selected accelerated graphics API. Smithay/Pixman is the only planned software fallback, subject to integration and performance validation. OpenGL ES is transitional legacy code and is not a platform requirement.
+- OpenGL ES through EGL, using Smithay's GLES renderer, is the selected and exclusive accelerated graphics backend. Vulkan is not part of the AureaOS graphics path. Any software fallback must remain explicit and separately validated; it must not silently introduce a second accelerated backend.
 - The monitor and graphics driver define the actual limits. AureaOS must never request unsupported resolutions, refresh rates, or VRR ranges.
 - Automatic management is the default experience; manual configuration remains available.
 - Each connected display is discovered and managed independently.
@@ -117,7 +117,7 @@ The backend is an implementation boundary, not the policy owner.
 
 AureaOS decides what it wants; DRM/KMS and the driver determine whether the requested configuration can be applied.
 
-The current compositor already manages DRM devices and output lifecycle foundations. The future backend must integrate with this existing ownership model rather than opening competing device-management paths.
+The compositor owns DRM devices, GBM/EGL/GLES resources, Smithay presenters, and the Calloop event loop. The display service submits requests through this existing ownership model and must never open a competing DRM device-management path.
 
 ### Compositor Integration
 
@@ -125,7 +125,7 @@ The Wayland compositor supplies trusted presentation and output lifecycle inform
 
 The current compositor provides output lifecycle management, publishes registered outputs as Wayland output globals, and routes first post-modeset frames through Smithay presenters before committing the logical configuration.
 
-The source now contains the Smithay GLES2/EGL frame presenter and transactional physical mode-setting path. Physical output behavior still requires integrated Fedora builds and representative hardware validation.
+The source contains the Smithay GLES2/EGL frame presenter and transactional physical mode-setting path. The display-manager bridge submits validated requests to this owner. Integrated Fedora builds, automated tests, and representative physical-display validation are required before this block can be called complete.
 
 The compositor should not contain the entire adaptive policy engine.
 
@@ -145,7 +145,7 @@ The UI must distinguish a selected fixed mode from a live VRR operating frequenc
 
 With VRR, the selected display mode defines the usable mode and VRR envelope; the instantaneous refresh can vary during presentation.
 
-This interface is a product requirement, not an implemented feature.
+This interface remains a product requirement; the Settings → Display & Video application surface and safe user confirmation/revert flow are not yet implemented.
 
 ## Operating Rules
 
@@ -173,7 +173,7 @@ The implementation must also account for the possibility that different outputs 
 
 ## Implementation Direction
 
-The work should be delivered incrementally:
+The work is delivered incrementally. Current implementation status and remaining work:
 
 1. **Display identity and output foundations — initial implementation available.** The compositor already provides stable output identities, connector discovery, output registration, removal, and logical layout management.
 2. **DRM device and output lifecycle — initial implementation available.** Device discovery, lifecycle integration, output reconciliation, and Wayland output publication are present in the compositor.
