@@ -90,7 +90,7 @@ pub(super) fn register_session_events(
                         "Smithay output shutdown failed; retaining presenter and graphics resources: {error}"
                     )),
                     Ok(()) => {
-                        state.compositor.complete_all_dmabuf_frames();
+                        state.compositor.disable_all_dmabuf_frames();
                         // Every presenter has stopped scanout, so a staged
                         // modeset cannot receive its expected VBlank anymore.
                         // Complete the caller's request as cancelled before
