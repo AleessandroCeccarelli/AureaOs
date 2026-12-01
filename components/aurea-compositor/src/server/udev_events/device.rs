@@ -159,7 +159,20 @@ pub(in crate::server) fn handle_drm_event(
             retry_queued_device_changes(state);
         }
         smithay::backend::drm::DrmEvent::Error(error) => {
-            state.error = Some(io::Error::other(format!("DRM device {node}: {error}")));
+            // A DRM notifier error can prevent a staged participant from ever
+            // delivering its VBlank. Resolve the whole atomic display request
+            // and retain KMS rollback metadata if recovery itself fails.
+            let rollback = state.smithay_outputs.abort_staged_mode_batch();
+            let message = match rollback {
+                Ok(()) => format!("DRM device {node}: {error}"),
+                Err(rollback_error) => format!(
+                    "DRM device {node}: {error}; KMS transaction rollback failed: {rollback_error}"
+                ),
+            };
+            if let Some(transaction) = state.pending_display_configuration.take() {
+                transaction.complete(Err(message.clone()));
+            }
+            state.error = Some(io::Error::other(message));
         }
     }
 }
