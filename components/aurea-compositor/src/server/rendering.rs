@@ -70,6 +70,13 @@ pub(super) fn render_pending_outputs(state: &mut WaylandState) -> io::Result<()>
                 format!("GLES2/EGL renderer disappeared for output {output_id}"),
             ));
         }
+        // During a physical display transaction the first frame must use
+        // the detached candidate dimensions/scale/layout, not the still-live
+        // Wayland configuration. Ordinary frames keep using the live target.
+        let candidate_target = state
+            .pending_display_configuration
+            .as_ref()
+            .and_then(|transaction| transaction.render_target(output_id));
         let (compositor, presenters, renderers) = (
             &mut state.compositor,
             &mut state.smithay_outputs,
@@ -82,7 +89,10 @@ pub(super) fn render_pending_outputs(state: &mut WaylandState) -> io::Result<()>
             .get_mut(&node)
             .expect("renderer existence was checked before borrowing render state");
         let mut backend = SmithayGlesOutputBackend::new(presenter, renderer.renderer());
-        let render_result = compositor.render_output(&mut backend, output_id);
+        let render_result = match candidate_target {
+            Some(target) => compositor.render_output_with_target(&mut backend, output_id, target),
+            None => compositor.render_output(&mut backend, output_id),
+        };
         drop(backend);
         if let Err(error) = render_result {
             let rollback = presenters.abort_staged_mode_batch();
