@@ -9,7 +9,7 @@
 //! presentation queue or GPU-discovery implementation. EGL and GLES objects
 //! are created by Smithay from the GBM device opened for the owning DRM node.
 
-use std::{cell::RefCell, error::Error, fmt, rc::{Rc, Weak}, cell::RefMut};
+use std::{cell::{RefCell, RefMut}, error::Error, fmt, rc::{Rc, Weak}};
 
 #[path = "gles/desktop_artwork.rs"]
 pub mod desktop_artwork;
