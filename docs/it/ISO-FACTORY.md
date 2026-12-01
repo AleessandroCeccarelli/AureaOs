@@ -104,7 +104,8 @@ La validazione strutturale è soltanto il primo livello. Prima di dichiarare avv
 2. Scrivere quella precisa ISO direttamente su una chiavetta con Fedora Media Writer.
 3. Avviarla sul Lenovo in modalità UEFI; non usare Ventoy per la prova primaria di accettazione.
 4. Nel menu GRUB premere `c`, eseguire `videoinfo` e annotare le modalità esposte dal firmware. Verificare che il menu usi la migliore modalità disponibile a schermo intero.
-5. Se l'avvio Live si blocca, modificare la riga del kernel per un solo avvio diagnostico e aggiungere `rd.shell rd.debug rd.kiwi.debug=1 log_buf_len=1M`. Salvare `/run/initramfs/rdsosreport.txt`, `/run/initramfs/init.log`, `journalctl -b`, `dmesg` e `/proc/cmdline`.
+5. Se la voce normale si blocca, provare prima la voce failsafe generata da KIWI. Questa aggiunge `nomodeset` e il runlevel `3`, aiutando a distinguere un problema nella transizione grafica/KMS da un problema precedente nel montaggio del filesystem Live.
+6. Se l'avvio Live si blocca ancora, modificare la riga del kernel per un solo avvio diagnostico e aggiungere `rd.shell rd.debug rd.kiwi.debug=1 log_buf_len=1M`. Salvare `/run/initramfs/rdsosreport.txt`, `/run/initramfs/init.log`, `/run/initramfs/log/boot.kiwi`, `journalctl -b`, `dmesg` e `/proc/cmdline`.
 6. Verificare che appaia il desktop AureaOS e registrare il risultato completo.
 7. Proseguire con i test di puntatore/input, DRM/KMS, EGL/GLES e hardware.
 8. Provare Ventoy separatamente, soltanto come ulteriore verifica di compatibilità.
