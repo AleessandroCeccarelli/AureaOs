@@ -60,12 +60,15 @@ impl CompositorDisplayManager {
         request: DisplayConfiguration,
     ) -> Result<Vec<(OutputId, OutputConfiguration)>, DisplayManagerError> {
         request.validate()?;
-        let snapshot = self
-            .snapshot
-            .read()
-            .map_err(|_| DisplayManagerError::ConfigurationRejected)?;
+        // Keep the lock order identical to reconcile_manager: output IDs
+        // first, then the snapshot. This prevents a hotplug reconciliation
+        // from deadlocking against a concurrent display configuration request.
         let output_ids = self
             .output_ids
+            .read()
+            .map_err(|_| DisplayManagerError::ConfigurationRejected)?;
+        let snapshot = self
+            .snapshot
             .read()
             .map_err(|_| DisplayManagerError::ConfigurationRejected)?;
 
