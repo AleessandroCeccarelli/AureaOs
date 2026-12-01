@@ -7,7 +7,7 @@
 
 use std::{collections::BTreeSet, sync::mpsc::Sender};
 
-use crate::{output::{OutputId, manager::OutputManager}};
+use crate::output::{manager::OutputManager, OutputId};
 
 /// A prepared logical configuration retained until every KMS participant
 /// confirms its first frame at the requested mode.
@@ -65,7 +65,10 @@ impl PendingDisplayConfiguration {
         })
     }
 
-    pub(in crate::server) fn with_completion(mut self, completion: Sender<Result<(), String>>) -> Self {
+    pub(in crate::server) fn with_completion(
+        mut self,
+        completion: Sender<Result<(), String>>,
+    ) -> Self {
         self.completion = Some(completion);
         self
     }
@@ -119,7 +122,9 @@ impl PendingDisplayConfiguration {
 
     /// Consumes the transaction only after the caller has independently
     /// verified KMS batch readiness and successful Wayland publication.
-    pub(in crate::server) fn into_candidate(self) -> Result<(OutputManager, Vec<OutputId>, Sender<Result<(), String>>), Self> {
+    pub(in crate::server) fn into_candidate(
+        self,
+    ) -> Result<(OutputManager, Vec<OutputId>, Sender<Result<(), String>>), Self> {
         if !self.is_ready() {
             return Err(self);
         }
@@ -177,7 +182,10 @@ mod tests {
         let mut transaction =
             PendingDisplayConfiguration::new(candidate(), vec![11], vec![11]).unwrap();
 
-        assert!(transaction.into_candidate().is_err());
+        transaction = match transaction.into_candidate() {
+            Err(transaction) => transaction,
+            Ok(_) => panic!("transaction committed before its VBlank"),
+        };
         assert!(transaction.on_vblank(11));
         assert!(transaction.into_candidate().is_ok());
     }
