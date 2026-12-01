@@ -135,6 +135,18 @@ pub(super) fn stage_output_configurations(
     Ok(())
 }
 
+/// Drops an invalidated logical candidate after the KMS registry confirms
+/// that every surviving staged mode has been rolled back.
+pub(super) fn discard_invalidated_if_rolled_back(state: &mut WaylandState) {
+    let invalidated = state
+        .pending_display_configuration
+        .as_ref()
+        .is_some_and(PendingDisplayConfiguration::is_invalidated);
+    if invalidated && state.smithay_outputs.staged_mode_outputs().is_empty() {
+        state.pending_display_configuration = None;
+    }
+}
+
 /// Commits a prepared logical candidate only after both transaction trackers
 /// confirm that every first post-modeset frame completed successfully.
 pub(super) fn complete_if_ready(state: &mut WaylandState) {
