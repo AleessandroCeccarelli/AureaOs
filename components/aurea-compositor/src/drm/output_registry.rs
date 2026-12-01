@@ -270,6 +270,11 @@ impl SmithayOutputRegistry {
             self.invalidated_mode_batch = false;
             Ok(())
         } else if errors.is_empty() {
+            // A partial abort leaves the batch physically mixed: some CRTCs
+            // have reverted while others still use the staged timing. Treat it
+            // as invalidated and retry the complete retained batch at a safe
+            // point instead of allowing rendering or a later commit to proceed.
+            self.invalidated_mode_batch = true;
             Err("rollback request did not cover the complete staged KMS batch".into())
         } else {
             // A failed rollback is not a completed abort. Keep the remaining
