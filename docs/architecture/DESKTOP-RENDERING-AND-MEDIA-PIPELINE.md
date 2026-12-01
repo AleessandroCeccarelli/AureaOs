@@ -438,6 +438,6 @@ This section is the current source-level status for the video-surface path and s
 - SHM and DMA-BUF surface trees continue through Smithay's renderer path. SHM content is imported/copied according to Smithay's buffer handling; DMA-BUF client resources have the explicit pending/current scanout lifetime described above.
 - Pixman remains a planned software fallback and is not the active accelerated path. Cross-device DMA-BUF import/rendering is not claimed; Smithay multi-GPU feedback/import integration remains a separate compatibility task.
 
-Source tests now cover pending-to-scanout transition, retention until a later VBlank, empty-frame replacement, shared buffers across outputs, device-specific teardown, all-output teardown, and output-ID device encoding. The grouped Fedora 45 CI run for this change is still pending.
+Source tests now cover pending-to-scanout transition, retention until a later VBlank, empty-frame replacement, shared buffers across outputs, device-specific teardown, all-output teardown, output-ID device encoding, and odd-sized NV12 dimensions where chroma plane heights must round up. The grouped Fedora 45 CI run for this additional regression test is still pending.
 
 These changes establish source-level ownership and presentation behavior; they do not prove that every advertised format/modifier imports on the target GPU. Physical DRM/KMS scanout, direct-scanout/overlay behavior, hotplug, VT suspend/resume and real video playback remain hardware acceptance tests.
