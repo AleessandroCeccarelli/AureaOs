@@ -19,10 +19,23 @@ pub(super) fn initialize_outputs(state: &mut WaylandState) -> io::Result<()> {
 
     for node in nodes {
         if !super::gbm_lifecycle::output_presentation_ready(state.gbm_devices.contains(node)) {
-            eprintln!("AureaOS: skipping outputs for {node}: GBM presentation is unavailable");
+            tracing::warn!(%node, "AureaOS: skipping outputs; the device-owned GBM allocator is unavailable");
             continue;
         }
 
+        // Do not allocate native KMS surfaces for a device that cannot also
+        // render them. The only supported presenter is Smithay GLES2/EGL;
+        // deferring this check until presenter construction leaves a misleading
+        // partially initialized output inventory behind.
+        if !state.gles_backends.contains_key(&node) {
+            tracing::error!(
+                %node,
+                "AureaOS: skipping outputs; the device has GBM but no initialized GLES2/EGL renderer"
+            );
+            continue;
+        }
+
+        tracing::info!(%node, "AureaOS: initializing native KMS output surfaces");
         let manager = {
             let Some(device) = state.drm_devices.get_mut(node) else {
                 continue;
@@ -49,14 +62,14 @@ pub(super) fn initialize_outputs(state: &mut WaylandState) -> io::Result<()> {
 
         match output_result {
             Ok(0) => {
-                eprintln!("AureaOS: DRM device {node} has no connected, usable display connectors");
+                tracing::warn!(%node, "AureaOS: no connected, usable display connectors were found");
                 state.drm_surfaces.insert(node, manager);
             }
             Ok(_) => {
                 state.drm_surfaces.insert(node, manager);
             }
             Err(error) => {
-                eprintln!("AureaOS: logical outputs unavailable for DRM device {node}: {error}");
+                tracing::error!(%node, %error, "AureaOS: logical output registration failed");
                 // Keep native surface ownership even when logical registration fails.
                 state.drm_surfaces.insert(node, manager);
             }
@@ -74,9 +87,20 @@ fn validate_active_outputs(state: &mut WaylandState) -> io::Result<()> {
 
     let output_manager = state.compositor.output_manager();
     if output_manager.active_output_count() == 0 {
-        return Err(io::Error::other(
-            "No usable display output was initialized: check DRM/KMS, GBM, GLES2/EGL rendering support, and connected monitors",
-        ));
+        let devices = state
+            .drm_devices
+            .iter()
+            .map(|(node, _)| {
+                let gbm = state.gbm_devices.contains(*node);
+                let gles = state.gles_backends.contains_key(node);
+                format!("{node} (GBM={}, GLES2/EGL={})", gbm, gles)
+            })
+            .collect::<Vec<_>>()
+            .join(", ");
+        return Err(io::Error::other(format!(
+            "No usable display output was initialized. DRM presentation readiness: [{}]. Check the connected connector, compatible CRTC, GBM allocator, GLES2/EGL initialization and kernel modesetting.",
+            if devices.is_empty() { "no DRM devices discovered".to_owned() } else { devices }
+        )));
     }
 
     let unbacked_outputs = output_manager
