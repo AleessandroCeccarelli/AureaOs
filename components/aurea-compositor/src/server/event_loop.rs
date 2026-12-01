@@ -169,9 +169,9 @@ impl WaylandServer {
     /// remain serialized by the Calloop event loop.
     #[cfg(feature = "drm")]
     pub fn display_manager(&self) -> super::CompositorDisplayManager {
-        self.state.display_inventory.manager_handle(
-            self.state.display_configuration_handle.clone(),
-        )
+        self.state
+            .display_inventory
+            .manager_handle(self.state.display_configuration_handle.clone())
     }
 
     /// Returns whether the native session is currently active.
