@@ -13,9 +13,9 @@ The boot chain is:
 4. The overlay layer provides a writable runtime for the Live session.
 5. systemd starts the AureaOS native desktop session service on tty1.
 
-The image description selects `firmware="uefi"`, `flags="overlay"`, `filesystem="squashfs"` and the GRUB2 bootloader. KIWI NG owns bootloader installation, EFI boot image generation and ISO mastering.
+The image description selects `firmware="efi"` (standard UEFI without Secure Boot), `flags="overlay"`, `filesystem="squashfs"` and the GRUB2 bootloader. Secure Boot is explicitly outside the Roma 1.0 acceptance scope; do not select KIWI `firmware="uefi"`, which requests its Secure Boot layout. KIWI NG owns bootloader installation, EFI boot image generation and ISO mastering.
 
-The GRUB2 configuration explicitly selects `gfxterm`, keyboard input and a comma-separated fallback list of UEFI video modes. KIWI passes `video_mode` to GRUB's `gfxmode`; the firmware must expose the requested mode for it to be usable. The actual list must be inspected with GRUB's `videoinfo` command on the target Lenovo.
+The GRUB2 configuration explicitly selects `gfxterm`, keyboard input and a comma-separated video-mode list beginning with `auto` (the firmware-preferred mode), followed by common UEFI resolution fallbacks. KIWI passes `video_mode` to GRUB's `gfxmode`; the firmware must expose the requested mode for it to be usable. The actual list must be inspected with GRUB's `videoinfo` command on the target Lenovo.
 
 The kernel command line uses `console=tty0` so dracut's recovery console remains on the physical virtual terminal. Do not append `console=ttyS0` unless a serial console is deliberately configured and available. When multiple kernel consoles are specified, Linux sends output to all of them and normally associates `/dev/console` with the last registered device; if that device is unavailable, the kernel may associate it with the first registered device. The image intentionally avoids requesting an unused serial console.
 
@@ -31,6 +31,9 @@ The initial target is UEFI x86_64. Legacy BIOS/CSM is not a Roma 1.0 acceptance 
 
 ## Required verification
 
+- Extract and inspect the actual El Torito UEFI FAT boot image, including `EFI/BOOT/BOOTX64.EFI` and its early boot configuration.
+- Inspect the generated `/boot/grub2/grub.cfg`, kernel command line, kernel/initramfs files, and confirm the initramfs contains `kiwi-live`.
+- Confirm the ISO volume ID matches `root=live:CDLABEL=CDROM`.
 - Inspect the El Torito catalog and confirm the UEFI boot entry.
 - Confirm the generated EFI boot image is present.
 - Confirm the Live SquashFS payload is present and non-empty.
@@ -41,7 +44,7 @@ The initial target is UEFI x86_64. Legacy BIOS/CSM is not a Roma 1.0 acceptance 
 - Confirm that systemd starts the AureaOS desktop service and the desktop reaches a visible session.
 - Test Ventoy separately as an optional compatibility check.
 
-A structurally valid ISO is not considered boot-verified until the checksum-verified image boots successfully on the target physical hardware.
+The structural validator must inspect the generated EFI FAT image, GRUB menu, kernel command line, ISO volume ID and KIWI Live initramfs—not just the El Torito catalog and SquashFS payload. A structurally valid ISO is not considered boot-verified until the checksum-verified image boots successfully on the target physical hardware.
 
 ## References
 
