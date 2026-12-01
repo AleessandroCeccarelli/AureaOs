@@ -610,7 +610,6 @@ mod dmabuf_frame_lifetime_tests {
         frames.begin_frame(first, HashSet::from([11]));
         frames.complete_frame(first);
         frames.begin_frame(second, HashSet::from([22]));
-        frames.complete_frame(second);
         frames.disable_device_frames(17);
 
         assert!(!frames.references(&11));
