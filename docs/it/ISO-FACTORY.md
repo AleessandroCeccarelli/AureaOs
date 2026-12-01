@@ -3,7 +3,7 @@
 # AureaOS ISO Factory
 
 **Stato:** implementazione Fedora 45 + KIWI NG pubblicata; i primi tentativi end-to-end non sono riusciti; nessuna ISO accettata o avviata con successo  
-**Ultima revisione:** 29 novembre 2026  
+**Ultima revisione:** 1 dicembre 2026  
 **Repository:** `AleessandroCeccarelli/AureaOs`  
 **Branch principale:** `main`  
 **Piattaforma prevista:** Fedora Linux 45, x86_64
@@ -18,7 +18,8 @@ Questo documento descrive la procedura operativa per trasformare uno snapshot pu
 - KIWI `system create` per generare la ISO Live.
 - dracut con `dracut-kiwi-live` e percorso Live KIWI `flags="overlay"`.
 - SquashFS per il filesystem Live in sola lettura.
-- GRUB2 UEFI generato da KIWI.
+- GRUB2 UEFI generato da KIWI, con terminale grafico e fallback tra le modalità video supportate dal firmware.
+- La console di ripristino del kernel resta sul terminale virtuale fisico (`console=tty0`); non aggiungere una console seriale senza un vero terminale seriale configurato.
 - Nessuna UKI personalizzata, nessuna EFI image dimensionata manualmente, nessun catalogo El Torito scritto a mano e nessuna fase separata di mastering ISO.
 
 L'ambiente di build e la destinazione sono entrambi Fedora Linux 45 x86_64. Il coordinatore ISO rifiuta un host con una release differente. Nell'immagine destinazione non viene installato un desktop environment: la sessione grafica è AureaOS.
@@ -99,10 +100,14 @@ L'hook KIWI `config.sh` installa il desktop nativo e i temi Xcursor chiaro/scuro
 
 La validazione strutturale è soltanto il primo livello. Prima di dichiarare avviabile la ISO:
 
-1. Avviare la candidata esatta in QEMU con firmware UEFI OVMF.
-3. Avviare la stessa candidata, verificata tramite checksum, da Ventoy sul Lenovo.
-4. Verificare che appaia il desktop AureaOS e registrare il risultato completo.
-5. Proseguire con i test di puntatore/input, DRM/KMS, EGL/OpenGL ES e hardware.
+1. Verificare il checksum della candidata.
+2. Scrivere quella precisa ISO direttamente su una chiavetta con Fedora Media Writer.
+3. Avviarla sul Lenovo in modalità UEFI; non usare Ventoy per la prova primaria di accettazione.
+4. Nel menu GRUB premere `c`, eseguire `videoinfo` e annotare le modalità esposte dal firmware. Verificare che il menu usi la migliore modalità disponibile a schermo intero.
+5. Se l'avvio Live si blocca, modificare la riga del kernel per un solo avvio diagnostico e aggiungere `rd.shell rd.debug log_buf_len=1M`. Salvare `/run/initramfs/rdsosreport.txt`, `/run/initramfs/init.log`, `journalctl -b`, `dmesg` e `/proc/cmdline`.
+6. Verificare che appaia il desktop AureaOS e registrare il risultato completo.
+7. Proseguire con i test di puntatore/input, DRM/KMS, EGL/GLES e hardware.
+8. Provare Ventoy separatamente, soltanto come ulteriore verifica di compatibilità.
 
 Una build KIWI riuscita o un report strutturale positivo non dimostrano il boot fisico.
 
@@ -117,7 +122,7 @@ Una build KIWI riuscita o un report strutturale positivo non dimostrano il boot 
 
 ## 9. Stato attuale
 
-La descrizione KIWI Fedora 45, il bootstrap del root tree, l'hook di integrazione desktop, il coordinatore ISO e il validatore strutturale sono pubblicati. I precedenti tentativi ISO non hanno prodotto un sistema avviabile accettato: una prova fisica tramite Ventoy di un'immagine precedente si è fermata nell'initramfs perché mancava `/scripts/live`. Restano obbligatori un KIWI prepare/create riuscito, la validazione strutturale, il boot QEMU/OVMF e il boot fisico tramite Ventoy. È inoltre ancora pendente la verifica sulla workstation Fedora 45 dell'utente.
+La descrizione KIWI Fedora 45, il bootstrap del root tree, l'hook di integrazione desktop, il coordinatore ISO e il validatore strutturale sono pubblicati. I precedenti tentativi ISO non hanno prodotto un sistema avviabile accettato. Una prova diretta con Fedora Media Writer del 29 novembre 2026 ha superato la fase iniziale del bootloader, ma si è bloccata con messaggi di avvio ripetuti; inoltre GRUB2 appariva ridotto e non a schermo intero. Un precedente tentativo con Ventoy aveva mostrato un errore initramfs distinto relativo a `/scripts/live`. Le modifiche attuali alla modalità video di GRUB e alla console fisica sono pubblicate, ma non sono ancora state verificate con una nuova ISO. Restano obbligatori un KIWI prepare/create riuscito, la validazione strutturale e l'avvio fisico diretto sul Lenovo.
 
 ### Compatibilità Fedora 45
 
