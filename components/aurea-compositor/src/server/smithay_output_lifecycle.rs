@@ -5,7 +5,7 @@
 
 //! Transactional construction of Smithay GLES presenters for published outputs.
 
-use std::io;
+use std::{collections::HashSet, io};
 
 use smithay::{backend::drm::DrmNode, utils::Size};
 
@@ -13,18 +13,66 @@ use crate::{drm::smithay_output::SmithayDrmOutput, output::OutputId};
 
 use super::state::WaylandState;
 
+/// Verifies the complete device handoff before transferring its first KMS surface.
+///
+/// This catches missing Wayland outputs, renderer state, stale surface ownership,
+/// and CRTC collisions without leaving a partially initialized presenter set.
+fn preflight_device_outputs(state: &WaylandState, node: DrmNode) -> io::Result<Vec<OutputId>> {
+    let Some(surfaces) = state.drm_surfaces.get(&node) else {
+        return Ok(Vec::new());
+    };
+    if !state.gles_backends.contains_key(&node) {
+        return Err(io::Error::other(format!(
+            "AureaOS: GLES2/EGL renderer {node} is unavailable before Smithay output handoff"
+        )));
+    }
+
+    let mut output_ids = Vec::with_capacity(surfaces.iter().count());
+    let mut crtcs = HashSet::new();
+    for (output_id, managed) in surfaces.iter() {
+        if state.smithay_outputs.get(*output_id).is_some() {
+            continue;
+        }
+        if state.compositor.output_manager().registry().get(*output_id).is_none() {
+            return Err(io::Error::other(format!(
+                "AureaOS: cannot create Smithay presenter for {output_id}: logical output is not registered"
+            )));
+        }
+        if state.compositor.wayland_output(*output_id).is_none() {
+            return Err(io::Error::other(format!(
+                "AureaOS: cannot create Smithay presenter for {output_id}: its Wayland output is not published"
+            )));
+        }
+        if state.smithay_outputs.owns_crtc(node, managed.crtc()) {
+            return Err(io::Error::other(format!(
+                "AureaOS: CRTC {:?} for output {output_id} is already owned by a Smithay presenter",
+                managed.crtc()
+            )));
+        }
+        if !crtcs.insert(managed.crtc()) {
+            return Err(io::Error::other(format!(
+                "AureaOS: DRM surface manager assigned CRTC {:?} more than once",
+                managed.crtc()
+            )));
+        }
+        if managed.native_modes().is_empty() {
+            return Err(io::Error::other(format!(
+                "AureaOS: output {output_id} has no native DRM mode catalogue"
+            )));
+        }
+        output_ids.push(*output_id);
+    }
+    Ok(output_ids)
+}
+
 /// Creates the Smithay presenter for every published output owned by a DRM node.
 ///
-/// Each surface is transferred independently. If Smithay consumes a surface
-/// but cannot construct its compositor, the original KMS assignment is
-/// recreated before returning the error. The DRM device, GBM device and
-/// notifier remain owned by WaylandState throughout this operation.
+/// Each surface is transferred independently. A complete preflight is performed
+/// before the first handoff; if Smithay consumes a surface but cannot construct
+/// its compositor, the original KMS assignment is recreated before returning.
+/// The DRM device, GBM device and notifier remain owned by WaylandState.
 pub(super) fn initialize_device_outputs(state: &mut WaylandState, node: DrmNode) -> io::Result<()> {
-    let output_ids = state
-        .drm_surfaces
-        .get(&node)
-        .map(|surfaces| surfaces.iter().map(|(id, _)| *id).collect::<Vec<_>>())
-        .unwrap_or_default();
+    let output_ids = preflight_device_outputs(state, node)?;
 
     for output_id in output_ids {
         if state.smithay_outputs.get(output_id).is_some() {
