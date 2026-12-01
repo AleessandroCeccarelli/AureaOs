@@ -168,6 +168,14 @@ impl SmithayOutputRegistry {
         Ok(())
     }
 
+    /// Returns the exact outputs that changed native mode in the active batch.
+    pub(crate) fn staged_mode_outputs(&self) -> Vec<OutputId> {
+        self.staged_mode_batch
+            .as_ref()
+            .map(|outputs| outputs.iter().copied().collect())
+            .unwrap_or_default()
+    }
+
     /// Returns true only after every participant has completed its first
     /// post-modeset frame and the batch is still eligible for finalization.
     ///
