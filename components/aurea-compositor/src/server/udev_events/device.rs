@@ -367,9 +367,10 @@ pub(super) fn remove_device(state: &mut WaylandState, node: DrmNode) -> io::Resu
     // Invalidate any in-flight multi-output transaction before its presenters
     // are removed. Surviving outputs are rolled back now or after their VBlank.
     if let Some(transaction) = state.pending_display_configuration.as_mut() {
-        let affected = transaction.changed_outputs().iter().any(|output_id| {
-            ((*output_id >> 32) as u64) == node.dev_id() as u64
-        });
+        let affected = transaction
+            .changed_outputs()
+            .iter()
+            .any(|output_id| ((*output_id >> 32) as u64) == node.dev_id() as u64);
         if affected {
             transaction.invalidate();
         }
