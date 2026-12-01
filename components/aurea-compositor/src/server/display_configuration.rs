@@ -13,6 +13,123 @@ use super::state::WaylandState;
 
 pub(super) use transaction::PendingDisplayConfiguration;
 
+/// Validates and starts one complete logical/KMS output-configuration batch.
+///
+/// The first implementation deliberately supports mode changes on outputs
+/// that are already enabled and have a live Smithay presenter. Enable/disable
+/// and connector lifecycle changes remain on the hotplug lifecycle path.
+pub(super) fn stage_output_configurations(
+    state: &mut WaylandState,
+    configurations: &[(crate::output::OutputId, crate::output::manager::OutputConfiguration)],
+) -> io::Result<()> {
+    if state.pending_display_configuration.is_some() {
+        return Err(io::Error::other(
+            "another display configuration is already awaiting KMS completion",
+        ));
+    }
+    if configurations.is_empty() {
+        return Err(io::Error::other("display configuration batch is empty"));
+    }
+
+    let candidate = state
+        .compositor
+        .prepare_output_configurations(configurations)
+        .map_err(io::Error::other)?;
+
+    let mut native_modes = Vec::new();
+    for (output_id, _) in configurations {
+        let current = state
+            .compositor
+            .output_manager()
+            .registry()
+            .get(*output_id)
+            .ok_or_else(|| io::Error::other(format!("unknown output {output_id}")))?;
+        let prepared = candidate
+            .registry()
+            .get(*output_id)
+            .ok_or_else(|| io::Error::other(format!("candidate lost output {output_id}")))?;
+
+        if current.current_mode() != prepared.current_mode() {
+            if !current.is_enabled() || !prepared.is_enabled() {
+                return Err(io::Error::other(format!(
+                    "physical mode changes currently require enabled output {output_id}"
+                )));
+            }
+            native_modes.push((
+                *output_id,
+                prepared.current_mode().width(),
+                prepared.current_mode().height(),
+                prepared.current_mode().refresh_millihz(),
+            ));
+        }
+    }
+
+    if native_modes.is_empty() {
+        let changed = configurations
+            .iter()
+            .map(|(output_id, _)| *output_id)
+            .collect::<Vec<_>>();
+        let display = state.display.handle();
+        state
+            .compositor
+            .commit_prepared_output_configurations(&display, &changed, candidate)
+            .map_err(io::Error::other)?;
+        state
+            .display_inventory
+            .reconcile(state.compositor.output_manager().registry())
+            .map_err(io::Error::other)?;
+        return Ok(());
+    }
+
+    state
+        .smithay_outputs
+        .stage_modes(&native_modes)
+        .map_err(io::Error::other)?;
+    let participants = state.smithay_outputs.staged_mode_outputs();
+    if participants.is_empty() {
+        // The native presenter already uses the requested timing. No VBlank
+        // is expected, so publish the candidate without creating a wait state.
+        let changed = configurations
+            .iter()
+            .map(|(output_id, _)| *output_id)
+            .collect::<Vec<_>>();
+        let display = state.display.handle();
+        if let Err(error) = state
+            .compositor
+            .commit_prepared_output_configurations(&display, &changed, candidate)
+        {
+            let rollback = state.smithay_outputs.abort_staged_mode_batch();
+            return Err(io::Error::other(match rollback {
+                Ok(()) => error.to_string(),
+                Err(rollback_error) => format!("{error}; KMS rollback failed: {rollback_error}"),
+            }));
+        }
+        state
+            .display_inventory
+            .reconcile(state.compositor.output_manager().registry())
+            .map_err(io::Error::other)?;
+        return Ok(());
+    }
+
+    let transaction = match PendingDisplayConfiguration::new(candidate, participants) {
+        Ok(transaction) => transaction,
+        Err(error) => {
+            let rollback = state.smithay_outputs.abort_staged_mode_batch();
+            return Err(io::Error::other(match rollback {
+                Ok(()) => error.to_owned(),
+                Err(rollback_error) => format!(
+                    "{error}; KMS rollback failed: {rollback_error}"
+                ),
+            }));
+        }
+    };
+    state.pending_display_configuration = Some(transaction);
+    // Rendering is asynchronous and each presenter is advanced independently
+    // by its matching DRM VBlank. Never wait synchronously in the Calloop loop.
+    state.compositor.request_all_output_frames();
+    Ok(())
+}
+
 /// Commits a prepared logical candidate only after both transaction trackers
 /// confirm that every first post-modeset frame completed successfully.
 pub(super) fn complete_if_ready(state: &mut WaylandState) {
