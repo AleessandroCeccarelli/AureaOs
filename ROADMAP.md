@@ -102,7 +102,7 @@ The planned desktop-services architecture is **local-first**: native services an
 - Integrate compositor rendering, presentation, and output lifecycle responsibilities.
 - Validate the graphics pipeline on representative hardware.
 
-OpenGL ES 2 through EGL using Smithay is the selected accelerated graphics API; Smithay/Pixman is the only planned software fallback, subject to validation. Vulkan is not part of the product architecture. The current GLES2/EGL source path requires fresh CI compilation and end-to-end validation. End-to-end SHM scene composition and physical DRM/KMS output remain unverified.
+OpenGL ES 2 through EGL using Smithay is the selected accelerated graphics API; Smithay/Pixman is the only planned software fallback, subject to validation. The current GLES2/EGL source path requires fresh CI compilation and end-to-end validation. End-to-end SHM scene composition and physical DRM/KMS output remain unverified.
 
 ### 2. Display Intelligence
 
