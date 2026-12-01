@@ -152,6 +152,11 @@ impl SmithayOutputRegistry {
                     // Retain every failed rollback target so recovery can retry it.
                     self.staged_mode_batch = Some(rollback_pending);
                     self.awaiting_mode_vblank = None;
+                    // A failed partial rollback must enter the same safe-point
+                    // recovery path used for unplugged/invalidated transactions.
+                    // Otherwise retry_invalidated_mode_batch() would never retry
+                    // these retained rollback targets.
+                    self.invalidated_mode_batch = true;
                     return Err(format!(
                         "output {output_id}: {error}; KMS batch rollback failed: {}",
                         rollback_errors.join("; ")
