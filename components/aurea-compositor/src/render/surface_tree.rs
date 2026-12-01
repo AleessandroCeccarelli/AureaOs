@@ -368,6 +368,7 @@ where
             .any(|buffers| buffers.contains(buffer))
     }
 
+    #[cfg(test)]
     fn pending_frame_count(&self) -> usize {
         self.pending.len()
     }
@@ -560,14 +561,6 @@ impl DmabufBufferUseRegistry {
         release_dmabuf_buffers(releasable);
     }
 
-    #[cfg(test)]
-    pub(crate) fn pending_frame_count(&self) -> usize {
-        self.buffers
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .frames
-            .pending_frame_count()
-    }
 }
 
 #[cfg(all(test, feature = "drm"))]
