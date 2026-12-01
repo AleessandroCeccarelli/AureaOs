@@ -349,6 +349,11 @@ The compositor exposes matching batch operations:
   from a detached candidate rather than the still-published output manager.
   It preserves the normal frame lifecycle and refuses a target for another
   output. It does not itself stage KMS or publish the candidate.
+- `RenderTarget::from_output_manager` now derives that explicit target directly
+  from either the live manager or a detached candidate, including its candidate
+  mode, scale, transform, and layout origin. This keeps target construction
+  consistent and avoids duplicating output/layout lookup in the transaction
+  owner.
 
 This establishes the logical all-or-nothing boundary for a multi-output
 request. It does **not** yet coordinate the physical KMS operations: a server
