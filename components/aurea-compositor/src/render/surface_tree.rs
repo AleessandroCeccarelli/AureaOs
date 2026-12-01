@@ -454,7 +454,7 @@ impl DmabufBufferUseRegistry {
     /// The resource is marked destroyed but retained while attached to a surface
     /// or sampled by a pending frame. No release event is sent for a destroyed resource.
     pub fn buffer_destroyed(&self, buffer: &WlBuffer) {
-        let _ = {
+        let releasable = {
             let mut state = self
                 .buffers
                 .lock()
@@ -464,6 +464,10 @@ impl DmabufBufferUseRegistry {
             }
             take_releasable_dmabufs(&mut state)
         };
+
+        for buffer in releasable {
+            smithay::backend::renderer::utils::Buffer::with_implicit(buffer).release();
+        }
     }
 
     #[cfg(test)]
