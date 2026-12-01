@@ -155,6 +155,7 @@ impl DisplayManager for CompositorDisplayManager {
         configuration: DisplayConfiguration,
     ) -> Result<(), DisplayManagerError> {
         let management_mode = configuration.management_mode;
+        let primary_display = configuration.layout.primary_display;
         let refresh_policies = configuration
             .outputs
             .iter()
@@ -169,6 +170,7 @@ impl DisplayManager for CompositorDisplayManager {
             Ok(Ok(())) => {
                 if let Ok(mut snapshot) = self.snapshot.write() {
                     snapshot.configuration.management_mode = management_mode;
+                    snapshot.configuration.layout.primary_display = primary_display;
                     for output in &mut snapshot.configuration.outputs {
                         if let Some(policy) = refresh_policies.get(&output.display) {
                             output.refresh_policy = *policy;
