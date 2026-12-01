@@ -139,10 +139,22 @@ pub(super) fn stage_output_configurations(
         return Ok(());
     }
 
-    state
-        .smithay_outputs
-        .stage_modes(&native_modes)
-        .map_err(io::Error::other)?;
+    if let Err(stage_error) = state.smithay_outputs.stage_modes(&native_modes) {
+        // A failed ensure_mode may itself leave a rollback target if the
+        // presenter could not restore its previous KMS state. Retry that
+        // recovery immediately when no frame is pending; otherwise the DRM
+        // notifier will retry after the matching VBlank safe point.
+        match state.smithay_outputs.retry_invalidated_mode_batch() {
+            Ok(true) => discard_invalidated_if_rolled_back(state),
+            Ok(false) => {}
+            Err(rollback_error) => {
+                return Err(io::Error::other(format!(
+                    "{stage_error}; immediate KMS rollback retry failed: {rollback_error}"
+                )));
+            }
+        }
+        return Err(io::Error::other(stage_error));
+    }
     let participants = state.smithay_outputs.staged_mode_outputs();
     if participants.is_empty() {
         // The native presenter already uses the requested timing. No VBlank
