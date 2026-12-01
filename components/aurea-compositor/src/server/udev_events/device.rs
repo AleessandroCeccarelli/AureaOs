@@ -206,7 +206,14 @@ pub(super) fn add_device(state: &mut WaylandState, node: DrmNode, path: PathBuf)
             queue_changed_device(&mut state.udev_changed_devices, node);
             return Ok(());
         }
+        // Retain the discovery until integration is confirmed. A transient
+        // open failure must not silently lose a hotplugged GPU: a later safe
+        // DRM event or session activation can retry it.
+        queue_changed_device(&mut state.udev_changed_devices, node);
         open_and_integrate(state, node)?;
+        if state.drm_devices.contains(node) {
+            forget_changed_device(&mut state.udev_changed_devices, node);
+        }
     }
 
     Ok(())
@@ -232,8 +239,9 @@ pub(super) fn open_and_integrate(state: &mut WaylandState, node: DrmNode) -> io:
     let device = match DrmDevice::open(session, &path) {
         Ok(device) => device,
         Err(error) => {
-            eprintln!("AureaOS: unable to open DRM device {node}: {error}");
-            return Ok(());
+            return Err(io::Error::other(format!(
+                "unable to open DRM device {node}: {error}"
+            )));
         }
     };
 
