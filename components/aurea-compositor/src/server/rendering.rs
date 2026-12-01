@@ -90,7 +90,8 @@ pub(super) fn render_pending_outputs(state: &mut WaylandState) -> io::Result<()>
         let renderer = renderers
             .get_mut(&node)
             .expect("renderer existence was checked before borrowing render state");
-        let mut backend = SmithayGlesOutputBackend::new(presenter, renderer.renderer());
+        let mut gles_renderer = renderer.renderer();
+        let mut backend = SmithayGlesOutputBackend::new(presenter, &mut gles_renderer);
         let render_result = match candidate_target {
             Some(target) => compositor.render_output_with_target(&mut backend, output_id, target),
             None => compositor.render_output(&mut backend, output_id),
