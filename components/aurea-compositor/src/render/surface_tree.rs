@@ -309,10 +309,19 @@ struct DmabufBufferUseEntry {
 /// buffers are safe to release. Those buffers remain retained until a later
 /// VBlank replaces them or the owning output is successfully disabled.
 #[cfg(feature = "drm")]
-#[derive(Default)]
 struct DmabufFrameTracker<K> {
     pending: std::collections::HashMap<crate::output::OutputId, std::collections::HashSet<K>>,
     scanout: std::collections::HashMap<crate::output::OutputId, std::collections::HashSet<K>>,
+}
+
+#[cfg(feature = "drm")]
+impl<K> Default for DmabufFrameTracker<K> {
+    fn default() -> Self {
+        Self {
+            pending: std::collections::HashMap::new(),
+            scanout: std::collections::HashMap::new(),
+        }
+    }
 }
 
 #[cfg(feature = "drm")]
