@@ -59,12 +59,27 @@ fn retry_queued_device_changes(state: &mut WaylandState) {
             continue;
         }
         if !state.drm_devices.contains(node) {
-            // A device can disappear between the original Changed event and
-            // this retry. Its removal path owns final queue cleanup.
-            if state.udev_device_ids.iter().any(|(known, _)| *known == node) {
-                queue_changed_device(&mut state.udev_changed_devices, node);
+            // A newly discovered GPU may have been deferred while another
+            // display transaction was active. Integrate it now, at the same
+            // safe point used for connector refreshes, rather than leaving it
+            // queued forever or publishing outputs into a stale candidate.
+            if !state.udev_device_ids.iter().any(|(known, _)| *known == node) {
+                continue;
             }
-            continue;
+            match open_and_integrate(state, node) {
+                Ok(()) if state.drm_devices.contains(node) => continue,
+                Ok(()) => {
+                    queue_changed_device(&mut state.udev_changed_devices, node);
+                    continue;
+                }
+                Err(error) => {
+                    queue_changed_device(&mut state.udev_changed_devices, node);
+                    state.error = Some(io::Error::other(format!(
+                        "deferred DRM device integration for {node} failed: {error}"
+                    )));
+                    continue;
+                }
+            }
         }
 
         let result = restore_before_publish(
@@ -182,6 +197,15 @@ pub(super) fn add_device(state: &mut WaylandState, node: DrmNode, path: PathBuf)
     }
 
     if state.session_active && !state.drm_devices.contains(node) {
+        if state.pending_display_configuration.is_some()
+            || !state.smithay_outputs.staged_mode_outputs().is_empty()
+        {
+            // Do not publish a newly discovered GPU's outputs while a detached
+            // display candidate is awaiting VBlank; its eventual commit could
+            // otherwise overwrite the newly integrated output inventory.
+            queue_changed_device(&mut state.udev_changed_devices, node);
+            return Ok(());
+        }
         open_and_integrate(state, node)?;
     }
 
@@ -435,17 +459,17 @@ pub(super) fn changed_device(state: &mut WaylandState, node: DrmNode) -> io::Res
     queue_changed_device(&mut state.udev_changed_devices, node);
 
     if state.session_active {
-        if state.drm_devices.contains(node) {
-            // Defer hotplug reconciliation until the active display transaction
-            // has completed all participant VBlanks and published (or rolled
-            // back) its logical state. Rebuilding surfaces earlier could disable
-            // a CRTC while Smithay still owns a queued scanout buffer.
-            if state.pending_display_configuration.is_some()
-                || !state.smithay_outputs.staged_mode_outputs().is_empty()
-            {
-                return Ok(());
-            }
+        // Defer both new-device integration and existing-device refresh until
+        // the active display transaction has completed all participant VBlanks
+        // and published (or rolled back) its logical state. A newly published
+        // output could otherwise be lost when the detached candidate commits.
+        if state.pending_display_configuration.is_some()
+            || !state.smithay_outputs.staged_mode_outputs().is_empty()
+        {
+            return Ok(());
+        }
 
+        if state.drm_devices.contains(node) {
             #[cfg(feature = "gles")]
             if !state.gles_backends.contains_key(&node) {
                 return Err(io::Error::other(format!(
