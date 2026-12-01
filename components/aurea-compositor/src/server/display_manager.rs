@@ -76,7 +76,11 @@ impl CompositorDisplayManager {
                 descriptor,
                 request.management_mode,
                 requested.mode,
-                requested.refresh_policy,
+                // The renderer currently supports fixed-refresh KMS modes only.
+                // Keep VRR policy preferences recorded, but never let a capability
+                // descriptor make the service claim or select an unimplemented
+                // variable-refresh presentation path.
+                aurea_desktop_api::display::DisplayRefreshPolicy::Fixed,
                 DisplayPolicyContext::default(),
             ).map_err(|_| DisplayManagerError::InvalidMode)?;
             let mode = selected.mode();
