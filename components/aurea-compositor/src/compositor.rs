@@ -7,6 +7,9 @@
 
 use std::collections::{BTreeMap, HashSet};
 
+#[cfg(feature = "drm")]
+use std::{cell::RefCell, rc::Weak};
+
 use aurea_desktop_api::{
     desktop::DesktopManager as DesktopItemsManager, desktop_interaction::DesktopInteractionSender,
     input::InputDeviceProvider,
@@ -105,6 +108,8 @@ pub struct AureaCompositor {
     dmabuf_formats: smithay::backend::allocator::format::FormatSet,
     #[cfg(feature = "drm")]
     dmabuf_main_device: Option<libc::dev_t>,
+    #[cfg(feature = "drm")]
+    dmabuf_import_renderer: Option<Weak<RefCell<smithay::backend::renderer::gles::GlesRenderer>>>,
     #[cfg(feature = "drm")]
     dmabuf_buffer_uses: crate::render::surface_tree::DmabufBufferUseRegistry,
     xdg_shell_state: XdgShellState,
@@ -208,6 +213,8 @@ impl AureaCompositor {
             #[cfg(feature = "drm")]
             dmabuf_main_device: None,
             #[cfg(feature = "drm")]
+            dmabuf_import_renderer: None,
+            #[cfg(feature = "drm")]
             dmabuf_buffer_uses: crate::render::surface_tree::DmabufBufferUseRegistry::default(),
             xdg_shell_state,
             _fractional_scale_manager_state: fractional_scale_manager_state,
@@ -265,8 +272,8 @@ impl AureaCompositor {
         &mut self.dmabuf_state
     }
 
-    /// Updates per-surface DMA-BUF ownership without prematurely releasing a buffer
-    /// that is still attached to another Wayland surface.
+    /// Updates per-surface DMA-BUF ownership while preserving buffers referenced
+    /// by another surface, a pending frame, or current output scanout.
     #[cfg(feature = "drm")]
     pub(crate) fn update_dmabuf_buffer_lifecycle(&mut self, root: &WlSurface) {
         crate::render::surface_tree::update_surface_tree_dmabuf_buffer_lifecycle(
@@ -275,7 +282,44 @@ impl AureaCompositor {
         );
     }
 
-    /// Forgets registry ownership after the client destroys its wl_buffer resource.
+    /// Marks a successfully queued output frame as retaining attached DMA-BUFs.
+    #[cfg(feature = "drm")]
+    pub(crate) fn begin_dmabuf_frame(
+        &self,
+        output_id: OutputId,
+        buffers: impl IntoIterator<
+            Item = smithay::reexports::wayland_server::protocol::wl_buffer::WlBuffer,
+        >,
+    ) {
+        self.dmabuf_buffer_uses.begin_frame(output_id, buffers);
+    }
+
+    /// Promotes the completed frame's DMA-BUFs to current scanout ownership after VBlank.
+    #[cfg(feature = "drm")]
+    pub(crate) fn complete_dmabuf_frame(&self, output_id: OutputId) {
+        self.dmabuf_buffer_uses.complete_frame(output_id);
+    }
+
+    /// Drops pending and current scanout ownership after an output is disabled.
+    #[cfg(feature = "drm")]
+    pub(crate) fn disable_dmabuf_output(&self, output_id: OutputId) {
+        self.dmabuf_buffer_uses.disable_output(output_id);
+    }
+
+    /// Drops pending and current scanout ownership after a DRM device is quiesced.
+    #[cfg(feature = "drm")]
+    pub(crate) fn disable_dmabuf_device_frames(&self, device_id: u64) {
+        self.dmabuf_buffer_uses.disable_device_frames(device_id);
+    }
+
+    /// Drops pending and current scanout ownership after every presenter is disabled.
+    #[cfg(feature = "drm")]
+    pub(crate) fn disable_all_dmabuf_frames(&self) {
+        self.dmabuf_buffer_uses.disable_all_frames();
+    }
+
+    /// Marks the client resource destroyed while retaining surface, pending-frame,
+    /// or current-scanout ownership.
     #[cfg(feature = "drm")]
     pub(crate) fn dmabuf_buffer_destroyed(
         &mut self,
@@ -294,6 +338,7 @@ impl AureaCompositor {
     #[cfg(feature = "drm")]
     pub(crate) fn clear_dmabuf_formats(&mut self) {
         self.dmabuf_formats = smithay::backend::allocator::format::FormatSet::default();
+        self.dmabuf_import_renderer = None;
     }
 
     /// Checks the exact FourCC/modifier pair against active GLES import support.
@@ -305,6 +350,27 @@ impl AureaCompositor {
         self.dmabuf_formats.contains(&format)
     }
 
+    /// Probes the active primary GLES renderer with the actual client DMA-BUF.
+    ///
+    /// Format feedback alone is not sufficient: EGL image creation can still
+    /// fail for a particular allocation, plane layout or modifier instance.
+    #[cfg(feature = "drm")]
+    pub(crate) fn can_import_dmabuf(
+        &self,
+        dmabuf: &smithay::backend::allocator::dmabuf::Dmabuf,
+    ) -> bool {
+        use smithay::backend::renderer::ImportDma;
+
+        let Some(renderer) = self.dmabuf_import_renderer.as_ref().and_then(Weak::upgrade) else {
+            return false;
+        };
+        let Ok(mut renderer) = renderer.try_borrow_mut() else {
+            return false;
+        };
+
+        renderer.import_dmabuf(dmabuf, None).is_ok()
+    }
+
     /// Publishes linux-dmabuf feedback derived from active GLES renderers.
     #[cfg(feature = "drm")]
     pub(crate) fn initialize_dmabuf_global(
@@ -313,9 +379,11 @@ impl AureaCompositor {
         formats: smithay::backend::allocator::format::FormatSet,
         feedback: DmabufFeedback,
         main_device: libc::dev_t,
+        import_renderer: Weak<RefCell<smithay::backend::renderer::gles::GlesRenderer>>,
     ) -> bool {
         self.dmabuf_formats = formats;
         self.dmabuf_main_device = Some(main_device);
+        self.dmabuf_import_renderer = Some(import_renderer);
         if let Some(global) = self.dmabuf_global.as_ref() {
             self.dmabuf_state.set_default_feedback(global, &feedback);
             return true;

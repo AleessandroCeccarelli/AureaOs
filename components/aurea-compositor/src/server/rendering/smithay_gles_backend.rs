@@ -13,6 +13,7 @@ use crate::{drm::smithay_output::SmithayDrmOutput, renderer::RenderTarget};
 pub(super) struct SmithayGlesOutputBackend<'a> {
     presenter: &'a mut SmithayDrmOutput,
     renderer: &'a mut smithay::backend::renderer::gles::GlesRenderer,
+    frame_dmabufs: Vec<smithay::reexports::wayland_server::protocol::wl_buffer::WlBuffer>,
 }
 
 impl<'a> SmithayGlesOutputBackend<'a> {
@@ -23,7 +24,14 @@ impl<'a> SmithayGlesOutputBackend<'a> {
         Self {
             presenter,
             renderer,
+            frame_dmabufs: Vec::new(),
         }
+    }
+
+    pub(super) fn take_frame_dmabufs(
+        &mut self,
+    ) -> Vec<smithay::reexports::wayland_server::protocol::wl_buffer::WlBuffer> {
+        std::mem::take(&mut self.frame_dmabufs)
     }
 }
 
@@ -35,6 +43,12 @@ impl crate::renderer::RenderBackend for SmithayGlesOutputBackend<'_> {
         target: &RenderTarget,
         scene: &crate::render::RenderScene<'_>,
     ) -> Result<(), Self::Error> {
+        self.frame_dmabufs = scene
+            .dmabuf_snapshots()
+            .into_iter()
+            .map(|snapshot| snapshot.buffer)
+            .collect();
+
         self.presenter
             .ensure_mode(target.width(), target.height(), target.refresh_millihz())
             .map_err(io::Error::other)?;

@@ -302,6 +302,37 @@ La GitHub Actions run `46513898787` è terminata con esito **success** per tutti
 - Kept physical mode changes transactional: detached logical candidate, Smithay KMS mode staging, candidate-sized first frame, matching CRTC VBlank completion, Wayland publication, then KMS finalization. Failure is returned to the caller; the Wayland event loop never waits synchronously for VBlank.
 - Added source tests for manual mode/scale/position translation, automatic layout-only mode preservation, safe rejection of enable/disable and primary-display changes, and primary-display preservation across reconciliation.
 - Enable/disable is deliberately rejected by the public bridge until the native CRTC lifecycle has an atomic, failure-safe rollback path. VRR remains unavailable unless the complete active pipeline reports verified capability; no VRR claim is made.
-- Changes are on the working branch `work/video-block-display-manager-bridge` and are under PR #27; they have not been merged to `main`.
+- PR #27 was closed on 1 December 2026; the display-manager bridge source is now present on `main`.
 - GitHub Actions run `46656332610` passed Rust formatting, Wayland client compilation, Fedora 45 workspace compilation, compositor DRM/GLES compilation, workspace tests, compositor DRM/GLES tests, AVIF decoder tests, and native desktop compilation against Fedora libraries. The RustSec audit passed with three allowed upstream warnings (`cgmath 0.18.0` unmaintained/unsound and `paste 1.0.15` unmaintained); no fixed upgrades are available.
 - The run does not validate physical DRM/KMS output, modeset behavior on real monitors, KIWI ISO creation, or boot. Those remain outstanding hardware/image acceptance gates.
+
+## 1 December 2026 — video block: DMA-BUF import and scanout lifetime
+
+- Hardened `DmabufHandler` acceptance: a client DMA-BUF must use a FourCC/modifier pair advertised by the active GLES renderer and pass `DmabufImportLayout` plane validation.
+- The active `SmithayGlesOutputBackend` now captures `WlBuffer` references from the exact immutable `RenderScene` used for a submitted frame. The references are transferred to the registry only after Smithay successfully queues the frame.
+- Reworked `DmabufBufferUseRegistry` to track surface attachment counts and per-output pending/current scanout sets. A matching VBlank promotes pending buffers to current scanout; a later VBlank replaces that set. A client buffer is released only when no surface attachment, pending frame or current scanout still references it.
+- Successful output, device and all-presenter disable paths clear the matching scanout ownership. Failed KMS disable operations do not release buffers. Connector removal now disables the presenter before dropping it and restores the logical output manager if disable fails.
+- `SmithayDrmOutput` retains its owning `DrmNode`; `SmithayOutputRegistry` validates output-ID/device identity and resolves VBlank using both the DRM node and CRTC.
+- Added source tests for pending-to-scanout transitions, later-VBlank replacement, empty frames, shared buffers across outputs, device/all-output teardown and output-ID device encoding.
+- Added the current DMA-BUF lifecycle and video-block source status to the rendering architecture document and internal handoff.
+- **Grouped CI passed:** GitHub Actions run `46681115174` (Rust CI #3579) passed formatting, Fedora 45 client/workspace/compositor DRM+GLES compilation, workspace and compositor DRM+GLES tests, native media/desktop compatibility and the Rust dependency security audit for code commit `9990026ae648939fd8e0304179198bf2aef7eab7`. The later `c13c720e` change is documentation-only. Physical GPU import/modifier support, direct scanout/overlays, hotplug, VT suspend/resume and real video playback remain hardware acceptance gates.
+
+## 1 December 2026 — CI formatting correction
+
+- The first grouped CI run passed Fedora 45 workspace compilation/tests, DRM/GLES compositor checks, native desktop/media compatibility and the Rust dependency audit.
+- `cargo fmt --all -- --check` identified formatting-only differences in `drm/output_registry.rs`, `render/surface_tree.rs` and `server/smithay_output_lifecycle.rs`; those exact rustfmt layouts have been applied.
+- A fresh grouped CI run for the corrected branch is required before marking the video block green.
+
+## 1 December 2026 — probe real DMA-BUF imports before Wayland acknowledgement
+
+- Replaced the format-list-only acceptance check with an actual `GlesRenderer::import_dmabuf` probe against the active primary renderer. A FourCC/modifier advertised by EGL is necessary but no longer treated as proof that an individual allocation's FDs/planes can be imported.
+- Shared the primary renderer through `Rc<RefCell<GlesRenderer>>`; the compositor retains only a `Weak` handle, so removing the renderer is not prevented by the Wayland import callback.
+- The callback fails closed when the primary renderer is absent or currently borrowed, and drops the temporary imported texture after the probe. Surface rendering still performs its own import through Smithay's normal surface-tree path.
+- Validation pending: grouped CI must verify the shared renderer borrowing and protocol callback compile on Fedora 45; real GPU allocation/import remains a hardware test.
+
+## 1 December 2026 — subsampled video DMA-BUF plane validation
+
+- Corrected plane-range overflow validation to use the actual vertical extent of vertically subsampled chroma planes instead of treating every memory plane as full-height.
+- Added format-aware handling for NV12/NV21/NV15, P010/P012/P016 and planar 4:2:0 formats, plus 4:1:0 planar chroma. Packed and other formats conservatively retain full-height validation; the primary GLES import probe remains authoritative.
+- Added a hardware-independent NV12 two-plane regression test where a full-height calculation would overflow but the correct half-height chroma calculation is representable.
+- The prior grouped CI run `46681115174` passed all jobs for the preceding code state. This follow-up code change requires its own grouped Fedora 45 CI before being considered green.

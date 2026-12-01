@@ -60,6 +60,8 @@ pub type NativeDrmCompositor =
 
 /// A single physical output driven by Smithay's GLES/GBM/KMS pipeline.
 pub struct SmithayDrmOutput {
+    /// DRM device that owns this presenter's CRTC and KMS resources.
+    node: DrmNode,
     compositor: NativeDrmCompositor,
     wallpaper_cache: GlesWallpaperTextureCache,
     desktop_artwork_cache: GlesDesktopArtworkCache,
@@ -94,7 +96,7 @@ impl SmithayDrmOutput {
             gbm.clone(),
             GbmBufferFlags::RENDERING | GbmBufferFlags::SCANOUT,
         );
-        let exporter = GbmFramebufferExporter::new(gbm.clone(), Some(node));
+        let exporter = GbmFramebufferExporter::new(gbm.clone(), Some(node.clone()));
         let renderer_formats = gles.display().dmabuf_render_formats().iter().copied();
 
         let compositor = DrmCompositor::new(
@@ -111,6 +113,7 @@ impl SmithayDrmOutput {
         .map_err(|error| format!("Smithay DRM compositor initialization failed: {error}"))?;
 
         Ok(Self {
+            node,
             compositor,
             wallpaper_cache: GlesWallpaperTextureCache::default(),
             desktop_artwork_cache: GlesDesktopArtworkCache::default(),
@@ -218,6 +221,11 @@ impl SmithayDrmOutput {
 
         self.frame_pending = true;
         Ok(true)
+    }
+
+    /// DRM node that owns this presenter's KMS CRTC.
+    pub fn node(&self) -> DrmNode {
+        self.node.clone()
     }
 
     /// Completes Smithay's swapchain ownership transition after the matching VBlank.

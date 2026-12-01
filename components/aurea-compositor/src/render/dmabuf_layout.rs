@@ -8,7 +8,7 @@
 use std::{error::Error, fmt, os::fd::BorrowedFd};
 
 use smithay::backend::allocator::{
-    Buffer,
+    Buffer, Fourcc,
     dmabuf::{Dmabuf, MAX_PLANES},
 };
 
@@ -72,6 +72,32 @@ impl fmt::Display for DmabufLayoutError {
 
 impl Error for DmabufLayoutError {}
 
+/// Returns the vertical extent of one memory plane for formats with
+/// vertically subsampled chroma. Unknown/packed formats conservatively use
+/// the full image height; the renderer's real import remains authoritative.
+fn plane_height(format: Fourcc, plane: usize, image_height: u32) -> u32 {
+    let divisor = match format {
+        Fourcc::Nv12
+        | Fourcc::Nv15
+        | Fourcc::Nv21
+        | Fourcc::P010
+        | Fourcc::P012
+        | Fourcc::P016
+        | Fourcc::Yuv420
+        | Fourcc::Yuv420_8bit
+        | Fourcc::Yuv420_10bit
+        | Fourcc::Yvu420
+            if plane > 0 =>
+        {
+            2
+        }
+        Fourcc::Yuv410 | Fourcc::Yvu410 if plane > 0 => 4,
+        _ => 1,
+    };
+
+    image_height.div_ceil(divisor)
+}
+
 impl DmabufImportLayout {
     /// Validates and snapshots dimensions, format, modifier and per-plane layout.
     pub fn from_dmabuf(dmabuf: &Dmabuf) -> Result<Self, DmabufLayoutError> {
@@ -102,11 +128,13 @@ impl DmabufImportLayout {
             if stride == 0 {
                 return Err(DmabufLayoutError::ZeroStride { plane: index });
             }
-            // A one-plane image uses this stride for every row. Validate
-            // the full addressed byte range, not merely offset + one stride,
-            // before passing the layout to a graphics importer.
+            // Validate the full addressed byte range for this memory plane.
+            // Chroma planes in 4:2:0 and 4:1:0 formats have fewer rows than
+            // the luma plane; treating every plane as full-height can reject
+            // valid large video allocations due to a false u32 overflow.
+            let plane_height = plane_height(dmabuf.format().code, index, size.h as u32);
             let addressed_bytes = stride
-                .checked_mul(size.h as u32)
+                .checked_mul(plane_height)
                 .and_then(|bytes| offset.checked_add(bytes))
                 .ok_or(DmabufLayoutError::PlaneLayoutOverflow { plane: index })?;
             if addressed_bytes <= offset {
@@ -157,5 +185,23 @@ impl DmabufImportLayout {
     /// Whether the buffer content is vertically inverted.
     pub fn y_inverted(&self) -> bool {
         self.y_inverted
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::plane_height;
+    use smithay::backend::allocator::Fourcc;
+
+    #[test]
+    fn q410_uses_full_height_for_every_plane() {
+        assert_eq!(plane_height(Fourcc::Q410, 1, 65), 65);
+        assert_eq!(plane_height(Fourcc::Q410, 2, 65), 65);
+    }
+
+    #[test]
+    fn yuv410_chroma_planes_round_up_to_quarter_height() {
+        assert_eq!(plane_height(Fourcc::Yuv410, 1, 65), 17);
+        assert_eq!(plane_height(Fourcc::Yuv410, 2, 65), 17);
     }
 }

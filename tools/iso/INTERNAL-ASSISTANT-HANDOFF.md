@@ -1,7 +1,7 @@
 # AureaOS ISO Factory — Internal Assistant Handoff
 
-Last updated: 2026-11-30  
-Branch: `main`  
+Last updated: 2026-12-01  
+Branch: `work/video-dmabuf-frame-lifetime` (working branch; based on `main`)  
 Repository: `AleessandroCeccarelli/AureaOs`
 
 ## Product and platform contract
@@ -9,15 +9,29 @@ Repository: `AleessandroCeccarelli/AureaOs`
 - AureaOS Roma 1.0 target: Fedora Linux 45, x86_64.
 - First-party desktop: Rust, Wayland-only, Smithay 0.7.
 - Approved graphics direction: Smithay GLES2 renderer through EGL as the primary path; Smithay Pixman as the optional software path after presentation/performance validation.
-- OpenGL ES 3.x through EGL is the sole approved hardware-rendering API. OpenGL ES is not a transitional target or fallback: remove its implementation, dependencies, tests, shaders, build steps and runtime references after each remaining responsibility has been safely migrated.
+- The active accelerated renderer is Smithay GLES2 through EGL. The retired, unregistered custom renderer tree must not be reintroduced; do not remove or bypass Smithay's GLES2/EGL path.
 - No X11 server, XWayland, GNOME, KDE or Xfce desktop dependencies.
 - Native session is launched by `aurea-desktop.service` on tty1 and registered with systemd-logind through PAM.
 - GRUB2 is the selected UEFI bootloader for the Live ISO.
 - KIWI NG builds the root tree and Live ISO; dracut with `dracut-kiwi-live` provides the Live root discovery/mount path.
 - KIWI Live mode is `flags="overlay"` with a SquashFS root.
 - Secure Boot is outside the first Roma 1.0 validation target.
-- Do not relax the graphics/input architecture to make the ISO build easier. The compositor must use the approved Smithay GLES/EGL path; Pixman is the only planned software fallback. Do not revive or extend the transitional OpenGL ES renderer.
+- Do not relax the graphics/input architecture to make the ISO build easier. Keep Smithay GLES2/EGL as the active accelerated path. Pixman remains the only planned software fallback; it is not the active renderer. Do not revive the retired custom renderer tree.
 
+## Current video block source state — 1 December 2026
+
+The active frame path is `server/rendering.rs` → `SmithayGlesOutputBackend` → `SmithayDrmOutput` and Smithay `DrmCompositor`. The following source-level work is now present on this working branch:
+
+- `DmabufHandler` accepts only primary-GLES-advertised FourCC/modifier pairs, validates plane metadata through `DmabufImportLayout` (including 4:2:0 and 4:1:0 chroma-plane heights), and tests the exact allocation with `GlesRenderer::import_dmabuf` before acknowledging import. The Wayland callback uses a weak renderer handle; it fails closed if the active primary renderer is unavailable or already mutably borrowed.
+- `SmithayGlesOutputBackend` captures `WlBuffer` references from the exact immutable scene rendered for each queued frame.
+- `DmabufBufferUseRegistry` tracks surface attachment counts plus per-output pending and current-scanout buffer sets. A VBlank promotes pending buffers to current scanout; a later VBlank replaces them. A buffer is released only after no surface, pending frame or current scanout references it.
+- Output/device/all-presenter teardown clears only the corresponding frame ownership after successful KMS disable or confirmed device removal. Failed disable operations retain the resources.
+- `SmithayOutputRegistry` validates the presenter's actual `DrmNode` against the encoded output device ID and resolves VBlank by device plus CRTC.
+- Connector removal disables the presenter before dropping it; if KMS disable fails, the logical output manager is restored and presenter ownership is retained.
+
+GitHub Actions run `46681115174` (Rust CI #3579) completed successfully for code commit `9990026ae648939fd8e0304179198bf2aef7eab7`: formatting, Fedora 45 Wayland client/workspace/compositor DRM+GLES compilation, workspace tests, compositor DRM+GLES tests, native media/desktop compatibility, and Rust dependency security audit all passed. The branch's later `c13c720e` commit changes only this architecture document. Do not interpret CI success as physical GPU acceptance. Physical DRM/KMS, direct-scanout/overlay, hotplug, VT suspend/resume and real video playback still require hardware acceptance.
+
+The remaining dated entries below are a chronological engineering record. Statements that the legacy renderer is still active, that wallpaper/native scene elements are not connected, or that the display-manager bridge is unmerged describe earlier states and are superseded by the current status above and the latest dated implementation entries.
 ## Current source of truth
 
 - `tools/iso/fedora/config.xml`: Fedora repositories, DNF5, package selection, KIWI Live ISO and GRUB2 UEFI settings.
@@ -31,6 +45,11 @@ Repository: `AleessandroCeccarelli/AureaOs`
 - `docs/development/ISO-FACTORY.md`: English operating procedure.
 - `docs/it/ISO-FACTORY.md`: Italian operating procedure.
 - `tools/iso/BUILD-STRATEGY.md`: architecture decisions and research references.
+- `components/aurea-compositor/src/render/surface_tree.rs`: surface attachment, pending-frame and current-scanout DMA-BUF ownership.
+- `components/aurea-compositor/src/server/shm.rs`: linux-dmabuf format and plane-layout acceptance.
+- `components/aurea-compositor/src/server/rendering/smithay_gles_backend.rs`: exact submitted-scene buffer capture for each output frame.
+- `components/aurea-compositor/src/drm/output_registry.rs`: presenter device/CRTC identity and VBlank routing.
+- `components/aurea-compositor/src/server/udev_events/{device,outputs}.rs`: VBlank, connector removal and device teardown ownership boundaries.
 
 ## Required workflow
 
@@ -40,7 +59,7 @@ Repository: `AleessandroCeccarelli/AureaOs`
 4. Keep the image definition declarative and modular. Do not recreate a custom EFI/UKI/boot-catalog generator.
 5. Preserve failed workspaces, logs and candidate images. Never clean them without explicit permission.
 6. Do not claim a build, test, validation or physical boot succeeded unless its output was actually observed.
-7. Preserve the approved product contract: Wayland only, Smithay GLES2/EGL primary rendering, optional Smithay Pixman after validation, and no GNOME/KDE/Xfce/X11/XWayland dependencies. OpenGL ES is not part of the target architecture and must be removed, not retained as migration debt.
+7. Preserve the approved product contract: Wayland only, Smithay GLES2/EGL accelerated rendering, optional Smithay Pixman only as a separately validated software fallback, and no GNOME/KDE/Xfce/X11/XWayland dependencies. Do not reintroduce the retired custom renderer tree.
 8. Update this handoff and both language-specific ISO procedures whenever the pipeline changes.
 
 ## Build command
@@ -78,7 +97,7 @@ Default workspace: `/var/tmp/aureaos-kiwi-build-<commit>`.
 - Structural ISO validation: UEFI El Torito, Live SquashFS, AureaOS executable, session unit and cursor themes.
 - QEMU/OVMF UEFI boot.
 - Physical Ventoy boot on the target Lenovo.
-- Hardware validation: visible GLES/EGL desktop presentation, Pixman fallback where viable, pointer/input, DRM/KMS, hotplug and session lifecycle. OpenGL ES validation is not a release requirement.
+- Hardware validation: visible Smithay GLES2/EGL desktop presentation, DMA-BUF import and scanout, pointer/input, DRM/KMS, hotplug and session lifecycle. Pixman fallback is a separate acceptance gate if retained.
 
 A successful ISO build and structural validator are not proof of a successful hardware boot. The first Fedora/KIWI end-to-end build and all boot tests remain pending until actual logs are supplied. The image hook now writes the AureaOS product identity (`ID=aureaos`, `ID_LIKE=fedora`) to `/usr/lib/os-release`, matching the structural validator; the GitHub ISO artifact upload paths now include the actual run-specific workspace suffix.
 
@@ -813,7 +832,7 @@ double-click activation and file/application operations are not implemented.
 
 ## Authoritative GLES-only decision and DMA-BUF audit — 2026-11-30
 
-The product owner's current decision supersedes older migration wording in historical progress notes: **OpenGL ES through EGL is the only hardware renderer. OpenGL ES is not to remain as a fallback, compatibility mode, or future option.** Preserve historical notes as a record of what existed, not as current implementation status.
+The product owner's current decision supersedes older migration wording in historical progress notes: **Smithay GLES2/EGL is the only active accelerated hardware renderer. The retired custom renderer is not a fallback, compatibility mode, or second rendering path.** Preserve historical notes as a record of what existed, not as current implementation status.
 
 Verified on `main`:
 - `RenderScene::render_elements` uses Smithay's `render_elements_from_surface_tree`; the active Smithay renderer implements `ImportAll`, so normal Wayland surface-tree import is delegated to Smithay GLES.

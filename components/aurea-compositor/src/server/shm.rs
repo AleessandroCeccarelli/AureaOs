@@ -24,8 +24,8 @@ use crate::AureaCompositor;
 
 impl BufferHandler for AureaCompositor {
     fn buffer_destroyed(&mut self, _buffer: &WlBuffer) {
-        // SHM snapshots own copied pixels. DMA-BUF snapshots retain the
-        // original resource until their GPU work has completed.
+        // SHM snapshots own copied pixels. DMA-BUF surface ownership and
+        // pending GPU/scanout work are tracked until the matching frame boundary.
         #[cfg(feature = "drm")]
         self.dmabuf_buffer_destroyed(_buffer);
     }
@@ -53,9 +53,13 @@ impl DmabufHandler for AureaCompositor {
     ) {
         use smithay::backend::allocator::Buffer;
 
-        // Match the exact FourCC/modifier pair advertised from EGL/GLES.
-        // The texture itself is imported later by its owning GLES renderer.
-        if !self.supports_dmabuf_format(dmabuf.format()) {
+        // Check the advertised FourCC/modifier pair and the complete plane
+        // metadata, then probe EGL with this exact allocation before accepting
+        // the Wayland import. A format-list match alone is not an import test.
+        if !self.supports_dmabuf_format(dmabuf.format())
+            || crate::render::dmabuf_layout::DmabufImportLayout::from_dmabuf(&dmabuf).is_err()
+            || !self.can_import_dmabuf(&dmabuf)
+        {
             notifier.failed();
             return;
         }

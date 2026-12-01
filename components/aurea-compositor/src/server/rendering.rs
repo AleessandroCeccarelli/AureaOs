@@ -90,12 +90,17 @@ pub(super) fn render_pending_outputs(state: &mut WaylandState) -> io::Result<()>
         let renderer = renderers
             .get_mut(&node)
             .expect("renderer existence was checked before borrowing render state");
-        let mut backend = SmithayGlesOutputBackend::new(presenter, renderer.renderer());
+        let mut gles_renderer = renderer.renderer();
+        let mut backend = SmithayGlesOutputBackend::new(presenter, &mut gles_renderer);
         let render_result = match candidate_target {
             Some(target) => compositor.render_output_with_target(&mut backend, output_id, target),
             None => compositor.render_output(&mut backend, output_id),
         };
+        // Keep the exact scene buffers alive after a successful queue_frame.
+        // On failure or an empty frame the local clones are simply dropped.
+        let frame_buffers = backend.take_frame_dmabufs();
         drop(backend);
+        drop(gles_renderer);
         if let Err(error) = render_result {
             let rollback = presenters.abort_staged_mode_batch();
             let message = match rollback {
@@ -107,6 +112,16 @@ pub(super) fn render_pending_outputs(state: &mut WaylandState) -> io::Result<()>
                 ),
             };
             return Err(fail_pending_display_transaction(state, message));
+        }
+
+        if state
+            .smithay_outputs
+            .get(output_id)
+            .is_some_and(|presenter| presenter.has_pending_frame())
+        {
+            state
+                .compositor
+                .begin_dmabuf_frame(output_id, frame_buffers);
         }
     }
 

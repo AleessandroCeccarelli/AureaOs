@@ -43,6 +43,11 @@ pub(in crate::server) fn output_ids_for_device(
 }
 
 pub(in crate::server) fn remove_device_outputs(state: &mut WaylandState, node: DrmNode) {
+    // Callers reach this point only after successful device-wide KMS disable
+    // or confirmed physical removal. Both are safe completion boundaries.
+    state
+        .compositor
+        .disable_dmabuf_device_frames(node.dev_id() as u64);
     let ids = output_ids_for_device(state, node);
 
     for id in ids {
@@ -92,8 +97,8 @@ pub(in crate::server) fn refresh_device_outputs(
     };
 
     // Reconciliation has already identified connectors that disappeared.
-    // Invalidate any transaction before releasing their presenter and Wayland
-    // state; surviving outputs must roll back rather than commit a partial set.
+    // Invalidate any transaction before touching their presenters; surviving
+    // outputs must roll back rather than commit a partial set.
     for output_id in &changes.removed {
         if let Some(transaction) = state.pending_display_configuration.as_mut() {
             transaction.invalidate_output(*output_id);
@@ -106,6 +111,26 @@ pub(in crate::server) fn refresh_device_outputs(
                 "KMS transaction recovery while reconciling removed output {output_id}: {error}"
             )));
         }
+    }
+
+    // A connector disappearing is not the same as its whole DRM device being
+    // removed. Quiesce every surviving presenter before dropping its GBM/KMS
+    // ownership. If any clear fails, restore the logical manager and retain all
+    // presenters so scanout can never outlive its resources.
+    for output_id in &changes.removed {
+        if state.smithay_outputs.get(*output_id).is_some() {
+            if let Err(error) = state.smithay_outputs.disable_output(*output_id) {
+                *state.compositor.output_manager() = before.clone();
+                state.compositor.request_all_output_frames();
+                return Err(io::Error::other(format!(
+                    "cannot remove DRM output {output_id}; Smithay KMS disable failed and the logical output set was restored: {error}"
+                )));
+            }
+        }
+    }
+
+    for output_id in &changes.removed {
+        state.compositor.disable_dmabuf_output(*output_id);
         state.smithay_outputs.remove(*output_id);
         state.drm_display_identities.remove(*output_id);
     }

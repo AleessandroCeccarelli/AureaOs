@@ -118,6 +118,7 @@ pub(in crate::server) fn handle_drm_event(
             // consumed only by the Smithay presenter that owns its CRTC.
             match state.smithay_outputs.on_vblank(node, crtc) {
                 Ok(Some(output_id)) => {
+                    state.compositor.complete_dmabuf_frame(output_id);
                     if let Some(transaction) = state.pending_display_configuration.as_mut() {
                         transaction.on_vblank(output_id);
                     }
@@ -130,7 +131,7 @@ pub(in crate::server) fn handle_drm_event(
                     retry_queued_device_changes(state);
                     return;
                 }
-                Ok(None) if state.smithay_outputs.owns_crtc(node, crtc) => {
+                Ok(None) if state.smithay_outputs.owns_crtc(node.clone(), crtc) => {
                     retry_invalidated_kms_batch(state);
                     retry_queued_device_changes(state);
                     return;
@@ -141,11 +142,15 @@ pub(in crate::server) fn handle_drm_event(
                     // swapchain buffer owned until KMS has been explicitly
                     // quiesced. Clear this output first; only then can its
                     // pending-frame guard be released and the batch rolled back.
-                    let output_disable = state
-                        .smithay_outputs
-                        .output_for_crtc(node, crtc)
+                    let output_id = state.smithay_outputs.output_for_crtc(node.clone(), crtc);
+                    let output_disable = output_id
                         .ok_or_else(|| format!("no Smithay presenter owns {node}, CRTC {crtc:?}"))
                         .and_then(|output_id| state.smithay_outputs.disable_output(output_id));
+                    if output_disable.is_ok() {
+                        if let Some(output_id) = output_id {
+                            state.compositor.disable_dmabuf_output(output_id);
+                        }
+                    }
                     let rollback = state.smithay_outputs.abort_staged_mode_batch();
                     let message = match (output_disable, rollback) {
                         (Ok(()), Ok(())) => format!(
@@ -181,6 +186,11 @@ pub(in crate::server) fn handle_drm_event(
             // releases any uncertain pending-frame ownership, while failures
             // retain the registry metadata and dependent graphics resources.
             let disable = state.smithay_outputs.disable_device(node.dev_id() as u64);
+            if disable.is_ok() {
+                state
+                    .compositor
+                    .disable_dmabuf_device_frames(node.dev_id() as u64);
+            }
             let rollback = state.smithay_outputs.abort_staged_mode_batch();
             let message = match (disable, rollback) {
                 (Ok(()), Ok(())) => {
@@ -345,6 +355,9 @@ pub(super) fn open_and_integrate(state: &mut WaylandState, node: DrmNode) -> io:
                 "{error}; rollback could not disable Smithay presenters for {node}: {disable_error}; graphics dependencies remain retained"
             )));
         }
+        state
+            .compositor
+            .disable_dmabuf_device_frames(node.dev_id() as u64);
         remove_device_outputs(state, node);
 
         // A failed KMS clear means the kernel may still reference buffers
@@ -430,6 +443,7 @@ pub(super) fn initialize_drm_surfaces(state: &mut WaylandState, node: DrmNode) -
                 "cannot refresh DRM surfaces for {node}; Smithay presenters remain owned: {error}"
             ))
         })?;
+    state.compositor.disable_dmabuf_device_frames(device_id);
     state.smithay_outputs.remove_device(device_id);
 
     if !super::super::gbm_lifecycle::output_presentation_ready(state.gbm_devices.contains(node)) {
