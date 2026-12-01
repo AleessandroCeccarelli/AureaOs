@@ -245,7 +245,8 @@ impl WaylandServer {
         let run_result = (|| {
             while !shutdown.load(Ordering::Acquire) {
                 #[cfg(feature = "drm")]
-                let animation_active = self.state.compositor.cursor_animation_active();
+                let animation_active = self.state.compositor.cursor_animation_active()
+                    || self.state.smithay_outputs.has_pending_cursor_work();
 
                 #[cfg(not(feature = "drm"))]
                 let animation_active = false;
