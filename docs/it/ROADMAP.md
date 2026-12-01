@@ -43,7 +43,7 @@ Questa esecuzione verifica i controlli configurati nella CI. Non dimostra il fun
 3. Realizzare le fondamenta del toolkit nativo Rust Aurea Human Interfaces.
 4. Ottenere il primo desktop visibile: sfondo, puntatore, input, dock e launcher.
 5. Completare il blocco puntatore/input prima di passare alla configurazione monitor e agli effetti opzionali.
-6. Completare la pipeline Smithay GLES2/EGL e validarla fisicamente; valutare Pixman soltanto come percorso software distinto e dopo integrazione KMS.
+6. Completare e validare fisicamente la pipeline Smithay GLES2/EGL e DRM/KMS. Roma 1.0 non prevede renderer software alternativi; l'hardware privo di un percorso GLES2/EGL funzionante non rientra nei requisiti grafici supportati.
 
 Vedi [Architettura della piattaforma desktop](ARCHITETTURA-PIATTAFORMA-DESKTOP-AUREAOS.md) e [Requisiti hardware](../architecture/HARDWARE-REQUIREMENTS.md).
 
