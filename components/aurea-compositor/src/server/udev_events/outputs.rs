@@ -46,6 +46,11 @@ pub(in crate::server) fn remove_device_outputs(state: &mut WaylandState, node: D
     let ids = output_ids_for_device(state, node);
 
     for id in ids {
+        if let Err(error) = state.smithay_outputs.invalidate_batch_for_output(id) {
+            state.error = Some(io::Error::other(format!(
+                "KMS transaction recovery while removing output {id}: {error}"
+            )));
+        }
         state.smithay_outputs.remove(id);
         state.drm_display_identities.remove(id);
         state.compositor.unpublish_wayland_output(id);
@@ -73,6 +78,21 @@ pub(in crate::server) fn refresh_device_outputs(
         reconcile_drm_outputs_with_identity(device, state.compositor.output_manager(), &owned_ids)
             .map_err(io::Error::other)?
     };
+
+    // Reconciliation has already identified connectors that disappeared.
+    // Invalidate any transaction before releasing their presenter and Wayland
+    // state; surviving outputs must roll back rather than commit a partial set.
+    for output_id in &changes.removed {
+        if let Err(error) = state.smithay_outputs.invalidate_batch_for_output(*output_id) {
+            state.error = Some(io::Error::other(format!(
+                "KMS transaction recovery while reconciling removed output {output_id}: {error}"
+            )));
+        }
+        state.smithay_outputs.remove(*output_id);
+        state.drm_display_identities.remove(*output_id);
+        state.compositor.unpublish_wayland_output(*output_id);
+        state.compositor.forget_output_frame_state(*output_id);
+    }
 
     state
         .drm_display_identities

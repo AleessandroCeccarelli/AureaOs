@@ -374,11 +374,36 @@ impl SmithayOutputRegistry {
         Ok(())
     }
 
+    /// Invalidates an in-flight mode transaction when one output disappears.
+    ///
+    /// The vanished output can no longer participate in a commit. Its rollback
+    /// target is discarded with the presenter, while every surviving participant
+    /// remains staged until its queued frame is safe and the batch is rolled back.
+    pub(crate) fn invalidate_batch_for_output(
+        &mut self,
+        output_id: OutputId,
+    ) -> Result<(), String> {
+        let Some(batch) = self.staged_mode_batch.as_mut() else {
+            return Ok(());
+        };
+        if !batch.remove(&output_id) {
+            return Ok(());
+        }
+
+        self.invalidated_mode_batch = true;
+        if let Some(awaiting) = self.awaiting_mode_vblank.as_mut() {
+            awaiting.remove(&output_id);
+        }
+        if self.awaiting_mode_vblank.as_ref().is_none_or(HashSet::is_empty) {
+            self.abort_staged_mode_batch()?;
+        }
+        Ok(())
+    }
+
     pub(crate) fn remove(&mut self, output_id: OutputId) -> Option<SmithayDrmOutput> {
-        // Do not silently shrink an in-flight batch: doing so would allow the
-        // remaining CRTCs to commit a configuration whose participant vanished.
-        // The stale participant deliberately keeps the transaction fail-closed;
-        // the lifecycle owner must abort/recover it before starting another batch.
+        // Lifecycle callers invalidate the output's transaction membership
+        // before removing its presenter; keeping this method side-effect free
+        // makes ownership teardown explicit and its failure reportable.
         self.outputs.remove(&output_id)
     }
 
