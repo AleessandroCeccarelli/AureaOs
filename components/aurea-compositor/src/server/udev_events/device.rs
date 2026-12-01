@@ -118,7 +118,7 @@ pub(in crate::server) fn handle_drm_event(
             // consumed only by the Smithay presenter that owns its CRTC.
             match state.smithay_outputs.on_vblank(node, crtc) {
                 Ok(Some(output_id)) => {
-                    state.compositor.disable_dmabuf_output(output_id);
+                    state.compositor.complete_dmabuf_frame(output_id);
                     if let Some(transaction) = state.pending_display_configuration.as_mut() {
                         transaction.on_vblank(output_id);
                     }
@@ -148,7 +148,7 @@ pub(in crate::server) fn handle_drm_event(
                         .and_then(|output_id| state.smithay_outputs.disable_output(output_id));
                     if output_disable.is_ok() {
                         if let Some(output_id) = output_id {
-                            state.compositor.complete_dmabuf_frame(output_id);
+                            state.compositor.disable_dmabuf_output(output_id);
                         }
                     }
                     let rollback = state.smithay_outputs.abort_staged_mode_batch();
@@ -443,7 +443,7 @@ pub(super) fn initialize_drm_surfaces(state: &mut WaylandState, node: DrmNode) -
                 "cannot refresh DRM surfaces for {node}; Smithay presenters remain owned: {error}"
             ))
         })?;
-    state.compositor.complete_dmabuf_device_frames(device_id);
+    state.compositor.disable_dmabuf_device_frames(device_id);
     state.smithay_outputs.remove_device(device_id);
 
     if !super::super::gbm_lifecycle::output_presentation_ready(state.gbm_devices.contains(node)) {
