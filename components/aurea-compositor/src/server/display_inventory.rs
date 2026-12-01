@@ -478,7 +478,6 @@ mod tests {
         assert!(matches!(events.try_recv(), Ok(DisplayEvent::Connected(_))));
     }
 
-
     #[test]
     fn preserves_selected_primary_display_during_reconciliation() {
         let mode = OutputMode::new(1920, 1080, 60_000).unwrap();
