@@ -8,10 +8,7 @@
 use std::collections::{HashMap, HashSet};
 use std::fmt;
 
-use smithay::{
-    backend::drm::DrmNode,
-    reexports::drm::control::crtc,
-};
+use smithay::{backend::drm::DrmNode, reexports::drm::control::crtc};
 
 use crate::{drm::smithay_output::SmithayDrmOutput, output::OutputId};
 
@@ -111,9 +108,11 @@ impl SmithayOutputRegistry {
             });
         }
         let presenter_node = presenter.node();
-        if self.outputs.values().any(|existing| {
-            existing.node() == presenter_node && existing.crtc() == crtc
-        }) {
+        if self
+            .outputs
+            .values()
+            .any(|existing| existing.node() == presenter_node && existing.crtc() == crtc)
+        {
             return Err(SmithayOutputRegistryError::DuplicateCrtc(crtc));
         }
 
@@ -554,7 +553,6 @@ impl SmithayOutputRegistry {
         self.outputs.clear();
     }
 }
-
 
 #[cfg(test)]
 mod tests {
