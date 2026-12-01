@@ -63,6 +63,20 @@ impl RenderTarget {
         })
     }
 
+    /// Creates a render target from a detached or live output-manager snapshot.
+    ///
+    /// Display transactions use this with their prepared candidate manager so
+    /// the first post-modeset frame is rendered at the candidate mode, scale,
+    /// transform and logical origin without publishing that manager to clients.
+    pub fn from_output_manager(
+        manager: &crate::output::manager::OutputManager,
+        output_id: OutputId,
+    ) -> Option<Self> {
+        let output = manager.registry().get(output_id)?;
+        let position = manager.layout().get(output_id)?;
+        Self::from_output(output, (position.x(), position.y()))
+    }
+
     /// Stable identifier of the display output.
     pub fn output_id(self) -> OutputId {
         self.output_id
