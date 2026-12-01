@@ -31,6 +31,9 @@ pub enum CompositorRenderError<E> {
     /// No frame request is waiting for this output.
     FrameNotRequested(OutputId),
 
+    /// The supplied render target belongs to another output.
+    TargetOutputMismatch { requested: OutputId, target: OutputId },
+
     /// The frame lifecycle could not be completed.
     FrameLifecycle(FrameLifecycleError),
 
@@ -56,6 +59,10 @@ impl<E: Error + 'static> std::fmt::Display for CompositorRenderError<E> {
             Self::FrameNotRequested(output_id) => {
                 write!(formatter, "No frame was requested for output {output_id}")
             }
+            Self::TargetOutputMismatch { requested, target } => write!(
+                formatter,
+                "Render target belongs to output {target}, not requested output {requested}"
+            ),
             Self::FrameLifecycle(error) => {
                 write!(formatter, "Frame lifecycle failed: {error}")
             }
@@ -155,18 +162,46 @@ impl AureaCompositor {
         let target = RenderTarget::from_output(output, (position.x(), position.y()))
             .ok_or(CompositorRenderError::OutputDisabled(output_id))?;
 
+        self.render_output_with_target(backend, output_id, target)
+    }
+
+    /// Renders a requested frame using an explicitly prepared target.
+    ///
+    /// A KMS transaction can build this target from a detached candidate
+    /// OutputManager, stage its native mode, and render at candidate dimensions
+    /// without publishing the candidate to Wayland before presentation.
+    /// The output must already be enabled in the live manager and have a
+    /// scheduled frame; this method never changes logical output state.
+    pub fn render_output_with_target<B: RenderBackend>(
+        &mut self,
+        backend: &mut B,
+        output_id: OutputId,
+        target: RenderTarget,
+    ) -> Result<(), CompositorRenderError<B::Error>> {
+        let output = self
+            .output_manager
+            .registry()
+            .get(output_id)
+            .ok_or(CompositorRenderError::UnknownOutput(output_id))?;
+        if !output.is_enabled() {
+            return Err(CompositorRenderError::OutputDisabled(output_id));
+        }
+        if target.output_id() != output_id {
+            return Err(CompositorRenderError::TargetOutputMismatch {
+                requested: output_id,
+                target: target.output_id(),
+            });
+        }
+
         let token = self
             .begin_output_frame(output_id)
             .ok_or(CompositorRenderError::FrameNotRequested(output_id))?;
-
         let render_result = {
             let scene = self.render_scene();
             backend.render_frame(&target, &scene)
         };
-
         self.complete_output_frame(token)
             .map_err(CompositorRenderError::FrameLifecycle)?;
-
         render_result.map_err(CompositorRenderError::Backend)
     }
 }
