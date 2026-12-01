@@ -52,10 +52,12 @@ fn validates_nv12_chroma_using_subsampled_plane_height() {
     // Full-height multiplication would overflow u32; the NV12 chroma
     // plane has half the luma height and its addressed range is representable.
     assert!(builder.add_plane(chroma_fd, 1, 0, 67_108_864));
-    let dmabuf = builder.build().expect("two-plane NV12 DMA-BUF should build");
+    let dmabuf = builder
+        .build()
+        .expect("two-plane NV12 DMA-BUF should build");
 
-    let layout = DmabufImportLayout::from_dmabuf(&dmabuf)
-        .expect("valid subsampled NV12 plane height");
+    let layout =
+        DmabufImportLayout::from_dmabuf(&dmabuf).expect("valid subsampled NV12 plane height");
     assert_eq!(layout.planes().len(), 2);
 }
 
