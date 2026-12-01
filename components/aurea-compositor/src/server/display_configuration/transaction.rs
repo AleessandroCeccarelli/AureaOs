@@ -82,6 +82,14 @@ impl PendingDisplayConfiguration {
         &self.changed_outputs
     }
 
+    /// Builds the exact first-frame target from the detached logical candidate.
+    pub(super) fn render_target(
+        &self,
+        output_id: OutputId,
+    ) -> Option<crate::renderer::RenderTarget> {
+        crate::renderer::RenderTarget::from_output_manager(&self.candidate, output_id)
+    }
+
     /// Consumes the transaction only after the caller has independently
     /// verified KMS batch readiness and successful Wayland publication.
     pub(super) fn into_candidate(self) -> Result<(OutputManager, Vec<OutputId>), Self> {
