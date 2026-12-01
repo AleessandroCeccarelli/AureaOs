@@ -50,6 +50,14 @@ fn retry_queued_device_changes(state: &mut WaylandState) {
 
     let pending = std::mem::take(&mut state.udev_changed_devices);
     for node in pending {
+        #[cfg(feature = "gles")]
+        if !state.gles_backends.contains_key(&node) {
+            // Keep the refresh queued until the device has a usable renderer.
+            // Rebuilding native surfaces without GLES would only tear down a
+            // working output set and fail later during presenter construction.
+            queue_changed_device(&mut state.udev_changed_devices, node);
+            continue;
+        }
         if !state.drm_devices.contains(node) {
             // A device can disappear between the original Changed event and
             // this retry. Its removal path owns final queue cleanup.
@@ -415,6 +423,12 @@ pub(super) fn changed_device(state: &mut WaylandState, node: DrmNode) -> io::Res
 
     if state.session_active {
         if state.drm_devices.contains(node) {
+            #[cfg(feature = "gles")]
+            if !state.gles_backends.contains_key(&node) {
+                return Err(io::Error::other(format!(
+                    "cannot refresh DRM device {node}: Smithay GLES2/EGL renderer is unavailable"
+                )));
+            }
             let restore_result = restore_before_publish(
                 state,
                 |state| initialize_drm_surfaces(state, node),
