@@ -83,7 +83,21 @@ impl DisplayInventory {
         &mut self,
         manager: &OutputManager,
     ) -> Result<(), &'static str> {
-        self.reconcile(manager.registry())?;
+        // Validate every public scale before mutating the inventory. The API
+        // intentionally has a narrower range than the compositor's legacy
+        // integer scale, so an unsupported value must not publish half a sync.
+        for output in manager.registry().iter() {
+            let numerator = output
+                .fractional_scale()
+                .map(|scale| scale.numerator())
+                .or_else(|| output.scale().checked_mul(120))
+                .ok_or("Compositor output scale overflowed the display API range")?;
+            if DisplayScale::new(numerator).is_none() {
+                return Err("Compositor output scale is outside the public display API range");
+            }
+        }
+
+        let events = self.reconcile_inner(manager.registry())?;
 
         let previous = self
             .manager_snapshot
@@ -153,6 +167,12 @@ impl DisplayInventory {
             .manager_snapshot
             .write()
             .map_err(|_| "Display manager snapshot lock poisoned")? = snapshot;
+
+        // Publish lifecycle events only after the new descriptors, ID mapping,
+        // and complete configuration snapshot are visible to subscribers.
+        for event in events {
+            self.publish(event);
+        }
         Ok(())
     }
 
@@ -191,7 +211,7 @@ impl DisplayInventory {
             manager_output_ids: Arc::new(RwLock::new(BTreeMap::new())),
             manager_subscribers: Arc::new(Mutex::new(Vec::new())),
         };
-        preview.reconcile(registry)
+        preview.reconcile_inner(registry).map(|_| ())
     }
 
     /// Reconciles descriptors against the authoritative compositor output registry.
@@ -200,6 +220,17 @@ impl DisplayInventory {
     /// before changing IDs, descriptors, or subscriber-visible events. A bad
     /// mode therefore cannot leave a partially reconciled public inventory.
     pub(super) fn reconcile(&mut self, registry: &OutputRegistry) -> Result<(), &'static str> {
+        let events = self.reconcile_inner(registry)?;
+        for event in events {
+            self.publish(event);
+        }
+        Ok(())
+    }
+
+    fn reconcile_inner(
+        &mut self,
+        registry: &OutputRegistry,
+    ) -> Result<Vec<DisplayEvent>, &'static str> {
         let validated = registry
             .iter()
             .map(|output| {
@@ -274,11 +305,8 @@ impl DisplayInventory {
 
         self.outputs = next_outputs;
         self.next_id = next_id;
-        for event in events {
-            self.publish(event);
-        }
 
-        Ok(())
+        Ok(events)
     }
 
     fn publish(&mut self, event: DisplayEvent) {
