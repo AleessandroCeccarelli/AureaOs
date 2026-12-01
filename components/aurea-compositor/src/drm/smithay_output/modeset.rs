@@ -123,7 +123,15 @@ impl KmsModeTransition {
         Ok(())
     }
 
-    pub(super) fn frame_completed(&mut self) {
+    /// Retains the rollback target until the owning display transaction commits.
+    ///
+    /// A page flip completing is only a per-output milestone. For a multi-output
+    /// configuration, another CRTC may still fail before the complete batch is
+    /// ready to publish, so completion alone must not make this transition final.
+    pub(super) fn frame_completed(&mut self) {}
+
+    /// Finalizes a staged mode after the complete display transaction succeeds.
+    pub(super) fn commit(&mut self) {
         self.staged_previous_mode = None;
     }
 }
