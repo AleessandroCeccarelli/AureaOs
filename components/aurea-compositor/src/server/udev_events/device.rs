@@ -50,19 +50,11 @@ fn retry_queued_device_changes(state: &mut WaylandState) {
 
     let pending = std::mem::take(&mut state.udev_changed_devices);
     for node in pending {
-        #[cfg(feature = "gles")]
-        if !state.gles_backends.contains_key(&node) {
-            // Keep the refresh queued until the device has a usable renderer.
-            // Rebuilding native surfaces without GLES would only tear down a
-            // working output set and fail later during presenter construction.
-            queue_changed_device(&mut state.udev_changed_devices, node);
-            continue;
-        }
         if !state.drm_devices.contains(node) {
-            // A newly discovered GPU may have been deferred while another
-            // display transaction was active. Integrate it now, at the same
-            // safe point used for connector refreshes, rather than leaving it
-            // queued forever or publishing outputs into a stale candidate.
+            // A newly discovered GPU has no GLES renderer yet. Integrate it
+            // first so open_and_integrate can establish GBM and EGL/GLES;
+            // checking renderer readiness before this branch would keep every
+            // deferred new device in the queue forever.
             if !state.udev_device_ids.iter().any(|(known, _)| *known == node) {
                 continue;
             }
@@ -80,6 +72,14 @@ fn retry_queued_device_changes(state: &mut WaylandState) {
                     continue;
                 }
             }
+        }
+
+        #[cfg(feature = "gles")]
+        if !state.gles_backends.contains_key(&node) {
+            // Keep an existing device's refresh queued until its renderer is
+            // usable. Do not tear down its current native surface set first.
+            queue_changed_device(&mut state.udev_changed_devices, node);
+            continue;
         }
 
         let result = restore_before_publish(
