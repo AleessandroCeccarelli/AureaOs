@@ -123,6 +123,11 @@ impl KmsModeTransition {
         Ok(())
     }
 
+    /// Returns whether this output still has a rollback target for a staged mode.
+    pub(super) fn has_staged_mode(&self) -> bool {
+        self.staged_previous_mode.is_some()
+    }
+
     /// Retains the rollback target until the owning display transaction commits.
     ///
     /// A page flip completing is only a per-output milestone. For a multi-output
