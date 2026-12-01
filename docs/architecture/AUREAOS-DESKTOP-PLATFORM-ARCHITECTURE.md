@@ -141,7 +141,7 @@ Aurea Wallet, Fides, Quaero, Aurea Store, Aurea Time and the other applications/
 
 The selected baseline renderer for the AureaOS compositor is **OpenGL ES 2 through EGL**, using Smithay's maintained GL renderer integration and the Fedora/Mesa userspace implementation. This is the simplest supported direction for the current project and its broad hardware-compatibility objective. It does not introduce X11: the desktop remains Wayland-only.
 
-Smithay's Pixman renderer is the only planned software-rendering fallback. It may be enabled only when its presentation integration is supported and measured performance is sufficient for a usable desktop. It is not a promise that every old computer will be responsive.
+**GLES2/EGL through Smithay is the sole compositor renderer and presentation path.** AureaOS does not plan a Pixman or other software-renderer fallback. Hardware without a working GLES2/EGL + DRM/KMS path is unsupported for Roma 1.0; the system must report the missing capability rather than silently switching rendering APIs.
 
 OpenGL ES 2 through EGL via Smithay is the sole selected hardware renderer. OpenGL ES through EGL is the active rendering path. Remove it in controlled changes while preserving the active GLES, DRM/KMS, GBM and DMA-BUF paths.
 
