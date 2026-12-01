@@ -448,6 +448,47 @@ mod tests {
         assert!(matches!(events.try_recv(), Ok(DisplayEvent::Connected(_))));
     }
 
+
+    #[test]
+    fn preserves_selected_primary_display_during_reconciliation() {
+        let mode = OutputMode::new(1920, 1080, 60_000).unwrap();
+        let mut manager = OutputManager::new();
+        manager
+            .register(
+                DisplayOutput::new(10, "DP-1", vec![mode], mode, 1).unwrap(),
+                (0, 0),
+            )
+            .unwrap();
+        manager
+            .register(
+                DisplayOutput::new(20, "HDMI-A-1", vec![mode], mode, 1).unwrap(),
+                (1920, 0),
+            )
+            .unwrap();
+
+        let mut inventory = DisplayInventory::new();
+        let handle = inventory.manager_handle({
+            let (handle, _receiver) = super::super::display_configuration::request_channel();
+            handle
+        });
+        inventory.reconcile_manager(&manager).unwrap();
+
+        let second_display = inventory.display_id(20).unwrap();
+        inventory
+            .manager_snapshot
+            .write()
+            .unwrap()
+            .configuration
+            .layout
+            .primary_display = Some(second_display);
+        inventory.reconcile_manager(&manager).unwrap();
+
+        assert_eq!(
+            handle.snapshot().configuration.layout.primary_display,
+            Some(second_display)
+        );
+    }
+
     #[test]
     fn emits_disconnect_and_removes_mapping() {
         let mut inventory = DisplayInventory::new();
