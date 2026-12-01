@@ -20,8 +20,8 @@ Git is the underlying version-control client. `glab` complements Git with GitLab
 | Service / project | Role in AureaOS | Integration | Status |
 |---|---|---|---|
 | [Fedora](https://fedoraproject.org/) | Base operating system packages and security updates | dnf5 repositories for Fedora Linux 45, updates and security | Used by bootstrap |
-| [Flathub](https://flathub.org/) | Preferred third-party desktop application source | Enabled system-wide as the `flathub` Flatpak remote with priority 100; full upstream repository | Configured in the Fedora 45 image
-| [Flatpak](https://flatpak.org/) | Application installation, runtime isolation, sandboxing and updates | Fedora `flatpak` package; system-wide `flathub` (priority 100) and `fedora` (priority 10) remotes | Included and configured by the Fedora 45 image hook
+| [Flathub](https://flathub.org/) | Preferred third-party desktop application source | Enabled system-wide as the `flathub` Flatpak remote with priority 100; full upstream repository | Configured in the Fedora 45 image |
+| [Flatpak](https://flatpak.org/) | Application installation, runtime isolation, sandboxing and updates | Fedora `flatpak` package; system-wide `flathub` (priority 100) and `fedora` (priority 10) remotes | Included and configured by the Fedora 45 image hook |
 | [crates.io](https://crates.io/) | Rust package registry used by Cargo for Rust dependencies | Cargo registry configuration and dependency resolution | Used by Rust development; target-system role depends on build packaging |
 
 ## Integration rules
