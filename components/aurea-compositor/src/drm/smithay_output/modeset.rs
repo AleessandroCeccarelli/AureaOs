@@ -84,22 +84,21 @@ impl KmsModeTransition {
         height: u32,
         refresh_millihz: u32,
     ) -> Result<(), String> {
+        let current = compositor.current_mode();
         let Some(native) = self.resolve_mode(compositor, width, height, refresh_millihz)? else {
             return Ok(());
         };
-        if current != native {
-            if frame_pending || self.staged_previous_mode.is_some() {
-                return Err(
-                    "cannot stage a mode change while a frame or previous mode change is pending"
-                        .into(),
-                );
-            }
-            compositor
-                .use_mode(native)
-                .map_err(|error| format!("Smithay KMS mode change failed: {error}"))?;
-            compositor.reset_buffers();
-            self.staged_previous_mode = Some(current);
+        if frame_pending || self.staged_previous_mode.is_some() {
+            return Err(
+                "cannot stage a mode change while a frame or previous mode change is pending"
+                    .into(),
+            );
         }
+        compositor
+            .use_mode(native)
+            .map_err(|error| format!("Smithay KMS mode change failed: {error}"))?;
+        compositor.reset_buffers();
+        self.staged_previous_mode = Some(current);
         Ok(())
     }
 
