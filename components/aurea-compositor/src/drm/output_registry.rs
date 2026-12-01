@@ -81,6 +81,93 @@ impl SmithayOutputRegistry {
         Ok(())
     }
 
+    /// Validates and stages a complete set of native output modes.
+    ///
+    /// No presenter is changed until every requested output and native timing
+    /// has been checked. If staging any mode fails, all earlier staged modes
+    /// are rolled back before the error is returned.
+    pub(crate) fn stage_modes(
+        &mut self,
+        modes: &[(OutputId, u32, u32, u32)],
+    ) -> Result<(), String> {
+        let mut seen = std::collections::HashSet::with_capacity(modes.len());
+        for (output_id, width, height, refresh_millihz) in modes {
+            if !seen.insert(*output_id) {
+                return Err(format!(
+                    "output {output_id} appears more than once in the KMS mode batch"
+                ));
+            }
+            let presenter = self.outputs.get(output_id).ok_or_else(|| {
+                format!("no Smithay presenter is registered for output {output_id}")
+            })?;
+            presenter
+                .validate_mode(*width, *height, *refresh_millihz)
+                .map_err(|error| format!("output {output_id}: {error}"))?;
+        }
+
+        let mut staged = Vec::with_capacity(modes.len());
+        for (output_id, width, height, refresh_millihz) in modes {
+            let result = self
+                .outputs
+                .get_mut(output_id)
+                .expect("presenter existence was validated before staging")
+                .ensure_mode(*width, *height, *refresh_millihz);
+            match result {
+                Ok(()) => staged.push(*output_id),
+                Err(error) => {
+                    let mut rollback_errors = Vec::new();
+                    for staged_id in staged.into_iter().rev() {
+                        if let Some(presenter) = self.outputs.get_mut(&staged_id) {
+                            if let Err(rollback) = presenter.abort_staged_mode() {
+                                rollback_errors.push(format!(
+                                    "output {staged_id}: {rollback}"
+                                ));
+                            }
+                        }
+                    }
+                    if rollback_errors.is_empty() {
+                        return Err(format!("output {output_id}: {error}"));
+                    }
+                    return Err(format!(
+                        "output {output_id}: {error}; KMS batch rollback failed: {}",
+                        rollback_errors.join("; ")
+                    ));
+                }
+            }
+        }
+
+        Ok(())
+    }
+
+    /// Rolls back every staged mode in a batch that has not been submitted.
+    ///
+    /// All presenters are visited even when one rollback fails, so the caller
+    /// receives a complete list of outputs that could not be restored.
+    pub(crate) fn abort_staged_modes(&mut self, output_ids: &[OutputId]) -> Result<(), String> {
+        let mut errors = Vec::new();
+        let mut seen = std::collections::HashSet::with_capacity(output_ids.len());
+        for output_id in output_ids.iter().rev() {
+            if !seen.insert(*output_id) {
+                continue;
+            }
+            let Some(presenter) = self.outputs.get_mut(output_id) else {
+                errors.push(format!(
+                    "cannot roll back output {output_id}: Smithay presenter is no longer registered"
+                ));
+                continue;
+            };
+            if let Err(error) = presenter.abort_staged_mode() {
+                errors.push(format!("output {output_id}: {error}"));
+            }
+        }
+
+        if errors.is_empty() {
+            Ok(())
+        } else {
+            Err(errors.join("; "))
+        }
+    }
+
     /// Returns whether a Smithay presenter on this DRM device owns the CRTC.
     ///
     /// CRTC handles are device-local and can have the same numeric value on
