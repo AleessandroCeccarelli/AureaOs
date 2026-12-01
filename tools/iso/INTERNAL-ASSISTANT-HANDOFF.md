@@ -22,7 +22,7 @@ Repository: `AleessandroCeccarelli/AureaOs`
 
 The active frame path is `server/rendering.rs` → `SmithayGlesOutputBackend` → `SmithayDrmOutput` and Smithay `DrmCompositor`. The following source-level work is now present on this working branch:
 
-- `DmabufHandler` accepts only primary-GLES-advertised FourCC/modifier pairs, validates plane metadata through `DmabufImportLayout`, and tests the exact allocation with `GlesRenderer::import_dmabuf` before acknowledging import. The Wayland callback uses a weak renderer handle; it fails closed if the active primary renderer is unavailable or already mutably borrowed.
+- `DmabufHandler` accepts only primary-GLES-advertised FourCC/modifier pairs, validates plane metadata through `DmabufImportLayout` (including 4:2:0 and 4:1:0 chroma-plane heights), and tests the exact allocation with `GlesRenderer::import_dmabuf` before acknowledging import. The Wayland callback uses a weak renderer handle; it fails closed if the active primary renderer is unavailable or already mutably borrowed.
 - `SmithayGlesOutputBackend` captures `WlBuffer` references from the exact immutable scene rendered for each queued frame.
 - `DmabufBufferUseRegistry` tracks surface attachment counts plus per-output pending and current-scanout buffer sets. A VBlank promotes pending buffers to current scanout; a later VBlank replaces them. A buffer is released only after no surface, pending frame or current scanout references it.
 - Output/device/all-presenter teardown clears only the corresponding frame ownership after successful KMS disable or confirmed device removal. Failed disable operations retain the resources.
