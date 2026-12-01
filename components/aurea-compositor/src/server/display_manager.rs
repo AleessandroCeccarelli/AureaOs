@@ -7,16 +7,22 @@
 
 use std::{
     collections::BTreeMap,
-    sync::{Arc, Mutex, RwLock, mpsc::{Receiver, Sender}},
+    sync::{
+        Arc, Mutex, RwLock,
+        mpsc::{Receiver, Sender},
+    },
 };
 
-use aurea_desktop_api::display::{
-    select_display_mode, DisplayConfiguration, DisplayEvent, DisplayId, DisplayManager,
-    DisplayManagerError, DisplayManagerSnapshot, DisplayPolicyContext, DisplayScale,
-};
 use crate::{
-    output::{OutputId, OutputMode, manager::{OutputConfiguration, OutputScale}},
     output::scale::ScaleFactor,
+    output::{
+        OutputId, OutputMode,
+        manager::{OutputConfiguration, OutputScale},
+    },
+};
+use aurea_desktop_api::display::{
+    DisplayConfiguration, DisplayEvent, DisplayId, DisplayManager, DisplayManagerError,
+    DisplayManagerSnapshot, DisplayPolicyContext, DisplayScale, select_display_mode,
 };
 
 use super::display_configuration::DisplayConfigurationHandle;
@@ -41,7 +47,12 @@ impl CompositorDisplayManager {
         output_ids: Arc<RwLock<BTreeMap<DisplayId, OutputId>>>,
         subscribers: Arc<Mutex<Vec<Sender<DisplayEvent>>>>,
     ) -> Self {
-        Self { configuration, snapshot, output_ids, subscribers }
+        Self {
+            configuration,
+            snapshot,
+            output_ids,
+            subscribers,
+        }
     }
 
     fn translate(
@@ -49,20 +60,36 @@ impl CompositorDisplayManager {
         request: DisplayConfiguration,
     ) -> Result<Vec<(OutputId, OutputConfiguration)>, DisplayManagerError> {
         request.validate()?;
-        let snapshot = self.snapshot.read().map_err(|_| DisplayManagerError::ConfigurationRejected)?;
-        let output_ids = self.output_ids.read().map_err(|_| DisplayManagerError::ConfigurationRejected)?;
+        let snapshot = self
+            .snapshot
+            .read()
+            .map_err(|_| DisplayManagerError::ConfigurationRejected)?;
+        let output_ids = self
+            .output_ids
+            .read()
+            .map_err(|_| DisplayManagerError::ConfigurationRejected)?;
 
         let mut translated = Vec::with_capacity(request.outputs.len());
         for requested in &request.outputs {
-            let output_id = *output_ids.get(&requested.display)
+            let output_id = *output_ids
+                .get(&requested.display)
                 .ok_or(DisplayManagerError::UnknownDisplay)?;
-            let descriptor = snapshot.displays.iter()
+            let descriptor = snapshot
+                .displays
+                .iter()
                 .find(|display| display.id == requested.display && display.connected)
                 .ok_or(DisplayManagerError::UnknownDisplay)?;
-            let placement = request.layout.placements.iter()
+            let placement = request
+                .layout
+                .placements
+                .iter()
                 .find(|placement| placement.display == requested.display)
                 .ok_or(DisplayManagerError::UnknownDisplay)?;
-            let current_placement = snapshot.configuration.layout.placements.iter()
+            let current_placement = snapshot
+                .configuration
+                .layout
+                .placements
+                .iter()
                 .find(|current| current.display == requested.display)
                 .ok_or(DisplayManagerError::UnknownDisplay)?;
 
@@ -82,7 +109,8 @@ impl CompositorDisplayManager {
                 // variable-refresh presentation path.
                 aurea_desktop_api::display::DisplayRefreshPolicy::Fixed,
                 DisplayPolicyContext::default(),
-            ).map_err(|_| DisplayManagerError::InvalidMode)?;
+            )
+            .map_err(|_| DisplayManagerError::InvalidMode)?;
             let mode = selected.mode();
             let native_mode = OutputMode::new(mode.width(), mode.height(), mode.refresh_millihz())
                 .ok_or(DisplayManagerError::InvalidMode)?;
@@ -106,7 +134,8 @@ impl CompositorDisplayManager {
 
 impl DisplayManager for CompositorDisplayManager {
     fn snapshot(&self) -> DisplayManagerSnapshot {
-        self.snapshot.read()
+        self.snapshot
+            .read()
             .map(|snapshot| snapshot.clone())
             .unwrap_or_else(|_| DisplayManagerSnapshot {
                 displays: Vec::new(),
@@ -123,11 +152,15 @@ impl DisplayManager for CompositorDisplayManager {
         configuration: DisplayConfiguration,
     ) -> Result<(), DisplayManagerError> {
         let management_mode = configuration.management_mode;
-        let refresh_policies = configuration.outputs.iter()
+        let refresh_policies = configuration
+            .outputs
+            .iter()
             .map(|output| (output.display, output.refresh_policy))
             .collect::<BTreeMap<_, _>>();
         let translated = self.translate(configuration)?;
-        let completion = self.configuration.submit(translated)
+        let completion = self
+            .configuration
+            .submit(translated)
             .map_err(|_| DisplayManagerError::ApplyFailed)?;
         match completion.recv() {
             Ok(Ok(())) => {
@@ -140,7 +173,7 @@ impl DisplayManager for CompositorDisplayManager {
                     }
                 }
                 Ok(())
-            },
+            }
             Ok(Err(message)) if message.to_ascii_lowercase().contains("rollback failed") => {
                 Err(DisplayManagerError::RollbackFailed)
             }
@@ -239,7 +272,9 @@ mod tests {
         assert_eq!(translated[0].1.position, Some((-1920, 120)));
         assert_eq!(
             translated[0].1.scale,
-            Some(OutputScale::Fractional(ScaleFactor::from_percent(150).unwrap()))
+            Some(OutputScale::Fractional(
+                ScaleFactor::from_percent(150).unwrap()
+            ))
         );
     }
 
