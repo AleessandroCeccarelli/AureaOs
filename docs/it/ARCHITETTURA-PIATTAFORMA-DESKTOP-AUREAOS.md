@@ -8,7 +8,7 @@
 - Desktop: Wayland esclusivamente.
 - Framework compositor: Smithay.
 - Rendering nativo: OpenGL ES 2 tramite EGL, con il renderer GL mantenuto da Smithay.
-- Compatibilità software: renderer Pixman di Smithay, subordinato alla verifica delle prestazioni.
+- Rendering: Smithay GLES2/EGL come unico percorso grafico e di presentazione. Non è previsto un fallback Pixman o un altro renderer software; l'hardware senza un percorso GLES2/EGL + DRM/KMS funzionante non è supportato da Roma 1.0.
 - OpenGL ES: non è un requisito del desktop; l'implementazione OpenGL ES esistente è transitoria e sarà ritirata dopo l'integrazione GLES.
 - Nessuna dipendenza da GNOME, KDE Plasma, Xfce o altri ambienti desktop.
 - Nessun X11 o XWayland.
