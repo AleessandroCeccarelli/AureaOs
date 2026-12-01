@@ -427,7 +427,7 @@ No build, formatting, test, CI, ISO or physical-display validation was performed
 
 This section is the current source-level status for the video-surface path and supersedes older incomplete DMA-BUF lifecycle notes above.
 
-- The active renderer remains Smithay GLES2/EGL through `SmithayGlesOutputBackend`, `SmithayDrmOutput` and Smithay `DrmCompositor`. No Vulkan renderer or Vulkan dependency is part of this path.
+- The active renderer remains Smithay GLES2/EGL through `SmithayGlesOutputBackend`, `SmithayDrmOutput` and Smithay `DrmCompositor`.
 - `DmabufHandler` accepts only FourCC/modifier pairs advertised by the active GLES renderer and validates the DMA-BUF plane layout with `DmabufImportLayout` before accepting the import. Actual texture import and scene composition are performed by Smithay's GLES renderer through `render_elements_from_surface_tree`.
 - The GLES output backend captures `WlBuffer` references from the exact immutable `RenderScene` used for rendering. Those references are transferred to the DMA-BUF lifetime registry only after `queue_frame` succeeds.
 - `DmabufBufferUseRegistry` accounts for multiple surface attachments and per-output frame ownership. A queued frame is tracked as pending; its matching CRTC VBlank promotes its buffers to the current scanout set. A later VBlank replaces that set. A detached/replaced client buffer is released only when no surface attachment, pending frame, or current scanout on any output still references it.
