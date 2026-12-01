@@ -446,23 +446,40 @@ mod tests {
     fn rejects_enable_disable_until_native_crtc_lifecycle_is_implemented() {
         let manager = manager();
         let display_id = DisplayId(7);
+        let second_display_id = DisplayId(8);
         let mode = DisplayMode::new(1920, 1080, 60_000).unwrap();
+        let high_refresh = DisplayMode::new(1920, 1080, 120_000).unwrap();
         let request = DisplayConfiguration {
             management_mode: DisplayManagementMode::Manual,
             layout: DisplayLayout {
-                placements: vec![DisplayPlacement {
-                    display: display_id,
-                    enabled: false,
-                    position: DisplayPosition::new(0, 0),
-                    scale: DisplayScale::from_percent(100).unwrap(),
-                }],
-                primary_display: None,
+                placements: vec![
+                    DisplayPlacement {
+                        display: display_id,
+                        enabled: true,
+                        position: DisplayPosition::new(0, 0),
+                        scale: DisplayScale::from_percent(100).unwrap(),
+                    },
+                    DisplayPlacement {
+                        display: second_display_id,
+                        enabled: false,
+                        position: DisplayPosition::new(1920, 0),
+                        scale: DisplayScale::from_percent(100).unwrap(),
+                    },
+                ],
+                primary_display: Some(display_id),
             },
-            outputs: vec![DisplayOutputConfiguration {
-                display: display_id,
-                mode: Some(mode),
-                refresh_policy: DisplayRefreshPolicy::Fixed,
-            }],
+            outputs: vec![
+                DisplayOutputConfiguration {
+                    display: display_id,
+                    mode: Some(high_refresh),
+                    refresh_policy: DisplayRefreshPolicy::Fixed,
+                },
+                DisplayOutputConfiguration {
+                    display: second_display_id,
+                    mode: Some(mode),
+                    refresh_policy: DisplayRefreshPolicy::Fixed,
+                },
+            ],
         };
 
         assert_eq!(
