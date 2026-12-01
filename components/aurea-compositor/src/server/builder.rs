@@ -77,6 +77,9 @@ pub(super) fn build(
         desktop_pointer_behavior_receiver,
     );
 
+    #[cfg(feature = "drm")]
+    let (display_configuration_handle, display_configuration_receiver) = super::display_configuration::request_channel();
+
     let mut state = WaylandState {
         display,
         compositor,
@@ -114,6 +117,12 @@ pub(super) fn build(
 
         #[cfg(feature = "drm")]
         pending_display_configuration: None,
+
+        #[cfg(feature = "drm")]
+        display_configuration_handle,
+
+        #[cfg(feature = "drm")]
+        display_configuration_receiver,
 
         #[cfg(feature = "drm")]
         drm_surfaces: std::collections::HashMap::new(),
