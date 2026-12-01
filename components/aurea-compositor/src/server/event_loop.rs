@@ -158,6 +158,7 @@ impl WaylandServer {
 
     /// Returns whether the native session is currently active.
     #[cfg(feature = "drm")]
+    #[cfg(feature = "drm")]
     pub fn display_configuration_handle(&self) -> super::display_configuration::DisplayConfigurationHandle {
         self.state.display_configuration_handle.clone()
     }
