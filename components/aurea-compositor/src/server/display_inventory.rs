@@ -107,9 +107,8 @@ impl DisplayInventory {
                 .map(|scale| scale.numerator())
                 .or_else(|| output.scale().checked_mul(120))
                 .unwrap_or(120);
-            let scale = DisplayScale::new(scale_numerator).unwrap_or(
-                DisplayScale::from_percent(100).expect("100 percent is a valid display scale")
-            );
+            let scale = DisplayScale::new(scale_numerator)
+                .ok_or("Compositor output scale is outside the public display API range")?;
             placements.push(DisplayPlacement {
                 display: descriptor.id,
                 enabled: output.is_enabled(),
