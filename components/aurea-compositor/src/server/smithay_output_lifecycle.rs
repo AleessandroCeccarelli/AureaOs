@@ -33,7 +33,13 @@ fn preflight_device_outputs(state: &mut WaylandState, node: DrmNode) -> io::Resu
         if state.smithay_outputs.get(*output_id).is_some() {
             continue;
         }
-        if state.compositor.output_manager().registry().get(*output_id).is_none() {
+        if state
+            .compositor
+            .output_manager()
+            .registry()
+            .get(*output_id)
+            .is_none()
+        {
             return Err(io::Error::other(format!(
                 "AureaOS: cannot create Smithay presenter for {output_id}: logical output is not registered"
             )));
