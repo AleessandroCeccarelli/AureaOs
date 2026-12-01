@@ -54,7 +54,14 @@ impl PendingDisplayConfiguration {
         self.awaiting_vblank.remove(&output_id)
     }
 
-    /// Marks the entire transaction unusable after hotplug or device loss.
+    /// Invalidates the candidate only when the removed output participates.
+    pub(super) fn invalidate_output(&mut self, output_id: OutputId) {
+        if self.changed_outputs.contains(&output_id) {
+            self.invalidated = true;
+        }
+    }
+
+    /// Marks the entire transaction unusable after device loss.
     pub(super) fn invalidate(&mut self) {
         self.invalidated = true;
     }
