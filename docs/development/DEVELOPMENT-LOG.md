@@ -322,3 +322,10 @@ La GitHub Actions run `46513898787` è terminata con esito **success** per tutti
 - The first grouped CI run passed Fedora 45 workspace compilation/tests, DRM/GLES compositor checks, native desktop/media compatibility and the Rust dependency audit.
 - `cargo fmt --all -- --check` identified formatting-only differences in `drm/output_registry.rs`, `render/surface_tree.rs` and `server/smithay_output_lifecycle.rs`; those exact rustfmt layouts have been applied.
 - A fresh grouped CI run for the corrected branch is required before marking the video block green.
+
+## 1 December 2026 — probe real DMA-BUF imports before Wayland acknowledgement
+
+- Replaced the format-list-only acceptance check with an actual `GlesRenderer::import_dmabuf` probe against the active primary renderer. A FourCC/modifier advertised by EGL is necessary but no longer treated as proof that an individual allocation's FDs/planes can be imported.
+- Shared the primary renderer through `Rc<RefCell<GlesRenderer>>`; the compositor retains only a `Weak` handle, so removing the renderer is not prevented by the Wayland import callback.
+- The callback fails closed when the primary renderer is absent or currently borrowed, and drops the temporary imported texture after the probe. Surface rendering still performs its own import through Smithay's normal surface-tree path.
+- Validation pending: grouped CI must verify the shared renderer borrowing and protocol callback compile on Fedora 45; real GPU allocation/import remains a hardware test.
