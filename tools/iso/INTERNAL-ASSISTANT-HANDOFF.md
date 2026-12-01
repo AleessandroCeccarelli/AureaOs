@@ -1025,3 +1025,12 @@ Next validation must use a freshly built, checksum-verified ISO written directly
 
 
 Target hardware context: the Lenovo is reported as an AMD A9 dual-core system with 8 GB RAM; the exact Lenovo model and the actual UEFI GOP mode list remain unknown. User prefers direct physical-hardware validation and does not want QEMU to replace that test.
+
+
+## EFI/GRUB/initramfs validation correction — 2026-12-01
+
+A schema/code review found a mismatch between the product boot policy and the KIWI image selector: the project explicitly excludes Secure Boot for Roma 1.0, but the image used `firmware="uefi"`. KIWI's schema defines `efi` as the standard EFI layout and `uefi` as the Secure Boot layout. The profile now selects `firmware="efi"`; Secure Boot remains out of scope. The GRUB video list now starts with `auto` so GRUB tries the firmware-preferred mode before the explicit common-resolution fallbacks.
+
+The previous structural validator only checked the El Torito catalog and extracted Live SquashFS. It did not inspect the actual appended EFI FAT boot image, generated `/boot/grub2/grub.cfg`, kernel command line, kernel/initrd files, ISO volume ID or the KIWI Live module inside initramfs. The validator now extracts El Torito boot images using xorriso's `-extract_boot_images`, reads the EFI FAT image with mtools, checks `BOOTX64.EFI` and `earlyboot.cfg`, inspects the generated GRUB menu and boot arguments, checks that the ISO volume ID is `CDROM`, and runs `lsinitrd` to confirm `kiwi-live` is present. Host and CI build dependencies now explicitly include mtools and dracut tools.
+
+This change makes structural evidence materially stronger but does not prove that the image boots on the Lenovo. A fresh Fedora 45 KIWI prepare/create run and direct Fedora Media Writer hardware boot are still required. Do not report the ISO as boot-verified until those tests pass.
