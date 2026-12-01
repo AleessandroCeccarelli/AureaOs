@@ -91,7 +91,7 @@ fn plane_height(format: Fourcc, plane: usize, image_height: u32) -> u32 {
         {
             2
         }
-        Fourcc::Q410 | Fourcc::Yuv410 | Fourcc::Yvu410 if plane > 0 => 4,
+        Fourcc::Yuv410 | Fourcc::Yvu410 if plane > 0 => 4,
         _ => 1,
     };
 
@@ -185,5 +185,24 @@ impl DmabufImportLayout {
     /// Whether the buffer content is vertically inverted.
     pub fn y_inverted(&self) -> bool {
         self.y_inverted
+    }
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::plane_height;
+    use smithay::backend::allocator::Fourcc;
+
+    #[test]
+    fn q410_uses_full_height_for_every_plane() {
+        assert_eq!(plane_height(Fourcc::Q410, 1, 65), 65);
+        assert_eq!(plane_height(Fourcc::Q410, 2, 65), 65);
+    }
+
+    #[test]
+    fn yuv410_chroma_planes_round_up_to_quarter_height() {
+        assert_eq!(plane_height(Fourcc::Yuv410, 1, 65), 17);
+        assert_eq!(plane_height(Fourcc::Yuv410, 2, 65), 17);
     }
 }
