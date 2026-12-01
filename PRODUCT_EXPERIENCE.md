@@ -135,7 +135,7 @@ A concrete rendering backend, physical frame presentation, complete DRM/KMS mode
 
 Rust is the primary programming language for AureaOS components where appropriate.
 
-**OpenGL ES 2 through EGL using Smithay is the selected accelerated graphics API; Smithay/Pixman is the only planned software fallback, subject to validation. OpenGL ES is transitional legacy code.** The architectural decision is established, but the complete rendering and presentation pipeline remains under development.
+**OpenGL ES 2 through EGL using Smithay is the sole compositor rendering and presentation path. No Pixman or other software-renderer fallback is planned.** The architectural decision is established, but the complete rendering and presentation pipeline remains under development.
 
 ## 6. First-Party Applications and System Integration
 
