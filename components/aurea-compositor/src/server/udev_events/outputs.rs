@@ -108,22 +108,28 @@ pub(in crate::server) fn refresh_device_outputs(
         .drm_display_identities
         .replace_device(node.dev_id() as u64, identity_evidence);
 
-    state
-        .display_inventory
-        .reconcile(state.compositor.output_manager().registry())
-        .map_err(io::Error::other)?;
-
     let display = state.display.handle();
 
     state
         .compositor
         .publish_output_reconciliation(&display, before, &changes)
         .map_err(io::Error::other)?;
-    state.compositor.center_pointer_on_primary_output();
-    // Like Smithay Anvil, schedule an initial frame as soon as a hotplugged
-    // output has been published and its native KMS surface is ready.
-    state.compositor.request_all_output_frames();
+
+    // The logical Wayland outputs must exist before Smithay presenters can
+    // bind their output handles. Keep the public DisplayInventory behind the
+    // stronger readiness boundary: reconcile it only after every presenter
+    // for this device has been constructed and registered successfully.
     super::super::smithay_output_lifecycle::initialize_device_outputs(state, node)?;
+
+    state
+        .display_inventory
+        .reconcile(state.compositor.output_manager().registry())
+        .map_err(io::Error::other)?;
+
+    state.compositor.center_pointer_on_primary_output();
+    // Like Smithay Anvil, schedule an initial frame only after the hotplugged
+    // output has a logical Wayland global and a native GLES/KMS presenter.
+    state.compositor.request_all_output_frames();
     Ok(())
 }
 
