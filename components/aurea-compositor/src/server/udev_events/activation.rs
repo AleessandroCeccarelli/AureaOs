@@ -38,7 +38,16 @@ pub(in crate::server) fn activate_discovered_devices(state: &mut WaylandState) {
 
     for node in existing_nodes {
         #[cfg(feature = "gles")]
-        super::super::gles_lifecycle::initialize_gles_backend(state, node);
+        if !super::super::gles_lifecycle::initialize_gles_backend(state, node) {
+            eprintln!(
+                "AureaOS: cannot restore KMS outputs for {node}: GLES2/EGL renderer is unavailable"
+            );
+            // Do not tear down/recreate native KMS surfaces when the renderer
+            // could not be restored. Withdraw outputs only after retained
+            // presenters have been safely disabled.
+            withdraw_outputs_after_disable(state, node);
+            continue;
+        }
         let restore_result = restore_before_publish(
             state,
             |state| initialize_drm_surfaces(state, node),
