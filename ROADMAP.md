@@ -42,7 +42,7 @@ Developing first-party replacements for these application categories may be cons
 3. Establish the Rust-native AureaOS Human Interfaces toolkit and reusable controls.
 4. Produce the first real visible desktop: background, cursor, input, dock and launcher.
 5. Complete the pointer/input block before advancing to monitor configuration and optional visual effects.
-6. Validate GLES2/EGL capability detection, DRM/KMS presentation and the planned Pixman fallback on representative hardware.
+6. Validate GLES2/EGL capability detection and DRM/KMS presentation on representative hardware. Unsupported GLES2/EGL hardware is outside the Roma 1.0 graphics target; no alternate renderer is planned.
 
 See [Desktop Platform Architecture](docs/architecture/AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md) and [Hardware Requirements](docs/architecture/HARDWARE-REQUIREMENTS.md).
 
