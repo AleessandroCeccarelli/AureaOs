@@ -32,7 +32,10 @@ pub enum CompositorRenderError<E> {
     FrameNotRequested(OutputId),
 
     /// The supplied render target belongs to another output.
-    TargetOutputMismatch {\n        requested: OutputId,\n        target: OutputId,\n    },
+    TargetOutputMismatch {
+        requested: OutputId,
+        target: OutputId,
+    },
 
     /// The frame lifecycle could not be completed.
     FrameLifecycle(FrameLifecycleError),
