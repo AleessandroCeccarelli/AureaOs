@@ -158,6 +158,12 @@ impl WaylandServer {
 
     /// Returns whether the native session is currently active.
     #[cfg(feature = "drm")]
+    pub fn display_configuration_handle(&self) -> super::display_configuration::DisplayConfigurationHandle {
+        self.state.display_configuration_handle.clone()
+    }
+
+    /// Returns whether the native session is currently active.
+    #[cfg(feature = "drm")]
     pub fn session_active(&self) -> bool {
         self.state.session_active
     }
@@ -264,6 +270,9 @@ impl WaylandServer {
                 self.event_loop
                     .dispatch(dispatch_interval, &mut self.state)
                     .map_err(io::Error::other)?;
+
+                #[cfg(feature = "drm")]
+                super::display_configuration::process_requests(&mut self.state);
 
                 #[cfg(feature = "drm")]
                 self.state.compositor.poll_wallpaper_decode();
