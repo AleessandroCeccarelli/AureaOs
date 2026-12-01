@@ -385,6 +385,8 @@ pub(super) fn remove_device(state: &mut WaylandState, node: DrmNode) -> io::Resu
             ))
         });
 
+    super::super::display_configuration::discard_invalidated_if_rolled_back(state);
+
     // Udev has already confirmed physical removal. A failed rollback on a
     // surviving GPU must be reported, but must never prevent cleanup of the
     // device that no longer exists.
