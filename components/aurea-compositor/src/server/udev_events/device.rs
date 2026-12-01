@@ -357,7 +357,7 @@ pub(super) fn open_and_integrate(state: &mut WaylandState, node: DrmNode) -> io:
         }
         state
             .compositor
-            .complete_dmabuf_device_frames(node.dev_id() as u64);
+            .disable_dmabuf_device_frames(node.dev_id() as u64);
         remove_device_outputs(state, node);
 
         // A failed KMS clear means the kernel may still reference buffers
