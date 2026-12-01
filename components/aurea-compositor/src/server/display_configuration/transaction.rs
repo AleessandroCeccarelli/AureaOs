@@ -29,15 +29,29 @@ impl PendingDisplayConfiguration {
     pub(super) fn new(
         candidate: OutputManager,
         changed_outputs: Vec<OutputId>,
+        awaiting_outputs: Vec<OutputId>,
     ) -> Result<Self, &'static str> {
         if changed_outputs.is_empty() {
             return Err("display transaction has no changed outputs");
         }
+        if awaiting_outputs.is_empty() {
+            return Err("display transaction has no KMS participants");
+        }
+
+        let mut changed = BTreeSet::new();
+        for output_id in &changed_outputs {
+            if !changed.insert(*output_id) {
+                return Err("display transaction contains a duplicate changed output");
+            }
+        }
 
         let mut awaiting_vblank = BTreeSet::new();
-        for output_id in &changed_outputs {
+        for output_id in &awaiting_outputs {
             if !awaiting_vblank.insert(*output_id) {
-                return Err("display transaction contains a duplicate output");
+                return Err("display transaction contains a duplicate KMS participant");
+            }
+            if !changed.contains(output_id) {
+                return Err("KMS participant is not part of the changed output set");
             }
         }
 
@@ -112,7 +126,7 @@ mod tests {
     #[test]
     fn waits_for_every_distinct_output_vblank() {
         let mut transaction =
-            PendingDisplayConfiguration::new(candidate(), vec![11, 12]).unwrap();
+            PendingDisplayConfiguration::new(candidate(), vec![11, 12], vec![11, 12]).unwrap();
 
         assert!(!transaction.is_ready());
         assert!(transaction.on_vblank(11));
@@ -125,7 +139,7 @@ mod tests {
     #[test]
     fn invalidation_prevents_commit_even_after_all_vblanks() {
         let mut transaction =
-            PendingDisplayConfiguration::new(candidate(), vec![11]).unwrap();
+            PendingDisplayConfiguration::new(candidate(), vec![11], vec![11]).unwrap();
 
         assert!(transaction.on_vblank(11));
         transaction.invalidate();
@@ -137,8 +151,8 @@ mod tests {
 
     #[test]
     fn rejects_empty_or_duplicate_participants() {
-        assert!(PendingDisplayConfiguration::new(candidate(), vec![]).is_err());
-        assert!(PendingDisplayConfiguration::new(candidate(), vec![11, 11]).is_err());
+        assert!(PendingDisplayConfiguration::new(candidate(), vec![], vec![]).is_err());
+        assert!(PendingDisplayConfiguration::new(candidate(), vec![11, 11], vec![11]).is_err());
     }
 
     #[test]
