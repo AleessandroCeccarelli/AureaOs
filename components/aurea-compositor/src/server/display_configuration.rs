@@ -7,7 +7,10 @@
 
 mod transaction;
 
-use std::{io, sync::mpsc::{self, Receiver, Sender}};
+use std::{
+    io,
+    sync::mpsc::{self, Receiver, Sender},
+};
 
 use super::state::WaylandState;
 
@@ -20,7 +23,10 @@ pub struct DisplayConfigurationHandle {
 }
 
 pub(super) struct DisplayConfigurationRequest {
-    pub configurations: Vec<(crate::output::OutputId, crate::output::manager::OutputConfiguration)>,
+    pub configurations: Vec<(
+        crate::output::OutputId,
+        crate::output::manager::OutputConfiguration,
+    )>,
     pub completion: Sender<Result<(), String>>,
 }
 
@@ -28,19 +34,29 @@ impl DisplayConfigurationHandle {
     /// Queues a configuration batch and returns a receiver for its final result.
     pub fn submit(
         &self,
-        configurations: Vec<(crate::output::OutputId, crate::output::manager::OutputConfiguration)>,
+        configurations: Vec<(
+            crate::output::OutputId,
+            crate::output::manager::OutputConfiguration,
+        )>,
     ) -> Result<Receiver<Result<(), String>>, String> {
         if configurations.is_empty() {
             return Err("display configuration batch is empty".to_owned());
         }
         let (completion, result) = mpsc::channel();
-        self.sender.send(DisplayConfigurationRequest { configurations, completion })
+        self.sender
+            .send(DisplayConfigurationRequest {
+                configurations,
+                completion,
+            })
             .map_err(|_| "AureaOS display configuration queue is unavailable".to_owned())?;
         Ok(result)
     }
 }
 
-pub(super) fn request_channel() -> (DisplayConfigurationHandle, Receiver<DisplayConfigurationRequest>) {
+pub(super) fn request_channel() -> (
+    DisplayConfigurationHandle,
+    Receiver<DisplayConfigurationRequest>,
+) {
     let (sender, receiver) = mpsc::channel();
     (DisplayConfigurationHandle { sender }, receiver)
 }
@@ -52,7 +68,10 @@ pub(super) fn request_channel() -> (DisplayConfigurationHandle, Receiver<Display
 /// and connector lifecycle changes remain on the hotplug lifecycle path.
 pub(super) fn stage_output_configurations(
     state: &mut WaylandState,
-    configurations: &[(crate::output::OutputId, crate::output::manager::OutputConfiguration)],
+    configurations: &[(
+        crate::output::OutputId,
+        crate::output::manager::OutputConfiguration,
+    )],
     completion: Sender<Result<(), String>>,
 ) -> io::Result<()> {
     if state.pending_display_configuration.is_some() {
@@ -150,16 +169,15 @@ pub(super) fn stage_output_configurations(
         .iter()
         .map(|(output_id, _)| *output_id)
         .collect::<Vec<_>>();
-    let transaction =
-        match PendingDisplayConfiguration::new(candidate, changed_outputs, participants) {
+    let transaction = match PendingDisplayConfiguration::new(candidate, changed_outputs, participants) {
         Ok(transaction) => transaction,
         Err(error) => {
             let rollback = state.smithay_outputs.abort_staged_mode_batch();
             return Err(io::Error::other(match rollback {
                 Ok(()) => error.to_owned(),
-                Err(rollback_error) => format!(
-                    "{error}; KMS rollback failed: {rollback_error}"
-                ),
+                Err(rollback_error) => {
+                    format!("{error}; KMS rollback failed: {rollback_error}")
+                }
             }));
         }
     };
@@ -180,7 +198,9 @@ pub(super) fn discard_invalidated_if_rolled_back(state: &mut WaylandState) {
         .is_some_and(PendingDisplayConfiguration::is_invalidated);
     if invalidated && state.smithay_outputs.staged_mode_outputs().is_empty() {
         if let Some(transaction) = state.pending_display_configuration.take() {
-            transaction.complete(Err("display configuration was cancelled because a DRM output disappeared".to_owned()));
+            transaction.complete(Err(
+                "display configuration was cancelled because a DRM output disappeared".to_owned(),
+            ));
         }
     }
 }
@@ -215,8 +235,12 @@ pub(super) fn complete_if_ready(state: &mut WaylandState) {
     ) {
         let rollback = state.smithay_outputs.abort_staged_mode_batch();
         let message = match rollback {
-            Ok(()) => format!("AureaOS: Wayland publication failed for display transaction: {error}"),
-            Err(rollback_error) => format!("AureaOS: Wayland publication failed for display transaction: {error}; KMS rollback failed: {rollback_error}"),
+            Ok(()) => {
+                format!("AureaOS: Wayland publication failed for display transaction: {error}")
+            }
+            Err(rollback_error) => format!(
+                "AureaOS: Wayland publication failed for display transaction: {error}; KMS rollback failed: {rollback_error}"
+            ),
         };
         let _ = completion.send(Err(message.clone()));
         state.error = Some(io::Error::other(message));
@@ -227,7 +251,9 @@ pub(super) fn complete_if_ready(state: &mut WaylandState) {
         // Publication has succeeded, so this is a critical ownership failure:
         // retain the new logical state and report that KMS rollback metadata
         // could not be retired rather than attempting an unsafe partial revert.
-        let message = format!("AureaOS: display configuration was published but KMS finalization failed: {error}");
+        let message = format!(
+            "AureaOS: display configuration was published but KMS finalization failed: {error}"
+        );
         let _ = completion.send(Err(message.clone()));
         state.error = Some(io::Error::other(message));
         return;
@@ -237,7 +263,9 @@ pub(super) fn complete_if_ready(state: &mut WaylandState) {
         .display_inventory
         .reconcile(state.compositor.output_manager().registry())
     {
-        let message = format!("AureaOS: display configuration committed but public inventory refresh failed: {error}");
+        let message = format!(
+            "AureaOS: display configuration committed but public inventory refresh failed: {error}"
+        );
         let _ = completion.send(Err(message.clone()));
         state.error = Some(io::Error::other(message));
         return;
@@ -252,8 +280,12 @@ pub(super) fn process_requests(state: &mut WaylandState) {
             Ok(request) => request,
             Err(mpsc::TryRecvError::Empty | mpsc::TryRecvError::Disconnected) => break,
         };
-        let DisplayConfigurationRequest { configurations, completion } = request;
-        if let Err(error) = stage_output_configurations(state, &configurations, completion.clone()) {
+        let DisplayConfigurationRequest {
+            configurations,
+            completion,
+        } = request;
+        if let Err(error) = stage_output_configurations(state, &configurations, completion.clone())
+        {
             let _ = completion.send(Err(error.to_string()));
         }
     }
