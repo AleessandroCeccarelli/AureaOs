@@ -55,7 +55,9 @@ impl DmabufHandler for AureaCompositor {
 
         // Match the exact FourCC/modifier pair advertised from EGL/GLES.
         // The texture itself is imported later by its owning GLES renderer.
-        if !self.supports_dmabuf_format(dmabuf.format()) {
+        if !self.supports_dmabuf_format(dmabuf.format())
+            || crate::render::dmabuf_layout::DmabufImportLayout::from_dmabuf(&dmabuf).is_err()
+        {
             notifier.failed();
             return;
         }
