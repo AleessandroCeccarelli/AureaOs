@@ -275,6 +275,30 @@ impl AureaCompositor {
         );
     }
 
+    /// Marks a successfully queued output frame as retaining attached DMA-BUFs.
+    #[cfg(feature = "drm")]
+    pub(crate) fn begin_dmabuf_frame(&self, output_id: OutputId) {
+        self.dmabuf_buffer_uses.begin_frame(output_id);
+    }
+
+    /// Releases retired DMA-BUFs after the output's matching VBlank.
+    #[cfg(feature = "drm")]
+    pub(crate) fn complete_dmabuf_frame(&self, output_id: OutputId) {
+        self.dmabuf_buffer_uses.complete_frame(output_id);
+    }
+
+    /// Releases retired DMA-BUFs after every presenter on a device is quiesced.
+    #[cfg(feature = "drm")]
+    pub(crate) fn complete_dmabuf_device_frames(&self, device_id: u64) {
+        self.dmabuf_buffer_uses.complete_device_frames(device_id);
+    }
+
+    /// Releases retired DMA-BUFs after all presenters have been disabled.
+    #[cfg(feature = "drm")]
+    pub(crate) fn complete_all_dmabuf_frames(&self) {
+        self.dmabuf_buffer_uses.complete_all_frames();
+    }
+
     /// Forgets registry ownership after the client destroys its wl_buffer resource.
     #[cfg(feature = "drm")]
     pub(crate) fn dmabuf_buffer_destroyed(
