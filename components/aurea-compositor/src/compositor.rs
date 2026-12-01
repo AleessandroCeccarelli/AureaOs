@@ -287,7 +287,7 @@ impl AureaCompositor {
         self.dmabuf_buffer_uses.begin_frame(output_id, buffers);
     }
 
-    /// Releases retired DMA-BUFs after the output's matching VBlank.
+    /// Promotes the completed frame's DMA-BUFs to current scanout ownership after VBlank.
     #[cfg(feature = "drm")]
     pub(crate) fn complete_dmabuf_frame(&self, output_id: OutputId) {
         self.dmabuf_buffer_uses.complete_frame(output_id);
