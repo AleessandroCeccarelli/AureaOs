@@ -232,6 +232,12 @@ pub(super) fn open_and_integrate(state: &mut WaylandState, node: DrmNode) -> io:
                 "DRM device {node} has no usable GBM allocator"
             )));
         }
+        #[cfg(feature = "gles")]
+        if !state.gles_backends.contains_key(&node) {
+            return Err(io::Error::other(format!(
+                "DRM device {node} has no usable Smithay GLES2/EGL renderer"
+            )));
+        }
         register_device_notifier(state, node)?;
         initialize_drm_surfaces(state, node)?;
         refresh_device_outputs(state, node)
