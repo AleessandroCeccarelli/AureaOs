@@ -56,7 +56,7 @@ Gestisce analisi media limitata, generazione miniature e adattatori di decodific
 
 ### Compositor
 
-Gestisce superfici Wayland, uscite, instradamento del puntatore e composizione Vulkan. Non deve scandire directory, analizzare documenti, estrarre metadati o accedere al catalogo dal ciclo di rendering.
+Gestisce superfici Wayland, uscite, instradamento del puntatore e composizione OpenGL ES. Non deve scandire directory, analizzare documenti, estrarre metadati o accedere al catalogo dal ciclo di rendering.
 
 ## Tassonomia dei metadati
 
@@ -180,7 +180,7 @@ Non introdurre nel desktop iniziale un database vettoriale, runtime ML, indice c
 - Nessuna indicizzazione dell'intero disco per impostazione predefinita.
 - Nessun monitoraggio privilegiato basato su fanotify.
 - Nessun servizio cloud, database vettoriale o modello AI obbligatorio.
-- Nessuna estrazione metadati nel compositor o nel ciclo Vulkan.
+- Nessuna estrazione metadati nel compositor o nel ciclo OpenGL ES.
 
 ## Riferimenti
 

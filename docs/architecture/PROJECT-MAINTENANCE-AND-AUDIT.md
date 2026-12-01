@@ -15,7 +15,7 @@
 ## 1. Regole operative non negoziabili
 
 1. **Fedora Linux 45 amd64 è la base del prodotto e la piattaforma di destinazione.** Fedora è anche l'ambiente di sviluppo e build di riferimento.
-2. **Wayland nativo, Smithay, OpenGL ES 2/EGL.** Pixman è l'unico fallback software previsto, subordinato a integrazione e verifica. Vulkan è codice legacy in migrazione, non architettura di destinazione. Nessun X11 o XWayland.
+2. **Wayland nativo, Smithay, OpenGL ES 2/EGL.** Pixman è l'unico fallback software previsto, subordinato a integrazione e verifica. OpenGL ES è codice legacy in migrazione, non architettura di destinazione. Nessun X11 o XWayland.
 3. Non introdurre dipendenze senza controllare disponibilità, versione, licenza, ABI, pacchetti Fedora Linux 45 e comportamento in runtime.
 4. Un modulo presente non equivale a una funzione completa. Tracciare sempre il percorso: configurazione → avvio → API → servizio → evento → UI → persistenza → test.
 5. **Modularità:** un file deve avere una responsabilità chiara. Evitare file monolitici; obiettivo ordinario sotto 400 righe. I file più grandi richiedono motivazione e piano di suddivisione.
@@ -69,11 +69,11 @@ La storia va letta insieme a `docs/development/DEVELOPMENT-LOG.md`, che è il di
 
 1. **Fondazioni e identità:** scelta Fedora come base, nome AureaOS, licenza GPL-3.0-or-later, architettura modulare e identità visiva.
 2. **Bootstrap e packaging:** script Fedora, manifest dei pacchetti, locale inglese e tastiera italiana. La presenza dei manifest non equivale a rootfs validato o sistema installabile.
-3. **Compositor nativo:** Smithay/Wayland, socket Wayland, seat, superfici SHM, keyboard/pointer, DRM device discovery e primi percorsi Vulkan.
+3. **Compositor nativo:** Smithay/Wayland, socket Wayland, seat, superfici SHM, keyboard/pointer, DRM device discovery e primi percorsi OpenGL ES.
 4. **GPU e output:** inventario GPU, gestione DRM, registrazione/rimozione output, pubblicazione Wayland, geometria multi-output e scanout. La validazione fisica resta distinta dalla CI.
 5. **Desktop e input:** finestre/workspace, selezione desktop, mouse, touchpad, touchscreen, tablet tool e gesti. Il supporto varia per famiglia di eventi e hardware.
 6. **Shell e servizi:** modelli Dock/Launcher/pannelli, Night Light, tema, Cestino, gestione colore e API condivise. Gran parte della UI grafica finale e dell'integrazione end-to-end resta da completare.
-7. **Wallpaper e media:** pipeline di caricamento/decodifica asincrona e rendering Vulkan; aggiunta del rilevamento HEIC/AVIF e integrazione opzionale libheif.
+7. **Wallpaper e media:** pipeline di caricamento/decodifica asincrona e rendering OpenGL ES; aggiunta del rilevamento HEIC/AVIF e integrazione opzionale libheif.
 8. **Audit corrente:** fermare l'aggiunta casuale di feature, tracciare ogni collegamento e preparare verifiche riproducibili prima di riprendere lo sviluppo.
 
 ## 4. Inventario dei crate Rust
@@ -84,7 +84,7 @@ Il workspace `Cargo.toml` contiene sette crate. Il README che parla di cinque cr
 |---|---|---|
 | `aurea-desktop-api` | Contratti condivisi, interazioni, input, display, tastiera, desktop | Implementato come API; audit di stabilità e completezza contratti da completare |
 | `aurea-shell` | Ciclo di vita sessione, runtime, eventi e stato desktop | Parzialmente integrato; modelli presenti, UI finale non dimostrata |
-| `aurea-compositor` | Server Wayland, input, finestre, output, DRM e rendering Vulkan | Ampio prototipo implementato; hardware/integrazione end-to-end non verificati |
+| `aurea-compositor` | Server Wayland, input, finestre, output, DRM e rendering OpenGL ES | Ampio prototipo implementato; hardware/integrazione end-to-end non verificati |
 | `aurea-desktop` | Composition root, avvio sessione e factory del compositor nativo | Entry point operativo in CI; non è ancora il desktop completo |
 | `aurea-media` | Rilevamento e decodifica immagini/media | Decodifica immagini con HEIF opzionale; fixture reali e hardening da completare |
 | `aurea-color` | Parsing/identità ICC, storage profili e trasformazioni colore | Moduli implementati; integrazione end-to-end display/UI da verificare |
@@ -145,7 +145,7 @@ Workflow più recente esaminato: [Rust CI #1782](https://github.com/AleessandroC
 |---|---|---|
 | Fedora Linux 45 media dependency compatibility | PASS | libheif 45, decoder HEIF attivo, desktop feature HEIF compilata |
 | Rust dependency security audit | PASS | `cargo audit` sul lockfile usato dal job |
-| Build and test workspace | PASS | script controllati, workspace check/test, compositor DRM/Vulkan, shader, smoke test lavapipe |
+| Build and test workspace | PASS | script controllati, workspace check/test, compositor DRM/OpenGL ES, shader, smoke test lavapipe |
 | Rust formatting | FAIL | `cargo fmt --all -- --check` segnala formattazione da sistemare |
 
 Il workflow complessivo risulta **failure** perché il job di formattazione è fallito. Non descriverlo come CI completamente verde.
@@ -176,7 +176,7 @@ La CI non verifica:
 | AUD-009 | Alta | README e documenti di stato rischiano di sovrastimare il prodotto | README, roadmap, design docs | Audit incrociato delle dichiarazioni |
 | AUD-010 | Media | Due PR Dependabot aperte: ctrlc 3.5.3 e sha2 0.11.1 | PR #22 e #23 | Verificare API, MSRV, compatibilità, CI; non merge automatico |
 | AUD-011 | Alta | Branch `feat/surface-output-tracking` ancora presente oltre a main e branch Dependabot | Branch list | Verificare commit, merge/cherry-pick o eliminazione dopo conferma |
-| AUD-012 | Media | File Rust di dimensione rilevante richiedono verifica righe/responsabilità | `vulkan/surface_compositor.rs`, `compositor.rs`, `server/input/dispatch.rs`, test output | Contare righe, verificare responsabilità e pianificare split |
+| AUD-012 | Media | File Rust di dimensione rilevante richiedono verifica righe/responsabilità | `OpenGL ES/surface_compositor.rs`, `compositor.rs`, `server/input/dispatch.rs`, test output | Contare righe, verificare responsabilità e pianificare split |
 | AUD-013 | Alta | Lockfile e risoluzione dipendenze devono essere trattati come artefatti riproducibili | `Cargo.lock`, CI artifacts | Confermare lockfile versionato e allineamento dei job |
 | AUD-014 | Alta | Wallpaper HEIF/AVIF necessita fixture reali, limiti e audit sicurezza | `aurea-media`, libheif, packaging | Testare HEIC/AVIF validi, corrotti, grandi, multi-image e plugin assenti |
 
@@ -184,7 +184,7 @@ Questa lista è una prima raccolta, non un elenco esaustivo. Le priorità potran
 
 ## 8. Vincoli e lacune da completare nell'audit
 
-### 8.1 Compositor, DRM e Vulkan — DA COMPLETARE
+### 8.1 Compositor, DRM e OpenGL ES — DA COMPLETARE
 - Tracciare creazione device → renderer → swapchain/framebuffer → compositing → present → recovery.
 - Verificare ownership e cleanup in hotplug, disconnect, suspend/resume e crash.
 - Verificare formati DRM/GBM, modifier, buffer import, fence/synchronization, stride, pitch e pixel format.
@@ -275,12 +275,12 @@ cargo test --workspace
 cargo test -p aurea-compositor --features drm
 ```
 
-I test hardware e Vulkan fisici sono separati e richiedono la macchina e i dispositivi appropriati. Non interpretare un errore di rustfmt come errore di compilazione; registrare separatamente ogni job.
+I test hardware e OpenGL ES fisici sono separati e richiedono la macchina e i dispositivi appropriati. Non interpretare un errore di rustfmt come errore di compilazione; registrare separatamente ogni job.
 
 ## 11. Prossima sequenza dell'audit
 
 1. Completare mappa repository, crate, moduli, dipendenze e file fuori standard.
-2. Audit compositor/Vulkan/DRM e lifecycle.
+2. Audit compositor/OpenGL ES/DRM e lifecycle.
 3. Audit output e multi-monitor.
 4. Audit input e shortcut, inclusi percorsi touchpad/touchscreen/tablet.
 5. Audit shell, Dock, Launcher, desktop e servizi.
@@ -294,46 +294,46 @@ I test hardware e Vulkan fisici sono separati e richiedono la macchina e i dispo
 **Nota di affidabilità:** questo documento registra una prima ricognizione del ramo `main` al commit indicato. Le conclusioni su funzioni non testate sono marcate come statiche o non verificate. Non costituisce una certificazione di release né una dichiarazione che AureaOS sia pronta per l'uso quotidiano.
 
 
-## 12. Audit storico — renderer Vulkan precedente (25 novembre 2026)
+## 12. Audit storico — renderer OpenGL ES precedente (25 novembre 2026)
 
 ### 12.1 Percorso storico, non più rappresentativo del runtime attuale
 
 Percorso staticamente ricostruito:
-1. `server/vulkan_lifecycle.rs::initialize_vulkan_backends` enumera ogni DRM node aperto.
-2. Per ogni node prova `VulkanBackend::new_for_drm_node`, che crea un `VulkanContext`, cerca una GPU Vulkan associata al DRM node e crea il logical device.
-3. Se la GPU abbinata non è utilizzabile, prova `VulkanBackend::new_software_fallback`, che seleziona un dispositivo Vulkan CPU (es. lavapipe).
+1. `server/OpenGL ES_lifecycle.rs::initialize_OpenGL ES_backends` enumera ogni DRM node aperto.
+2. Per ogni node prova `OpenGL ESBackend::new_for_drm_node`, che crea un `OpenGL ESContext`, cerca una GPU OpenGL ES associata al DRM node e crea il logical device.
+3. Se la GPU abbinata non è utilizzabile, prova `OpenGL ESBackend::new_software_fallback`, che seleziona un dispositivo OpenGL ES CPU (es. lavapipe).
 4. Se anche il fallback CPU non è disponibile, il backend non viene registrato per quel node.
 5. Il renderer aggiorna il metadata hardware/software della GPU e inserisce il backend nella mappa keyed by DRM node.
-6. `server/rendering.rs` sceglie per ogni output una GPU di rendering inizializzata e una GPU di presentazione. Se coincidono e tutte le capability sono presenti, sceglie direct Vulkan; altrimenti tenta la composizione Vulkan + readback CPU + upload GBM/KMS.
-7. Direct Vulkan può essere disabilitato per output dopo un errore pre-presentazione; se il frame è già pending o il device è lost, non viene tentato un retry potenzialmente insicuro.
+6. `server/rendering.rs` sceglie per ogni output una GPU di rendering inizializzata e una GPU di presentazione. Se coincidono e tutte le capability sono presenti, sceglie direct OpenGL ES; altrimenti tenta la composizione OpenGL ES + readback CPU + upload GBM/KMS.
+7. Direct OpenGL ES può essere disabilitato per output dopo un errore pre-presentazione; se il frame è già pending o il device è lost, non viene tentato un retry potenzialmente insicuro.
 
 Nel contesto storico, questo percorso era più maturo di un semplice renderer offscreen: il codice ha un dispatch per output e una via CPU-readback. Rimane tuttavia una verifica statica; l'effettiva affidabilità di ogni combinazione GPU/driver/connector richiede hardware reale.
 
-### 12.2 Requisito Vulkan 1.3: scelta esplicita, impatto rilevante
+### 12.2 Requisito OpenGL ES 1.3: scelta esplicita, impatto rilevante
 
-I seguenti punti rendono il requisito Vulkan 1.3 un vincolo reale, non solo una preferenza:
-- `vulkan/context.rs` crea l'istanza con `Version::VERSION_1_3`.
-- `vulkan/rendering_features.rs` rifiuta GPU sotto Vulkan 1.3 e richiede `dynamicRendering` e `synchronization2`.
-- `vulkan/logical_device_factory.rs` abilita queste feature nel logical device.
-- Shader e pass principali sono compilati/documentati per Vulkan 1.3.
-- `HARDWARE-REQUIREMENTS.md` esclude esplicitamente GPU senza Vulkan 1.3 e tali feature.
+I seguenti punti rendono il requisito OpenGL ES 1.3 un vincolo reale, non solo una preferenza:
+- `OpenGL ES/context.rs` crea l'istanza con `Version::VERSION_1_3`.
+- `OpenGL ES/rendering_features.rs` rifiuta GPU sotto OpenGL ES 1.3 e richiede `dynamicRendering` e `synchronization2`.
+- `OpenGL ES/logical_device_factory.rs` abilita queste feature nel logical device.
+- Shader e pass principali sono compilati/documentati per OpenGL ES 1.3.
+- `HARDWARE-REQUIREMENTS.md` esclude esplicitamente GPU senza OpenGL ES 1.3 e tali feature.
 
-**Decisione superata:** questa sezione descriveva una precedente architettura Vulkan. La decisione attuale di AureaOS è GLES2/EGL tramite Smithay; nessun requisito Vulkan 1.3 deve essere applicato al prodotto attuale. Il desiderio espresso in una fase precedente di coprire Vulkan 1.0–1.4 non è compatibile con questa decisione attuale. Non abbassare il requisito senza un progetto di backend alternativo: servirebbero feature negotiation, fallback render pass tradizionale o altro backend, shader target differenziati e una matrice hardware/driver dedicata. Il requisito 1.3 riduce il parco macchine supportato ma semplifica il renderer iniziale.
+**Decisione superata:** questa sezione descriveva una precedente architettura OpenGL ES. La decisione attuale di AureaOS è GLES2/EGL tramite Smithay; nessun requisito OpenGL ES 1.3 deve essere applicato al prodotto attuale. Il desiderio espresso in una fase precedente di coprire OpenGL ES 1.0–1.4 non è compatibile con questa decisione attuale. Non abbassare il requisito senza un progetto di backend alternativo: servirebbero feature negotiation, fallback render pass tradizionale o altro backend, shader target differenziati e una matrice hardware/driver dedicata. Il requisito 1.3 riduce il parco macchine supportato ma semplifica il renderer iniziale.
 
-**Rischio di prodotto:** il portatile Fedora AMD A9/Stoney menzionato nei log precedenti deve essere trattato come hardware da verificare, non come prova di supporto. L'utente ha già osservato Vulkan loader 1.4, ma ciò non dimostra che la GPU esponga Vulkan 1.3 o le due feature richieste. La CI lavapipe verde non sostituisce la prova su quella GPU.
+**Rischio di prodotto:** il portatile Fedora AMD A9/Stoney menzionato nei log precedenti deve essere trattato come hardware da verificare, non come prova di supporto. L'utente ha già osservato OpenGL ES loader 1.4, ma ciò non dimostra che la GPU esponga OpenGL ES 1.3 o le due feature richieste. La CI lavapipe verde non sostituisce la prova su quella GPU.
 
 ### 12.3 Direct scanout e fallback
 
-- Il percorso direct richiede atomic KMS, GPU di rendering uguale alla GPU di presentazione, estensioni DMA-BUF, formato/modifier compatibile e `VK_EXT_queue_family_foreign`.
-- `VK_EXT_image_drm_format_modifier` è opzionale nel piano estensioni; il codice di `VulkanFormatCapabilities::query` però restituisce una lista vuota se l'estensione non è esposta. Non sintetizza il modifier LINEAR dai flag generici di tiling, scelta prudente per non scambiare linear image support per DMA-BUF esportabile.
-- Il percorso CPU compatibility usa rendering Vulkan, readback in memoria host e upload su GBM/KMS. Non equivale a rendering CPU puro: il fallback software richiede un dispositivo Vulkan CPU compatibile con il requisito 1.3.
-- Il codice non tenta fallback dopo `VK_ERROR_DEVICE_LOST`, né dopo una submission/presentazione di stato incerto. Questa è una scelta di sicurezza della ownership, non un difetto da rimuovere con un retry generico.
-- Se una GPU non ha un renderer hardware compatibile ma non esiste un device Vulkan CPU 1.3 funzionante, il backend per quel DRM node non viene creato e il rendering per quell'output non è disponibile.
+- Il percorso direct richiede atomic KMS, GPU di rendering uguale alla GPU di presentazione, estensioni DMA-BUF, formato/modifier compatibile e `GLES_EXT_queue_family_foreign`.
+- `GLES_EXT_image_drm_format_modifier` è opzionale nel piano estensioni; il codice di `OpenGL ESFormatCapabilities::query` però restituisce una lista vuota se l'estensione non è esposta. Non sintetizza il modifier LINEAR dai flag generici di tiling, scelta prudente per non scambiare linear image support per DMA-BUF esportabile.
+- Il percorso CPU compatibility usa rendering OpenGL ES, readback in memoria host e upload su GBM/KMS. Non equivale a rendering CPU puro: il fallback software richiede un dispositivo OpenGL ES CPU compatibile con il requisito 1.3.
+- Il codice non tenta fallback dopo `GLES_ERROR_DEVICE_LOST`, né dopo una submission/presentazione di stato incerto. Questa è una scelta di sicurezza della ownership, non un difetto da rimuovere con un retry generico.
+- Se una GPU non ha un renderer hardware compatibile ma non esiste un device OpenGL ES CPU 1.3 funzionante, il backend per quel DRM node non viene creato e il rendering per quell'output non è disponibile.
 
 ### 12.4 Incongruenza documentale da risolvere
 
-`VULKAN-DEVICE-FOUNDATION.md` afferma che, quando `VK_EXT_image_drm_format_modifier` manca, l'implementazione può interrogare il percorso core linear-tiling. Il codice attuale in `vulkan/format_capabilities.rs` interroga i modifier solo quando l'estensione è presente e restituisce altrimenti una lista vuota; inoltre commenta espressamente che non deve inventare `DRM_FORMAT_MOD_LINEAR`. Aggiornare la documentazione per distinguere:
-- query Vulkan core per immagini lineari locali;
+`GRAPHICS-DEVICE-FOUNDATION.md` afferma che, quando `GLES_EXT_image_drm_format_modifier` manca, l'implementazione può interrogare il percorso core linear-tiling. Il codice attuale in `render/format_capabilities.rs` interroga i modifier solo quando l'estensione è presente e restituisce altrimenti una lista vuota; inoltre commenta espressamente che non deve inventare `DRM_FORMAT_MOD_LINEAR`. Aggiornare la documentazione per distinguere:
+- query OpenGL ES core per immagini lineari locali;
 - export DMA-BUF con modifier e layout verificati;
 - effettiva importabilità GBM/KMS.
 
@@ -345,17 +345,17 @@ Il codice separa correttamente, almeno a livello di modello:
 - completamento del lavoro GPU;
 - proprietà temporanea dell'immagine da parte della foreign queue/KMS;
 - page-flip completion;
-- reacquire Vulkan;
+- reacquire OpenGL ES;
 - retirement della risorsa.
 
-`DrmOutputFrameCoordinator` e `DrmPresentationLifecycle` tracciano questi passaggi. La distruzione di `VulkanLogicalDevice` attende `device_wait_idle`; se l'attesa fallisce, il codice conserva intenzionalmente viva l'istanza invece di distruggere risorse potenzialmente ancora usate.
+`DrmOutputFrameCoordinator` e `DrmPresentationLifecycle` tracciano questi passaggi. La distruzione di `OpenGL ESLogicalDevice` attende `device_wait_idle`; se l'attesa fallisce, il codice conserva intenzionalmente viva l'istanza invece di distruggere risorse potenzialmente ancora usate.
 
-**Limite deliberato:** il device-loss è fail-stop. Non esiste ancora ricreazione completa di Vulkan device, cache texture, pool frame, binding output e pipeline. La sessione può terminare in caso di device loss. Non aggiungere un retry locale: occorre un lifecycle di ricostruzione transazionale.
+**Limite deliberato:** il device-loss è fail-stop. Non esiste ancora ricreazione completa di OpenGL ES device, cache texture, pool frame, binding output e pipeline. La sessione può terminare in caso di device loss. Non aggiungere un retry locale: occorre un lifecycle di ricostruzione transazionale.
 
 ### 12.6 Test e limiti
 
 - Sono presenti test unitari per selezione GPU, output, format/modifier, frame pool, frame coordinator, readback e rendering offscreen.
-- CI esegue check/test workspace, feature DRM/Vulkan, shader compilation e smoke test lavapipe.
+- CI esegue check/test workspace, feature DRM/OpenGL ES, shader compilation e smoke test lavapipe.
 - Non risulta un test end-to-end che crei una finestra Wayland client reale, la componga e la presenti su display fisico.
 - Nessun test CI può certificare hot-unplug, suspend/resume, multi-GPU ibrida, driver NVIDIA, scanout atomic reale o recupero da device-loss.
 
@@ -363,35 +363,35 @@ Il codice separa correttamente, almeno a livello di modello:
 
 | ID | Priorità | Elemento | Classificazione | Azione |
 |---|---|---|---|---|
-| AUD-015 | Alta | Requisito Vulkan 1.3 non allineato al precedente obiettivo 1.0–1.4 | Decisione di prodotto da confermare; il repository attuale è esplicito | Mantenere il requisito 1.3 per Roma 1.0 salvo decisione nuova e progetto tecnico |
-| AUD-016 | Media | Descrizione del fallback linear-tiling in `VULKAN-DEVICE-FOUNDATION.md` non corrisponde al codice attuale | Documentazione incoerente | Correggere la distinzione core linear vs DMA-BUF modifier |
-| AUD-017 | Alta | Il fallback software richiede comunque Vulkan CPU 1.3 | Limite di compatibilità | Documentare come requisito; verificare lavapipe 45 e CPU reali |
-| AUD-018 | Alta | Nessuna ricreazione del renderer dopo `VK_ERROR_DEVICE_LOST` | Mancanza deliberata di recovery | Progettare in futuro un lifecycle globale; non tentare retry parziali |
+| AUD-015 | Alta | Requisito OpenGL ES 1.3 non allineato al precedente obiettivo 1.0–1.4 | Decisione di prodotto da confermare; il repository attuale è esplicito | Mantenere il requisito 1.3 per Roma 1.0 salvo decisione nuova e progetto tecnico |
+| AUD-016 | Media | Descrizione del fallback linear-tiling in `GRAPHICS-DEVICE-FOUNDATION.md` non corrisponde al codice attuale | Documentazione incoerente | Correggere la distinzione core linear vs DMA-BUF modifier |
+| AUD-017 | Alta | Il fallback software richiede comunque OpenGL ES CPU 1.3 | Limite di compatibilità | Documentare come requisito; verificare lavapipe 45 e CPU reali |
+| AUD-018 | Alta | Nessuna ricreazione del renderer dopo `GLES_ERROR_DEVICE_LOST` | Mancanza deliberata di recovery | Progettare in futuro un lifecycle globale; non tentare retry parziali |
 | AUD-019 | Alta | Mancano prove di scanout su GPU/driver fisici rappresentativi | Non verificato | Piano hardware AMD/Intel/NVIDIA, laptop ibridi e multi-monitor |
 | AUD-020 | Media | Il percorso direct è disabilitato per output dopo un errore recuperabile | Fallback per-output presente | Verificare che la disabilitazione venga resettata solo quando il modo/device cambia e non perda opportunità di riattivazione |
 
 ### 12.8 File di riferimento del sottosistema
 
-- `components/aurea-compositor/src/server/vulkan_lifecycle.rs`
+- `components/aurea-compositor/src/server/OpenGL ES_lifecycle.rs`
 - `components/aurea-compositor/src/server/rendering.rs`
-- `components/aurea-compositor/src/vulkan/context.rs`
-- `components/aurea-compositor/src/vulkan/physical_device.rs`
-- `components/aurea-compositor/src/vulkan/rendering_features.rs`
-- `components/aurea-compositor/src/vulkan/logical_device_factory.rs`
-- `components/aurea-compositor/src/vulkan/logical_device.rs`
-- `components/aurea-compositor/src/vulkan/format_capabilities.rs`
-- `components/aurea-compositor/src/vulkan/drm_compatibility.rs`
+- `components/aurea-compositor/src/OpenGL ES/context.rs`
+- `components/aurea-compositor/src/OpenGL ES/physical_device.rs`
+- `components/aurea-compositor/src/OpenGL ES/rendering_features.rs`
+- `components/aurea-compositor/src/OpenGL ES/logical_device_factory.rs`
+- `components/aurea-compositor/src/OpenGL ES/logical_device.rs`
+- `components/aurea-compositor/src/render/format_capabilities.rs`
+- `components/aurea-compositor/src/OpenGL ES/drm_compatibility.rs`
 - `components/aurea-compositor/src/drm/scanout_renderer.rs`
 - `components/aurea-compositor/src/drm/cpu_presentation_backend.rs`
 - `components/aurea-compositor/src/drm/frame_coordinator.rs`
-- `docs/architecture/VULKAN-DEVICE-FOUNDATION.md`
+- `docs/architecture/GRAPHICS-DEVICE-FOUNDATION.md`
 - `docs/architecture/HARDWARE-REQUIREMENTS.md`
 
-**Esito fase GPU/Vulkan:** architettura e percorsi principali ricostruiti staticamente; nessuna modifica al codice e nessuna build locale eseguita. Audit di ogni resource pool e prova fisica ancora da completare.
+**Esito fase GPU/OpenGL ES:** architettura e percorsi principali ricostruiti staticamente; nessuna modifica al codice e nessuna build locale eseguita. Audit di ogni resource pool e prova fisica ancora da completare.
 
 
 
-> Nota di stato (30 novembre 2026): la sezione seguente è conservata come traccia storica. Non descrive l'architettura attuale, che usa Smithay GLES2/EGL per il rendering e il percorso DRM/KMS attivo. I residui Vulkan nel codice sono debito di migrazione da rimuovere, non un backend supportato.
+> Nota di stato (30 novembre 2026): la sezione seguente è conservata come traccia storica. Non descrive l'architettura attuale, che usa Smithay GLES2/EGL per il rendering e il percorso DRM/KMS attivo. I residui OpenGL ES nel codice sono debito di migrazione da rimuovere, non un backend supportato.
 
 ## 13. Audit approfondito — output, monitor e geometrie multi-display (25 novembre 2026)
 
@@ -701,7 +701,7 @@ L'input non è più soltanto un puntatore dimostrativo: nel compositor esistono 
 - Il click primario su un toplevel lo porta in cima e gli assegna keyboard focus; il click sul desktop vuoto passa al sistema di selezione desktop.
 - La scena renderizza le superfici toplevel mappate e il puntatore; il renderer Wayland non equivale ancora a un window manager desktop completo.
 - `XdgShellHandler::new_popup` ora conserva il `PositionerState`, calcola la geometria iniziale con `PositionerState::get_geometry()` e invia il primo configure; `reposition_request` aggiorna lo stato e risponde con `send_repositioned(token)`. È il minimo lifecycle protocol-level per permettere ai client di completare configure/commit, non ancora un popup manager completo.
-- Il posizionamento corrente non applica ancora `constraint_adjustment` rispetto all'area utile dell'output: popup vicino ai bordi può uscire dallo schermo. `grab` resta intenzionalmente non implementato finché non viene introdotto un `PopupManager` per seat con pointer/keyboard grab coerenti. I popup inoltre non sono ancora raccolti nella scena Vulkan né inclusi nell'hit testing.
+- Il posizionamento corrente non applica ancora `constraint_adjustment` rispetto all'area utile dell'output: popup vicino ai bordi può uscire dallo schermo. `grab` resta intenzionalmente non implementato finché non viene introdotto un `PopupManager` per seat con pointer/keyboard grab coerenti. I popup inoltre non sono ancora raccolti nella scena OpenGL ES né inclusi nell'hit testing.
 - Non sono dimostrati controlli grafici di move/resize, maximize, minimize, close, tiling, decorazioni e Alt+Tab. Le API isolate di resize o workspace non provano l'intero flusso interattivo.
 - Non è dimostrata una policy completa di activation token/focus-stealing per nuove finestre; il codice evita che il semplice mapping rubi focus a un client già attivo.
 
@@ -709,7 +709,7 @@ L'input non è più soltanto un puntatore dimostrativo: nel compositor esistono 
 
 - Il compositor riceve uno snapshot semantico dei desktop item e può hit-testare File, Folder, Application e Trash.
 - La selezione è propagata al modello Shell; il doppio clic genera un intento di attivazione.
-- Il percorso Vulkan non disegna ancora le icone native desktop e non consuma il flag visuale di selezione: niente icone visibili o highlight può essere dichiarato completato.
+- Il percorso OpenGL ES non disegna ancora le icone native desktop e non consuma il flag visuale di selezione: niente icone visibili o highlight può essere dichiarato completato.
 - Il servizio Cestino legge lo stato iniziale e lo passa al compositor; watcher, aggiornamenti live, conferme e UI non sono collegati alla composition root.
 - Non esistono ancora crate/applicazioni indipendenti Fides o Quaero nel workspace; l'avvio file/applicazioni dal desktop resta mancante.
 
@@ -720,7 +720,7 @@ L'input non è più soltanto un puntatore dimostrativo: nel compositor esistono 
 | AUD-034 | Critica | Factory avviava compositor e Welcome dimostrativo, senza Dock/Launcher/Settings/Quick Settings/Notifications nativi | Storico: Welcome eliminato; superfici shell ancora da integrare | Integrare le superfici native direttamente nella scena AureaOS, senza client desktop fittizi |
 | AUD-035 | Alta | XDG popup: configure/reposition iniziali ora gestiti; output constraints, PopupManager/grab, dismiss e rendering/hit-test restano mancanti | Protocollo e presentazione parziali | Integrare PopupManager per seat, constrain su output, scene/render/hit-test e dismiss annidato |
 | AUD-036 | Alta | DesktopItemActivated viene accodato ma non consumato; nessun launch service Fides/app | Integrazione servizio mancante | Collegare intent a un servizio applicazioni/file con policy e feedback |
-| AUD-037 | Alta | Icone desktop e selezione non sono disegnate nel frame Vulkan | Rendering mancante | Collegare raster assets/cache/geometry al frame pass e test visuale |
+| AUD-037 | Alta | Icone desktop e selezione non sono disegnate nel frame OpenGL ES | Rendering mancante | Collegare raster assets/cache/geometry al frame pass e test visuale |
 | AUD-038 | Media | DockMode::Intelligent equivale attualmente ad AlwaysVisible | Policy incompleta | Definire comportamento intelligente o rinominare/limitare l'opzione |
 | AUD-039 | Alta | WindowManager non dimostra move/resize interattivo, maximize/minimize/close e Alt+Tab end-to-end | Gestione finestre parziale | Definire request, hit regions, focus, stacking e azioni testabili |
 | AUD-040 | Alta | Cestino ha solo stato iniziale; watcher e aggiornamenti live non sono collegati | Integrazione mancante | Collegare servizio notifiche filesystem → API semantica → Shell/compositor |
@@ -760,7 +760,7 @@ L'input non è più soltanto un puntatore dimostrativo: nel compositor esistono 
 
 - `PositionerState::get_geometry()` non applica il constraint adjustment. Serve ancora calcolare il target rectangle relativo al parent e usare `get_unconstrained_geometry()` con l'area utile dell'output.
 - `grab` resta intenzionalmente non implementato: non va simulato con un pointer grab isolato. Occorre integrare `smithay::desktop::PopupManager`, la gestione dei grab annidati e il ripristino del focus di tastiera/puntatore.
-- La scena `RenderScene`, il rendering SHM/Vulkan e l'hit testing continuano a includere soltanto i toplevel; i popup non sono ancora visibili né interattivi nel frame.
+- La scena `RenderScene`, il rendering SHM/OpenGL ES e l'hit testing continuano a includere soltanto i toplevel; i popup non sono ancora visibili né interattivi nel frame.
 - Nessuna build, `cargo check`, rustfmt, test o prova hardware è stata eseguita, in accordo con la regola di accumulare le modifiche prima della verifica su Fedora.
 
 ### 23.3 Prossima sequenza tecnica
@@ -780,11 +780,11 @@ L'input non è più soltanto un puntatore dimostrativo: nel compositor esistono 
 - Nessuna build, rustfmt, cargo check o test eseguiti.
 
 
-## 25. Avanzamento — popup XDG nella scena Vulkan e nell'hit testing (25 novembre 2026)
+## 25. Avanzamento — popup XDG nella scena OpenGL ES e nell'hit testing (25 novembre 2026)
 
 - `RenderScene` ora interroga `PopupManager::popups_for_surface` per ogni toplevel e raccoglie anche i surface tree dei popup.
-- I popup sono convertiti in coordinate globali logiche usando l'offset restituito da Smithay e la geometria del popup; il percorso di snapshot SHM li consegna quindi al compositore Vulkan, che li ritaglia per ciascun output come le altre superfici.
-- Gli snapshot sono ordinati parent prima dei popup: il renderer Vulkan disegna in sequenza e il popup deve quindi rimanere sopra la finestra proprietaria. Anche la lista degli identificativi attivi include i popup, così la cache texture non li considera risorse estranee.
+- I popup sono convertiti in coordinate globali logiche usando l'offset restituito da Smithay e la geometria del popup; il percorso di snapshot SHM li consegna quindi al compositore OpenGL ES, che li ritaglia per ciascun output come le altre superfici.
+- Gli snapshot sono ordinati parent prima dei popup: il renderer OpenGL ES disegna in sequenza e il popup deve quindi rimanere sopra la finestra proprietaria. Anche la lista degli identificativi attivi include i popup, così la cache texture non li considera risorse estranee.
 - `surface_under` verifica prima i popup (dal più alto/deepest al più basso) e poi il toplevel. I percorsi pointer che usano `RenderScene` ereditano così il nuovo hit testing.
 - Restano da implementare e verificare i constraint rispetto all'area utile dell'output, i grab coordinati pointer/keyboard, il dismiss e i test visivi multi-monitor. Non si dichiara ancora completato il menu contestuale.
 - Nessuna build, cargo check, rustfmt o test eseguiti.
@@ -834,7 +834,7 @@ L'input non è più soltanto un puntatore dimostrativo: nel compositor esistono 
 - Aggiunto in `aurea-desktop-api` il modello immutabile `DesktopContextMenuLayout`, con quattro comandi semantici iniziali: crea cartella, usa come sfondo, impostazioni schermo e personalizzazione.
 - La geometria è espressa in coordinate logiche, dimensionata a 248 × 160 unità, con righe da 36 e padding verticale da 8. Il posizionamento riusa `DesktopPanelPlacement` per vincolare il menu all'output che contiene il puntatore.
 - `command_at` distingue le righe attive dal padding; `contains` identifica l'intero pannello. Aggiunti test sorgente per ordine comandi, bordi output, padding e output troppo piccoli.
-- Il contratto è preparatorio: non è ancora collegato allo stato condiviso del compositor, al renderer Vulkan o all'esecuzione dei comandi. Nessuna build, fmt, check o test eseguiti.
+- Il contratto è preparatorio: non è ancora collegato allo stato condiviso del compositor, al renderer OpenGL ES o all'esecuzione dei comandi. Nessuna build, fmt, check o test eseguiti.
 
 ### Desktop context-menu command handoff — 25 novembre 2026
 
@@ -850,21 +850,21 @@ L'input non è più soltanto un puntatore dimostrativo: nel compositor esistono 
 - Il compositor ricostruisce il layout vincolato al monitor che contiene l'ancora. Il click sinistro su una riga invia il comando tipizzato; il padding chiude il menu senza attivare azioni; un click esterno chiude il menu e prosegue nel normale routing desktop/Wayland.
 - Press e release del pulsante usato sul pannello vengono consumati dal compositor, evitando che il click raggiunga una finestra sottostante. La selezione del comando chiude il pannello Shell.
 - Aggiunte le SVG Light/Dark del menu e lo script host tools/assets/render-context-menu.sh. Scelta tipografica: Noto Sans di Google Fonts, OFL 1.1; font richiesto solo sull'host durante la rasterizzazione, nessuna dipendenza runtime.
-- Limite: gli asset RGBA non sono ancora stati generati/ispezionati; RenderScene e Vulkan non disegnano ancora il pannello. Il menu è ora predisposto per l'hit-test semantico, ma non è ancora visibile. Nessuna build, fmt, check o test eseguiti.
+- Limite: gli asset RGBA non sono ancora stati generati/ispezionati; RenderScene e OpenGL ES non disegnano ancora il pannello. Il menu è ora predisposto per l'hit-test semantico, ma non è ancora visibile. Nessuna build, fmt, check o test eseguiti.
 
 ### Render-scene handoff for the desktop context menu — 25 November 2026
 
 - `RenderScene` now carries an optional immutable `DesktopContextMenuLayout` alongside the desktop and desktop-item snapshots.
 - `AureaCompositor::render_scene` reads the shared menu anchor, resolves it against the enabled output layout, and attaches the constrained geometry to each frame scene. Pointer hit testing and visual placement therefore consume the same geometry contract.
 - The resolver is shared within the compositor rather than duplicated in the renderer.
-- This is scene preparation only: no RGBA asset is loaded into the scene, no texture is bound, and no Vulkan overlay draw has been issued. The menu remains invisible until the asset lifecycle and draw pass are connected.
+- This is scene preparation only: no RGBA asset is loaded into the scene, no texture is bound, and no OpenGL ES overlay draw has been issued. The menu remains invisible until the asset lifecycle and draw pass are connected.
 - Noto Sans is loaded from the existing Human Interfaces repository font source by the export script; no separate host font package is required.
 - No build, rustfmt, check or tests were run.
 
-### Vulkan context-menu overlay — 25 novembre 2026
+### OpenGL ES context-menu overlay — 25 novembre 2026
 
 - La `RenderScene` trasporta layout e tema del menu contestuale; il posizionamento deriva dallo stesso contratto geometrico usato dall'hit-testing.
-- `VulkanSurfacePipelineCache` risolve l'asset selezionato tramite `AUREA_HUMAN_INTERFACES_ROOT` (default installato `/usr/share/aureaos/human-interfaces`), lo carica una volta con il loader validante e conserva lo snapshot per il riuso. Le texture vengono caricate nella cache artwork Vulkan; nessun accesso al filesystem avviene nel normale draw per frame.
+- `OpenGL ESSurfacePipelineCache` risolve l'asset selezionato tramite `AUREA_HUMAN_INTERFACES_ROOT` (default installato `/usr/share/aureaos/human-interfaces`), lo carica una volta con il loader validante e conserva lo snapshot per il riuso. Le texture vengono caricate nella cache artwork OpenGL ES; nessun accesso al filesystem avviene nel normale draw per frame.
 - `surface_compositor` usa la pipeline alpha-blended già esistente per disegnare il pannello dopo le superfici applicative e prima delle superfici cursore e del cursore nativo. Viewport e scissor sono calcolati per output, con origine logica, scala effettiva e clipping multi-monitor.
 - Le superfici cursore client sono marcate nei relativi snapshot per non essere coperte dal menu.
 - I test sorgente aggiunti coprono scala 1x/2x e monitor non interessati. Non sono stati eseguiti build, rustfmt, check o test; gli RGBA devono ancora essere generati e verificati visivamente su Fedora.
@@ -872,39 +872,39 @@ L'input non è più soltanto un puntatore dimostrativo: nel compositor esistono 
 
 ### Aurea Adaptive Graphics runtime selection — 27 November 2026
 
-- AureaAdaptiveGraphics is now connected to the live VulkanContext physical-device inventory. Candidate capabilities come from Smithay/Ash device enumeration, graphics-queue inspection, Vulkan API/feature probing and the device type reported by Vulkan.
-- Both generic GPU selection and DRM-node-matched selection pass through the same AAG policy. The existing power-saving/performance preference is retained as an ordering hint; software Vulkan is ranked after hardware.
+- AureaAdaptiveGraphics is now connected to the live OpenGL ESContext physical-device inventory. Candidate capabilities come from Smithay/Ash device enumeration, graphics-queue inspection, OpenGL ES API/feature probing and the device type reported by OpenGL ES.
+- Both generic GPU selection and DRM-node-matched selection pass through the same AAG policy. The existing power-saving/performance preference is retained as an ordering hint; software OpenGL ES is ranked after hardware.
 - Lavapipe/CPU fallback now uses the AAG policy as well. The selected plan carries the physical-device inventory index so backend initialization can open the exact device chosen by policy.
 
-- The initialized VulkanBackend now retains the exact AAG plan alongside the selected physical-device index and exposes it through selected_graphics_plan(). This makes the active rendering path inspectable by diagnostics and startup reporting rather than inferred from GPU naming or device type.
-- Vulkan backend initialization now emits one structured startup log with the selected GPU name, reported Vulkan API version and AAG path. This is diagnostic output only and does not alter selection.
-- The Vulkan instance request was lowered from 1.3 to 1.1. Vulkan 1.1 provides the core features2 query entry points used for physical-device feature inspection; a Vulkan 1.0 physical device can still be enumerated by a 1.1-capable loader. This allows older Vulkan implementations to be enumerated and diagnosed; it does not make the current renderer compatible with them.
-- Important capability boundary: the current renderer still requires Vulkan 1.3 core dynamicRendering and synchronization2, and shader assets are still compiled for Vulkan 1.3. No Vulkan 1.0–1.2 render-pass backend has been implemented. AAG therefore does not select CompatibilityVulkan in runtime selection. Older GPUs are detected but remain unsupported by the current renderer; Lavapipe is a fallback only when it satisfies the same modern renderer requirements.
-- The existing CPU-upload/GBM presentation path is a presentation fallback, not a legacy Vulkan rendering backend. These concepts must not be conflated.
+- The initialized OpenGL ESBackend now retains the exact AAG plan alongside the selected physical-device index and exposes it through selected_graphics_plan(). This makes the active rendering path inspectable by diagnostics and startup reporting rather than inferred from GPU naming or device type.
+- OpenGL ES backend initialization now emits one structured startup log with the selected GPU name, reported OpenGL ES API version and AAG path. This is diagnostic output only and does not alter selection.
+- The OpenGL ES instance request was lowered from 1.3 to 1.1. OpenGL ES 1.1 provides the core features2 query entry points used for physical-device feature inspection; a OpenGL ES 1.0 physical device can still be enumerated by a 1.1-capable loader. This allows older OpenGL ES implementations to be enumerated and diagnosed; it does not make the current renderer compatible with them.
+- Important capability boundary: the current renderer still requires OpenGL ES 1.3 core dynamicRendering and synchronization2, and shader assets are still compiled for OpenGL ES 1.3. No OpenGL ES 1.0–1.2 render-pass backend has been implemented. AAG therefore does not select CompatibilityOpenGL ES in runtime selection. Older GPUs are detected but remain unsupported by the current renderer; Lavapipe is a fallback only when it satisfies the same modern renderer requirements.
+- The existing CPU-upload/GBM presentation path is a presentation fallback, not a legacy OpenGL ES rendering backend. These concepts must not be conflated.
 - No build, rustfmt, check or tests were run, per the agreed schedule. The source changes require compilation and runtime validation on Fedora before they can be called verified.
 
 
-### Legacy synchronization groundwork for Vulkan compatibility — 27 November 2026
+### Legacy synchronization groundwork for OpenGL ES compatibility — 27 November 2026
 
-- The shared image-transition helper now records image barriers with the Vulkan 1.0 `vkCmdPipelineBarrier` API and legacy stage/access masks. This removes its dependency on Synchronization2, including foreign queue-family release/acquire transitions.
+- The shared image-transition helper now records image barriers with the OpenGL ES 1.0 `vkCmdPipelineBarrier` API and legacy stage/access masks. This removes its dependency on Synchronization2, including foreign queue-family release/acquire transitions.
 - Batched texture upload, single texture upload and readback staging barriers now use the same legacy command. These resource-transfer operations are shared by both renderer paths and no longer require Synchronization2.
-- This is compatibility groundwork, not a completed legacy renderer. Logical-device creation still requires Vulkan 1.3 features; graphics pipelines still use `VkPipelineRenderingCreateInfo`, and render scopes still call dynamic-rendering commands. A traditional render-pass/framebuffer pipeline and its shader target are still required before AAG may advertise or select CompatibilityVulkan.
+- This is compatibility groundwork, not a completed legacy renderer. Logical-device creation still requires OpenGL ES 1.3 features; graphics pipelines still use `VkPipelineRenderingCreateInfo`, and render scopes still call dynamic-rendering commands. A traditional render-pass/framebuffer pipeline and its shader target are still required before AAG may advertise or select CompatibilityOpenGL ES.
 - No build, rustfmt, check or tests were run. The changes are source-level only and must be compiled and exercised on Fedora before being considered verified.
 
 
-### Vulkan async submission e teardown DRM/KMS — 27 novembre 2026
+### OpenGL ES async submission e teardown DRM/KMS — 27 novembre 2026
 
 - Il coordinatore DRM espone ora una transizione esplicita di output disabilitato. Può rilasciare il framebuffer corrente soltanto dopo il successo di `DrmSurface::clear()`; se esiste una transazione TEST/READY/PENDING non risolta, la transizione viene rifiutata e l'output resta trattenuto.
-- Dopo la conferma del disable, il frame precedentemente corrente viene marcato come rilasciato da KMS e il pool esegue l'acquire Vulkan dalla foreign queue con submit e attesa sincrona. Solo dopo il completamento dell'acquire `retire_all()` può unregisterare e distruggere tutte le coppie framebuffer/immagine.
-- Restano intenzionalmente in quarantena le risorse per cui il clear KMS fallisce, una transazione atomica è ancora irrisolta, oppure l'acquire Vulkan non termina con certezza. Non vengono indeboliti i controlli di disponibilità del registry.
+- Dopo la conferma del disable, il frame precedentemente corrente viene marcato come rilasciato da KMS e il pool esegue l'acquire OpenGL ES dalla foreign queue con submit e attesa sincrona. Solo dopo il completamento dell'acquire `retire_all()` può unregisterare e distruggere tutte le coppie framebuffer/immagine.
+- Restano intenzionalmente in quarantena le risorse per cui il clear KMS fallisce, una transazione atomica è ancora irrisolta, oppure l'acquire OpenGL ES non termina con certezza. Non vengono indeboliti i controlli di disponibilità del registry.
 - Aggiunti test del lifecycle puro per disable confermato, transazione irrisolta e disable senza framebuffer corrente. Questi test sono stati aggiunti al repository ma non ancora eseguiti.
 - Stato verifica: nessuna build, rustfmt, cargo check o suite test eseguiti in questa sessione; non è disponibile una run CI associata ai commit verificati finora. Il percorso async e quello di teardown restano sotto audit, non dichiarati conclusi.
 
 
-### Vulkan/DRM teardown e submission audit — integrazione 27 novembre 2026
+### OpenGL ES/DRM teardown e submission audit — integrazione 27 novembre 2026
 
-- Il teardown dell'output ora tratta separatamente il pool GBM CPU e il pool Vulkan DMA-BUF. Il pool CPU rifiuta la pulizia se il proprio lifecycle KMS conserva un flip/transazione; il suo Drop mette in quarantena le allocazioni ancora correnti o pendenti.
-- Il pool Vulkan espone l'idoneità all'acquire foreign solo quando la presentazione è risolta, KMS non possiede più l'immagine e non esiste un acquire già pendente. Durante lo shutdown vengono reacquisite tutte le immagini rilasciate da KMS, non soltanto l'ultima immagine corrente, prima di `retire_all()`.
+- Il teardown dell'output ora tratta separatamente il pool GBM CPU e il pool OpenGL ES DMA-BUF. Il pool CPU rifiuta la pulizia se il proprio lifecycle KMS conserva un flip/transazione; il suo Drop mette in quarantena le allocazioni ancora correnti o pendenti.
+- Il pool OpenGL ES espone l'idoneità all'acquire foreign solo quando la presentazione è risolta, KMS non possiede più l'immagine e non esiste un acquire già pendente. Durante lo shutdown vengono reacquisite tutte le immagini rilasciate da KMS, non soltanto l'ultima immagine corrente, prima di `retire_all()`.
 - L'export del sync-file FD dopo una submission asincrona accettata conserva fence e risorse nel frame slot in caso di errore; `ERROR_DEVICE_LOST` attiva il fail-stop e mette in quarantena lo slot.
 - I percorsi di allocazione, begin/end/reset dei command buffer propagano `ERROR_DEVICE_LOST` al flag fail-stop. I Drop del command buffer e dello scheduler attivano il fail-stop su qualunque errore di `device_wait_idle`, poiché la completion rimane incerta anche quando l'errore non è device-lost.
 - Aggiunto un test per l'idoneità all'acquire foreign nei diversi stati del lifecycle.
@@ -912,35 +912,35 @@ L'input non è più soltanto un puntatore dimostrativo: nel compositor esistono 
 
 
 
-### Pending upload Vulkan: propagazione device-lost — 27 novembre 2026
+### Pending upload OpenGL ES: propagazione device-lost — 27 novembre 2026
 
-- Il lifecycle di `VulkanPendingUpload` ora propaga `ERROR_DEVICE_LOST` da creazione command pool, end-command-buffer, creazione fence e attesa fence al fail-stop condiviso del logical device.
+- Il lifecycle di `OpenGL ESPendingUpload` ora propaga `ERROR_DEVICE_LOST` da creazione command pool, end-command-buffer, creazione fence e attesa fence al fail-stop condiviso del logical device.
 - Un errore di attesa non viene interpretato come completamento: se anche il fallback `device_wait_idle` fallisce, staging, risorse associate, fence/pool e contesto del device restano intenzionalmente in quarantena.
-- L'audit ha individuato che il percorso di rimozione fisica del DRM device resta distinto dallo shutdown ordinario: `release_after_device_removal()` rimuove il manager, mentre i pool adottano ancora una strategia conservativa di retention. Non viene introdotto un rilascio forzato finché non è dimostrato l'ordine sicuro tra KMS rimosso, eventuale lavoro GPU ancora in volo e proprietari GBM/Vulkan.
-- Verifica ancora pendente: nessun build, rustfmt, check o test eseguito; il commit richiede validazione CI/Fedora. L'audit diretto di tutte le distruzioni Vulkan e dei rollback parziali continua.
+- L'audit ha individuato che il percorso di rimozione fisica del DRM device resta distinto dallo shutdown ordinario: `release_after_device_removal()` rimuove il manager, mentre i pool adottano ancora una strategia conservativa di retention. Non viene introdotto un rilascio forzato finché non è dimostrato l'ordine sicuro tra KMS rimosso, eventuale lavoro GPU ancora in volo e proprietari GBM/OpenGL ES.
+- Verifica ancora pendente: nessun build, rustfmt, check o test eseguito; il commit richiede validazione CI/Fedora. L'audit diretto di tutte le distruzioni OpenGL ES e dei rollback parziali continua.
 
 
 ### Quarantena delle letture asincrone e upload — 27 novembre 2026
 
-- Il costruttore di `VulkanPendingUpload` ora mette in quarantena anche staging e risorse trasferite al costruttore quando il device è già in fail-stop o si perde durante creazione del command pool, allocazione o begin del command buffer. In precedenza il solo mantenimento del contesto device non impediva ai parametri posseduti di eseguire i propri Drop.
-- `VulkanReadbackSubmission::submit_inner` applica la stessa regola in caso di device-lost durante begin/end del command buffer, reset dopo errore di registrazione o creazione della fence. View sorgente, lease readback, eventuale capture-target e proprietario del device vengono trattenuti; non si restituisce un buffer a un pool quando la sicurezza del device è incerta.
+- Il costruttore di `OpenGL ESPendingUpload` ora mette in quarantena anche staging e risorse trasferite al costruttore quando il device è già in fail-stop o si perde durante creazione del command pool, allocazione o begin del command buffer. In precedenza il solo mantenimento del contesto device non impediva ai parametri posseduti di eseguire i propri Drop.
+- `OpenGL ESReadbackSubmission::submit_inner` applica la stessa regola in caso di device-lost durante begin/end del command buffer, reset dopo errore di registrazione o creazione della fence. View sorgente, lease readback, eventuale capture-target e proprietario del device vengono trattenuti; non si restituisce un buffer a un pool quando la sicurezza del device è incerta.
 - Il reset del command buffer dopo errore di registrazione non ignora più `ERROR_DEVICE_LOST`.
 - Queste correzioni sono state applicate tramite aggiornamenti sorgente su `main`; non sono state compilate né testate localmente. Nessuna run CI è stata osservata per il commit documentale.
-- Restano da esaminare i percorsi di rollback delle allocazioni Vulkan non asincrone e gli errori di fence status/readback poll, oltre alla conferma dell'ordine di distruzione dei proprietari DRM/GBM dopo hot-unplug.
+- Restano da esaminare i percorsi di rollback delle allocazioni OpenGL ES non asincrone e gli errori di fence status/readback poll, oltre alla conferma dell'ordine di distruzione dei proprietari DRM/GBM dopo hot-unplug.
 
 
-### Allocazioni Vulkan: fail-stop anche nei rollback — 27 novembre 2026
+### Allocazioni OpenGL ES: fail-stop anche nei rollback — 27 novembre 2026
 
 - Le allocazioni di immagini native, immagini condivise e buffer readback propagano ora `ERROR_DEVICE_LOST` al flag fail-stop del logical device.
-- I rollback di image/memory e buffer/memory non invocano più `destroy_*` o `free_memory` dopo un errore terminale di device loss: gli handle restano intenzionalmente non rilasciati insieme al device, invece di effettuare chiamate Vulkan su un device perso.
+- I rollback di image/memory e buffer/memory non invocano più `destroy_*` o `free_memory` dopo un errore terminale di device loss: gli handle restano intenzionalmente non rilasciati insieme al device, invece di effettuare chiamate OpenGL ES su un device perso.
 - Per errori ordinari diversi da device loss, il rollback continua a liberare le risorse parziali create prima dell'errore.
 - Verifica: modifiche sorgente su `main`; nessuna compilazione, formattazione o suite test eseguita. Rimangono da verificare gli altri allocator/rollback e i percorsi di polling delle submission.
 
 
 ### Readback polling e mapping: device loss terminale — 27 novembre 2026
 
-- `VulkanReadbackSubmission::poll` marca ora il logical device come inutilizzabile quando `get_fence_status` restituisce `ERROR_DEVICE_LOST`; il successivo Drop entra quindi nel percorso di quarantena invece di trattare il device come ancora operativo.
-- `VulkanReadbackBuffer::read_rgba8` propaga il device-lost sia dal mapping sia dall'invalidazione della memoria. In caso di device loss durante invalidazione non tenta un ulteriore `unmap_memory` sul device perso.
+- `OpenGL ESReadbackSubmission::poll` marca ora il logical device come inutilizzabile quando `get_fence_status` restituisce `ERROR_DEVICE_LOST`; il successivo Drop entra quindi nel percorso di quarantena invece di trattare il device come ancora operativo.
+- `OpenGL ESReadbackBuffer::read_rgba8` propaga il device-lost sia dal mapping sia dall'invalidazione della memoria. In caso di device loss durante invalidazione non tenta un ulteriore `unmap_memory` sul device perso.
 - Questi interventi completano un altro gruppo di errori espliciti nella lettura asincrona, ma non chiudono ancora l'audit generale.
 
  
@@ -948,7 +948,7 @@ L'input non è più soltanto un puntatore dimostrativo: nel compositor esistono 
 
 The approved product boundary is recorded in [AureaOS Desktop Platform Architecture](AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md). Fedora/Linux owns kernel drivers, firmware, hardware discovery, Mesa/EGL/GLES, input/session infrastructure and system services. Smithay is the Wayland/Linux compositor integration layer. AureaOS owns the Rust desktop, shell, controls, user-facing functions, window/input policy and scene composition.
 
-The previous Vulkan-first paragraphs in this audit are historical implementation notes, not the current product contract. The approved renderer is Smithay GLES2 through EGL. Smithay/Pixman is the optional software renderer and remains subject to real KMS presentation and performance validation. Vulkan is not a platform requirement and must be retired after the GLES path is fully integrated.
+The previous OpenGL ES-first paragraphs in this audit are historical implementation notes, not the current product contract. The approved renderer is Smithay GLES2 through EGL. Smithay/Pixman is the optional software renderer and remains subject to real KMS presentation and performance validation. OpenGL ES is not a platform requirement and must be retired after the GLES path is fully integrated.
 
 #### GLES migration source work committed to main
 
@@ -959,27 +959,27 @@ The previous Vulkan-first paragraphs in this audit are historical implementation
 
 #### Important incomplete work
 
-The active frame dispatcher now renders pending outputs through `SmithayDrmOutput` and the per-device Smithay GLES/EGL renderer; Smithay's `DrmCompositor` owns the output swapchain and KMS submission. The old `VulkanOutputScanoutBackend` and `VulkanCpuOutputBackend` source files were unreachable (not registered by `drm.rs`) and have been removed. The migration is still incomplete: `ManagedDrmSurface` and its manager retain legacy presentation/frame-pool bookkeeping for surfaces before handoff, rollback and teardown, and the old Vulkan namespace/import/synchronization modules and Cargo dependencies remain. Do not treat those retained legacy resources as an active renderer or as the approved CPU fallback.
+The active frame dispatcher now renders pending outputs through `SmithayDrmOutput` and the per-device Smithay GLES/EGL renderer; Smithay's `DrmCompositor` owns the output swapchain and KMS submission. The old `OpenGL ESOutputScanoutBackend` and `OpenGL ESCpuOutputBackend` source files were unreachable (not registered by `drm.rs`) and have been removed. The migration is still incomplete: `ManagedDrmSurface` and its manager retain legacy presentation/frame-pool bookkeeping for surfaces before handoff, rollback and teardown, and the old OpenGL ES namespace/import/synchronization modules and Cargo dependencies remain. Do not treat those retained legacy resources as an active renderer or as the approved CPU fallback.
 
 #### Required next work
 
-1. Replace per-output Vulkan and CPU-upload pools with Smithay GBM buffered-surface/swapchain ownership and a single KMS page-flip lifecycle.
+1. Replace per-output OpenGL ES and CPU-upload pools with Smithay GBM buffered-surface/swapchain ownership and a single KMS page-flip lifecycle.
 2. Render the ordered AureaOS scene through Smithay `GlesRenderer` into the GBM DMA-BUF target and present it through Smithay DRM abstractions.
-3. Replace the Vulkan-specific dispatcher and DMA-BUF feedback lifecycle with renderer-neutral Smithay GLES capability and feedback handling.
+3. Replace the OpenGL ES-specific dispatcher and DMA-BUF feedback lifecycle with renderer-neutral Smithay GLES capability and feedback handling.
 4. Add the Pixman software path only after its buffer presentation route is complete and measured.
-5. Remove Vulkan code, dependencies, shaders, build features, GPU selection logic, diagnostics, tests and stale docs only after all runtime paths have migrated.
-6. Align installer preflight and Fedora packages with EGL/GLES capabilities rather than Vulkan requirements.
+5. Remove OpenGL ES code, dependencies, shaders, build features, GPU selection logic, diagnostics, tests and stale docs only after all runtime paths have migrated.
+6. Align installer preflight and Fedora packages with EGL/GLES capabilities rather than OpenGL ES requirements.
 
 No build, cargo check, rustfmt, tests, ISO generation or physical hardware validation was run for the GLES source changes. CI and visible desktop presentation remain unverified.
 
 
 ## Correzione architetturale grafica — 30 novembre 2026
 
-Questa sezione aggiorna le precedenti descrizioni Vulkan-only presenti nelle sezioni storiche del libro. La fonte autorevole è ora `docs/architecture/AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md`: renderer accelerato Smithay GLES2 tramite EGL; fallback software Smithay/Pixman soltanto dopo integrazione e verifica delle prestazioni. Vulkan non è richiesto dal prodotto e non deve essere aggiunto a installer, build o runtime come requisito.
+Questa sezione aggiorna le precedenti descrizioni OpenGL ES-only presenti nelle sezioni storiche del libro. La fonte autorevole è ora `docs/architecture/AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md`: renderer accelerato Smithay GLES2 tramite EGL; fallback software Smithay/Pixman soltanto dopo integrazione e verifica delle prestazioni. OpenGL ES non è richiesto dal prodotto e non deve essere aggiunto a installer, build o runtime come requisito.
 
-Stato effettivo del codice su `main`: renderer GLES per DRM inizializzato e adattatore `SmithayDrmOutput` presente; l'adattatore usa il colore del desktop dal frame snapshot e converte le superfici Wayland in render elements Smithay. Non è ancora il presenter attivo. Il dispatcher `server/rendering.rs`, i pool in `ManagedDrmSurface`, la gestione DMA-BUF e la composizione di wallpaper/icone/pannelli/menu restano legati al percorso Vulkan. Nessuna rimozione Vulkan è stata completata. La migrazione e la validazione CI/hardware restano aperte.
+Stato effettivo del codice su `main`: renderer GLES per DRM inizializzato e adattatore `SmithayDrmOutput` presente; l'adattatore usa il colore del desktop dal frame snapshot e converte le superfici Wayland in render elements Smithay. Non è ancora il presenter attivo. Il dispatcher `server/rendering.rs`, i pool in `ManagedDrmSurface`, la gestione DMA-BUF e la composizione di wallpaper/icone/pannelli/menu restano legati al percorso OpenGL ES. Nessuna rimozione OpenGL ES è stata completata. La migrazione e la validazione CI/hardware restano aperte.
 
-Le sezioni precedenti che descrivono Vulkan, CPU readback o direct scanout vanno lette come inventario storico del codice esistente, non come decisioni di architettura approvate. Non cancellare dettagli d'inventario finché il percorso sostitutivo non è stato integrato e verificato.
+Le sezioni precedenti che descrivono OpenGL ES, CPU readback o direct scanout vanno lette come inventario storico del codice esistente, non come decisioni di architettura approvate. Non cancellare dettagli d'inventario finché il percorso sostitutivo non è stato integrato e verificato.
 
 
 
@@ -990,22 +990,22 @@ Dopo il trasferimento della proprietà KMS a `SmithayDrmOutput`, è stato comple
 - Rimossi da `drm.rs` i moduli `presentation`, `presentation_backend`, `frame_coordinator`, `gpu_frame_resource` e `gpu_frame_resource_registry`.
 - Eliminati i relativi file sorgente e i test che esercitavano il vecchio modello custom TEST_ONLY/commit/page-flip e la sua proprietà esterna delle immagini.
 - Rimosso il modulo di test legacy dalla suite unitaria e cancellati anche i test del frame coordinator non più registrati.
-- Il percorso di presentazione runtime rimane `SmithayDrmOutput` / `SmithayOutputRegistry`; i moduli rimossi non avevano più call site nel percorso runtime attivo. I loro ultimi riferimenti erano il vecchio adapter, i test dedicati e il vecchio albero Vulkan non registrato.
+- Il percorso di presentazione runtime rimane `SmithayDrmOutput` / `SmithayOutputRegistry`; i moduli rimossi non avevano più call site nel percorso runtime attivo. I loro ultimi riferimenti erano il vecchio adapter, i test dedicati e il vecchio albero OpenGL ES non registrato.
 
 Non sono stati rimossi i componenti ancora necessari: `DrmSurfaceManager` conserva discovery, CRTC allocation prima del handoff, trasferimento della superficie, recovery in caso di costruttore Smithay fallito, cleanup KMS controllato e release dopo rimozione fisica confermata.
 
-**Limiti:** questa eliminazione non certifica ancora la rimozione dell'intero albero `src/vulkan/`, né la chiusura della transazione logica/fisica dei cambi modalità. La CI va osservata sui commit di questa pulizia; nessuna validazione su monitor fisico o ISO è implicata.
+**Limiti:** questa eliminazione non certifica ancora la rimozione dell'intero albero `src/OpenGL ES/`, né la chiusura della transazione logica/fisica dei cambi modalità. La CI va osservata sui commit di questa pulizia; nessuna validazione su monitor fisico o ISO è implicata.
 
 
 
-## Stato autorevole dopo rimozione Vulkan — 30 novembre 2026
+## Stato autorevole dopo rimozione OpenGL ES — 30 novembre 2026
 
 La precedente sezione di migrazione che descriveva l'adattatore GLES come non attivo e il manager DRM come proprietario di pool/presentazione è superata. La verifica del sorgente corrente su `main` conferma:
 
 - `server/rendering.rs` usa il dispatcher Smithay GLES e `SmithayDrmOutput` per gli output registrati.
 - Smithay `DrmCompositor` possiede swapchain GBM, export framebuffer, composizione e submission KMS; `SmithayOutputRegistry` instrada il VBlank al presenter che possiede il CRTC.
 - `DrmSurfaceManager` conserva soltanto superfici native prima del handoff, allocazione CRTC, metadati di recovery, ricreazione dopo fallimento del costruttore Smithay, cleanup KMS controllato e release dopo rimozione fisica confermata.
-- Sono stati eliminati i moduli custom KMS non raggiungibili e l'intero albero `components/aurea-compositor/src/vulkan/`, insieme ai test Vulkan non registrati e agli shader GLSL Vulkan. Il tree Git corrente non contiene più tali percorsi.
+- Sono stati eliminati i moduli custom KMS non raggiungibili e l'intero albero `components/aurea-compositor/src/OpenGL ES/`, insieme ai test OpenGL ES non registrati e agli shader GLSL OpenGL ES. Il tree Git corrente non contiene più tali percorsi.
 - Il workflow `Rust CI` ha già corretto la prima formattazione fallita; la run associata al commit `00c787e` deve completare build/test, audit dipendenze e compatibilità media prima di dichiarare verde l'intero blocco.
 
 Restano aperti: transazione atomica tra candidato logico OutputManager e modeset fisico confermato a VBlank; test/hardware per DRM/KMS, hotplug e VT pause/resume; integrazione del passaggio colore Night Light in GLES; eventuale percorso Pixman, non ancora certificato. La CI non dimostra presentazione visibile su hardware.
@@ -1016,7 +1016,7 @@ Restano aperti: transazione atomica tra candidato logico OutputManager e modeset
 
 La run `46511207941` sul commit `50347be9f6d452618f57a3f168a2068f954407fd` è conclusa con successo per tutti i job. Sono passati formattazione, audit sicurezza dipendenze, build/test workspace Fedora 45 con feature DRM/GLES e compatibilità media/desktop nativa Fedora 45.
 
-Il tree sorgente del compositor non contiene più `src/vulkan/`, gli shader Vulkan, il selettore di presentazione Vulkan, il lifecycle KMS custom o gli helper CPU-upload GBM ritirati. La presentazione attiva è di proprietà Smithay GLES2/EGL.
+Il tree sorgente del compositor non contiene più `src/OpenGL ES/`, gli shader OpenGL ES, il selettore di presentazione OpenGL ES, il lifecycle KMS custom o gli helper CPU-upload GBM ritirati. La presentazione attiva è di proprietà Smithay GLES2/EGL.
 
 La CI verde non certifica un'immagine ISO avviabile né la presentazione visibile su monitor fisico. Rimangono da completare il confine transazionale tra configurazione logica degli output e conferma del modeset fisico a VBlank, oltre alla validazione hardware di hotplug, VT pause/resume e scanout.
 

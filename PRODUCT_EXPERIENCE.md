@@ -135,7 +135,7 @@ A concrete rendering backend, physical frame presentation, complete DRM/KMS mode
 
 Rust is the primary programming language for AureaOS components where appropriate.
 
-**OpenGL ES 2 through EGL using Smithay is the selected accelerated graphics API; Smithay/Pixman is the only planned software fallback, subject to validation. Vulkan is transitional legacy code.** The architectural decision is established, but the complete rendering and presentation pipeline remains under development.
+**OpenGL ES 2 through EGL using Smithay is the selected accelerated graphics API; Smithay/Pixman is the only planned software fallback, subject to validation. OpenGL ES is transitional legacy code.** The architectural decision is established, but the complete rendering and presentation pipeline remains under development.
 
 ## 6. First-Party Applications and System Integration
 
@@ -311,7 +311,7 @@ The intended technical direction includes:
 - Wayland as the native desktop display architecture.
 - Smithay as the current foundation for the Wayland compositor prototype.
 - Calloop, libseat, Udev, and Linux DRM interfaces for current compositor integration.
-- **Vulkan as the selected and exclusive graphics rendering API.**
+- **OpenGL ES through EGL as the exclusive compositor rendering path.**
 - PipeWire and WirePlumber for audio.
 - NetworkManager for network connectivity.
 - systemd for system startup and service management.

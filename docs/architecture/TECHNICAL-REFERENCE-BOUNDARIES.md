@@ -25,7 +25,7 @@ COSMIC is included as a permanent comparative reference because it is a substant
 
 Every adopted idea must be independently evaluated against AureaOS requirements, implemented in AureaOS-owned code, and covered by project-specific tests. No COSMIC source code is copied into AureaOS, and COSMIC is not added as a Cargo dependency.
 
-AureaOS's approved graphics path is OpenGL ES 2 through EGL with Smithay; Smithay/Pixman is the only planned software fallback, subject to validation. Vulkan is transitional legacy implementation and is not a target dependency. X11 and XWayland remain excluded.
+AureaOS's approved graphics path is OpenGL ES 2 through EGL with Smithay; Smithay/Pixman is the only planned software fallback, subject to validation. OpenGL ES is transitional legacy implementation and is not a target dependency. X11 and XWayland remain excluded.
 
 ## Decision record
 

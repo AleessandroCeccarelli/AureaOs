@@ -6,7 +6,7 @@
 Documento di indirizzo architetturale futuro. Registra visione e vincoli del prodotto; non afferma che le funzionalità descritte siano già implementate.
 
 ## Visione del prodotto
-AureaOS è una piattaforma desktop coerente e nativa Linux, costruita su Fedora, Btrfs, Rust, Wayland, Smithay e Vulkan. Deve offrire continuità e facilità d'uso senza copiare interfacce, servizi privati o implementazioni di altri sistemi.
+AureaOS è una piattaforma desktop coerente e nativa Linux, costruita su Fedora, Btrfs, Rust, Wayland, Smithay e OpenGL ES. Deve offrire continuità e facilità d'uso senza copiare interfacce, servizi privati o implementazioni di altri sistemi.
 
 La domanda guida è: **quale esperienza vogliamo offrire e qual è il modo corretto, nativo Linux, per realizzarla?** L'utente non deve conoscere i dettagli interni di Linux per usare il desktop, ma AureaOS deve rispettare semantica filesystem, permessi, interoperabilità e standard.
 
@@ -16,11 +16,11 @@ La domanda guida è: **quale esperienza vogliamo offrire e qual è il modo corre
 - GRUB2 come bootloader UEFI generato da KIWI NG; Secure Boot è disabilitato in Roma 1.0.
 - Rust come linguaggio principale per servizi, API, shell e componenti desktop.
 - Wayland + Smithay come architettura nativa display/compositor; niente X11 o XWayland.
-- Vulkan come API grafica esclusiva; nessun ripiego OpenGL.
+- OpenGL ES come API grafica esclusiva; nessun ripiego OpenGL.
 - Convenzioni FreeDesktop/XDG per interoperabilità.
 - GPL-3.0-or-later.
 
-Fedora fornisce kernel, driver, firmware, Mesa/Vulkan, servizi e gestione hardware. AureaOS sviluppa in Rust il proprio DE, toolkit UI, controlli e funzioni. Non deve dipendere da GNOME, KDE Plasma, Xfce o altri ambienti desktop. Queste scelte sono vincoli, non un motivo per duplicare funzionalità già offerte da Linux. Per la separazione completa si veda [Architettura della piattaforma desktop AureaOS](ARCHITETTURA-PIATTAFORMA-DESKTOP-AUREAOS.md).
+Fedora fornisce kernel, driver, firmware, Mesa/OpenGL ES, servizi e gestione hardware. AureaOS sviluppa in Rust il proprio DE, toolkit UI, controlli e funzioni. Non deve dipendere da GNOME, KDE Plasma, Xfce o altri ambienti desktop. Queste scelte sono vincoli, non un motivo per duplicare funzionalità già offerte da Linux. Per la separazione completa si veda [Architettura della piattaforma desktop AureaOS](ARCHITETTURA-PIATTAFORMA-DESKTOP-AUREAOS.md).
 
 ## Architettura di avvio
 La ISO Live utilizza KIWI NG per generare il layout GRUB2 UEFI. Il modulo Live KIWI di dracut individua e monta il root SquashFS con overlay. Secure Boot non rientra nella validazione iniziale di Roma 1.0. Boot e partizionamento del sistema installato saranno definiti separatamente dalla ISO Live. Vedi [Avvio GRUB2 e dracut Live](AVVIO-GRUB2-DRACUT.md).
@@ -33,7 +33,7 @@ La ISO Live utilizza KIWI NG per generare il layout GRUB2 UEFI. Il modulo Live K
 - **Aurea File Intelligence:** catalogo file locale, metadati, indicizzazione e query rispettose dei permessi.
 - **Aurea Media:** analisi limitata dei media, decodifica e miniature.
 - **Aurea Passkey:** autenticazione di sistema e integrazione credenziali.
-- **Aurea Compositor:** superfici Wayland, politica finestre/input, composizione della scena e integrazione di rendering Vulkan. Rilevamento hardware, driver, firmware, input backend e infrastruttura DRM/KMS sono delegati a Fedora/Linux e Smithay.
+- **Aurea Compositor:** superfici Wayland, politica finestre/input, composizione della scena e integrazione di rendering OpenGL ES. Rilevamento hardware, driver, firmware, input backend e infrastruttura DRM/KMS sono delegati a Fedora/Linux e Smithay.
 
 Le API devono essere piccole ed esplicite. Inizialmente il composition root desktop può ospitare servizi legati alla sessione. Un demone permanente o un servizio privilegiato richiede una motivazione concreta di ciclo di vita, isolamento o accesso multi-client.
 

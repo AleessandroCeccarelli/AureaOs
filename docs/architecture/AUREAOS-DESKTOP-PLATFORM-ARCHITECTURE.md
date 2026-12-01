@@ -10,7 +10,7 @@
 - Compositor framework: Smithay.
 - AureaOS renderer API: OpenGL ES 2 through EGL, using Smithay's maintained GL renderer.
 - Software compatibility renderer: Smithay/Pixman, subject to performance validation.
-- Vulkan: excluded from the desktop architecture; no Vulkan renderer, loader, shader compiler or runtime capability is required.
+- OpenGL ES: excluded from the desktop architecture; no OpenGL ES renderer, loader, shader compiler or runtime capability is required.
 - Prohibited desktop dependencies: GNOME, KDE Plasma, Xfce, and other desktop-environment frameworks or session components.
 - Prohibited display compatibility layers: X11 and XWayland.
 - Prohibited desktop dependencies: any other desktop environment's compositor, shell, toolkit or session services.
@@ -143,7 +143,7 @@ The selected baseline renderer for the AureaOS compositor is **OpenGL ES 2 throu
 
 Smithay's Pixman renderer is the only planned software-rendering fallback. It may be enabled only when its presentation integration is supported and measured performance is sufficient for a usable desktop. It is not a promise that every old computer will be responsive.
 
-OpenGL ES 2 through EGL via Smithay is the sole selected hardware renderer. Vulkan code is unregistered legacy residue and must not be reconnected. Remove it in controlled changes while preserving the active GLES, DRM/KMS, GBM and DMA-BUF paths.
+OpenGL ES 2 through EGL via Smithay is the sole selected hardware renderer. OpenGL ES through EGL is the active rendering path. Remove it in controlled changes while preserving the active GLES, DRM/KMS, GBM and DMA-BUF paths.
 
 Prefer Smithay's EGL/GL, DRM/KMS, GBM, input and session abstractions wherever the pinned API supports the required path. Fedora/Mesa owns GPU drivers and userspace implementation. AureaOS must not build a second GPU driver stack or duplicate device/session management.
 
@@ -175,7 +175,7 @@ Support depends on CPU architecture, RAM, Fedora kernel, firmware, maintained Me
 - **Software rendering:** Smithay/Pixman can present a usable desktop with acceptable measured performance. This is not guaranteed on every CPU.
 - **Unsupported:** no usable GLES or software presentation path, unsupported CPU/platform requirements, or insufficient resources for a usable session.
 
-The installer preflight requires AMD64 and a DRM/KMS device. It treats 8 GiB RAM as a recommendation, not a hard gate, and does not probe Vulkan. The compositor performs authoritative EGL/GLES and presentation checks at runtime.
+The installer preflight requires AMD64 and a DRM/KMS device. It treats 8 GiB RAM as a recommendation, not a hard gate, and does not attempt to certify graphics capability. The compositor performs authoritative EGL/GLES and presentation checks at runtime.
 
 ### Graceful visual adaptation
 

@@ -74,7 +74,7 @@ Vedi [Architettura della piattaforma desktop](ARCHITETTURA-PIATTAFORMA-DESKTOP-A
 - Pubblicazione e rimozione delle uscite registrate come global Wayland.
 - Modello iniziale di preferenza e pianificazione locale per Night Light nella shell, con validazione e test unitari.
 - Controller condiviso e lock-free per il colore del display, collegato dal runtime della shell tramite API desktop allo stato del server Wayland.
-- Il controller Night Light e la politica colore condivisa sono fondamenta di prodotto; il passaggio colore finale nel renderer GLES non è ancora completato né validato. Non esiste un percorso Vulkan attivo o previsto. Servizio di attivazione degli orari, persistenza, comunicazione delle capacità e controlli visibili sono ancora da completare.
+- Il controller Night Light e la politica colore condivisa sono fondamenta di prodotto; il passaggio colore finale nel renderer GLES non è ancora completato né validato. OpenGL ES tramite EGL è il percorso grafico attivo. Servizio di attivazione degli orari, persistenza, comunicazione delle capacità e controlli visibili sono ancora da completare.
 
 Questi componenti costituiscono una base iniziale per desktop e dispositivi grafici. Non sono ancora un desktop grafico utilizzabile né una pipeline grafica completa.
 
