@@ -282,6 +282,35 @@ mod tests {
     }
 
     #[test]
+    fn prefer_variable_policy_never_claims_an_unimplemented_vrr_path() {
+        let manager = manager();
+        let display_id = DisplayId(7);
+        let request = DisplayConfiguration {
+            management_mode: DisplayManagementMode::Automatic,
+            layout: DisplayLayout {
+                placements: vec![DisplayPlacement {
+                    display: display_id,
+                    enabled: true,
+                    position: DisplayPosition::new(0, 0),
+                    scale: DisplayScale::from_percent(100).unwrap(),
+                }],
+                primary_display: Some(display_id),
+            },
+            outputs: vec![DisplayOutputConfiguration {
+                display: display_id,
+                mode: None,
+                refresh_policy: DisplayRefreshPolicy::PreferVariable,
+            }],
+        };
+
+        let translated = manager.translate(request).unwrap();
+        assert_eq!(
+            translated[0].1.mode,
+            Some(OutputMode::new(1920, 1080, 60_000).unwrap())
+        );
+    }
+
+    #[test]
     fn rejects_enable_disable_until_native_crtc_lifecycle_is_implemented() {
         let manager = manager();
         let display_id = DisplayId(7);
