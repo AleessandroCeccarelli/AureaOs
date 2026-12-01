@@ -62,8 +62,10 @@ pub(super) fn clear_gbm_devices(state: &mut WaylandState) {
 
 /// Returns whether a DRM device can own and present native KMS outputs.
 ///
-/// Vulkan rendering is deliberately independent: a different GPU may render
-/// the scene and hand pixels to this device through the host-readback path.
+/// The active Smithay GLES presenter allocates its swapchain from the GBM
+/// device associated with the same DRM node. A GBM device is therefore a
+/// necessary presentation prerequisite; this check does not claim that EGL,
+/// GLES, a compatible plane format, or a usable connector has been validated.
 pub(super) fn output_presentation_ready(gbm_available: bool) -> bool {
     gbm_available
 }
@@ -73,7 +75,7 @@ mod readiness_tests {
     use super::output_presentation_ready;
 
     #[test]
-    fn output_requires_gbm_but_not_a_local_vulkan_renderer() {
+    fn output_requires_a_local_gbm_presentation_device() {
         assert!(!output_presentation_ready(false));
         assert!(output_presentation_ready(true));
     }
