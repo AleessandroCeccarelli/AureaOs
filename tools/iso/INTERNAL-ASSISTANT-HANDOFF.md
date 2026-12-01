@@ -29,7 +29,7 @@ The active frame path is `server/rendering.rs` â†’ `SmithayGlesOutputBackend` â†
 - `SmithayOutputRegistry` validates the presenter's actual `DrmNode` against the encoded output device ID and resolves VBlank by device plus CRTC.
 - Connector removal disables the presenter before dropping it; if KMS disable fails, the logical output manager is restored and presenter ownership is retained.
 
-The grouped CI run for this working branch has not yet been started. Do not report this block green until formatting, Fedora 45 compilation, workspace tests, DRM/GLES tests, native desktop compatibility and dependency audit complete. Physical DRM/KMS, direct-scanout/overlay, hotplug, VT suspend/resume and real video playback still require hardware acceptance.
+GitHub Actions run `46681115174` (Rust CI #3579) completed successfully for code commit `9990026ae648939fd8e0304179198bf2aef7eab7`: formatting, Fedora 45 Wayland client/workspace/compositor DRM+GLES compilation, workspace tests, compositor DRM+GLES tests, native media/desktop compatibility, and Rust dependency security audit all passed. The branch's later `c13c720e` commit changes only this architecture document. Do not interpret CI success as physical GPU acceptance. Physical DRM/KMS, direct-scanout/overlay, hotplug, VT suspend/resume and real video playback still require hardware acceptance.
 
 The remaining dated entries below are a chronological engineering record. Statements that the legacy renderer is still active, that wallpaper/native scene elements are not connected, or that the display-manager bridge is unmerged describe earlier states and are superseded by the current status above and the latest dated implementation entries.
 ## Current source of truth
