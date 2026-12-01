@@ -316,7 +316,7 @@ This is input/state behavior, not a rendered menu. The native panel renderer and
 
 A technology-independent menu layout contract now defines the initial four desktop commands and logical row hit regions. `DesktopContextMenuLayout::command_at` resolves only actionable rows; padding remains part of the panel but does not activate an item. Placement is constrained to the target output using the shared desktop panel geometry helper.
 
-This is source-level API groundwork only. The compositor does not yet consume this layout for pointer hit testing, and selecting a row does not yet dispatch a shell command. The Vulkan panel renderer and visible menu remain incomplete. Tests were added but not executed; no build, fmt or check was run.
+This is source-level API groundwork only. The compositor does not yet consume this layout for pointer hit testing, and selecting a row does not yet dispatch a shell command. The OpenGL ES panel renderer and visible menu remain incomplete. Tests were added but not executed; no build, fmt or check was run.
 
 ### Context-menu command handoff — 2026-11-25
 
@@ -329,12 +329,12 @@ This establishes semantic dispatch only. Pointer hit-testing against the visible
 
 The compositor now shares the menu's global logical anchor and reconstructs its output-constrained DesktopContextMenuLayout during pointer input. A left press over an actionable row sends ContextMenuCommandSelected; a press in menu padding dismisses without action. A press outside dismisses the menu and continues through normal pointer routing. The press and matching release are consumed whenever the menu itself is hit, preventing click-through to a mapped Wayland surface.
 
-This is semantic input routing only. The menu has light/dark SVG masters and a Noto Sans host-rasterization script, but the RGBA assets have not been generated/inspected and the Vulkan frame renderer does not yet draw the panel. The menu remains invisible until that renderer and asset-loading path are integrated. No build/fmt/check/tests were run.
+This is semantic input routing only. The menu has light/dark SVG masters and a Noto Sans host-rasterization script, but the RGBA assets have not been generated/inspected and the OpenGL ES frame renderer does not yet draw the panel. The menu remains invisible until that renderer and asset-loading path are integrated. No build/fmt/check/tests were run.
 
 
 ## Native cursor first-frame guarantee — 2026-11-25
 
-The compositor-owned arrow texture is a required part of the desktop's initial pointer presentation. Its 32×32 RGBA upload is now completed once before the first frame that needs it, rather than leaving an upload fence pending and relying on a later mouse event to request another frame. This prevents the startup-centering frame from clearing the output without drawing the arrow when the pointer is otherwise idle. The texture remains cached for the Vulkan device lifetime; subsequent frames do not upload it again. This is a source-level correction only. The grouped Fedora build/check/test and physical pointer validation remain pending.
+The compositor-owned arrow texture is a required part of the desktop's initial pointer presentation. Its 32×32 RGBA upload is now completed once before the first frame that needs it, rather than leaving an upload fence pending and relying on a later mouse event to request another frame. This prevents the startup-centering frame from clearing the output without drawing the arrow when the pointer is otherwise idle. The texture remains cached for the OpenGL ES device lifetime; subsequent frames do not upload it again. This is a source-level correction only. The grouped Fedora build/check/test and physical pointer validation remain pending.
 
 
 ## Pointer placement after output hot-unplug during a client grab — 2026-11-26
@@ -374,7 +374,7 @@ Shake-to-locate is implemented for relative pointer motion and enabled by defaul
 
 ## Native cursor locate trail
 
-The locate gesture records up to three recent global logical pointer positions. Samples are throttled to one every 24 ms and fade linearly over 220 ms. The immutable render-scene snapshot carries these samples to a dedicated Vulkan trail geometry module, which reuses native cursor hotspot handling, output transforms, fractional scaling and per-output clipping. A separate fragment shader receives per-impression opacity through fragment-stage push constants; the trail is composited immediately before the live native cursor. The compositor event loop continues 16 ms frame scheduling while either the locate animation or trail lifetime is active. Client-provided Wayland cursor surfaces and normal surface rendering keep their existing pipeline.
+The locate gesture records up to three recent global logical pointer positions. Samples are throttled to one every 24 ms and fade linearly over 220 ms. The immutable render-scene snapshot carries these samples to a dedicated OpenGL ES trail geometry module, which reuses native cursor hotspot handling, output transforms, fractional scaling and per-output clipping. A separate fragment shader receives per-impression opacity through fragment-stage push constants; the trail is composited immediately before the live native cursor. The compositor event loop continues 16 ms frame scheduling while either the locate animation or trail lifetime is active. Client-provided Wayland cursor surfaces and normal surface rendering keep their existing pipeline.
 
 
 ## Desktop double-click timing control — 2026-11-26
@@ -394,19 +394,19 @@ AureaOS desktop bindings are resolved separately: horizontal three-finger swipes
 
 Shell runtime tests cover compositor-originated panel requests, context-menu position, workspace synchronization and event-loop delivery. A further event-loop test was added for the complete sequence of Overview, App Exposé and context menu. These tests have not been executed.
 
-Important presentation boundary: DesktopPanelState records which surface should be shown and its context-menu position; it is not itself a renderer. The native Overview, App Exposé and context-menu Vulkan presentation/hit-testing paths must be completed and validated separately before claiming that these gestures visibly open finished panels. No hardware or grouped build validation has been performed.
+Important presentation boundary: DesktopPanelState records which surface should be shown and its context-menu position; it is not itself a renderer. The native Overview, App Exposé and context-menu OpenGL ES presentation/hit-testing paths must be completed and validated separately before claiming that these gestures visibly open finished panels. No hardware or grouped build validation has been performed.
 
 
 ## Native desktop panel presentation audit — 2026-11-26
 
 The compositor rendering path has been checked against the Shell gesture state:
 
-- **Context menu:** this is already connected to the Vulkan composition path. `AureaCompositor::render_scene` captures its output-constrained layout and theme; `VulkanSurfaceCompositor` requests the theme-specific pre-rasterized artwork, obtains a cached texture binding, computes output-local geometry and draws it after ordinary Wayland surfaces. Client cursor surfaces and the compositor cursor remain above it. Pointer hit testing uses the same logical menu layout and sends command/dismiss interactions to the Shell.
+- **Context menu:** this is already connected to the OpenGL ES composition path. `AureaCompositor::render_scene` captures its output-constrained layout and theme; `OpenGL ESSurfaceCompositor` requests the theme-specific pre-rasterized artwork, obtains a cached texture binding, computes output-local geometry and draws it after ordinary Wayland surfaces. Client cursor surfaces and the compositor cursor remain above it. Pointer hit testing uses the same logical menu layout and sends command/dismiss interactions to the Shell.
 - **Asset dependency:** context-menu presentation requires the generated `icons/generated/context-menu/context-menu-{light,dark}-256.rgba` payload beneath `/usr/share/aureaos/human-interfaces` (or `AUREA_HUMAN_INTERFACES_ROOT` for development). If loading fails, the current renderer logs the failure and skips the menu draw; the interaction state and hit regions can still exist. The generated asset payload and visual appearance must be verified separately.
-- **Overview and App Exposé:** completed gestures reach the Shell and update `DesktopPanelState`, but the compositor render scene has no corresponding panel snapshot, layout, texture preparation or draw pass. These panels are therefore not visually implemented by the current Vulkan path. A shared panel presentation contract and actual panel content/layout are still required; do not report the gesture-to-state wiring as a visible panel.
+- **Overview and App Exposé:** completed gestures reach the Shell and update `DesktopPanelState`, but the compositor render scene has no corresponding panel snapshot, layout, texture preparation or draw pass. These panels are therefore not visually implemented by the current OpenGL ES path. A shared panel presentation contract and actual panel content/layout are still required; do not report the gesture-to-state wiring as a visible panel.
 - **Validation boundary:** source-level tests cover gesture dispatch, Shell event-loop state changes and context-menu geometry. No build, automated test run, generated-asset visual inspection or physical monitor test was performed during this audit.
 
-Next implementation step: define an immutable, technology-independent panel presentation snapshot (active panel, output-local placement and panel-specific content) shared from Shell to compositor; then implement separate bounded artwork/content preparation and Vulkan draw passes for Overview and App Exposé. Keep context-menu command hit testing and visual geometry sourced from the same layout contract.
+Next implementation step: define an immutable, technology-independent panel presentation snapshot (active panel, output-local placement and panel-specific content) shared from Shell to compositor; then implement separate bounded artwork/content preparation and OpenGL ES draw passes for Overview and App Exposé. Keep context-menu command hit testing and visual geometry sourced from the same layout contract.
 
 
 ## Shared panel presentation snapshot — 2026-11-26
@@ -418,13 +418,13 @@ The Shell-to-compositor panel state now has a frame-safe shared projection:
 - `AureaCompositor::render_scene` samples the active kind and stores it in immutable `RenderScene` state. A render backend can now distinguish panel requests without reaching into Shell state or retaining a lock during GPU work.
 - A Desktop API regression test covers the transitions and context-menu anchor lifecycle.
 
-This is the presentation contract/wiring layer only. No Overview or App Exposé layout, window-thumbnail model, Vulkan texture upload, draw pass, or panel-specific hit testing has been implemented yet. The renderer must still consume this snapshot and build the actual visual surfaces. Context-menu drawing continues through its existing dedicated geometry/asset path.
+This is the presentation contract/wiring layer only. No Overview or App Exposé layout, window-thumbnail model, OpenGL ES texture upload, draw pass, or panel-specific hit testing has been implemented yet. The renderer must still consume this snapshot and build the actual visual surfaces. Context-menu drawing continues through its existing dedicated geometry/asset path.
 
 ## Window preview geometry for Overview and App Exposé — 2026-11-26
 
-Added a technology-independent DesktopWindowPreviewLayout to the Desktop API. It accepts stable window identifiers and source logical dimensions, then calculates output-global logical preview rectangles for a configurable grid. The layout preserves each source aspect ratio, supports configurable columns/margins/gaps, and safely skips invalid source dimensions or identifiers. The same contract can be used by Overview and App Exposé without duplicating geometry rules in the Vulkan renderer.
+Added a technology-independent DesktopWindowPreviewLayout to the Desktop API. It accepts stable window identifiers and source logical dimensions, then calculates output-global logical preview rectangles for a configurable grid. The layout preserves each source aspect ratio, supports configurable columns/margins/gaps, and safely skips invalid source dimensions or identifiers. The same contract can be used by Overview and App Exposé without duplicating geometry rules in the OpenGL ES renderer.
 
-The model is currently a geometry primitive only: it is not yet populated from mapped XDG toplevels, does not capture or upload thumbnail textures, and is not connected to pointer hit testing or a Vulkan draw pass. Context-menu presentation remains separate. Unit tests were added for aspect-ratio preservation, global output origins, invalid inputs and insufficient layout space; they have not been executed. No build or formatting command was run.
+The model is currently a geometry primitive only: it is not yet populated from mapped XDG toplevels, does not capture or upload thumbnail textures, and is not connected to pointer hit testing or a OpenGL ES draw pass. Context-menu presentation remains separate. Unit tests were added for aspect-ratio preservation, global output origins, invalid inputs and insufficient layout space; they have not been executed. No build or formatting command was run.
 
 ## AureaOS 1.0 pointing-device scope decision — 2026-11-26
 

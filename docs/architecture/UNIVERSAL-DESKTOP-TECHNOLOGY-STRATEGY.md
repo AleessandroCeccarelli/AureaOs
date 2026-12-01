@@ -183,7 +183,7 @@ Full research and architecture: [Aurea Share Online Integrations](AUREA-SHARE-ON
 
 Do not select a toolkit because it is popular or because it is written in Rust. A native AureaOS toolkit must be evaluated against:
 - Wayland client and compositor integration without X11/XWayland;
-- GLES2/EGL compatibility without silently introducing Vulkan;
+- GLES2/EGL compatibility using the OpenGL ES/EGL rendering path;
 - text shaping, bidi, complex scripts, font fallback, IME and clipboard;
 - AT-SPI2/AccessKit semantics and screen-reader behavior;
 - keyboard, pointer, touch, stylus, high-DPI and fractional scaling;

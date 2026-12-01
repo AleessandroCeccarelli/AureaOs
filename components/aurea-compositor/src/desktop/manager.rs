@@ -9,7 +9,7 @@ use super::{DesktopBackground, DesktopSnapshot, DesktopSurface, DesktopTheme, Wa
 
 /// Owns desktop appearance policy consumed by each render frame.
 ///
-/// Output discovery, window management, input and Vulkan resource ownership
+/// Output discovery, window management, input and OpenGL ES resource ownership
 /// remain outside this manager.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct DesktopManager {

@@ -5,7 +5,7 @@
 
 //! Renderer-independent asynchronous ownership of the selected wallpaper pixels.
 //!
-//! This runtime deliberately knows nothing about EGL, GLES, Vulkan, Pixman or DRM.
+//! This runtime deliberately knows nothing about EGL, GLES, Pixman or DRM.
 //! It turns the selected compressed asset into shared, immutable RGBA8 pixels;
 //! each renderer/device is responsible for uploading those pixels into its own
 //! graphics context.

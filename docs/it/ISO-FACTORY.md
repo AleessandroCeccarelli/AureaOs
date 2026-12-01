@@ -102,7 +102,7 @@ La validazione strutturale è soltanto il primo livello. Prima di dichiarare avv
 1. Avviare la candidata esatta in QEMU con firmware UEFI OVMF.
 3. Avviare la stessa candidata, verificata tramite checksum, da Ventoy sul Lenovo.
 4. Verificare che appaia il desktop AureaOS e registrare il risultato completo.
-5. Proseguire con i test di puntatore/input, DRM/KMS, Vulkan e hardware.
+5. Proseguire con i test di puntatore/input, DRM/KMS, EGL/OpenGL ES e hardware.
 
 Una build KIWI riuscita o un report strutturale positivo non dimostrano il boot fisico.
 

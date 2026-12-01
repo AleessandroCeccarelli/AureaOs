@@ -86,7 +86,7 @@ The selected KIWI Live mode is `flags="overlay"`, which uses the KIWI-provided `
 
 ## Desktop integration
 
-The Fedora root hook enables RPM Fusion Free and Nonfree, then builds the native AureaOS desktop with the repository's locked Cargo dependency graph and the HEIF-library feature enabled for AVIF decoding. RPM Fusion is a package source, not a blanket package installation policy. Proprietary drivers and codecs remain explicit, hardware-aware and license-reviewed selections. Shader compilation uses Fedora's `glslang` package. The image includes the runtime graphics, input, session and firmware packages needed by the current desktop integration.
+The Fedora root hook enables RPM Fusion Free and Nonfree, then builds the native AureaOS desktop with the repository's locked Cargo dependency graph and the HEIF-library feature enabled for AVIF decoding. RPM Fusion is a package source, not a blanket package installation policy. Proprietary drivers and codecs remain explicit, hardware-aware and license-reviewed selections. The image includes the runtime graphics, input, session and firmware packages needed by the current desktop integration.
 
 The hook fails image preparation if required source files or native libraries are missing, the desktop or shaders fail to compile, session integration is missing, assets are malformed, runtime shared libraries are unresolved, or the systemd unit cannot be enabled.
 
@@ -100,7 +100,7 @@ A successful KIWI command is not proof that the image boots.
 2. **ISO structural validation:** UEFI El Torito entry, Live SquashFS and required AureaOS payload.
 3. **Virtual boot validation:** QEMU/OVMF UEFI boot.
 4. **Physical boot validation:** the exact published ISO starts through Ventoy on the target Lenovo and reaches the AureaOS desktop.
-5. **Hardware validation:** pointer/input devices, DRM/KMS, Vulkan, networking, audio and display behavior on physical hardware.
+5. **Hardware validation:** pointer/input devices, DRM/KMS, EGL/OpenGL ES, networking, audio and display behavior on physical hardware.
 
 The repository profile and scripts are committed, but no Fedora KIWI build or boot test has yet been reported as successful. Do not mark any later validation level complete without actual output.
 
@@ -112,4 +112,3 @@ The repository profile and scripts are committed, but no Fedora KIWI build or bo
 - KIWI NG create: https://osinside.github.io/kiwi/commands/system_create.html
 - Fedora 45 KIWI CLI: https://packages.fedoraproject.org/pkgs/kiwi/kiwi-cli/fedora-45.html
 - Fedora 45 KIWI Live dracut module: https://packages.fedoraproject.org/pkgs/kiwi/dracut-kiwi-live/fedora-45.html
-- Fedora 45 shader compiler: https://packages.fedoraproject.org/pkgs/glslang/glslang/fedora-45.html

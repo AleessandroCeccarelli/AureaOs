@@ -4,7 +4,7 @@
 
 ## Authority and scope
 
-**Fedora Linux 45, x86_64, is the target system platform and package compatibility authority for AureaOS Roma 1.0.** The Fedora workstation is also the intended image-build host. The first-party desktop remains Rust, Wayland-only and Smithay-based, with GLES2/EGL as the accelerated renderer and Smithay/Pixman as the only planned software fallback subject to validation. Vulkan is transitional legacy code, not a target dependency; no X11 server, XWayland, GNOME, KDE or Xfce desktop is part of the target.
+**Fedora Linux 45, x86_64, is the target system platform and package compatibility authority for AureaOS Roma 1.0.** The Fedora workstation is also the intended image-build host. The first-party desktop remains Rust, Wayland-only and Smithay-based, with GLES2/EGL as the accelerated renderer and Smithay/Pixman as the only planned software fallback subject to validation. no X11 server, XWayland, GNOME, KDE or Xfce desktop is part of the target.
 
 This register distinguishes an architectural selection from a package that has been verified, compiled, installed or tested. Fedora official repositories and RPM Fusion Free/Nonfree are the intended target-image package sources. Unknown values are explicitly marked **Not verified**.
 
@@ -34,7 +34,6 @@ The ISO hook installs the official Fedora-45 release RPMs from `mirrors.rpmfusio
 |---|---|---|---|
 | Image builder | `kiwi-cli` | Available in Fedora 45; build not yet executed | https://packages.fedoraproject.org/pkgs/kiwi/kiwi-cli/fedora-45.html |
 | KIWI Live initramfs integration | `dracut-kiwi-live` | Available in Fedora 45; Live boot not yet tested | https://packages.fedoraproject.org/pkgs/kiwi/dracut-kiwi-live/fedora-45.html |
-| Vulkan shader compiler | `glslang` | Available in Fedora 45; profile package selected | https://packages.fedoraproject.org/pkgs/glslang/glslang/fedora-45.html |
 | ISO mastering | `xorriso` | Required on build host; installed by build prerequisites | Fedora package metadata must be checked during first build |
 | SquashFS validation | `squashfs-tools` | Required on build host; installed by build prerequisites | Fedora package metadata must be checked during first build |
 | Fedora signing keys | `distribution-gpg-keys` | Required by the image build description | Fedora package metadata must be checked during first build |
@@ -53,8 +52,6 @@ The ISO hook installs the official Fedora-45 release RPMs from `mirrors.rpmfusio
 | DRM development | `libdrm-devel` | Build only | Selected; package resolution pending |
 | GBM development | `mesa-libgbm-devel` | Build only | Selected; package resolution pending |
 | XKB development | `libxkbcommon-devel` | Build only | Selected; package resolution pending |
-| Vulkan loader | `vulkan-loader`, `vulkan-loader-devel` | Runtime / build | Selected; package resolution pending |
-| Mesa Vulkan drivers | `mesa-vulkan-drivers` | Runtime | Selected; hardware coverage requires per-GPU testing |
 | systemd integration | `systemd`, `systemd-pam`, `systemd-devel` | Runtime / build | Fedora 45 systemd-pam package exists and provides `/usr/lib64/security/pam_systemd.so` | https://packages.fedoraproject.org/pkgs/systemd/systemd-pam/fedora-45.html |
 | HEIF / AVIF decoder | `libheif`, `libheif-devel` | Runtime / build | Fedora 45 package metadata confirms libheif 1.23.7 in updates; native build not yet executed | https://packages.fedoraproject.org/pkgs/libheif/libheif/fedora-45-updates.html |
 | TurboJPEG runtime | `turbojpeg` | Runtime | Fedora 45 package exists; version 3.1.4.1-2.fc45 observed | https://packages.fedoraproject.org/pkgs/libjpeg-turbo/turbojpeg/fedora-45.html |
@@ -81,6 +78,5 @@ The selected native library is Fedora's `turbojpeg` runtime package with `turboj
 - Record exact NEVRA package versions in the build manifest after a real build.
 - Verify runtime shared libraries with `ldd` inside the prepared image root.
 - Do not install an X server or desktop environment to satisfy cursor asset generation. `xcursorgen` is a build-time asset generator; Xcursor is a data format.
-- Do not claim Vulkan compatibility from the loader alone. Each GPU/driver family requires physical DRM/KMS and Vulkan validation.
 - Resolve packages against Fedora official repositories and the explicitly approved RPM Fusion Free/Nonfree repositories. Do not silently add COPR, testing or arbitrary third-party sources.
 - Proprietary GPU drivers and codecs require per-hardware, license, security and redistribution review before inclusion.

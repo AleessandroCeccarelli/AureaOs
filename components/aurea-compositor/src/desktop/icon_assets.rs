@@ -14,7 +14,7 @@ use super::DesktopTheme;
 /// Stable identity for one rasterized desktop artwork variant.
 ///
 /// Revision changes when approved pixel content changes; pixel size distinguishes
-/// scale-specific variants. This key belongs to the desktop model boundary, not Vulkan.
+/// scale-specific variants. This key belongs to the desktop model boundary, not OpenGL ES.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) struct DesktopIconTextureKey {
     pub(crate) asset_id: &'static str,
@@ -55,7 +55,7 @@ impl DesktopIconRasterSize {
     }
 }
 
-/// A canonical generated asset and the identity used by the Vulkan cache.
+/// A canonical generated asset and the identity used by the OpenGL ES cache.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct DesktopIconAssetDescriptor {
     pub(crate) key: DesktopIconTextureKey,

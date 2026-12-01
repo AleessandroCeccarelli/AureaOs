@@ -69,7 +69,7 @@ A future stability policy and API versioning/deprecation process must be defined
 
 ## Current implementation status
 
-Rust contracts currently exist for appearance identity and Lumen preferences. The existing shell Night Light model and Vulkan output adjustment path are foundations, not a complete Lumen service.
+Rust contracts currently exist for appearance identity and Lumen preferences. The existing shell Night Light model and OpenGL ES output adjustment path are foundations, not a complete Lumen service.
 
 Concrete appearance provider, sensor discovery, solar/time provider, policy coordinator, persistence, native settings controls and application-facing IPC remain implementation work. Physical hardware validation is also outstanding.
 

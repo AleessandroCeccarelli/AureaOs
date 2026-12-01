@@ -206,7 +206,7 @@ pub fn transform_surface_geometry(
 
 /// Applies the output's configured orientation to a surface rectangle.
 ///
-/// The Vulkan scanout image keeps the DRM mode's native extent. For quarter
+/// The OpenGL ES scanout image keeps the DRM mode's native extent. For quarter
 /// turns, the pre-transform coordinate space therefore has swapped dimensions.
 pub fn transform_geometry_for_output(
     geometry: SurfaceGeometry,

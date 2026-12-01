@@ -12,7 +12,7 @@ AureaOS è una distribuzione Linux con livello desktop proprietario. Il sistema 
 Vincoli tecnici:
 - Rust.
 - Wayland esclusivo.
-- Vulkan esclusivo.
+- OpenGL ES tramite EGL come percorso grafico esclusivo.
 - Smithay come base del compositor.
 - Nessun server X11, XWayland, backend OpenGL, GNOME, KDE o Xfce.
 - Flatpak e Flathub per le applicazioni di terze parti.
@@ -61,7 +61,7 @@ La nuova esecuzione è in corso o da verificare. Non sono ancora dichiarati rius
 1. Ottenere la prima ISO Fedora/KIWI completa e strutturalmente validata.
 2. Correggere eventuali errori reali del bootstrap o della composizione immagine.
 3. Avviare la stessa ISO in QEMU e poi da Ventoy.
-4. Solo dopo la prova di boot, completare il blocco puntatore, touchpad, touchscreen, tablet, DRM/KMS e Vulkan su hardware.
+4. Solo dopo la prova di boot, completare il blocco puntatore, touchpad, touchscreen, tablet, DRM/KMS ed EGL/OpenGL ES su hardware.
 5. Continuare con le rifiniture della UI.
 
 ## Regola di consegna

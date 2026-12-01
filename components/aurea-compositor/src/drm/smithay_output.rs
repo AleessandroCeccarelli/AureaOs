@@ -6,7 +6,7 @@
 //! Smithay-owned GLES2/GBM/KMS output composition.
 //!
 //! This is the replacement boundary for AureaOS-owned framebuffer pools,
-//! Vulkan scanout images, CPU readback and custom page-flip bookkeeping.
+//! OpenGL ES scanout images, CPU readback and custom page-flip bookkeeping.
 //! Smithay owns the GBM swapchain, framebuffer export, plane assignment,
 //! damage tracking and KMS submission lifecycle.
 

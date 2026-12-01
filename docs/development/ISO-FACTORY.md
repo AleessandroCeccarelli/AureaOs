@@ -103,7 +103,7 @@ Structural validation is only the first gate. Before calling the ISO bootable:
 1. Boot the exact candidate in QEMU with OVMF UEFI.
 3. Boot the same, checksum-verified candidate from Ventoy on the target Lenovo.
 4. Confirm the AureaOS desktop appears and record the complete boot result.
-5. Continue with pointer/input, DRM/KMS, Vulkan and hardware validation.
+5. Continue with pointer/input, DRM/KMS, EGL/OpenGL ES and hardware validation.
 
 Do not infer physical boot success from a successful KIWI build or ISO structural report.
 

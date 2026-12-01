@@ -82,7 +82,7 @@ Quando Linux dispone già di una convenzione consolidata, AureaOS dovrebbe prefe
 
 Wayland nativo è il protocollo desktop supportato. Le applicazioni che richiedono X11/XWayland sono fuori dal bersaglio iniziale di compatibilità e non devono essere presentate come supportate.
 
-Vulkan resta l’API esclusiva di rendering per il compositor sviluppato da AureaOS. Questo non significa che ogni applicazione Linux disponibile tramite Flatpak utilizzi Vulkan. Le applicazioni di terze parti possono avere requisiti grafici propri: la compatibilità va valutata e documentata per ciascuna applicazione e runtime.
+OpenGL ES tramite EGL è il percorso grafico esclusivo del compositor AureaOS. Le applicazioni di terze parti possono avere requisiti grafici propri: la compatibilità va valutata e documentata per ciascuna applicazione e runtime.
 
 AureaOS non deve aggiungere silenziosamente un backend OpenGL del compositor per sostenere una dichiarazione di compatibilità commerciale.
 

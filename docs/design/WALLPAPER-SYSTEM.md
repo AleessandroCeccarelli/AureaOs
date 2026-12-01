@@ -10,7 +10,7 @@ AureaOS provides a first-class **static-image wallpaper service** with selection
 
 This scope handles still raster images only. It does not include video wallpapers, animated-image playback, audio, GStreamer, FFmpeg playback pipelines, PipeWire media routing or a media-player subsystem. A future time-of-day wallpaper may switch between separate still images; it must not rely on continuous video playback.
 
-The wallpaper service is independent from the Vulkan renderer. The renderer receives validated RGBA8 pixels and per-output placement data; it does not decode image formats.
+The wallpaper service is independent from the OpenGL ES renderer. The renderer receives validated RGBA8 pixels and per-output placement data; it does not decode image formats.
 
 ## Fedora 45 still-image support
 
@@ -58,7 +58,7 @@ The service should support per-monitor selection, a shared wallpaper across moni
 - Still-image decoder modules: format-specific decode into `WallpaperPixels`.
 - Optional still-image collection scheduler: changes the selected asset at configured intervals; it does not decode or play video.
 - `WallpaperFrameCache`: bounded CPU/GPU image cache with explicit ownership and invalidation.
-- Vulkan wallpaper renderer: uploads ready pixels and draws them below application surfaces and above the clear color.
+- OpenGL ES wallpaper renderer: uploads ready pixels and draws them below application surfaces and above the clear color.
 - Power/session policy: pauses collection scheduling when the session is locked, suspended or in power-saving mode.
 
 Do not bind the wallpaper cache to Wayland surface ObjectIds. Wallpaper assets have their own identity and lifecycle. Keep pending GPU resources alive until their submissions complete.

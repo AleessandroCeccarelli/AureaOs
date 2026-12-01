@@ -43,7 +43,7 @@ The current target architecture is:
 - Rust as the primary language for first-party system components and applications where technically appropriate.
 - Wayland-only desktop session; no X11 or XWayland compatibility layer is planned.
 - Smithay as the current Wayland compositor framework.
-- Vulkan as the exclusive AureaOS graphics rendering API; no OpenGL rendering backend is planned.
+- OpenGL ES through EGL as the exclusive AureaOS graphics rendering path.
 - Flatpak and Flathub as the planned distribution route for selected third-party applications.
 
 These choices do not guarantee compatibility with every Linux application. X11-only applications, applications requiring XWayland, and applications with OpenGL-only rendering paths require individual evaluation. No global Flathub compatibility percentage has been measured or should be claimed.
@@ -52,12 +52,12 @@ Smithay is a set of building blocks for Wayland compositors, not a complete desk
 
 ## Honest implementation status
 
-The repository is an early prototype, not a usable daily desktop or a bootable AureaOS release. The Rust workspace contains the desktop composition root, shell, shared internal API, and Smithay-based compositor foundations. DRM device/output lifecycle and an initial Vulkan SHM composition/scanout path exist in source.
+The repository is an early prototype, not a usable daily desktop or a bootable AureaOS release. The Rust workspace contains the desktop composition root, shell, shared internal API, and Smithay-based compositor foundations. DRM device/output lifecycle and an initial OpenGL ES SHM composition/scanout path exist in source.
 
 At the latest recorded CI checkpoint (GitHub Actions, Ubuntu 24.04, 17 November 2026):
 - `cargo fmt --all -- --check` passed.
 - `cargo check --workspace --locked` and `cargo check -p aurea-compositor --features drm --locked` passed.
-- Workspace tests, compositor DRM/Vulkan tests, shader compilation, and the Mesa lavapipe offscreen triangle smoke test passed; one test remained intentionally ignored.
+- Workspace tests, compositor DRM/OpenGL ES tests, OpenGL ES shader compilation and offscreen rendering smoke test passed; one test remained intentionally ignored.
 - `cargo audit` completed with two allowed warnings for transitive `cgmath 0.18.0`; this is not a clean dependency audit.
 - Physical DRM/KMS display validation and a bootable desktop image remain pending.
 

@@ -24,7 +24,7 @@ Only file entries participate in stacks. Folders, application launchers and Tras
 
 ## Geometry and input contract
 
-Desktop item positions and pointer hit-testing use global desktop logical coordinates. The API geometry types do not depend on a monitor's physical resolution, output scale, Smithay, or Vulkan.
+Desktop item positions and pointer hit-testing use global desktop logical coordinates. The API geometry types do not depend on a monitor's physical resolution, output scale, Smithay, or OpenGL ES.
 
 - DesktopRect uses a top-left origin, includes its left/top edges and excludes its right/bottom edges.
 - Hit-region dimensions are supplied by the presentation layer in logical units.
@@ -36,7 +36,7 @@ This separation allows the same desktop model to work across outputs with differ
 
 ## Architecture boundary
 
-The module components/aurea-desktop-api/src/desktop/ owns technology-independent data contracts and deterministic grouping rules. It has no dependency on Smithay, Wayland, Vulkan, a file manager or a filesystem watcher.
+The module components/aurea-desktop-api/src/desktop/ owns technology-independent data contracts and deterministic grouping rules. It has no dependency on Smithay, Wayland, OpenGL ES, a file manager or a filesystem watcher.
 
 The shell will own presentation, interaction and user preferences. The compositor will own rendering and input hit-testing, not file discovery or filesystem mutation. A future desktop service/Fides integration must provide validated desktop entries and observe filesystem changes through an explicit service boundary.
 

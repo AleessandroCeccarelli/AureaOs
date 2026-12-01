@@ -16,7 +16,7 @@ The technology-independent display API foundation now exists in `components/aure
 
 - AureaOS, not the Fedora base distribution, owns display policy and user-facing decisions.
 - Linux kernel drivers and DRM/KMS provide the hardware interfaces used to discover capabilities and apply supported configurations.
-- OpenGL ES 2 through EGL, using Smithay's GLES renderer, is the selected accelerated graphics API. Smithay/Pixman is the only planned software fallback, subject to integration and performance validation. Vulkan is transitional legacy code and is not a platform requirement.
+- OpenGL ES 2 through EGL, using Smithay's GLES renderer, is the selected accelerated graphics API. Smithay/Pixman is the only planned software fallback, subject to integration and performance validation. OpenGL ES is transitional legacy code and is not a platform requirement.
 - The monitor and graphics driver define the actual limits. AureaOS must never request unsupported resolutions, refresh rates, or VRR ranges.
 - Automatic management is the default experience; manual configuration remains available.
 - Each connected display is discovered and managed independently.
@@ -199,7 +199,7 @@ The compositor now contains an initial, independently testable mathematical foun
 
 The rational scale is now also carried as an optional per-output setting in `DisplayOutput`. The output manager can configure it, automatic output placement uses the resulting logical width, pointer bounds use the effective scale, render targets retain the rational value, and Smithay receives a `Scale::Custom` value with a legacy integer advertisement.
 
-Smithay's `wp_fractional_scale_manager_v1` global is now registered, and newly created fractional-scale objects receive a conservative 1.0 initial preference. Output-aware preferred-scale updates are not yet connected. This is **still not end-to-end fractional scaling**: surface-buffer viewport handling, cursor hotspots, clipping, hit-testing, and the actual Vulkan renderer must be migrated and tested together. The compositor must not advertise fractional scaling as a completed user-facing feature until those pieces are integrated.
+Smithay's `wp_fractional_scale_manager_v1` global is now registered, and newly created fractional-scale objects receive a conservative 1.0 initial preference. Output-aware preferred-scale updates are not yet connected. This is **still not end-to-end fractional scaling**: surface-buffer viewport handling, cursor hotspots, clipping, hit-testing, and the actual OpenGL ES renderer must be migrated and tested together. The compositor must not advertise fractional scaling as a completed user-facing feature until those pieces are integrated.
 
 The migration must preserve one invariant: global desktop positions and pointer locations are logical coordinates; each output converts them to its own physical pixel space exactly once. Surface buffers, cursor hotspots, clipping, hit-testing, and rendering must use the same transform and rounding policy.
 
@@ -261,7 +261,7 @@ exposes `stage_mode()` or `restore_mode()`, and no longer owns either the
 KMS presentation backend or VBlank rollback state. Physical timing selection,
 GBM swapchain resizing, pending-frame gating and rollback now belong to the
 single active `SmithayDrmOutput` presenter. Do not reintroduce the old
-Vulkan/CPU dual-presenter behavior described in these historical notes.
+OpenGL ES/CPU dual-presenter behavior described in these historical notes.
 
 The current logical/physical transaction gap remains separate: the display
 configuration path must defer logical output publication until the Smithay

@@ -6,7 +6,7 @@
 
 Questo registro è la fonte ingegneristica per librerie, pacchetti di sistema, crate Rust, strumenti e servizi runtime usati o valutati da AureaOS.
 
-**Fedora Linux 45, x86_64, è sia la piattaforma di destinazione sia l'ambiente di build previsto per Roma 1.0.** Il desktop proprietario resta Rust, Wayland-only e basato su Smithay, con renderer OpenGL ES 2/EGL e fallback software Smithay/Pixman subordinato a verifica. Vulkan è codice legacy in migrazione, non requisito. Non sono previsti server X11, XWayland, GNOME, KDE o Xfce.
+**Fedora Linux 45, x86_64, è sia la piattaforma di destinazione sia l'ambiente di build previsto per Roma 1.0.** Il desktop proprietario resta Rust, Wayland-only e basato su Smithay, con renderer OpenGL ES 2/EGL e fallback software Smithay/Pixman subordinato a verifica. Non sono previsti server X11, XWayland, GNOME, KDE o Xfce.
 
 Il registro distingue una scelta architetturale da un pacchetto effettivamente risolto, compilato, installato o testato. I valori non noti sono indicati come **Non verificato**.
 
@@ -27,7 +27,6 @@ AureaOS usa nome, grafica e identità di release propri. Non viene presentata co
 |---|---|---|
 | Image builder | `kiwi-cli` | Disponibile nei repository Fedora 45; build non ancora completata |
 | Modulo Live initramfs | `dracut-kiwi-live` | Disponibile nei repository Fedora 45; boot Live non ancora provato |
-| Compilatore shader Vulkan | `glslang` | Disponibile; selezionato nel profilo |
 | Creazione ISO | `xorriso` | Dipendenza host prevista |
 | Verifica SquashFS | `squashfs-tools` | Dipendenza host prevista |
 | Chiavi di firma Fedora | `fedora-gpg-keys` | Dipendenza bootstrap immagine |
@@ -35,7 +34,6 @@ AureaOS usa nome, grafica e identità di release propri. Non viene presentata co
 Fonti:
 - https://packages.fedoraproject.org/pkgs/kiwi/kiwi-cli/fedora-45.html
 - https://packages.fedoraproject.org/pkgs/kiwi/dracut-kiwi-live/fedora-45.html
-- https://packages.fedoraproject.org/pkgs/glslang/glslang/fedora-45.html
 
 ## Dipendenze desktop native
 
@@ -51,7 +49,6 @@ Fonti:
 | DRM | `libdrm`, `libdrm-devel` | Runtime / build | Selezionati |
 | GBM | `mesa-libgbm`, `mesa-libgbm-devel` | Runtime / build | Selezionati |
 | XKB | `libxkbcommon`, `libxkbcommon-devel` | Runtime / build | Selezionati |
-| Vulkan | `vulkan-loader`, `vulkan-loader-devel`, `mesa-vulkan-drivers` | Runtime / build | Selezionati; copertura GPU da verificare su hardware |
 | systemd/PAM | `systemd`, `systemd-pam`, `systemd-devel` | Runtime / build | Modulo PAM Fedora 45 disponibile in `/usr/lib64/security/pam_systemd.so` |
 | HEIF/AVIF | `libheif`, `libheif-devel` | Runtime / build | Fedora 45 updates: libheif 1.23.7; build nativa ancora da eseguire |
 | TurboJPEG | `turbojpeg`, `turbojpeg-devel` | Runtime / build | Fedora 45: versione osservata 3.1.4.1-2.fc45; probe ABI CI riuscita |
@@ -86,5 +83,4 @@ Il target usa `turbojpeg` per runtime e `turbojpeg-devel` per compilazione. Fedo
 - Registrare le versioni NEVRA esatte nel manifest dopo una build reale.
 - Verificare le librerie runtime con `ldd` dentro il root tree preparato.
 - Non installare server X o desktop environment per generare cursori. `xcursorgen` è uno strumento build-time; Xcursor è un formato di asset.
-- Non dedurre compatibilità Vulkan dal solo loader: servono prove DRM/KMS e Vulkan per ogni famiglia GPU/driver.
 - Se un pacchetto non è disponibile nei repository Fedora 45 ufficiali, fermarsi e rivedere la selezione prima di aggiungere repository di terze parti.

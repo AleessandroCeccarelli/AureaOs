@@ -418,7 +418,7 @@ impl AureaCompositor {
     /// This must run after DRM discovery: GPU/output initialization can take
     /// longer than the warm-up window started by the compositor constructor.
     /// Keeping frames scheduled here lets the asynchronous Xcursor worker and
-    /// Vulkan upload finish even when the pointer is never moved after boot.
+    /// OpenGL ES upload finish even when the pointer is never moved after boot.
     pub(crate) fn begin_cursor_asset_warmup(&mut self) {
         self.cursor_asset_warmup_until =
             Some(std::time::Instant::now() + std::time::Duration::from_secs(3));

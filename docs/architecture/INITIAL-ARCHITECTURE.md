@@ -2,7 +2,7 @@
 
 # AureaOS Initial Architecture
 
-> **Historical snapshot:** this document records an earlier architecture and implementation state. Its Vulkan rendering and presentation descriptions are superseded. The approved and active compositor renderer is Smithay GLES2 through EGL; the Vulkan source tree, shaders and custom presentation lifecycle have been removed. Consult `AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md` and the current [desktop rendering pipeline](DESKTOP-RENDERING-AND-MEDIA-PIPELINE.md) for the current renderer contract.
+> **Historical snapshot:** this document records an earlier architecture and implementation state. Its earlier rendering and presentation descriptions are superseded. The approved and active compositor renderer is Smithay GLES2 through EGL; the obsolete graphics source, shaders and custom presentation lifecycle have been removed. Consult `AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md` and the current [desktop rendering pipeline](DESKTOP-RENDERING-AND-MEDIA-PIPELINE.md) for the current renderer contract.
 
 ## 1. Purpose
 
@@ -28,7 +28,7 @@ The initial release targets `x86_64` hardware and prioritizes:
 - Clear documentation of supported hardware, limitations, dependencies, and licenses.
 - Modular components with well-defined responsibilities.
 
-AureaOS uses Fedora as its lower-level system foundation, including the kernel, drivers, firmware, services, Mesa/Vulkan and package repositories. Fedora is responsible for putting hardware capabilities into practice. AureaOS owns the Rust desktop environment, controls, functions, visual identity, system integration and first-party applications. The desktop must not depend on GNOME, KDE Plasma, Xfce or another desktop environment.
+AureaOS uses Fedora as its lower-level system foundation, including the kernel, drivers, firmware, services, Mesa/OpenGL ES and package repositories. Fedora is responsible for putting hardware capabilities into practice. AureaOS owns the Rust desktop environment, controls, functions, visual identity, system integration and first-party applications. The desktop must not depend on GNOME, KDE Plasma, Xfce or another desktop environment.
 
 ## 3. Architectural Principles
 
@@ -52,7 +52,7 @@ The system is divided into distinct layers.
 
 ### 4.1 Fedora Base
 
-The target base is Fedora Linux 45, `x86_64`, with Fedora official repositories and RPM Fusion Free and Nonfree enabled in the target image, and Btrfs selected as the default installed filesystem. Fedora supplies the kernel, drivers, firmware, Mesa/Vulkan, device infrastructure and system services. AureaOS does not replace these platform components.
+The target base is Fedora Linux 45, `x86_64`, with Fedora official repositories and RPM Fusion Free and Nonfree enabled in the target image, and Btrfs selected as the default installed filesystem. Fedora supplies the kernel, drivers, firmware, Mesa/OpenGL ES, device infrastructure and system services. AureaOS does not replace these platform components.
 
 The repository contains a Fedora 45 KIWI NG Live image profile that builds the native AureaOS desktop into the Live root.
 
@@ -134,7 +134,7 @@ Its contracts must describe responsibilities and communication interfaces rather
 
 ### 4.6 Wayland Compositor: Aurea Compositor
 
-`aurea-compositor` is the Wayland compositor component. Its scope is Wayland protocol handling, surface/window policy, input interpretation, scene composition and Vulkan presentation integration. It must reuse Smithay and Fedora/Linux abstractions for device discovery, DRM/KMS, GBM, libinput, udev and session access instead of maintaining duplicate platform managers.
+`aurea-compositor` is the Wayland compositor component. Its scope is Wayland protocol handling, surface/window policy, input interpretation, scene composition and OpenGL ES presentation integration. It must reuse Smithay and Fedora/Linux abstractions for device discovery, DRM/KMS, GBM, libinput, udev and session access instead of maintaining duplicate platform managers.
 
 Its current implementation uses:
 
@@ -171,7 +171,7 @@ The compositor is not yet a complete graphical desktop.
 
 The following capabilities remain incomplete:
 
-- A complete Vulkan rendering and presentation pipeline.
+- A complete OpenGL ES rendering and presentation pipeline.
 - Frame rendering and presentation to physical displays.
 - Complete DRM/KMS mode setting.
 - Full pointer, touch, and gesture handling.
@@ -180,11 +180,11 @@ The following capabilities remain incomplete:
 
 GPU discovery and rendering preference selection do not establish working multi-GPU rendering.
 
-The compositor contains an initial Vulkan SHM composition and DRM/KMS scanout path. The seven compiler errors found on 15 November 2026 were fixed; GitHub Actions on 17 November passed workspace compilation, DRM-feature compilation, tests, shader compilation, and an offscreen Mesa lavapipe smoke test. Physical presentation remains unverified. The generic `VulkanBackend::render_frame` API remains intentionally unavailable without a generic presentation target.
+The compositor contains an initial OpenGL ES SHM composition and DRM/KMS scanout path. The seven compiler errors found on 15 November 2026 were fixed; GitHub Actions on 17 November passed workspace compilation, DRM-feature compilation, tests, shader compilation, and an offscreen Mesa lavapipe smoke test. Physical presentation remains unverified. The generic `GlesBackend::render_frame` API remains intentionally unavailable without a generic presentation target.
 
 ### 4.7 Graphics and Display Architecture
 
-OpenGL ES 2 through EGL using Smithay is the selected accelerated graphics API; Smithay/Pixman is the only planned software fallback, subject to validation. Vulkan is transitional legacy code.
+OpenGL ES 2 through EGL using Smithay is the selected accelerated graphics API; Smithay/Pixman is the only planned software fallback, subject to validation. 
 
 The graphics architecture is built around the Linux graphics stack, with the compositor owning the initial DRM device and output lifecycle integration.
 
@@ -195,12 +195,12 @@ The responsibilities are separated as follows:
 - **GPU management:** maintains GPU inventory and rendering preferences.
 - **Output management:** owns registered outputs, their configuration, and logical layout.
 - **Wayland integration:** publishes and removes the corresponding Wayland output globals.
-- **Vulkan rendering:** provides the selected graphics rendering API and the planned rendering and presentation pipeline.
+- **OpenGL ES rendering:** provides the selected graphics rendering API and the planned rendering and presentation pipeline.
 - **Display Intelligence:** planned system-level capability and display-policy subsystem.
 
 The current implementation supports initial device discovery, output lifecycle management, and Wayland output publication.
 
-Vulkan is selected as the exclusive rendering API. An initial physical scanout and SHM composition implementation exists in source but has not passed the latest workspace compilation or hardware validation.
+OpenGL ES through EGL is selected as the exclusive rendering API. An initial physical scanout and SHM composition implementation exists in source but has not passed the latest workspace compilation or hardware validation.
 
 The architecture includes an initial DRM/KMS presentation implementation, but does not yet provide validated, complete physical display mode setting, frame presentation, VRR control, or adaptive refresh policy.
 
@@ -264,7 +264,7 @@ The architecture must preserve clear ownership between components.
 | DRM device management | DRM device discovery and lifecycle |
 | GPU management | GPU inventory and rendering preferences |
 | Output management | Output registration, configuration, and logical layout |
-| Vulkan rendering | Selected graphics rendering and presentation architecture |
+| OpenGL ES rendering | Selected graphics rendering and presentation architecture |
 | Display Intelligence | Planned display capability analysis and display policy |
 | AureaOS first-party applications | Product-specific user-facing workflows |
 | Aurea Store | Application discovery and installation integration |
