@@ -65,7 +65,7 @@ pub(in crate::server) fn remove_device_outputs(state: &mut WaylandState, node: D
     // registry after the complete device removal.
     if let Err(error) = state
         .display_inventory
-        .reconcile(state.compositor.output_manager().registry())
+        .reconcile_manager(state.compositor.output_manager())
     {
         state.error = Some(io::Error::other(error));
     }
@@ -129,7 +129,7 @@ pub(in crate::server) fn refresh_device_outputs(
 
     state
         .display_inventory
-        .reconcile(state.compositor.output_manager().registry())
+        .reconcile_manager(state.compositor.output_manager())
         .map_err(io::Error::other)?;
 
     state.compositor.center_pointer_on_primary_output();
