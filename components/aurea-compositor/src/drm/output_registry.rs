@@ -5,7 +5,7 @@
 
 //! Owns the active Smithay GLES presenter for each logical DRM output.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fmt;
 
 use smithay::reexports::drm::control::crtc;
@@ -41,6 +41,8 @@ impl std::error::Error for SmithayOutputRegistryError {}
 #[derive(Default)]
 pub(crate) struct SmithayOutputRegistry {
     outputs: HashMap<OutputId, SmithayDrmOutput>,
+    /// Outputs whose first post-modeset frame must all complete before commit.
+    staged_mode_batch: Option<HashSet<OutputId>>,
 }
 
 impl SmithayOutputRegistry {
@@ -90,7 +92,13 @@ impl SmithayOutputRegistry {
         &mut self,
         modes: &[(OutputId, u32, u32, u32)],
     ) -> Result<(), String> {
-        let mut seen = std::collections::HashSet::with_capacity(modes.len());
+        if self.staged_mode_batch.is_some() {
+            return Err("another multi-output KMS mode transaction is still active".into());
+        }
+        if modes.is_empty() {
+            return Err("cannot stage an empty KMS mode batch".into());
+        }
+        let mut seen = HashSet::with_capacity(modes.len());
         for (output_id, width, height, refresh_millihz) in modes {
             if !seen.insert(*output_id) {
                 return Err(format!(
@@ -136,13 +144,14 @@ impl SmithayOutputRegistry {
             }
         }
 
+        self.staged_mode_batch = Some(staged.into_iter().collect());
         Ok(())
     }
 
     /// Commits a staged batch after every participating CRTC has completed its
     /// first frame in the new mode. No rollback target is discarded early.
     pub(crate) fn commit_staged_modes(&mut self, output_ids: &[OutputId]) -> Result<(), String> {
-        let mut seen = std::collections::HashSet::with_capacity(output_ids.len());
+        let mut seen = HashSet::with_capacity(output_ids.len());
         for output_id in output_ids {
             if !seen.insert(*output_id) {
                 return Err(format!("output {output_id} appears more than once in the KMS mode batch"));
@@ -160,6 +169,9 @@ impl SmithayOutputRegistry {
                 .get_mut(output_id)
                 .expect("presenter existence was validated before commit")
                 .commit_staged_mode();
+        }
+        if self.staged_mode_batch.is_some() {
+            self.staged_mode_batch = None;
         }
         Ok(())
     }
@@ -186,6 +198,11 @@ impl SmithayOutputRegistry {
             }
         }
 
+        if self.staged_mode_batch.as_ref().is_some_and(|batch| {
+            output_ids.iter().all(|output_id| batch.contains(output_id))
+        }) {
+            self.staged_mode_batch = None;
+        }
         if errors.is_empty() {
             Ok(())
         } else {
@@ -219,15 +236,48 @@ impl SmithayOutputRegistry {
         crtc: crtc::Handle,
     ) -> Result<bool, String> {
         let device_id = node.dev_id() as u64;
-        let Some(presenter) = self.outputs.iter_mut().find_map(|(output_id, output)| {
-            (((*output_id >> 32) as u64) == device_id && output.crtc() == crtc).then_some(output)
+        let Some(output_id) = self.outputs.iter().find_map(|(output_id, output)| {
+            (((*output_id >> 32) as u64) == device_id && output.crtc() == crtc)
+                .then_some(*output_id)
         }) else {
             return Ok(false);
         };
-        presenter.frame_submitted()
+        let completed = self
+            .outputs
+            .get_mut(&output_id)
+            .expect("output identity was resolved from the registry")
+            .frame_submitted()?;
+        if !completed {
+            return Ok(false);
+        }
+
+        if let Some(batch) = self.staged_mode_batch.as_mut() {
+            if batch.remove(&output_id) && batch.is_empty() {
+                let completed_batch = self
+                    .staged_mode_batch
+                    .take()
+                    .expect("completed batch remains registered");
+                self.commit_staged_modes(
+                    &completed_batch.iter().copied().collect::<Vec<_>>(),
+                )?;
+            }
+        } else {
+            self.outputs
+                .get_mut(&output_id)
+                .expect("output identity was resolved from the registry")
+                .commit_staged_mode();
+        }
+
+        Ok(true)
     }
 
     pub(crate) fn remove(&mut self, output_id: OutputId) -> Option<SmithayDrmOutput> {
+        if let Some(batch) = self.staged_mode_batch.as_mut() {
+            batch.remove(&output_id);
+            if batch.is_empty() {
+                self.staged_mode_batch = None;
+            }
+        }
         self.outputs.remove(&output_id)
     }
 
@@ -235,6 +285,12 @@ impl SmithayOutputRegistry {
     ///
     /// AureaOS OutputId reserves its upper 32 bits for the DRM device ID.
     pub(crate) fn remove_device(&mut self, device_id: u64) {
+        if let Some(batch) = self.staged_mode_batch.as_mut() {
+            batch.retain(|output_id| (*output_id >> 32) as u64 != device_id);
+            if batch.is_empty() {
+                self.staged_mode_batch = None;
+            }
+        }
         self.outputs
             .retain(|output_id, _| (*output_id >> 32) as u64 != device_id);
     }
