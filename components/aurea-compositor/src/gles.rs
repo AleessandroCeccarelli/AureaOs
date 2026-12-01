@@ -9,7 +9,7 @@
 //! presentation queue or GPU-discovery implementation. EGL and GLES objects
 //! are created by Smithay from the GBM device opened for the owning DRM node.
 
-use std::{error::Error, fmt};
+use std::{cell::RefCell, error::Error, fmt, rc::{Rc, Weak}, cell::RefMut};
 
 #[path = "gles/desktop_artwork.rs"]
 pub mod desktop_artwork;
@@ -61,7 +61,7 @@ impl Error for GlesBackendInitError {}
 pub struct GlesBackend {
     gbm: GbmDevice<DrmDeviceFd>,
     display: EGLDisplay,
-    renderer: GlesRenderer,
+    renderer: Rc<RefCell<GlesRenderer>>,
 }
 
 impl GlesBackend {
@@ -90,7 +90,7 @@ impl GlesBackend {
         Ok(Self {
             gbm,
             display,
-            renderer,
+            renderer: Rc::new(RefCell::new(renderer)),
         })
     }
 
@@ -104,12 +104,17 @@ impl GlesBackend {
 
     /// DMA-BUF formats and modifiers EGL can import as GLES textures.
     pub fn dmabuf_formats(&self) -> FormatSet {
-        self.renderer.dmabuf_formats()
+        self.renderer.borrow().dmabuf_formats()
     }
 
     /// Mutable access to the Smithay GLES2 renderer.
-    pub fn renderer(&mut self) -> &mut GlesRenderer {
-        &mut self.renderer
+    pub fn renderer(&self) -> RefMut<'_, GlesRenderer> {
+        self.renderer.borrow_mut()
+    }
+
+    /// Weak handle used by the Wayland DMA-BUF import callback for validation.
+    pub(crate) fn renderer_weak(&self) -> Weak<RefCell<GlesRenderer>> {
+        Rc::downgrade(&self.renderer)
     }
 
     /// Access to the EGL display used by this renderer.
