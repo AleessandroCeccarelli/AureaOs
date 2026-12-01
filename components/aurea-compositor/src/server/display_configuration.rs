@@ -66,6 +66,40 @@ pub(super) fn request_channel() -> (
 /// The first implementation deliberately supports mode changes on outputs
 /// that are already enabled and have a live Smithay presenter. Enable/disable
 /// and connector lifecycle changes remain on the hotplug lifecycle path.
+
+fn validate_output_enabled_state(
+    output_id: crate::output::OutputId,
+    current: &crate::output::DisplayOutput,
+    prepared: &crate::output::DisplayOutput,
+) -> io::Result<()> {
+    // Do not allow the lower-level public configuration queue to bypass
+    // the display-manager guard and publish an enabled-state change without
+    // a matching native CRTC disable/enable transaction.
+    if current.is_enabled() != prepared.is_enabled() {
+        return Err(io::Error::other(format!(
+            "native CRTC enable/disable transactions are not yet supported for output {output_id}"
+        )));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::output::{DisplayOutput, OutputMode};
+
+    #[test]
+    fn rejects_enabled_state_changes_without_native_crtc_transaction() {
+        let mode = OutputMode::new(1920, 1080, 60_000).unwrap();
+        let current = DisplayOutput::new(7, "DP-1", vec![mode], mode, 1).unwrap();
+        let mut candidate = current.clone();
+        candidate.set_enabled(false);
+
+        assert!(validate_output_enabled_state(7, &current, &current).is_ok());
+        assert!(validate_output_enabled_state(7, &current, &candidate).is_err());
+    }
+}
+
 pub(super) fn stage_output_configurations(
     state: &mut WaylandState,
     configurations: &[(
@@ -111,14 +145,7 @@ pub(super) fn stage_output_configurations(
             .get(*output_id)
             .ok_or_else(|| io::Error::other(format!("candidate lost output {output_id}")))?;
 
-        // Do not allow the lower-level public configuration queue to bypass
-        // the display-manager guard and publish an enabled-state change without
-        // a matching native CRTC disable/enable transaction.
-        if current.is_enabled() != prepared.is_enabled() {
-            return Err(io::Error::other(format!(
-                "native CRTC enable/disable transactions are not yet supported for output {output_id}"
-            )));
-        }
+        validate_output_enabled_state(*output_id, current, prepared)?;
 
         if current.current_mode() != prepared.current_mode() {
             if !current.is_enabled() || !prepared.is_enabled() {
