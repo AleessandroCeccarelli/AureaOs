@@ -29,6 +29,6 @@ pub mod service;
 pub use compositor::AureaCompositor;
 pub use gpu::{GpuAvailability, GpuDevice, GpuManager, GpuManagerError, GpuSelectionMetadata};
 pub use renderer::{RenderBackend, RenderPreference};
+pub use server::WaylandServer;
 #[cfg(feature = "drm")]
 pub use server::{CompositorDisplayManager, DisplayConfigurationHandle};
-pub use server::WaylandServer;
