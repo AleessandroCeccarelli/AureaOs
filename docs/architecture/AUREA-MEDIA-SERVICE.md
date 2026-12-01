@@ -37,12 +37,12 @@ The Cargo feature named `heif` enables the libheif adapter, but the current form
 - private codec adapters.
 
 It does not own:
-- Vulkan objects, GPU upload, texture lifetime or render scheduling;
+- OpenGL ES objects, GPU upload, texture lifetime or render scheduling;
 - wallpaper fit/crop/layout policy;
 - desktop scene composition;
 - file selection or user preferences.
 
-The compositor consumes the owned RGBA8 result and converts it into its local `WallpaperPixels` contract. `aurea-media` has no dependency on the compositor, Smithay or Vulkan.
+The compositor consumes the owned RGBA8 result and converts it into its local `WallpaperPixels` contract. `aurea-media` has no dependency on the compositor, Smithay or OpenGL ES.
 
 ## JPEG native boundary
 

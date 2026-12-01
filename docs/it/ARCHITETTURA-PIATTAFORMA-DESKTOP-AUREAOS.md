@@ -9,7 +9,7 @@
 - Framework compositor: Smithay.
 - Rendering nativo: OpenGL ES 2 tramite EGL, con il renderer GL mantenuto da Smithay.
 - Compatibilità software: renderer Pixman di Smithay, subordinato alla verifica delle prestazioni.
-- Vulkan: non è un requisito del desktop; l'implementazione Vulkan esistente è transitoria e sarà ritirata dopo l'integrazione GLES.
+- OpenGL ES: non è un requisito del desktop; l'implementazione OpenGL ES esistente è transitoria e sarà ritirata dopo l'integrazione GLES.
 - Nessuna dipendenza da GNOME, KDE Plasma, Xfce o altri ambienti desktop.
 - Nessun X11 o XWayland.
 - Nessuna dipendenza da compositor, shell, toolkit o servizi di sessione appartenenti ad altri ambienti desktop.
@@ -66,13 +66,13 @@ Il renderer principale del compositor AureaOS sarà OpenGL ES 2 tramite EGL, usa
 
 Il renderer Pixman di Smithay è l'unico percorso software previsto. Sarà utilizzato soltanto se l'integrazione DRM/presentazione è disponibile e le prestazioni permettono un desktop realmente utilizzabile. Non costituisce una garanzia di prestazioni su ogni computer datato.
 
-Vulkan non è un requisito per installare o avviare AureaOS. Il codice Vulkan esistente è transitorio: non aggiungere nuove funzionalità. Prima si integra e valida GLES fino alla presentazione reale; successivamente si rimuovono in modo controllato codice Vulkan, dipendenze, shader, feature Cargo e riferimenti documentali obsoleti.
+OpenGL ES non è un requisito per installare o avviare AureaOS. Il codice OpenGL ES esistente è transitorio: non aggiungere nuove funzionalità. Prima si integra e valida GLES fino alla presentazione reale; successivamente si rimuovono in modo controllato codice OpenGL ES, dipendenze, shader, feature Cargo e riferimenti documentali obsoleti.
 
 DMA-BUF, modifier, direct scanout e sincronizzazione esplicita sono ottimizzazioni facoltative, mai prerequisiti per il primo desktop visibile. Non si duplicano gestione GPU, DRM, GBM, input o sessione già disponibili tramite Fedora e Smithay.
 
 ## 6. Obiettivo hardware
 
-AureaOS vuole supportare una gamma ampia di computer x86-64, inclusi sistemi di circa quindici anni fa. È un obiettivo di compatibilità, non una garanzia di accelerazione Vulkan per ogni GPU di quell'epoca.
+AureaOS vuole supportare una gamma ampia di computer x86-64, inclusi sistemi di circa quindici anni fa. È un obiettivo di compatibilità, non una garanzia di accelerazione OpenGL ES per ogni GPU di quell'epoca.
 
 Il supporto dipende da CPU, RAM, kernel Fedora, firmware, driver mantenuto, capacità EGL/GLES, formati buffer e presentazione DRM/KMS, display e input. Le macchine vanno classificate in base all'accelerazione GLES, al percorso software disponibile e alle prestazioni effettive, oppure come non supportate. Nessun computer è certificato solo in base all'anno o al nome della GPU.
 

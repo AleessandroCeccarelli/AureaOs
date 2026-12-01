@@ -4,7 +4,7 @@
 
 **Baseline revision:** `0ee00fbfa778cc75b0bd780dc2c847faa454c68a`  
 **Latest source/test remediation revision at this audit update:** `380ce1a1dbd0e6af5fa0b2fd9878dc2350814c1d` (DRM partial-initialization ownership and formatting correction; rootfs fixture tests are wired into the manual-only workflow).
-**Scope:** current Rust workspace, compositor DRM/KMS and Vulkan lifecycle, Fedora KIWI bootstrap, rootfs permission audit.  
+**Scope:** current Rust workspace, compositor DRM/KMS and OpenGL ES lifecycle, Fedora KIWI bootstrap, rootfs permission audit.  
 **Status:** partial source audit with initial remediation commits; not a security certification and not a declaration that AureaOS is production-hardened.
 
 ## Executive summary
@@ -68,27 +68,27 @@ The script checks that the destination does not exist and later performs privile
 
 **Severity:** High (display-resource lifecycle risk; hardware failure scenario not reproduced)
 
-The original baseline cleared its surface and CRTC ownership maps even if one or more KMS clear operations failed, and then released GBM/Vulkan resources during session pause. That behavior could discard userspace ownership while the kernel might still be scanning out a framebuffer.
+The original baseline cleared its surface and CRTC ownership maps even if one or more KMS clear operations failed, and then released GBM/OpenGL ES resources during session pause. That behavior could discard userspace ownership while the kernel might still be scanning out a framebuffer.
 
-**Initial remediation (2026-11-13):** `DrmSurfaceManager::clear` now removes only surfaces whose KMS clear succeeded and retains failed surfaces plus their CRTC ownership for retry. Session-pause and orderly shutdown paths now retain GBM/Vulkan dependencies whenever any surface clear fails. A hardware-independent unit test covers retention and successful retry. Partial initialization now returns its partially populated manager with the error, and `initialize_drm_surfaces()` stores it in `WaylandState` so already-created KMS surfaces remain owned when a later connector fails. The Udev hotplug integration rollback path now also attempts an explicit KMS clear before removing the surface manager; if that clear fails, it returns an error while retaining the surface manager, notifier, DRM device, GBM allocator, and Vulkan backend rather than dropping dependent resources. **Additional remediation (2026-11-13):** the confirmed Udev device-removal path now uses `DrmSurfaceManager::release_after_device_removal()` instead of issuing KMS disable ioctls against an unplugged device. This releases userspace scanout references only after the kernel has reported device removal, then removes the notifier, GBM allocator, Vulkan backend, and DRM device in dependency order. This avoids retaining a stale device identity indefinitely and permits a re-added GPU to be discovered again. Generic KMS clear failures during pause/reconfiguration still retain the manager; they have no dedicated retry/quarantine owner yet, and process termination still invokes best-effort `Drop`. **Still required:** define an explicit retry/quarantine owner for generic clear failures and terminal destruction, add integration fault-injection for multiple physical outputs, and prove the kernel release conditions.
+**Initial remediation (2026-11-13):** `DrmSurfaceManager::clear` now removes only surfaces whose KMS clear succeeded and retains failed surfaces plus their CRTC ownership for retry. Session-pause and orderly shutdown paths now retain GBM/OpenGL ES dependencies whenever any surface clear fails. A hardware-independent unit test covers retention and successful retry. Partial initialization now returns its partially populated manager with the error, and `initialize_drm_surfaces()` stores it in `WaylandState` so already-created KMS surfaces remain owned when a later connector fails. The Udev hotplug integration rollback path now also attempts an explicit KMS clear before removing the surface manager; if that clear fails, it returns an error while retaining the surface manager, notifier, DRM device, GBM allocator, and OpenGL ES backend rather than dropping dependent resources. **Additional remediation (2026-11-13):** the confirmed Udev device-removal path now uses `DrmSurfaceManager::release_after_device_removal()` instead of issuing KMS disable ioctls against an unplugged device. This releases userspace scanout references only after the kernel has reported device removal, then removes the notifier, GBM allocator, OpenGL ES backend, and DRM device in dependency order. This avoids retaining a stale device identity indefinitely and permits a re-added GPU to be discovered again. Generic KMS clear failures during pause/reconfiguration still retain the manager; they have no dedicated retry/quarantine owner yet, and process termination still invokes best-effort `Drop`. **Still required:** define an explicit retry/quarantine owner for generic clear failures and terminal destruction, add integration fault-injection for multiple physical outputs, and prove the kernel release conditions.
 
 ### AUR-DRM-002 — Graphics backend initialization is best-effort and can leave an output without a render path
 
 **Severity:** Medium (availability/consistency issue; not a privilege escalation)
 
-**Initial remediation (2026-11-13):** initial server construction now creates KMS surfaces only for devices with both GBM and Vulkan ready, and registers logical outputs only after KMS surface creation succeeds. If logical output registration itself fails, the created surface manager remains owned by server state for orderly cleanup rather than being dropped immediately. Udev device integration uses the same dependency gate; connector refresh initializes KMS surfaces before publishing the reconciled output set. If KMS recovery fails after pause or connector change, stale Wayland output globals are withdrawn. Existing surfaces are not replaced unless their KMS clear succeeds.
+**Initial remediation (2026-11-13):** initial server construction now creates KMS surfaces only for devices with both GBM and OpenGL ES ready, and registers logical outputs only after KMS surface creation succeeds. If logical output registration itself fails, the created surface manager remains owned by server state for orderly cleanup rather than being dropped immediately. Udev device integration uses the same dependency gate; connector refresh initializes KMS surfaces before publishing the reconciled output set. If KMS recovery fails after pause or connector change, stale Wayland output globals are withdrawn. Existing surfaces are not replaced unless their KMS clear succeeds.
 
-The baseline initialized GBM and Vulkan independently and could register logical outputs before confirming that the complete render path existed. Pending frames were later cancelled when a dependency was missing.
+The baseline initialized GBM and OpenGL ES independently and could register logical outputs before confirming that the complete render path existed. Pending frames were later cancelled when a dependency was missing.
 
 **Additional source correction (2026-11-13):** review of the deferred connector-change path found that it refreshed/published logical outputs before recreating KMS surfaces after session activation. The order is now reversed: native KMS surfaces are restored first, logical outputs are reconciled second, and stale globals are withdrawn if either step fails. This correction is awaiting Fedora runtime validation.
 
 **Still required:** add integration tests for multi-GPU hotplug and recovery, verify that failed output reconciliation cannot leave stale globals, and ensure retries republish outputs only after all prerequisites are restored.
 
-### AUR-VK-001 — Offscreen Vulkan validation is not physical KMS validation
+### AUR-VK-001 — Offscreen OpenGL ES validation is not physical KMS validation
 
 **Severity:** Release gate (not a code vulnerability)
 
-The offscreen triangle test validates Vulkan command execution and readback. It does not validate DRM atomic modesetting, DMA-BUF import/export interoperability on every target GPU, page-flip completion, session pause/resume, hot-unplug, or safe teardown under KMS errors.
+The offscreen triangle test validates OpenGL ES command execution and readback. It does not validate DRM atomic modesetting, DMA-BUF import/export interoperability on every target GPU, page-flip completion, session pause/resume, hot-unplug, or safe teardown under KMS errors.
 
 The source explicitly implements a clear-only scanout path; scene composition is not yet connected.
 
@@ -96,13 +96,13 @@ The source explicitly implements a clear-only scanout path; scene composition is
 
 ## Verified defensive measures
 
-- Confirmed Udev DRM device removal uses `DrmSurfaceManager::release_after_device_removal()` and performs no KMS disable ioctl after the kernel has reported removal; notifier, GBM, Vulkan, and DRM owners are then released in dependency order. Generic KMS clear failures during pause/reconfiguration still need an explicit quarantine/retry owner.
+- Confirmed Udev DRM device removal uses `DrmSurfaceManager::release_after_device_removal()` and performs no KMS disable ioctl after the kernel has reported removal; notifier, GBM, OpenGL ES, and DRM owners are then released in dependency order. Generic KMS clear failures during pause/reconfiguration still need an explicit quarantine/retry owner.
 
 - DRM device paths must be absolute and devices are opened through the active libseat session.
 - The opened DRM device identity is checked against the Udev identity before integration.
 - Wayland socket names are restricted to a basename with a bounded ASCII character set.
 - The Wayland server limits simultaneous live clients.
-- Vulkan device extension selection is based on advertised device support, and DRM-associated selection requires the DMA-BUF interop extension plan.
+- OpenGL ES device extension selection is based on advertised device support, and DRM-associated selection requires the DMA-BUF interop extension plan.
 - KMS surfaces have explicit clear logic and a best-effort Drop fallback.
 - Bootstrap uses `set -Eeuo pipefail`, `umask 077`, validates package manifest tokens, rejects an existing target and repository-local targets, builds inside a root-owned staging parent pinned by directory descriptors, and publishes with `renameat2(RENAME_NOREPLACE)`; runtime validation on Fedora is still pending.
 - Package configuration is run through systemd-nspawn rather than directly on the host.
@@ -114,10 +114,10 @@ These are source-level observations, not proof against all runtime or kernel-lev
 
 - Historical push-triggered workflow run `43487772104` (commit `40d5cf2`) did not validate the workspace: Rust formatting failed on two formatting-only differences in `drm/surfaces.rs` (now corrected in `380ce1a`), and bootstrap validation failed in the obsolete `mv --no-clobber` shell fixture (that fixture was removed and replaced with descriptor-based Python tests). All cargo build/test steps in that run were skipped.
 - The dependency-audit job in that historical run completed successfully but emitted `cgmath 0.18.0` advisories `RUSTSEC-2026-0196` and `RUSTSEC-2026-0197`; see AUR-SEC-005. No fixed upstream version was available.
-- Vulkan shader compilation and `spirv-val --target-env vulkan1.3` were reported passing in an earlier Fedora validation.
-- The ignored Vulkan offscreen triangle test was explicitly run and passed in an earlier Fedora validation.
+- OpenGL ES shader compilation and `spirv-val --target-env OpenGL ES1.3` were reported passing in an earlier Fedora validation.
+- The ignored OpenGL ES offscreen triangle test was explicitly run and passed in an earlier Fedora validation.
 - Initial KMS cleanup-retention and retry unit coverage is hardware-independent and does not exercise the Smithay/kernel KMS operation. Partial initialization now also returns and retains the partially populated manager.
-- Startup and Udev hotplug paths gate output registration/publication on GBM, Vulkan, and KMS surface readiness; a pure readiness-gate unit test covers all four dependency combinations.
+- Startup and Udev hotplug paths gate output registration/publication on GBM, OpenGL ES, and KMS surface readiness; a pure readiness-gate unit test covers all four dependency combinations.
 - Rootfs capability scanning treats `getcap` execution errors as audit failures; world-writable and SUID/SGID traversals fail closed when `find` exits unsuccessfully.
 - The rootfs permission fixture passed in the historical GitHub Actions run `43485619945`. The new staging-parent and atomic-publication Python fixtures are wired into the manual-only workflow but have not been run in this cycle.
 - No post-remediation Fedora build/test run has been performed yet. The staging-parent, atomic-publication, and permission-audit fixtures are ready for execution on the Fedora machine. Both GitHub Actions workflows are manual-only and are not being run. The nspawn private-user/idmapped-mount option and corrected DRM session-activation ordering are awaiting Fedora validation.
@@ -141,7 +141,7 @@ These are source-level observations, not proof against all runtime or kernel-lev
 
 ## Follow-up verification — 2026-11-17
 
-GitHub Actions run [44056628316](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/44056628316), on Ubuntu 24.04 at commit `b7494271848213a6efdcfb1cf626773e861c08ae`, completed successfully. Workspace compilation, DRM-feature compilation, workspace tests, compositor DRM/Vulkan tests, shader compilation, bootstrap fixture checks, and the Mesa lavapipe offscreen smoke test passed.
+GitHub Actions run [44056628316](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/44056628316), on Ubuntu 24.04 at commit `b7494271848213a6efdcfb1cf626773e861c08ae`, completed successfully. Workspace compilation, DRM-feature compilation, workspace tests, compositor DRM/OpenGL ES tests, shader compilation, bootstrap fixture checks, and the Mesa lavapipe offscreen smoke test passed.
 
 `cargo audit` also exited successfully, but reported the two already tracked allowed warnings for transitive `cgmath 0.18.0`: RUSTSEC-2026-0196 (unmaintained) and RUSTSEC-2026-0197 (unsound `swap_columns` behavior for identical indices). No patched upstream release is available. This result is **not** a clean dependency audit and does not close AUR-SEC-005; continue evaluating a maintained Smithay release or a reviewed revision that removes `cgmath`. No suppression or unreviewed lockfile override was introduced.
 

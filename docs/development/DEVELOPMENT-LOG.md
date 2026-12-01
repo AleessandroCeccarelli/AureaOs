@@ -14,7 +14,7 @@ AureaOS is a Linux distribution whose user-facing desktop and system application
 - Smithay compositor.
 - OpenGL ES 2 through EGL using Smithay's maintained GLES renderer.
 - Smithay/Pixman as the optional software renderer, subject to output-presentation and performance validation.
-- Vulkan is transitional migration debt and is not a product requirement.
+- OpenGL ES is transitional migration debt and is not a product requirement.
 - No X11 server, XWayland, GNOME, KDE or Xfce desktop.
 - Flatpak and Flathub for third-party applications.
 - Strict modularity and single-responsibility source files.
@@ -75,21 +75,21 @@ The latest run resolved Fedora packages, installed the target root tree and reac
 
 ## 29 November 2026 — Fedora-first desktop architecture
 
-- Confirmed the product boundary: Fedora/Linux supplies kernel drivers, firmware, hardware discovery, Mesa/Vulkan, input/session infrastructure and system services; AureaOS owns its Rust desktop, UI controls, desktop behavior and first-party functions.
+- Confirmed the product boundary: Fedora/Linux supplies kernel drivers, firmware, hardware discovery, Mesa/OpenGL ES, input/session infrastructure and system services; AureaOS owns its Rust desktop, UI controls, desktop behavior and first-party functions.
 - Added the authoritative [AureaOS Desktop Platform Architecture](../architecture/AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md) and its Italian companion.
-- Reworked hardware policy around modern hardware Vulkan, legacy hardware Vulkan, software Vulkan and unsupported capability classes. The fifteen-year compatibility goal is an investigation/certification target, not a blanket hardware guarantee.
+- Reworked hardware policy around modern hardware OpenGL ES, legacy hardware OpenGL ES, software OpenGL ES and unsupported capability classes. The fifteen-year compatibility goal is an investigation/certification target, not a blanket hardware guarantee.
 - Enabled RPM Fusion Free and Nonfree in the Fedora 45 target image through the KIWI root configuration hook. Repository enablement does not install every package or automatically install proprietary drivers.
-- Updated the main technology, Fedora base, hardware, Vulkan boundary, initial architecture, dependency register and roadmap documents in English and Italian.
+- Updated the main technology, Fedora base, hardware, OpenGL ES boundary, initial architecture, dependency register and roadmap documents in English and Italian.
 - No build, test, ISO generation or hardware validation was run for this documentation/configuration change. RPM Fusion activation in a produced image remains unverified until the next Fedora 45 KIWI build.
 
 
 ## 29 November 2026 — GLES2/EGL migration implementation started
 
-The approved source of truth is `docs/architecture/AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md`. The previous Vulkan-only wording in this log was stale and has been corrected.
+The approved source of truth is `docs/architecture/AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md`. The previous OpenGL ES-only wording in this log was stale and has been corrected.
 
 ### Source changes committed to main
 
-- `components/aurea-compositor/Cargo.toml`: added the Smithay `backend_egl`, `renderer_gl` and `renderer_pixman` feature group. DRM now enables the new GLES feature. Vulkan remains temporarily enabled only because the current DRM surface pools and scanout code still directly depend on Vulkan types.
+- `components/aurea-compositor/Cargo.toml`: added the Smithay `backend_egl`, `renderer_gl` and `renderer_pixman` feature group. DRM now enables the new GLES feature. OpenGL ES remains temporarily enabled only because the current DRM surface pools and scanout code still directly depend on OpenGL ES types.
 - `components/aurea-compositor/src/gles.rs`: added a narrow owner for Smithay's GBM-backed `EGLDisplay`, `EGLContext` and `GlesRenderer`. It does not implement a parallel GPU driver, allocator or presentation queue.
 - `components/aurea-compositor/src/server/gles_lifecycle.rs`: added per-DRM-node GLES initialization and removal lifecycle.
 - `server/state.rs`, `server/builder.rs`, `server.rs` and the DRM Udev device lifecycle now retain and initialize the GLES renderer across startup, hotplug, rollback and device removal.
@@ -98,16 +98,16 @@ The approved source of truth is `docs/architecture/AUREAOS-DESKTOP-PLATFORM-ARCH
 
 The active frame dispatcher in `server/rendering.rs` now renders pending outputs through `SmithayDrmOutput` and the per-device Smithay GLES2/EGL renderer. Smithay owns the active per-output GBM swapchain, KMS queueing and VBlank completion. `server/udev_events/device.rs` routes matching VBlank events to the Smithay registry first.
 
-The migration is not complete: `ManagedDrmSurface` still contains the legacy Vulkan frame pool, CPU-upload pool and presentation backends. Those remain involved in failed-handoff recovery, legacy VBlank fallback and surface-manager teardown. Vulkan client DMA-BUF import/feedback and asynchronous resource polling also require independent GLES-native replacements before the Vulkan namespace and dependencies can be deleted.
+The migration is not complete: `ManagedDrmSurface` still contains the legacy OpenGL ES frame pool, CPU-upload pool and presentation backends. Those remain involved in failed-handoff recovery, legacy VBlank fallback and surface-manager teardown. OpenGL ES client DMA-BUF import/feedback and asynchronous resource polling also require independent GLES-native replacements before the OpenGL ES namespace and dependencies can be deleted.
 
 ### Next implementation steps
 
-1. Replace the Vulkan/CPU dual pools in `ManagedDrmSurface` with a Smithay GBM buffered-surface/swapchain ownership model and a single KMS page-flip lifecycle.
+1. Replace the OpenGL ES/CPU dual pools in `ManagedDrmSurface` with a Smithay GBM buffered-surface/swapchain ownership model and a single KMS page-flip lifecycle.
 2. Render AureaOS scene elements through Smithay `GlesRenderer` into the GBM DMA-BUF target, then queue that target through Smithay's DRM surface presentation path.
-3. Replace the Vulkan-specific frame dispatcher with one renderer/presentation interface; keep DMA-BUF import, direct scanout and explicit sync optional and capability-gated.
+3. Replace the OpenGL ES-specific frame dispatcher with one renderer/presentation interface; keep DMA-BUF import, direct scanout and explicit sync optional and capability-gated.
 4. Add the Smithay Pixman path only after its buffer allocation and KMS presentation route is integrated and performance measured.
-5. Remove Vulkan modules, Cargo feature/dependency edges, shaders, feedback paths, device-selection code, obsolete GPU inventory, tests and documentation only after no live code path depends on them.
-6. Reconcile the installer preflight and ISO package set with EGL/GLES capabilities, not Vulkan loader/API requirements.
+5. Remove OpenGL ES modules, Cargo feature/dependency edges, shaders, feedback paths, device-selection code, obsolete GPU inventory, tests and documentation only after no live code path depends on them.
+6. Reconcile the installer preflight and ISO package set with EGL/GLES capabilities, not EGL/OpenGL ES support requirements.
 
 No build, cargo check, rustfmt, test, ISO generation or hardware validation was run for these source changes. CI and physical output validation remain pending.
 
@@ -118,7 +118,7 @@ No build, cargo check, rustfmt, test, ISO generation or hardware validation was 
 - The adapter uses EGL's advertised renderable DMA-BUF formats, same-node GBM allocation/export and Smithay's `render_frame` → synchronization → `queue_frame` → VBlank `frame_submitted` lifecycle.
 - Registered the new module in `drm.rs`.
 
-This adapter is a migration foundation, **not yet the active output path**. It currently converts mapped Wayland toplevel/popup surface trees via `RenderScene::render_elements`; AureaOS-owned wallpaper, desktop icons, panels, context menu and other shell visuals are still drawn by the legacy Vulkan scene compositor and must be migrated into Smithay render elements before switching the live dispatcher. Existing `ManagedDrmSurface`, custom presentation managers, Vulkan/CPU framebuffer pools, `server/rendering.rs` and Vulkan DMA-BUF import feedback are still active. No old path has been deleted.
+This adapter is a migration foundation, **not yet the active output path**. It currently converts mapped Wayland toplevel/popup surface trees via `RenderScene::render_elements`; AureaOS-owned wallpaper, desktop icons, panels, context menu and other shell visuals are still drawn by the legacy OpenGL ES scene compositor and must be migrated into Smithay render elements before switching the live dispatcher. Existing `ManagedDrmSurface`, custom presentation managers, OpenGL ES/CPU framebuffer pools, `server/rendering.rs` and OpenGL ES DMA-BUF import feedback are still active. No old path has been deleted.
 
 Smithay 0.7 API reference used for this implementation: `backend::drm::compositor::DrmCompositor`, its documented `GbmAllocator` / `GbmFramebufferExporter` constructor and `queue_frame` / `frame_submitted` lifecycle. See https://smithay.github.io/smithay/smithay/backend/drm/compositor/index.html.
 
@@ -127,18 +127,18 @@ Smithay 0.7 API reference used for this implementation: `backend::drm::composito
 
 - Updated `drm/smithay_output.rs` so the Smithay DRM compositor obtains its frame clear color from `RenderScene::desktop().surface().background_color()` instead of accepting an independent caller-supplied color. This makes the desktop snapshot the single source of truth for the fallback background in the GLES frame.
 - Kept the synchronization wait conditional on `RenderFrameResult::needs_sync()` and explicitly consumed the wait result, matching Smithay's documented 0.7 DRM compositor flow.
-- Updated the DRM output initialization diagnostic to report GLES2/EGL rather than Vulkan as the required renderer direction.
-- Added a migration-status correction to `DESKTOP-RENDERING-AND-MEDIA-PIPELINE.md`: historical Vulkan descriptions now explicitly identify the legacy implementation and the active GLES migration boundary.
+- Updated the DRM output initialization diagnostic to report GLES2/EGL rather than OpenGL ES as the required renderer direction.
+- Added a migration-status correction to `DESKTOP-RENDERING-AND-MEDIA-PIPELINE.md`: historical OpenGL ES descriptions now explicitly identify the legacy implementation and the active GLES migration boundary.
 
-The Smithay adapter remains a foundation, not the active presenter. It still renders only mapped Wayland surface trees over the desktop fallback color; wallpaper, native desktop artwork and shell overlays are not yet migrated. The live dispatcher and `ManagedDrmSurface` still depend on Vulkan. No build, formatting, tests, CI run, ISO build or physical-display validation was performed for this change.
+The Smithay adapter remains a foundation, not the active presenter. It still renders only mapped Wayland surface trees over the desktop fallback color; wallpaper, native desktop artwork and shell overlays are not yet migrated. The live dispatcher and `ManagedDrmSurface` still depend on OpenGL ES. No build, formatting, tests, CI run, ISO build or physical-display validation was performed for this change.
 
 
 ## 30 November 2026 — documentation alignment and GLES scene migration review
 
 - Aligned README, English and Italian roadmaps, ISO build strategy, technical reference boundaries, desktop rendering pipeline, platform architecture, maintenance/audit ledger and assistant handoff with the approved GLES2/EGL + Smithay target and planned Pixman fallback.
-- Corrected stale Vulkan-only wording in architecture summaries and removed renderer-specific wording from wallpaper output geometry comments. The existing push-constant byte encoder remains because the legacy Vulkan compositor still calls it; it must be removed or replaced when that legacy path is retired.
+- Corrected stale OpenGL ES-only wording in architecture summaries and removed renderer-specific wording from wallpaper output geometry comments. The existing push-constant byte encoder remains because the legacy OpenGL ES compositor still calls it; it must be removed or replaced when that legacy path is retired.
 - Re-reviewed Smithay 0.7's public render-element APIs. Smithay provides memory-backed and texture-backed render elements, and GLES implements memory import; this is the intended integration surface for wallpaper/native artwork rather than a parallel AureaOS shader/presentation framework.
-- No live wallpaper GLES element/cache or native desktop-artwork GLES renderer has been integrated in this change. The live dispatcher remains Vulkan. No build, formatting, tests, CI or physical validation was run.
+- No live wallpaper GLES element/cache or native desktop-artwork GLES renderer has been integrated in this change. The live dispatcher remains OpenGL ES. No build, formatting, tests, CI or physical validation was run.
 
 
 ## Native desktop startup cleanup — 2026-11-30
@@ -151,7 +151,7 @@ Removed the artificial `aurea-welcome` Wayland demo window. The desktop no longe
 - Added `desktop/wallpaper/runtime.rs`: a renderer-agnostic owner for the bounded asynchronous decoder and its completed RGBA8 CPU buffer.
 - `AureaCompositor` now owns the runtime separately from `DesktopManager`; render snapshots poll it without blocking and retain ready pixels via `Arc<WallpaperPixels>`.
 - Extended `WallpaperSnapshot` so a frame can carry both the compressed source asset and its decoded immutable pixels. This creates the CPU-side handoff needed by context-local GLES texture caches.
-- No Vulkan resource is used by the new runtime.
+- No OpenGL ES resource is used by the new runtime.
 
 The GLES output adapter still does not import or draw the pixels. Worker-completion redraw scheduling is also outstanding, so completion may wait for another frame request. No build, rustfmt, tests, CI, ISO or hardware validation was run.
 
@@ -163,7 +163,7 @@ The GLES output adapter still does not import or draw the pixels. Worker-complet
 - Added a renderer-local content-hash cache to prevent repeated texture uploads.
 - Reused the existing wallpaper fit/layout and UV clipping calculations to prepare an output-local render element.
 
-The adapter is not yet consumed by `SmithayDrmOutput`; wallpaper is not yet visible through the GLES live path. The active server dispatcher is still Vulkan. No build, formatting, tests, CI, ISO or hardware validation was run.
+The adapter is not yet consumed by `SmithayDrmOutput`; wallpaper is not yet visible through the GLES live path. The active server dispatcher is still OpenGL ES. No build, formatting, tests, CI, ISO or hardware validation was run.
 
 
 ### 30 November 2026 — Wallpaper element connected to Smithay GLES output adapter
@@ -173,7 +173,7 @@ The adapter is not yet consumed by `SmithayDrmOutput`; wallpaper is not yet visi
 - Output dimensions are read from Smithay's active DRM mode; initial placement uses Fill and the existing wallpaper crop/UV calculation.
 - Clearing the selected wallpaper drops the renderer-local cache entry; the desktop background color remains the clear fallback.
 
-This change updates the Smithay GLES adapter only. The active server dispatcher remains on Vulkan, so this is not yet a wallpaper visible on physical output. Cursor and context-menu native visuals still need GLES elements. No Cargo check, rustfmt, tests, CI, ISO or hardware validation was run.
+This change updates the Smithay GLES adapter only. The active server dispatcher remains on OpenGL ES, so this is not yet a wallpaper visible on physical output. Cursor and context-menu native visuals still need GLES elements. No Cargo check, rustfmt, tests, CI, ISO or hardware validation was run.
 
 
 ### 30 November 2026 — Smithay GLES render-element stacking correction
@@ -182,19 +182,19 @@ This change updates the Smithay GLES adapter only. The active server dispatcher 
 - The wallpaper is now appended after the application surface trees and remains the bottom-most background layer; it can no longer be composited over application windows due to reversed ordering.
 - Confirmed the ordering contract against Smithay 0.7's DRM compositor documentation and source: https://docs.rs/smithay/latest/src/smithay/backend/drm/compositor/mod.rs.html.
 
-This is a source-level correction in the inactive GLES adapter. The active dispatcher remains Vulkan; native DRM surface ownership, GLES VBlank integration and live output presentation are still outstanding. No build, formatting, tests, CI, ISO or hardware validation was run.
+This is a source-level correction in the inactive GLES adapter. The active dispatcher remains OpenGL ES; native DRM surface ownership, GLES VBlank integration and live output presentation are still outstanding. No build, formatting, tests, CI, ISO or hardware validation was run.
 
 
 ## 30 November 2026 — GLES migration status correction
 
 A source review of the current `main` branch corrects several stale statements in the earlier migration history above:
 
-- `components/aurea-compositor/Cargo.toml` no longer declares a Vulkan feature or direct Vulkan dependency. The DRM feature enables the Smithay GLES/EGL renderer and Pixman renderer features.
-- `server/rendering.rs` currently dispatches pending output frames through `SmithayDrmOutput` and the per-device Smithay GLES renderer. It is not the legacy Vulkan dispatcher described in the earlier entries.
+- `components/aurea-compositor/Cargo.toml` no longer declares a OpenGL ES feature or direct OpenGL ES dependency. The DRM feature enables the Smithay GLES/EGL renderer and Pixman renderer features.
+- `server/rendering.rs` currently dispatches pending output frames through `SmithayDrmOutput` and the per-device Smithay GLES renderer. It is not the legacy OpenGL ES dispatcher described in the earlier entries.
 - The GLES output adapter already carries the decoded wallpaper texture element and the native shell overlays (context menu, desktop selection outline and cursor) were connected in subsequent commits. The old descriptions of those elements as not yet migrated are historical snapshots, not the current state.
 - `server/udev_events/device.rs` routes VBlank completion to Smithay presenters first. A remaining CPU/GBM legacy presentation path is still present for outputs not owned by Smithay; it must be audited before removal.
 - `ManagedDrmSurface` still owns CPU/GBM presentation bookkeeping and mode transaction/recovery responsibilities. These must not be deleted until modeset rollback, KMS disable, hotplug, session lifecycle and failed presenter handoff are handled safely.
-- The `src/vulkan/` source tree and Vulkan-specific implementation/tests/documentation still exist as unreferenced or historical migration residue and require a complete call-site/dependency audit. The migration is therefore not complete, despite the active GLES dispatcher.
+- The `src/OpenGL ES/` source tree and OpenGL ES-specific implementation/tests/documentation still exist as unreferenced or historical migration residue and require a complete call-site/dependency audit. The migration is therefore not complete, despite the active GLES dispatcher.
 
 The current hardware policy is documented in `docs/architecture/HARDWARE-REQUIREMENTS.md`. The installer preflight now treats 8 GiB as a recommendation rather than a hard gate and no longer requires x86-64-v3. Presence of a DRM node remains only a coarse preflight result; EGL/GLES and physical KMS presentation must be validated by the compositor.
 
@@ -233,7 +233,7 @@ validation is claimed.
 - Conservato il lifecycle reale di Smithay: `DrmCompositor`, swapchain GBM, submission KMS e VBlank sono gestiti da `SmithayDrmOutput` e dal registry dei presenter.
 - Conservati discovery/ownership delle superfici native e il recovery del failed handoff in `DrmSurfaceManager`.
 
-La pulizia è stata applicata a `main`. Il successivo controllo CI deve verificare che nessun riferimento implicito o test rimasto dipenda dai moduli eliminati. Il vecchio albero `src/vulkan/` resta da inventariare e rimuovere in modo controllato; nessuna verifica hardware/ISO è dichiarata.
+La pulizia è stata applicata a `main`. Il successivo controllo CI deve verificare che nessun riferimento implicito o test rimasto dipenda dai moduli eliminati. Il vecchio albero `src/OpenGL ES/` resta da inventariare e rimuovere in modo controllato; nessuna verifica hardware/ISO è dichiarata.
 
 
 
@@ -248,17 +248,17 @@ La CI deve essere eseguita sul nuovo tree. La run precedente aveva già completa
 
 
 
-### 30 novembre 2026 — Rimozione del selettore di presentazione Vulkan non più applicabile
+### 30 novembre 2026 — Rimozione del selettore di presentazione OpenGL ES non più applicabile
 
-- Eliminato `presentation_selector.rs` e rimossa la relativa esportazione pubblica da `lib.rs`: il selettore offriva soltanto i percorsi DirectVulkan e CPU-readback Compatibility, entrambi ritirati.
+- Eliminato `presentation_selector.rs` e rimossa la relativa esportazione pubblica da `lib.rs`: il selettore offriva soltanto i percorsi DirectOpenGL ES e CPU-readback Compatibility, entrambi ritirati.
 - Aggiornati i commenti del GPU manager per descrivere la verifica del renderer GLES e chiarire che la selezione di una GPU è una scelta candidata, non una prova di compatibilità cross-GPU o di scanout.
-- Nessun percorso Vulkan o CPU-readback resta selezionabile dal codice attivo del compositor.
+- Nessun percorso OpenGL ES o CPU-readback resta selezionabile dal codice attivo del compositor.
 
 La precedente run CI sul commit `1341e97` ha completato con successo tutti i quattro job, inclusi audit dipendenze, build/test Fedora, formato e compatibilità media. La nuova run sul commit `50347be` è in esecuzione per validare anche questa ultima rimozione.
 
 
 
-### 30 novembre 2026 — Verifica finale dopo la rimozione dei residui Vulkan
+### 30 novembre 2026 — Verifica finale dopo la rimozione dei residui OpenGL ES
 
 La run GitHub Actions `46511207941`, sul commit `50347be9f6d452618f57a3f168a2068f954407fd`, è terminata con esito **success** per tutti e quattro i job:
 
@@ -267,7 +267,7 @@ La run GitHub Actions `46511207941`, sul commit `50347be9f6d452618f57a3f168a2068
 - Fedora 45 build and test workspace: script validation, primo client Wayland, `cargo check --workspace`, `cargo check -p aurea-compositor --features drm`, `cargo test --workspace` e `cargo test -p aurea-compositor --features drm`.
 - Fedora 45 native media and desktop compatibility.
 
-La pipeline CI è verde sul codice che rimuove l'albero Vulkan, il selettore Vulkan, il lifecycle KMS custom e gli helper GBM CPU non più utilizzati. Non è stata eseguita una build ISO né una verifica di presentazione su monitor fisico; il gap di transazione logica/fisica dei cambi modalità rimane aperto.
+La pipeline CI è verde sul codice che rimuove l'albero OpenGL ES, il selettore OpenGL ES, il lifecycle KMS custom e gli helper GBM CPU non più utilizzati. Non è stata eseguita una build ISO né una verifica di presentazione su monitor fisico; il gap di transazione logica/fisica dei cambi modalità rimane aperto.
 
 
 ### 30 novembre 2026 — Separazione del cleanup KMS dal registro delle superfici

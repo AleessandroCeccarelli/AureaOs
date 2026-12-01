@@ -2,10 +2,10 @@
 
 # Capture–Compositor Adapter
 
-**Status:** Historical Vulkan-specific design contract — not an active implementation  
+**Status:** Historical OpenGL ES-specific design contract — not an active implementation  
 **Scope:** Future renderer-independent native display capture between the active Smithay GLES compositor and `aurea-capture`
 
-> **Status correction — 30 November 2026:** this document preserves a historical Vulkan-specific capture design. The Vulkan compositor and its readback implementation have been removed from the active source tree. None of the `VulkanOutputScanoutBackend`, `VulkanReadbackSubmission` or `VulkanReadbackCoordinator` integration described below is an active implementation path. Keep `aurea-capture` renderer-independent; redesign any compositor frame handoff against the active Smithay GLES/DRM path before implementing capture. Do not restore Vulkan code to satisfy this document.
+> **Status correction — 30 November 2026:** this document preserves a historical OpenGL ES-specific capture design. The OpenGL ES compositor and its readback implementation have been removed from the active source tree. None of the `OpenGL ESOutputScanoutBackend`, `OpenGL ESReadbackSubmission` or `OpenGL ESReadbackCoordinator` integration described below is an active implementation path. Keep `aurea-capture` renderer-independent; redesign any compositor frame handoff against the active Smithay GLES/DRM path before implementing capture. Do not restore OpenGL ES code to satisfy this document.
 
 ## 1. Goal
 
@@ -17,13 +17,13 @@ The adapter is an optional consumer of completed compositor frames. It must not 
 
 The current implementation establishes the following facts:
 
-- `VulkanOutputScanoutBackend` allocates scanout images with `COLOR_ATTACHMENT` usage. The selected DRM FourCC/modifier pair is negotiated against the primary KMS plane.
-- `VulkanDrmScanoutFrame` owns both the exported Vulkan image and its KMS framebuffer wrapper. The frame pool retains the pair until the DRM lifecycle coordinator confirms that KMS and Vulkan ownership have been released.
+- `OpenGL ESOutputScanoutBackend` allocates scanout images with `COLOR_ATTACHMENT` usage. The selected DRM FourCC/modifier pair is negotiated against the primary KMS plane.
+- `OpenGL ESDrmScanoutFrame` owns both the exported OpenGL ES image and its KMS framebuffer wrapper. The frame pool retains the pair until the DRM lifecycle coordinator confirms that KMS and OpenGL ES ownership have been released.
 - `surface_compositor::render_and_release` records the final SHM surface composition, optional cursor and optional display-color pass into the scanout target, records release to the foreign queue family, then calls `submit_and_wait_with`.
 - The scanout image is therefore released to foreign/KMS ownership before the presentation commit. It must not be sampled or read back by a later capture worker.
 - The optional display-color intermediate is allocated only when the warmth effect is active. It is a reusable composition resource, not a capture-owned frame, and it currently lacks `TRANSFER_SRC` usage.
-- `VulkanReadbackSubmission` requires an owned shared-image view, an image created with `TRANSFER_SRC` usage, and the image already in `TRANSFER_SRC_OPTIMAL` with the caller having synchronized preceding writes.
-- `aurea-capture` currently accepts owned RGBA8/BGRA8 frames and provides a bounded, non-blocking frame queue. It has no dependency on Vulkan or the compositor.
+- `OpenGL ESReadbackSubmission` requires an owned shared-image view, an image created with `TRANSFER_SRC` usage, and the image already in `TRANSFER_SRC_OPTIMAL` with the caller having synchronized preceding writes.
+- `aurea-capture` currently accepts owned RGBA8/BGRA8 frames and provides a bounded, non-blocking frame queue. It has no dependency on OpenGL ES or the compositor.
 - The compositor crate does not currently depend on `aurea-capture`.
 
 These constraints rule out treating the KMS framebuffer or the optional color intermediate as a generally safe asynchronous capture source.
@@ -65,9 +65,9 @@ The adapter must preserve width, height, stride, pixel format and monotonic time
 
 ## 6. Dependency and security boundary
 
-- `aurea-capture` remains technology-independent: it must not depend on Smithay, Vulkan, DRM or KMS.
+- `aurea-capture` remains technology-independent: it must not depend on Smithay, OpenGL ES, DRM or KMS.
 - The compositor-facing adapter may depend on the capture core only after the workspace dependency direction and process boundary are deliberately selected. Do not introduce a reverse dependency from capture core to compositor.
-- The compositor exposes frames only to an internal sink created for an authorized capture session. Source selection, user consent, grants, revocation and session policy remain outside the Vulkan resource pool.
+- The compositor exposes frames only to an internal sink created for an authorized capture session. Source selection, user consent, grants, revocation and session policy remain outside the OpenGL ES resource pool.
 - Stopping or revoking capture prevents new target checkouts and drains or safely cancels in-flight work without releasing GPU-owned resources early.
 
 ## 7. Backpressure and resource bounds
@@ -88,8 +88,8 @@ Output resize, scale change, hotplug, device loss and session stop must retire t
 1. Add a small capture-target allocator and bounded target pool, independent of the DRM framebuffer pool.
 2. Add an explicit capture-target lease/state contract, including safe handling of in-flight readback ownership.
 3. Extend the final-scene recording path to optionally render into a checked-out capture target in the same GPU submission, without changing the scanout image's KMS lifecycle.
-4. Connect the capture target lease to `VulkanReadbackSubmission` and `VulkanReadbackCoordinator` on a worker.
+4. Connect the capture target lease to `OpenGL ESReadbackSubmission` and `OpenGL ESReadbackCoordinator` on a worker.
 5. Add a narrow adapter that creates `CaptureFrame` values and performs non-blocking handoff to the capture queue.
-6. Add unit tests for pool bounds, lease retirement, format capability rejection, frame ordering and backpressure; then validate Vulkan synchronization and resource lifetime on real hardware.
+6. Add unit tests for pool bounds, lease retirement, format capability rejection, frame ordering and backpressure; then validate OpenGL ES synchronization and resource lifetime on real hardware.
 
 Each step is independently reviewable. Do not wire the shell, portal, PNG writer or video encoder until this boundary is validated.

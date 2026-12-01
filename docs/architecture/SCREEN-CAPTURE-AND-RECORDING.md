@@ -53,12 +53,12 @@ System audio and microphone must be independently authorized and represented as 
 
 The user controls start, pause/resume where implemented, and stop. The shell displays a persistent recording indicator and a direct stop action in Quick Settings. A recording must never run invisibly. Do not advertise controls or formats before their runtime path exists.
 
-## 4. Frame acquisition and Vulkan boundary
+## 4. Frame acquisition and OpenGL ES boundary
 
 The compositor is the authority for which outputs and surfaces exist and for their committed geometry. Capture must use the final AureaOS-composed frame for display capture; window and area capture additionally require reliable source geometry and clipping.
 
 Native capture must:
-- Reuse the existing Vulkan renderer and composition results.
+- Reuse the existing OpenGL ES renderer and composition results.
 - Avoid a second renderer and avoid introducing OpenGL.
 - Use asynchronous GPU-to-CPU transfer where CPU encoding requires readback.
 - Use a bounded staging-buffer pool/ring and explicit synchronization rather than blocking every present.
@@ -129,7 +129,7 @@ Keep each responsibility in a small module, following the AureaOS rule “one fi
 - authorization and grants
 - source discovery and geometry
 - compositor frame adapter
-- asynchronous Vulkan readback
+- asynchronous OpenGL ES readback
 - screenshot PNG export
 - video frame scheduling and timestamps
 - GStreamer encoder/muxer adapter
@@ -148,7 +148,7 @@ Before declaring the feature ready, test at minimum:
 - Multi-monitor scale, transform, hotplug and removal.
 - Window movement, resize, unmap and destruction during capture.
 - Subsurface changes and cursor inclusion modes.
-- Vulkan asynchronous readback, synchronization, backpressure and bounded memory.
+- OpenGL ES asynchronous readback, synchronization, backpressure and bounded memory.
 - Frame timestamp ordering and audio/video drift.
 - Microphone and system-audio permissions independently and together.
 - Audio device removal and PipeWire restart.
@@ -172,14 +172,14 @@ The technology-independent `aurea-capture` crate now contains an initial impleme
 
 These primitives do not yet acquire screen pixels or audio. They do not implement a compositor adapter, PNG output, video encoding, PipeWire capture, portal backend or user interface.
 
-The compositor now also exposes a generic asynchronous Vulkan readback submission primitive. It records an image-to-host-visible-buffer copy, submits it with a fence, supports non-blocking completion polling, and retains the source image view until the submission is retired. It deliberately does not perform image-layout transitions: the caller must provide an RGBA8 image in TRANSFER_SRC_OPTIMAL with TRANSFER_SRC usage. If queue acceptance or completion is uncertain, resources are conservatively retained rather than freed while the GPU may still reference them.
+The compositor now also exposes a generic asynchronous OpenGL ES readback submission primitive. It records an image-to-host-visible-buffer copy, submits it with a fence, supports non-blocking completion polling, and retains the source image view until the submission is retired. It deliberately does not perform image-layout transitions: the caller must provide an RGBA8 image in TRANSFER_SRC_OPTIMAL with TRANSFER_SRC usage. If queue acceptance or completion is uncertain, resources are conservatively retained rather than freed while the GPU may still reference them.
 
-The original VulkanReadbackBuffer and offscreen renderer remain synchronous diagnostic helpers. The new asynchronous submission primitive is not yet wired into the compositor's final-scene path. The existing DRM scanout images are allocated for color-attachment use and are released to KMS through a synchronous composition lifecycle; capture integration must first negotiate a safe transfer-source strategy and coordinate GPU completion with KMS ownership. Do not simply add a readback copy to the current render path or block the presentation loop.
+The original OpenGL ESReadbackBuffer and offscreen renderer remain synchronous diagnostic helpers. The new asynchronous submission primitive is not yet wired into the compositor's final-scene path. The existing DRM scanout images are allocated for color-attachment use and are released to KMS through a synchronous composition lifecycle; capture integration must first negotiate a safe transfer-source strategy and coordinate GPU completion with KMS ownership. Do not simply add a readback copy to the current render path or block the presentation loop.
 
-The compositor now also has a dedicated `VulkanCaptureTarget` allocator. It creates an optimal-tiled RGBA8 image with `COLOR_ATTACHMENT | TRANSFER_SRC` usage only after checking the physical device's optimal-tiling format features. This target is independent of DRM/KMS scanout storage and can create an owned image view for the asynchronous readback API. It is currently a low-level allocation primitive: no bounded capture-target pool, final-scene rendering integration, worker handoff or `aurea-capture` connection exists yet.
+The compositor now also has a dedicated `OpenGL ESCaptureTarget` allocator. It creates an optimal-tiled RGBA8 image with `COLOR_ATTACHMENT | TRANSFER_SRC` usage only after checking the physical device's optimal-tiling format features. This target is independent of DRM/KMS scanout storage and can create an owned image view for the asynchronous readback API. It is currently a low-level allocation primitive: no bounded capture-target pool, final-scene rendering integration, worker handoff or `aurea-capture` connection exists yet.
 
-The Vulkan readback layer now includes a bounded staging-buffer pool with explicit worker-side preallocation, non-blocking checkout of matching idle buffers, RAII return, and limits based on the driver's reported Vulkan memory requirements. Pool saturation and lock contention are reported so a capture worker can skip a frame instead of waiting for capacity. The asynchronous submission retains its source image view and staging lease through fence completion. Shared logical-device command-buffer allocation and release are externally synchronized.
+The OpenGL ES readback layer now includes a bounded staging-buffer pool with explicit worker-side preallocation, non-blocking checkout of matching idle buffers, RAII return, and limits based on the driver's reported OpenGL ES memory requirements. Pool saturation and lock contention are reported so a capture worker can skip a frame instead of waiting for capacity. The asynchronous submission retains its source image view and staging lease through fence completion. Shared logical-device command-buffer allocation and release are externally synchronized.
 
 A separate readback coordinator now caps the number of in-flight submissions, polls fences without waiting, retires completed submissions and returns their RGBA8 frames in submission order. It stops at the first incomplete or failed submission so later frames cannot overtake earlier ones. When its limit is reached, it rejects a new frame immediately. Completed frames and per-submission errors are returned together; failed submissions remain owned by the coordinator for retry or safe shutdown.
 
-These are low-level primitives only. The pool and submission are not yet connected to the technology-independent capture queue, the compositor's final-scene path, DRM/KMS ownership transitions, PNG export, video encoding, PipeWire or portals. The current pool tests validate dimension and byte-size arithmetic; Vulkan allocation, synchronization and hardware behavior still require build, unit/integration and device validation. Each subsequent layer must be delivered and verified independently before the UI advertises it as available.
+These are low-level primitives only. The pool and submission are not yet connected to the technology-independent capture queue, the compositor's final-scene path, DRM/KMS ownership transitions, PNG export, video encoding, PipeWire or portals. The current pool tests validate dimension and byte-size arithmetic; OpenGL ES allocation, synchronization and hardware behavior still require build, unit/integration and device validation. Each subsequent layer must be delivered and verified independently before the UI advertises it as available.

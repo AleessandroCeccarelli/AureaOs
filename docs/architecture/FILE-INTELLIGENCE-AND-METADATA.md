@@ -56,7 +56,7 @@ Owns bounded media probing, thumbnail generation and decoding adapters. It runs 
 
 ### Compositor
 
-Owns Wayland surfaces, outputs, pointer routing and Vulkan composition. It must never crawl directories, parse documents, extract metadata or access the catalog from the render loop.
+Owns Wayland surfaces, outputs, pointer routing and OpenGL ES composition. It must never crawl directories, parse documents, extract metadata or access the catalog from the render loop.
 
 ## Metadata taxonomy
 
@@ -180,7 +180,7 @@ Do not introduce a vector database, machine-learning runtime, cloud index or per
 - No full-disk indexing by default.
 - No privileged fanotify-based surveillance.
 - No mandatory cloud service, vector database or AI model.
-- No metadata extraction in the compositor or Vulkan render loop.
+- No metadata extraction in the compositor or OpenGL ES render loop.
 - No implementation/build/test in this architecture decision record.
 
 ## References
