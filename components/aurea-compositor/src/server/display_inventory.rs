@@ -152,6 +152,20 @@ impl DisplayInventory {
             }
         }
 
+        // Preserve the user's primary display across hotplug and ordinary
+        // inventory reconciliation. If it disappeared or became disabled,
+        // fall back deterministically to the first enabled output.
+        let primary_display = previous
+            .configuration
+            .layout
+            .primary_display
+            .filter(|primary| {
+                placements
+                    .iter()
+                    .any(|placement| placement.display == *primary && placement.enabled)
+            })
+            .or(primary_display);
+
         let snapshot = DisplayManagerSnapshot {
             displays: self.snapshot(),
             configuration: DisplayConfiguration {
