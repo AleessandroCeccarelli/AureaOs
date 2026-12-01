@@ -362,3 +362,12 @@ The source does not establish a deterministic failure in this sequence. In parti
 A diagnostic weakness remains in the recovery wrapper: `aurea-live-session` executes the compositor once, then replaces itself with a shell after either a successful exit or a failure. The systemd unit consequently remains active while the shell is open and does not automatically retry a transient compositor failure. This is a recovery-policy issue, not proof of the graphics failure's cause; changing it to an automatic restart without bounded failure handling could create an invisible restart loop.
 
 No build, format, test, CI, ISO generation or hardware validation was run.
+
+
+## 1 December 2026 — reject incomplete graphics readiness before KMS setup
+
+The DRM output lifecycle now requires both prerequisites before creating native KMS surfaces: a GBM allocator owned by the DRM node and an initialized Smithay GLES2/EGL renderer for that same node. Previously, output setup checked GBM alone and could proceed to allocate KMS surfaces even when GLES initialization had already failed; the later Smithay presenter preflight would then abort startup. The new gate avoids that misleading partial setup and emits an explicit per-device diagnostic.
+
+When no active output can be initialized, the startup error now includes each discovered DRM node and whether GBM and GLES2/EGL initialization succeeded. This narrows the next boot-log diagnosis to the actual failed stage without adding a software fallback or hiding the failure.
+
+No tests, compilation, CI, ISO build or hardware validation were run, as requested.
