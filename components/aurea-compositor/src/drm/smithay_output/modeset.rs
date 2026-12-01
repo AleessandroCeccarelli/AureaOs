@@ -144,7 +144,7 @@ impl SmithayDrmOutput {
         width: u32,
         height: u32,
         refresh_millihz: u32,
-    ) -> Result<(), String> {
+    ) -> Result<bool, String> {
         self.mode_transition.ensure_mode(
             &mut self.compositor,
             self.frame_pending,

@@ -121,7 +121,8 @@ impl SmithayOutputRegistry {
                 .expect("presenter existence was validated before staging")
                 .ensure_mode(*width, *height, *refresh_millihz);
             match result {
-                Ok(()) => staged.push(*output_id),
+                Ok(true) => staged.push(*output_id),
+                Ok(false) => {},
                 Err(error) => {
                     let mut rollback_errors = Vec::new();
                     for staged_id in staged.into_iter().rev() {
@@ -144,7 +145,9 @@ impl SmithayOutputRegistry {
             }
         }
 
-        self.staged_mode_batch = Some(staged.into_iter().collect());
+        if !staged.is_empty() {
+            self.staged_mode_batch = Some(staged.into_iter().collect());
+        }
         Ok(())
     }
 
@@ -257,16 +260,23 @@ impl SmithayOutputRegistry {
             return Ok(false);
         }
 
-        if let Some(batch) = self.staged_mode_batch.as_mut() {
-            if batch.remove(&output_id) && batch.is_empty() {
-                let completed_batch = self
-                    .staged_mode_batch
-                    .take()
-                    .expect("completed batch remains registered");
-                self.commit_staged_modes(
-                    &completed_batch.iter().copied().collect::<Vec<_>>(),
-                )?;
-            }
+        let completes_batch = self
+            .staged_mode_batch
+            .as_ref()
+            .is_some_and(|batch| batch.len() == 1 && batch.contains(&output_id));
+        if completes_batch {
+            // Keep the final participant in the commit list. Removing it
+            // first would leave an empty list and silently skip finalizing
+            // its rollback target.
+            let completed_batch = self
+                .staged_mode_batch
+                .take()
+                .expect("completed batch remains registered");
+            self.commit_staged_modes(
+                &completed_batch.iter().copied().collect::<Vec<_>>(),
+            )?;
+        } else if let Some(batch) = self.staged_mode_batch.as_mut() {
+            batch.remove(&output_id);
         } else {
             self.outputs
                 .get_mut(&output_id)
