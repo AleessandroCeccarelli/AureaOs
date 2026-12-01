@@ -265,36 +265,6 @@ impl DisplayInventory {
         self.subscribers
             .retain(|subscriber| subscriber.send(event.clone()).is_ok());
     }
-    #[test]
-    fn manager_snapshot_and_mapping_follow_authoritative_output_layout() {
-        let mode = OutputMode::new(1920, 1080, 60_000).unwrap();
-        let output = DisplayOutput::new(10, "DP-1", vec![mode], mode, 1).unwrap();
-        let mut manager = OutputManager::new();
-        manager.register(output, (-1920, 48)).unwrap();
-
-        let mut inventory = DisplayInventory::new();
-        let manager_handle = inventory.manager_handle({
-            let (handle, _receiver) = super::super::display_configuration::request_channel();
-            handle
-        });
-        let events = manager_handle.subscribe();
-
-        inventory.reconcile_manager(&manager).unwrap();
-
-        let snapshot = manager_handle.snapshot();
-        assert_eq!(snapshot.displays.len(), 1);
-        assert_eq!(snapshot.configuration.outputs.len(), 1);
-        assert_eq!(
-            snapshot.configuration.outputs[0].mode,
-            Some(DisplayMode::new(1920, 1080, 60_000).unwrap())
-        );
-        let placement = snapshot.configuration.layout.placements[0];
-        assert_eq!(placement.position, DisplayPosition::new(-1920, 48));
-        assert!(placement.enabled);
-        assert_eq!(inventory.output_id(placement.display), Some(10));
-        assert!(matches!(events.try_recv(), Ok(DisplayEvent::Connected(_))));
-    }
-
 }
 
 fn connector_from_name(name: &str) -> DisplayConnector {
@@ -317,6 +287,7 @@ fn connector_from_name(name: &str) -> DisplayConnector {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use aurea_desktop_api::display::DisplayManager;
     use crate::output::{DisplayOutput, OutputMode};
 
     fn registry(id: OutputId, name: &str) -> OutputRegistry {
@@ -371,6 +342,36 @@ mod tests {
         );
         assert_eq!(inventory.snapshot(), original);
         assert!(receiver.try_recv().is_err());
+    }
+
+    #[test]
+    fn manager_snapshot_and_mapping_follow_authoritative_output_layout() {
+        let mode = OutputMode::new(1920, 1080, 60_000).unwrap();
+        let output = DisplayOutput::new(10, "DP-1", vec![mode], mode, 1).unwrap();
+        let mut manager = OutputManager::new();
+        manager.register(output, (-1920, 48)).unwrap();
+
+        let mut inventory = DisplayInventory::new();
+        let manager_handle = inventory.manager_handle({
+            let (handle, _receiver) = super::super::display_configuration::request_channel();
+            handle
+        });
+        let events = manager_handle.subscribe();
+
+        inventory.reconcile_manager(&manager).unwrap();
+
+        let snapshot = manager_handle.snapshot();
+        assert_eq!(snapshot.displays.len(), 1);
+        assert_eq!(snapshot.configuration.outputs.len(), 1);
+        assert_eq!(
+            snapshot.configuration.outputs[0].mode,
+            Some(DisplayMode::new(1920, 1080, 60_000).unwrap())
+        );
+        let placement = snapshot.configuration.layout.placements[0];
+        assert_eq!(placement.position, DisplayPosition::new(-1920, 48));
+        assert!(placement.enabled);
+        assert_eq!(inventory.output_id(placement.display), Some(10));
+        assert!(matches!(events.try_recv(), Ok(DisplayEvent::Connected(_))));
     }
 
     #[test]
