@@ -271,19 +271,35 @@ modeset has completed successfully at the matching VBlank.
 
 The per-output `SmithayDrmOutput` is the sole owner of physical mode staging,
 GBM swapchain resizing, pending-frame state and rollback. It retains the
-previous native timing until the matching Smithay frame completes at VBlank.
-If rendering or submission fails before a frame is pending, the presenter
-restores the previous mode and resets its swapchain buffers. A pending frame
-blocks another modeset or rollback until Smithay confirms completion.
+previous native timing until the owning display transaction is finalized.
+A matching VBlank completes the submitted frame and clears that output from
+the batch's wait set; it does **not** discard the rollback target. Rendering
+or submission failures before a frame is pending still trigger rollback.
+A pending frame blocks another modeset or rollback until Smithay confirms
+completion.
 
-`DrmSurfaceManager` no longer stages modes, tracks pending frames, handles
-VBlank or owns a presentation backend. It only discovers and retains native
-DRM surfaces until handoff, records CRTC ownership, preserves recovery
-metadata if Smithay construction fails, and performs checked KMS cleanup.
+`SmithayOutputRegistry` owns the multi-output transaction boundary. It tracks
+the staged participants, their outstanding VBlanks, and invalidation caused
+by hotplug. `staged_mode_batch_ready()` reports readiness only when every
+participant has completed its first post-modeset frame and the batch has not
+been invalidated. `finalize_staged_mode_batch()` is now an explicit operation:
+it verifies readiness and the absence of pending frames, then discards every
+presenter's rollback target. VBlank handling deliberately never calls it.
 
-The separate logical publication boundary remains outstanding: physical
-modeset completion must be coordinated with the staged `OutputManager`
-candidate before the new logical mode is published.
+`DrmSurfaceManager` does not stage modes, track pending frames, handle VBlank
+or own a presentation backend. It discovers and retains native DRM surfaces
+until handoff, records CRTC ownership, preserves recovery metadata if Smithay
+construction fails, and performs checked KMS cleanup.
+
+**Integration still outstanding:** no Calloop-owned configuration coordinator
+currently retains the detached logical candidate alongside the KMS batch.
+Consequently, the new readiness/finalization API is not yet called by a
+runtime transaction path, and live physical mode changes are not yet exposed
+as a working display-management feature. The coordinator must publish the
+matching logical/Wayland state only after every VBlank, call the explicit KMS
+finalizer only after publication succeeds, and abort the entire KMS batch if
+publication fails. Requests must be serialized on the Calloop owner; the
+Wayland event loop must never block waiting for VBlank.
 
 ## Two-phase output configuration
 
