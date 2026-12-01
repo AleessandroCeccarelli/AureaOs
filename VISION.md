@@ -107,7 +107,7 @@ Its technical direction includes:
 - Fedora Linux 45.
 - Wayland and Smithay for the desktop graphics architecture.
 - OpenGL ES 2 through EGL as the compositor rendering API, integrated through Smithay.
-- Smithay/Pixman as the planned software fallback, subject to validation.
+- Smithay GLES2/EGL as the sole compositor renderer and presentation path; no software-renderer fallback is planned.
 - PipeWire for multimedia infrastructure.
 - NetworkManager for network management.
 - systemd for system and service management.
