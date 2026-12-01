@@ -363,15 +363,15 @@ surfaces if any member fails or disconnects. The shell-to-compositor request
 transport and a concrete implementation of the shared `DisplayManager`
 contract are also still absent.
 
-The server now has an isolated `PendingDisplayConfiguration` transaction
-state primitive in `server/display_configuration/transaction.rs`. It retains
-one detached `OutputManager` candidate and the complete set of outputs waiting
-for first-frame VBlank confirmation. It rejects empty/duplicate participant
-sets, ignores unrelated VBlank IDs, requires every participant to complete,
-and makes invalidation terminal so an unplugged output cannot be mistaken for
-a successful partial commit. This is a state-machine foundation only: it is
-not yet owned by `WaylandState`, fed by DRM events, or connected to KMS staging
-and Wayland publication. Runtime application therefore remains incomplete.
+The server now retains `PendingDisplayConfiguration` in
+`WaylandState`, and the DRM event path forwards the exact `OutputId` whose
+Smithay frame completed to that transaction. `SmithayOutputRegistry::on_vblank`
+returns that identity directly, avoiding a second CRTC lookup. Output removal
+invalidates the candidate before teardown, and device removal invalidates the
+whole candidate so a surviving subset cannot be committed. The transaction
+still has no request-submission path and is not yet connected to KMS staging,
+candidate rendering, logical/Wayland publication, or finalization. Runtime
+application therefore remains incomplete.
 
 The runtime identity bridge is now present in
 `server/display_inventory.rs`. `DisplayInventory` allocates opaque
