@@ -113,6 +113,9 @@ pub(super) fn build(
         display_inventory: super::display_inventory::DisplayInventory::new(),
 
         #[cfg(feature = "drm")]
+        pending_display_configuration: None,
+
+        #[cfg(feature = "drm")]
         drm_surfaces: std::collections::HashMap::new(),
 
         #[cfg(feature = "drm")]
