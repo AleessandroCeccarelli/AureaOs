@@ -162,6 +162,27 @@ impl WaylandServer {
         self.state.session_active
     }
 
+    /// Returns the currently discovered display descriptors.
+    ///
+    /// The inventory is maintained from the compositor's authoritative output
+    /// registry and is available before the event loop starts.
+    #[cfg(feature = "drm")]
+    pub fn displays(&self) -> Vec<aurea_desktop_api::display::DisplayDescriptor> {
+        self.state.display_inventory.snapshot()
+    }
+
+    /// Subscribes to display connection and capability changes.
+    ///
+    /// Events are delivered in inventory reconciliation order. A receiver
+    /// created after startup receives future changes, not a replay of the
+    /// current inventory; call `displays` first for the initial snapshot.
+    #[cfg(feature = "drm")]
+    pub fn subscribe_display_events(
+        &mut self,
+    ) -> std::sync::mpsc::Receiver<aurea_desktop_api::display::DisplayEvent> {
+        self.state.display_inventory.subscribe()
+    }
+
     #[cfg(feature = "drm")]
     fn build(
         socket_name: &str,
