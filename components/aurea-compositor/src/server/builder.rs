@@ -78,7 +78,7 @@ pub(super) fn build(
     );
 
     #[cfg(feature = "drm")]
-    let (display_configuration_handle, display_configuration_receiver) = super::display_configuration::request_channel();
+    let (display_configuration_handle, display_configuration_receiver) =\n        super::display_configuration::request_channel();
 
     let mut state = WaylandState {
         display,
