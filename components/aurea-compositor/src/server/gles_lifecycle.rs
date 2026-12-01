@@ -35,9 +35,9 @@ pub(super) fn initialize_gles_backends(state: &mut WaylandState) {
 }
 
 /// Initializes Smithay GLES2/EGL for one DRM node using a retained DRM fd.
-pub(super) fn initialize_gles_backend(state: &mut WaylandState, node: DrmNode) {
+pub(super) fn initialize_gles_backend(state: &mut WaylandState, node: DrmNode) -> bool {
     if state.gles_backends.contains_key(&node) {
-        return;
+        return true;
     }
 
     let Some(gbm) = state.gbm_devices.get(node).cloned() else {
@@ -45,7 +45,7 @@ pub(super) fn initialize_gles_backend(state: &mut WaylandState, node: DrmNode) {
             %node,
             "AureaOS: cannot initialize GLES; device-owned GBM allocator is unavailable"
         );
-        return;
+        return false;
     };
 
     match GlesBackend::new(gbm) {
@@ -55,9 +55,11 @@ pub(super) fn initialize_gles_backend(state: &mut WaylandState, node: DrmNode) {
                 "AureaOS: Smithay GLES2/EGL renderer initialized"
             );
             state.gles_backends.insert(node, backend);
+            true
         }
         Err(error) => {
             tracing::warn!(%node, %error, "AureaOS: Smithay GLES2/EGL renderer unavailable");
+            false
         }
     }
 }
