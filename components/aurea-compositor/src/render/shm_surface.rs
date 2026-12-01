@@ -177,6 +177,7 @@ fn copy_surface_buffer(
     let snapshot = ShmBufferSnapshot::copy_from_wl_buffer(buffer);
     state.mark_processed(buffer.clone());
 
+    let is_dmabuf = matches!(&snapshot, Err(ShmBufferError::NotSharedMemory));
     let result = match snapshot {
         Ok(snapshot) => {
             state.replace(Some(snapshot));
@@ -200,7 +201,7 @@ fn copy_surface_buffer(
     // SHM buffers are different: their pixels have been copied into
     // compositor-owned memory (or the format was rejected), so the client may
     // safely reuse the buffer immediately.
-    if !matches!(snapshot, Err(ShmBufferError::NotSharedMemory)) {
+    if !is_dmabuf {
         smithay::backend::renderer::utils::Buffer::with_implicit(buffer.clone()).release();
     }
     result
