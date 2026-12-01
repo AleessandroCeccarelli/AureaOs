@@ -89,7 +89,7 @@ The approved source of truth is `docs/architecture/AUREAOS-DESKTOP-PLATFORM-ARCH
 
 ### Source changes committed to main
 
-- `components/aurea-compositor/Cargo.toml`: added the Smithay `backend_egl`, `renderer_gl` and `renderer_pixman` feature group. DRM now enables the new GLES feature. OpenGL ES remains temporarily enabled only because the current DRM surface pools and scanout code still directly depend on OpenGL ES types.
+- Historical migration note (superseded): an earlier intermediate revision temporarily added Smithay `renderer_pixman` and retained OpenGL ES-specific surface ownership. The current product contract and current `components/aurea-compositor/Cargo.toml` are GLES2/EGL only; no Pixman renderer feature or fallback is part of the active design.
 - `components/aurea-compositor/src/gles.rs`: added a narrow owner for Smithay's GBM-backed `EGLDisplay`, `EGLContext` and `GlesRenderer`. It does not implement a parallel GPU driver, allocator or presentation queue.
 - `components/aurea-compositor/src/server/gles_lifecycle.rs`: added per-DRM-node GLES initialization and removal lifecycle.
 - `server/state.rs`, `server/builder.rs`, `server.rs` and the DRM Udev device lifecycle now retain and initialize the GLES renderer across startup, hotplug, rollback and device removal.
@@ -105,7 +105,7 @@ The migration is not complete: `ManagedDrmSurface` still contains the legacy Ope
 1. Replace the OpenGL ES/CPU dual pools in `ManagedDrmSurface` with a Smithay GBM buffered-surface/swapchain ownership model and a single KMS page-flip lifecycle.
 2. Render AureaOS scene elements through Smithay `GlesRenderer` into the GBM DMA-BUF target, then queue that target through Smithay's DRM surface presentation path.
 3. Replace the OpenGL ES-specific frame dispatcher with one renderer/presentation interface; keep DMA-BUF import, direct scanout and explicit sync optional and capability-gated.
-4. Add the Smithay Pixman path only after its buffer allocation and KMS presentation route is integrated and performance measured.
+4. [SUPERSEDED] The historical Pixman fallback proposal was rejected. The active product contract is hardware GLES2/EGL only, with no software-renderer fallback.
 5. Remove OpenGL ES modules, Cargo feature/dependency edges, shaders, feedback paths, device-selection code, obsolete GPU inventory, tests and documentation only after no live code path depends on them.
 6. Reconcile the installer preflight and ISO package set with EGL/GLES capabilities, not EGL/OpenGL ES support requirements.
 
@@ -339,3 +339,26 @@ A second source pass traced the exact service wrapper and initial KMS surface al
 This narrows the next decisive investigation to the target machine's journal and DRM topology, rather than changing wallpaper code or adding another rendering path. In particular, capture the `aurea-desktop.service` journal from one failed boot and identify whether the last successful stage is libseat/DRM open, GBM/EGL initialization, KMS surface creation, Smithay presenter construction, or first frame/VBlank. No code change is justified without that runtime evidence.
 
 No build, test, CI, ISO generation or hardware validation was run.
+
+
+## 1 December 2026 — first-frame startup sequence audit
+
+A further source pass followed the complete initial startup order in `server/builder.rs`, `output_lifecycle.rs`, `smithay_output_lifecycle.rs`, `smithay_output.rs`, `rendering.rs` and `event_loop.rs`.
+
+The current startup sequence is:
+
+1. Create the libseat session and open the primary DRM device.
+2. Register Udev discovery and open each available DRM node through the same active seat. The already-open primary node is retained rather than opened a second time.
+3. Create one GBM device per opened DRM node, then initialize the Smithay EGL display and GLES renderer on that GBM device.
+4. Discover connected connectors, choose a compatible unreserved CRTC, and create the native KMS surface at the preferred timing.
+5. Register logical outputs, publish their Wayland globals, and transfer each KMS surface to a Smithay `DrmCompositor` presenter. Presenter construction requires the GLES backend for the same DRM node.
+6. Center the pointer on the primary output, register the Wayland socket and DRM VBlank notifiers, then enter Calloop.
+7. Request the initial output frames. The dispatcher renders only pending outputs; Smithay queues the frame and completes swapchain ownership on the matching CRTC VBlank.
+
+The live GLES presenter prepares the wallpaper texture, desktop artwork, context-menu artwork and native cursor before submitting the scene. The wallpaper is appended behind application surfaces; the native cursor is inserted at the front. This confirms that the wallpaper/cursor drawing path is not merely an unconnected prototype.
+
+The source does not establish a deterministic failure in this sequence. In particular, the CRTC selection is compatible-mask checked, but only the target machine can confirm the actual connector/encoder/CRTC topology and whether its kernel driver accepts the selected mode and GBM scanout formats. No source-only conclusion can replace the missing boot journal and physical KMS evidence.
+
+A diagnostic weakness remains in the recovery wrapper: `aurea-live-session` executes the compositor once, then replaces itself with a shell after either a successful exit or a failure. The systemd unit consequently remains active while the shell is open and does not automatically retry a transient compositor failure. This is a recovery-policy issue, not proof of the graphics failure's cause; changing it to an automatic restart without bounded failure handling could create an invisible restart loop.
+
+No build, format, test, CI, ISO generation or hardware validation was run.
