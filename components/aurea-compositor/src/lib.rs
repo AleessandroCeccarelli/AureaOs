@@ -30,5 +30,5 @@ pub use compositor::AureaCompositor;
 pub use gpu::{GpuAvailability, GpuDevice, GpuManager, GpuManagerError, GpuSelectionMetadata};
 pub use renderer::{RenderBackend, RenderPreference};
 #[cfg(feature = "drm")]
-pub use server::DisplayConfigurationHandle;
+pub use server::{CompositorDisplayManager, DisplayConfigurationHandle};
 pub use server::WaylandServer;
