@@ -572,6 +572,7 @@ mod dmabuf_frame_lifetime_tests {
         let output = (17_u128 << 32) | 1;
 
         frames.begin_frame(output, HashSet::from([11]));
+        assert!(frames.references(&11));
         frames.complete_frame(output);
         assert!(frames.references(&11));
 
@@ -582,6 +583,10 @@ mod dmabuf_frame_lifetime_tests {
         frames.complete_frame(output);
         assert!(!frames.references(&11));
         assert!(frames.references(&12));
+
+        frames.begin_frame(output, HashSet::new());
+        frames.complete_frame(output);
+        assert!(!frames.references(&12));
 
         frames.disable_output(output);
         assert!(!frames.references(&12));
