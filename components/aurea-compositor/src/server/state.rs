@@ -87,6 +87,8 @@ pub(super) struct WaylandState {
     pub(super) pending_display_configuration: Option<super::display_configuration::PendingDisplayConfiguration>,
     #[cfg(feature = "drm")]
     pub(super) display_configuration_receiver: Receiver<super::display_configuration::DisplayConfigurationRequest>,
+    #[cfg(feature = "drm")]
+    pub(super) display_configuration_handle: super::display_configuration::DisplayConfigurationHandle,
 
     /// Runtime DisplayId-to-OutputId mapping and public display inventory.
     #[cfg(feature = "drm")]
