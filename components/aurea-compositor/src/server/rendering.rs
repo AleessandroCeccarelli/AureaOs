@@ -18,7 +18,9 @@ pub(super) fn render_pending_outputs(state: &mut WaylandState) -> io::Result<()>
     // its rollback at this event-loop safe point, but never render through an
     // unresolved transaction or while a participant still owns a queued frame.
     match state.smithay_outputs.retry_invalidated_mode_batch() {
-        Ok(true) => {}
+        Ok(true) => {
+            super::display_configuration::discard_invalidated_if_rolled_back(state);
+        }
         Ok(false) => return Ok(()),
         Err(error) => {
             return Err(io::Error::other(format!(
