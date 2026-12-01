@@ -118,14 +118,14 @@ pub(in crate::server) fn refresh_device_outputs(
     // ownership. If any clear fails, restore the logical manager and retain all
     // presenters so scanout can never outlive its resources.
     for output_id in &changes.removed {
-        if state.smithay_outputs.get(*output_id).is_some()
-            && let Err(error) = state.smithay_outputs.disable_output(*output_id)
-        {
-            *state.compositor.output_manager() = before.clone();
-            state.compositor.request_all_output_frames();
-            return Err(io::Error::other(format!(
-                "cannot remove DRM output {output_id}; Smithay KMS disable failed and the logical output set was restored: {error}"
-            )));
+        if state.smithay_outputs.get(*output_id).is_some() {
+            if let Err(error) = state.smithay_outputs.disable_output(*output_id) {
+                *state.compositor.output_manager() = before.clone();
+                state.compositor.request_all_output_frames();
+                return Err(io::Error::other(format!(
+                    "cannot remove DRM output {output_id}; Smithay KMS disable failed and the logical output set was restored: {error}"
+                )));
+            }
         }
     }
 
