@@ -101,13 +101,8 @@ pub(super) fn apply(
         TouchpadSettingStatus::Unsupported
     };
 
-    #[cfg(feature = "drm")]
-    let disable_while_trackpointing = if device.config_dwtp_is_available() {
-        status(device.config_dwtp_set_enabled(settings.disable_while_trackpointing()))
-    } else {
-        TouchpadSettingStatus::Unsupported
-    };
-    #[cfg(not(feature = "drm"))]
+    // The pinned libinput API has no DWTP control; report it as unsupported
+    // rather than aliasing it to the distinct disable-while-typing setting.
     let disable_while_trackpointing = TouchpadSettingStatus::Unsupported;
 
     let click_methods = device.config_click_methods();
