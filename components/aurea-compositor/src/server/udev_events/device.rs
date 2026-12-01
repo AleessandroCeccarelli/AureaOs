@@ -51,6 +51,7 @@ pub(in crate::server) fn handle_drm_event(
                         transaction.on_vblank(output_id);
                     }
                     retry_invalidated_kms_batch(state);
+                    super::super::display_configuration::complete_if_ready(state);
                     return;
                 }
                 Ok(None) if state.smithay_outputs.owns_crtc(node, crtc) => {
