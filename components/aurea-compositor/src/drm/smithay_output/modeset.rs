@@ -161,6 +161,11 @@ impl SmithayDrmOutput {
         )
     }
 
+    /// Commits the staged mode after the complete display transaction succeeds.
+    pub fn commit_staged_mode(&mut self) {
+        self.mode_transition.commit();
+    }
+
     /// Aborts a staged mode before KMS accepts a frame in that mode.
     pub fn abort_staged_mode(&mut self) -> Result<(), String> {
         self.mode_transition

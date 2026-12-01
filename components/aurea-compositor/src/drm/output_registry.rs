@@ -139,6 +139,31 @@ impl SmithayOutputRegistry {
         Ok(())
     }
 
+    /// Commits a staged batch after every participating CRTC has completed its
+    /// first frame in the new mode. No rollback target is discarded early.
+    pub(crate) fn commit_staged_modes(&mut self, output_ids: &[OutputId]) -> Result<(), String> {
+        let mut seen = std::collections::HashSet::with_capacity(output_ids.len());
+        for output_id in output_ids {
+            if !seen.insert(*output_id) {
+                return Err(format!("output {output_id} appears more than once in the KMS mode batch"));
+            }
+            let presenter = self.outputs.get(output_id).ok_or_else(|| {
+                format!("no Smithay presenter is registered for output {output_id}")
+            })?;
+            if presenter.has_pending_frame() {
+                return Err(format!("output {output_id} has not completed its KMS frame"));
+            }
+        }
+
+        for output_id in output_ids {
+            self.outputs
+                .get_mut(output_id)
+                .expect("presenter existence was validated before commit")
+                .commit_staged_mode();
+        }
+        Ok(())
+    }
+
     /// Rolls back every staged mode in a batch that has not been submitted.
     ///
     /// All presenters are visited even when one rollback fails, so the caller
