@@ -118,11 +118,25 @@ impl DisplayManager for CompositorDisplayManager {
         &self,
         configuration: DisplayConfiguration,
     ) -> Result<(), DisplayManagerError> {
+        let management_mode = configuration.management_mode;
+        let refresh_policies = configuration.outputs.iter()
+            .map(|output| (output.display, output.refresh_policy))
+            .collect::<BTreeMap<_, _>>();
         let translated = self.translate(configuration)?;
         let completion = self.configuration.submit(translated)
             .map_err(|_| DisplayManagerError::ApplyFailed)?;
         match completion.recv() {
-            Ok(Ok(())) => Ok(()),
+            Ok(Ok(())) => {
+                if let Ok(mut snapshot) = self.snapshot.write() {
+                    snapshot.configuration.management_mode = management_mode;
+                    for output in &mut snapshot.configuration.outputs {
+                        if let Some(policy) = refresh_policies.get(&output.display) {
+                            output.refresh_policy = *policy;
+                        }
+                    }
+                }
+                Ok(())
+            },
             Ok(Err(message)) if message.to_ascii_lowercase().contains("rollback failed") => {
                 Err(DisplayManagerError::RollbackFailed)
             }
