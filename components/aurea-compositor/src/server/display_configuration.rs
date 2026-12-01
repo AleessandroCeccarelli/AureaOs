@@ -111,6 +111,15 @@ pub(super) fn stage_output_configurations(
             .get(*output_id)
             .ok_or_else(|| io::Error::other(format!("candidate lost output {output_id}")))?;
 
+        // Do not allow the lower-level public configuration queue to bypass
+        // the display-manager guard and publish an enabled-state change without
+        // a matching native CRTC disable/enable transaction.
+        if current.is_enabled() != prepared.is_enabled() {
+            return Err(io::Error::other(format!(
+                "native CRTC enable/disable transactions are not yet supported for output {output_id}"
+            )));
+        }
+
         if current.current_mode() != prepared.current_mode() {
             if !current.is_enabled() || !prepared.is_enabled() {
                 return Err(io::Error::other(format!(
