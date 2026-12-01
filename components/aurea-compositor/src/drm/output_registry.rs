@@ -199,7 +199,7 @@ impl SmithayOutputRegistry {
         }
 
         if self.staged_mode_batch.as_ref().is_some_and(|batch| {
-            output_ids.iter().all(|output_id| batch.contains(output_id))
+            batch.iter().all(|output_id| seen.contains(output_id))
         }) {
             self.staged_mode_batch = None;
         }
@@ -335,6 +335,7 @@ impl SmithayOutputRegistry {
     }
 
     pub(crate) fn clear(&mut self) {
+        self.staged_mode_batch = None;
         self.outputs.clear();
     }
 }
