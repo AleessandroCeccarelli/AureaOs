@@ -29,27 +29,21 @@ impl KmsModeTransition {
         }
     }
 
-    fn ensure_mode(
-        &mut self,
-        compositor: &mut NativeDrmCompositor,
-        frame_pending: bool,
+    fn resolve_mode(
+        &self,
+        compositor: &NativeDrmCompositor,
         width: u32,
         height: u32,
         refresh_millihz: u32,
-    ) -> Result<(), String> {
+    ) -> Result<Option<smithay::reexports::drm::control::Mode>, String> {
         let current = compositor.current_mode();
-
-        // Logical output modes intentionally collapse duplicate timings.
-        // If the requested logical mode already corresponds to the active
-        // native timing, keep it instead of rejecting an otherwise harmless
-        // refresh because the monitor also advertises equivalent timings.
         if self.native_modes.iter().any(|(info, native)| {
             *native == current
                 && info.width() == width
                 && info.height() == height
                 && info.refresh_millihz() == refresh_millihz
         }) {
-            return Ok(());
+            return Ok(None);
         }
 
         let mut matches = self.native_modes.iter().filter(|(info, _)| {
@@ -67,6 +61,32 @@ impl KmsModeTransition {
                 "logical mode {width}x{height}@{refresh_millihz}mHz maps to multiple native DRM timings"
             ));
         }
+        Ok((current != native).then_some(native))
+    }
+
+    /// Checks a logical mode without changing the active KMS mode or swapchain.
+    pub(super) fn validate_mode(
+        &self,
+        compositor: &NativeDrmCompositor,
+        width: u32,
+        height: u32,
+        refresh_millihz: u32,
+    ) -> Result<(), String> {
+        self.resolve_mode(compositor, width, height, refresh_millihz)
+            .map(|_| ())
+    }
+
+    fn ensure_mode(
+        &mut self,
+        compositor: &mut NativeDrmCompositor,
+        frame_pending: bool,
+        width: u32,
+        height: u32,
+        refresh_millihz: u32,
+    ) -> Result<(), String> {
+        let Some(native) = self.resolve_mode(compositor, width, height, refresh_millihz)? else {
+            return Ok(());
+        };
         if current != native {
             if frame_pending || self.staged_previous_mode.is_some() {
                 return Err(
@@ -121,6 +141,21 @@ impl SmithayDrmOutput {
         self.mode_transition.ensure_mode(
             &mut self.compositor,
             self.frame_pending,
+            width,
+            height,
+            refresh_millihz,
+        )
+    }
+
+    /// Validates a requested logical mode without changing KMS state.
+    pub fn validate_mode(
+        &self,
+        width: u32,
+        height: u32,
+        refresh_millihz: u32,
+    ) -> Result<(), String> {
+        self.mode_transition.validate_mode(
+            &self.compositor,
             width,
             height,
             refresh_millihz,
