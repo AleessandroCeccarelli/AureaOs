@@ -55,7 +55,11 @@ fn retry_queued_device_changes(state: &mut WaylandState) {
             // first so open_and_integrate can establish GBM and EGL/GLES;
             // checking renderer readiness before this branch would keep every
             // deferred new device in the queue forever.
-            if !state.udev_device_ids.iter().any(|(known, _)| *known == node) {
+            if !state
+                .udev_device_ids
+                .iter()
+                .any(|(known, _)| *known == node)
+            {
                 continue;
             }
             match open_and_integrate(state, node) {
@@ -179,7 +183,9 @@ pub(in crate::server) fn handle_drm_event(
             let disable = state.smithay_outputs.disable_device(node.dev_id() as u64);
             let rollback = state.smithay_outputs.abort_staged_mode_batch();
             let message = match (disable, rollback) {
-                (Ok(()), Ok(())) => format!("DRM device {node}: {error}; affected outputs were safely disabled"),
+                (Ok(()), Ok(())) => {
+                    format!("DRM device {node}: {error}; affected outputs were safely disabled")
+                }
                 (Err(disable_error), Ok(())) => format!(
                     "DRM device {node}: {error}; affected output disable failed: {disable_error}"
                 ),

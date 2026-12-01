@@ -270,7 +270,7 @@ pub(super) fn complete_if_ready(state: &mut WaylandState) {
         let message = match rollback {
             Ok(()) => {
                 format!("AureaOS: display inventory validation failed before commit: {error}")
-            },
+            }
             Err(rollback_error) => format!(
                 "AureaOS: display inventory validation failed before commit: {error}; KMS rollback failed: {rollback_error}"
             ),
