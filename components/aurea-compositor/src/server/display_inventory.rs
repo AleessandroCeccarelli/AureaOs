@@ -157,9 +157,16 @@ impl DisplayInventory {
             next_id: self.next_id,
             outputs: self.outputs.clone(),
             subscribers: Vec::new(),
-            manager_snapshot: Arc::clone(&self.manager_snapshot),
-            manager_output_ids: Arc::clone(&self.manager_output_ids),
-            manager_subscribers: Arc::clone(&self.manager_subscribers),
+            manager_snapshot: Arc::new(RwLock::new(DisplayManagerSnapshot {
+                displays: Vec::new(),
+                configuration: DisplayConfiguration {
+                    management_mode: DisplayManagementMode::Automatic,
+                    layout: DisplayLayout::default(),
+                    outputs: Vec::new(),
+                },
+            })),
+            manager_output_ids: Arc::new(RwLock::new(BTreeMap::new())),
+            manager_subscribers: Arc::new(Mutex::new(Vec::new())),
         };
         preview.reconcile(registry)
     }
@@ -258,6 +265,36 @@ impl DisplayInventory {
         self.subscribers
             .retain(|subscriber| subscriber.send(event.clone()).is_ok());
     }
+    #[test]
+    fn manager_snapshot_and_mapping_follow_authoritative_output_layout() {
+        let mode = OutputMode::new(1920, 1080, 60_000).unwrap();
+        let output = DisplayOutput::new(10, "DP-1", vec![mode], mode, 1).unwrap();
+        let mut manager = OutputManager::new();
+        manager.register(output, (-1920, 48)).unwrap();
+
+        let mut inventory = DisplayInventory::new();
+        let manager_handle = inventory.manager_handle({
+            let (handle, _receiver) = super::super::display_configuration::request_channel();
+            handle
+        });
+        let events = manager_handle.subscribe();
+
+        inventory.reconcile_manager(&manager).unwrap();
+
+        let snapshot = manager_handle.snapshot();
+        assert_eq!(snapshot.displays.len(), 1);
+        assert_eq!(snapshot.configuration.outputs.len(), 1);
+        assert_eq!(
+            snapshot.configuration.outputs[0].mode,
+            Some(DisplayMode::new(1920, 1080, 60_000).unwrap())
+        );
+        let placement = snapshot.configuration.layout.placements[0];
+        assert_eq!(placement.position, DisplayPosition::new(-1920, 48));
+        assert!(placement.enabled);
+        assert_eq!(inventory.output_id(placement.display), Some(10));
+        assert!(matches!(events.try_recv(), Ok(DisplayEvent::Connected(_))));
+    }
+
 }
 
 fn connector_from_name(name: &str) -> DisplayConnector {
