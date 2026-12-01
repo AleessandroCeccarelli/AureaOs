@@ -81,11 +81,11 @@ impl DisplayInventory {
                 let changed = existing.name != output.name()
                     || existing.supported_modes != modes
                     || existing.current_mode != Some(current_mode)
-                    || existing.connected != output.is_enabled();
+                    || existing.connected != true;
                 existing.name = output.name().to_owned();
                 existing.supported_modes = modes;
                 existing.current_mode = Some(current_mode);
-                existing.connected = output.is_enabled();
+                existing.connected = true;
                 let event = changed.then(|| existing.clone());
                 if let Some(descriptor) = event {
                     self.publish(DisplayEvent::CapabilitiesChanged(descriptor));
@@ -99,7 +99,7 @@ impl DisplayInventory {
             let descriptor = DisplayDescriptor {
                 id, name: output.name().to_owned(),
                 connector: connector_from_name(output.name()),
-                connected: output.is_enabled(),
+                connected: true,
                 supported_modes: modes, current_mode: Some(current_mode),
                 capabilities: DisplayCapabilities::default(),
             };

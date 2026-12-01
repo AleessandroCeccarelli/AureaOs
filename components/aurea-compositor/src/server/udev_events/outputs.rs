@@ -58,6 +58,15 @@ pub(in crate::server) fn remove_device_outputs(state: &mut WaylandState, node: D
         state.compositor.output_manager().unregister(id);
     }
 
+    // Keep the public inventory synchronized with the authoritative output
+    // registry after the complete device removal.
+    if let Err(error) = state
+        .display_inventory
+        .reconcile(state.compositor.output_manager().registry())
+    {
+        state.error = Some(io::Error::other(error));
+    }
+
     // A whole DRM device may disappear while the pointer is on one of its
     // outputs. Reposition it only after every output from that device is gone.
     state.compositor.center_pointer_on_primary_output();

@@ -259,6 +259,15 @@ pub(super) fn build(
         }
     }
 
+    // Publish the initial inventory only after native presenters have been
+    // initialized, so the public display service never advertises an output
+    // that failed the KMS/GLES presentation setup.
+    #[cfg(feature = "drm")]
+    state
+        .display_inventory
+        .reconcile(state.compositor.output_manager().registry())
+        .map_err(io::Error::other)?;
+
     // A DRM compositor with an active display must start with a valid,
     // visible pointer location. Do not silently boot at (0, 0), which may be
     // outside a negative-origin or rearranged monitor layout.
