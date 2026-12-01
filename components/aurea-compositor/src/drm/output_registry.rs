@@ -272,6 +272,11 @@ impl SmithayOutputRegistry {
         } else if errors.is_empty() {
             Err("rollback request did not cover the complete staged KMS batch".into())
         } else {
+            // A failed rollback is not a completed abort. Keep the remaining
+            // rollback targets and schedule safe-point retries after any queued
+            // frame completes; otherwise publication/render failure paths can
+            // strand a staged batch that is no longer owned by a live request.
+            self.invalidated_mode_batch = true;
             Err(errors.join("; "))
         }
     }
