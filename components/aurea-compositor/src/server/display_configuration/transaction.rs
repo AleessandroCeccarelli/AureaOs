@@ -12,7 +12,7 @@ use crate::{output::{OutputId, manager::OutputManager}};
 /// A prepared logical configuration retained until every KMS participant
 /// confirms its first frame at the requested mode.
 #[derive(Debug)]
-pub(super) struct PendingDisplayConfiguration {
+pub(in crate::server) struct PendingDisplayConfiguration {
     candidate: OutputManager,
     changed_outputs: Vec<OutputId>,
     awaiting_vblank: BTreeSet<OutputId>,
@@ -27,7 +27,7 @@ impl PendingDisplayConfiguration {
     /// The caller must pass the complete set of changed outputs that require
     /// physical presentation. Logical-only changes should be committed outside
     /// this KMS transaction.
-    pub(super) fn new(
+    pub(in crate::server) fn new(
         candidate: OutputManager,
         changed_outputs: Vec<OutputId>,
         awaiting_outputs: Vec<OutputId>,
@@ -65,52 +65,52 @@ impl PendingDisplayConfiguration {
         })
     }
 
-    pub(super) fn with_completion(mut self, completion: Sender<Result<(), String>>) -> Self {
+    pub(in crate::server) fn with_completion(mut self, completion: Sender<Result<(), String>>) -> Self {
         self.completion = Some(completion);
         self
     }
 
-    pub(super) fn complete(self, result: Result<(), String>) {
+    pub(in crate::server) fn complete(self, result: Result<(), String>) {
         if let Some(completion) = self.completion {
             let _ = completion.send(result);
         }
     }
 
     /// Records completion only for an output participating in this transaction.
-    pub(super) fn on_vblank(&mut self, output_id: OutputId) -> bool {
+    pub(in crate::server) fn on_vblank(&mut self, output_id: OutputId) -> bool {
         self.awaiting_vblank.remove(&output_id)
     }
 
     /// Invalidates the candidate only when the removed output participates.
-    pub(super) fn invalidate_output(&mut self, output_id: OutputId) {
+    pub(in crate::server) fn invalidate_output(&mut self, output_id: OutputId) {
         if self.changed_outputs.contains(&output_id) {
             self.invalidated = true;
         }
     }
 
     /// Marks the entire transaction unusable after device loss.
-    pub(super) fn invalidate(&mut self) {
+    pub(in crate::server) fn invalidate(&mut self) {
         self.invalidated = true;
     }
 
-    pub(super) fn is_ready(&self) -> bool {
+    pub(in crate::server) fn is_ready(&self) -> bool {
         !self.invalidated && self.awaiting_vblank.is_empty()
     }
 
-    pub(super) fn is_invalidated(&self) -> bool {
+    pub(in crate::server) fn is_invalidated(&self) -> bool {
         self.invalidated
     }
 
-    pub(super) fn awaiting_vblank(&self) -> impl Iterator<Item = OutputId> + '_ {
+    pub(in crate::server) fn awaiting_vblank(&self) -> impl Iterator<Item = OutputId> + '_ {
         self.awaiting_vblank.iter().copied()
     }
 
-    pub(super) fn changed_outputs(&self) -> &[OutputId] {
+    pub(in crate::server) fn changed_outputs(&self) -> &[OutputId] {
         &self.changed_outputs
     }
 
     /// Builds the exact first-frame target from the detached logical candidate.
-    pub(super) fn render_target(
+    pub(in crate::server) fn render_target(
         &self,
         output_id: OutputId,
     ) -> Option<crate::renderer::RenderTarget> {
@@ -119,7 +119,7 @@ impl PendingDisplayConfiguration {
 
     /// Consumes the transaction only after the caller has independently
     /// verified KMS batch readiness and successful Wayland publication.
-    pub(super) fn into_candidate(self) -> Result<(OutputManager, Vec<OutputId>, Sender<Result<(), String>>), Self> {
+    pub(in crate::server) fn into_candidate(self) -> Result<(OutputManager, Vec<OutputId>, Sender<Result<(), String>>), Self> {
         if !self.is_ready() {
             return Err(self);
         }
