@@ -188,7 +188,6 @@ impl DmabufImportLayout {
     }
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::plane_height;
