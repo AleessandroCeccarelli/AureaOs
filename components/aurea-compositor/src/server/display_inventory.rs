@@ -118,8 +118,12 @@ impl DisplayInventory {
                 output.current_mode().width(),
                 output.current_mode().height(),
                 output.current_mode().refresh_millihz(),
-            ).ok_or("Compositor exposed an invalid current display mode")?;
-            let refresh_policy = previous.configuration.outputs.iter()
+            )
+            .ok_or("Compositor exposed an invalid current display mode")?;
+            let refresh_policy = previous
+                .configuration
+                .outputs
+                .iter()
                 .find(|entry| entry.display == descriptor.id)
                 .map(|entry| entry.refresh_policy)
                 .unwrap_or(DisplayRefreshPolicy::Automatic);
