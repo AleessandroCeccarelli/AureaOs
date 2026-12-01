@@ -18,7 +18,7 @@ use aurea_desktop_api::display::{
     DisplayScale,
 };
 
-use crate::output::{OutputId, OutputManager, OutputRegistry};
+use crate::output::{OutputId, OutputRegistry, manager::OutputManager};
 
 /// Owns runtime display identifiers and their explicit mapping to compositor outputs.
 ///
