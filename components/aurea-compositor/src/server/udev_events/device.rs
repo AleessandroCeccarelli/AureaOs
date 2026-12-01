@@ -131,7 +131,7 @@ pub(in crate::server) fn handle_drm_event(
                     retry_queued_device_changes(state);
                     return;
                 }
-                Ok(None) if state.smithay_outputs.owns_crtc(node, crtc) => {
+                Ok(None) if state.smithay_outputs.owns_crtc(node.clone(), crtc) => {
                     retry_invalidated_kms_batch(state);
                     retry_queued_device_changes(state);
                     return;
