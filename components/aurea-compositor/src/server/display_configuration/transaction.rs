@@ -124,7 +124,10 @@ impl PendingDisplayConfiguration {
             return Err(self);
         }
 
-        let completion = self.completion.expect("staged display transaction must have a completion channel");
+        let completion = self.completion.unwrap_or_else(|| {
+            let (completion, _receiver) = std::sync::mpsc::channel();
+            completion
+        });
         Ok((self.candidate, self.changed_outputs, completion))
     }
 }
