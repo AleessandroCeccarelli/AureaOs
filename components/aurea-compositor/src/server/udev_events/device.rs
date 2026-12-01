@@ -133,16 +133,24 @@ pub(in crate::server) fn handle_drm_event(
                 }
                 Ok(None) => {}
                 Err(error) => {
-                    // A failed VBlank completion cannot satisfy a staged
-                    // display transaction. Abort the native batch and resolve
-                    // the caller instead of leaving its request pending forever.
+                    // A failed VBlank completion leaves the submitted
+                    // swapchain buffer owned until KMS has been explicitly
+                    // quiesced. Clear this output first; only then can its
+                    // pending-frame guard be released and the batch rolled back.
+                    let output_disable = state.smithay_outputs.disable_output(output_id);
                     let rollback = state.smithay_outputs.abort_staged_mode_batch();
-                    let message = match rollback {
-                        Ok(()) => format!(
-                            "Smithay GLES presentation completion failed for {node}, CRTC {crtc:?}: {error}"
+                    let message = match (output_disable, rollback) {
+                        (Ok(()), Ok(())) => format!(
+                            "Smithay GLES presentation completion failed for {node}, CRTC {crtc:?}: {error}; output was safely disabled"
                         ),
-                        Err(rollback_error) => format!(
+                        (Err(disable_error), Ok(())) => format!(
+                            "Smithay GLES presentation completion failed for {node}, CRTC {crtc:?}: {error}; output disable failed: {disable_error}"
+                        ),
+                        (Ok(()), Err(rollback_error)) => format!(
                             "Smithay GLES presentation completion failed for {node}, CRTC {crtc:?}: {error}; KMS transaction rollback failed: {rollback_error}"
+                        ),
+                        (Err(disable_error), Err(rollback_error)) => format!(
+                            "Smithay GLES presentation completion failed for {node}, CRTC {crtc:?}: {error}; output disable failed: {disable_error}; KMS transaction rollback failed: {rollback_error}"
                         ),
                     };
                     if let Some(transaction) = state.pending_display_configuration.take() {
@@ -159,14 +167,23 @@ pub(in crate::server) fn handle_drm_event(
             retry_queued_device_changes(state);
         }
         smithay::backend::drm::DrmEvent::Error(error) => {
-            // A DRM notifier error can prevent a staged participant from ever
-            // delivering its VBlank. Resolve the whole atomic display request
-            // and retain KMS rollback metadata if recovery itself fails.
+            // A DRM notifier error can prevent a staged participant from
+            // ever delivering its VBlank. Quiesce every presenter on the
+            // affected device before attempting rollback: a successful clear
+            // releases any uncertain pending-frame ownership, while failures
+            // retain the registry metadata and dependent graphics resources.
+            let disable = state.smithay_outputs.disable_device(node.dev_id() as u64);
             let rollback = state.smithay_outputs.abort_staged_mode_batch();
-            let message = match rollback {
-                Ok(()) => format!("DRM device {node}: {error}"),
-                Err(rollback_error) => format!(
+            let message = match (disable, rollback) {
+                (Ok(()), Ok(())) => format!("DRM device {node}: {error}; affected outputs were safely disabled"),
+                (Err(disable_error), Ok(())) => format!(
+                    "DRM device {node}: {error}; affected output disable failed: {disable_error}"
+                ),
+                (Ok(()), Err(rollback_error)) => format!(
                     "DRM device {node}: {error}; KMS transaction rollback failed: {rollback_error}"
+                ),
+                (Err(disable_error), Err(rollback_error)) => format!(
+                    "DRM device {node}: {error}; affected output disable failed: {disable_error}; KMS transaction rollback failed: {rollback_error}"
                 ),
             };
             if let Some(transaction) = state.pending_display_configuration.take() {
