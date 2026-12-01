@@ -32,7 +32,7 @@ Developing first-party replacements for these application categories may be cons
 
 ## Current Status
 
-**Latest fully green GitHub Actions run (Ubuntu 24.04, 17 November 2026; commit `29bb966975312d7ca862fcf18a826b8caf477f41`):** Rust formatting, desktop client compilation, locked workspace compilation, compositor compilation and tests, and workspace tests all passed. The RustSec audit completed with two explicitly allowed warnings for transitive `cgmath 0.18.0` (`RUSTSEC-2026-0196` unmaintained and `RUSTSEC-2026-0197` unsound); this is not a clean dependency report. This CI run does not validate physical DRM/KMS output or a bootable installation image. That historical CI run predates the GLES2/EGL migration and does not validate the current renderer or physical DRM/KMS output.
+**Latest verified GitHub Actions run (1 December 2026, PR #27; commit `21727b7aad0e6945ad7fbda33f116d10182c4f36`):** [Run 46656332610](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/46656332610) passed Rust formatting, first Wayland client compilation, Fedora 45 workspace and DRM/GLES compositor compilation, workspace tests, DRM/GLES compositor tests, AVIF decoder tests, and native desktop compilation against Fedora libraries. The RustSec audit passed with three explicitly allowed upstream warnings: `cgmath 0.18.0` (unmaintained, `RUSTSEC-2026-0196`; unsound, `RUSTSEC-2026-0197`) and `paste 1.0.15` (unmaintained, `RUSTSEC-2024-0436`); no fixed upgrades are available. This is a successful source/automated-test run, not a clean dependency report or physical hardware certification. KIWI ISO creation, QEMU boot, and physical DRM/KMS output remain separate validation gates.
 
 
 ### Immediate architecture priorities
