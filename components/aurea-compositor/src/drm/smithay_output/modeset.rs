@@ -83,10 +83,10 @@ impl KmsModeTransition {
         width: u32,
         height: u32,
         refresh_millihz: u32,
-    ) -> Result<(), String> {
+    ) -> Result<bool, String> {
         let current = compositor.current_mode();
         let Some(native) = self.resolve_mode(compositor, width, height, refresh_millihz)? else {
-            return Ok(());
+            return Ok(false);
         };
         if frame_pending || self.staged_previous_mode.is_some() {
             return Err(
@@ -99,7 +99,7 @@ impl KmsModeTransition {
             .map_err(|error| format!("Smithay KMS mode change failed: {error}"))?;
         compositor.reset_buffers();
         self.staged_previous_mode = Some(current);
-        Ok(())
+        Ok(true)
     }
 
     fn abort(

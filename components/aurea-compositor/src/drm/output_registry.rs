@@ -43,6 +43,8 @@ pub(crate) struct SmithayOutputRegistry {
     outputs: HashMap<OutputId, SmithayDrmOutput>,
     /// Outputs whose first post-modeset frame must all complete before commit.
     staged_mode_batch: Option<HashSet<OutputId>>,
+    /// Members still waiting for their first post-modeset VBlank.
+    awaiting_mode_vblank: Option<HashSet<OutputId>>,
 }
 
 impl SmithayOutputRegistry {
@@ -146,7 +148,9 @@ impl SmithayOutputRegistry {
         }
 
         if !staged.is_empty() {
-            self.staged_mode_batch = Some(staged.into_iter().collect());
+            let participants = staged.into_iter().collect::<HashSet<_>>();
+            self.awaiting_mode_vblank = Some(participants.clone());
+            self.staged_mode_batch = Some(participants);
         }
         Ok(())
     }
@@ -211,6 +215,7 @@ impl SmithayOutputRegistry {
             batch.iter().all(|output_id| seen.contains(output_id))
         }) {
             self.staged_mode_batch = None;
+            self.awaiting_mode_vblank = None;
         }
         if errors.is_empty() {
             self.staged_mode_batch = None;
@@ -272,23 +277,20 @@ impl SmithayOutputRegistry {
             return Ok(false);
         }
 
-        let completes_batch = self
-            .staged_mode_batch
-            .as_ref()
-            .is_some_and(|batch| batch.len() == 1 && batch.contains(&output_id));
-        if completes_batch {
-            // Keep the final participant in the commit list. Removing it
-            // first would leave an empty list and silently skip finalizing
-            // its rollback target.
-            let completed_batch = self
-                .staged_mode_batch
-                .take()
-                .expect("completed batch remains registered");
-            self.commit_staged_modes(
-                &completed_batch.iter().copied().collect::<Vec<_>>(),
-            )?;
-        } else if let Some(batch) = self.staged_mode_batch.as_mut() {
-            batch.remove(&output_id);
+        if let Some(awaiting) = self.awaiting_mode_vblank.as_mut() {
+            awaiting.remove(&output_id);
+            if awaiting.is_empty() {
+                let completed_batch = self
+                    .staged_mode_batch
+                    .as_ref()
+                    .expect("VBlank wait set belongs to a staged mode batch")
+                    .iter()
+                    .copied()
+                    .collect::<Vec<_>>();
+                self.commit_staged_modes(&completed_batch)?;
+                self.staged_mode_batch = None;
+                self.awaiting_mode_vblank = None;
+            }
         } else {
             self.outputs
                 .get_mut(&output_id)
@@ -304,6 +306,7 @@ impl SmithayOutputRegistry {
             batch.remove(&output_id);
             if batch.is_empty() {
                 self.staged_mode_batch = None;
+                self.awaiting_mode_vblank = None;
             }
         }
         self.outputs.remove(&output_id)
@@ -317,6 +320,7 @@ impl SmithayOutputRegistry {
             batch.retain(|output_id| (*output_id >> 32) as u64 != device_id);
             if batch.is_empty() {
                 self.staged_mode_batch = None;
+                self.awaiting_mode_vblank = None;
             }
         }
         self.outputs
@@ -364,6 +368,7 @@ impl SmithayOutputRegistry {
 
     pub(crate) fn clear(&mut self) {
         self.staged_mode_batch = None;
+        self.awaiting_mode_vblank = None;
         self.outputs.clear();
     }
 }
