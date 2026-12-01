@@ -112,7 +112,7 @@ This is a direction and evaluation map, not a claim that the components are inte
 | Base OS | Fedora Linux 45 stable, kernel and packaged drivers; RPM Fusion Free and Nonfree enabled in the target image | Product integration, package policy and supported hardware matrix | Foundation; install individual third-party packages only after license/security/hardware review |
 | Session and services | systemd, D-Bus, logind/session mechanisms already selected | Aurea session lifecycle, service policy and user-facing controls | Foundation |
 | Wayland compositor | Smithay, Wayland protocols, Calloop, libseat; Fedora DRM/KMS, udev and libinput interfaces | Aurea compositor, shell, scene composition, input policy and window behavior | Foundation; reuse upstream backends, avoid parallel platform managers |
-| Rendering | Smithay GLES2 through EGL; Smithay Pixman is the only planned software renderer | Aurea scene composition, output policy and presentation integration | GLES path active in source; physical hardware validation still required; Pixman presentation not yet certified |
+| Rendering | Smithay GLES2 through EGL only | Aurea scene composition, output policy and presentation integration | GLES path active in source; physical hardware validation still required; no alternate renderer is planned |
 | Input | libinput, xkbcommon, kernel input interfaces | Unified settings, interaction policy, gestures and accessible behavior | Foundation |
 | Audio/video routing | PipeWire + WirePlumber | Aurea controls, device UX, privacy indicators and routing UI | Foundation/product integration |
 | Media pipelines | GStreamer 1.x | Aurea Media API, supported-format policy, capture/playback workflows | Product integration; Fedora Linux 45 packages GStreamer 1.26.x |
