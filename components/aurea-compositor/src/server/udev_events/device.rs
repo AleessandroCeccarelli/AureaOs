@@ -232,11 +232,39 @@ pub(super) fn open_and_integrate(state: &mut WaylandState, node: DrmNode) -> io:
 }
 
 pub(super) fn initialize_drm_surfaces(state: &mut WaylandState, node: DrmNode) -> io::Result<()> {
-    // A connector/mode refresh invalidates the old per-output swapchains.
+    // A refresh replaces every presenter on this DRM device, not only the
+    // connectors that Udev later reports as changed. Invalidate the complete
+    // device membership before tearing down any presenter so an in-flight
+    // multi-output modeset can never commit using stale KMS ownership.
+    let device_id = node.dev_id() as u64;
+    if state
+        .pending_display_configuration
+        .as_ref()
+        .is_some_and(|transaction| {
+            transaction
+                .changed_outputs()
+                .iter()
+                .any(|output_id| ((*output_id >> 32) as u64) == device_id)
+        })
+    {
+        if let Some(transaction) = state.pending_display_configuration.as_mut() {
+            transaction.invalidate();
+        }
+    }
+
+    state
+        .smithay_outputs
+        .invalidate_batch_for_device(device_id)
+        .map_err(|error| {
+            io::Error::other(format!(
+                "cannot refresh DRM surfaces for {node}; staged KMS transaction recovery is incomplete: {error}"
+            ))
+        })?;
+    super::super::display_configuration::discard_invalidated_if_rolled_back(state);
+
     // First disable every Smithay-owned KMS plane while this DRM device is
     // still active. If any disable fails, retain every presenter and its
     // graphics dependencies rather than dropping buffers that may still scan out.
-    let device_id = node.dev_id() as u64;
     state
         .smithay_outputs
         .disable_device(device_id)
