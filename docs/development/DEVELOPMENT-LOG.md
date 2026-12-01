@@ -325,3 +325,17 @@ Important limitation of this audit: source inspection identifies the exact failu
 The active renderer contract above is GLES2/EGL only. Older entries in this log that describe Pixman as a planned fallback, or describe the Smithay GLES presenter as inactive, are historical snapshots superseded by the current source and product contract. The current `components/aurea-compositor/Cargo.toml` DRM feature enables Smithay EGL/GL renderer support; it does not declare a Pixman renderer feature.
 
 No formatting, build, test, CI, ISO generation or hardware validation was run, as explicitly requested.
+
+
+### Follow-up: display failure visibility and desktop recovery behavior
+
+A second source pass traced the exact service wrapper and initial KMS surface allocator:
+
+- `tools/iso/scripts/aurea-live-session` runs the desktop executable once. If it exits with an error, the wrapper writes the exit status to tty1 and replaces itself with an interactive Bash recovery shell. It does not restart the compositor, so a failed graphical startup can leave the machine running at a shell rather than retrying the desktop.
+- `tools/iso/systemd/aurea-desktop.service` is a `Type=simple` service bound to tty1, started as user `aurea` with `PAMName=aurea-desktop` and `LIBSEAT_BACKEND=logind`. It has no systemd restart policy; because the wrapper remains alive in the recovery shell, systemd does not see the desktop process failure as a service exit.
+- KMS surface allocation walks each connected connector's encoders and selects the first compatible, not-yet-reserved CRTC. The resulting native surfaces are then passed to the Smithay GLES presenter. The allocator checks connector/encoder/CRTC compatibility, but source inspection alone cannot establish that the target laptop's firmware/kernel exposes the expected connector topology.
+- The default desktop model does select the embedded `aureaos-blue-flow` wallpaper. The compositor polls its asynchronous decoder and requests another frame when the pixels become ready; a missing wallpaper file is therefore not the first suspected cause of a completely blank boot.
+
+This narrows the next decisive investigation to the target machine's journal and DRM topology, rather than changing wallpaper code or adding another rendering path. In particular, capture the `aurea-desktop.service` journal from one failed boot and identify whether the last successful stage is libseat/DRM open, GBM/EGL initialization, KMS surface creation, Smithay presenter construction, or first frame/VBlank. No code change is justified without that runtime evidence.
+
+No build, test, CI, ISO generation or hardware validation was run.
