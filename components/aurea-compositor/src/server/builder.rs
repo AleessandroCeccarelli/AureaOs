@@ -278,7 +278,7 @@ pub(super) fn build(
     #[cfg(feature = "drm")]
     state
         .display_inventory
-        .reconcile(state.compositor.output_manager().registry())
+        .reconcile_manager(state.compositor.output_manager())
         .map_err(io::Error::other)?;
 
     // A DRM compositor with an active display must start with a valid,
