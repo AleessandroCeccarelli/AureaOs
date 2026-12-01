@@ -476,11 +476,14 @@ impl DmabufBufferUseRegistry {
 
         for buffer in buffers {
             let id = buffer.id();
-            state.buffers.entry(id.clone()).or_insert(DmabufBufferUseEntry {
-                buffer,
-                surface_uses: 0,
-                resource_destroyed: false,
-            });
+            state
+                .buffers
+                .entry(id.clone())
+                .or_insert(DmabufBufferUseEntry {
+                    buffer,
+                    surface_uses: 0,
+                    resource_destroyed: false,
+                });
             buffer_ids.insert(id);
         }
 
@@ -560,7 +563,6 @@ impl DmabufBufferUseRegistry {
 
         release_dmabuf_buffers(releasable);
     }
-
 }
 
 #[cfg(all(test, feature = "drm"))]
