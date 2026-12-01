@@ -73,6 +73,10 @@
     <package name="linux-firmware"/>
     <package name="libdrm"/>
     <package name="mesa-libgbm"/>
+    <package name="mesa-libEGL"/>
+    <package name="libglvnd-egl"/>
+    <package name="libglvnd-gles"/>
+    <package name="mesa-dri-drivers"/>
     <package name="libinput"/>
     <package name="libseat"/>
     <package name="libheif"/>
@@ -138,7 +142,6 @@
     <package name="python3"/>
     <package name="librsvg2-tools"/>
     <package name="xcursorgen"/>
-    <package name="libX11"/>
     <package name="libXcursor"/>
   </packages>
 </image>
