@@ -53,10 +53,12 @@ impl DmabufHandler for AureaCompositor {
     ) {
         use smithay::backend::allocator::Buffer;
 
-        // Match the exact FourCC/modifier pair advertised from EGL/GLES.
-        // The texture itself is imported later by its owning GLES renderer.
+        // Check the advertised FourCC/modifier pair and the complete plane
+        // metadata, then probe EGL with this exact allocation before accepting
+        // the Wayland import. A format-list match alone is not an import test.
         if !self.supports_dmabuf_format(dmabuf.format())
             || crate::render::dmabuf_layout::DmabufImportLayout::from_dmabuf(&dmabuf).is_err()
+            || !self.can_import_dmabuf(&dmabuf)
         {
             notifier.failed();
             return;
