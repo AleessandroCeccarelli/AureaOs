@@ -299,6 +299,14 @@ impl WaylandServer {
         })();
 
         #[cfg(feature = "drm")]
+        if let Some(transaction) = self.state.pending_display_configuration.take() {
+            transaction.complete(Err(
+                "display configuration was cancelled because the compositor is shutting down"
+                    .to_owned(),
+            ));
+        }
+
+        #[cfg(feature = "drm")]
         let cleanup_result = match self.state.smithay_outputs.disable_all() {
             Err(error) => Err(io::Error::other(format!(
                 "Smithay KMS shutdown failed; presenter and GBM/GLES resources were retained: {error}"
