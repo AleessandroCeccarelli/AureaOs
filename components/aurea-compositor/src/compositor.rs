@@ -109,8 +109,7 @@ pub struct AureaCompositor {
     #[cfg(feature = "drm")]
     dmabuf_main_device: Option<libc::dev_t>,
     #[cfg(feature = "drm")]
-    dmabuf_import_renderer:
-        Option<Weak<RefCell<smithay::backend::renderer::gles::GlesRenderer>>>,
+    dmabuf_import_renderer: Option<Weak<RefCell<smithay::backend::renderer::gles::GlesRenderer>>>,
     #[cfg(feature = "drm")]
     dmabuf_buffer_uses: crate::render::surface_tree::DmabufBufferUseRegistry,
     xdg_shell_state: XdgShellState,
