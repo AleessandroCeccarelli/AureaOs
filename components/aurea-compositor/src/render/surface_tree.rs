@@ -595,6 +595,26 @@ mod dmabuf_frame_lifetime_tests {
     }
 
     #[test]
+    fn shared_buffer_waits_until_every_output_replaces_or_disables_it() {
+        let mut frames = DmabufFrameTracker::<u64>::default();
+        let first = (17_u128 << 32) | 1;
+        let second = (18_u128 << 32) | 1;
+
+        frames.begin_frame(first, HashSet::from([11]));
+        frames.complete_frame(first);
+        frames.begin_frame(second, HashSet::from([11]));
+        frames.complete_frame(second);
+
+        frames.begin_frame(first, HashSet::from([12]));
+        frames.complete_frame(first);
+        assert!(frames.references(&11));
+
+        frames.disable_output(second);
+        assert!(!frames.references(&11));
+        assert!(frames.references(&12));
+    }
+
+    #[test]
     fn device_disable_retires_only_that_devices_pending_and_scanout_frames() {
         let mut frames = DmabufFrameTracker::<u64>::default();
         let first = (17_u128 << 32) | 1;
