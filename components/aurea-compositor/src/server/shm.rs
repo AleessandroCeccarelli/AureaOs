@@ -24,8 +24,8 @@ use crate::AureaCompositor;
 
 impl BufferHandler for AureaCompositor {
     fn buffer_destroyed(&mut self, _buffer: &WlBuffer) {
-        // SHM snapshots own copied pixels. DMA-BUF snapshots retain the
-        // original resource until their GPU work has completed.
+        // SHM snapshots own copied pixels. DMA-BUF surface ownership and
+        // pending GPU/scanout work are tracked until the matching frame boundary.
         #[cfg(feature = "drm")]
         self.dmabuf_buffer_destroyed(_buffer);
     }
