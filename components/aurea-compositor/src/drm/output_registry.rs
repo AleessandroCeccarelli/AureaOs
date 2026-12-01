@@ -345,17 +345,12 @@ impl SmithayOutputRegistry {
                     self.awaiting_mode_vblank = None;
                 }
             }
-        } else if self.staged_mode_batch.is_none() {
-            // A batch with no VBlank wait set is not an ordinary single-output
-            // transition: it means rollback failed or the batch was invalidated.
-            // Keep every surviving rollback target until explicit recovery; a
-            // successful frame on one CRTC must never commit only that member.
-            self.outputs
-                .get_mut(&output_id)
-                .expect("output identity was resolved from the registry")
-                .commit_staged_mode();
         }
 
+        // A VBlank outside an active batch only completes presentation. It must
+        // never discard a presenter's rollback target: transaction ownership is
+        // tracked by staged_mode_batch and is committed only after every member
+        // of that batch has completed its matching frame.
         Ok(true)
     }
 
