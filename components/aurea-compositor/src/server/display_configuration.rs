@@ -79,6 +79,11 @@ pub(super) fn stage_output_configurations(
             "another display configuration is already awaiting KMS completion",
         ));
     }
+    if !state.smithay_outputs.staged_mode_outputs().is_empty() {
+        return Err(io::Error::other(
+            "a previous KMS mode batch is still staged or awaiting rollback",
+        ));
+    }
     if configurations.is_empty() {
         return Err(io::Error::other("display configuration batch is empty"));
     }
