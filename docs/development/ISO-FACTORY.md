@@ -104,7 +104,7 @@ Structural validation is only the first gate. Before calling the ISO bootable:
 2. Write that exact ISO directly to a USB stick with Fedora Media Writer.
 3. Boot it on the target Lenovo in UEFI mode; do not use Ventoy for the primary acceptance test.
 4. At the GRUB menu, press `c`, run `videoinfo`, and record the modes exposed by the firmware. Confirm that the menu uses the best available full-screen mode.
-5. If the Live boot stalls, edit the kernel line for one diagnostic boot and append `rd.shell rd.debug log_buf_len=1M`. Capture `/run/initramfs/rdsosreport.txt`, `/run/initramfs/init.log`, `journalctl -b`, `dmesg` and `/proc/cmdline`.
+5. If the Live boot stalls, edit the kernel line for one diagnostic boot and append `rd.shell rd.debug rd.live.debug=1 log_buf_len=1M`. Capture `/run/initramfs/rdsosreport.txt`, `/run/initramfs/init.log`, `journalctl -b`, `dmesg` and `/proc/cmdline`.
 6. Confirm the AureaOS desktop appears and record the complete boot result.
 7. Continue with pointer/input, DRM/KMS, EGL/GLES and hardware validation.
 8. Test Ventoy separately only as an additional compatibility path.
