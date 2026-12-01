@@ -22,10 +22,16 @@ use super::{
 
 /// Retries invalidated KMS recovery whenever a DRM notifier provides a safe point.
 fn retry_invalidated_kms_batch(state: &mut WaylandState) {
-    if let Err(error) = state.smithay_outputs.retry_invalidated_mode_batch() {
-        state.error = Some(io::Error::other(format!(
-            "KMS transaction recovery after DRM VBlank failed: {error}"
-        )));
+    match state.smithay_outputs.retry_invalidated_mode_batch() {
+        Ok(true) => {
+            super::super::display_configuration::discard_invalidated_if_rolled_back(state);
+        }
+        Ok(false) => {}
+        Err(error) => {
+            state.error = Some(io::Error::other(format!(
+                "KMS transaction recovery after DRM VBlank failed: {error}"
+            )));
+        }
     }
 }
 
