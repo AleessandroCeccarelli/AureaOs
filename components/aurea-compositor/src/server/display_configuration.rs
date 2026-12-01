@@ -88,6 +88,11 @@ pub(super) fn stage_output_configurations(
         .prepare_output_configurations(configurations)
         .map_err(io::Error::other)?;
 
+    state
+        .display_inventory
+        .validate_reconcile(candidate.registry())
+        .map_err(io::Error::other)?;
+
     let mut native_modes = Vec::new();
     for (output_id, _) in configurations {
         let current = state
@@ -227,6 +232,11 @@ pub(super) fn complete_if_ready(state: &mut WaylandState) {
             return;
         }
     };
+
+    state
+        .display_inventory
+        .validate_reconcile(candidate.registry())
+        .map_err(io::Error::other)?;
 
     let display = state.display.handle();
     if let Err(error) = state.compositor.commit_prepared_output_configurations(
