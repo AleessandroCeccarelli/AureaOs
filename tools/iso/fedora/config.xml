@@ -38,6 +38,7 @@
     <package name="ca-certificates"/>
     <package name="fedora-gpg-keys"/>
     <package name="dnf5"/>
+    <package name="flatpak"/>
     <package name="generic-release"/>
     <package name="shadow-utils"/>
     <package name="grub2-efi-x64"/>
