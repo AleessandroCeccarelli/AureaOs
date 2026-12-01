@@ -266,7 +266,7 @@ impl AureaCompositor {
     }
 
     /// Updates per-surface DMA-BUF ownership while preserving buffers referenced
-    /// by another surface or by any output frame awaiting VBlank.
+    /// by another surface, a pending frame, or current output scanout.
     #[cfg(feature = "drm")]
     pub(crate) fn update_dmabuf_buffer_lifecycle(&mut self, root: &WlSurface) {
         crate::render::surface_tree::update_surface_tree_dmabuf_buffer_lifecycle(
@@ -311,7 +311,8 @@ impl AureaCompositor {
         self.dmabuf_buffer_uses.disable_all_frames();
     }
 
-    /// Marks the client resource destroyed while retaining any surface or in-flight frame ownership.
+    /// Marks the client resource destroyed while retaining surface, pending-frame,
+    /// or current-scanout ownership.
     #[cfg(feature = "drm")]
     pub(crate) fn dmabuf_buffer_destroyed(
         &mut self,
