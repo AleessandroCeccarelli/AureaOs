@@ -292,3 +292,14 @@ La GitHub Actions run `46513898787` è terminata con esito **success** per tutti
 - Documentata in `README.md` la regola architetturale vincolante: un file, una responsabilità; niente moduli contenitore e niente frammentazione artificiale.
 - Modifiche pubblicate su `main` nei commit `720ab62`, `b9eb5a7` e `2e03fdc`.
 - **Validazione deliberatamente rinviata:** come richiesto, non sono stati eseguiti format, build, test o CI durante questo blocco. La compilazione e i controlli vanno eseguiti dopo il completamento del blocco di lavoro successivo.
+
+
+## 1 December 2026 — public display manager connected to the Smithay KMS transaction path
+
+- Added `CompositorDisplayManager`, a thread-safe implementation of the shared `aurea_desktop_api::display::DisplayManager` contract.
+- Connected opaque public `DisplayId` values to compositor `OutputId` values through a reconciled mapping. The manager snapshot now carries the current supported modes, active mode, enabled state, logical position, and rational scale.
+- Translated Automatic/Manual mode requests through the hardware-independent mode selector and submitted the resulting native output changes to the existing Calloop-owned configuration queue.
+- Kept physical mode changes transactional: detached logical candidate, Smithay KMS mode staging, candidate-sized first frame, matching CRTC VBlank completion, Wayland publication, then KMS finalization. Failure is returned to the caller; the Wayland event loop never waits synchronously for VBlank.
+- Added source tests for manual mode/scale/position translation and safe rejection of enable/disable requests. These tests have **not yet been run**.
+- Enable/disable is deliberately rejected by the public bridge until the native CRTC lifecycle has an atomic, failure-safe rollback path. VRR remains unavailable unless the complete active pipeline reports verified capability; no VRR claim is made.
+- Changes are on the working branch `work/video-block-display-manager-bridge`; they have not been merged to `main`. Cargo formatting, workspace checks, compositor DRM/GLES checks, tests, CI and physical-display validation remain pending.
