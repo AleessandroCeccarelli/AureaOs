@@ -72,6 +72,13 @@ impl CompositorDisplayManager {
             .read()
             .map_err(|_| DisplayManagerError::ConfigurationRejected)?;
 
+        // The output manager currently has no primary-output transaction.
+        // Reject a change instead of returning success while leaving pointer
+        // placement and the published primary-display policy unchanged.
+        if request.layout.primary_display != snapshot.configuration.layout.primary_display {
+            return Err(DisplayManagerError::ConfigurationRejected);
+        }
+
         let mut translated = Vec::with_capacity(request.outputs.len());
         for requested in &request.outputs {
             let output_id = *output_ids
@@ -225,6 +232,7 @@ mod tests {
 
     fn manager() -> CompositorDisplayManager {
         let display_id = DisplayId(7);
+        let second_display_id = DisplayId(8);
         let mode = DisplayMode::new(1920, 1080, 60_000).unwrap();
         let high_refresh = DisplayMode::new(1920, 1080, 120_000).unwrap();
         let snapshot = DisplayManagerSnapshot {
@@ -245,21 +253,36 @@ mod tests {
                         enabled: true,
                         position: DisplayPosition::new(0, 0),
                         scale: DisplayScale::from_percent(100).unwrap(),
+                    }, DisplayPlacement {
+                        display: second_display_id,
+                        enabled: true,
+                        position: DisplayPosition::new(1920, 0),
+                        scale: DisplayScale::from_percent(100).unwrap(),
                     }],
                     primary_display: Some(display_id),
                 },
-                outputs: vec![DisplayOutputConfiguration {
-                    display: display_id,
-                    mode: Some(high_refresh),
-                    refresh_policy: DisplayRefreshPolicy::Automatic,
-                }],
+                outputs: vec![
+                    DisplayOutputConfiguration {
+                        display: display_id,
+                        mode: Some(high_refresh),
+                        refresh_policy: DisplayRefreshPolicy::Automatic,
+                    },
+                    DisplayOutputConfiguration {
+                        display: second_display_id,
+                        mode: Some(mode),
+                        refresh_policy: DisplayRefreshPolicy::Automatic,
+                    },
+                ],
             },
         };
         let (configuration, _receiver) = super::super::display_configuration::request_channel();
         CompositorDisplayManager::new(
             configuration,
             Arc::new(RwLock::new(snapshot)),
-            Arc::new(RwLock::new(BTreeMap::from([(display_id, 42)]))),
+            Arc::new(RwLock::new(BTreeMap::from([
+                (display_id, 42),
+                (second_display_id, 43),
+            ]))),
             Arc::new(Mutex::new(Vec::new())),
         )
     }
@@ -359,6 +382,52 @@ mod tests {
         assert_eq!(
             translated[0].1.mode,
             Some(OutputMode::new(1920, 1080, 60_000).unwrap())
+        );
+    }
+
+    #[test]
+    fn rejects_primary_display_changes_until_output_manager_supports_them() {
+        let manager = manager();
+        let first = DisplayId(7);
+        let second = DisplayId(8);
+        let mode = DisplayMode::new(1920, 1080, 60_000).unwrap();
+        let high_refresh = DisplayMode::new(1920, 1080, 120_000).unwrap();
+        let request = DisplayConfiguration {
+            management_mode: DisplayManagementMode::Automatic,
+            layout: DisplayLayout {
+                placements: vec![
+                    DisplayPlacement {
+                        display: first,
+                        enabled: true,
+                        position: DisplayPosition::new(0, 0),
+                        scale: DisplayScale::from_percent(100).unwrap(),
+                    },
+                    DisplayPlacement {
+                        display: second,
+                        enabled: true,
+                        position: DisplayPosition::new(1920, 0),
+                        scale: DisplayScale::from_percent(100).unwrap(),
+                    },
+                ],
+                primary_display: Some(second),
+            },
+            outputs: vec![
+                DisplayOutputConfiguration {
+                    display: first,
+                    mode: Some(high_refresh),
+                    refresh_policy: DisplayRefreshPolicy::Automatic,
+                },
+                DisplayOutputConfiguration {
+                    display: second,
+                    mode: Some(mode),
+                    refresh_policy: DisplayRefreshPolicy::Automatic,
+                },
+            ],
+        };
+
+        assert_eq!(
+            manager.translate(request),
+            Err(DisplayManagerError::ConfigurationRejected)
         );
     }
 
