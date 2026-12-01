@@ -246,13 +246,6 @@ impl SmithayOutputRegistry {
         if !self.invalidated_mode_batch {
             return Ok(true);
         }
-        if self
-            .awaiting_mode_vblank
-            .as_ref()
-            .is_some_and(|awaiting| !awaiting.is_empty())
-        {
-            return Ok(false);
-        }
         let has_pending_frame = self
             .staged_mode_batch
             .as_ref()
