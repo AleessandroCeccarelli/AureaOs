@@ -30,7 +30,9 @@ mapfile -t EFI_IMAGES < <(find "$TEMP/boot-images" -maxdepth 1 -type f -name 'el
 EFI_IMAGE="${EFI_IMAGES[0]}"
 mdir -i "$EFI_IMAGE" ::/EFI/BOOT > "$TEMP/efi-boot-directory.txt" 2>&1 || fail "UEFI FAT image has no readable EFI/BOOT directory"
 grep -Eiq 'BOOTX64\.EFI' "$TEMP/efi-boot-directory.txt" || fail "UEFI FAT image does not contain BOOTX64.EFI"
-mtype -i "$EFI_IMAGE" ::/EFI/BOOT/earlyboot.cfg > "$TEMP/earlyboot.cfg" 2>/dev/null || fail "UEFI earlyboot.cfg is missing or unreadable"
+# KIWI keeps earlyboot.cfg in the ISO filesystem under /boot/grub2;
+# the embedded EFI FAT image contains the EFI executable, not this config.
+xorriso -osirrox on -indev "$ISO" -extract /boot/grub2/earlyboot.cfg "$TEMP/earlyboot.cfg" >/dev/null 2>&1 || fail "KIWI /boot/grub2/earlyboot.cfg is missing"
 grep -Fq 'search --file --set=root /boot/' "$TEMP/earlyboot.cfg" || fail "UEFI earlyboot.cfg does not search for the KIWI boot identifier"
 grep -Fq '/boot/grub2/grub.cfg' "$TEMP/earlyboot.cfg" || fail "UEFI earlyboot.cfg does not chain to the generated GRUB menu"
 
