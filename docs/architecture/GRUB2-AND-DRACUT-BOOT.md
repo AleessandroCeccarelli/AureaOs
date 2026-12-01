@@ -17,7 +17,7 @@ The image description selects `firmware="uefi"`, `flags="overlay"`, `filesystem=
 
 The GRUB2 configuration explicitly selects `gfxterm`, keyboard input and a comma-separated fallback list of UEFI video modes. KIWI passes `video_mode` to GRUB's `gfxmode`; the firmware must expose the requested mode for it to be usable. The actual list must be inspected with GRUB's `videoinfo` command on the target Lenovo.
 
-The kernel command line uses `console=tty0` so dracut's recovery console remains on the physical virtual terminal. Do not append `console=ttyS0` unless a serial console is deliberately configured and available. When multiple kernel consoles are specified, Linux sends output to all of them and associates `/dev/console` with the last registered device.
+The kernel command line uses `console=tty0` so dracut's recovery console remains on the physical virtual terminal. Do not append `console=ttyS0` unless a serial console is deliberately configured and available. When multiple kernel consoles are specified, Linux sends output to all of them and normally associates `/dev/console` with the last registered device; if that device is unavailable, the kernel may associate it with the first registered device. The image intentionally avoids requesting an unused serial console.
 
 ## Why this replaces the custom boot generator
 
