@@ -95,6 +95,12 @@ impl CompositorDisplayManager {
                 .iter()
                 .find(|current| current.display == requested.display)
                 .ok_or(DisplayManagerError::UnknownDisplay)?;
+            let current_output = snapshot
+                .configuration
+                .outputs
+                .iter()
+                .find(|current| current.display == requested.display)
+                .ok_or(DisplayManagerError::UnknownDisplay)?;
 
             // Output enable/disable requires a separate native CRTC lifecycle
             // transaction. Reject it rather than changing only Wayland state.
@@ -102,9 +108,22 @@ impl CompositorDisplayManager {
                 return Err(DisplayManagerError::ConfigurationRejected);
             }
 
+            // A snapshot always contains the current mode. When a caller
+            // changes only scale or position, preserve that exact mode instead
+            // of allowing Automatic policy to silently choose another refresh
+            // rate. Setting mode=None explicitly requests automatic reselection.
+            let selection_management_mode = if request.management_mode
+                == aurea_desktop_api::display::DisplayManagementMode::Automatic
+                && requested.mode.is_some()
+                && requested.mode == current_output.mode
+            {
+                aurea_desktop_api::display::DisplayManagementMode::Manual
+            } else {
+                request.management_mode
+            };
             let selected = select_display_mode(
                 descriptor,
-                request.management_mode,
+                selection_management_mode,
                 requested.mode,
                 // The renderer currently supports fixed-refresh KMS modes only.
                 // Keep VRR policy preferences recorded, but never let a capability
@@ -207,14 +226,15 @@ mod tests {
     fn manager() -> CompositorDisplayManager {
         let display_id = DisplayId(7);
         let mode = DisplayMode::new(1920, 1080, 60_000).unwrap();
+        let high_refresh = DisplayMode::new(1920, 1080, 120_000).unwrap();
         let snapshot = DisplayManagerSnapshot {
             displays: vec![DisplayDescriptor {
                 id: display_id,
                 name: "DP-1".to_owned(),
                 connector: DisplayConnector::DisplayPort,
                 connected: true,
-                supported_modes: vec![mode],
-                current_mode: Some(mode),
+                supported_modes: vec![mode, high_refresh],
+                current_mode: Some(high_refresh),
                 capabilities: DisplayCapabilities::default(),
             }],
             configuration: DisplayConfiguration {
@@ -230,7 +250,7 @@ mod tests {
                 },
                 outputs: vec![DisplayOutputConfiguration {
                     display: display_id,
-                    mode: Some(mode),
+                    mode: Some(high_refresh),
                     refresh_policy: DisplayRefreshPolicy::Automatic,
                 }],
             },
@@ -280,6 +300,36 @@ mod tests {
             Some(OutputScale::Fractional(
                 ScaleFactor::from_percent(150).unwrap()
             ))
+        );
+    }
+
+    #[test]
+    fn automatic_layout_only_change_preserves_the_current_refresh_mode() {
+        let manager = manager();
+        let display_id = DisplayId(7);
+        let current_mode = DisplayMode::new(1920, 1080, 120_000).unwrap();
+        let request = DisplayConfiguration {
+            management_mode: DisplayManagementMode::Automatic,
+            layout: DisplayLayout {
+                placements: vec![DisplayPlacement {
+                    display: display_id,
+                    enabled: true,
+                    position: DisplayPosition::new(1280, 0),
+                    scale: DisplayScale::from_percent(125).unwrap(),
+                }],
+                primary_display: Some(display_id),
+            },
+            outputs: vec![DisplayOutputConfiguration {
+                display: display_id,
+                mode: Some(current_mode),
+                refresh_policy: DisplayRefreshPolicy::Automatic,
+            }],
+        };
+
+        let translated = manager.translate(request).unwrap();
+        assert_eq!(
+            translated[0].1.mode,
+            Some(OutputMode::new(1920, 1080, 120_000).unwrap())
         );
     }
 
