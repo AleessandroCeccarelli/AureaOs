@@ -343,6 +343,12 @@ The compositor exposes matching batch operations:
 - `commit_prepared_output_configurations` installs that candidate and
   performs one Wayland reconciliation for the changed outputs, restoring the
   previous manager if publication fails.
+- `render_output_with_target` accepts an explicit, output-checked
+  `RenderTarget`. This is the rendering seam required to draw the first
+  post-modeset frame using dimensions, scale, transform, and logical origin
+  from a detached candidate rather than the still-published output manager.
+  It preserves the normal frame lifecycle and refuses a target for another
+  output. It does not itself stage KMS or publish the candidate.
 
 This establishes the logical all-or-nothing boundary for a multi-output
 request. It does **not** yet coordinate the physical KMS operations: a server
