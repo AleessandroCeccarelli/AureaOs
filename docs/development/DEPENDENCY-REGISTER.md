@@ -28,6 +28,17 @@ AureaOS uses its own product name, artwork and release identity. It is not repre
 
 The ISO hook installs the official Fedora-45 release RPMs from `mirrors.rpmfusion.org`, refreshes DNF5 metadata and checks that both repositories are enabled. It does not enable testing repositories and does not install every available package. RPM package signature verification remains required. Exact repository package versions and key fingerprints must be captured from a successful Fedora 45 image build.
 
+## Flatpak application sources
+
+| Purpose | Fedora 45 package / remote | Policy |
+|---|---|---|
+| Flatpak client and runtime integration | `flatpak` | Included in the final Live image |
+| Preferred application source | Flathub remote `flathub` | Enabled system-wide from the official Flathub repository, priority 100 |
+| Secondary application source | Fedora Flatpaks remote `fedora` | Enabled system-wide from `oci+https://registry.fedoraproject.org`, priority 10 |
+| Application-source selection | Flatpak remote priority | Higher priority selects Flathub ahead of Fedora Flatpaks in clients that honor remote priorities; this does not change DNF/RPM repository ordering |
+
+The image hook explicitly adds or enables both remotes and reapplies their priorities, so a pre-existing Fedora remote cannot silently retain a higher priority. RPM Fusion Free and Nonfree remain enabled independently.
+
 ## Image factory dependencies
 
 | Purpose | Fedora 45 package/tool | Status | Evidence |
