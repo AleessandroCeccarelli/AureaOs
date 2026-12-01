@@ -1,19 +1,16 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Validate the KIWI Fedora UEFI Live ISO layout and AureaOS payload.
+# Validate the KIWI Fedora UEFI Live ISO boot chain and AureaOS payload.
 set -Eeuo pipefail
 usage() { echo "Usage: $0 ISO_PATH" >&2; exit 2; }
 fail() { echo "AureaOS Live ISO validation: $*" >&2; exit 1; }
 [[ $# == 1 ]] || usage
 ISO="$(realpath -- "$1")"
 [[ -s "$ISO" ]] || fail "ISO is missing or empty: $ISO"
-for tool in xorriso unsquashfs mktemp grep; do
+for tool in xorriso unsquashfs mktemp grep find mdir mtype lsinitrd; do
     command -v "$tool" >/dev/null 2>&1 || fail "required validation tool not found: $tool"
 done
 TEMP="$(mktemp -d "${TMPDIR:-/tmp}/aureaos-iso-validation.XXXXXX")"
-# SquashFS preserves root-owned, read-only modes and SELinux labels. Validation
-# only needs file contents, so do not restore xattrs onto the unprivileged host.
-# Make the extracted tree writable before cleanup because source modes are kept.
 cleanup() {
     if [[ -d "$TEMP/rootfs" ]]; then
         chmod -R u+rwX -- "$TEMP/rootfs" 2>/dev/null || true
@@ -21,8 +18,42 @@ cleanup() {
     rm -rf -- "$TEMP"
 }
 trap cleanup EXIT
+
+# Check the actual El Torito UEFI boot image, not only the presence of an
+# EFI catalog record. xorriso extracts appended EFI partitions as boot images.
 ELTORITO="$(xorriso -indev "$ISO" -report_el_torito as_mkisofs 2>&1)" || fail "cannot read El Torito catalog"
 grep -Eq -- '(^|[[:space:]])-e([[:space:]]|$)' <<<"$ELTORITO" || fail "UEFI El Torito entry is missing"
+mkdir -p "$TEMP/boot-images"
+xorriso -osirrox on -indev "$ISO" -extract_boot_images "$TEMP/boot-images" >/dev/null 2>&1 || fail "cannot extract El Torito boot images"
+mapfile -t EFI_IMAGES < <(find "$TEMP/boot-images" -maxdepth 1 -type f -name 'eltorito_img*_uefi.img' -size +0c -print)
+(("${#EFI_IMAGES[@]}" == 1)) || fail "expected exactly one non-empty UEFI El Torito FAT image; found ${#EFI_IMAGES[@]}"
+EFI_IMAGE="${EFI_IMAGES[0]}"
+mdir -i "$EFI_IMAGE" ::/EFI/BOOT > "$TEMP/efi-boot-directory.txt" 2>&1 || fail "UEFI FAT image has no readable EFI/BOOT directory"
+grep -Eiq 'BOOTX64\.EFI' "$TEMP/efi-boot-directory.txt" || fail "UEFI FAT image does not contain BOOTX64.EFI"
+mtype -i "$EFI_IMAGE" ::/EFI/BOOT/earlyboot.cfg > "$TEMP/earlyboot.cfg" 2>/dev/null || fail "UEFI earlyboot.cfg is missing or unreadable"
+grep -Fq 'search --file --set=root /boot/' "$TEMP/earlyboot.cfg" || fail "UEFI earlyboot.cfg does not search for the KIWI boot identifier"
+grep -Fq '/boot/grub2/grub.cfg' "$TEMP/earlyboot.cfg" || fail "UEFI earlyboot.cfg does not chain to the generated GRUB menu"
+
+# Inspect the generated GRUB menu and the exact kernel/initramfs payload it
+# references. These checks catch a broken EFI-to-GRUB handoff before hardware.
+xorriso -osirrox on -indev "$ISO" -extract /boot/grub2/grub.cfg "$TEMP/grub.cfg" >/dev/null 2>&1 || fail "generated /boot/grub2/grub.cfg is missing"
+grep -Fq 'terminal_output gfxterm' "$TEMP/grub.cfg" || fail "generated GRUB menu does not enable gfxterm"
+grep -Fq 'set gfxmode=auto,1920x1080,1600x900,1366x768,1280x800,1280x720,1024x768' "$TEMP/grub.cfg" || fail "generated GRUB menu does not contain the configured firmware-preferred mode and fallbacks"
+grep -Fq 'console=tty0' "$TEMP/grub.cfg" || fail "generated kernel command line does not retain the physical console"
+grep -Fq 'root=live:CDLABEL=CDROM' "$TEMP/grub.cfg" || fail "generated kernel command line does not target KIWI's CDROM Live volume"
+grep -Fq 'rd.live.image' "$TEMP/grub.cfg" || fail "generated kernel command line is missing rd.live.image"
+xorriso -osirrox on -indev "$ISO" -extract /boot/x86_64/loader/linux "$TEMP/linux" >/dev/null 2>&1 || fail "KIWI x86_64 kernel payload is missing"
+xorriso -osirrox on -indev "$ISO" -extract /boot/x86_64/loader/initrd "$TEMP/initrd" >/dev/null 2>&1 || fail "KIWI x86_64 initramfs payload is missing"
+[[ -s "$TEMP/linux" && -s "$TEMP/initrd" ]] || fail "kernel or initramfs payload is empty"
+lsinitrd "$TEMP/initrd" > "$TEMP/initrd.list" 2>&1 || fail "cannot inspect generated initramfs"
+grep -Eiq 'kiwi-live' "$TEMP/initrd.list" || fail "generated initramfs does not contain the KIWI Live dracut module"
+
+# KIWI's default Live volume ID is CDROM. Ensure the ISO label agrees with the
+# CDLABEL value embedded in the generated kernel command line.
+PVD_INFO="$(xorriso -indev "$ISO" -pvd_info 2>&1)" || fail "cannot inspect ISO primary volume descriptor"
+grep -Eiq 'Volume Id.*CDROM' <<<"$PVD_INFO" || fail "ISO volume ID does not match root=live:CDLABEL=CDROM"
+
+# Validate the actual compressed root and the product payload.
 xorriso -osirrox on -indev "$ISO" -extract /LiveOS/squashfs.img "$TEMP/squashfs.img" >/dev/null 2>&1 || fail "KIWI LiveOS/squashfs.img is missing"
 [[ -s "$TEMP/squashfs.img" ]] || fail "LiveOS/squashfs.img is empty"
 mkdir "$TEMP/rootfs"
@@ -38,4 +69,4 @@ unsquashfs -no-progress -no-xattrs -d "$TEMP/rootfs" "$TEMP/squashfs.img" \
 [[ -s "$TEMP/rootfs/usr/share/icons/AureaOS-Dark/index.theme" ]] || fail "dark cursor theme is missing"
 grep -Fxq 'ID=aureaos' "$TEMP/rootfs/usr/lib/os-release" || fail "AureaOS product identity is missing"
 grep -Fxq 'ID_LIKE=fedora' "$TEMP/rootfs/usr/lib/os-release" || fail "Fedora compatibility identity is missing"
-echo "AureaOS Fedora UEFI Live ISO structural and payload validation passed: $ISO"
+echo "AureaOS Fedora UEFI Live ISO boot-chain, initramfs and payload validation passed: $ISO"
