@@ -25,6 +25,15 @@ KIWI NG supports GRUB2 as a first-class UEFI bootloader for Live ISO images. Thi
 
 The initial target is standard UEFI x86_64 with Secure Boot disabled. Legacy BIOS/CSM is not a Roma 1.0 acceptance target. Secure Boot is a separate future gate and must not be claimed until its signed chain is tested.
 
+## Flatpak application sources
+
+The final Fedora 45 Live image includes the Fedora `flatpak` package and configures two system-wide remotes:
+
+- Flathub: `flathub`, official `https://dl.flathub.org/repo/flathub.flatpakrepo`, priority 100.
+- Fedora Flatpaks: `fedora`, `oci+https://registry.fedoraproject.org`, priority 10.
+
+Flathub is the preferred Flatpak application source. Fedora Flatpaks remain enabled as a secondary source. The explicit remote priorities are intended for graphical software-center selection and Flatpak runtime lookup; they do not change DNF repository priorities or Fedora RPM package selection. RPM Fusion Free and Nonfree remain enabled separately.
+
 ## 3. Wayland and X11 policy
 
 **Decision: Wayland-only, with no X11 or XWayland compatibility layer.**
