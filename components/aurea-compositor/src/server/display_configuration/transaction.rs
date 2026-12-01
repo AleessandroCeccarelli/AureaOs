@@ -1,0 +1,138 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Calloop-owned state for an in-flight multi-output display transaction.
+
+use std::collections::BTreeSet;
+
+use crate::{output::{OutputId, manager::OutputManager}};
+
+/// A prepared logical configuration retained until every KMS participant
+/// confirms its first frame at the requested mode.
+#[derive(Debug)]
+pub(super) struct PendingDisplayConfiguration {
+    candidate: OutputManager,
+    changed_outputs: Vec<OutputId>,
+    awaiting_vblank: BTreeSet<OutputId>,
+    invalidated: bool,
+}
+
+impl PendingDisplayConfiguration {
+    /// Creates a transaction for outputs whose KMS modes were staged and whose
+    /// first post-modeset frames are expected to complete asynchronously.
+    ///
+    /// The caller must pass the complete set of changed outputs that require
+    /// physical presentation. Logical-only changes should be committed outside
+    /// this KMS transaction.
+    pub(super) fn new(
+        candidate: OutputManager,
+        changed_outputs: Vec<OutputId>,
+    ) -> Result<Self, &'static str> {
+        if changed_outputs.is_empty() {
+            return Err("display transaction has no changed outputs");
+        }
+
+        let mut awaiting_vblank = BTreeSet::new();
+        for output_id in &changed_outputs {
+            if !awaiting_vblank.insert(*output_id) {
+                return Err("display transaction contains a duplicate output");
+            }
+        }
+
+        Ok(Self {
+            candidate,
+            changed_outputs,
+            awaiting_vblank,
+            invalidated: false,
+        })
+    }
+
+    /// Records completion only for an output participating in this transaction.
+    pub(super) fn on_vblank(&mut self, output_id: OutputId) -> bool {
+        self.awaiting_vblank.remove(&output_id)
+    }
+
+    /// Marks the entire transaction unusable after hotplug or device loss.
+    pub(super) fn invalidate(&mut self) {
+        self.invalidated = true;
+    }
+
+    pub(super) fn is_ready(&self) -> bool {
+        !self.invalidated && self.awaiting_vblank.is_empty()
+    }
+
+    pub(super) fn is_invalidated(&self) -> bool {
+        self.invalidated
+    }
+
+    pub(super) fn awaiting_vblank(&self) -> impl Iterator<Item = OutputId> + '_ {
+        self.awaiting_vblank.iter().copied()
+    }
+
+    pub(super) fn changed_outputs(&self) -> &[OutputId] {
+        &self.changed_outputs
+    }
+
+    /// Consumes the transaction only after the caller has independently
+    /// verified KMS batch readiness and successful Wayland publication.
+    pub(super) fn into_candidate(self) -> Result<(OutputManager, Vec<OutputId>), Self> {
+        if !self.is_ready() {
+            return Err(self);
+        }
+
+        Ok((self.candidate, self.changed_outputs))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn candidate() -> OutputManager {
+        OutputManager::new()
+    }
+
+    #[test]
+    fn waits_for_every_distinct_output_vblank() {
+        let mut transaction =
+            PendingDisplayConfiguration::new(candidate(), vec![11, 12]).unwrap();
+
+        assert!(!transaction.is_ready());
+        assert!(transaction.on_vblank(11));
+        assert!(!transaction.is_ready());
+        assert!(!transaction.on_vblank(99));
+        assert!(transaction.on_vblank(12));
+        assert!(transaction.is_ready());
+    }
+
+    #[test]
+    fn invalidation_prevents_commit_even_after_all_vblanks() {
+        let mut transaction =
+            PendingDisplayConfiguration::new(candidate(), vec![11]).unwrap();
+
+        assert!(transaction.on_vblank(11));
+        transaction.invalidate();
+
+        assert!(!transaction.is_ready());
+        assert!(transaction.is_invalidated());
+        assert!(transaction.into_candidate().is_err());
+    }
+
+    #[test]
+    fn rejects_empty_or_duplicate_participants() {
+        assert!(PendingDisplayConfiguration::new(candidate(), vec![]).is_err());
+        assert!(PendingDisplayConfiguration::new(candidate(), vec![11, 11]).is_err());
+    }
+
+    #[test]
+    fn candidate_can_only_be_taken_after_all_vblanks() {
+        let mut transaction =
+            PendingDisplayConfiguration::new(candidate(), vec![11]).unwrap();
+
+        assert!(transaction.into_candidate().is_err());
+        assert!(transaction.on_vblank(11));
+        assert!(transaction.into_candidate().is_ok());
+    }
+}
