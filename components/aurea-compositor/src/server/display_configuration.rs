@@ -111,7 +111,12 @@ pub(super) fn stage_output_configurations(
         return Ok(());
     }
 
-    let transaction = match PendingDisplayConfiguration::new(candidate, participants) {
+    let changed_outputs = configurations
+        .iter()
+        .map(|(output_id, _)| *output_id)
+        .collect::<Vec<_>>();
+    let transaction =
+        match PendingDisplayConfiguration::new(candidate, changed_outputs, participants) {
         Ok(transaction) => transaction,
         Err(error) => {
             let rollback = state.smithay_outputs.abort_staged_mode_batch();
