@@ -997,3 +997,8 @@ The public display-management boundary is now connected on branch
   audit passed with three allowed upstream advisories and no fixed upgrades.
   Physical monitor output, modeset/hotplug on hardware, KIWI ISO creation, and
   boot validation remain outstanding.
+
+
+## Fedora 45 graphics runtime package closure — 2026-12-01
+
+The KIWI image package manifest now explicitly installs `mesa-libEGL`, `libglvnd-egl`, `libglvnd-gles` and `mesa-dri-drivers` alongside `mesa-libgbm` and `libdrm`. Fedora 45's `mesa-libEGL` runtime depends on the DRI drivers, GBM and EGL dispatch; `libglvnd-gles` provides the GLESv2 runtime interface and depends on Mesa EGL. Keep `libX11` available as a runtime library dependency of Mesa EGL even though AureaOS ships no X11 server/session: it must not be listed in KIWI's uninstall package set. This closes a concrete mismatch in the image package contract; it does not yet prove the compositor boots or presents a frame. Re-run KIWI prepare/create and inspect the target root's dynamic libraries and systemd/logind session startup before claiming boot readiness.
