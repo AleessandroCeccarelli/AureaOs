@@ -273,13 +273,7 @@ pub fn collect_surface_tree_dmabuf_snapshots(
 #[derive(Default)]
 struct SurfaceDmabufBufferState {
     current: std::sync::Mutex<Option<WlBuffer>>,
-    registry: std::sync::Mutex<
-        Option<
-            std::sync::Weak<
-                std::sync::Mutex<std::collections::HashMap<ObjectId, (WlBuffer, usize)>>,
-            >,
-        >,
-    >,
+    registry: std::sync::Mutex<Option<std::sync::Weak<std::sync::Mutex<DmabufBufferUseState>>>>,
 }
 
 #[cfg(feature = "drm")]
@@ -302,65 +296,183 @@ impl Drop for SurfaceDmabufBufferState {
     }
 }
 
-/// Tracks how many live Wayland surfaces currently reference each DMA-BUF.
-///
-/// A wl_buffer may be attached to more than one surface. Sending
-/// wl_buffer.release when only one surface replaces it would let the client
-/// recycle memory still sampled by another surface.
 #[cfg(feature = "drm")]
-#[derive(Clone, Default)]
-pub struct DmabufBufferUseRegistry {
-    buffers:
-        std::sync::Arc<std::sync::Mutex<std::collections::HashMap<ObjectId, (WlBuffer, usize)>>>,
+struct DmabufBufferUseEntry {
+    buffer: WlBuffer,
+    surface_uses: usize,
+    resource_destroyed: bool,
+}
+
+#[cfg(feature = "drm")]
+#[derive(Default)]
+struct DmabufBufferUseState {
+    buffers: std::collections::HashMap<ObjectId, DmabufBufferUseEntry>,
+    /// Outputs with a submitted frame that has not reached its matching VBlank.
+    /// Retired client buffers remain owned until this set becomes empty.
+    pending_outputs: std::collections::HashSet<crate::output::OutputId>,
+}
+
+#[cfg(feature = "drm")]
+fn take_releasable_dmabufs(state: &mut DmabufBufferUseState) -> Vec<WlBuffer> {
+    if !state.pending_outputs.is_empty() {
+        return Vec::new();
+    }
+
+    let releasable = state
+        .buffers
+        .iter()
+        .filter_map(|(id, entry)| (entry.surface_uses == 0).then_some(id.clone()))
+        .collect::<Vec<_>>();
+
+    releasable
+        .into_iter()
+        .filter_map(|id| {
+            state
+                .buffers
+                .remove(&id)
+                .and_then(|entry| (!entry.resource_destroyed).then_some(entry.buffer))
+        })
+        .collect()
 }
 
 #[cfg(feature = "drm")]
 fn release_dmabuf_surface_use(
-    registry: &std::sync::Mutex<std::collections::HashMap<ObjectId, (WlBuffer, usize)>>,
+    registry: &std::sync::Mutex<DmabufBufferUseState>,
     buffer: &WlBuffer,
 ) {
-    let mut buffers = registry
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let id = buffer.id();
-    let should_release = if let Some((_, uses)) = buffers.get_mut(&id) {
-        *uses = uses.saturating_sub(1);
-        *uses == 0
-    } else {
-        false
-    };
-    if should_release {
-        if let Some((buffer, _)) = buffers.remove(&id) {
-            drop(buffers);
-            smithay::backend::renderer::utils::Buffer::with_implicit(buffer).release();
+    let releasable = {
+        let mut state = registry
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(entry) = state.buffers.get_mut(&buffer.id()) {
+            entry.surface_uses = entry.surface_uses.saturating_sub(1);
         }
+        take_releasable_dmabufs(&mut state)
+    };
+
+    for buffer in releasable {
+        smithay::backend::renderer::utils::Buffer::with_implicit(buffer).release();
     }
+}
+
+/// Tracks surface attachment ownership and submitted-frame lifetime for DMA-BUFs.
+///
+/// A buffer may be attached to multiple surfaces and sampled by multiple output
+/// swapchains. Replacing the final surface attachment does not release it while
+/// any output still has a frame queued; the matching VBlank (or a successful
+/// KMS disable/device-removal boundary) must complete first.
+#[cfg(feature = "drm")]
+#[derive(Clone, Default)]
+pub struct DmabufBufferUseRegistry {
+    buffers: std::sync::Arc<std::sync::Mutex<DmabufBufferUseState>>,
 }
 
 #[cfg(feature = "drm")]
 impl DmabufBufferUseRegistry {
     fn retain(&self, buffer: WlBuffer) {
-        let mut buffers = self
+        let mut state = self
             .buffers
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let id = buffer.id();
-        buffers
+        state
+            .buffers
             .entry(id)
-            .and_modify(|(_, uses)| *uses = uses.saturating_add(1))
-            .or_insert((buffer, 1));
+            .and_modify(|entry| entry.surface_uses = entry.surface_uses.saturating_add(1))
+            .or_insert(DmabufBufferUseEntry {
+                buffer,
+                surface_uses: 1,
+                resource_destroyed: false,
+            });
     }
 
     fn release_surface_use(&self, buffer: &WlBuffer) {
         release_dmabuf_surface_use(&self.buffers, buffer);
     }
 
-    /// Drops registry ownership when the client destroys the wl_buffer object.
-    pub fn buffer_destroyed(&self, buffer: &WlBuffer) {
+    /// Marks an output frame as submitted and waiting for its CRTC VBlank.
+    pub fn begin_frame(&self, output_id: crate::output::OutputId) {
         self.buffers
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .remove(&buffer.id());
+            .pending_outputs
+            .insert(output_id);
+    }
+
+    /// Completes one output's frame after Smithay confirms its matching VBlank.
+    pub fn complete_frame(&self, output_id: crate::output::OutputId) {
+        let releasable = {
+            let mut state = self
+                .buffers
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            state.pending_outputs.remove(&output_id);
+            take_releasable_dmabufs(&mut state)
+        };
+
+        for buffer in releasable {
+            smithay::backend::renderer::utils::Buffer::with_implicit(buffer).release();
+        }
+    }
+
+    /// Completes every pending frame after all presenters have been disabled.
+    pub fn complete_all_frames(&self) {
+        let releasable = {
+            let mut state = self
+                .buffers
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            state.pending_outputs.clear();
+            take_releasable_dmabufs(&mut state)
+        };
+
+        for buffer in releasable {
+            smithay::backend::renderer::utils::Buffer::with_implicit(buffer).release();
+        }
+    }
+
+    /// Completes pending frames for one DRM device after its presenters are quiesced.
+    pub fn complete_device_frames(&self, device_id: u64) {
+        let releasable = {
+            let mut state = self
+                .buffers
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            state
+                .pending_outputs
+                .retain(|output_id| ((*output_id >> 32) as u64) != device_id);
+            take_releasable_dmabufs(&mut state)
+        };
+
+        for buffer in releasable {
+            smithay::backend::renderer::utils::Buffer::with_implicit(buffer).release();
+        }
+    }
+
+    /// Drops registry ownership after the client destroys its wl_buffer resource.
+    ///
+    /// The resource is marked destroyed but retained while attached to a surface
+    /// or sampled by a pending frame. No release event is sent for a destroyed resource.
+    pub fn buffer_destroyed(&self, buffer: &WlBuffer) {
+        let _ = {
+            let mut state = self
+                .buffers
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if let Some(entry) = state.buffers.get_mut(&buffer.id()) {
+                entry.resource_destroyed = true;
+            }
+            take_releasable_dmabufs(&mut state)
+        };
+    }
+
+    #[cfg(test)]
+    pub(crate) fn pending_frame_count(&self) -> usize {
+        self.buffers
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .pending_outputs
+            .len()
     }
 }
 
@@ -467,4 +579,55 @@ fn surface_dmabuf_snapshot(surface: &WlSurface) -> Option<SurfaceDmabufSnapshot>
             buffer_transform: buffer_transform.into(),
         })
     })
+}
+
+
+#[cfg(all(test, feature = "drm"))]
+mod dmabuf_frame_lifetime_tests {
+    use super::DmabufBufferUseRegistry;
+
+    #[test]
+    fn retired_buffers_wait_for_every_output_vblank() {
+        let registry = DmabufBufferUseRegistry::default();
+        let first = (17_u128 << 32) | 1;
+        let second = (17_u128 << 32) | 2;
+
+        registry.begin_frame(first);
+        registry.begin_frame(second);
+        assert_eq!(registry.pending_frame_count(), 2);
+
+        registry.complete_frame(first);
+        assert_eq!(registry.pending_frame_count(), 1);
+
+        registry.complete_frame(second);
+        assert_eq!(registry.pending_frame_count(), 0);
+    }
+
+    #[test]
+    fn device_quiescence_completes_only_that_devices_frames() {
+        let registry = DmabufBufferUseRegistry::default();
+        let first_device = (17_u128 << 32) | 1;
+        let second_device = (18_u128 << 32) | 1;
+
+        registry.begin_frame(first_device);
+        registry.begin_frame(second_device);
+        registry.complete_device_frames(17);
+
+        assert_eq!(registry.pending_frame_count(), 1);
+        registry.complete_all_frames();
+        assert_eq!(registry.pending_frame_count(), 0);
+    }
+
+    #[test]
+    fn completing_an_unknown_or_already_completed_output_is_idempotent() {
+        let registry = DmabufBufferUseRegistry::default();
+        let output = (17_u128 << 32) | 1;
+
+        registry.complete_frame(output);
+        registry.begin_frame(output);
+        registry.complete_frame(output);
+        registry.complete_frame(output);
+
+        assert_eq!(registry.pending_frame_count(), 0);
+    }
 }
