@@ -123,9 +123,9 @@ The current compositor already manages DRM devices and output lifecycle foundati
 
 The Wayland compositor supplies trusted presentation and output lifecycle information and applies display state changes requested by the display subsystem.
 
-The current compositor already provides initial output lifecycle management and publishes registered outputs as Wayland output globals.
+The current compositor provides output lifecycle management, publishes registered outputs as Wayland output globals, and routes first post-modeset frames through Smithay presenters before committing the logical configuration.
 
-It does not yet provide complete physical display mode setting or frame presentation.
+The source now contains the Smithay GLES2/EGL frame presenter and transactional physical mode-setting path. Physical output behavior still requires integrated Fedora builds and representative hardware validation.
 
 The compositor should not contain the entire adaptive policy engine.
 
@@ -177,9 +177,10 @@ The work should be delivered incrementally:
 
 1. **Display identity and output foundations — initial implementation available.** The compositor already provides stable output identities, connector discovery, output registration, removal, and logical layout management.
 2. **DRM device and output lifecycle — initial implementation available.** Device discovery, lifecycle integration, output reconciliation, and Wayland output publication are present in the compositor.
-3. **Physical display pipeline — incomplete.** Complete the Smithay GLES2/EGL rendering and DRM/KMS presentation path, then connect the KMS mode-application boundary to the staged logical output configuration with explicit ownership and error reporting.
-4. **Capability reporting — API contract defined; provider incomplete.** Extend discovered output information into reliable per-display capability profiles and implement the service provider behind the shared desktop API. A hardware-independent mode selector now chooses only from reported modes, requires an exact supported mode in Manual mode, and uses VRR only when a verified effective range is covered by the selected mode.
-5. **Fixed-refresh configuration — policy foundation implemented; KMS application planned.** The shared API now provides deterministic automatic mode selection using supported resolution, measured frame cadence, animation/fullscreen context, and battery state. The selected mode is not yet applied to a physical KMS output.
+3. **Physical display pipeline — source integration present; hardware validation incomplete.** Smithay GLES2/EGL renders the scene through the GBM-backed DRM compositor. The Calloop owner stages native modes, renders the first frame at the detached candidate dimensions, waits for each participating CRTC VBlank, publishes the logical/Wayland candidate, and only then finalizes the KMS rollback targets. Failure and hotplug invalidation abort the complete batch.
+4. **Display-manager service — initial provider connected.** `CompositorDisplayManager` implements the shared `DisplayManager` contract and translates opaque `DisplayId` requests into the Calloop-owned KMS configuration queue. The service publishes snapshots and display lifecycle events. It rejects enable/disable transitions until a failure-safe native CRTC lifecycle transaction is implemented; callers must invoke the synchronous contract from a worker thread, never the Wayland event-loop thread.
+5. **Capability reporting — API contract defined; provider incomplete.** Discovered modes and connector identity are exposed. Verified VRR, HDR, physical dimensions, and full per-display capability profiles remain unavailable unless the active driver and complete pipeline can prove them.
+6. **Fixed-refresh configuration — initial KMS application path connected.** Automatic/manual mode selection uses reported modes and submits the selected fixed mode through the transactional Smithay KMS path. Adaptive policy, live cadence integration, and verified VRR control remain planned.
 6. **VRR capability detection — planned.** Detect effective support across the complete display pipeline.
 7. **Controlled VRR enablement — planned.** Add VRR only where the complete pipeline supports it and safe transitions can be guaranteed.
 8. **Display policy — planned.** Implement context-aware policy, safeguards, and per-display settings.
@@ -219,13 +220,11 @@ The compositor currently provides:
 
 The shared API contracts are present for display modes, capability profiles, VRR ranges, output layout and scale, automatic/manual policy, lifecycle events, and transactional configuration. A pure mode-selection policy is implemented in source, but it is not yet wired to a concrete hardware capability provider, KMS mode application, or application-facing IPC. Tests have not yet been executed in this work pass.\n\nThe following capabilities are not yet implemented as complete features:
 
-- Physical display mode setting.
-- Complete Smithay GLES2/EGL frame rendering and physical DRM/KMS presentation.
-- VRR control.
-- Runtime fixed-refresh configuration and KMS mode application.
-- Adaptive refresh policy.
-- Per-display automatic configuration.
-- Settings → Display & Video interface.
+- Failure-safe enable/disable and reactivation of connected CRTCs through the display-manager API.
+- Verified physical DRM/KMS behavior across supported GPUs and monitors; source integration alone is not hardware certification.
+- VRR control and verified effective capability reporting.
+- Adaptive refresh policy with live compositor cadence and power context.
+- Settings → Display & Video interface and safe user confirmation/revert UX.
 
 The existing implementation is the foundation on which Display Intelligence will be built. It must not be confused with a completed display-management service.
 
@@ -398,16 +397,15 @@ from the numeric output ID or physical identity evidence. The inventory is
 reconciled from the authoritative compositor output registry after successful
 presenter initialization and during output hotplug/removal.
 
-This closes the runtime identity-mapping gap, but it does not implement the
-`DisplayManager` service or apply configurations. The remaining integration
-must carry a complete request into the Calloop owner, prepare one logical
-candidate, stage all required KMS modes through `SmithayOutputRegistry`,
-retain the candidate while waiting for every participating VBlank, and only
-then publish the logical configuration. A failed stage, render, submission,
-publication, or hotplug invalidation must preserve or restore the previous
-working state. The public API's synchronous `apply_configuration` contract
-must be bridged to this asynchronous KMS lifecycle without blocking the
-Wayland event loop.
+The runtime identity mapping is now consumed by `CompositorDisplayManager`.
+Its synchronous public contract submits work to the Calloop owner and waits
+for the transaction result on the caller's thread; the Wayland event loop
+never waits for VBlank. Mode selection, candidate staging, per-output VBlank
+tracking, Wayland publication, KMS finalization, and error propagation are
+connected in source. The public bridge deliberately rejects enable/disable
+changes until the native CRTC lifecycle has an atomic, failure-safe rollback
+path. This implementation still requires integrated CI and physical display
+validation.
 
 ## Final-state validation for batch changes (2026-11-28)
 
