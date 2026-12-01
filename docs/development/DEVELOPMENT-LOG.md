@@ -315,7 +315,7 @@ La GitHub Actions run `46513898787` è terminata con esito **success** per tutti
 - `SmithayDrmOutput` retains its owning `DrmNode`; `SmithayOutputRegistry` validates output-ID/device identity and resolves VBlank using both the DRM node and CRTC.
 - Added source tests for pending-to-scanout transitions, later-VBlank replacement, empty frames, shared buffers across outputs, device/all-output teardown and output-ID device encoding.
 - Added the current DMA-BUF lifecycle and video-block source status to the rendering architecture document and internal handoff.
-- **Validation pending:** this branch has not yet run grouped formatting, Fedora 45 workspace/compositor checks, tests, native desktop compatibility or the dependency audit. Physical GPU import/modifier support, direct scanout/overlays, hotplug, VT suspend/resume and real video playback remain hardware acceptance gates.
+- **Grouped CI passed:** GitHub Actions run `46681115174` (Rust CI #3579) passed formatting, Fedora 45 client/workspace/compositor DRM+GLES compilation, workspace and compositor DRM+GLES tests, native media/desktop compatibility and the Rust dependency security audit for code commit `9990026ae648939fd8e0304179198bf2aef7eab7`. The later `c13c720e` change is documentation-only. Physical GPU import/modifier support, direct scanout/overlays, hotplug, VT suspend/resume and real video playback remain hardware acceptance gates.
 
 ## 1 December 2026 — CI formatting correction
 
