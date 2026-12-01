@@ -96,7 +96,7 @@ impl SmithayDrmOutput {
             gbm.clone(),
             GbmBufferFlags::RENDERING | GbmBufferFlags::SCANOUT,
         );
-        let exporter = GbmFramebufferExporter::new(gbm.clone(), Some(node));
+        let exporter = GbmFramebufferExporter::new(gbm.clone(), Some(node.clone()));
         let renderer_formats = gles.display().dmabuf_render_formats().iter().copied();
 
         let compositor = DrmCompositor::new(
@@ -225,7 +225,7 @@ impl SmithayDrmOutput {
 
     /// DRM node that owns this presenter's KMS CRTC.
     pub fn node(&self) -> DrmNode {
-        self.node
+        self.node.clone()
     }
 
     /// Completes Smithay's swapchain ownership transition after the matching VBlank.
