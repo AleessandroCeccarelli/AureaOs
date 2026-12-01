@@ -13,8 +13,8 @@ AureaOS is a Linux distribution whose user-facing desktop and system application
 - Wayland only.
 - Smithay compositor.
 - OpenGL ES 2 through EGL using Smithay's maintained GLES renderer.
-- Smithay/Pixman as the optional software renderer, subject to output-presentation and performance validation.
-- OpenGL ES 2 through EGL is the selected accelerated rendering path for Roma 1.0; Pixman is the only planned software fallback.
+- Smithay GLES2/EGL is the sole compositor rendering and presentation path.
+- No Pixman or other software-renderer fallback is part of the product contract; hardware without a usable GLES2/EGL + DRM/KMS path is unsupported.
 - No X11 server, XWayland, GNOME, KDE or Xfce desktop.
 - Flatpak and Flathub for third-party applications.
 - Strict modularity and single-responsibility source files.
@@ -305,3 +305,23 @@ La GitHub Actions run `46513898787` è terminata con esito **success** per tutti
 - Changes are on the working branch `work/video-block-display-manager-bridge` and are under PR #27; they have not been merged to `main`.
 - GitHub Actions run `46656332610` passed Rust formatting, Wayland client compilation, Fedora 45 workspace compilation, compositor DRM/GLES compilation, workspace tests, compositor DRM/GLES tests, AVIF decoder tests, and native desktop compilation against Fedora libraries. The RustSec audit passed with three allowed upstream warnings (`cgmath 0.18.0` unmaintained/unsound and `paste 1.0.15` unmaintained); no fixed upgrades are available.
 - The run does not validate physical DRM/KMS output, modeset behavior on real monitors, KIWI ISO creation, or boot. Those remain outstanding hardware/image acceptance gates.
+
+
+## 1 December 2026 — runtime startup and first-frame source audit
+
+Reviewed the current main implementation across the systemd/PAM session, libseat/DRM acquisition, Udev discovery, GBM/EGL initialization, KMS output registration, Smithay presenter handoff, pointer placement and Calloop frame dispatch.
+
+Confirmed source behavior:
+
+- `aurea-desktop.service` starts the `aurea-live-session` wrapper as the dedicated `aurea` user, with `PAMName=aurea-desktop`, `LIBSEAT_BACKEND=logind`, seat0 and tty1. The PAM file invokes `pam_systemd.so`; it does not define a separate authentication stack.
+- The wrapper executes `/usr/local/bin/aurea-desktop`. If the compositor exits, it writes the exit status to tty1 and starts a recovery shell; this wrapper does not itself implement a retry loop.
+- The DRM startup path creates a libseat session, opens the primary GPU, registers Udev monitoring, opens discovered DRM devices, then initializes GBM and the per-device Smithay GLES2/EGL renderer.
+- Connected connectors with modes are registered as logical outputs. Their native KMS surfaces are then transferred to Smithay presenters. The startup path rejects a DRM session with no active output and rejects a Wayland pointer that cannot be centered on the primary output.
+- The initial output-frame request is issued when the Calloop event loop starts. The runtime dispatcher renders only outputs with pending frame requests, and Smithay frame ownership is completed by the matching CRTC VBlank event.
+- A failure during libseat creation, primary DRM acquisition, output discovery, KMS surface setup, Smithay presenter construction or pointer placement can therefore terminate compositor startup before the wallpaper and cursor are displayed. The live-session wrapper then leaves a recovery shell on tty1.
+
+Important limitation of this audit: source inspection identifies the exact failure boundaries, but does not identify which one is failing on the target laptop. No runtime journal, boot log or physical DRM state was available in this repository review, so no single cause is claimed.
+
+The active renderer contract above is GLES2/EGL only. Older entries in this log that describe Pixman as a planned fallback, or describe the Smithay GLES presenter as inactive, are historical snapshots superseded by the current source and product contract. The current `components/aurea-compositor/Cargo.toml` DRM feature enables Smithay EGL/GL renderer support; it does not declare a Pixman renderer feature.
+
+No formatting, build, test, CI, ISO generation or hardware validation was run, as explicitly requested.
