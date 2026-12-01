@@ -17,7 +17,7 @@ use super::state::WaylandState;
 ///
 /// This catches missing Wayland outputs, renderer state, stale surface ownership,
 /// and CRTC collisions without leaving a partially initialized presenter set.
-fn preflight_device_outputs(state: &WaylandState, node: DrmNode) -> io::Result<Vec<OutputId>> {
+fn preflight_device_outputs(state: &mut WaylandState, node: DrmNode) -> io::Result<Vec<OutputId>> {
     let Some(surfaces) = state.drm_surfaces.get(&node) else {
         return Ok(Vec::new());
     };
