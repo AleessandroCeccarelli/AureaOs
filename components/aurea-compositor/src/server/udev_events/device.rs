@@ -46,28 +46,18 @@ pub(in crate::server) fn handle_drm_event(
             // A Smithay presenter owns its swapchain lifecycle. VBlank is
             // consumed only by the Smithay presenter that owns its CRTC.
             match state.smithay_outputs.on_vblank(node, crtc) {
-                Ok(true) => {
+                Ok(Some(output_id)) => {
                     if let Some(transaction) = state.pending_display_configuration.as_mut() {
-                        if let Some(output_id) = state
-                            .smithay_outputs
-                            .iter()
-                            .find_map(|(output_id, presenter)| {
-                                (((*output_id >> 32) as u64) == node.dev_id() as u64
-                                    && presenter.crtc() == crtc)
-                                    .then_some(*output_id)
-                            })
-                        {
-                            transaction.on_vblank(output_id);
-                        }
+                        transaction.on_vblank(output_id);
                     }
                     retry_invalidated_kms_batch(state);
                     return;
                 }
-                Ok(false) if state.smithay_outputs.owns_crtc(node, crtc) => {
+                Ok(None) if state.smithay_outputs.owns_crtc(node, crtc) => {
                     retry_invalidated_kms_batch(state);
                     return;
                 }
-                Ok(false) => {}
+                Ok(None) => {}
                 Err(error) => {
                     state.error = Some(io::Error::other(format!(
                         "Smithay GLES presentation completion failed for {node}, CRTC {crtc:?}: {error}"
