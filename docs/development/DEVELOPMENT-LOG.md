@@ -1,6 +1,6 @@
 # AureaOS Development Log
 
-Last updated: 2026-11-30  
+Last updated: 2026-12-01  
 Primary branch: `main`  
 Target base: Fedora Linux 45, x86_64  
 Image factory: KIWI NG
@@ -14,7 +14,7 @@ AureaOS is a Linux distribution whose user-facing desktop and system application
 - Smithay compositor.
 - OpenGL ES 2 through EGL using Smithay's maintained GLES renderer.
 - Smithay/Pixman as the optional software renderer, subject to output-presentation and performance validation.
-- OpenGL ES is transitional migration debt and is not a product requirement.
+- OpenGL ES 2 through EGL is the selected accelerated rendering path for Roma 1.0; Pixman is the only planned software fallback.
 - No X11 server, XWayland, GNOME, KDE or Xfce desktop.
 - Flatpak and Flathub for third-party applications.
 - Strict modularity and single-responsibility source files.
@@ -292,3 +292,16 @@ La GitHub Actions run `46513898787` è terminata con esito **success** per tutti
 - Documentata in `README.md` la regola architetturale vincolante: un file, una responsabilità; niente moduli contenitore e niente frammentazione artificiale.
 - Modifiche pubblicate su `main` nei commit `720ab62`, `b9eb5a7` e `2e03fdc`.
 - **Validazione deliberatamente rinviata:** come richiesto, non sono stati eseguiti format, build, test o CI durante questo blocco. La compilazione e i controlli vanno eseguiti dopo il completamento del blocco di lavoro successivo.
+
+
+## 1 December 2026 — public display manager connected to the Smithay KMS transaction path
+
+- Added `CompositorDisplayManager`, a thread-safe implementation of the shared `aurea_desktop_api::display::DisplayManager` contract.
+- Connected opaque public `DisplayId` values to compositor `OutputId` values through a reconciled mapping. The manager snapshot now carries the current supported modes, active mode, enabled state, logical position, and rational scale.
+- Translated Automatic/Manual mode requests through the hardware-independent mode selector and submitted the resulting native output changes to the existing Calloop-owned configuration queue.
+- Kept physical mode changes transactional: detached logical candidate, Smithay KMS mode staging, candidate-sized first frame, matching CRTC VBlank completion, Wayland publication, then KMS finalization. Failure is returned to the caller; the Wayland event loop never waits synchronously for VBlank.
+- Added source tests for manual mode/scale/position translation, automatic layout-only mode preservation, safe rejection of enable/disable and primary-display changes, and primary-display preservation across reconciliation.
+- Enable/disable is deliberately rejected by the public bridge until the native CRTC lifecycle has an atomic, failure-safe rollback path. VRR remains unavailable unless the complete active pipeline reports verified capability; no VRR claim is made.
+- Changes are on the working branch `work/video-block-display-manager-bridge` and are under PR #27; they have not been merged to `main`.
+- GitHub Actions run `46656332610` passed Rust formatting, Wayland client compilation, Fedora 45 workspace compilation, compositor DRM/GLES compilation, workspace tests, compositor DRM/GLES tests, AVIF decoder tests, and native desktop compilation against Fedora libraries. The RustSec audit passed with three allowed upstream warnings (`cgmath 0.18.0` unmaintained/unsound and `paste 1.0.15` unmaintained); no fixed upgrades are available.
+- The run does not validate physical DRM/KMS output, modeset behavior on real monitors, KIWI ISO creation, or boot. Those remain outstanding hardware/image acceptance gates.

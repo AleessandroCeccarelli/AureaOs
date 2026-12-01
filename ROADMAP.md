@@ -32,7 +32,7 @@ Developing first-party replacements for these application categories may be cons
 
 ## Current Status
 
-**Latest fully green GitHub Actions run (Ubuntu 24.04, 17 November 2026; commit `29bb966975312d7ca862fcf18a826b8caf477f41`):** Rust formatting, desktop client compilation, locked workspace compilation, compositor compilation and tests, and workspace tests all passed. The RustSec audit completed with two explicitly allowed warnings for transitive `cgmath 0.18.0` (`RUSTSEC-2026-0196` unmaintained and `RUSTSEC-2026-0197` unsound); this is not a clean dependency report. This CI run does not validate physical DRM/KMS output or a bootable installation image. That historical CI run predates the GLES2/EGL migration and does not validate the current renderer or physical DRM/KMS output.
+**Latest verified GitHub Actions run (1 December 2026, PR #27; commit `21727b7aad0e6945ad7fbda33f116d10182c4f36`):** [Run 46656332610](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/46656332610) passed Rust formatting, first Wayland client compilation, Fedora 45 workspace and DRM/GLES compositor compilation, workspace tests, DRM/GLES compositor tests, AVIF decoder tests, and native desktop compilation against Fedora libraries. The RustSec audit passed with three explicitly allowed upstream warnings: `cgmath 0.18.0` (unmaintained, `RUSTSEC-2026-0196`; unsound, `RUSTSEC-2026-0197`) and `paste 1.0.15` (unmaintained, `RUSTSEC-2024-0436`); no fixed upgrades are available. This is a successful source/automated-test run, not a clean dependency report or physical hardware certification. KIWI ISO creation, QEMU boot, and physical DRM/KMS output remain separate validation gates.
 
 
 ### Immediate architecture priorities
@@ -96,19 +96,21 @@ The planned desktop-services architecture is **local-first**: native services an
 ### 1. Desktop and Graphics Foundation
 
 - Complete GLES2/EGL SHM surface composition and DRM/KMS physical frame presentation.
-- Complete DRM/KMS mode setting and physical display configuration.
+- Complete and validate DRM/KMS mode setting and physical display configuration; an initial transactional fixed-mode path and display-manager bridge now exist, while enable/disable and physical hardware certification remain outstanding.
 - Complete pointer, touch, and gesture input handling, including touchpad workspace gestures.
 - Develop complete window management and desktop interactions.
 - Integrate compositor rendering, presentation, and output lifecycle responsibilities.
 - Validate the graphics pipeline on representative hardware.
 
-OpenGL ES 2 through EGL using Smithay is the selected accelerated graphics API; Smithay/Pixman is the only planned software fallback, subject to validation. Vulkan is not part of the product architecture. The current GLES2/EGL source path requires fresh CI compilation and end-to-end validation. End-to-end SHM scene composition and physical DRM/KMS output remain unverified.
+OpenGL ES through EGL using Smithay is the exclusive accelerated graphics path. The source includes the GLES2/EGL presenter and transactional DRM/KMS fixed-mode path. Fedora 45 CI validates the current source build and tests, but representative physical SHM composition and monitor output still require hardware validation.
 
 ### 2. Display Intelligence
 
-- Implement the display capability provider and Display Manager behind the new shared `aurea-desktop-api` contracts, then develop Aurea Display Intelligence policy.
-- Implement fixed-refresh strategies and VRR support where the complete hardware and driver path allows it.
-- Integrate display policy with compositor presentation information and the DRM/KMS backend.
+- Extend the initial compositor-owned Display Manager provider: its shared `aurea-desktop-api` contract, live output identity mapping, snapshots/events, and Calloop KMS request bridge are implemented on the active development branch.
+- Complete native CRTC enable/disable transactions with atomic rollback; the current service deliberately rejects these requests rather than publishing a false logical state.
+- Complete fixed-refresh policy integration using live presentation cadence and power context; the initial mode-selection and physical fixed-mode request path exists, but adaptive policy is incomplete.
+- Detect and expose VRR only after the complete GPU/driver/connector/presentation path can verify its effective range; VRR is not currently enabled or claimed.
+- Integrate display policy with compositor presentation information and the DRM/KMS backend, then add automated hotplug and multi-monitor regression coverage.
 - Provide Automatic — AureaOS and manual display configuration through Settings → Display & Video.
 - Implement safe fallbacks for unsupported or unavailable display capabilities.
 - Implement Night Light as a system-wide output color-temperature adjustment, with manual intensity, sunset-to-sunrise and custom local schedules.
