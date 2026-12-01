@@ -25,6 +25,16 @@ for branded_package in fedora-release fedora-logos fedora-release-notes; do
     fi
 done
 
+# Fail early if the Fedora target root does not contain the complete native
+# DRM/GBM/EGL/GLES runtime. These are runtime libraries and drivers, not an X11
+# desktop stack; libX11 may remain as a transitive Mesa EGL library dependency.
+for graphics_package in libdrm mesa-libgbm mesa-libEGL libglvnd-egl libglvnd-gles mesa-dri-drivers; do
+    rpm -q "$graphics_package" >/dev/null 2>&1 || fail "required Fedora graphics runtime package is missing: $graphics_package"
+done
+for graphics_soname in libEGL.so.1 libGLESv2.so.2 libgbm.so.1 libdrm.so.2; do
+    ldconfig -p | grep -Fq "$graphics_soname" || fail "required graphics runtime library is not registered: $graphics_soname"
+done
+
 # Enable the signed RPM Fusion Free and Nonfree repositories in the target
 # image. They expand the available package set; they do not install every
 # package or select a proprietary driver for hardware that may not need it.
