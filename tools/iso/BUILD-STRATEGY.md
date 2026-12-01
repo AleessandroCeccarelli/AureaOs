@@ -40,17 +40,17 @@ The host desktop environment used by the developer does not determine the target
 
 ## 4. Smithay and graphics API policy
 
-**Decision: Smithay 0.7 with OpenGL ES 2 through EGL as the primary renderer. Smithay/Pixman is the only planned software fallback, subject to validation. Vulkan is legacy migration debt, not a product requirement.**
+**Decision: Smithay 0.7 with OpenGL ES 2 through EGL as the exclusive compositor rendering path.**
 
 - Rust is the implementation language.
 - Smithay provides Wayland protocol handling and DRM/KMS, GBM, libinput, libseat and device integration.
 - The renderer is Smithay's GLES2/EGL renderer integrated with AureaOS-owned scene and presentation policy.
-- The accelerated graphics path is Smithay GLES2/EGL, using Fedora/Mesa drivers; do not require Vulkan loader/API support.
+- The accelerated graphics path is Smithay GLES2/EGL, using Fedora/Mesa drivers.
 - Smithay/Pixman is the only planned software fallback and must be integrated and performance-validated before being advertised as supported.
 - Runtime checks must report missing EGL/GLES/GBM/DRM capabilities clearly. Do not introduce a second renderer or custom GPU driver stack.
-- Installer preflight, package manifests and validation must be capability-oriented and must not reject hardware solely for missing Vulkan support.
+- Installer preflight checks platform basics; the compositor validates EGL, OpenGL ES and physical DRM/KMS presentation at runtime.
 
-Smithay provides the maintained GLES/EGL renderer and platform integration. AureaOS owns scene policy and desktop behavior; it must not maintain a parallel Vulkan renderer.
+Smithay provides the maintained GLES/EGL renderer and platform integration. AureaOS owns scene policy and desktop behavior, using OpenGL ES through EGL for rendering.
 
 ## 5. Developer host and target separation
 

@@ -120,8 +120,8 @@ fi
     if command -v loginctl >/dev/null 2>&1; then loginctl seat-status seat0 2>&1 || true; else printf 'loginctl unavailable\n'; fi
     printf '\n=== Input device nodes ===\n'
     ls -l /dev/input 2>&1 || true
-    printf '\n=== Vulkan summary ===\n'
-    if command -v vulkaninfo >/dev/null 2>&1; then vulkaninfo --summary 2>&1 || true; else printf 'vulkaninfo unavailable\n'; fi
+    printf '\n=== OpenGL ES / EGL runtime ===\n'
+    printf 'The compositor performs authoritative EGL and OpenGL ES capability checks during startup.\n'
     printf '\n=== Relevant kernel modules ===\n'
     if command -v lsmod >/dev/null 2>&1; then lsmod | grep -Ei '^(amdgpu|i915|xe|nouveau|nvidia|drm|i2c_hid|hid_multitouch|psmouse)' || true; fi
 } > "$RUN_DIR/system-snapshot.txt"
@@ -134,7 +134,7 @@ export RUST_LIB_BACKTRACE=1
 printf '\n[1/2] Building Aurea Desktop...\n'
 cargo build --locked -p aurea-desktop --bins
 
-printf '\n[2/2] Starting the native DRM/Vulkan desktop...\n'
+printf '\n[2/2] Starting the native DRM/OpenGL ES desktop...\n'
 set +e
 if [[ -n "$TIMEOUT_SECONDS" ]]; then
     timeout --signal=INT --kill-after=30s "${TIMEOUT_VALUE}s" ./target/debug/aurea-desktop

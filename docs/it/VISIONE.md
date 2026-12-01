@@ -34,7 +34,7 @@ AureaOS riutilizzerà infrastrutture Linux mature e software di terze parti sele
 
 Il repository ha superato la sola fase iniziale di bootstrap Fedora. Include prime implementazioni Rust di `aurea-shell` e `aurea-compositor`, insieme alle fondamenta per Wayland, rilevamento dei dispositivi DRM e gestione delle uscite video.
 
-Questi componenti costituiscono una base tecnica iniziale, non un desktop grafico completo. Interfaccia desktop, pipeline Vulkan completa di rendering e presentazione, programma di installazione, immagine avviabile e applicazioni di uso finale sviluppate dal progetto sono ancora in sviluppo o pianificate.
+Questi componenti costituiscono una base tecnica iniziale, non un desktop grafico completo. Interfaccia desktop, pipeline OpenGL ES/EGL completa di rendering e presentazione, programma di installazione, immagine avviabile e applicazioni di uso finale sviluppate dal progetto sono ancora in sviluppo o pianificate.
 
 Per lo stato effettivo e le prossime attività si veda la [roadmap](ROADMAP.md).
 
@@ -104,7 +104,7 @@ La direzione tecnologica comprende:
 
 - Fedora Linux 45.
 - Wayland e Smithay per l’architettura grafica desktop.
-- Vulkan come API esclusiva scelta per il rendering grafico.
+- OpenGL ES tramite EGL come percorso esclusivo scelto per il rendering grafico.
 - PipeWire per l’infrastruttura multimediale.
 - NetworkManager per la gestione della rete.
 - systemd per sistema e servizi.

@@ -17,15 +17,9 @@ if ! AUREAOS_CPUINFO_PATH="$TMP/cpuinfo" AUREAOS_MEMINFO_PATH="$TMP/meminfo" AUR
   exit 1
 fi
 
-# Vulkan tooling is deliberately irrelevant to the GLES2/EGL platform.
-mkdir -p "$TMP/bin"
-cat > "$TMP/bin/vulkaninfo" <<'VULKAN'
-#!/usr/bin/env bash
-exit 127
-VULKAN
-chmod +x "$TMP/bin/vulkaninfo"
-if ! PATH="$TMP/bin:$PATH" AUREAOS_CPUINFO_PATH="$TMP/cpuinfo" AUREAOS_MEMINFO_PATH="$TMP/meminfo" AUREAOS_DRI_PATH="$TMP/dri" bash "$SCRIPT" >/dev/null; then
-  echo "Expected hardware preflight not to depend on Vulkan tooling." >&2
+# Hardware preflight checks platform basics; EGL/OpenGL ES are validated by the compositor.
+if ! AUREAOS_CPUINFO_PATH="$TMP/cpuinfo" AUREAOS_MEMINFO_PATH="$TMP/meminfo" AUREAOS_DRI_PATH="$TMP/dri" bash "$SCRIPT" >/dev/null; then
+  echo "Expected hardware preflight to pass without graphics SDK tooling." >&2
   exit 1
 fi
 

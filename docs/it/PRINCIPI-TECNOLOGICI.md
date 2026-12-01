@@ -22,7 +22,7 @@ AureaOS è una distribuzione Linux basata su Fedora, orientata all’interfaccia
 
 L’architettura è suddivisa in due livelli principali:
 
-- **Fondazione Fedora:** fornisce kernel Linux, driver, firmware, Mesa/Vulkan, servizi, gestione dispositivi, pacchetti e aggiornamenti.
+- **Fondazione Fedora:** fornisce kernel Linux, driver, firmware, Mesa/OpenGL ES, servizi, gestione dispositivi, pacchetti e aggiornamenti.
 - **Livello prodotto AureaOS:** fornisce ambiente desktop Rust, toolkit UI, controlli, funzioni, integrazione di sistema, esperienza utente e applicazioni sviluppate specificamente per AureaOS.
 
 L'immagine abilita i repository ufficiali Fedora e RPM Fusion Free/Nonfree. I pacchetti proprietari e i codec vengono selezionati singolarmente, con verifica hardware, licenze e sicurezza. Vedi [Architettura della piattaforma desktop AureaOS](ARCHITETTURA-PIATTAFORMA-DESKTOP-AUREAOS.md).
@@ -70,7 +70,7 @@ Questa regola non obbliga applicazioni di terze parti, driver, firmware, libreri
 
 ## 4. Architettura desktop e grafica
 
-AureaOS punta a una sessione desktop **esclusivamente Wayland**. X11 e XWayland sono intenzionalmente fuori dall’architettura prevista. Il rendering nativo AureaOS usa esclusivamente Vulkan. Fedora/Mesa forniscono driver e Vulkan loader; il compositor non deve diventare un secondo stack hardware. È una scelta con conseguenze sulla compatibilità, non la garanzia che ogni applicazione o toolkit Linux funzioni senza modifiche.
+AureaOS punta a una sessione desktop **esclusivamente Wayland**. X11 e XWayland sono intenzionalmente fuori dall’architettura prevista. Il rendering nativo AureaOS usa esclusivamente OpenGL ES tramite EGL. Fedora/Mesa forniscono driver e librerie EGL/GLES; il compositor non deve diventare un secondo stack hardware. È una scelta con conseguenze sulla compatibilità, non la garanzia che ogni applicazione o toolkit Linux funzioni senza modifiche.
 
 Il desktop è sviluppato come ambiente AureaOS, con responsabilità separate per shell, compositor, servizi di sistema e applicazioni.
 
@@ -97,13 +97,9 @@ Questi componenti costituiscono una base tecnica iniziale. Non sono ancora un de
 
 Rendering completo, presentazione fisica dei fotogrammi, configurazione DRM/KMS completa, gestione completa degli input e gestione definitiva delle finestre sono ancora in sviluppo.
 
-### Vulkan
+### OpenGL ES ed EGL
 
-Vulkan è l’API grafica scelta come **unica API di rendering** per AureaOS. OpenGL non fa parte del backend di rendering previsto per il progetto.
-
-Non verranno introdotte API di rendering alternative, incluso OpenGL, come backend grafici paralleli del compositor AureaOS. Questa scelta può escludere applicazioni che richiedono X11/XWayland o OpenGL; la compatibilità dovrà essere misurata e documentata, non presunta.
-
-Il vincolo riguarda il rendering dei componenti grafici sviluppati da AureaOS. Le applicazioni di terze parti possono avere requisiti grafici differenti e dovranno essere valutate singolarmente.
+OpenGL ES tramite EGL è l'unico percorso grafico del compositor AureaOS. Smithay fornisce il renderer GLES e l'integrazione con DRM/KMS e GBM. Le funzionalità opzionali devono essere verificate a runtime e non possono diventare requisiti impliciti dell'hardware.
 
 ### Confine Wayland e compatibilità
 
@@ -118,7 +114,7 @@ AureaOS prevede una funzionalità di prima parte per screenshot e registrazione 
 - La shell gestisce i punti di accesso, l'interfaccia di selezione della sorgente, le scorciatoie globali, l'indicatore persistente e il comando di arresto.
 - Il compositor mantiene lo stato attendibile di superfici e uscite Wayland e fornisce i fotogrammi finali autorizzati. Non deve gestire codifica video, mix audio o file di destinazione.
 - Un servizio di acquisizione dedicato coordina sessioni autorizzate, sorgenti, annullamento, permessi e risultati.
-- Vulkan resta l'unica API di rendering del compositor AureaOS. L'acquisizione nativa deve riutilizzare il percorso dei fotogrammi finali e usare trasferimenti GPU asincroni con buffer limitati, senza introdurre un secondo renderer o bloccare la presentazione.
+- OpenGL ES tramite EGL resta l'unico percorso di rendering del compositor AureaOS. L'acquisizione nativa deve riutilizzare il percorso dei fotogrammi finali e usare trasferimenti GPU asincroni con buffer limitati, senza introdurre un secondo renderer o bloccare la presentazione.
 - PipeWire gestisce il trasporto audio e, dove opportuno, i flussi video; WirePlumber gestisce instradamento e politiche audio. GStreamer è il framework previsto per codifica e muxing, subordinatamente alla verifica di pacchetti, codec, licenze e capacità hardware.
 - Audio di sistema e microfono sono sorgenti distinte e richiedono autorizzazioni separate. Quando entrambi vengono registrati, la sincronizzazione deve essere preservata e devono poter rimanere tracce separate.
 - PNG è il formato previsto per gli screenshot. Contenitori e codec video saranno scelti in base alle capacità effettivamente verificate; l'accelerazione hardware è facoltativa e deve esistere un ripiego software testato.

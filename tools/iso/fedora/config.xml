@@ -4,7 +4,7 @@
   <description type="system">
     <author>AureaOS Project</author>
     <contact>https://github.com/AleessandroCeccarelli/AureaOs</contact>
-    <specification>AureaOS native Wayland and Vulkan desktop Live image for x86_64.</specification>
+    <specification>AureaOS native Wayland and OpenGL ES desktop Live image for x86_64.</specification>
   </description>
 
   <preferences>
@@ -71,8 +71,6 @@
     <package name="NetworkManager-wifi"/>
     <package name="wpa_supplicant"/>
     <package name="linux-firmware"/>
-    <package name="mesa-vulkan-drivers"/>
-    <package name="vulkan-loader"/>
     <package name="libdrm"/>
     <package name="mesa-libgbm"/>
     <package name="libinput"/>
@@ -87,7 +85,6 @@
     <package name="pipewire-alsa"/>
     <package name="wireplumber"/>
     <package name="xkeyboard-config"/>
-    <package name="vulkan-tools"/>
     <package name="sudo"/>
     <package name="shadow-utils"/>
     <package name="passwd"/>
@@ -117,9 +114,7 @@
     <package name="libxkbcommon-devel"/>
     <package name="wayland-devel"/>
     <package name="wayland-protocols-devel"/>
-    <package name="vulkan-loader-devel"/>
     <package name="systemd-devel"/>
-    <package name="glslang"/>
     <package name="python3"/>
     <package name="librsvg2-tools"/>
     <package name="xcursorgen"/>
@@ -139,9 +134,7 @@
     <package name="libxkbcommon-devel"/>
     <package name="wayland-devel"/>
     <package name="wayland-protocols-devel"/>
-    <package name="vulkan-loader-devel"/>
     <package name="systemd-devel"/>
-    <package name="glslang"/>
     <package name="python3"/>
     <package name="librsvg2-tools"/>
     <package name="xcursorgen"/>
