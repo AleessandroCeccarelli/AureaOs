@@ -7,9 +7,9 @@
 
 mod builder;
 mod client;
-mod display_events;
 #[cfg(feature = "drm")]
 mod display_configuration;
+mod display_events;
 #[cfg(feature = "drm")]
 mod display_inventory;
 mod event_loop;
@@ -47,6 +47,6 @@ mod rendering;
 #[cfg(feature = "drm")]
 mod output_lifecycle;
 
-pub use event_loop::WaylandServer;
 #[cfg(feature = "drm")]
 pub use display_configuration::DisplayConfigurationHandle;
+pub use event_loop::WaylandServer;
