@@ -45,7 +45,7 @@ The host desktop environment used by the developer does not determine the target
 - Rust is the implementation language.
 - Smithay provides Wayland protocol handling and DRM/KMS, GBM, libinput, libseat and device integration.
 - The renderer is Smithay's GLES2/EGL renderer integrated with AureaOS-owned scene and presentation policy.
-- The accelerated graphics path is Smithay GLES2/EGL, using Fedora/Mesa drivers; do not require Vulkan loader/API support.
+- The accelerated graphics path is Smithay GLES2/EGL, using Fedora/Mesa drivers; no secondary accelerated graphics API is part of the target.
 - Smithay/Pixman is the only planned software fallback and must be integrated and performance-validated before being advertised as supported.
 - Runtime checks must report missing EGL/GLES/GBM/DRM capabilities clearly. Do not introduce a second renderer or custom GPU driver stack.
 - Installer preflight checks platform basics; the compositor validates EGL, OpenGL ES and physical DRM/KMS presentation at runtime.
