@@ -461,6 +461,20 @@ impl SmithayOutputRegistry {
             .retain(|output_id, _| (*output_id >> 32) as u64 != device_id);
     }
 
+    /// Disables one presenter before recovering a failed frame completion.
+    ///
+    /// A failed VBlank completion leaves the submitted buffer ownership
+    /// uncertain. A successful KMS clear is the only safe point at which the
+    /// registry may release its pending-frame guard and attempt mode rollback.
+    pub(crate) fn disable_output(&mut self, output_id: OutputId) -> Result<(), String> {
+        let presenter = self.outputs.get_mut(&output_id).ok_or_else(|| {
+            format!("cannot disable missing Smithay presenter for output {output_id}")
+        })?;
+        presenter
+            .disable()
+            .map_err(|error| format!("output {output_id}: {error}"))
+    }
+
     /// Disables every presenter belonging to one DRM device.
     ///
     /// Presenters remain registered if any disable operation fails. Callers
