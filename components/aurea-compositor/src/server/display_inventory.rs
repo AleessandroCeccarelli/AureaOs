@@ -190,6 +190,8 @@ impl DisplayInventory {
             .map_err(|_| "Display manager snapshot lock poisoned")?;
         *current_output_ids = output_ids;
         *current_snapshot = snapshot;
+        drop(current_snapshot);
+        drop(current_output_ids);
 
         // Publish lifecycle events only after the new descriptors, ID mapping,
         // and complete configuration snapshot are visible to subscribers.
