@@ -18,9 +18,8 @@ use super::state::WaylandState;
 ///
 /// Renderer initialization is isolated per device. A missing EGL/GLES path is
 /// reported explicitly; it is never silently represented as a working
-/// accelerated renderer. Pixman is not initialized here: its software render
-/// and DRM/KMS presentation path must be integrated and validated separately
-/// before AureaOS can advertise it as a supported fallback.
+/// accelerated renderer. AureaOS deliberately has no software-renderer
+/// fallback: the desktop requires the Smithay GLES2/EGL presentation path.
 pub(super) fn initialize_gles_backends(state: &mut WaylandState) {
     let nodes = state
         .drm_devices
