@@ -79,6 +79,17 @@ pub(super) fn render_pending_outputs(state: &mut WaylandState) -> io::Result<()>
             .pending_display_configuration
             .as_ref()
             .and_then(|transaction| transaction.render_target(output_id));
+        // Snapshot client DMA-BUF resources before rendering. The clones
+        // outlive this scene and are attached to the output's submitted frame
+        // until its VBlank replaces the previous scanout set.
+        let frame_buffers = state
+            .compositor
+            .render_scene()
+            .dmabuf_snapshots()
+            .into_iter()
+            .map(|snapshot| snapshot.buffer)
+            .collect::<Vec<_>>();
+
         let (compositor, presenters, renderers) = (
             &mut state.compositor,
             &mut state.smithay_outputs,
@@ -114,11 +125,6 @@ pub(super) fn render_pending_outputs(state: &mut WaylandState) -> io::Result<()>
             .get(output_id)
             .is_some_and(|presenter| presenter.has_pending_frame())
         {
-            let frame_buffers = scene
-                .dmabuf_snapshots()
-                .into_iter()
-                .map(|snapshot| snapshot.buffer)
-                .collect::<Vec<_>>();
             state
                 .compositor
                 .begin_dmabuf_frame(output_id, frame_buffers);
