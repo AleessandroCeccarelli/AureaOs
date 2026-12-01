@@ -66,6 +66,13 @@ impl SmithayOutputRegistry {
         self.outputs.iter()
     }
 
+    /// Whether any active presenter has asynchronous cursor work to display.
+    pub(crate) fn has_pending_cursor_work(&self) -> bool {
+        self.outputs
+            .values()
+            .any(SmithayDrmOutput::has_pending_cursor_work)
+    }
+
     pub(crate) fn insert(
         &mut self,
         output_id: OutputId,
