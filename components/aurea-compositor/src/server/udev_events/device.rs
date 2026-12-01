@@ -142,7 +142,7 @@ pub(in crate::server) fn handle_drm_event(
                     // swapchain buffer owned until KMS has been explicitly
                     // quiesced. Clear this output first; only then can its
                     // pending-frame guard be released and the batch rolled back.
-                    let output_id = state.smithay_outputs.output_for_crtc(node, crtc);
+                    let output_id = state.smithay_outputs.output_for_crtc(node.clone(), crtc);
                     let output_disable = output_id
                         .ok_or_else(|| format!("no Smithay presenter owns {node}, CRTC {crtc:?}"))
                         .and_then(|output_id| state.smithay_outputs.disable_output(output_id));
