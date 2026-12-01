@@ -39,6 +39,27 @@ fn snapshots_dimensions_format_and_plane_layout() {
 }
 
 #[test]
+fn validates_nv12_chroma_using_subsampled_plane_height() {
+    let mut builder = Dmabuf::builder(
+        (128, 64),
+        Fourcc::Nv12,
+        Modifier::Linear,
+        DmabufFlags::empty(),
+    );
+    let luma_fd = File::open("/dev/null").expect("open luma test fd").into();
+    let chroma_fd = File::open("/dev/null").expect("open chroma test fd").into();
+    assert!(builder.add_plane(luma_fd, 0, 0, 512));
+    // Full-height multiplication would overflow u32; the NV12 chroma
+    // plane has half the luma height and its addressed range is representable.
+    assert!(builder.add_plane(chroma_fd, 1, 0, 67_108_864));
+    let dmabuf = builder.build().expect("two-plane NV12 DMA-BUF should build");
+
+    let layout = DmabufImportLayout::from_dmabuf(&dmabuf)
+        .expect("valid subsampled NV12 plane height");
+    assert_eq!(layout.planes().len(), 2);
+}
+
+#[test]
 fn rejects_zero_plane_stride() {
     let dmabuf = build_dmabuf(0, 0);
     assert_eq!(
