@@ -341,6 +341,19 @@ impl SmithayOutputRegistry {
         })
     }
 
+    /// Returns the output identifier for a presenter owning this device/CRTC.
+    pub(crate) fn output_for_crtc(
+        &self,
+        node: smithay::backend::drm::DrmNode,
+        crtc: crtc::Handle,
+    ) -> Option<OutputId> {
+        let device_id = node.dev_id() as u64;
+        self.outputs.iter().find_map(|(output_id, output)| {
+            (((*output_id >> 32) as u64) == device_id && output.crtc() == crtc)
+                .then_some(*output_id)
+        })
+    }
+
     /// Completes a queued frame only for the presenter owning this device/CRTC.
     ///
     /// Returns the output whose queued frame completed, or None when this

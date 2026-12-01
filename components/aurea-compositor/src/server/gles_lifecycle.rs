@@ -105,7 +105,9 @@ pub(super) fn refresh_gles_dmabuf_feedback(state: &mut WaylandState) {
     let formats: FormatSet = backend.dmabuf_formats();
     if formats.iter().next().is_none() {
         state.compositor.clear_dmabuf_formats();
-        tracing::info!("AureaOS: linux-dmabuf disabled; primary GLES renderer exposes no import formats");
+        tracing::info!(
+            "AureaOS: linux-dmabuf disabled; primary GLES renderer exposes no import formats"
+        );
         return;
     }
 

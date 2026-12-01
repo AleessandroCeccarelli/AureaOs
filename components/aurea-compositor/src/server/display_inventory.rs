@@ -65,10 +65,7 @@ impl DisplayInventory {
     /// Display transactions call this before committing logical output state so
     /// an inventory validation/allocation failure cannot leave public display
     /// descriptors behind the compositor's committed configuration.
-    pub(super) fn validate_reconcile(
-        &self,
-        registry: &OutputRegistry,
-    ) -> Result<(), &'static str> {
+    pub(super) fn validate_reconcile(&self, registry: &OutputRegistry) -> Result<(), &'static str> {
         let mut preview = Self {
             next_id: self.next_id,
             outputs: self.outputs.clone(),

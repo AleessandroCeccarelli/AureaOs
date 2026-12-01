@@ -268,9 +268,9 @@ pub(super) fn complete_if_ready(state: &mut WaylandState) {
     {
         let rollback = state.smithay_outputs.abort_staged_mode_batch();
         let message = match rollback {
-            Ok(()) => format!(
-                "AureaOS: display inventory validation failed before commit: {error}"
-            ),
+            Ok(()) => {
+                format!("AureaOS: display inventory validation failed before commit: {error}")
+            },
             Err(rollback_error) => format!(
                 "AureaOS: display inventory validation failed before commit: {error}; KMS rollback failed: {rollback_error}"
             ),
