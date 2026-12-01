@@ -341,7 +341,7 @@ impl SmithayOutputRegistry {
                 awaiting.remove(&output_id);
             }
         }
-        if self.awaiting_mode_vblank.as_ref().is_some_and(HashSet::is_empty) {
+        if self.awaiting_mode_vblank.as_ref().is_none_or(HashSet::is_empty) {
             self.abort_staged_mode_batch()?;
         }
         Ok(())
