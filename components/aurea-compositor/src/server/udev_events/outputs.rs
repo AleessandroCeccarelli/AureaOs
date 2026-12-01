@@ -43,6 +43,11 @@ pub(in crate::server) fn output_ids_for_device(
 }
 
 pub(in crate::server) fn remove_device_outputs(state: &mut WaylandState, node: DrmNode) {
+    // Callers reach this point only after successful device-wide KMS disable
+    // or confirmed physical removal. Both are safe completion boundaries.
+    state
+        .compositor
+        .complete_dmabuf_device_frames(node.dev_id() as u64);
     let ids = output_ids_for_device(state, node);
 
     for id in ids {
