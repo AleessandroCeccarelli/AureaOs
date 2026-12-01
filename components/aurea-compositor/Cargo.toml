@@ -13,8 +13,8 @@ license = "GPL-3.0-or-later"
 
 [features]
 default = []
-# Native Smithay GLES2/EGL rendering and the optional Smithay Pixman renderer.
-gles = ["smithay/backend_egl", "smithay/renderer_gl", "smithay/renderer_pixman"]
+# Native Smithay GLES2/EGL rendering. OpenGL ES is the sole compositor renderer.
+gles = ["smithay/backend_egl", "smithay/renderer_gl"]
 heif = ["aurea-media/heif"]
 
 # Native Linux desktop backend.
