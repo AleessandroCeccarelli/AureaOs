@@ -15,6 +15,10 @@ use smithay::{
 
 use crate::{drm::smithay_output::SmithayDrmOutput, output::OutputId};
 
+fn output_device_id(output_id: OutputId) -> u64 {
+    (output_id >> 32) as u64
+}
+
 /// Errors returned when the Smithay output ownership registry is inconsistent.
 #[derive(Debug)]
 pub(crate) enum SmithayOutputRegistryError {
@@ -98,7 +102,7 @@ impl SmithayOutputRegistry {
         }
 
         let crtc = presenter.crtc();
-        let device_id = (output_id >> 32) as u64;
+        let device_id = output_device_id(output_id);
         let presenter_device_id = presenter.node().dev_id() as u64;
         if presenter_device_id != device_id {
             return Err(SmithayOutputRegistryError::OutputDeviceMismatch {
@@ -420,7 +424,7 @@ impl SmithayOutputRegistry {
         let removed = batch
             .iter()
             .copied()
-            .filter(|output_id| ((*output_id >> 32) as u64) == device_id)
+            .filter(|output_id| output_device_id(*output_id) == device_id)
             .collect::<Vec<_>>();
         if removed.is_empty() {
             return Ok(());
@@ -487,7 +491,7 @@ impl SmithayOutputRegistry {
         // transaction that included one of its CRTCs. Keep the participant IDs
         // so neither VBlank nor a later caller can commit the surviving subset.
         self.outputs
-            .retain(|output_id, _| (*output_id >> 32) as u64 != device_id);
+            .retain(|output_id, _| output_device_id(*output_id) != device_id);
     }
 
     /// Disables one presenter before recovering a failed frame completion.
@@ -548,5 +552,21 @@ impl SmithayOutputRegistry {
         self.awaiting_mode_vblank = None;
         self.invalidated_mode_batch = false;
         self.outputs.clear();
+    }
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::output_device_id;
+
+    #[test]
+    fn output_identity_keeps_device_id_in_the_upper_32_bits() {
+        let first = (17_u128 << 32) | 3;
+        let second = (18_u128 << 32) | 3;
+
+        assert_eq!(output_device_id(first), 17);
+        assert_eq!(output_device_id(second), 18);
+        assert_ne!(output_device_id(first), output_device_id(second));
     }
 }
