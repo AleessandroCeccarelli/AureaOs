@@ -8,7 +8,10 @@
 use std::collections::{HashMap, HashSet};
 use std::fmt;
 
-use smithay::reexports::drm::control::crtc;
+use smithay::{
+    backend::drm::DrmNode,
+    reexports::drm::control::crtc,
+};
 
 use crate::{drm::smithay_output::SmithayDrmOutput, output::OutputId};
 
@@ -17,6 +20,10 @@ use crate::{drm::smithay_output::SmithayDrmOutput, output::OutputId};
 pub(crate) enum SmithayOutputRegistryError {
     DuplicateOutput(OutputId),
     DuplicateCrtc(crtc::Handle),
+    OutputDeviceMismatch {
+        output_id: OutputId,
+        presenter_device_id: u64,
+    },
 }
 
 impl fmt::Display for SmithayOutputRegistryError {
@@ -31,6 +38,14 @@ impl fmt::Display for SmithayOutputRegistryError {
             Self::DuplicateCrtc(crtc) => {
                 write!(formatter, "Smithay presenter already owns CRTC {crtc:?}")
             }
+            Self::OutputDeviceMismatch {
+                output_id,
+                presenter_device_id,
+            } => write!(
+                formatter,
+                "output {output_id} encodes DRM device {}, but its Smithay presenter belongs to device {presenter_device_id}",
+                (output_id >> 32) as u64
+            ),
         }
     }
 }
@@ -84,8 +99,16 @@ impl SmithayOutputRegistry {
 
         let crtc = presenter.crtc();
         let device_id = (output_id >> 32) as u64;
-        if self.outputs.iter().any(|(existing_id, existing)| {
-            ((*existing_id >> 32) as u64) == device_id && existing.crtc() == crtc
+        let presenter_device_id = presenter.node().dev_id() as u64;
+        if presenter_device_id != device_id {
+            return Err(SmithayOutputRegistryError::OutputDeviceMismatch {
+                output_id,
+                presenter_device_id,
+            });
+        }
+        let presenter_node = presenter.node();
+        if self.outputs.values().any(|existing| {
+            existing.node() == presenter_node && existing.crtc() == crtc
         }) {
             return Err(SmithayOutputRegistryError::DuplicateCrtc(crtc));
         }
@@ -335,10 +358,9 @@ impl SmithayOutputRegistry {
         node: smithay::backend::drm::DrmNode,
         crtc: crtc::Handle,
     ) -> bool {
-        let device_id = node.dev_id() as u64;
-        self.outputs.iter().any(|(output_id, output)| {
-            ((*output_id >> 32) as u64) == device_id && output.crtc() == crtc
-        })
+        self.outputs
+            .values()
+            .any(|output| output.node() == node && output.crtc() == crtc)
     }
 
     /// Returns the output identifier for a presenter owning this device/CRTC.
@@ -347,10 +369,8 @@ impl SmithayOutputRegistry {
         node: smithay::backend::drm::DrmNode,
         crtc: crtc::Handle,
     ) -> Option<OutputId> {
-        let device_id = node.dev_id() as u64;
         self.outputs.iter().find_map(|(output_id, output)| {
-            (((*output_id >> 32) as u64) == device_id && output.crtc() == crtc)
-                .then_some(*output_id)
+            (output.node() == node && output.crtc() == crtc).then_some(*output_id)
         })
     }
 
@@ -363,11 +383,7 @@ impl SmithayOutputRegistry {
         node: smithay::backend::drm::DrmNode,
         crtc: crtc::Handle,
     ) -> Result<Option<OutputId>, String> {
-        let device_id = node.dev_id() as u64;
-        let Some(output_id) = self.outputs.iter().find_map(|(output_id, output)| {
-            (((*output_id >> 32) as u64) == device_id && output.crtc() == crtc)
-                .then_some(*output_id)
-        }) else {
+        let Some(output_id) = self.output_for_crtc(node, crtc) else {
             return Ok(None);
         };
         let completed = self
