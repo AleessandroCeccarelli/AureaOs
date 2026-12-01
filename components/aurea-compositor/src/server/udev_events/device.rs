@@ -291,6 +291,19 @@ pub(super) fn open_and_integrate(state: &mut WaylandState, node: DrmNode) -> io:
 }
 
 pub(super) fn initialize_drm_surfaces(state: &mut WaylandState, node: DrmNode) -> io::Result<()> {
+    // Surface replacement tears down every presenter on this device. It must
+    // never race a display transaction whose first post-modeset frames are
+    // still waiting for their matching CRTC VBlanks. The normal Udev retry
+    // path waits for the transaction owner to commit or roll back first; this
+    // guard also protects activation and future callers that bypass that path.
+    if state.pending_display_configuration.is_some()
+        || !state.smithay_outputs.staged_mode_outputs().is_empty()
+    {
+        return Err(io::Error::other(format!(
+            "cannot refresh DRM surfaces for {node} while a display configuration or KMS mode batch is still active"
+        )));
+    }
+
     // A refresh replaces every presenter on this DRM device, not only the
     // connectors that Udev later reports as changed. Invalidate the complete
     // device membership before tearing down any presenter so an in-flight
@@ -423,6 +436,16 @@ pub(super) fn changed_device(state: &mut WaylandState, node: DrmNode) -> io::Res
 
     if state.session_active {
         if state.drm_devices.contains(node) {
+            // Defer hotplug reconciliation until the active display transaction
+            // has completed all participant VBlanks and published (or rolled
+            // back) its logical state. Rebuilding surfaces earlier could disable
+            // a CRTC while Smithay still owns a queued scanout buffer.
+            if state.pending_display_configuration.is_some()
+                || !state.smithay_outputs.staged_mode_outputs().is_empty()
+            {
+                return Ok(());
+            }
+
             #[cfg(feature = "gles")]
             if !state.gles_backends.contains_key(&node) {
                 return Err(io::Error::other(format!(
