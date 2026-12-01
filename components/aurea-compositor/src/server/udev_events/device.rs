@@ -337,11 +337,19 @@ pub(super) fn changed_device(state: &mut WaylandState, node: DrmNode) -> io::Res
 pub(super) fn remove_device(state: &mut WaylandState, node: DrmNode) -> io::Result<()> {
     // Invalidate any in-flight multi-output transaction before its presenters
     // are removed. Surviving outputs are rolled back now or after their VBlank.
-    state.smithay_outputs
+    let recovery_error = state
+        .smithay_outputs
         .invalidate_batch_for_device(node.dev_id() as u64)
-        .map_err(|error| io::Error::other(format!(
-            "cannot recover KMS mode transaction after removing {node}: {error}"
-        )))?;
+        .err()
+        .map(|error| {
+            io::Error::other(format!(
+                "KMS transaction recovery after removing {node} needs attention: {error}"
+            ))
+        });
+
+    // Udev has already confirmed physical removal. A failed rollback on a
+    // surviving GPU must be reported, but must never prevent cleanup of the
+    // device that no longer exists.
     remove_device_outputs(state, node);
 
     // This path runs only after Udev has confirmed device removal. The
@@ -380,6 +388,10 @@ pub(super) fn remove_device(state: &mut WaylandState, node: DrmNode) -> io::Resu
     // unplugged GPU as primary and leave the old feedback published.
     #[cfg(feature = "gles")]
     super::super::gles_lifecycle::refresh_gles_dmabuf_feedback(state);
+
+    if let Some(error) = recovery_error {
+        return Err(error);
+    }
 
     Ok(())
 }
