@@ -121,15 +121,13 @@ pub(super) fn refresh_gles_dmabuf_feedback(state: &mut WaylandState) {
         }
     };
     let display_handle = state.display.handle();
-    state
-        .compositor
-        .initialize_dmabuf_global(
-            &display_handle,
-            formats,
-            feedback,
-            main_device,
-            import_renderer,
-        );
+    state.compositor.initialize_dmabuf_global(
+        &display_handle,
+        formats,
+        feedback,
+        main_device,
+        import_renderer,
+    );
 }
 
 /// Releases the renderer only after its DRM-owned KMS surfaces have been
