@@ -244,6 +244,13 @@ impl SmithayDrmOutput {
         self.frame_pending
     }
 
+    /// Returns whether the cursor decoder or animation needs another render pass.
+    pub fn has_pending_cursor_work(&self) -> bool {
+        self.native_cursor_texture
+            .as_ref()
+            .is_some_and(GlesNativeCursorTexture::has_pending_render_work)
+    }
+
     /// Disables Smithay-managed KMS planes while the libseat session is active.
     ///
     /// This must succeed before the presenter and its GBM buffers are dropped;
