@@ -207,6 +207,18 @@ pub(super) fn stage_output_configurations(
     Ok(())
 }
 
+/// Cancels an in-flight display request after a successful session pause.
+///
+/// The pause path has already disabled every KMS presenter before calling this
+/// helper, so the staged native modes are no longer eligible for completion.
+pub(super) fn cancel_pending_for_session_pause(state: &mut WaylandState) {
+    if let Some(transaction) = state.pending_display_configuration.take() {
+        transaction.complete(Err(
+            "display configuration was cancelled because the DRM session was paused".to_owned(),
+        ));
+    }
+}
+
 /// Drops an invalidated logical candidate after the KMS registry confirms
 /// that every surviving staged mode has been rolled back.
 pub(super) fn discard_invalidated_if_rolled_back(state: &mut WaylandState) {
