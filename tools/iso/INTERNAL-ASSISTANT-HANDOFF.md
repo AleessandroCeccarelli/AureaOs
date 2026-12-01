@@ -30,6 +30,8 @@ The active frame path is `server/rendering.rs` → `SmithayGlesOutputBackend` �
 - Connector removal disables the presenter before dropping it; if KMS disable fails, the logical output manager is restored and presenter ownership is retained.
 
 The grouped CI run for this working branch has not yet been started. Do not report this block green until formatting, Fedora 45 compilation, workspace tests, DRM/GLES tests, native desktop compatibility and dependency audit complete. Physical DRM/KMS, direct-scanout/overlay, hotplug, VT suspend/resume and real video playback still require hardware acceptance.
+
+The remaining dated entries below are a chronological engineering record. Statements that the legacy renderer is still active, that wallpaper/native scene elements are not connected, or that the display-manager bridge is unmerged describe earlier states and are superseded by the current status above and the latest dated implementation entries.
 ## Current source of truth
 
 - `tools/iso/fedora/config.xml`: Fedora repositories, DNF5, package selection, KIWI Live ISO and GRUB2 UEFI settings.
@@ -830,7 +832,7 @@ double-click activation and file/application operations are not implemented.
 
 ## Authoritative GLES-only decision and DMA-BUF audit — 2026-11-30
 
-The product owner's current decision supersedes older migration wording in historical progress notes: **OpenGL ES through EGL is the only hardware renderer. OpenGL ES is not to remain as a fallback, compatibility mode, or future option.** Preserve historical notes as a record of what existed, not as current implementation status.
+The product owner's current decision supersedes older migration wording in historical progress notes: **Smithay GLES2/EGL is the only active accelerated hardware renderer. The retired custom renderer is not a fallback, compatibility mode, or second rendering path.** Preserve historical notes as a record of what existed, not as current implementation status.
 
 Verified on `main`:
 - `RenderScene::render_elements` uses Smithay's `render_elements_from_surface_tree`; the active Smithay renderer implements `ImportAll`, so normal Wayland surface-tree import is delegated to Smithay GLES.
