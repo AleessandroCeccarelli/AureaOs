@@ -18,7 +18,7 @@ This document is the operating procedure for turning a clean, committed AureaOS 
 - KIWI `system create` to generate the Live ISO.
 - dracut with `dracut-kiwi-live` and KIWI's `flags="overlay"` Live path.
 - SquashFS for the read-only Live root.
-- GRUB2 and KIWI's generated UEFI boot layout, with explicit graphical terminal and firmware-supported mode fallbacks.
+- GRUB2 and KIWI's generated standard UEFI layout (`firmware="efi"`; Secure Boot is disabled for Roma 1.0), with `gfxterm`, firmware-preferred video mode and explicit fallbacks.
 - Kernel recovery console remains on the physical virtual terminal (`console=tty0`); do not add a serial console unless a real serial terminal is configured.
 - No custom UKI, manually sized EFI image, hand-written El Torito catalog, or separate ISO mastering stage.
 
@@ -30,7 +30,7 @@ The build coordinator installs these official Fedora packages if `kiwi-ng` is no
 
 ```bash
 sudo dnf install kiwi-cli kiwi-systemdeps kiwi-systemdeps-iso-media \
-  kiwi-systemdeps-bootloaders distribution-gpg-keys xorriso squashfs-tools
+  kiwi-systemdeps-bootloaders distribution-gpg-keys xorriso squashfs-tools mtools dracut
 ```
 
 The builder also needs sufficient free disk space for the Fedora root tree, Cargo compilation and the final SquashFS/ISO. Keep the build workspace outside the Git repository.
@@ -83,6 +83,12 @@ Resume checks the exact source commit and the successful-prepare marker before r
 
 The validator checks:
 
+- The extracted El Torito UEFI FAT image and `EFI/BOOT/BOOTX64.EFI`.
+- The EFI `earlyboot.cfg` chain to the generated GRUB menu.
+- The generated `/boot/grub2/grub.cfg`, graphical terminal and configured video modes.
+- The kernel command line, including physical console and KIWI Live root parameters.
+- The ISO volume ID against `root=live:CDLABEL=CDROM`.
+- The actual kernel and initramfs files, including the `kiwi-live` dracut module.
 - UEFI El Torito boot entry.
 - KIWI Live SquashFS payload.
 - AureaOS desktop executable and session launcher.
@@ -106,9 +112,9 @@ Structural validation is only the first gate. Before calling the ISO bootable:
 4. At the GRUB menu, press `c`, run `videoinfo`, and record the modes exposed by the firmware. Confirm that the menu uses the best available full-screen mode.
 5. If the normal entry stalls, first try KIWI's failsafe menu entry. KIWI's generated failsafe entry adds `nomodeset` and runlevel `3`, helping distinguish a graphics/KMS transition problem from an earlier Live-root problem.
 6. If the Live boot still stalls, edit the kernel line for one diagnostic boot and append `rd.shell rd.debug rd.kiwi.debug=1 log_buf_len=1M`. Capture `/run/initramfs/rdsosreport.txt`, `/run/initramfs/init.log`, `/run/initramfs/log/boot.kiwi`, `journalctl -b`, `dmesg` and `/proc/cmdline`.
-6. Confirm the AureaOS desktop appears and record the complete boot result.
-7. Continue with pointer/input, DRM/KMS, EGL/GLES and hardware validation.
-8. Test Ventoy separately only as an additional compatibility path.
+7. Confirm the AureaOS desktop appears and record the complete boot result.
+8. Continue with pointer/input, DRM/KMS, EGL/GLES and hardware validation.
+9. Test Ventoy separately only as an additional compatibility path.
 
 Do not infer physical boot success from a successful KIWI build or ISO structural report.
 
