@@ -103,6 +103,7 @@ pub(super) fn refresh_gles_dmabuf_feedback(state: &mut WaylandState) {
     };
 
     let formats: FormatSet = backend.dmabuf_formats();
+    let import_renderer = backend.renderer_weak();
     if formats.iter().next().is_none() {
         state.compositor.clear_dmabuf_formats();
         tracing::info!(
@@ -122,7 +123,7 @@ pub(super) fn refresh_gles_dmabuf_feedback(state: &mut WaylandState) {
     let display_handle = state.display.handle();
     state
         .compositor
-        .initialize_dmabuf_global(&display_handle, formats, feedback, main_device);
+        .initialize_dmabuf_global(&display_handle, formats, feedback, main_device, import_renderer);
 }
 
 /// Releases the renderer only after its DRM-owned KMS surfaces have been
