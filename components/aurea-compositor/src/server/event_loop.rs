@@ -324,6 +324,7 @@ impl WaylandServer {
                 "Smithay KMS shutdown failed; presenter and GBM/GLES resources were retained: {error}"
             ))),
             Ok(()) => {
+                self.state.compositor.complete_all_dmabuf_frames();
                 // Release Smithay-owned swapchains only after every output has
                 // stopped scanning out. Then disable untransferred native surfaces
                 // before releasing the shared GBM and renderer dependencies.
