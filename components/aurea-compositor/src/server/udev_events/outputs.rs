@@ -46,6 +46,9 @@ pub(in crate::server) fn remove_device_outputs(state: &mut WaylandState, node: D
     let ids = output_ids_for_device(state, node);
 
     for id in ids {
+        if let Some(transaction) = state.pending_display_configuration.as_mut() {
+            transaction.invalidate_output(id);
+        }
         if let Err(error) = state.smithay_outputs.invalidate_batch_for_output(id) {
             state.error = Some(io::Error::other(format!(
                 "KMS transaction recovery while removing output {id}: {error}"
@@ -92,6 +95,9 @@ pub(in crate::server) fn refresh_device_outputs(
     // Invalidate any transaction before releasing their presenter and Wayland
     // state; surviving outputs must roll back rather than commit a partial set.
     for output_id in &changes.removed {
+        if let Some(transaction) = state.pending_display_configuration.as_mut() {
+            transaction.invalidate_output(*output_id);
+        }
         if let Err(error) = state
             .smithay_outputs
             .invalidate_batch_for_output(*output_id)
