@@ -100,6 +100,7 @@ pub(super) fn render_pending_outputs(state: &mut WaylandState) -> io::Result<()>
         // On failure or an empty frame the local clones are simply dropped.
         let frame_buffers = backend.take_frame_dmabufs();
         drop(backend);
+        drop(gles_renderer);
         if let Err(error) = render_result {
             let rollback = presenters.abort_staged_mode_batch();
             let message = match rollback {
