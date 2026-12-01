@@ -6,13 +6,13 @@
 //! Runtime display inventory bridging public DisplayId values to compositor outputs.
 
 use std::collections::BTreeMap;
-use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::{Arc, Mutex, RwLock, mpsc::{self, Receiver, Sender}};
 
 use aurea_desktop_api::display::{
-    DisplayCapabilities, DisplayConnector, DisplayDescriptor, DisplayEvent, DisplayId, DisplayMode,
+    DisplayCapabilities, DisplayConfiguration, DisplayConnector, DisplayDescriptor, DisplayEvent, DisplayId, DisplayLayout, DisplayManagementMode, DisplayMode, DisplayOutputConfiguration, DisplayPlacement, DisplayPosition, DisplayRefreshPolicy, DisplayScale, DisplayManagerSnapshot,
 };
 
-use crate::output::{OutputId, OutputRegistry};
+use crate::output::{OutputId, OutputManager, OutputRegistry};
 
 /// Owns runtime display identifiers and their explicit mapping to compositor outputs.
 ///
@@ -23,6 +23,9 @@ pub(super) struct DisplayInventory {
     next_id: u128,
     outputs: BTreeMap<OutputId, DisplayDescriptor>,
     subscribers: Vec<Sender<DisplayEvent>>,
+    manager_snapshot: Arc<RwLock<DisplayManagerSnapshot>>,
+    manager_output_ids: Arc<RwLock<BTreeMap<DisplayId, OutputId>>>,
+    manager_subscribers: Arc<Mutex<Vec<Sender<DisplayEvent>>>>,
 }
 
 impl Default for DisplayInventory {
@@ -31,6 +34,16 @@ impl Default for DisplayInventory {
             next_id: 1,
             outputs: BTreeMap::new(),
             subscribers: Vec::new(),
+            manager_snapshot: Arc::new(RwLock::new(DisplayManagerSnapshot {
+                displays: Vec::new(),
+                configuration: DisplayConfiguration {
+                    management_mode: DisplayManagementMode::Automatic,
+                    layout: DisplayLayout::default(),
+                    outputs: Vec::new(),
+                },
+            })),
+            manager_output_ids: Arc::new(RwLock::new(BTreeMap::new())),
+            manager_subscribers: Arc::new(Mutex::new(Vec::new())),
         }
     }
 }
@@ -44,6 +57,81 @@ impl DisplayInventory {
         let (sender, receiver) = mpsc::channel();
         self.subscribers.push(sender);
         receiver
+    }
+
+    pub(super) fn manager_handle(
+        &self,
+        configuration: super::display_configuration::DisplayConfigurationHandle,
+    ) -> super::display_manager::CompositorDisplayManager {
+        super::display_manager::CompositorDisplayManager::new(
+            configuration,
+            Arc::clone(&self.manager_snapshot),
+            Arc::clone(&self.manager_output_ids),
+            Arc::clone(&self.manager_subscribers),
+        )
+    }
+
+    /// Reconciles the public inventory and publishes a complete API snapshot
+    /// from the same authoritative logical output manager.
+    pub(super) fn reconcile_manager(&mut self, manager: &OutputManager) -> Result<(), &'static str> {
+        self.reconcile(manager.registry())?;
+
+        let previous = self.manager_snapshot.read().map_err(|_| "Display manager snapshot lock poisoned")?.clone();
+        let mut output_ids = BTreeMap::new();
+        let mut outputs = Vec::new();
+        let mut placements = Vec::new();
+        let mut primary_display = None;
+
+        for output in manager.registry().iter() {
+            let Some(descriptor) = self.outputs.get(&output.id()) else {
+                continue;
+            };
+            output_ids.insert(descriptor.id, output.id());
+            let mode = DisplayMode::new(
+                output.current_mode().width(),
+                output.current_mode().height(),
+                output.current_mode().refresh_millihz(),
+            ).ok_or("Compositor exposed an invalid current display mode")?;
+            let refresh_policy = previous.configuration.outputs.iter()
+                .find(|entry| entry.display == descriptor.id)
+                .map(|entry| entry.refresh_policy)
+                .unwrap_or(DisplayRefreshPolicy::Automatic);
+            outputs.push(DisplayOutputConfiguration {
+                display: descriptor.id,
+                mode: Some(mode),
+                refresh_policy,
+            });
+
+            let position = manager.layout().get(output.id()).unwrap_or_default();
+            let scale_numerator = output.fractional_scale()
+                .map(|scale| scale.numerator())
+                .or_else(|| output.scale().checked_mul(120))
+                .unwrap_or(120);
+            let scale = DisplayScale::new(scale_numerator).unwrap_or(
+                DisplayScale::from_percent(100).expect("100 percent is a valid display scale")
+            );
+            placements.push(DisplayPlacement {
+                display: descriptor.id,
+                enabled: output.is_enabled(),
+                position: DisplayPosition::new(position.x(), position.y()),
+                scale,
+            });
+            if output.is_enabled() && primary_display.is_none() {
+                primary_display = Some(descriptor.id);
+            }
+        }
+
+        let snapshot = DisplayManagerSnapshot {
+            displays: self.snapshot(),
+            configuration: DisplayConfiguration {
+                management_mode: previous.configuration.management_mode,
+                layout: DisplayLayout { placements, primary_display },
+                outputs,
+            },
+        };
+        *self.manager_output_ids.write().map_err(|_| "Display manager mapping lock poisoned")? = output_ids;
+        *self.manager_snapshot.write().map_err(|_| "Display manager snapshot lock poisoned")? = snapshot;
+        Ok(())
     }
 
     pub(super) fn display_id(&self, output_id: OutputId) -> Option<DisplayId> {
@@ -70,6 +158,9 @@ impl DisplayInventory {
             next_id: self.next_id,
             outputs: self.outputs.clone(),
             subscribers: Vec::new(),
+            manager_snapshot: Arc::clone(&self.manager_snapshot),
+            manager_output_ids: Arc::clone(&self.manager_output_ids),
+            manager_subscribers: Arc::clone(&self.manager_subscribers),
         };
         preview.reconcile(registry)
     }
@@ -162,6 +253,9 @@ impl DisplayInventory {
     }
 
     fn publish(&mut self, event: DisplayEvent) {
+        if let Ok(mut subscribers) = self.manager_subscribers.lock() {
+            subscribers.retain(|subscriber| subscriber.send(event.clone()).is_ok());
+        }
         self.subscribers
             .retain(|subscriber| subscriber.send(event.clone()).is_ok());
     }
