@@ -363,15 +363,30 @@ surfaces if any member fails or disconnects. The shell-to-compositor request
 transport and a concrete implementation of the shared `DisplayManager`
 contract are also still absent.
 
-The server now retains `PendingDisplayConfiguration` in
-`WaylandState`, and the DRM event path forwards the exact `OutputId` whose
-Smithay frame completed to that transaction. `SmithayOutputRegistry::on_vblank`
-returns that identity directly, avoiding a second CRTC lookup. Output removal
-invalidates the candidate before teardown, and device removal invalidates the
-whole candidate so a surviving subset cannot be committed. The transaction
-still has no request-submission path and is not yet connected to KMS staging,
-candidate rendering, logical/Wayland publication, or finalization. Runtime
-application therefore remains incomplete.
+The server retains `PendingDisplayConfiguration` in `WaylandState`.
+The DRM event path forwards the exact `OutputId` whose Smithay frame completed,
+and the transaction commits its detached logical candidate only when both its
+participant set and `SmithayOutputRegistry` report complete VBlank readiness.
+Publication failure aborts the complete KMS batch; successful publication is
+followed by explicit KMS finalization and public inventory reconciliation.
+Output removal invalidates the candidate before teardown, and device removal
+invalidates the whole candidate so a surviving subset cannot be committed.
+
+The server-side staging entry point now validates a complete batch against one
+detached `OutputManager`, stages changed native modes through
+`SmithayOutputRegistry::stage_modes`, and retains all changed logical outputs
+separately from the subset that actually needs a KMS VBlank. The first
+post-modeset frame is rendered using a `RenderTarget` derived from the detached
+candidate, rather than the still-published mode and layout. The entry point
+currently supports physical mode changes only on outputs that are already
+enabled and have a live Smithay presenter; enable/disable remains on the
+hotplug/output lifecycle path.
+
+**Still outstanding:** no external request channel currently invokes this
+staging entry point, so display settings cannot yet submit a live request while
+the server is running. The implementation also still needs integrated build
+and hardware validation; physical mode changes must not yet be advertised as
+a complete user-facing feature.
 
 The runtime identity bridge is now present in
 `server/display_inventory.rs`. `DisplayInventory` allocates opaque
