@@ -322,19 +322,19 @@ impl SmithayOutputRegistry {
 
     /// Completes a queued frame only for the presenter owning this device/CRTC.
     ///
-    /// Returns false when no frame is awaiting VBlank; returns true when the
-    /// matching swapchain advanced. CRTC handles are not globally unique.
+    /// Returns the output whose queued frame completed, or None when this
+    /// VBlank did not advance a Smithay presenter. CRTC handles are device-local.
     pub(crate) fn on_vblank(
         &mut self,
         node: smithay::backend::drm::DrmNode,
         crtc: crtc::Handle,
-    ) -> Result<bool, String> {
+    ) -> Result<Option<OutputId>, String> {
         let device_id = node.dev_id() as u64;
         let Some(output_id) = self.outputs.iter().find_map(|(output_id, output)| {
             (((*output_id >> 32) as u64) == device_id && output.crtc() == crtc)
                 .then_some(*output_id)
         }) else {
-            return Ok(false);
+            return Ok(None);
         };
         let completed = self
             .outputs
@@ -342,7 +342,7 @@ impl SmithayOutputRegistry {
             .expect("output identity was resolved from the registry")
             .frame_submitted()?;
         if !completed {
-            return Ok(false);
+            return Ok(None);
         }
 
         if let Some(awaiting) = self.awaiting_mode_vblank.as_mut() {
@@ -355,7 +355,7 @@ impl SmithayOutputRegistry {
 
         // A VBlank completes presentation only. It never finalizes a mode
         // transaction: that requires an explicit commit after publication.
-        Ok(true)
+        Ok(Some(output_id))
     }
 
     /// Invalidates a transaction when one of its DRM devices is unplugged.
