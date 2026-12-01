@@ -7,7 +7,7 @@
 
 use std::{collections::BTreeSet, sync::mpsc::Sender};
 
-use crate::output::{manager::OutputManager, OutputId};
+use crate::output::{OutputId, manager::OutputManager};
 
 /// A prepared logical configuration retained until every KMS participant
 /// confirms its first frame at the requested mode.
