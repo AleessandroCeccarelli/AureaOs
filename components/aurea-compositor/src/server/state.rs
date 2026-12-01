@@ -82,6 +82,10 @@ pub(super) struct WaylandState {
     #[cfg(feature = "drm")]
     pub(super) drm_devices: DrmDeviceManager,
 
+    /// In-flight multi-output display configuration, owned by the Calloop thread.
+    #[cfg(feature = "drm")]
+    pub(super) pending_display_configuration: Option<super::display_configuration::PendingDisplayConfiguration>,
+
     /// Runtime DisplayId-to-OutputId mapping and public display inventory.
     #[cfg(feature = "drm")]
     pub(super) display_inventory: super::display_inventory::DisplayInventory,
