@@ -7,11 +7,43 @@
 
 mod transaction;
 
-use std::io;
+use std::{io, sync::mpsc::{self, Receiver, Sender}};
 
 use super::state::WaylandState;
 
 pub(super) use transaction::PendingDisplayConfiguration;
+
+/// Cloneable entry point for submitting display changes to the running compositor.
+#[derive(Clone)]
+pub struct DisplayConfigurationHandle {
+    sender: Sender<DisplayConfigurationRequest>,
+}
+
+pub(super) struct DisplayConfigurationRequest {
+    pub configurations: Vec<(crate::output::OutputId, crate::output::manager::OutputConfiguration)>,
+    pub completion: Sender<Result<(), String>>,
+}
+
+impl DisplayConfigurationHandle {
+    /// Queues a configuration batch and returns a receiver for its final result.
+    pub fn submit(
+        &self,
+        configurations: Vec<(crate::output::OutputId, crate::output::manager::OutputConfiguration)>,
+    ) -> Result<Receiver<Result<(), String>>, String> {
+        if configurations.is_empty() {
+            return Err("display configuration batch is empty".to_owned());
+        }
+        let (completion, result) = mpsc::channel();
+        self.sender.send(DisplayConfigurationRequest { configurations, completion })
+            .map_err(|_| "AureaOS display configuration queue is unavailable".to_owned())?;
+        Ok(result)
+    }
+}
+
+pub(super) fn request_channel() -> (DisplayConfigurationHandle, Receiver<DisplayConfigurationRequest>) {
+    let (sender, receiver) = mpsc::channel();
+    (DisplayConfigurationHandle { sender }, receiver)
+}
 
 /// Validates and starts one complete logical/KMS output-configuration batch.
 ///
@@ -21,6 +53,7 @@ pub(super) use transaction::PendingDisplayConfiguration;
 pub(super) fn stage_output_configurations(
     state: &mut WaylandState,
     configurations: &[(crate::output::OutputId, crate::output::manager::OutputConfiguration)],
+    completion: Sender<Result<(), String>>,
 ) -> io::Result<()> {
     if state.pending_display_configuration.is_some() {
         return Err(io::Error::other(
@@ -78,6 +111,7 @@ pub(super) fn stage_output_configurations(
             .display_inventory
             .reconcile(state.compositor.output_manager().registry())
             .map_err(io::Error::other)?;
+        let _ = completion.send(Ok(()));
         return Ok(());
     }
 
@@ -108,6 +142,7 @@ pub(super) fn stage_output_configurations(
             .display_inventory
             .reconcile(state.compositor.output_manager().registry())
             .map_err(io::Error::other)?;
+        let _ = completion.send(Ok(()));
         return Ok(());
     }
 
@@ -128,6 +163,7 @@ pub(super) fn stage_output_configurations(
             }));
         }
     };
+    let transaction = transaction.with_completion(completion);
     state.pending_display_configuration = Some(transaction);
     // Rendering is asynchronous and each presenter is advanced independently
     // by its matching DRM VBlank. Never wait synchronously in the Calloop loop.
@@ -143,7 +179,9 @@ pub(super) fn discard_invalidated_if_rolled_back(state: &mut WaylandState) {
         .as_ref()
         .is_some_and(PendingDisplayConfiguration::is_invalidated);
     if invalidated && state.smithay_outputs.staged_mode_outputs().is_empty() {
-        state.pending_display_configuration = None;
+        if let Some(transaction) = state.pending_display_configuration.take() {
+            transaction.complete(Err("display configuration was cancelled because a DRM output disappeared".to_owned()));
+        }
     }
 }
 
@@ -161,7 +199,7 @@ pub(super) fn complete_if_ready(state: &mut WaylandState) {
     let Some(transaction) = state.pending_display_configuration.take() else {
         return;
     };
-    let (candidate, changed_outputs) = match transaction.into_candidate() {
+    let (candidate, changed_outputs, completion) = match transaction.into_candidate() {
         Ok(candidate) => candidate,
         Err(transaction) => {
             state.pending_display_configuration = Some(transaction);
@@ -176,14 +214,12 @@ pub(super) fn complete_if_ready(state: &mut WaylandState) {
         candidate,
     ) {
         let rollback = state.smithay_outputs.abort_staged_mode_batch();
-        state.error = Some(io::Error::other(match rollback {
-            Ok(()) => format!(
-                "AureaOS: Wayland publication failed for display transaction: {error}"
-            ),
-            Err(rollback_error) => format!(
-                "AureaOS: Wayland publication failed for display transaction: {error}; KMS rollback failed: {rollback_error}"
-            ),
-        }));
+        let message = match rollback {
+            Ok(()) => format!("AureaOS: Wayland publication failed for display transaction: {error}"),
+            Err(rollback_error) => format!("AureaOS: Wayland publication failed for display transaction: {error}; KMS rollback failed: {rollback_error}"),
+        };
+        let _ = completion.send(Err(message.clone()));
+        state.error = Some(io::Error::other(message));
         return;
     }
 
@@ -191,9 +227,9 @@ pub(super) fn complete_if_ready(state: &mut WaylandState) {
         // Publication has succeeded, so this is a critical ownership failure:
         // retain the new logical state and report that KMS rollback metadata
         // could not be retired rather than attempting an unsafe partial revert.
-        state.error = Some(io::Error::other(format!(
-            "AureaOS: display configuration was published but KMS finalization failed: {error}"
-        )));
+        let message = format!("AureaOS: display configuration was published but KMS finalization failed: {error}");
+        let _ = completion.send(Err(message.clone()));
+        state.error = Some(io::Error::other(message));
         return;
     }
 
@@ -201,8 +237,24 @@ pub(super) fn complete_if_ready(state: &mut WaylandState) {
         .display_inventory
         .reconcile(state.compositor.output_manager().registry())
     {
-        state.error = Some(io::Error::other(format!(
-            "AureaOS: display configuration committed but public inventory refresh failed: {error}"
-        )));
+        let message = format!("AureaOS: display configuration committed but public inventory refresh failed: {error}");
+        let _ = completion.send(Err(message.clone()));
+        state.error = Some(io::Error::other(message));
+        return;
+    }
+    let _ = completion.send(Ok(()));
+}
+
+/// Drains queued requests without blocking the Calloop thread.
+pub(super) fn process_requests(state: &mut WaylandState) {
+    loop {
+        let request = match state.display_configuration_receiver.try_recv() {
+            Ok(request) => request,
+            Err(mpsc::TryRecvError::Empty | mpsc::TryRecvError::Disconnected) => break,
+        };
+        let DisplayConfigurationRequest { configurations, completion } = request;
+        if let Err(error) = stage_output_configurations(state, &configurations, completion.clone()) {
+            let _ = completion.send(Err(error.to_string()));
+        }
     }
 }
