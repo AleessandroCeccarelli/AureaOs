@@ -158,7 +158,7 @@ mod tests {
     #[test]
     fn candidate_can_only_be_taken_after_all_vblanks() {
         let mut transaction =
-            PendingDisplayConfiguration::new(candidate(), vec![11]).unwrap();
+            PendingDisplayConfiguration::new(candidate(), vec![11], vec![11]).unwrap();
 
         assert!(transaction.into_candidate().is_err());
         assert!(transaction.on_vblank(11));
