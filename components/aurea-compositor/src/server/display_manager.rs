@@ -152,3 +152,119 @@ impl DisplayManager for CompositorDisplayManager {
         receiver
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use aurea_desktop_api::display::{
+        DisplayCapabilities, DisplayConnector, DisplayDescriptor, DisplayLayout,
+        DisplayManagementMode, DisplayMode, DisplayOutputConfiguration, DisplayPlacement,
+        DisplayPosition, DisplayRefreshPolicy,
+    };
+
+    fn manager() -> CompositorDisplayManager {
+        let display_id = DisplayId(7);
+        let mode = DisplayMode::new(1920, 1080, 60_000).unwrap();
+        let snapshot = DisplayManagerSnapshot {
+            displays: vec![DisplayDescriptor {
+                id: display_id,
+                name: "DP-1".to_owned(),
+                connector: DisplayConnector::DisplayPort,
+                connected: true,
+                supported_modes: vec![mode],
+                current_mode: Some(mode),
+                capabilities: DisplayCapabilities::default(),
+            }],
+            configuration: DisplayConfiguration {
+                management_mode: DisplayManagementMode::Automatic,
+                layout: DisplayLayout {
+                    placements: vec![DisplayPlacement {
+                        display: display_id,
+                        enabled: true,
+                        position: DisplayPosition::new(0, 0),
+                        scale: DisplayScale::from_percent(100).unwrap(),
+                    }],
+                    primary_display: Some(display_id),
+                },
+                outputs: vec![DisplayOutputConfiguration {
+                    display: display_id,
+                    mode: Some(mode),
+                    refresh_policy: DisplayRefreshPolicy::Automatic,
+                }],
+            },
+        };
+        let (configuration, _receiver) = super::super::display_configuration::request_channel();
+        CompositorDisplayManager::new(
+            configuration,
+            Arc::new(RwLock::new(snapshot)),
+            Arc::new(RwLock::new(BTreeMap::from([(display_id, 42)]))),
+            Arc::new(Mutex::new(Vec::new())),
+        )
+    }
+
+    #[test]
+    fn translates_manual_mode_scale_and_position_to_one_kms_request() {
+        let manager = manager();
+        let display_id = DisplayId(7);
+        let mode = DisplayMode::new(1920, 1080, 60_000).unwrap();
+        let request = DisplayConfiguration {
+            management_mode: DisplayManagementMode::Manual,
+            layout: DisplayLayout {
+                placements: vec![DisplayPlacement {
+                    display: display_id,
+                    enabled: true,
+                    position: DisplayPosition::new(-1920, 120),
+                    scale: DisplayScale::from_percent(150).unwrap(),
+                }],
+                primary_display: Some(display_id),
+            },
+            outputs: vec![DisplayOutputConfiguration {
+                display: display_id,
+                mode: Some(mode),
+                refresh_policy: DisplayRefreshPolicy::Fixed,
+            }],
+        };
+
+        let translated = manager.translate(request).unwrap();
+        assert_eq!(translated.len(), 1);
+        assert_eq!(translated[0].0, 42);
+        assert_eq!(
+            translated[0].1.mode,
+            Some(OutputMode::new(1920, 1080, 60_000).unwrap())
+        );
+        assert_eq!(translated[0].1.position, Some((-1920, 120)));
+        assert_eq!(
+            translated[0].1.scale,
+            Some(OutputScale::Fractional(ScaleFactor::from_percent(150).unwrap()))
+        );
+    }
+
+    #[test]
+    fn rejects_enable_disable_until_native_crtc_lifecycle_is_implemented() {
+        let manager = manager();
+        let display_id = DisplayId(7);
+        let mode = DisplayMode::new(1920, 1080, 60_000).unwrap();
+        let request = DisplayConfiguration {
+            management_mode: DisplayManagementMode::Manual,
+            layout: DisplayLayout {
+                placements: vec![DisplayPlacement {
+                    display: display_id,
+                    enabled: false,
+                    position: DisplayPosition::new(0, 0),
+                    scale: DisplayScale::from_percent(100).unwrap(),
+                }],
+                primary_display: None,
+            },
+            outputs: vec![DisplayOutputConfiguration {
+                display: display_id,
+                mode: Some(mode),
+                refresh_policy: DisplayRefreshPolicy::Fixed,
+            }],
+        };
+
+        assert_eq!(
+            manager.translate(request),
+            Err(DisplayManagerError::ConfigurationRejected)
+        );
+    }
+}
