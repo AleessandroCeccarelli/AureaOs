@@ -236,15 +236,26 @@ mod tests {
         let mode = DisplayMode::new(1920, 1080, 60_000).unwrap();
         let high_refresh = DisplayMode::new(1920, 1080, 120_000).unwrap();
         let snapshot = DisplayManagerSnapshot {
-            displays: vec![DisplayDescriptor {
-                id: display_id,
-                name: "DP-1".to_owned(),
-                connector: DisplayConnector::DisplayPort,
-                connected: true,
-                supported_modes: vec![mode, high_refresh],
-                current_mode: Some(high_refresh),
-                capabilities: DisplayCapabilities::default(),
-            }],
+            displays: vec![
+                DisplayDescriptor {
+                    id: display_id,
+                    name: "DP-1".to_owned(),
+                    connector: DisplayConnector::DisplayPort,
+                    connected: true,
+                    supported_modes: vec![mode, high_refresh],
+                    current_mode: Some(high_refresh),
+                    capabilities: DisplayCapabilities::default(),
+                },
+                DisplayDescriptor {
+                    id: second_display_id,
+                    name: "HDMI-A-1".to_owned(),
+                    connector: DisplayConnector::Hdmi,
+                    connected: true,
+                    supported_modes: vec![mode],
+                    current_mode: Some(mode),
+                    capabilities: DisplayCapabilities::default(),
+                },
+            ],
             configuration: DisplayConfiguration {
                 management_mode: DisplayManagementMode::Automatic,
                 layout: DisplayLayout {
