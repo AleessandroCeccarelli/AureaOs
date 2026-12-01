@@ -127,9 +127,11 @@ impl SmithayOutputRegistry {
                 Ok(false) => {},
                 Err(error) => {
                     let mut rollback_errors = Vec::new();
-                    for staged_id in staged.into_iter().rev() {
+                    let mut rollback_pending = HashSet::new();
+                    for staged_id in staged.iter().rev().copied() {
                         if let Some(presenter) = self.outputs.get_mut(&staged_id) {
                             if let Err(rollback) = presenter.abort_staged_mode() {
+                                rollback_pending.insert(staged_id);
                                 rollback_errors.push(format!(
                                     "output {staged_id}: {rollback}"
                                 ));
@@ -139,6 +141,10 @@ impl SmithayOutputRegistry {
                     if rollback_errors.is_empty() {
                         return Err(format!("output {output_id}: {error}"));
                     }
+
+                    // Retain every failed rollback target so recovery can retry it.
+                    self.staged_mode_batch = Some(rollback_pending);
+                    self.awaiting_mode_vblank = None;
                     return Err(format!(
                         "output {output_id}: {error}; KMS batch rollback failed: {}",
                         rollback_errors.join("; ")
@@ -211,16 +217,17 @@ impl SmithayOutputRegistry {
             }
         }
 
-        if self.staged_mode_batch.as_ref().is_some_and(|batch| {
+        let covers_complete_batch = self.staged_mode_batch.as_ref().is_none_or(|batch| {
             batch.iter().all(|output_id| seen.contains(output_id))
-        }) {
-            self.staged_mode_batch = None;
-            self.awaiting_mode_vblank = None;
-        }
-        if errors.is_empty() {
+        });
+
+        // Keep transaction metadata until every physical rollback succeeds.
+        if errors.is_empty() && covers_complete_batch {
             self.staged_mode_batch = None;
             self.awaiting_mode_vblank = None;
             Ok(())
+        } else if errors.is_empty() {
+            Err("rollback request did not cover the complete staged KMS batch".into())
         } else {
             Err(errors.join("; "))
         }
