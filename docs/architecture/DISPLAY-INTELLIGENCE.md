@@ -334,12 +334,28 @@ transaction owner must stage every affected surface, render at candidate
 dimensions, wait for all corresponding VBlanks, and roll back all staged
 surfaces if any member fails or disconnects. The shell-to-compositor request
 transport and a concrete implementation of the shared `DisplayManager`
-contract are also still absent. `DisplayId` is a runtime API identifier while
-`OutputId` is the compositor's DRM/output identifier; no authoritative mapping
-or inventory provider currently connects them. The compositor must introduce
-that mapping at output discovery/reconciliation, not infer it from numeric
-values or physical identity evidence. No build, test, or hardware validation
-has been run for this addition.
+contract are also still absent.
+
+The runtime identity bridge is now present in
+`server/display_inventory.rs`. `DisplayInventory` allocates opaque
+`DisplayId` values and stores an explicit `OutputId` → `DisplayDescriptor`
+mapping. It exposes both lookup directions, preserves IDs while an output
+remains registered, removes mappings on disconnect, and publishes
+connect/disconnect/capability-change events. IDs are deliberately not derived
+from the numeric output ID or physical identity evidence. The inventory is
+reconciled from the authoritative compositor output registry after successful
+presenter initialization and during output hotplug/removal.
+
+This closes the runtime identity-mapping gap, but it does not implement the
+`DisplayManager` service or apply configurations. The remaining integration
+must carry a complete request into the Calloop owner, prepare one logical
+candidate, stage all required KMS modes through `SmithayOutputRegistry`,
+retain the candidate while waiting for every participating VBlank, and only
+then publish the logical configuration. A failed stage, render, submission,
+publication, or hotplug invalidation must preserve or restore the previous
+working state. The public API's synchronous `apply_configuration` contract
+must be bridged to this asynchronous KMS lifecycle without blocking the
+Wayland event loop.
 
 ## Final-state validation for batch changes (2026-11-28)
 
