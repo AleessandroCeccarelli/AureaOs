@@ -98,14 +98,15 @@ pub(super) fn render_pending_outputs(state: &mut WaylandState) -> io::Result<()>
         drop(backend);
         if let Err(error) = render_result {
             let rollback = presenters.abort_staged_mode_batch();
-            return Err(io::Error::other(match rollback {
+            let message = match rollback {
                 Ok(()) => format!(
                     "AureaOS: Smithay GLES rendering failed for output {output_id}: {error}"
                 ),
                 Err(rollback_error) => format!(
                     "AureaOS: Smithay GLES rendering failed for output {output_id}: {error}; KMS transaction rollback failed: {rollback_error}"
                 ),
-            }));
+            };
+            return Err(fail_pending_display_transaction(state, message));
         }
     }
 
@@ -115,12 +116,22 @@ pub(super) fn render_pending_outputs(state: &mut WaylandState) -> io::Result<()>
 /// Rolls back staged KMS modes for every failure before frame submission.
 fn render_failure(state: &mut WaylandState, output_id: u128, error: String) -> io::Error {
     let rollback = state.smithay_outputs.abort_staged_mode_batch();
-    io::Error::other(match rollback {
+    let message = match rollback {
         Ok(()) => format!(
             "AureaOS: Smithay GLES rendering preparation failed for output {output_id}: {error}"
         ),
         Err(rollback_error) => format!(
             "AureaOS: Smithay GLES rendering preparation failed for output {output_id}: {error}; KMS transaction rollback failed: {rollback_error}"
         ),
-    })
+    };
+    fail_pending_display_transaction(state, message)
+}
+
+/// Resolves the public request when a pre-presentation rendering failure aborts
+/// its KMS batch. The event loop will then report the same fatal graphics error.
+fn fail_pending_display_transaction(state: &mut WaylandState, message: String) -> io::Error {
+    if let Some(transaction) = state.pending_display_configuration.take() {
+        transaction.complete(Err(message.clone()));
+    }
+    io::Error::other(message)
 }
