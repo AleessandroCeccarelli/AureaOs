@@ -138,7 +138,7 @@ pub(super) fn stage_output_configurations(
             .map_err(io::Error::other)?;
         state
             .display_inventory
-            .reconcile(state.compositor.output_manager().registry())
+            .reconcile_manager(state.compositor.output_manager())
             .map_err(io::Error::other)?;
         let _ = completion.send(Ok(()));
         return Ok(());
@@ -181,7 +181,7 @@ pub(super) fn stage_output_configurations(
         }
         state
             .display_inventory
-            .reconcile(state.compositor.output_manager().registry())
+            .reconcile_manager(state.compositor.output_manager())
             .map_err(io::Error::other)?;
         let _ = completion.send(Ok(()));
         return Ok(());
@@ -314,7 +314,7 @@ pub(super) fn complete_if_ready(state: &mut WaylandState) {
 
     if let Err(error) = state
         .display_inventory
-        .reconcile(state.compositor.output_manager().registry())
+        .reconcile_manager(state.compositor.output_manager())
     {
         let message = format!(
             "AureaOS: display configuration committed but public inventory refresh failed: {error}"
