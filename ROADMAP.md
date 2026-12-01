@@ -102,7 +102,7 @@ The planned desktop-services architecture is **local-first**: native services an
 - Integrate compositor rendering, presentation, and output lifecycle responsibilities.
 - Validate the graphics pipeline on representative hardware.
 
-OpenGL ES through EGL using Smithay is the exclusive accelerated graphics path; Vulkan is not part of the project graphics stack. The source includes the GLES2/EGL presenter and transactional DRM/KMS fixed-mode path. Fedora 45 CI validates the current source build and tests, but representative physical SHM composition and monitor output still require hardware validation.
+OpenGL ES through EGL using Smithay is the exclusive accelerated graphics path. The source includes the GLES2/EGL presenter and transactional DRM/KMS fixed-mode path. Fedora 45 CI validates the current source build and tests, but representative physical SHM composition and monitor output still require hardware validation.
 
 ### 2. Display Intelligence
 
