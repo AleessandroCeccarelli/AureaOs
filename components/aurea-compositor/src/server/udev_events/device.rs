@@ -47,6 +47,19 @@ pub(in crate::server) fn handle_drm_event(
             // consumed only by the Smithay presenter that owns its CRTC.
             match state.smithay_outputs.on_vblank(node, crtc) {
                 Ok(true) => {
+                    if let Some(transaction) = state.pending_display_configuration.as_mut() {
+                        if let Some(output_id) = state
+                            .smithay_outputs
+                            .iter()
+                            .find_map(|(output_id, presenter)| {
+                                (((*output_id >> 32) as u64) == node.dev_id() as u64
+                                    && presenter.crtc() == crtc)
+                                    .then_some(*output_id)
+                            })
+                        {
+                            transaction.on_vblank(output_id);
+                        }
+                    }
                     retry_invalidated_kms_batch(state);
                     return;
                 }
@@ -356,6 +369,15 @@ pub(super) fn changed_device(state: &mut WaylandState, node: DrmNode) -> io::Res
 pub(super) fn remove_device(state: &mut WaylandState, node: DrmNode) -> io::Result<()> {
     // Invalidate any in-flight multi-output transaction before its presenters
     // are removed. Surviving outputs are rolled back now or after their VBlank.
+    if let Some(transaction) = state.pending_display_configuration.as_mut() {
+        let affected = transaction.changed_outputs().iter().any(|output_id| {
+            ((*output_id >> 32) as u64) == node.dev_id() as u64
+        });
+        if affected {
+            transaction.invalidate();
+        }
+    }
+
     let recovery_error = state
         .smithay_outputs
         .invalidate_batch_for_device(node.dev_id() as u64)
