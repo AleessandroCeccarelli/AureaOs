@@ -184,7 +184,7 @@ The compositor contains an initial OpenGL ES SHM composition and DRM/KMS scanout
 
 ### 4.7 Graphics and Display Architecture
 
-OpenGL ES 2 through EGL using Smithay is the selected accelerated graphics API; Smithay/Pixman is the only planned software fallback, subject to validation. 
+OpenGL ES 2 through EGL using Smithay is the sole compositor renderer and presentation path; no software-renderer fallback is planned. 
 
 The graphics architecture is built around the Linux graphics stack, with the compositor owning the initial DRM device and output lifecycle integration.
 
