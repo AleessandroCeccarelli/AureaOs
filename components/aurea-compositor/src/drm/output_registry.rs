@@ -236,6 +236,40 @@ impl SmithayOutputRegistry {
         }
     }
 
+    /// Retries rollback after an invalidated batch becomes safe to recover.
+    ///
+    /// A queued KMS frame must first complete its matching VBlank. Returning
+    /// false tells the caller to defer rendering/configuration work until that
+    /// event arrives; a rollback error leaves all remaining targets available
+    /// for the next event-loop safe point.
+    pub(crate) fn retry_invalidated_mode_batch(&mut self) -> Result<bool, String> {
+        if !self.invalidated_mode_batch {
+            return Ok(true);
+        }
+        if self
+            .awaiting_mode_vblank
+            .as_ref()
+            .is_some_and(|awaiting| !awaiting.is_empty())
+        {
+            return Ok(false);
+        }
+        let has_pending_frame = self
+            .staged_mode_batch
+            .as_ref()
+            .into_iter()
+            .flatten()
+            .any(|output_id| {
+                self.outputs
+                    .get(output_id)
+                    .is_some_and(SmithayDrmOutput::has_pending_frame)
+            });
+        if has_pending_frame {
+            return Ok(false);
+        }
+        self.abort_staged_mode_batch()?;
+        Ok(true)
+    }
+
     /// Aborts the complete active KMS transaction, never just one output.
     pub(crate) fn abort_staged_mode_batch(&mut self) -> Result<(), String> {
         let Some(output_ids) = self.staged_mode_batch.as_ref().map(|ids| {
