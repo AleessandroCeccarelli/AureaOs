@@ -422,3 +422,22 @@ The status above supersedes older paragraphs in this document that describe the 
 The repository still contains a substantial unregistered `src/OpenGL ES/` implementation tree and historical tests/docs. Those files are not proof of an active OpenGL ES runtime and must not be reconnected. The legacy CPU/GBM KMS path and `ManagedDrmSurface` transaction/recovery logic are separate concerns: retain them until their remaining KMS, rollback, hotplug and session responsibilities are either transferred to Smithay or deliberately removed with safe failure handling.
 
 No build, formatting, test, CI, ISO or physical-display validation was performed for this documentation correction.
+
+## DMA-BUF import, composition and presentation lifetime — 1 December 2026
+
+This section is the current source-level status for the video-surface path and supersedes older incomplete DMA-BUF lifecycle notes above.
+
+- The active renderer remains Smithay GLES2/EGL through `SmithayGlesOutputBackend`, `SmithayDrmOutput` and Smithay `DrmCompositor`. No Vulkan renderer or Vulkan dependency is part of this path.
+- `DmabufHandler` accepts only FourCC/modifier pairs advertised by the active GLES renderer and validates the DMA-BUF plane layout with `DmabufImportLayout` before accepting the import. Actual texture import and scene composition are performed by Smithay's GLES renderer through `render_elements_from_surface_tree`.
+- The GLES output backend captures `WlBuffer` references from the exact immutable `RenderScene` used for rendering. Those references are transferred to the DMA-BUF lifetime registry only after `queue_frame` succeeds.
+- `DmabufBufferUseRegistry` accounts for multiple surface attachments and per-output frame ownership. A queued frame is tracked as pending; its matching CRTC VBlank promotes its buffers to the current scanout set. A later VBlank replaces that set. A detached/replaced client buffer is released only when no surface attachment, pending frame, or current scanout on any output still references it.
+- A successful output disable clears that output's pending/current scanout references. A successful device disable or all-output shutdown clears only the corresponding device/all-output references. Failed KMS disable operations do not release those references.
+- Destroying a `wl_buffer` resource marks it destroyed but does not discard its backing reference while a surface or output frame still owns it; no release event is sent for an already-destroyed resource.
+- Presenter identity is tied to the actual `DrmNode` and CRTC. Registration rejects an output ID whose encoded device ID does not match the presenter's DRM node. VBlank routing checks both device and CRTC, avoiding collisions between device-local CRTC handles.
+- Connector removal now disables the affected presenter before dropping it. If KMS disable fails, the logical output manager is restored and presenter ownership is retained rather than dropping resources that may still be scanned out.
+- SHM and DMA-BUF surface trees continue through Smithay's renderer path. SHM content is imported/copied according to Smithay's buffer handling; DMA-BUF client resources have the explicit pending/current scanout lifetime described above.
+- Pixman remains a planned software fallback and is not the active accelerated path. Cross-device DMA-BUF import/rendering is not claimed; Smithay multi-GPU feedback/import integration remains a separate compatibility task.
+
+Source tests now cover pending-to-scanout transition, retention until a later VBlank, empty-frame replacement, shared buffers across outputs, device-specific teardown, all-output teardown, and output-ID device encoding. The grouped Fedora 45 CI run for this change is still pending.
+
+These changes establish source-level ownership and presentation behavior; they do not prove that every advertised format/modifier imports on the target GPU. Physical DRM/KMS scanout, direct-scanout/overlay behavior, hotplug, VT suspend/resume and real video playback remain hardware acceptance tests.
