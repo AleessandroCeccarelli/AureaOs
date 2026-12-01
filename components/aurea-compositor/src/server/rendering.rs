@@ -108,6 +108,14 @@ pub(super) fn render_pending_outputs(state: &mut WaylandState) -> io::Result<()>
             };
             return Err(fail_pending_display_transaction(state, message));
         }
+
+        if state
+            .smithay_outputs
+            .get(output_id)
+            .is_some_and(|presenter| presenter.has_pending_frame())
+        {
+            state.compositor.begin_dmabuf_frame(output_id);
+        }
     }
 
     Ok(())
