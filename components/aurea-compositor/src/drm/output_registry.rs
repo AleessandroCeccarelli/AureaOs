@@ -48,7 +48,7 @@ impl fmt::Display for SmithayOutputRegistryError {
             } => write!(
                 formatter,
                 "output {output_id} encodes DRM device {}, but its Smithay presenter belongs to device {presenter_device_id}",
-                (output_id >> 32) as u64
+                output_device_id(*output_id)
             ),
         }
     }
