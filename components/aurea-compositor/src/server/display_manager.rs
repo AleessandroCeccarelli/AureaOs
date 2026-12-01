@@ -22,7 +22,7 @@ use crate::{
 };
 use aurea_desktop_api::display::{
     DisplayConfiguration, DisplayEvent, DisplayId, DisplayManager, DisplayManagerError,
-    DisplayManagerSnapshot, DisplayPolicyContext, DisplayScale, select_display_mode,
+    DisplayManagerSnapshot, DisplayPolicyContext, select_display_mode,
 };
 
 use super::display_configuration::DisplayConfigurationHandle;
@@ -199,7 +199,7 @@ mod tests {
     use aurea_desktop_api::display::{
         DisplayCapabilities, DisplayConnector, DisplayDescriptor, DisplayLayout,
         DisplayManagementMode, DisplayMode, DisplayOutputConfiguration, DisplayPlacement,
-        DisplayPosition, DisplayRefreshPolicy,
+        DisplayPosition, DisplayRefreshPolicy, DisplayScale,
     };
 
     fn manager() -> CompositorDisplayManager {
