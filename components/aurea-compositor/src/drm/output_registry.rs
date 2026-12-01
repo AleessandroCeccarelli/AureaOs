@@ -168,42 +168,60 @@ impl SmithayOutputRegistry {
         Ok(())
     }
 
-    /// Commits a staged batch after every participating CRTC has completed its
-    /// first frame in the new mode. No rollback target is discarded early.
-    pub(crate) fn commit_staged_modes(&mut self, output_ids: &[OutputId]) -> Result<(), String> {
-        let mut seen = HashSet::with_capacity(output_ids.len());
-        for output_id in output_ids {
-            if !seen.insert(*output_id) {
-                return Err(format!(
-                    "output {output_id} appears more than once in the KMS mode batch"
-                ));
-            }
+    /// Returns true only after every participant has completed its first
+    /// post-modeset frame and the batch is still eligible for finalization.
+    ///
+    /// An empty wait set is deliberately not a commit: the transaction owner
+    /// must first publish the matching logical/Wayland configuration.
+    pub(crate) fn staged_mode_batch_ready(&self) -> bool {
+        self.staged_mode_batch.is_some()
+            && self
+                .awaiting_mode_vblank
+                .as_ref()
+                .is_some_and(HashSet::is_empty)
+            && !self.invalidated_mode_batch
+    }
+
+    /// Finalizes the complete staged batch after its owner has published the
+    /// matching logical/Wayland state. Until this call, every presenter retains
+    /// its rollback target even after all matching VBlanks have arrived.
+    pub(crate) fn finalize_staged_mode_batch(&mut self) -> Result<(), String> {
+        if self.invalidated_mode_batch {
+            return Err("cannot finalize an invalidated KMS mode batch".into());
+        }
+        if !self.staged_mode_batch_ready() {
+            return Err("KMS mode batch has not completed every participant VBlank".into());
+        }
+
+        let output_ids = self
+            .staged_mode_batch
+            .as_ref()
+            .expect("readiness requires an active staged batch")
+            .iter()
+            .copied()
+            .collect::<Vec<_>>();
+
+        for output_id in &output_ids {
             let presenter = self.outputs.get(output_id).ok_or_else(|| {
                 format!("no Smithay presenter is registered for output {output_id}")
             })?;
             if presenter.has_pending_frame() {
                 return Err(format!(
-                    "output {output_id} has not completed its KMS frame"
+                    "output {output_id} still has a pending KMS frame"
                 ));
             }
         }
 
-        if let Some(batch) = self.staged_mode_batch.as_ref()
-            && (batch.len() != seen.len()
-                || !batch.iter().all(|output_id| seen.contains(output_id)))
-        {
-            return Err("cannot commit only part of an active KMS mode batch".into());
-        }
-
-        for output_id in output_ids {
+        for output_id in &output_ids {
             self.outputs
                 .get_mut(output_id)
-                .expect("presenter existence was validated before commit")
+                .expect("presenter existence was validated before finalization")
                 .commit_staged_mode();
         }
-        if self.staged_mode_batch.is_some() {
-            self.staged_mode_batch = None;
-        }
+
+        self.staged_mode_batch = None;
+        self.awaiting_mode_vblank = None;
+        self.invalidated_mode_batch = false;
         Ok(())
     }
 
@@ -329,28 +347,14 @@ impl SmithayOutputRegistry {
 
         if let Some(awaiting) = self.awaiting_mode_vblank.as_mut() {
             awaiting.remove(&output_id);
-            if awaiting.is_empty() {
-                let completed_batch = self
-                    .staged_mode_batch
-                    .as_ref()
-                    .expect("VBlank wait set belongs to a staged mode batch")
-                    .iter()
-                    .copied()
-                    .collect::<Vec<_>>();
-                if self.invalidated_mode_batch {
-                    self.abort_staged_mode_batch()?;
-                } else {
-                    self.commit_staged_modes(&completed_batch)?;
-                    self.staged_mode_batch = None;
-                    self.awaiting_mode_vblank = None;
-                }
-            }
+            // Do not commit here. The transaction owner must publish the
+            // corresponding logical and Wayland configuration first, then call
+            // finalize_staged_mode_batch(). Keeping the staged batch alive also
+            // preserves rollback targets if publication fails.
         }
 
-        // A VBlank outside an active batch only completes presentation. It must
-        // never discard a presenter's rollback target: transaction ownership is
-        // tracked by staged_mode_batch and is committed only after every member
-        // of that batch has completed its matching frame.
+        // A VBlank completes presentation only. It never finalizes a mode
+        // transaction: that requires an explicit commit after publication.
         Ok(true)
     }
 
