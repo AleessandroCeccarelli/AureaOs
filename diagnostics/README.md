@@ -2,7 +2,7 @@
 
 This directory stores opt-in diagnostic reports from native hardware tests.
 
-## Native DRM/Vulkan test
+## Native DRM/OpenGL ES test
 
 From the repository root, in a normal login session on a local TTY (not as root):
 
@@ -54,7 +54,7 @@ change system configuration.
 
 Reports are intended to contain technical diagnostics only: application
 stdout/stderr, Aurea Desktop logs, kernel/DRM/GPU messages, PCI device and
-driver identifiers, Vulkan summary, session type, kernel version, test
+driver identifiers, EGL/OpenGL ES runtime summary, session type, kernel version, test
 timestamps, exit status, and a coredump index. The launcher does not collect
 documents, browser data, user files, passwords, tokens, private keys, or the
 machine-wide system journal. Core dump contents are never copied.

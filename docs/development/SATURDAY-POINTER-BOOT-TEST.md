@@ -7,9 +7,9 @@ Scope: boot the Live USB to one graphical output showing only the default wallpa
 
 - The Wayland seat pointer is initialized during server construction.
 - The compositor starts with Smithay's default named cursor status.
-- The built-in 32×32 high-contrast arrow is rasterized as RGBA and uploaded once to the Vulkan texture cache.
+- The built-in 32×32 high-contrast arrow is rasterized as RGBA and uploaded once to the OpenGL ES texture cache.
 - Every render scene combines the current seat pointer location with the cursor image status.
-- The Vulkan surface compositor computes output-relative cursor geometry and draws the native arrow after desktop surfaces and the desktop context menu.
+- The OpenGL ES surface compositor computes output-relative cursor geometry and draws the native arrow after desktop surfaces and the desktop context menu.
 - Relative libinput motion from registered mouse/touchpad devices updates the Wayland seat pointer, constrains it to enabled output geometry, and requests output frames.
 - Startup centers the pointer on the first enabled output and requests a frame.
 - The startup path now fails clearly if active outputs exist but the pointer cannot be placed on the primary output.
@@ -19,7 +19,7 @@ These are source-level findings. They do not prove the native Fedora hardware pa
 ## First-frame wallpaper acceptance
 
 The official default `aureaos-blue-flow.jpg` (3840×2160 JPEG) is embedded in the compositor binary. The
-first output frame starts bounded worker decoding and a fence-backed Vulkan
+first output frame starts bounded worker decoding and a fence-backed OpenGL ES
 texture upload. The event loop must continue requesting frames while either
 operation is pending; otherwise an idle desktop can remain on the clear-color
 background forever after its first frame.
@@ -60,7 +60,7 @@ Run the existing diagnostic launcher from a normal local user session:
 bash tools/run-aurea-native-test.sh
 ```
 
-It builds the desktop executable, captures PCI/DRM/input/libinput/Vulkan inventory, launches the native DRM/Vulkan desktop, and collects the run diagnostics. It expects a valid `XDG_RUNTIME_DIR` and an interactive local session.
+It builds the desktop executable, captures PCI/DRM/input/libinput/EGL/OpenGL ES capability inventory, launches the native DRM/OpenGL ES desktop, and collects the run diagnostics. It expects a valid `XDG_RUNTIME_DIR` and an interactive local session.
 
 Once the graphical output is visible:
 
@@ -87,7 +87,7 @@ If the cursor is absent, do not change themes or cursor assets first. Inspect in
 1. `AureaOS pointer: startup capability ready` — seat capability and initial placement.
 2. `AureaOS input: device added` / `Pointing device connected` — libinput discovery and classification.
 3. `AureaOS render: pending output` and `render_output completed` — frame scheduling and presentation.
-4. Vulkan errors involving native cursor texture upload, descriptor binding, draw submission or KMS presentation.
+4. OpenGL ES errors involving native cursor texture upload, descriptor binding, draw submission or KMS presentation.
 5. The current cursor status: `Hidden`, `Named` or client-provided `Surface`.
 
 If the arrow is visible but does not move, inspect libinput device discovery, the `PointerMotion` event branch, registration state, output bounds and session-active state.
@@ -95,6 +95,6 @@ If the arrow is visible but does not move, inspect libinput device discovery, th
 ## Changes in this readiness pass
 
 - Added tests that the default named cursor becomes a native cursor in a render scene at the seat pointer location; missing pointer locations and explicitly hidden cursor states do not create a native cursor.
-- Added Vulkan cursor-geometry tests proving the default arrow intersects the active output and is clipped out on a different output.
+- Added OpenGL ES cursor-geometry tests proving the default arrow intersects the active output and is clipped out on a different output.
 - Made startup placement failure explicit when active outputs exist, rather than silently leaving the cursor at a potentially invalid default coordinate.
-- No build, formatter, test, Vulkan run or physical-device validation has been performed in this source-editing pass.
+- No build, formatter, test, OpenGL ES run or physical-device validation has been performed in this source-editing pass.
