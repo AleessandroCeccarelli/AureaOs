@@ -9,8 +9,7 @@ use std::collections::BTreeMap;
 use std::sync::mpsc::{self, Receiver, Sender};
 
 use aurea_desktop_api::display::{
-    DisplayCapabilities, DisplayConnector, DisplayDescriptor, DisplayEvent, DisplayId,
-    DisplayMode,
+    DisplayCapabilities, DisplayConnector, DisplayDescriptor, DisplayEvent, DisplayId, DisplayMode,
 };
 
 use crate::output::{OutputId, OutputRegistry};
@@ -28,12 +27,18 @@ pub(super) struct DisplayInventory {
 
 impl Default for DisplayInventory {
     fn default() -> Self {
-        Self { next_id: 1, outputs: BTreeMap::new(), subscribers: Vec::new() }
+        Self {
+            next_id: 1,
+            outputs: BTreeMap::new(),
+            subscribers: Vec::new(),
+        }
     }
 }
 
 impl DisplayInventory {
-    pub(super) fn new() -> Self { Self::default() }
+    pub(super) fn new() -> Self {
+        Self::default()
+    }
 
     pub(super) fn subscribe(&mut self) -> Receiver<DisplayEvent> {
         let (sender, receiver) = mpsc::channel();
@@ -46,8 +51,9 @@ impl DisplayInventory {
     }
 
     pub(super) fn output_id(&self, display_id: DisplayId) -> Option<OutputId> {
-        self.outputs.iter().find_map(|(output_id, display)|
-            (display.id == display_id).then_some(*output_id))
+        self.outputs
+            .iter()
+            .find_map(|(output_id, display)| (display.id == display_id).then_some(*output_id))
     }
 
     pub(super) fn snapshot(&self) -> Vec<DisplayDescriptor> {
@@ -56,10 +62,16 @@ impl DisplayInventory {
 
     /// Reconciles descriptors against the authoritative compositor output registry.
     pub(super) fn reconcile(&mut self, registry: &OutputRegistry) -> Result<(), &'static str> {
-        let current = registry.iter().map(|output| output.id())
+        let current = registry
+            .iter()
+            .map(|output| output.id())
             .collect::<std::collections::BTreeSet<_>>();
-        let removed = self.outputs.keys().copied()
-            .filter(|output_id| !current.contains(output_id)).collect::<Vec<_>>();
+        let removed = self
+            .outputs
+            .keys()
+            .copied()
+            .filter(|output_id| !current.contains(output_id))
+            .collect::<Vec<_>>();
 
         for output_id in removed {
             if let Some(display) = self.outputs.remove(&output_id) {
@@ -68,14 +80,20 @@ impl DisplayInventory {
         }
 
         for output in registry.iter() {
-            let modes = output.modes().iter().map(|mode|
-                DisplayMode::new(mode.width(), mode.height(), mode.refresh_millihz())
-                    .ok_or("Compositor exposed an invalid display mode")
-            ).collect::<Result<Vec<_>, _>>()?;
+            let modes = output
+                .modes()
+                .iter()
+                .map(|mode| {
+                    DisplayMode::new(mode.width(), mode.height(), mode.refresh_millihz())
+                        .ok_or("Compositor exposed an invalid display mode")
+                })
+                .collect::<Result<Vec<_>, _>>()?;
             let current_mode = DisplayMode::new(
-                output.current_mode().width(), output.current_mode().height(),
-                output.current_mode().refresh_millihz()
-            ).ok_or("Compositor exposed an invalid current display mode")?;
+                output.current_mode().width(),
+                output.current_mode().height(),
+                output.current_mode().refresh_millihz(),
+            )
+            .ok_or("Compositor exposed an invalid current display mode")?;
 
             if let Some(existing) = self.outputs.get_mut(&output.id()) {
                 let changed = existing.name != output.name()
@@ -94,13 +112,17 @@ impl DisplayInventory {
             }
 
             let id = DisplayId(self.next_id);
-            self.next_id = self.next_id.checked_add(1)
+            self.next_id = self
+                .next_id
+                .checked_add(1)
                 .ok_or("Display runtime identifier space exhausted")?;
             let descriptor = DisplayDescriptor {
-                id, name: output.name().to_owned(),
+                id,
+                name: output.name().to_owned(),
                 connector: connector_from_name(output.name()),
                 connected: true,
-                supported_modes: modes, current_mode: Some(current_mode),
+                supported_modes: modes,
+                current_mode: Some(current_mode),
                 capabilities: DisplayCapabilities::default(),
             };
             self.outputs.insert(output.id(), descriptor.clone());
@@ -110,18 +132,26 @@ impl DisplayInventory {
     }
 
     fn publish(&mut self, event: DisplayEvent) {
-        self.subscribers.retain(|subscriber| subscriber.send(event.clone()).is_ok());
+        self.subscribers
+            .retain(|subscriber| subscriber.send(event.clone()).is_ok());
     }
 }
 
 fn connector_from_name(name: &str) -> DisplayConnector {
     let name = name.to_ascii_lowercase();
-    if name.starts_with("edp") { DisplayConnector::EmbeddedDisplayPort }
-    else if name.starts_with("dp") { DisplayConnector::DisplayPort }
-    else if name.starts_with("hdmi") { DisplayConnector::Hdmi }
-    else if name.starts_with("dvi") { DisplayConnector::Dvi }
-    else if name.starts_with("vga") { DisplayConnector::Vga }
-    else { DisplayConnector::Unknown }
+    if name.starts_with("edp") {
+        DisplayConnector::EmbeddedDisplayPort
+    } else if name.starts_with("dp") {
+        DisplayConnector::DisplayPort
+    } else if name.starts_with("hdmi") {
+        DisplayConnector::Hdmi
+    } else if name.starts_with("dvi") {
+        DisplayConnector::Dvi
+    } else if name.starts_with("vga") {
+        DisplayConnector::Vga
+    } else {
+        DisplayConnector::Unknown
+    }
 }
 
 #[cfg(test)]
@@ -171,6 +201,8 @@ mod tests {
         };
         inventory.reconcile(&OutputRegistry::new()).unwrap();
         assert_eq!(inventory.output_id(id), None);
-        assert!(matches!(receiver.try_recv(), Ok(DisplayEvent::Disconnected(found)) if found == id));
+        assert!(
+            matches!(receiver.try_recv(), Ok(DisplayEvent::Disconnected(found)) if found == id)
+        );
     }
 }

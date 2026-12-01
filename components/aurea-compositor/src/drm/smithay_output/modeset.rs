@@ -161,12 +161,8 @@ impl SmithayDrmOutput {
         height: u32,
         refresh_millihz: u32,
     ) -> Result<(), String> {
-        self.mode_transition.validate_mode(
-            &self.compositor,
-            width,
-            height,
-            refresh_millihz,
-        )
+        self.mode_transition
+            .validate_mode(&self.compositor, width, height, refresh_millihz)
     }
 
     /// Commits the staged mode after the complete display transaction succeeds.

@@ -92,7 +92,10 @@ pub(in crate::server) fn refresh_device_outputs(
     // Invalidate any transaction before releasing their presenter and Wayland
     // state; surviving outputs must roll back rather than commit a partial set.
     for output_id in &changes.removed {
-        if let Err(error) = state.smithay_outputs.invalidate_batch_for_output(*output_id) {
+        if let Err(error) = state
+            .smithay_outputs
+            .invalidate_batch_for_output(*output_id)
+        {
             state.error = Some(io::Error::other(format!(
                 "KMS transaction recovery while reconciling removed output {output_id}: {error}"
             )));
@@ -105,7 +108,8 @@ pub(in crate::server) fn refresh_device_outputs(
         .drm_display_identities
         .replace_device(node.dev_id() as u64, identity_evidence);
 
-    state.display_inventory
+    state
+        .display_inventory
         .reconcile(state.compositor.output_manager().registry())
         .map_err(io::Error::other)?;
 

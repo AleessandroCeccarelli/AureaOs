@@ -15,6 +15,15 @@ pub(super) struct SmithayGlesOutputBackend<'a> {
     renderer: &'a mut smithay::backend::renderer::gles::GlesRenderer,
 }
 
+impl<'a> SmithayGlesOutputBackend<'a> {
+    pub(super) fn new(
+        presenter: &'a mut SmithayDrmOutput,
+        renderer: &'a mut smithay::backend::renderer::gles::GlesRenderer,
+    ) -> Self {
+        Self { presenter, renderer }
+    }
+}
+
 impl crate::renderer::RenderBackend for SmithayGlesOutputBackend<'_> {
     type Error = io::Error;
 
@@ -26,14 +35,15 @@ impl crate::renderer::RenderBackend for SmithayGlesOutputBackend<'_> {
         self.presenter
             .ensure_mode(target.width(), target.height(), target.refresh_millihz())
             .map_err(io::Error::other)?;
-        self.presenter.render_wayland_surfaces(
-            self.renderer,
-            scene,
-            target.effective_scale(),
-            target.logical_origin(),
-            target,
-        )
-        .map(|_| ())
-        .map_err(io::Error::other)
+        self.presenter
+            .render_wayland_surfaces(
+                self.renderer,
+                scene,
+                target.effective_scale(),
+                target.logical_origin(),
+                target,
+            )
+            .map(|_| ())
+            .map_err(io::Error::other)
     }
 }

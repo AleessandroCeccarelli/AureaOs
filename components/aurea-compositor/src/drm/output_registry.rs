@@ -126,7 +126,7 @@ impl SmithayOutputRegistry {
                 .ensure_mode(*width, *height, *refresh_millihz);
             match result {
                 Ok(true) => staged.push(*output_id),
-                Ok(false) => {},
+                Ok(false) => {}
                 Err(error) => {
                     let mut rollback_errors = Vec::new();
                     let mut rollback_pending = HashSet::new();
@@ -134,9 +134,7 @@ impl SmithayOutputRegistry {
                         if let Some(presenter) = self.outputs.get_mut(&staged_id) {
                             if let Err(rollback) = presenter.abort_staged_mode() {
                                 rollback_pending.insert(staged_id);
-                                rollback_errors.push(format!(
-                                    "output {staged_id}: {rollback}"
-                                ));
+                                rollback_errors.push(format!("output {staged_id}: {rollback}"));
                             }
                         }
                     }
@@ -169,18 +167,23 @@ impl SmithayOutputRegistry {
         let mut seen = HashSet::with_capacity(output_ids.len());
         for output_id in output_ids {
             if !seen.insert(*output_id) {
-                return Err(format!("output {output_id} appears more than once in the KMS mode batch"));
+                return Err(format!(
+                    "output {output_id} appears more than once in the KMS mode batch"
+                ));
             }
             let presenter = self.outputs.get(output_id).ok_or_else(|| {
                 format!("no Smithay presenter is registered for output {output_id}")
             })?;
             if presenter.has_pending_frame() {
-                return Err(format!("output {output_id} has not completed its KMS frame"));
+                return Err(format!(
+                    "output {output_id} has not completed its KMS frame"
+                ));
             }
         }
 
         if let Some(batch) = self.staged_mode_batch.as_ref()
-            && (batch.len() != seen.len() || !batch.iter().all(|output_id| seen.contains(output_id)))
+            && (batch.len() != seen.len()
+                || !batch.iter().all(|output_id| seen.contains(output_id)))
         {
             return Err("cannot commit only part of an active KMS mode batch".into());
         }
@@ -219,9 +222,10 @@ impl SmithayOutputRegistry {
             }
         }
 
-        let covers_complete_batch = self.staged_mode_batch.as_ref().is_none_or(|batch| {
-            batch.iter().all(|output_id| seen.contains(output_id))
-        });
+        let covers_complete_batch = self
+            .staged_mode_batch
+            .as_ref()
+            .is_none_or(|batch| batch.iter().all(|output_id| seen.contains(output_id)));
 
         // Keep transaction metadata until every physical rollback succeeds.
         if errors.is_empty() && covers_complete_batch {
@@ -246,16 +250,16 @@ impl SmithayOutputRegistry {
         if !self.invalidated_mode_batch {
             return Ok(true);
         }
-        let has_pending_frame = self
-            .staged_mode_batch
-            .as_ref()
-            .into_iter()
-            .flatten()
-            .any(|output_id| {
-                self.outputs
-                    .get(output_id)
-                    .is_some_and(SmithayDrmOutput::has_pending_frame)
-            });
+        let has_pending_frame =
+            self.staged_mode_batch
+                .as_ref()
+                .into_iter()
+                .flatten()
+                .any(|output_id| {
+                    self.outputs
+                        .get(output_id)
+                        .is_some_and(SmithayDrmOutput::has_pending_frame)
+                });
         if has_pending_frame {
             return Ok(false);
         }
@@ -265,9 +269,11 @@ impl SmithayOutputRegistry {
 
     /// Aborts the complete active KMS transaction, never just one output.
     pub(crate) fn abort_staged_mode_batch(&mut self) -> Result<(), String> {
-        let Some(output_ids) = self.staged_mode_batch.as_ref().map(|ids| {
-            ids.iter().copied().collect::<Vec<_>>()
-        }) else {
+        let Some(output_ids) = self
+            .staged_mode_batch
+            .as_ref()
+            .map(|ids| ids.iter().copied().collect::<Vec<_>>())
+        else {
             return Ok(());
         };
         self.abort_staged_modes(&output_ids)
@@ -355,7 +361,9 @@ impl SmithayOutputRegistry {
         let Some(batch) = self.staged_mode_batch.as_mut() else {
             return Ok(());
         };
-        let removed = batch.iter().copied()
+        let removed = batch
+            .iter()
+            .copied()
             .filter(|output_id| ((*output_id >> 32) as u64) == device_id)
             .collect::<Vec<_>>();
         if removed.is_empty() {
@@ -368,7 +376,11 @@ impl SmithayOutputRegistry {
                 awaiting.remove(&output_id);
             }
         }
-        if self.awaiting_mode_vblank.as_ref().is_none_or(HashSet::is_empty) {
+        if self
+            .awaiting_mode_vblank
+            .as_ref()
+            .is_none_or(HashSet::is_empty)
+        {
             self.abort_staged_mode_batch()?;
         }
         Ok(())

@@ -56,7 +56,11 @@ pub(super) fn render_pending_outputs(state: &mut WaylandState) -> io::Result<()>
         }
         // A new mode or frame must never replace buffers still owned by KMS.
         // Wait for the matching CRTC VBlank before advancing this output.
-        if state.smithay_outputs.get(output_id).is_some_and(|presenter| presenter.has_pending_frame()) {
+        if state
+            .smithay_outputs
+            .get(output_id)
+            .is_some_and(|presenter| presenter.has_pending_frame())
+        {
             continue;
         }
         if !state.gles_backends.contains_key(&node) {
@@ -77,10 +81,7 @@ pub(super) fn render_pending_outputs(state: &mut WaylandState) -> io::Result<()>
         let renderer = renderers
             .get_mut(&node)
             .expect("renderer existence was checked before borrowing render state");
-        let mut backend = SmithayGlesOutputBackend {
-            presenter,
-            renderer: renderer.renderer(),
-        };
+        let mut backend = SmithayGlesOutputBackend::new(presenter, renderer.renderer());
         let render_result = compositor.render_output(&mut backend, output_id);
         drop(backend);
         if let Err(error) = render_result {
