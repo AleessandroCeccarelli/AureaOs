@@ -991,6 +991,9 @@ The public display-management boundary is now connected on branch
   publish Wayland state, and explicitly finalize the KMS batch.
 - Enable/disable requests are rejected rather than changing logical state
   without a matching native CRTC transition.
-- New bridge tests are present but not yet executed. Do not claim CI or
-  hardware validation until the full Fedora 45 checks and physical output
-  tests have completed.
+- Bridge tests, workspace tests, and DRM/GLES compositor tests passed in
+  GitHub Actions run `46656332610`; Rust formatting, Fedora 45 compilation,
+  AVIF decoder tests, and native desktop compilation also passed. The RustSec
+  audit passed with three allowed upstream advisories and no fixed upgrades.
+  Physical monitor output, modeset/hotplug on hardware, KIWI ISO creation, and
+  boot validation remain outstanding.
