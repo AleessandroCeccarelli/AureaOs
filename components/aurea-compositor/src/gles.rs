@@ -65,15 +65,12 @@ pub struct GlesBackend {
 }
 
 impl GlesBackend {
-    /// Initializes GBM-backed EGL and Smithay's GLES2 renderer.
+    /// Initializes EGL and Smithay's GLES2 renderer on the device-owned GBM instance.
     ///
-    /// The descriptor is a retained clone of the already-opened Smithay DRM
-    /// device descriptor; this function never opens a device or bypasses
-    /// libseat/session ownership.
-    pub fn new(drm_fd: DrmDeviceFd) -> Result<Self, GlesBackendInitError> {
-        let gbm =
-            GbmDevice::new(drm_fd).map_err(|error| GlesBackendInitError::new("GBM", error))?;
-
+    /// The GBM device is supplied by the DRM lifecycle manager and shared with
+    /// KMS swapchain allocation. This prevents parallel GBM instances from
+    /// being created for the same DRM node.
+    pub fn new(gbm: GbmDevice<DrmDeviceFd>) -> Result<Self, GlesBackendInitError> {
         // Smithay requires this call to be unsafe because external EGL users
         // could terminate a display created with the same native parameters.
         // AureaOS centralizes EGL ownership in this backend and does not call
