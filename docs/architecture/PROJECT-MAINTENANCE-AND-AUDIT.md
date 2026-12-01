@@ -38,7 +38,7 @@ AureaOS Roma 1.0 è una distribuzione Fedora con un livello desktop progettato e
 - GPL-3.0-or-later per il lavoro originale AureaOS; branding e proprietà del prodotto non significano software closed-source.
 
 ### 2.2 Stack desktop
-- Rust, Smithay, Wayland, Calloop, libseat, DRM/KMS, Udev, GBM, GLES2/EGL; Pixman è il fallback software pianificato.
+- Rust, Smithay, Wayland, Calloop, libseat, DRM/KMS, Udev, GBM, GLES2/EGL come unico renderer e percorso di presentazione; nessun fallback software pianificato.
 - PipeWire per multimedia, NetworkManager per rete, systemd per servizi.
 - Flatpak e Flathub per applicazioni di terze parti.
 - La compatibilità con applicazioni X11/OpenGL non è garantita dal solo supporto Flatpak: valutazione applicazione per applicazione.
