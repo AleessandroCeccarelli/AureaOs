@@ -90,6 +90,11 @@ pub(super) fn register_session_events(
                         "Smithay output shutdown failed; retaining presenter and graphics resources: {error}"
                     )),
                     Ok(()) => {
+                        // Every presenter has stopped scanout, so a staged
+                        // modeset cannot receive its expected VBlank anymore.
+                        // Complete the caller's request as cancelled before
+                        // clearing the KMS transaction metadata.
+                        super::display_configuration::cancel_pending_for_session_pause(state);
                         state.smithay_outputs.clear();
                         // Clear untransferred native surfaces through the server lifecycle before releasing allocators.
                         match super::drm_surface_lifecycle::clear_all(state) {
