@@ -31,7 +31,8 @@ The initial target is UEFI x86_64. Legacy BIOS/CSM is not a Roma 1.0 acceptance 
 
 ## Required verification
 
-- Extract and inspect the actual El Torito UEFI FAT boot image, including `EFI/BOOT/BOOTX64.EFI` and its early boot configuration.
+- Extract and inspect the actual El Torito UEFI FAT boot image and confirm `EFI/BOOT/BOOTX64.EFI` is present.
+- Extract `/boot/grub2/earlyboot.cfg` from the ISO filesystem (KIWI stores this configuration alongside the GRUB menu, not inside the embedded EFI FAT image) and verify that it locates the boot filesystem and loads `/boot/grub2/grub.cfg`.
 - Inspect the generated `/boot/grub2/grub.cfg`, kernel command line, kernel/initramfs files, and confirm the initramfs contains `kiwi-live`.
 - Confirm the ISO volume ID matches `root=live:CDLABEL=CDROM`.
 - Inspect the El Torito catalog and confirm the UEFI boot entry.
