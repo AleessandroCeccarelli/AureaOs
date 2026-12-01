@@ -1,6 +1,6 @@
 # AureaOS ISO Factory — Internal Assistant Handoff
 
-Last updated: 2026-11-30  
+Last updated: 2026-12-01  
 Branch: `main`  
 Repository: `AleessandroCeccarelli/AureaOs`
 
@@ -1019,7 +1019,7 @@ User's direct Fedora Media Writer test on 2026-11-29 reached the boot process, t
 
 GRUB2 mode selection is explicitly configured in `tools/iso/fedora/config.xml` using `output_console="gfxterm"`, keyboard input, and a descending list of candidate modes ending in `auto`. KIWI's current schema documents `video_mode` as the value passed to GRUB `gfxmode`, and the GRUB manual confirms comma-separated fallback modes are valid. Only firmware-exposed modes can be selected; the exact candidate ISO still needs `videoinfo` and physical verification.
 
-A concrete kernel console misconfiguration was found: the image used `console=tty0 console=ttyS0,115200n8` despite no serial console being configured for this laptop. Linux documents that with multiple console devices, output is sent to all and the last registered device is used for `/dev/console`; this could send dracut's interactive emergency console to a nonexistent serial endpoint. Commit `853bc56` removes the serial console and leaves `console=tty0`, keeping recovery interaction on the physical display. This is a plausible contributor to the inability to interact with a failure shell, not yet proof of the cause of the repeating boot logs.
+A concrete kernel console misconfiguration was found: the image used `console=tty0 console=ttyS0,115200n8` despite no serial console being configured for this laptop. Linux documents that with multiple console devices, output is sent to all and the last registered device is normally used for `/dev/console`; if that device is unavailable, the kernel can associate `/dev/console` with the first registered device instead. Therefore the unused `ttyS0` argument was an unnecessary serial-console request, but it is not proven to have diverted the recovery shell or caused the boot loop. Commit `853bc56` removes that ambiguity and leaves the image explicitly display-console-only with `console=tty0`. Treat this as configuration cleanup, not as the identified root cause.
 
 Next validation must use a freshly built, checksum-verified ISO written directly by Fedora Media Writer. At GRUB press `c` and run `videoinfo` to record available GOP modes. For a diagnostic boot, edit the kernel line and append `rd.shell rd.debug rd.live.debug=1 log_buf_len=1M` (do not leave debug flags enabled in the release image); capture `/run/initramfs/rdsosreport.txt`, `/run/initramfs/init.log`, `journalctl -b`, `dmesg`, and exact `/proc/cmdline`. Do not claim boot success from XML validation or CI alone.
 
