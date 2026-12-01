@@ -207,6 +207,31 @@ mod tests {
     }
 
     #[test]
+    fn failed_reconciliation_does_not_mutate_inventory_or_publish_events() {
+        let mut inventory = DisplayInventory::new();
+        let initial = registry(10, "DP-1");
+        inventory.reconcile(&initial).unwrap();
+        let original = inventory.snapshot();
+        let receiver = inventory.subscribe();
+
+        // Force identifier allocation to fail after the retained output has
+        // been examined and before the newly discovered output can be added.
+        inventory.next_id = u128::MAX;
+        let mut changed = initial;
+        let mode = OutputMode::new(1280, 720, 60_000).unwrap();
+        assert!(changed.register(
+            DisplayOutput::new(20, "HDMI-A-1", vec![mode], mode, 1).unwrap()
+        ));
+
+        assert_eq!(
+            inventory.reconcile(&changed),
+            Err("Display runtime identifier space exhausted")
+        );
+        assert_eq!(inventory.snapshot(), original);
+        assert!(receiver.try_recv().is_err());
+    }
+
+    #[test]
     fn emits_disconnect_and_removes_mapping() {
         let mut inventory = DisplayInventory::new();
         let receiver = inventory.subscribe();
