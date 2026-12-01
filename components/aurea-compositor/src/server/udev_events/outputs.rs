@@ -90,8 +90,6 @@ pub(in crate::server) fn refresh_device_outputs(
         }
         state.smithay_outputs.remove(*output_id);
         state.drm_display_identities.remove(*output_id);
-        state.compositor.unpublish_wayland_output(*output_id);
-        state.compositor.forget_output_frame_state(*output_id);
     }
 
     state
