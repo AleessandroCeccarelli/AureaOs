@@ -118,7 +118,7 @@ pub(in crate::server) fn handle_drm_event(
             // consumed only by the Smithay presenter that owns its CRTC.
             match state.smithay_outputs.on_vblank(node, crtc) {
                 Ok(Some(output_id)) => {
-                    state.compositor.complete_dmabuf_frame(output_id);
+                    state.compositor.disable_dmabuf_output(output_id);
                     if let Some(transaction) = state.pending_display_configuration.as_mut() {
                         transaction.on_vblank(output_id);
                     }
@@ -189,7 +189,7 @@ pub(in crate::server) fn handle_drm_event(
             if disable.is_ok() {
                 state
                     .compositor
-                    .complete_dmabuf_device_frames(node.dev_id() as u64);
+                    .disable_dmabuf_device_frames(node.dev_id() as u64);
             }
             let rollback = state.smithay_outputs.abort_staged_mode_batch();
             let message = match (disable, rollback) {
