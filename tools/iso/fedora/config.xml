@@ -16,7 +16,7 @@
     <locale>it_IT</locale>
     <keytable>it</keytable>
     <type image="iso" primary="true" firmware="uefi" flags="overlay" filesystem="squashfs" kernelcmdline="console=tty0 console=ttyS0,115200n8">
-      <bootloader name="grub2"/>
+      <bootloader name="grub2" output_console="gfxterm" input_console="at_keyboard usb_keyboard" video_mode="1920x1080,1600x900,1366x768,1280x800,1280x720,1024x768,auto" timeout_style="menu"/>
     </type>
   </preferences>
 
