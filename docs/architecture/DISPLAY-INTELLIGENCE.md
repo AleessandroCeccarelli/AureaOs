@@ -181,10 +181,10 @@ The work should be delivered incrementally:
 4. **Display-manager service — initial provider connected.** `CompositorDisplayManager` implements the shared `DisplayManager` contract and translates opaque `DisplayId` requests into the Calloop-owned KMS configuration queue. The service publishes snapshots and display lifecycle events. It rejects enable/disable transitions until a failure-safe native CRTC lifecycle transaction is implemented; callers must invoke the synchronous contract from a worker thread, never the Wayland event-loop thread.
 5. **Capability reporting — API contract defined; provider incomplete.** Discovered modes and connector identity are exposed. Verified VRR, HDR, physical dimensions, and full per-display capability profiles remain unavailable unless the active driver and complete pipeline can prove them.
 6. **Fixed-refresh configuration — initial KMS application path connected.** Automatic/manual mode selection uses reported modes and submits the selected fixed mode through the transactional Smithay KMS path. Adaptive policy, live cadence integration, and verified VRR control remain planned.
-6. **VRR capability detection — planned.** Detect effective support across the complete display pipeline.
-7. **Controlled VRR enablement — planned.** Add VRR only where the complete pipeline supports it and safe transitions can be guaranteed.
-8. **Display policy — planned.** Implement context-aware policy, safeguards, and per-display settings.
-9. **Validation — required.** Test different drivers, monitors, hotplug, suspend/resume, and multi-monitor configurations.
+7. **VRR capability detection — planned.** Detect effective support across the complete display pipeline.
+8. **Controlled VRR enablement — planned.** Add VRR only where the complete pipeline supports it and safe transitions can be guaranteed.
+9. **Display policy — planned.** Implement context-aware policy, safeguards, and per-display settings.
+10. **Validation — required.** Test different drivers, monitors, hotplug, suspend/resume, and multi-monitor configurations.
 
 No specific minimum or maximum refresh rate is guaranteed by AureaOS.
 
@@ -218,7 +218,7 @@ The compositor currently provides:
 - Wayland output publication.
 - Initial DRM hotplug and session lifecycle integration.
 
-The shared API contracts are present for display modes, capability profiles, VRR ranges, output layout and scale, automatic/manual policy, lifecycle events, and transactional configuration. A pure mode-selection policy is implemented in source, but it is not yet wired to a concrete hardware capability provider, KMS mode application, or application-facing IPC. Tests have not yet been executed in this work pass.\n\nThe following capabilities are not yet implemented as complete features:
+The shared API contracts are present for display modes, capability profiles, VRR ranges, output layout and scale, automatic/manual policy, lifecycle events, and transactional configuration. The initial `CompositorDisplayManager` provider now translates mode, scale, and position requests into the Calloop-owned KMS transaction path. A verified hardware capability provider, application-facing IPC, and end-to-end hardware validation remain outstanding.\n\nThe following capabilities are not yet implemented as complete features:
 
 - Failure-safe enable/disable and reactivation of connected CRTCs through the display-manager API.
 - Verified physical DRM/KMS behavior across supported GPUs and monitors; source integration alone is not hardware certification.
@@ -226,7 +226,7 @@ The shared API contracts are present for display modes, capability profiles, VRR
 - Adaptive refresh policy with live compositor cadence and power context.
 - Settings → Display & Video interface and safe user confirmation/revert UX.
 
-The existing implementation is the foundation on which Display Intelligence will be built. It must not be confused with a completed display-management service.
+The existing implementation provides an initial display-management service and transactional fixed-mode path. It must not be confused with complete adaptive display intelligence, verified VRR, full CRTC enable/disable management, or a finished Settings interface.
 
 
 ## Native DRM timing retention (2026-11-27)
