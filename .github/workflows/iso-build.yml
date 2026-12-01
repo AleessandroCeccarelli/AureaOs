@@ -27,7 +27,7 @@ jobs:
           dnf -y install \
             sudo git tar findutils coreutils util-linux binutils xorriso squashfs-tools \
             kiwi-cli kiwi-systemdeps kiwi-systemdeps-iso-media \
-            kiwi-systemdeps-bootloaders distribution-gpg-keys
+            kiwi-systemdeps-bootloaders distribution-gpg-keys mtools dracut
       - name: Check out AureaOS source
         uses: actions/checkout@v6
         with:
