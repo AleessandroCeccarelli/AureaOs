@@ -62,6 +62,29 @@ fn validates_nv12_chroma_using_subsampled_plane_height() {
 }
 
 #[test]
+fn validates_nv12_odd_dimensions_with_rounded_up_chroma_height() {
+    let mut builder = Dmabuf::builder(
+        (127, 65),
+        Fourcc::Nv12,
+        Modifier::Linear,
+        DmabufFlags::empty(),
+    );
+    let luma_fd = File::open("/dev/null").expect("open luma test fd").into();
+    let chroma_fd = File::open("/dev/null").expect("open chroma test fd").into();
+    assert!(builder.add_plane(luma_fd, 0, 0, 512));
+    assert!(builder.add_plane(chroma_fd, 1, 0, 256));
+    let dmabuf = builder
+        .build()
+        .expect("odd-dimension two-plane NV12 DMA-BUF should build");
+
+    let layout = DmabufImportLayout::from_dmabuf(&dmabuf)
+        .expect("odd dimensions must round chroma extent up, not down");
+    assert_eq!(layout.width(), 127);
+    assert_eq!(layout.height(), 65);
+    assert_eq!(layout.planes().len(), 2);
+}
+
+#[test]
 fn rejects_zero_plane_stride() {
     let dmabuf = build_dmabuf(0, 0);
     assert_eq!(
