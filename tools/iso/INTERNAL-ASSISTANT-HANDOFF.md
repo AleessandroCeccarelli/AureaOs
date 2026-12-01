@@ -43,6 +43,11 @@ The grouped CI run for this working branch has not yet been started. Do not repo
 - `docs/development/ISO-FACTORY.md`: English operating procedure.
 - `docs/it/ISO-FACTORY.md`: Italian operating procedure.
 - `tools/iso/BUILD-STRATEGY.md`: architecture decisions and research references.
+- `components/aurea-compositor/src/render/surface_tree.rs`: surface attachment, pending-frame and current-scanout DMA-BUF ownership.
+- `components/aurea-compositor/src/server/shm.rs`: linux-dmabuf format and plane-layout acceptance.
+- `components/aurea-compositor/src/server/rendering/smithay_gles_backend.rs`: exact submitted-scene buffer capture for each output frame.
+- `components/aurea-compositor/src/drm/output_registry.rs`: presenter device/CRTC identity and VBlank routing.
+- `components/aurea-compositor/src/server/udev_events/{device,outputs}.rs`: VBlank, connector removal and device teardown ownership boundaries.
 
 ## Required workflow
 
