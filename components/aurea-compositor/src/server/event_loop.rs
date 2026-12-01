@@ -162,6 +162,18 @@ impl WaylandServer {
         self.state.display_configuration_handle.clone()
     }
 
+    /// Returns a thread-safe display service backed by the live DRM/KMS pipeline.
+    ///
+    /// Callers may use the synchronous DisplayManager contract from a worker
+    /// thread. KMS staging, rendering, VBlank completion and Wayland publication
+    /// remain serialized by the Calloop event loop.
+    #[cfg(feature = "drm")]
+    pub fn display_manager(&self) -> super::CompositorDisplayManager {
+        self.state.display_inventory.manager_handle(
+            self.state.display_configuration_handle.clone(),
+        )
+    }
+
     /// Returns whether the native session is currently active.
     #[cfg(feature = "drm")]
     pub fn session_active(&self) -> bool {
