@@ -63,24 +63,8 @@ pub(super) fn initialize_gles_backend(state: &mut WaylandState, node: DrmNode) {
     }
 }
 
-/// Publishes only format/modifier pairs shared by every active GLES renderer.
+/// Publishes format/modifier pairs supported by the selected primary GLES renderer.
 pub(super) fn refresh_gles_dmabuf_feedback(state: &mut WaylandState) {
-    let mut backends = state.gles_backends.values();
-    let Some(first) = backends.next() else {
-        state.compositor.clear_dmabuf_formats();
-        tracing::info!("AureaOS: linux-dmabuf disabled; no active GLES renderer");
-        return;
-    };
-
-    let mut formats = first.dmabuf_formats();
-    for backend in backends {
-        let supported = backend.dmabuf_formats();
-        formats = formats
-            .intersection(&supported)
-            .cloned()
-            .collect::<FormatSet>();
-    }
-
     let main_device = state
         .gpu_manager
         .primary_device()
@@ -99,9 +83,28 @@ pub(super) fn refresh_gles_dmabuf_feedback(state: &mut WaylandState) {
         return;
     };
 
+    // The default linux-dmabuf feedback describes the main device. Intersecting
+    // formats across every GPU incorrectly hides valid formats when a secondary
+    // renderer has a narrower import set; secondary-device compatibility belongs
+    // in device-specific feedback tranches, not in the primary-device list.
+    let Some(backend) = state
+        .gles_backends
+        .iter()
+        .find(|(node, _)| node.dev_id() == main_device)
+        .map(|(_, backend)| backend)
+    else {
+        state.compositor.clear_dmabuf_formats();
+        tracing::warn!(
+            device = main_device,
+            "AureaOS: linux-dmabuf feedback unavailable; primary GLES renderer is not active"
+        );
+        return;
+    };
+
+    let formats: FormatSet = backend.dmabuf_formats();
     if formats.iter().next().is_none() {
         state.compositor.clear_dmabuf_formats();
-        tracing::info!("AureaOS: linux-dmabuf disabled; GLES renderers share no import formats");
+        tracing::info!("AureaOS: linux-dmabuf disabled; primary GLES renderer exposes no import formats");
         return;
     }
 
