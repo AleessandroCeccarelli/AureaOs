@@ -21,15 +21,53 @@ use super::{
 };
 
 /// Retries invalidated KMS recovery whenever a DRM notifier provides a safe point.
-fn retry_invalidated_kms_batch(state: &mut WaylandState) {
+fn retry_invalidated_kms_batch(state: &mut WaylandState) -> bool {
     match state.smithay_outputs.retry_invalidated_mode_batch() {
         Ok(true) => {
             super::super::display_configuration::discard_invalidated_if_rolled_back(state);
+            true
         }
-        Ok(false) => {}
+        Ok(false) => false,
         Err(error) => {
             state.error = Some(io::Error::other(format!(
                 "KMS transaction recovery after DRM VBlank failed: {error}"
+            )));
+            false
+        }
+    }
+}
+
+/// Retries connector refreshes that previously failed while KMS ownership was
+/// transitioning. A refresh may replace presenters only after every staged
+/// mode transaction has either completed or been rolled back.
+fn retry_queued_device_changes(state: &mut WaylandState) {
+    if !state.session_active
+        || state.pending_display_configuration.is_some()
+        || !state.smithay_outputs.staged_mode_outputs().is_empty()
+    {
+        return;
+    }
+
+    let pending = std::mem::take(&mut state.udev_changed_devices);
+    for node in pending {
+        if !state.drm_devices.contains(node) {
+            // A device can disappear between the original Changed event and
+            // this retry. Its removal path owns final queue cleanup.
+            if state.udev_device_ids.iter().any(|(known, _)| *known == node) {
+                queue_changed_device(&mut state.udev_changed_devices, node);
+            }
+            continue;
+        }
+
+        let result = restore_before_publish(
+            state,
+            |state| initialize_drm_surfaces(state, node),
+            |state| refresh_device_outputs(state, node),
+        );
+        if let Err(error) = result {
+            queue_changed_device(&mut state.udev_changed_devices, node);
+            state.error = Some(io::Error::other(format!(
+                "deferred DRM output refresh for {node} failed: {error}"
             )));
         }
     }
@@ -56,12 +94,17 @@ pub(in crate::server) fn handle_drm_event(
                     if let Some(transaction) = state.pending_display_configuration.as_mut() {
                         transaction.on_vblank(output_id);
                     }
-                    retry_invalidated_kms_batch(state);
+                    let recovered = retry_invalidated_kms_batch(state);
                     super::super::display_configuration::complete_if_ready(state);
+                    if recovered {
+                        retry_queued_device_changes(state);
+                    }
                     return;
                 }
                 Ok(None) if state.smithay_outputs.owns_crtc(node, crtc) => {
-                    retry_invalidated_kms_batch(state);
+                    if retry_invalidated_kms_batch(state) {
+                        retry_queued_device_changes(state);
+                    }
                     return;
                 }
                 Ok(None) => {}
@@ -75,7 +118,9 @@ pub(in crate::server) fn handle_drm_event(
             // Even a VBlank unrelated to a queued frame is a safe event-loop
             // point: a previous rollback attempt may have failed transiently
             // and must not depend on another compositor frame being requested.
-            retry_invalidated_kms_batch(state);
+            if retry_invalidated_kms_batch(state) {
+                retry_queued_device_changes(state);
+            }
         }
         smithay::backend::drm::DrmEvent::Error(error) => {
             state.error = Some(io::Error::other(format!("DRM device {node}: {error}")));
