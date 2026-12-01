@@ -192,9 +192,17 @@ fn copy_surface_buffer(
         }
     };
 
-    // SHM pixels have been copied into compositor-owned memory, so the
-    // client may safely reuse its wl_buffer immediately after this point.
-    smithay::backend::renderer::utils::Buffer::with_implicit(buffer.clone()).release();
+    // A DMA-BUF is sampled directly by Smithay's GLES renderer. Its
+    // wl_buffer.release is owned by the DMA-BUF surface-use lifecycle and must
+    // wait until the surface detaches it; releasing it here would let the
+    // client recycle memory while the GPU may still be reading it.
+    //
+    // SHM buffers are different: their pixels have been copied into
+    // compositor-owned memory (or the format was rejected), so the client may
+    // safely reuse the buffer immediately.
+    if !matches!(snapshot, Err(ShmBufferError::NotSharedMemory)) {
+        smithay::backend::renderer::utils::Buffer::with_implicit(buffer.clone()).release();
+    }
     result
 }
 
