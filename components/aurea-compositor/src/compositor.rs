@@ -5,7 +5,7 @@
 
 //! Core Wayland compositor state and module coordination.
 
-use std::collections::{BTreeMap, HashSet};
+use std::{cell::RefCell, collections::{BTreeMap, HashSet}, rc::Weak};
 
 use aurea_desktop_api::{
     desktop::DesktopManager as DesktopItemsManager, desktop_interaction::DesktopInteractionSender,
@@ -105,6 +105,8 @@ pub struct AureaCompositor {
     dmabuf_formats: smithay::backend::allocator::format::FormatSet,
     #[cfg(feature = "drm")]
     dmabuf_main_device: Option<libc::dev_t>,
+    #[cfg(feature = "drm")]
+    dmabuf_import_renderer: Option<Weak<RefCell<smithay::backend::renderer::gles::GlesRenderer>>>,
     #[cfg(feature = "drm")]
     dmabuf_buffer_uses: crate::render::surface_tree::DmabufBufferUseRegistry,
     xdg_shell_state: XdgShellState,
@@ -207,6 +209,8 @@ impl AureaCompositor {
             dmabuf_formats: smithay::backend::allocator::format::FormatSet::default(),
             #[cfg(feature = "drm")]
             dmabuf_main_device: None,
+            #[cfg(feature = "drm")]
+            dmabuf_import_renderer: None,
             #[cfg(feature = "drm")]
             dmabuf_buffer_uses: crate::render::surface_tree::DmabufBufferUseRegistry::default(),
             xdg_shell_state,
@@ -331,6 +335,7 @@ impl AureaCompositor {
     #[cfg(feature = "drm")]
     pub(crate) fn clear_dmabuf_formats(&mut self) {
         self.dmabuf_formats = smithay::backend::allocator::format::FormatSet::default();
+        self.dmabuf_import_renderer = None;
     }
 
     /// Checks the exact FourCC/modifier pair against active GLES import support.
@@ -342,6 +347,27 @@ impl AureaCompositor {
         self.dmabuf_formats.contains(&format)
     }
 
+    /// Probes the active primary GLES renderer with the actual client DMA-BUF.
+    ///
+    /// Format feedback alone is not sufficient: EGL image creation can still
+    /// fail for a particular allocation, plane layout or modifier instance.
+    #[cfg(feature = "drm")]
+    pub(crate) fn can_import_dmabuf(
+        &self,
+        dmabuf: &smithay::backend::allocator::dmabuf::Dmabuf,
+    ) -> bool {
+        use smithay::backend::renderer::ImportDma;
+
+        let Some(renderer) = self.dmabuf_import_renderer.as_ref().and_then(Weak::upgrade) else {
+            return false;
+        };
+        let Ok(mut renderer) = renderer.try_borrow_mut() else {
+            return false;
+        };
+
+        renderer.import_dmabuf(dmabuf, None).is_ok()
+    }
+
     /// Publishes linux-dmabuf feedback derived from active GLES renderers.
     #[cfg(feature = "drm")]
     pub(crate) fn initialize_dmabuf_global(
@@ -350,9 +376,11 @@ impl AureaCompositor {
         formats: smithay::backend::allocator::format::FormatSet,
         feedback: DmabufFeedback,
         main_device: libc::dev_t,
+        import_renderer: Weak<RefCell<smithay::backend::renderer::gles::GlesRenderer>>,
     ) -> bool {
         self.dmabuf_formats = formats;
         self.dmabuf_main_device = Some(main_device);
+        self.dmabuf_import_renderer = Some(import_renderer);
         if let Some(global) = self.dmabuf_global.as_ref() {
             self.dmabuf_state.set_default_feedback(global, &feedback);
             return true;
