@@ -233,10 +233,23 @@ pub(super) fn complete_if_ready(state: &mut WaylandState) {
         }
     };
 
-    state
+    if let Err(error) = state
         .display_inventory
         .validate_reconcile(candidate.registry())
-        .map_err(io::Error::other)?;
+    {
+        let rollback = state.smithay_outputs.abort_staged_mode_batch();
+        let message = match rollback {
+            Ok(()) => format!(
+                "AureaOS: display inventory validation failed before commit: {error}"
+            ),
+            Err(rollback_error) => format!(
+                "AureaOS: display inventory validation failed before commit: {error}; KMS rollback failed: {rollback_error}"
+            ),
+        };
+        let _ = completion.send(Err(message.clone()));
+        state.error = Some(io::Error::other(message));
+        return;
+    }
 
     let display = state.display.handle();
     if let Err(error) = state.compositor.commit_prepared_output_configurations(
