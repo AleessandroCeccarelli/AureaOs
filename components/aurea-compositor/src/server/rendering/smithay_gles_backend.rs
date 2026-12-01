@@ -20,7 +20,10 @@ impl<'a> SmithayGlesOutputBackend<'a> {
         presenter: &'a mut SmithayDrmOutput,
         renderer: &'a mut smithay::backend::renderer::gles::GlesRenderer,
     ) -> Self {
-        Self { presenter, renderer }
+        Self {
+            presenter,
+            renderer,
+        }
     }
 }
 
