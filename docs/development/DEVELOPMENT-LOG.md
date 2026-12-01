@@ -329,3 +329,10 @@ La GitHub Actions run `46513898787` è terminata con esito **success** per tutti
 - Shared the primary renderer through `Rc<RefCell<GlesRenderer>>`; the compositor retains only a `Weak` handle, so removing the renderer is not prevented by the Wayland import callback.
 - The callback fails closed when the primary renderer is absent or currently borrowed, and drops the temporary imported texture after the probe. Surface rendering still performs its own import through Smithay's normal surface-tree path.
 - Validation pending: grouped CI must verify the shared renderer borrowing and protocol callback compile on Fedora 45; real GPU allocation/import remains a hardware test.
+
+## 1 December 2026 — subsampled video DMA-BUF plane validation
+
+- Corrected plane-range overflow validation to use the actual vertical extent of vertically subsampled chroma planes instead of treating every memory plane as full-height.
+- Added format-aware handling for NV12/NV21/NV15, P010/P012/P016 and planar 4:2:0 formats, plus 4:1:0 planar chroma. Packed and other formats conservatively retain full-height validation; the primary GLES import probe remains authoritative.
+- Added a hardware-independent NV12 two-plane regression test where a full-height calculation would overflow but the correct half-height chroma calculation is representable.
+- The prior grouped CI run `46681115174` passed all jobs for the preceding code state. This follow-up code change requires its own grouped Fedora 45 CI before being considered green.
