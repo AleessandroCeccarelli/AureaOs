@@ -190,7 +190,11 @@ impl SmithayDrmOutput {
             .map_err(|error| format!("Smithay GLES output rendering failed: {error}"))?;
 
         if frame.is_empty {
-            self.abort_staged_mode()?;
+            if self.mode_transition.has_staged_mode() {
+                return Err(self.rollback_error(
+                    "Smithay produced an empty frame after a staged KMS mode change; no page flip can complete the display transaction".to_owned(),
+                ));
+            }
             return Ok(false);
         }
 
