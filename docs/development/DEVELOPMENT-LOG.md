@@ -385,3 +385,19 @@ A focused follow-up traced the active DRM notifier and render-element path in th
 This remains source-level evidence only. It cannot prove that the target GPU/driver accepts the selected KMS mode, GBM scanout formats, EGL context or page-flip sequence. No runtime boot journal or hardware DRM state was available, so no physical boot cause is claimed. The next meaningful discriminator remains the first-boot journal from aurea-desktop.service and kernel DRM messages.
 
 No code tests, compilation, CI, ISO generation or hardware validation were run, as requested.
+
+## 1 December 2026 — DRM scanout format negotiation audit
+
+A targeted audit investigated whether the fixed ARGB8888/XRGB8888 candidate list bypasses the primary KMS plane's real format/modifier capabilities.
+
+- Smithay 0.7 DrmCompositor::new receives the candidate FourCC list and the EGL renderer's DMA-BUF render-format set. Its initialization reads the active DrmSurface primary-plane format/modifier inventory itself; AureaOS does not need to feed the separate plane_formats helper into this constructor.
+- For each candidate FourCC, Smithay intersects primary-plane modifiers with renderer-supported modifiers, asks GBM for a swapchain allocation, exports a framebuffer, and performs a DRM plane-state test before accepting the swapchain. Unsupported combinations fail initialization rather than being assumed usable.
+- AureaOS uses the same DRM-node GBM device for EGL, GbmAllocator and GbmFramebufferExporter, and passes EGL's dmabuf_render_formats to Smithay. This is the intended same-device negotiation path.
+- The exported discover_primary_plane_formats helper is currently not called by the active startup path. Its absence is not, by itself, a missing negotiation step because Smithay performs its own primary-plane query internally. The helper is an independent capability-inspection API and should either gain a concrete diagnostic consumer later or be retired after a separate public-API usage review.
+- The DRM feature enables Smithay backend_drm/backend_gbm/backend_egl and renderer_gl with default features disabled; the project does not enable Smithay's renderer_pixman feature. Conditional Pixman cursor code in Smithay's upstream source is therefore not evidence of an AureaOS software-renderer fallback.
+
+Conclusion: the fixed color-format list is an ordered set of candidates, not an assertion that the hardware supports them. Smithay checks the primary plane, modifier intersection, GBM allocation/export and a test-only KMS state before creating the presenter. No change to format negotiation is justified by this audit. Actual driver acceptance on the target laptop remains unverified until the boot journal or hardware test is available.
+
+Reference: Smithay 0.7.0 DrmCompositor source, especially constructor and find_supported_format/test_format paths: https://docs.rs/smithay/latest/src/smithay/backend/drm/compositor/mod.rs.html.
+
+No formatting, compilation, tests, CI, ISO generation or hardware validation were run.
