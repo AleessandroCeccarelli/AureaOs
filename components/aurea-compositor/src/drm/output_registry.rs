@@ -81,31 +81,6 @@ impl SmithayOutputRegistry {
         Ok(())
     }
 
-    /// Validates every requested mode before any presenter starts a KMS change.
-    ///
-    /// The batch is checked as a whole and no output is modified. Duplicate
-    /// output IDs are rejected to prevent conflicting targets for one display.
-    pub(crate) fn validate_modes(
-        &self,
-        modes: &[(OutputId, u32, u32, u32)],
-    ) -> Result<(), String> {
-        let mut seen = std::collections::HashSet::with_capacity(modes.len());
-        for (output_id, width, height, refresh_millihz) in modes {
-            if !seen.insert(*output_id) {
-                return Err(format!(
-                    "output {output_id} appears more than once in the KMS mode batch"
-                ));
-            }
-            let presenter = self.outputs.get(output_id).ok_or_else(|| {
-                format!("no Smithay presenter is registered for output {output_id}")
-            })?;
-            presenter
-                .validate_mode(*width, *height, *refresh_millihz)
-                .map_err(|error| format!("output {output_id}: {error}"))?;
-        }
-        Ok(())
-    }
-
     /// Returns whether a Smithay presenter on this DRM device owns the CRTC.
     ///
     /// CRTC handles are device-local and can have the same numeric value on
