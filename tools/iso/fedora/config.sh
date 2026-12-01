@@ -46,6 +46,18 @@ dnf5 install -y \
 dnf5 makecache --refresh
 dnf5 repolist --enabled | grep -q 'rpmfusion-free' || fail "RPM Fusion Free repository is not enabled"
 dnf5 repolist --enabled | grep -q 'rpmfusion-nonfree' || fail "RPM Fusion Nonfree repository is not enabled"
+
+# Configure the two system Flatpak sources explicitly. Flathub is the preferred
+# application source; Fedora Flatpaks remain enabled as the secondary source.
+# Flatpak remote priorities affect software-center selection and runtime lookup;
+# they do not change DNF's independent Fedora/RPM Fusion package priorities.
+command -v flatpak >/dev/null 2>&1 || fail "Flatpak runtime is missing from the Fedora target image"
+flatpak remote-add --system --if-not-exists --prio=100 flathub \
+    https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak remote-modify --system --enable --prio=100 flathub
+flatpak remote-add --system --if-not-exists --prio=10 fedora \
+    oci+https://registry.fedoraproject.org
+flatpak remote-modify --system --enable --prio=10 fedora
 [[ -s "$SYSTEMD_SOURCE" && -s "$PAM_SOURCE" && -s "$SESSION_SOURCE" ]] || fail "desktop session integration files are missing"
 [[ -s /usr/lib64/security/pam_systemd.so ]] || fail "Fedora systemd-pam module is missing"
 
