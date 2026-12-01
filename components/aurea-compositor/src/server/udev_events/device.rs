@@ -133,9 +133,22 @@ pub(in crate::server) fn handle_drm_event(
                 }
                 Ok(None) => {}
                 Err(error) => {
-                    state.error = Some(io::Error::other(format!(
-                        "Smithay GLES presentation completion failed for {node}, CRTC {crtc:?}: {error}"
-                    )));
+                    // A failed VBlank completion cannot satisfy a staged
+                    // display transaction. Abort the native batch and resolve
+                    // the caller instead of leaving its request pending forever.
+                    let rollback = state.smithay_outputs.abort_staged_mode_batch();
+                    let message = match rollback {
+                        Ok(()) => format!(
+                            "Smithay GLES presentation completion failed for {node}, CRTC {crtc:?}: {error}"
+                        ),
+                        Err(rollback_error) => format!(
+                            "Smithay GLES presentation completion failed for {node}, CRTC {crtc:?}: {error}; KMS transaction rollback failed: {rollback_error}"
+                        ),
+                    };
+                    if let Some(transaction) = state.pending_display_configuration.take() {
+                        transaction.complete(Err(message.clone()));
+                    }
+                    state.error = Some(io::Error::other(message));
                     return;
                 }
             }
