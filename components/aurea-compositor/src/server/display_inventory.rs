@@ -432,14 +432,11 @@ mod tests {
         assert!(receiver.try_recv().is_err());
     }
 
-
     #[test]
     fn rejects_unrepresentable_scale_before_candidate_commit() {
         let mode = OutputMode::new(1920, 1080, 60_000).unwrap();
         let mut registry = OutputRegistry::new();
-        assert!(registry.register(
-            DisplayOutput::new(10, "DP-1", vec![mode], mode, 5).unwrap()
-        ));
+        assert!(registry.register(DisplayOutput::new(10, "DP-1", vec![mode], mode, 5).unwrap()));
 
         let inventory = DisplayInventory::new();
         assert_eq!(
