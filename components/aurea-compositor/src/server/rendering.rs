@@ -114,7 +114,14 @@ pub(super) fn render_pending_outputs(state: &mut WaylandState) -> io::Result<()>
             .get(output_id)
             .is_some_and(|presenter| presenter.has_pending_frame())
         {
-            state.compositor.begin_dmabuf_frame(output_id);
+            let frame_buffers = scene
+                .dmabuf_snapshots()
+                .into_iter()
+                .map(|snapshot| snapshot.buffer)
+                .collect::<Vec<_>>();
+            state
+                .compositor
+                .begin_dmabuf_frame(output_id, frame_buffers);
         }
     }
 
