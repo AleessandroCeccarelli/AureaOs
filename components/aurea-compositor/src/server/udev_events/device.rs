@@ -608,14 +608,6 @@ pub(super) fn remove_device(state: &mut WaylandState, node: DrmNode) -> io::Resu
     // device that no longer exists.
     remove_device_outputs(state, node);
 
-    // Udev has confirmed that this DRM device no longer exists, so the kernel
-    // cannot still scan out any of its buffers. Retire only this device's
-    // pending/current DMA-BUF frame ownership before releasing its GBM/GLES
-    // resources; buffers shared with another GPU's output remain retained.
-    state
-        .compositor
-        .disable_dmabuf_device_frames(node.dev_id() as u64);
-
     // This path runs only after Udev has confirmed device removal. The
     // kernel has detached the DRM device and torn down its KMS state, so do
     // not issue further KMS ioctls against the unplugged device. Release
