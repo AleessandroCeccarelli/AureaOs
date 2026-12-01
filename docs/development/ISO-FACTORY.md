@@ -3,7 +3,7 @@
 # AureaOS ISO Factory
 
 **Status:** Fedora 45 + KIWI NG implementation committed; first end-to-end attempts have failed; no accepted ISO or successful boot yet  
-**Last reviewed:** 2026-11-29  
+**Last reviewed:** 2026-12-01  
 **Repository:** `AleessandroCeccarelli/AureaOs`  
 **Primary branch:** `main`  
 **Target platform:** Fedora Linux 45, x86_64
@@ -18,7 +18,8 @@ This document is the operating procedure for turning a clean, committed AureaOS 
 - KIWI `system create` to generate the Live ISO.
 - dracut with `dracut-kiwi-live` and KIWI's `flags="overlay"` Live path.
 - SquashFS for the read-only Live root.
-- GRUB2 and KIWI's generated UEFI boot layout.
+- GRUB2 and KIWI's generated UEFI boot layout, with explicit graphical terminal and firmware-supported mode fallbacks.
+- Kernel recovery console remains on the physical virtual terminal (`console=tty0`); do not add a serial console unless a real serial terminal is configured.
 - No custom UKI, manually sized EFI image, hand-written El Torito catalog, or separate ISO mastering stage.
 
 The build host and image target are both Fedora Linux 45 x86_64. The ISO coordinator rejects a different host release. No desktop environment is installed in the target image: the graphical session is AureaOS.
@@ -83,7 +84,6 @@ Resume checks the exact source commit and the successful-prepare marker before r
 The validator checks:
 
 - UEFI El Torito boot entry.
-- UEFI El Torito boot entry.
 - KIWI Live SquashFS payload.
 - AureaOS desktop executable and session launcher.
 - AureaOS systemd session unit.
@@ -100,10 +100,14 @@ The KIWI `config.sh` hook installs the native desktop and its generated light/da
 
 Structural validation is only the first gate. Before calling the ISO bootable:
 
-1. Boot the exact candidate in QEMU with OVMF UEFI.
-3. Boot the same, checksum-verified candidate from Ventoy on the target Lenovo.
-4. Confirm the AureaOS desktop appears and record the complete boot result.
-5. Continue with pointer/input, DRM/KMS, EGL/OpenGL ES and hardware validation.
+1. Verify the candidate checksum.
+2. Write that exact ISO directly to a USB stick with Fedora Media Writer.
+3. Boot it on the target Lenovo in UEFI mode; do not use Ventoy for the primary acceptance test.
+4. At the GRUB menu, press `c`, run `videoinfo`, and record the modes exposed by the firmware. Confirm that the menu uses the best available full-screen mode.
+5. If the Live boot stalls, edit the kernel line for one diagnostic boot and append `rd.shell rd.debug log_buf_len=1M`. Capture `/run/initramfs/rdsosreport.txt`, `/run/initramfs/init.log`, `journalctl -b`, `dmesg` and `/proc/cmdline`.
+6. Confirm the AureaOS desktop appears and record the complete boot result.
+7. Continue with pointer/input, DRM/KMS, EGL/GLES and hardware validation.
+8. Test Ventoy separately only as an additional compatibility path.
 
 Do not infer physical boot success from a successful KIWI build or ISO structural report.
 
@@ -118,7 +122,7 @@ Do not infer physical boot success from a successful KIWI build or ISO structura
 
 ## 9. Current status
 
-The Fedora 45 KIWI image description, Fedora root bootstrap, desktop integration hook, ISO coordinator and structural validator are committed. Previous ISO attempts have not produced an accepted bootable system; a physical Ventoy test of an earlier image stopped in initramfs because `/scripts/live` was missing. A successful current KIWI prepare/create run, structural validation, QEMU/OVMF boot and physical Ventoy boot remain required. The user's Fedora 45 workstation validation is also pending.
+The Fedora 45 KIWI image description, Fedora root bootstrap, desktop integration hook, ISO coordinator and structural validator are committed. Previous ISO attempts have not produced an accepted bootable system. A direct Fedora Media Writer test on 2026-11-29 passed the initial bootloader stage but stalled with repeating boot messages; GRUB2 also appeared reduced rather than full-screen. An earlier Ventoy attempt showed a separate initramfs error involving `/scripts/live`. The current GRUB mode and physical-console changes are committed but have not yet been validated in a newly built ISO. A successful current KIWI prepare/create run, structural validation and direct physical boot on the target Lenovo remain required.
 
 ### Fedora 45 compatibility shim
 
