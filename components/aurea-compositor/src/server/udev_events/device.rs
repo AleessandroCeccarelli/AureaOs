@@ -20,6 +20,15 @@ use super::{
     },
 };
 
+/// Retries invalidated KMS recovery whenever a DRM notifier provides a safe point.
+fn retry_invalidated_kms_batch(state: &mut WaylandState) {
+    if let Err(error) = state.smithay_outputs.retry_invalidated_mode_batch() {
+        state.error = Some(io::Error::other(format!(
+            "KMS transaction recovery after DRM VBlank failed: {error}"
+        )));
+    }
+}
+
 /// Registers discovery metadata once, then integrates the opened device if the
 /// seat is active. Open failures are non-fatal so unrelated GPUs keep running.
 
@@ -37,8 +46,14 @@ pub(in crate::server) fn handle_drm_event(
             // A Smithay presenter owns its swapchain lifecycle. VBlank is
             // consumed only by the Smithay presenter that owns its CRTC.
             match state.smithay_outputs.on_vblank(node, crtc) {
-                Ok(true) => return,
-                Ok(false) if state.smithay_outputs.owns_crtc(node, crtc) => return,
+                Ok(true) => {
+                    retry_invalidated_kms_batch(state);
+                    return;
+                }
+                Ok(false) if state.smithay_outputs.owns_crtc(node, crtc) => {
+                    retry_invalidated_kms_batch(state);
+                    return;
+                }
                 Ok(false) => {}
                 Err(error) => {
                     state.error = Some(io::Error::other(format!(
@@ -47,6 +62,10 @@ pub(in crate::server) fn handle_drm_event(
                     return;
                 }
             }
+            // Even a VBlank unrelated to a queued frame is a safe event-loop
+            // point: a previous rollback attempt may have failed transiently
+            // and must not depend on another compositor frame being requested.
+            retry_invalidated_kms_batch(state);
         }
         smithay::backend::drm::DrmEvent::Error(error) => {
             state.error = Some(io::Error::other(format!("DRM device {node}: {error}")));
