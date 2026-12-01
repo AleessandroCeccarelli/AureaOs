@@ -163,14 +163,19 @@ impl DisplayInventory {
                 outputs,
             },
         };
-        *self
+        // Publish the identity map and its matching snapshot under both
+        // write locks. Readers acquire these locks in the same order, so a
+        // concurrent configuration request cannot observe a mixed generation.
+        let mut current_output_ids = self
             .manager_output_ids
             .write()
-            .map_err(|_| "Display manager mapping lock poisoned")? = output_ids;
-        *self
+            .map_err(|_| "Display manager mapping lock poisoned")?;
+        let mut current_snapshot = self
             .manager_snapshot
             .write()
-            .map_err(|_| "Display manager snapshot lock poisoned")? = snapshot;
+            .map_err(|_| "Display manager snapshot lock poisoned")?;
+        *current_output_ids = output_ids;
+        *current_snapshot = snapshot;
 
         // Publish lifecycle events only after the new descriptors, ID mapping,
         // and complete configuration snapshot are visible to subscribers.
