@@ -586,11 +586,21 @@ mod dmabuf_frame_lifetime_tests {
         assert!(!frames.references(&11));
         assert!(frames.references(&12));
 
+        frames.disable_output(output);
+        assert!(!frames.references(&12));
+    }
+
+    #[test]
+    fn empty_frame_replaces_the_previous_scanout_set() {
+        let mut frames = DmabufFrameTracker::<u64>::default();
+        let output = (17_u128 << 32) | 1;
+
+        frames.begin_frame(output, HashSet::from([12]));
+        frames.complete_frame(output);
+        assert!(frames.references(&12));
+
         frames.begin_frame(output, HashSet::new());
         frames.complete_frame(output);
-        assert!(!frames.references(&12));
-
-        frames.disable_output(output);
         assert!(!frames.references(&12));
     }
 
