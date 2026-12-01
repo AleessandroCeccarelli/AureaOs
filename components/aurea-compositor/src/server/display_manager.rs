@@ -259,17 +259,20 @@ mod tests {
             configuration: DisplayConfiguration {
                 management_mode: DisplayManagementMode::Automatic,
                 layout: DisplayLayout {
-                    placements: vec![DisplayPlacement {
-                        display: display_id,
-                        enabled: true,
-                        position: DisplayPosition::new(0, 0),
-                        scale: DisplayScale::from_percent(100).unwrap(),
-                    }, DisplayPlacement {
-                        display: second_display_id,
-                        enabled: true,
-                        position: DisplayPosition::new(1920, 0),
-                        scale: DisplayScale::from_percent(100).unwrap(),
-                    }],
+                    placements: vec![
+                        DisplayPlacement {
+                            display: display_id,
+                            enabled: true,
+                            position: DisplayPosition::new(0, 0),
+                            scale: DisplayScale::from_percent(100).unwrap(),
+                        },
+                        DisplayPlacement {
+                            display: second_display_id,
+                            enabled: true,
+                            position: DisplayPosition::new(1920, 0),
+                            scale: DisplayScale::from_percent(100).unwrap(),
+                        },
+                    ],
                     primary_display: Some(display_id),
                 },
                 outputs: vec![
