@@ -47,7 +47,7 @@ pub(in crate::server) fn remove_device_outputs(state: &mut WaylandState, node: D
     // or confirmed physical removal. Both are safe completion boundaries.
     state
         .compositor
-        .complete_dmabuf_device_frames(node.dev_id() as u64);
+        .disable_dmabuf_device_frames(node.dev_id() as u64);
     let ids = output_ids_for_device(state, node);
 
     for id in ids {
@@ -130,7 +130,7 @@ pub(in crate::server) fn refresh_device_outputs(
     }
 
     for output_id in &changes.removed {
-        state.compositor.complete_dmabuf_frame(*output_id);
+        state.compositor.disable_dmabuf_output(*output_id);
         state.smithay_outputs.remove(*output_id);
         state.drm_display_identities.remove(*output_id);
     }
