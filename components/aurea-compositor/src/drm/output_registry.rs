@@ -213,10 +213,22 @@ impl SmithayOutputRegistry {
             self.staged_mode_batch = None;
         }
         if errors.is_empty() {
+            self.staged_mode_batch = None;
+            self.awaiting_mode_vblank = None;
             Ok(())
         } else {
             Err(errors.join("; "))
         }
+    }
+
+    /// Aborts the complete active KMS transaction, never just one output.
+    pub(crate) fn abort_staged_mode_batch(&mut self) -> Result<(), String> {
+        let Some(output_ids) = self.staged_mode_batch.as_ref().map(|ids| {
+            ids.iter().copied().collect::<Vec<_>>()
+        }) else {
+            return Ok(());
+        };
+        self.abort_staged_modes(&output_ids)
     }
 
     /// Returns whether a Smithay presenter on this DRM device owns the CRTC.

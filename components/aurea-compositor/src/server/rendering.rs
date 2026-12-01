@@ -55,13 +55,19 @@ pub(super) fn render_pending_outputs(state: &mut WaylandState) -> io::Result<()>
             presenter,
             renderer: renderer.renderer(),
         };
-        compositor
-            .render_output(&mut backend, output_id)
-            .map_err(|error| {
-                io::Error::other(format!(
+        let render_result = compositor.render_output(&mut backend, output_id);
+        drop(backend);
+        if let Err(error) = render_result {
+            let rollback = presenters.abort_staged_mode_batch();
+            return Err(io::Error::other(match rollback {
+                Ok(()) => format!(
                     "AureaOS: Smithay GLES rendering failed for output {output_id}: {error}"
-                ))
-            })?;
+                ),
+                Err(rollback_error) => format!(
+                    "AureaOS: Smithay GLES rendering failed for output {output_id}: {error}; KMS transaction rollback failed: {rollback_error}"
+                ),
+            }));
+        }
     }
 
     Ok(())
