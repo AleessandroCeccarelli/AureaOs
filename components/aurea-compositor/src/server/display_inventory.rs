@@ -61,73 +61,89 @@ impl DisplayInventory {
     }
 
     /// Reconciles descriptors against the authoritative compositor output registry.
+    ///
+    /// The complete registry is validated and the next inventory is prepared
+    /// before changing IDs, descriptors, or subscriber-visible events. A bad
+    /// mode therefore cannot leave a partially reconciled public inventory.
     pub(super) fn reconcile(&mut self, registry: &OutputRegistry) -> Result<(), &'static str> {
-        let current = registry
+        let validated = registry
             .iter()
-            .map(|output| output.id())
+            .map(|output| {
+                let modes = output
+                    .modes()
+                    .iter()
+                    .map(|mode| {
+                        DisplayMode::new(mode.width(), mode.height(), mode.refresh_millihz())
+                            .ok_or("Compositor exposed an invalid display mode")
+                    })
+                    .collect::<Result<Vec<_>, _>>()?;
+                let current_mode = DisplayMode::new(
+                    output.current_mode().width(),
+                    output.current_mode().height(),
+                    output.current_mode().refresh_millihz(),
+                )
+                .ok_or("Compositor exposed an invalid current display mode")?;
+
+                Ok((output.id(), output.name().to_owned(), modes, current_mode))
+            })
+            .collect::<Result<Vec<_>, &'static str>>()?;
+
+        let current_ids = validated
+            .iter()
+            .map(|(output_id, _, _, _)| *output_id)
             .collect::<std::collections::BTreeSet<_>>();
-        let removed = self
-            .outputs
-            .keys()
-            .copied()
-            .filter(|output_id| !current.contains(output_id))
-            .collect::<Vec<_>>();
 
-        for output_id in removed {
-            if let Some(display) = self.outputs.remove(&output_id) {
-                self.publish(DisplayEvent::Disconnected(display.id));
-            }
-        }
+        let mut next_outputs = BTreeMap::new();
+        let mut events = Vec::new();
+        let mut next_id = self.next_id;
 
-        for output in registry.iter() {
-            let modes = output
-                .modes()
-                .iter()
-                .map(|mode| {
-                    DisplayMode::new(mode.width(), mode.height(), mode.refresh_millihz())
-                        .ok_or("Compositor exposed an invalid display mode")
-                })
-                .collect::<Result<Vec<_>, _>>()?;
-            let current_mode = DisplayMode::new(
-                output.current_mode().width(),
-                output.current_mode().height(),
-                output.current_mode().refresh_millihz(),
-            )
-            .ok_or("Compositor exposed an invalid current display mode")?;
-
-            if let Some(existing) = self.outputs.get_mut(&output.id()) {
-                let changed = existing.name != output.name()
-                    || existing.supported_modes != modes
-                    || existing.current_mode != Some(current_mode)
-                    || existing.connected != true;
-                existing.name = output.name().to_owned();
-                existing.supported_modes = modes;
-                existing.current_mode = Some(current_mode);
-                existing.connected = true;
-                let event = changed.then(|| existing.clone());
-                if let Some(descriptor) = event {
-                    self.publish(DisplayEvent::CapabilitiesChanged(descriptor));
+        for (output_id, name, modes, current_mode) in validated {
+            let descriptor = if let Some(existing) = self.outputs.get(&output_id) {
+                let mut updated = existing.clone();
+                let changed = updated.name != name
+                    || updated.supported_modes != modes
+                    || updated.current_mode != Some(current_mode)
+                    || !updated.connected;
+                updated.name = name;
+                updated.supported_modes = modes;
+                updated.current_mode = Some(current_mode);
+                updated.connected = true;
+                if changed {
+                    events.push(DisplayEvent::CapabilitiesChanged(updated.clone()));
                 }
-                continue;
-            }
-
-            let id = DisplayId(self.next_id);
-            self.next_id = self
-                .next_id
-                .checked_add(1)
-                .ok_or("Display runtime identifier space exhausted")?;
-            let descriptor = DisplayDescriptor {
-                id,
-                name: output.name().to_owned(),
-                connector: connector_from_name(output.name()),
-                connected: true,
-                supported_modes: modes,
-                current_mode: Some(current_mode),
-                capabilities: DisplayCapabilities::default(),
+                updated
+            } else {
+                let id = DisplayId(next_id);
+                next_id = next_id
+                    .checked_add(1)
+                    .ok_or("Display runtime identifier space exhausted")?;
+                let descriptor = DisplayDescriptor {
+                    id,
+                    name: name.clone(),
+                    connector: connector_from_name(&name),
+                    connected: true,
+                    supported_modes: modes,
+                    current_mode: Some(current_mode),
+                    capabilities: DisplayCapabilities::default(),
+                };
+                events.push(DisplayEvent::Connected(descriptor.clone()));
+                descriptor
             };
-            self.outputs.insert(output.id(), descriptor.clone());
-            self.publish(DisplayEvent::Connected(descriptor));
+            next_outputs.insert(output_id, descriptor);
         }
+
+        for (output_id, descriptor) in &self.outputs {
+            if !current_ids.contains(output_id) {
+                events.push(DisplayEvent::Disconnected(descriptor.id));
+            }
+        }
+
+        self.outputs = next_outputs;
+        self.next_id = next_id;
+        for event in events {
+            self.publish(event);
+        }
+
         Ok(())
     }
 
