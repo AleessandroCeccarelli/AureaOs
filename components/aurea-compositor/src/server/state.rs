@@ -82,6 +82,10 @@ pub(super) struct WaylandState {
     #[cfg(feature = "drm")]
     pub(super) drm_devices: DrmDeviceManager,
 
+    /// Runtime DisplayId-to-OutputId mapping and public display inventory.
+    #[cfg(feature = "drm")]
+    pub(super) display_inventory: super::display_inventory::DisplayInventory,
+
     /// Current physical identity evidence indexed by transient DRM output ID.
     #[cfg(feature = "drm")]
     pub(super) drm_display_identities: DrmDisplayIdentityRegistry,

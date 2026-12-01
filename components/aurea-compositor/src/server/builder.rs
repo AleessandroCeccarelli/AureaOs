@@ -110,6 +110,9 @@ pub(super) fn build(
         drm_display_identities: crate::drm::identity_registry::DrmDisplayIdentityRegistry::new(),
 
         #[cfg(feature = "drm")]
+        display_inventory: super::display_inventory::DisplayInventory::new(),
+
+        #[cfg(feature = "drm")]
         drm_surfaces: std::collections::HashMap::new(),
 
         #[cfg(feature = "drm")]

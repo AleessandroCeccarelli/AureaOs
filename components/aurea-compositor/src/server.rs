@@ -8,6 +8,8 @@
 mod builder;
 mod client;
 mod display_events;
+#[cfg(feature = "drm")]
+mod display_inventory;
 mod event_loop;
 
 #[cfg(feature = "drm")]

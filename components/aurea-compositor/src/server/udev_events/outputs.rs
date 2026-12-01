@@ -96,6 +96,10 @@ pub(in crate::server) fn refresh_device_outputs(
         .drm_display_identities
         .replace_device(node.dev_id() as u64, identity_evidence);
 
+    state.display_inventory
+        .reconcile(state.compositor.output_manager().registry())
+        .map_err(io::Error::other)?;
+
     let display = state.display.handle();
 
     state
