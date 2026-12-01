@@ -219,9 +219,7 @@ mod tests {
         inventory.next_id = u128::MAX;
         let mut changed = initial;
         let mode = OutputMode::new(1280, 720, 60_000).unwrap();
-        assert!(changed.register(
-            DisplayOutput::new(20, "HDMI-A-1", vec![mode], mode, 1).unwrap()
-        ));
+        assert!(changed.register(DisplayOutput::new(20, "HDMI-A-1", vec![mode], mode, 1).unwrap()));
 
         assert_eq!(
             inventory.reconcile(&changed),
