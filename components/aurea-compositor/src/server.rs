@@ -48,3 +48,5 @@ mod rendering;
 mod output_lifecycle;
 
 pub use event_loop::WaylandServer;
+#[cfg(feature = "drm")]
+pub use display_configuration::DisplayConfigurationHandle;
