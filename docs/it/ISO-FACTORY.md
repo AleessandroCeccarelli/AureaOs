@@ -18,7 +18,7 @@ Questo documento descrive la procedura operativa per trasformare uno snapshot pu
 - KIWI `system create` per generare la ISO Live.
 - dracut con `dracut-kiwi-live` e percorso Live KIWI `flags="overlay"`.
 - SquashFS per il filesystem Live in sola lettura.
-- GRUB2 UEFI generato da KIWI, con terminale grafico e fallback tra le modalità video supportate dal firmware.
+- GRUB2 generato da KIWI nel layout UEFI standard (`firmware="efi"`; Secure Boot disabilitato per Roma 1.0), con `gfxterm`, modalità video preferita dal firmware e risoluzioni di ripiego.
 - La console di ripristino del kernel resta sul terminale virtuale fisico (`console=tty0`); non aggiungere una console seriale senza un vero terminale seriale configurato.
 - Nessuna UKI personalizzata, nessuna EFI image dimensionata manualmente, nessun catalogo El Torito scritto a mano e nessuna fase separata di mastering ISO.
 
@@ -30,7 +30,7 @@ Se `kiwi-ng` non è disponibile, lo script installa i pacchetti ufficiali:
 
 ```bash
 sudo dnf install kiwi-cli kiwi-systemdeps kiwi-systemdeps-iso-media \
-  kiwi-systemdeps-bootloaders distribution-gpg-keys xorriso squashfs-tools
+  kiwi-systemdeps-bootloaders distribution-gpg-keys xorriso squashfs-tools mtools dracut
 ```
 
 Servono spazio libero sufficiente per il root tree Fedora, la compilazione Cargo e la SquashFS/ISO finale. Il workspace deve restare fuori dal repository Git.
@@ -83,6 +83,12 @@ La ripresa controlla il commit esatto e il marker di prepare riuscito. Ogni tent
 
 Il validatore controlla:
 
+- L'immagine FAT UEFI estratta dal catalogo El Torito e `EFI/BOOT/BOOTX64.EFI`.
+- La catena EFI `earlyboot.cfg` verso il menu GRUB generato.
+- `/boot/grub2/grub.cfg`, terminale grafico e modalità video configurate.
+- La riga di comando del kernel, inclusi console fisica e parametri KIWI Live.
+- L'etichetta ISO rispetto a `root=live:CDLABEL=CDROM`.
+- I file kernel/initramfs reali, incluso il modulo dracut `kiwi-live`.
 - Entry El Torito per UEFI.
 - Payload SquashFS Live generato da KIWI.
 - Eseguibile desktop e launcher di sessione AureaOS.
@@ -106,9 +112,9 @@ La validazione strutturale è soltanto il primo livello. Prima di dichiarare avv
 4. Nel menu GRUB premere `c`, eseguire `videoinfo` e annotare le modalità esposte dal firmware. Verificare che il menu usi la migliore modalità disponibile a schermo intero.
 5. Se la voce normale si blocca, provare prima la voce failsafe generata da KIWI. Questa aggiunge `nomodeset` e il runlevel `3`, aiutando a distinguere un problema nella transizione grafica/KMS da un problema precedente nel montaggio del filesystem Live.
 6. Se l'avvio Live si blocca ancora, modificare la riga del kernel per un solo avvio diagnostico e aggiungere `rd.shell rd.debug rd.kiwi.debug=1 log_buf_len=1M`. Salvare `/run/initramfs/rdsosreport.txt`, `/run/initramfs/init.log`, `/run/initramfs/log/boot.kiwi`, `journalctl -b`, `dmesg` e `/proc/cmdline`.
-6. Verificare che appaia il desktop AureaOS e registrare il risultato completo.
-7. Proseguire con i test di puntatore/input, DRM/KMS, EGL/GLES e hardware.
-8. Provare Ventoy separatamente, soltanto come ulteriore verifica di compatibilità.
+7. Verificare che appaia il desktop AureaOS e registrare il risultato completo.
+8. Proseguire con i test di puntatore/input, DRM/KMS, EGL/GLES e hardware.
+9. Provare Ventoy separatamente, soltanto come ulteriore verifica di compatibilità.
 
 Una build KIWI riuscita o un report strutturale positivo non dimostrano il boot fisico.
 
