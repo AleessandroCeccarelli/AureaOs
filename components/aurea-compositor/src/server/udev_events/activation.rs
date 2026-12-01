@@ -11,7 +11,7 @@ use super::{
     super::state::WaylandState,
     device::{initialize_drm_surfaces, open_and_integrate},
     outputs::{refresh_device_outputs, remove_device_outputs, restore_before_publish},
-    tracking::{forget_changed_device, retry_pending_changes},
+    tracking::{forget_changed_device, queue_changed_device, retry_pending_changes},
 };
 
 /// Restores graphics backends for existing devices, integrates devices
@@ -81,6 +81,10 @@ pub(in crate::server) fn activate_discovered_devices(state: &mut WaylandState) {
 
     for node in discovered {
         if !state.drm_devices.contains(node) {
+            // Devices discovered while the seat was inactive were not queued
+            // by add_device(). Queue them before attempting integration so a
+            // transient open/GBM/GLES failure survives this activation pass.
+            queue_changed_device(&mut state.udev_changed_devices, node);
             match open_and_integrate(state, node) {
                 Ok(()) if state.drm_devices.contains(node) => {
                     // open_and_integrate already restores KMS and publishes
