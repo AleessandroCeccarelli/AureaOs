@@ -15,6 +15,10 @@ The boot chain is:
 
 The image description selects `firmware="uefi"`, `flags="overlay"`, `filesystem="squashfs"` and the GRUB2 bootloader. KIWI NG owns bootloader installation, EFI boot image generation and ISO mastering.
 
+The GRUB2 configuration explicitly selects `gfxterm`, keyboard input and a comma-separated fallback list of UEFI video modes. KIWI passes `video_mode` to GRUB's `gfxmode`; the firmware must expose the requested mode for it to be usable. The actual list must be inspected with GRUB's `videoinfo` command on the target Lenovo.
+
+The kernel command line uses `console=tty0` so dracut's recovery console remains on the physical virtual terminal. Do not append `console=ttyS0` unless a serial console is deliberately configured and available. When multiple kernel consoles are specified, Linux sends output to all of them and associates `/dev/console` with the last registered device.
+
 ## Why this replaces the custom boot generator
 
 The previous custom path manually combined a Live filesystem, an EFI image, a systemd-boot installation, UKI generation and an xorriso mastering command. That duplicated work already implemented by a distribution image builder and made the boot process dependent on custom assumptions about partition geometry, initramfs layout and ISO discovery.
@@ -30,15 +34,21 @@ The initial target is UEFI x86_64. Legacy BIOS/CSM is not a Roma 1.0 acceptance 
 - Inspect the El Torito catalog and confirm the UEFI boot entry.
 - Confirm the generated EFI boot image is present.
 - Confirm the Live SquashFS payload is present and non-empty.
-- Boot the exact candidate under QEMU/OVMF.
-- Boot the same checksum-verified candidate from Ventoy on physical hardware.
+- Verify the ISO checksum and write the exact candidate directly with Fedora Media Writer.
+- Boot the direct-written USB on the target Lenovo in UEFI mode.
+- Record GRUB `videoinfo` output and confirm the graphical menu uses the best firmware-supported mode.
+- If dracut stalls, perform one diagnostic boot with `rd.shell rd.debug log_buf_len=1M` and preserve `/run/initramfs/rdsosreport.txt`, `/run/initramfs/init.log`, `journalctl -b`, `dmesg` and `/proc/cmdline`.
 - Confirm that systemd starts the AureaOS desktop service and the desktop reaches a visible session.
+- Test Ventoy separately as an optional compatibility check.
 
-A structurally valid ISO is not considered boot-verified until QEMU and physical boot checks have been performed.
+A structurally valid ISO is not considered boot-verified until the checksum-verified image boots successfully on the target physical hardware.
 
 ## References
 
 - KIWI NG Live ISO: https://osinside.github.io/kiwi/example_use_cases/build_live_iso.html
 - KIWI NG image-description schema: https://osinside.github.io/kiwi/image_description/elements.html
+- GNU GRUB manual, `gfxmode`: https://www.gnu.org/software/grub/manual/grub/grub.html
+- Linux kernel serial-console behavior: https://docs.kernel.org/admin-guide/serial-console.html
+- Fedora Dracut debugging: https://fedoraproject.org/wiki/Dracut/Debugging
 - KIWI NG scripts and root-tree configuration: https://osinside.github.io/kiwi/building_images/scripts.html
 - KIWI Live dracut package for Fedora 45: https://packages.fedoraproject.org/pkgs/kiwi/dracut-kiwi-live/fedora-45.html
