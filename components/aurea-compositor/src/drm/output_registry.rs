@@ -164,6 +164,12 @@ impl SmithayOutputRegistry {
             }
         }
 
+        if let Some(batch) = self.staged_mode_batch.as_ref()
+            && (batch.len() != seen.len() || !batch.iter().all(|output_id| seen.contains(output_id)))
+        {
+            return Err("cannot commit only part of an active KMS mode batch".into());
+        }
+
         for output_id in output_ids {
             self.outputs
                 .get_mut(output_id)
