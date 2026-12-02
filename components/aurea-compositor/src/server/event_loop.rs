@@ -233,10 +233,7 @@ impl WaylandServer {
 
     /// Sets the initial desktop Trash artwork state before the event loop starts.
     pub fn set_trash_state(&mut self, state: aurea_desktop_api::desktop::DesktopTrashState) {
-        self.state
-            .compositor
-            .desktop_items_mut()
-            .set_trash_state(state);
+        self.state.compositor.set_trash_state_for_all_workspaces(state);
     }
 
     /// Sets the initial still-image wallpaper and output fit policy before startup.
@@ -276,6 +273,7 @@ impl WaylandServer {
             while !shutdown.load(Ordering::Acquire) {
                 #[cfg(feature = "drm")]
                 let animation_active = self.state.compositor.cursor_animation_active()
+                    || self.state.compositor.workspace_osd_active()
                     || self.state.smithay_outputs.has_pending_cursor_work();
 
                 #[cfg(not(feature = "drm"))]
@@ -298,6 +296,8 @@ impl WaylandServer {
                 #[cfg(feature = "drm")]
                 super::display_configuration::process_requests(&mut self.state);
 
+                #[cfg(feature = "drm")]
+                self.state.compositor.poll_workspace_osd();
                 #[cfg(feature = "drm")]
                 self.state.compositor.poll_wallpaper_decode();
 
