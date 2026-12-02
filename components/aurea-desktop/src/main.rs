@@ -7,6 +7,11 @@
 
 mod compositor_factory;
 mod diagnostics;
+mod wallpaper_preferences_store;
+
+use aurea_compositor::desktop::{WallpaperAsset, WallpaperFitMode};
+use aurea_desktop_api::desktop::WallpaperScaleMode;
+use wallpaper_preferences_store::WallpaperPreferencesStore;
 
 use aurea_desktop::keyboard_layout_store::KeyboardLayoutStore;
 use aurea_shell::{app, config::ShellConfig};
@@ -34,8 +39,44 @@ fn main() {
             );
             None
         });
+    let wallpaper_preferences = WallpaperPreferencesStore::new()
+        .and_then(|store| store.load())
+        .unwrap_or_else(|error| {
+            diagnostics::record(
+                "WARN",
+                &format!("Wallpaper preferences unavailable; using AureaOS defaults: {error}"),
+            );
+            Default::default()
+        });
+    let wallpaper_fit = match wallpaper_preferences.scale_mode() {
+        WallpaperScaleMode::Fill => WallpaperFitMode::Fill,
+        WallpaperScaleMode::Fit => WallpaperFitMode::Fit,
+        WallpaperScaleMode::Stretch => WallpaperFitMode::Stretch,
+        WallpaperScaleMode::Center => WallpaperFitMode::Center,
+    };
+    let wallpaper_asset = wallpaper_preferences
+        .image_path()
+        .and_then(|path| match WallpaperAsset::from_file(path) {
+            Ok(asset) => Some(asset),
+            Err(error) => {
+                diagnostics::record(
+                    "WARN",
+                    &format!("Selected wallpaper could not be loaded; using AureaOS default: {error}"),
+                );
+                None
+            }
+        })
+        .or_else(WallpaperAsset::default_wallpaper);
+
     let compositor_factory =
         compositor_factory::DesktopCompositorFactory::with_keyboard_layout(selected_layout);
+    let compositor_factory = match wallpaper_asset {
+        Some(asset) => compositor_factory.with_wallpaper(asset, wallpaper_fit),
+        None => {
+            diagnostics::record("WARN", "No usable wallpaper asset; desktop background fallback remains active");
+            compositor_factory
+        }
+    };
 
     if let Err(error) = app::run(config, compositor_factory) {
         diagnostics::record("ERROR", &format!("Desktop stopped with an error: {error}"));
