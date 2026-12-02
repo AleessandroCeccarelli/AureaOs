@@ -120,7 +120,7 @@ Open-source and proprietary third-party components may be considered, subject to
 
 The long-term product goal is to preserve familiar desktop workflows rather than require people moving from Windows or macOS to relearn basic computing. Essential desktop functions must work locally without a mandatory cloud account. Each first-party desktop capability should eventually expose a documented, permission-controlled interface for compatible applications. System-wide spelling, autocorrection, personal dictionaries, and text substitutions are proposed capabilities, **not implemented services**. Optional account-based synchronization of contacts, calendars, mail, notes, and preferences is a later-stage idea, not a requirement for local desktop use.
 
-Application compatibility is an explicit risk: a Wayland-only, GLES2/EGL compositor does not imply that all Flatpak/Flathub applications will work. X11-only applications, XWayland requirements, and OpenGL-dependent applications need individual compatibility evaluation. No percentage of Flathub compatibility has been established.
+External application sources are not enabled in the current image. If a third-party application distribution model is considered in a future release, compatibility with the Wayland-only, GLES2/EGL desktop must be evaluated application by application; no universal compatibility is assumed.
 
 ## Documentation
 
