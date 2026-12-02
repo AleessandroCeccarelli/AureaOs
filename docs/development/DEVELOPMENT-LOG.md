@@ -401,3 +401,18 @@ Conclusion: the fixed color-format list is an ordered set of candidates, not an 
 Reference: Smithay 0.7.0 DrmCompositor source, especially constructor and find_supported_format/test_format paths: https://docs.rs/smithay/latest/src/smithay/backend/drm/compositor/mod.rs.html.
 
 No formatting, compilation, tests, CI, ISO generation or hardware validation were run.
+
+
+## 2 December 2026 — libseat activation and DRM resume audit
+
+A source-level review followed the complete pause/resume path across `server/session_events.rs`, `server/udev_events/activation.rs`, `server/udev_events/device.rs`, `drm/device.rs`, the server builder and the Fedora session integration files.
+
+- The systemd unit starts the native session as the dedicated `aurea` user on tty1, waits for systemd-logind, selects `LIBSEAT_BACKEND=logind`, and supplies seat0/VT1 session metadata. Its `PAMName=aurea-desktop` points to the installed PAM service, whose session stack invokes Fedora's `pam_systemd.so`.
+- The libseat notifier is registered with Calloop during server construction. On pause, AureaOS releases logical pointer buttons/gestures, disables all Smithay KMS presenters while the seat still grants DRM access, cancels pending display transactions, clears native KMS surfaces, then drops GLES/EGL contexts before shared GBM devices. Only after graphics cleanup does it pause the managed DRM devices and mark the session inactive.
+- On activation, the managed DRM devices are reactivated first. The resume handler then recreates GBM devices, initializes fresh per-device GLES2/EGL renderers, rebuilds native KMS surfaces, reconciles logical outputs and reconstructs Smithay presenters. Devices discovered while the seat was inactive and deferred connector changes are handled in subsequent passes.
+- The ordering preserves the required ownership dependencies: KMS scanout is stopped before presenter/surface release, GLES contexts are dropped before GBM teardown, and fresh renderers exist before presenters are rebuilt. No missing resume step or definite pause/activation ordering defect was found in the inspected source.
+- The PAM file and service unit are present at the paths consumed by Fedora `config.sh`; the build script installs the PAM file into `/etc/pam.d/aurea-desktop` and verifies that Fedora's `pam_systemd.so` module exists.
+
+This review does not prove that the target laptop's logind session is granted, that libseat can open its DRM node, or that its driver initializes GBM/EGL/KMS successfully. Those remain runtime questions. The source does show that a failed renderer restore is logged and that outputs are withdrawn only after KMS presenters can be safely disabled; a failed activation can still terminate the compositor session rather than silently presenting a false desktop-ready state.
+
+Next decisive evidence remains the first-boot journal for `aurea-desktop.service` together with kernel DRM messages. No source change was justified by this pass. No compilation, tests, CI, ISO generation or hardware validation were run, as requested.
