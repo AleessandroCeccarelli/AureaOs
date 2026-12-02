@@ -187,5 +187,4 @@ impl SmithayDrmOutput {
             Err(rollback) => format!("{original}; mode rollback also failed: {rollback}"),
         }
     }
-
 }
