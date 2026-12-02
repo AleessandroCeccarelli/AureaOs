@@ -78,7 +78,7 @@ impl WallpaperPreferencesStore {
         let mut content = String::new();
         for (index, preference) in preferences.iter().enumerate() {
             let path = preference.image_path().unwrap_or("");
-            let escaped_path = path.replace('\\\\', "\\\\\\\\").replace('\\n', "\\\\n");
+            let escaped_path = path.replace('\\', "\\\\").replace('\n', "\\n");
             let mode = match preference.scale_mode() {
                 WallpaperScaleMode::Fill => "fill",
                 WallpaperScaleMode::Fit => "fit",
