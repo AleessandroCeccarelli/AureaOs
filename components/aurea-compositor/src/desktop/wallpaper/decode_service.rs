@@ -12,6 +12,7 @@ use std::{
 };
 
 use aurea_media::{DecodeError, DecodeLimits, DecodeWorker, DecodeWorkerError, ImageFormat};
+use sha2::{Digest, Sha256};
 
 use super::{WallpaperAsset, WallpaperFormat, WallpaperPixels, WallpaperPixelsError};
 
@@ -77,7 +78,7 @@ type DecodeResponse = Result<aurea_media::DecodedImage, DecodeError>;
 
 pub struct WallpaperDecodeService {
     worker: DecodeWorker,
-    requested_asset: Option<String>,
+    requested_asset: Option<(String, [u8; 32])>,
     revision: u64,
     pending: Option<(WallpaperDecodeKey, Receiver<DecodeResponse>)>,
     ready: Option<DecodedWallpaper>,
@@ -103,8 +104,11 @@ impl WallpaperDecodeService {
         &mut self,
         asset: Option<WallpaperAsset>,
     ) -> Result<Option<WallpaperDecodeKey>, WallpaperDecodeServiceError> {
-        let asset_id = asset.as_ref().map(|asset| asset.id().to_owned());
-        if asset_id == self.requested_asset {
+        let asset_key = asset.as_ref().map(|asset| {
+            let digest: [u8; 32] = Sha256::digest(asset.bytes()).into();
+            (asset.id().to_owned(), digest)
+        });
+        if asset_key == self.requested_asset {
             if let Some(completed) = self.completed.as_ref() {
                 return Ok(Some(completed.clone()));
             }
@@ -127,7 +131,7 @@ impl WallpaperDecodeService {
             .revision
             .checked_add(1)
             .ok_or(WallpaperDecodeServiceError::RevisionExhausted)?;
-        self.requested_asset = asset_id;
+        self.requested_asset = asset_key;
         self.pending = None;
         self.ready = None;
         self.completed = None;
@@ -203,7 +207,7 @@ impl WallpaperDecodeService {
                 self.failed = self
                     .requested_asset
                     .as_ref()
-                    .map(|asset_id| WallpaperDecodeKey {
+                    .map(|(asset_id, _)| WallpaperDecodeKey {
                         asset_id: asset_id.clone(),
                         revision: self.revision,
                     });
@@ -270,6 +274,19 @@ mod tests {
             std::thread::sleep(std::time::Duration::from_millis(1));
         }
         assert!(service.ready().is_none());
+    }
+
+    #[test]
+    fn changed_bytes_with_the_same_asset_id_create_a_new_revision() {
+        let first_asset = WallpaperAsset::from_bytes("same-id", b"BMfirst".to_vec()).unwrap();
+        let second_asset = WallpaperAsset::from_bytes("same-id", b"BMsecond".to_vec()).unwrap();
+        let mut service = WallpaperDecodeService::new().unwrap();
+
+        let first = service.select(Some(first_asset)).unwrap().unwrap();
+        let second = service.select(Some(second_asset)).unwrap().unwrap();
+
+        assert_eq!(first.asset_id(), second.asset_id());
+        assert_ne!(first.revision(), second.revision());
     }
 
     #[test]
