@@ -45,6 +45,7 @@ pub struct RenderScene<'a> {
     desktop_items: DesktopItemsSnapshot,
     context_menu: Option<DesktopContextMenuLayout>,
     active_panel: Option<DesktopPanelKind>,
+    workspace_osd: Option<u8>,
     context_menu_theme: DesktopTheme,
     toplevels: Vec<RenderToplevel<'a>>,
     cursor_surface: Option<(WlSurface, Point<i32, Logical>, Point<i32, Logical>)>,
@@ -82,6 +83,7 @@ impl<'a> RenderScene<'a> {
             desktop_items: DesktopItemsSnapshot::default(),
             context_menu: None,
             active_panel: None,
+            workspace_osd: None,
             context_menu_theme: DesktopTheme::Light,
             toplevels: window_manager
                 .mapped_toplevels_with_location()
@@ -138,6 +140,17 @@ impl<'a> RenderScene<'a> {
     /// Returns the active semantic panel captured for this frame, if any.
     pub fn active_panel(&self) -> Option<DesktopPanelKind> {
         self.active_panel
+    }
+
+    /// Adds the one-based workspace number while its transient OSD is visible.
+    pub fn with_workspace_osd(mut self, workspace: Option<u8>) -> Self {
+        self.workspace_osd = workspace;
+        self
+    }
+
+    /// Returns the workspace number captured for this frame's OSD.
+    pub fn workspace_osd(&self) -> Option<u8> {
+        self.workspace_osd
     }
 
     /// Returns the context-menu geometry captured for this frame, if open.
