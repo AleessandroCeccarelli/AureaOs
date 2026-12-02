@@ -348,7 +348,26 @@ impl SmithayDrmOutput {
         };
         let previews = DesktopWindowPreviewLayout::grid(panel_bounds, &inputs, columns, 24, 16);
 
-        let mut retained_preview_keys = Vec::with_capacity(previews.len());
+        // Drop obsolete preview revisions before uploading this frame's
+        // thumbnails. Cleaning up afterwards can hit the fixed cache limit
+        // while stale revisions still occupy slots, preventing the new
+        // overview from being rendered at all.
+        let retained_preview_keys = snapshots
+            .iter()
+            .map(|(id, buffer_revision, snapshot)| {
+                use std::hash::{Hash, Hasher};
+                let mut identity = std::collections::hash_map::DefaultHasher::new();
+                id.hash(&mut identity);
+                DesktopIconTextureKey {
+                    asset_id: "system:window-preview",
+                    revision: identity.finish() ^ buffer_revision.rotate_left(17),
+                    pixel_size: snapshot.width().max(snapshot.height()),
+                }
+            })
+            .collect::<Vec<_>>();
+        self.desktop_artwork_cache
+            .retain_asset_keys("system:window-preview", &retained_preview_keys);
+
         for preview in previews {
             let Some((id, buffer_revision, snapshot)) =
                 snapshots.iter().find(|(id, _, _)| id == preview.id())
@@ -363,7 +382,6 @@ impl SmithayDrmOutput {
                 revision: identity.finish() ^ buffer_revision.rotate_left(17),
                 pixel_size: snapshot.width().max(snapshot.height()),
             };
-            retained_preview_keys.push(key);
             self.desktop_artwork_cache
                 .prepare(renderer, key, snapshot.clone())
                 .map_err(|error| error.to_string())?;
@@ -386,9 +404,6 @@ impl SmithayDrmOutput {
                 elements.insert(0, element.into());
             }
         }
-        self.desktop_artwork_cache
-            .retain_asset_keys("system:window-preview", &retained_preview_keys);
-
         Ok(())
     }
 
