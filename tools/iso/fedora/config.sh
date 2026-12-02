@@ -74,7 +74,7 @@ cd "$SOURCE"
 # a binary that could only show the fallback desktop color.
 WALLPAPER_SOURCE="$SOURCE/aurea-human-interfaces/resources/wallpapers/aureaos-blue-flow.jpg"
 [[ -s "$WALLPAPER_SOURCE" ]] || fail "embedded default wallpaper is missing: $WALLPAPER_SOURCE"
-WALLPAPER_SIGNATURE="$(od -An -tx1 -N3 "$WALLPAPER_SOURCE" | tr -d ' \\n')"
+WALLPAPER_SIGNATURE="$(od -An -tx1 -N3 "$WALLPAPER_SOURCE" | tr -d '[:space:]')"
 [[ "$WALLPAPER_SIGNATURE" == "ffd8ff" ]] || fail "embedded default wallpaper is not a valid JPEG stream"
 
 rustc --version
