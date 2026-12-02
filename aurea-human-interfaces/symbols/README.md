@@ -18,10 +18,10 @@ The upstream MIT license is retained at `source/fluent-ui/LICENSE`. These remain
 
 ## Catalog and runtime status
 
-The catalog currently documents naming conventions, functional categories and intended integration. It is not yet a complete verified mapping or implemented runtime API.
+The Rust crate now exposes a verified semantic mapping for the retained 89-concept Fluent subset through `components/aurea-human-interfaces/src/symbols.rs`. The mapping API resolves Linux-friendly `SymbolName` values to exact Regular/Filled SVG source paths. It is a source catalog, not yet a runtime SVG loader or packaged asset service.
 
 Before a mapping is approved, verify the exact retained source filename, path, variant and provenance. Do not infer a mapping from a similar-looking name. If no retained source is suitable, create original AureaOS artwork or explicitly defer the symbol.
 
-Applications should eventually request symbols through a shared AureaOS interface using stable semantic names rather than upstream paths. The API, verified mapping manifest, variant fallback, logical sizing, packaging and runtime loader remain future implementation work.
+Applications should eventually request symbols through a shared AureaOS interface using stable semantic names rather than upstream paths. Variant fallback, logical sizing, asset packaging and runtime loading remain future implementation work. Expand the mapping only after adding and verifying the corresponding Fluent source files.
 
 Keep the source subset curated by concrete shell and application requirements; do not expand it merely to mirror the upstream collection.
