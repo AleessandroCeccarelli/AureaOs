@@ -38,6 +38,20 @@ impl DesktopWindowPreview {
 pub struct DesktopWindowPreviewLayout;
 
 impl DesktopWindowPreviewLayout {
+    /// Returns the topmost preview containing a global logical pointer position.
+    ///
+    /// Layout order is preserved and later previews win when bounds overlap,
+    /// matching the desktop hit-testing policy.
+    pub fn preview_at<'a>(
+        previews: &'a [DesktopWindowPreview],
+        point: DesktopPoint,
+    ) -> Option<&'a DesktopWindowPreview> {
+        previews
+            .iter()
+            .rev()
+            .find(|preview| preview.bounds.contains(point))
+    }
+
     pub fn grid(
         output: DesktopRect,
         windows: &[DesktopWindowPreviewInput],
@@ -172,6 +186,49 @@ mod tests {
         assert_eq!(previews.len(), 1);
         assert!(DesktopWindowPreviewLayout::grid(output(), &windows, 0, 20, 12).is_empty());
         assert!(DesktopWindowPreviewLayout::grid(output(), &[], 2, 20, 12).is_empty());
+    }
+
+    #[test]
+    fn preview_hit_testing_uses_global_bounds_and_excludes_far_edges() {
+        let windows = [DesktopWindowPreviewInput {
+            id: "window".into(),
+            width: 800,
+            height: 600,
+        }];
+        let previews = DesktopWindowPreviewLayout::grid(output(), &windows, 1, 20, 12);
+        let preview = &previews[0];
+        let bounds = preview.bounds();
+        let origin = bounds.origin();
+
+        assert_eq!(
+            DesktopWindowPreviewLayout::preview_at(&previews, origin).map(DesktopWindowPreview::id),
+            Some("window")
+        );
+        assert!(
+            DesktopWindowPreviewLayout::preview_at(
+                &previews,
+                DesktopPoint::new(
+                    origin.x + i32::try_from(bounds.width()).unwrap(),
+                    origin.y
+                )
+            )
+            .is_none()
+        );
+    }
+
+    #[test]
+    fn overlapping_preview_hit_testing_prefers_the_last_preview() {
+        let bounds = DesktopRect::new(DesktopPoint::new(10, 10), 100, 80).unwrap();
+        let previews = vec![
+            DesktopWindowPreview { id: "back".into(), bounds },
+            DesktopWindowPreview { id: "front".into(), bounds },
+        ];
+
+        assert_eq!(
+            DesktopWindowPreviewLayout::preview_at(&previews, DesktopPoint::new(20, 20))
+                .map(DesktopWindowPreview::id),
+            Some("front")
+        );
     }
 
     #[test]
