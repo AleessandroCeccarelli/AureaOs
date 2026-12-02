@@ -14,7 +14,19 @@ pub struct QuickLaunch {
     entries: Vec<QuickLaunchApp>,
 }
 
-impl QuickLaunchApp {\n    /// Fluent artwork exposed through the shared Linux-friendly symbol catalog.\n    pub const fn symbol(self) -> SymbolName {\n        match self {\n            Self::Store => SymbolName::AppStore,\n            Self::FileManager => SymbolName::Folder,\n            Self::Browser => SymbolName::Globe,\n            Self::Mail => SymbolName::Mail,\n        }\n    }\n}\n\nimpl QuickLaunch {
+impl QuickLaunchApp {
+    /// Fluent artwork exposed through the shared Linux-friendly symbol catalog.
+    pub const fn symbol(self) -> SymbolName {
+        match self {
+            Self::Store => SymbolName::AppStore,
+            Self::FileManager => SymbolName::Folder,
+            Self::Browser => SymbolName::Globe,
+            Self::Mail => SymbolName::Mail,
+        }
+    }
+}
+
+impl QuickLaunch {
     pub fn entries(&self) -> &[QuickLaunchApp] {
         &self.entries
     }
