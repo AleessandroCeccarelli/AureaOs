@@ -158,12 +158,18 @@ mod tests {
     #[test]
     fn path_escaping_round_trips_backslashes_and_literal_escape_sequences() {
         let path = "/home/user/Pictures\\notes\\nwallpaper.jpg";
-        let escaped = path.replace('\\\\', "\\\\\\\\").replace('\\n', "\\\\n");
+        let mut escaped = String::new();
+        for character in path.chars() {
+            match character {
+                '\\' => escaped.push_str("\\\\"),
+                '\n' => escaped.push_str("\\n"),
+                other => escaped.push(other),
+            }
+        }
         let content = format!("path={escaped}\nmode=fill\n");
         let preferences = parse_preferences(&content).unwrap();
         assert_eq!(preferences.image_path(), Some(path));
     }
-
     #[test]
     fn rejects_unknown_keys_and_modes() {
         assert!(parse_preferences("path=/tmp/a.jpg\nmode=video\n").is_none());
