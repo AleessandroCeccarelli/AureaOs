@@ -15,6 +15,7 @@ use std::{
 };
 
 use aurea_media::DecodeLimits;
+use sha2::{Digest, Sha256};
 
 const DEFAULT_WALLPAPER_BYTES: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -75,6 +76,7 @@ pub struct WallpaperAsset {
     id: Arc<str>,
     format: WallpaperFormat,
     bytes: Arc<[u8]>,
+    fingerprint: [u8; 32],
     dimensions: Option<WallpaperDimensions>,
 }
 
@@ -106,10 +108,13 @@ impl WallpaperAsset {
             _ => None,
         };
 
+        let fingerprint: [u8; 32] = Sha256::digest(&bytes).into();
+
         Ok(Self {
             id,
             format,
             bytes: Arc::from(bytes),
+            fingerprint,
             dimensions,
         })
     }
@@ -149,6 +154,10 @@ impl WallpaperAsset {
     }
     pub fn bytes(&self) -> &[u8] {
         &self.bytes
+    }
+    /// Returns the content digest computed once when the asset is loaded.
+    pub const fn fingerprint(&self) -> [u8; 32] {
+        self.fingerprint
     }
     pub const fn dimensions(&self) -> Option<WallpaperDimensions> {
         self.dimensions
