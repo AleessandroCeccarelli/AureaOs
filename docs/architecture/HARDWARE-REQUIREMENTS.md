@@ -91,7 +91,7 @@ The live compositor must perform the authoritative runtime checks:
 4. Query renderable formats and supported DMA-BUF import paths where used.
 5. Create the Smithay DRM presenter and validate actual KMS submission/completion.
 6. Report optional synchronization, modifiers, direct-scanout and higher GLES capabilities separately.
-7. Select Pixman only when its complete rendering-to-presentation route is available and validated.
+7. Reject unsupported graphics configurations clearly; do not select a second renderer.
 
 The presence of `/dev/dri/card*` does not prove that EGL/GLES initialization or physical presentation will work. A successful off-screen render does not prove that a frame reaches a monitor.
 
@@ -107,7 +107,6 @@ The following are required validation targets, not claims of current support:
 - [ ] Older NVIDIA hardware with a currently maintained compatible driver, where available.
 - [ ] GLES 2.0 baseline on physical hardware.
 - [ ] GLES 3.x optional capabilities and format/modifier variations.
-- [ ] Pixman/CPU rendering through a complete physical KMS presentation path.
 - [ ] 4 GiB and 8 GiB memory-pressure profiles.
 - [ ] 720p legacy and 1366×768 low-end display profiles.
 - [ ] Hotplug, session pause/resume and mixed-DPI multi-display behavior.
