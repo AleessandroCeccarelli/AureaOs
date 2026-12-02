@@ -591,3 +591,11 @@ The Smithay GLES wallpaper cache now records a one-shot diagnostic if a decoded 
 This isolates the next boundary after successful texture upload: wallpaper layout and output-local clipping/geometry. It does not claim that a valid render element was composited or scanned out; the independent KMS VBlank completion marker remains necessary.
 
 No tests, compilation, CI, ISO creation or physical hardware validation were run.
+
+### First wallpaper-bearing Smithay scene is now observable — 2026-12-02
+
+Each DRM output now emits a one-time diagnostic when a valid wallpaper render element is present in the assembled Smithay scene. The message records output dimensions, total render-element count, mapped toplevel count and whether a named native cursor is active. It is emitted only after the wallpaper cache has produced a render element, not merely after decode or texture upload.
+
+This closes the source-level observability chain through scene assembly: decoded pixels, GLES texture upload, valid output geometry, wallpaper element included in the Smithay scene, and finally the independent KMS VBlank completion marker. Scene inclusion still does not prove pixel correctness or physical visibility; that requires the next real ISO boot and display observation.
+
+No tests, compilation, CI, ISO creation or physical hardware validation were run.
