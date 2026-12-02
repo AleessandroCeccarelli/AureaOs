@@ -8,7 +8,8 @@
 use std::{
     collections::{HashMap, HashSet},
     fs,
-    path::PathBuf,
+    io::Read,
+    path::{Component, Path, PathBuf},
     sync::mpsc::{self, Receiver, SyncSender, TryRecvError, TrySendError},
     thread,
     time::Instant,
@@ -350,11 +351,45 @@ fn cache_key(name: &str, theme: DesktopTheme, requested_size: u32) -> String {
     format!("{theme_name}/{name}/{requested_size}")
 }
 
+fn validate_cursor_name(name: &str) -> Result<(), String> {
+    if name.is_empty()
+        || name.len() > 128
+        || !name
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
+        || Path::new(name)
+            .components()
+            .any(|component| !matches!(component, Component::Normal(_)))
+    {
+        return Err("cursor name is not a safe Xcursor filename".to_owned());
+    }
+    Ok(())
+}
+
+fn read_bounded_cursor_file(
+    reader: impl Read,
+    max_bytes: u64,
+) -> Result<Vec<u8>, String> {
+    let mut bytes = Vec::new();
+    reader
+        .take(max_bytes.saturating_add(1))
+        .read_to_end(&mut bytes)
+        .map_err(|error| format!("unable to read Xcursor asset: {error}"))?;
+    if bytes.len() as u64 > max_bytes {
+        return Err(format!(
+            "Xcursor asset exceeds the {} byte limit",
+            max_bytes
+        ));
+    }
+    Ok(bytes)
+}
+
 fn load_cursor_frames(
     name: &str,
     theme: DesktopTheme,
     requested_size: u32,
 ) -> Result<Vec<XcursorFrame>, String> {
+    validate_cursor_name(name)?;
     let root = std::env::var_os("AUREA_CURSOR_THEME_ROOT")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("/usr/share/icons"));
@@ -362,7 +397,17 @@ fn load_cursor_frames(
         DesktopTheme::Light => "AureaOS-Light",
         DesktopTheme::Dark => "AureaOS-Dark",
     };
-    let path = root.join(theme_name).join("cursors").join(name);
+    let canonical_root = fs::canonicalize(&root)
+        .map_err(|error| format!("{}: {error}", root.display()))?;
+    let candidate = canonical_root.join(theme_name).join("cursors").join(name);
+    let path = fs::canonicalize(&candidate)
+        .map_err(|error| format!("{}: {error}", candidate.display()))?;
+    if !path.starts_with(&canonical_root) {
+        return Err(format!(
+            "{} resolves outside the cursor theme root",
+            candidate.display()
+        ));
+    }
     let metadata = fs::metadata(&path).map_err(|error| format!("{}: {error}", path.display()))?;
     if !metadata.is_file() || metadata.len() > MAX_CURSOR_FILE_BYTES {
         return Err(format!(
@@ -370,7 +415,9 @@ fn load_cursor_frames(
             path.display()
         ));
     }
-    let bytes = fs::read(&path).map_err(|error| format!("{}: {error}", path.display()))?;
+    let file = fs::File::open(&path).map_err(|error| format!("{}: {error}", path.display()))?;
+    let bytes = read_bounded_cursor_file(file, MAX_CURSOR_FILE_BYTES)
+        .map_err(|error| format!("{}: {error}", path.display()))?;
     let frames = decode_xcursor(&bytes).map_err(|error| error.to_string())?;
     let selected_size = frames
         .iter()
@@ -472,6 +519,28 @@ mod tests {
         let mode = OutputMode::new(1920, 1080, 60_000).unwrap();
         let output = DisplayOutput::new(1, "DP-1", vec![mode], mode, scale).unwrap();
         RenderTarget::from_output(&output, (0, 0)).unwrap()
+    }
+
+    #[test]
+    fn cursor_names_cannot_escape_the_selected_theme_directory() {
+        assert!(super::validate_cursor_name("left_ptr_watch").is_ok());
+        assert!(super::validate_cursor_name("not-allowed").is_ok());
+        assert!(super::validate_cursor_name("../outside").is_err());
+        assert!(super::validate_cursor_name("nested/cursor").is_err());
+        assert!(super::validate_cursor_name("").is_err());
+        assert!(super::validate_cursor_name(&"a".repeat(129)).is_err());
+    }
+
+    #[test]
+    fn cursor_file_reader_rejects_payloads_over_its_limit() {
+        let oversized = std::io::Cursor::new(vec![0_u8; 9]);
+        assert!(super::read_bounded_cursor_file(oversized, 8).is_err());
+
+        let exact = std::io::Cursor::new(vec![0_u8; 8]);
+        assert_eq!(
+            super::read_bounded_cursor_file(exact, 8).unwrap().len(),
+            8
+        );
     }
 
     #[test]
