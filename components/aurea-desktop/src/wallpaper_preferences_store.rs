@@ -56,6 +56,23 @@ impl WallpaperPreferencesStore {
         })
     }
 
+    /// Loads a separate preference set for each virtual workspace.
+    ///
+    /// Existing single-wallpaper files are migrated in memory by applying the
+    /// same preference to all four workspaces.
+    pub fn load_workspaces(&self) -> io::Result<[WallpaperPreferences; 4]> {
+        let content = match fs::read_to_string(&self.path) {
+            Ok(content) => content,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                return Ok(std::array::from_fn(|_| WallpaperPreferences::default()));
+            }
+            Err(error) => return Err(error),
+        };
+        parse_workspace_preferences(&content).ok_or_else(|| {
+            io::Error::new(io::ErrorKind::InvalidData, "invalid workspace wallpaper configuration")
+        })
+    }
+
     /// Persists preferences with a same-directory atomic rename and mode 0600.
     pub fn save(&self, preferences: &WallpaperPreferences) -> io::Result<()> {
         let parent = self.path.parent().ok_or_else(|| {
@@ -97,6 +114,60 @@ impl WallpaperPreferencesStore {
         }
         Ok(())
     }
+}
+
+fn parse_workspace_preferences(content: &str) -> Option<[WallpaperPreferences; 4]> {
+    if content.lines().any(|line| line.starts_with("workspace.")) {
+        let mut entries: [Option<WallpaperPreferences>; 4] = std::array::from_fn(|_| None);
+        for line in content.lines() {
+            let (key, value) = line.split_once('=')?;
+            let rest = key.strip_prefix("workspace.")?;
+            let (index, field) = rest.split_once('.')?;
+            let index: usize = index.parse().ok()?;
+            if index >= entries.len() { return None; }
+            let preferences = entries[index].get_or_insert_with(WallpaperPreferences::default);
+            match field {
+                "path" => preferences.set_image_path(Some(decode_path(value)?)),
+                "mode" => preferences.set_scale_mode(parse_mode(value)?),
+                _ => return None,
+            }
+        }
+        return Some(std::array::from_fn(|index| entries[index].take().unwrap_or_default()));
+    }
+    let legacy = parse_preferences(content)?;
+    Some(std::array::from_fn(|_| {
+        let mut preferences = WallpaperPreferences::default();
+        preferences.set_image_path(legacy.image_path().map(str::to_owned));
+        preferences.set_scale_mode(legacy.scale_mode());
+        preferences
+    }))
+}
+
+fn parse_mode(value: &str) -> Option<WallpaperScaleMode> {
+    Some(match value {
+        "fill" => WallpaperScaleMode::Fill,
+        "fit" => WallpaperScaleMode::Fit,
+        "stretch" => WallpaperScaleMode::Stretch,
+        "center" => WallpaperScaleMode::Center,
+        _ => return None,
+    })
+}
+
+fn decode_path(value: &str) -> Option<String> {
+    let mut decoded = String::with_capacity(value.len());
+    let mut characters = value.chars();
+    while let Some(character) = characters.next() {
+        if character != '\\' {
+            decoded.push(character);
+            continue;
+        }
+        match characters.next()? {
+            '\\' => decoded.push('\\'),
+            'n' => decoded.push('\n'),
+            _ => return None,
+        }
+    }
+    Some(decoded)
 }
 
 fn parse_preferences(content: &str) -> Option<WallpaperPreferences> {
