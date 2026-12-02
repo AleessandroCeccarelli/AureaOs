@@ -96,7 +96,7 @@ impl CompositorFactory for WaylandCompositorFactory {
         if let Some(state) = self.initial_trash_state {
             server.set_trash_state(state);
         }
-        if let Some((asset, fit_mode)) = self.initial_wallpaper {
+        if let Some((asset, fit_mode)) = self.initial_wallpaper.clone() {
             server.set_wallpaper(asset, fit_mode);
         }
         if let Some(layout) = self.keyboard_layout.as_ref() {
