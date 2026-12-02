@@ -218,7 +218,7 @@ impl AureaCompositor {
         let inputs = snapshots
             .iter()
             .take(12)
-            .map(|(id, snapshot)| DesktopWindowPreviewInput {
+            .map(|(id, _, snapshot)| DesktopWindowPreviewInput {
                 id: id.clone(),
                 width: snapshot.width(),
                 height: snapshot.height(),
