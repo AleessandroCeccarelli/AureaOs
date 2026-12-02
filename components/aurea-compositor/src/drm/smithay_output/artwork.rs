@@ -424,9 +424,6 @@ impl SmithayDrmOutput {
 
         Ok(())
     }
-}
-
-
 
     /// Draws a restrained, directional light sweep over the newly active workspace.
     pub(super) fn prepare_workspace_transition(
@@ -478,6 +475,7 @@ impl SmithayDrmOutput {
         }
         Ok(())
     }
+}
 
 /// Builds a low-alpha blue-gray vertical sweep with soft transparent edges.
 fn workspace_transition_snapshot() -> Result<ShmBufferSnapshot, String> {
