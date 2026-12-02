@@ -488,3 +488,7 @@ Overview preview discovery now traverses each mapped toplevel's committed SHM su
 ### Escape routing boundary — 2 December 2026
 
 The global Escape binding is now conditional at execution time: it dismisses a compositor-owned desktop panel only while one is active. With no panel open, the shortcut handler returns control to normal keyboard delivery so focused Wayland applications retain their Escape key behavior. This is a source-level correction; grouped build and input validation remain pending.
+
+### Bounded thumbnail conversion — 2 December 2026
+
+Thumbnail generation now converts only the source pixels selected by the downsampling grid. It no longer clones and converts the entire client SHM allocation before producing a 256 × 256 preview, avoiding a potentially large transient allocation on each Overview refresh. Pixel-format conversion follows the same native-endian ARGB/XRGB interpretation as the existing full-buffer conversion path. Regression/build validation remains part of the grouped verification block.
