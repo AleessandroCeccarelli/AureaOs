@@ -430,3 +430,27 @@ A focused source trace followed Overview and App Exposé from input through the 
 This is a confirmed product gap, not a graphics-driver diagnosis. The next implementation should add a compositor-owned, output-local panel layer to the existing GLES scene, preserve the normal desktop path when no panel is active, and derive preview placement from the actual mapped toplevels. It must respect per-output origin, integer/fractional scale, output transform and clipping; the cursor must remain above the panel. The panel must not be represented as a fake app or a disconnected shell-only state.
 
 The review also reconfirmed that the active renderer is GLES2/EGL only. No tests, compilation, CI, ISO generation or hardware validation were run, as requested.
+
+
+## 2 December 2026 — reset of implementation priorities: usable first desktop
+
+The previous panel-rendering audit identified a real unimplemented path, but Overview and App Exposé are not current delivery priorities. They are deferred until AureaOS has a visibly working base desktop and at least one usable native application.
+
+Current source facts, separated from runtime proof:
+
+- A default wallpaper asset named `aureaos-blue-flow` is embedded into the compositor binary at compile time. `DesktopManager::default()` selects it, `render_scene()` attaches the selected wallpaper snapshot and decoded pixels, the event loop polls the asynchronous decoder, and the Smithay GLES presenter uploads and submits the texture behind mapped application surfaces. If the decoder cannot start or decode, the documented runtime behavior is to keep rendering the solid desktop background. This proves an implemented source path, not that the wallpaper has appeared on a physical boot.
+- Native cursor assets are generated and installed into the Live root, and the compositor positions and submits the cursor through its GLES output path. Again, source integration is not physical boot confirmation.
+- The current Fedora image profile installs the native compositor/session, graphics stack and supporting system services. It does not install a file manager, and the repository search found no native AureaOS file-manager application. There is therefore no file-manager window or file-browsing workflow to expose in App Exposé.
+- The native session is started by `aurea-desktop.service` through `aurea-live-session`. If the compositor exits, the wrapper enters a recovery shell on tty1 while remaining the service process. This can leave the machine without a graphical desktop while the service still appears active; it is a concrete startup/recovery behavior to address when returning to session reliability.
+
+Delivery order from this point:
+
+1. Establish and make observable a stable boot-to-native-session path; distinguish boot, logind/libseat, DRM/KMS, GLES/EGL, and compositor startup failures.
+2. Make the default background and native pointer visibly reliable on the first real output. Preserve a clear solid-color fallback if wallpaper decoding fails, and make the failure visible in persistent diagnostics.
+3. Deliver the minimum usable desktop shell (background, pointer, basic desktop interaction and a small native panel/launcher) without introducing GNOME, KDE, XFCE or another desktop environment.
+4. Build the first native AureaOS file manager and connect it to desktop item activation and the launcher.
+5. Only after real windows and applications exist, implement Overview/App Exposé and other advanced shell surfaces.
+
+Hardware validation remains resource-limited by design: use the available development machine as one real target, architecture-review broad GPU/output paths, and later invite voluntary Linux Italia community feedback on a clearly labelled experimental ISO. No claim of universal hardware support is made.
+
+No tests, compilation, CI, ISO generation or hardware validation were run.
