@@ -32,6 +32,9 @@ impl AureaCompositor {
             return false;
         }
 
+        let active_workspace = self.window_manager.active_workspace();
+        self.desktop_selection.set_selected_item(self.desktop_selections[active_workspace].clone());
+        self.workspace_osd_until = Some(std::time::Instant::now() + std::time::Duration::from_millis(2500));
         self.focus_surface(self.window_manager.active_workspace_surface());
         self.refresh_pointer_focus_at_current_location();
         self.request_all_output_frames();
