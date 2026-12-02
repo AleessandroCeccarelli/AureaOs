@@ -22,6 +22,11 @@ impl AureaCompositor {
     /// Returns `false` when the index is outside the four-workspace set.
     /// Keyboard focus is moved to a mapped surface on the new workspace.
     pub fn switch_workspace(&mut self, workspace: usize) -> bool {
+        if workspace >= crate::window_manager::WindowManager::WORKSPACE_COUNT {
+            return false;
+        }
+        let previous_workspace = self.window_manager.active_workspace();
+        self.desktop_selections[previous_workspace] = self.desktop_selection.selected_item();
         if !self.window_manager.switch_workspace(workspace) {
             return false;
         }
