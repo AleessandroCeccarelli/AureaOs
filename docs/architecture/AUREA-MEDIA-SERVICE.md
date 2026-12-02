@@ -88,16 +88,14 @@ Visio is the planned default video player. It must use the installed shared medi
 
 ## Fedora 45 image package policy
 
-The Fedora image configuration enables RPM Fusion Free and Nonfree, then explicitly installs:
-- FFmpeg;
-- GStreamer base, good, bad-free, ugly and libav plugin sets;
-- RPM Fusion's GStreamer bad-freeworld additions.
+AureaOS uses Fedora's official repositories only. No RPM Fusion, third-party codec repository or external end-user application is added. The image explicitly selects:
+- `ffmpeg-free`;
+- `gstreamer1-plugins-base`, `gstreamer1-plugins-good`, `gstreamer1-plugins-bad-free` and `gstreamer1-plugins-ugly-free`;
+- `7zip`, `unar`, `libarchive`, `zip` and `unzip` for archive interoperability.
 
-No third-party office suite, document viewer, media player or creative application is installed by this selection; these are first-party product responsibilities and future implementation work.
+These package names are present in Fedora 45 package metadata. The exact transaction must still succeed in the Fedora 45 KIWI build. Fedora's codec builds intentionally omit some proprietary or patent-encumbered formats; the installed runtime's actual capabilities must be queried rather than inferred from a broad format wish list.
 
-The exact package transaction must succeed in the Fedora 45 KIWI image build. Package names and availability must be checked against Fedora 45 and the enabled RPM Fusion repositories whenever the target Fedora release changes.
-
-The full GStreamer plugin sets expose a broad range of demuxers, parsers, decoders, encoders, muxers, filters and sinks. The actual formats supported depend on installed plugin versions and build options. GStreamer classifies some plugins as potentially problematic for distribution because of licensing or patent concerns; the presence of RPM Fusion does not itself settle AureaOS's legal redistribution obligations.
+The plugin families expose demuxers, parsers, decoders, encoders, muxers, filters and sinks according to Fedora's build configuration. AureaOS must use only the capabilities actually provided by those Fedora packages, and must not silently add an external repository to fill gaps.
 
 ## Licensing and distribution
 
@@ -140,6 +138,4 @@ AureaOS should preserve filenames, Unicode paths, permissions where meaningful, 
 
 - GStreamer plugin modules and licensing notes: https://gstreamer.freedesktop.org/modules/
 - GStreamer application and pipeline overview: https://gstreamer.freedesktop.org/documentation/application-development/introduction/gstreamer.html
-- Fedora 45 package metadata and RPM Fusion repositories: https://rpmfind.net/
-- LibreOffice supported formats: https://books.libreoffice.org/en/GS262/GS26210-FileFormatsSecurityExporting.html
-- LibreOffice Microsoft Office interoperability: https://help.libreoffice.org/latest/en-US/text/shared/guide/ms_user.html
+- Fedora 45 package metadata: https://packages.fedoraproject.org/
