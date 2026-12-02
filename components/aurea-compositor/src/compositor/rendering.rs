@@ -115,12 +115,15 @@ impl AureaCompositor {
             .with_context_menu(context_menu, self.desktop_manager.theme())
             .with_desktop({
                 let desktop = self.desktop_manager.snapshot();
-                let selected = self.desktop_manager.wallpaper_manager().selected();
+                // Decode work is polled centrally by the event loop before
+                // pending outputs are rendered. A scene snapshot must only
+                // borrow the completed CPU image: polling here would repeat
+                // worker synchronization once per output/frame.
                 let pixels = self
                     .wallpaper_runtime
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
-                    .refresh(selected);
+                    .pixels();
                 desktop.with_wallpaper_pixels(pixels)
             })
             .with_desktop_items(
