@@ -66,7 +66,9 @@ unsquashfs -no-progress -no-xattrs -d "$TEMP/rootfs" "$TEMP/squashfs.img" \
     etc/sudoers.d/aurea-recovery etc/passwd etc/group \
     etc/profile.d/aurea-recovery.sh usr/local/sbin/aurea-diagnose \
     usr/share/icons/AureaOS-Light/index.theme \
+    usr/share/icons/AureaOS-Light/cursors \
     usr/share/icons/AureaOS-Dark/index.theme \
+    usr/share/icons/AureaOS-Dark/cursors \
     usr/share/aureaos/human-interfaces/icons/generated/context-menu \
     usr/share/aureaos/human-interfaces/icons/generated/trash >/dev/null || fail "cannot extract required AureaOS files"
 [[ -x "$TEMP/rootfs/usr/local/bin/aurea-desktop" ]] || fail "AureaOS desktop binary is missing"
@@ -83,6 +85,21 @@ grep -Eq '^aurea-recovery:[^:]*:[0-9]+:' "$TEMP/rootfs/etc/group" || fail "dedic
 grep -Fq 'aurea-recovery ALL=(ALL) NOPASSWD: ALL' "$TEMP/rootfs/etc/sudoers.d/aurea-recovery" || fail "recovery sudo policy is missing"
 [[ -s "$TEMP/rootfs/usr/share/icons/AureaOS-Light/index.theme" ]] || fail "light cursor theme is missing"
 [[ -s "$TEMP/rootfs/usr/share/icons/AureaOS-Dark/index.theme" ]] || fail "dark cursor theme is missing"
+
+# Check the actual canonical Xcursor payload in SquashFS, not just index.theme.
+# Keep this list aligned with the build-time checks in Fedora config.sh.
+CURSOR_NAMES=(
+    default pointer text vertical-text crosshair help busy left_ptr_watch
+    not-allowed copy alias grab grabbing move all-scroll ew-resize ns-resize
+    resize-nesw resize-nwse pencil up-arrow pin person zoom-in zoom-out context-menu
+)
+for theme in AureaOS-Light AureaOS-Dark; do
+    cursor_root="$TEMP/rootfs/usr/share/icons/$theme/cursors"
+    [[ -d "$cursor_root" ]] || fail "cursor payload directory is missing: $theme"
+    for cursor in "${CURSOR_NAMES[@]}"; do
+        [[ -s "$cursor_root/$cursor" ]] || fail "cursor payload is missing from the Live image: $theme/$cursor"
+    done
+done
 
 # Validate the actual SquashFS payload consumed by the compositor.
 ASSET_ROOT="$TEMP/rootfs/usr/share/aureaos/human-interfaces/icons/generated"
