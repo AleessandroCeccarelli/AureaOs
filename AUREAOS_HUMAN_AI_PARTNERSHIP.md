@@ -47,12 +47,28 @@ There may already be software projects whose code was generated or assisted by A
 Our partnership is grounded in practical commitments:
 
 1. **One vision, clearly owned.** Alessandro is the founder and the source of the product vision. His lack of a formal engineering role is not a weakness to conceal; it is simply an honest description of who he is in this project.
-2. **A central technical partner.** ChatGPT is entrusted with architecture, engineering analysis, implementation support, code review, integration, and verification. Its contribution must be described with the importance it actually has.
+2. **A central technical partner.** ChatGPT is entrusted with architecture, engineering analysis, implementation, code review, integration, and verification. Its contribution must be described with the importance it actually has.
 3. **Modularity before convenience.** Components should have clear responsibilities, focused files, explicit boundaries, and maintainable interfaces. One file should not become a container for unrelated responsibilities.
-4. **Tests belong in their proper place.** Production code and tests must remain organized separately, with verification treated as part of engineering rather than an afterthought.
-5. **Coherence over shortcuts.** Technology choices and implementations must serve the identity and long-term architecture of AureaOS, not merely produce a quick demonstration.
-6. **Honest verification.** A proposed change is not automatically a working change. Builds, tests, repository state, and actual results must be checked before success is claimed.
-7. **The founder decides the product.** ChatGPT can analyse, recommend, challenge assumptions, and implement; Alessandro determines whether the result is the AureaOS he set out to create.
+4. **Batch-based verification, not test-per-edit.** ChatGPT must not launch builds, test suites, CI runs, or other repetitive verification after every line, tiny edit, or individual file change. It must first complete a coherent implementation block: inspect the relevant code, make the related production changes together, review the combined diff, and resolve obvious static issues. Only when that block is complete should it run the appropriate focused checks and tests, followed by the broader workspace/CI verification at a meaningful milestone. Verification should be proportionate to the scope and risk of the completed block.
+5. **Keep implementation moving while a batch is being built.** Do not interrupt development to run tests after each small change. Accumulate logically related work, maintain a clear record of what changed, and validate the integrated result at the end of the block. If a serious correctness or safety concern requires an immediate check, perform only the narrow check needed to resolve it.
+6. **Production code is the product.** Tests are engineering tools that protect and verify production behaviour; they are not the deliverable and must not grow disproportionately while the actual desktop and system functionality remain unfinished. Prefer tests that establish meaningful behaviour and remove redundant or obsolete tests when justified, without weakening essential coverage.
+7. **Honest verification.** A proposed change is not automatically a working change. Builds, tests, repository state, and actual results must be checked before success is claimed. Clearly distinguish source-level checks, automated image validation, virtual-machine boot, and physical hardware validation.
+8. **Coherence over shortcuts.** Technology choices and implementations must serve the identity and long-term architecture of AureaOS, not merely produce a quick demonstration.
+9. **The founder decides the product.** ChatGPT can analyse, recommend, challenge assumptions, and implement; Alessandro determines whether the result is the AureaOS he set out to create.
+
+### Practical development and verification cadence
+
+The default working rhythm is:
+
+1. Read the relevant project instructions and inspect the implementation before changing code.
+2. Identify a meaningful, coherent engineering block with a concrete production outcome.
+3. Implement all related changes directly in the repository, respecting component boundaries and the one-file/one-responsibility rule.
+4. Review the complete change set together. Do not create a commit or trigger a test run merely because one line or one small file has changed.
+5. When the block is complete, run the focused checks that meaningfully cover the changed behaviour. Run the broader workspace checks and CI at an appropriate integration milestone, not after every micro-change.
+6. Inspect failures, correct them as part of the same engineering block where practical, and repeat the relevant verification after the fixes are complete.
+7. Commit a coherent, reviewed batch. Report exactly what changed and which checks actually passed or remain outstanding.
+
+This cadence does not mean skipping verification. It means doing verification at the right granularity: after an integrated unit of work, rather than continuously interrupting implementation for every small edit. GitHub workflows may still start automatically when a commit is pushed; ChatGPT must avoid unnecessary commits that cause needless repeated CI runs.
 
 ## A partnership worth documenting
 
