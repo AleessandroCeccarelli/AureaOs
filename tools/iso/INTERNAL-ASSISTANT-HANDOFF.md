@@ -1027,6 +1027,8 @@ The current aurea-live-session wrapper runs aurea-desktop once, prints the exit 
 - All workspaces start with the embedded `aureaos-blue-flow` wallpaper and Fill mode. The startup wallpaper preference is copied to all workspaces for a consistent initial session.
 - `AureaCompositor::switch_workspace` updates the window manager and compositor desktop appearance manager together before scheduling the next frame. The existing `WallpaperRuntime` switches decode selection by asset identity as frames are prepared.
 - Per-workspace wallpaper state is currently runtime-only. `WallpaperPreferencesStore` still persists one global wallpaper preference; do not claim independent persistence or UI controls.
-- Desktop item collections/positions are still shared through one `DesktopItemsManager`. Implement workspace-scoped desktop item models and selection state as a separate coherent increment before claiming that users can independently arrange icons/files per workspace.
-- Future wallpaper and workspace controls belong in the relevant Settings sections; keep UI work separate from compositor state and persistence.
-- Grouped build/tests/CI and physical workspace-switch validation remain pending.
+- Each workspace now owns an independent `DesktopItemsManager` and selected-item slot. Hit testing and frame snapshots use the active workspace; switching restores its selection and republishes it to the shell.
+- The system Trash remains present in each workspace and its visual state is broadcast to all four models, keeping it synchronized.
+- Every successful workspace switch starts a 2.5-second upper-left OSD. A large white seven-segment workspace number is rendered on a dark translucent plate through the existing Smithay GLES artwork cache, above panels and below the native cursor. The event loop schedules frames until the OSD expires.
+- Workspace item collections, positions, selections and per-workspace wallpaper choices are runtime-only. Persistent preferences and user-facing controls belong in the relevant Settings sections and have not yet been implemented.
+- Grouped formatting/build/tests/CI and physical workspace-switch/OSD validation remain pending. Do not claim hardware visibility until observed.
