@@ -251,6 +251,7 @@ pub(super) fn add_device(state: &mut WaylandState, node: DrmNode, path: PathBuf)
         }
 
         track_device(&mut state.udev_device_ids, node, path);
+        let _ = state.gpu_manager.select_primary_by_policy();
     }
 
     if state.session_active && !state.drm_devices.contains(node) {
