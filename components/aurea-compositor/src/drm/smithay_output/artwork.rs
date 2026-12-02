@@ -249,11 +249,13 @@ impl SmithayDrmOutput {
         }
         let logical_width = (f64::from(target.width()) / scale).floor() as u32;
         let logical_height = (f64::from(target.height()) / scale).floor() as u32;
-        let panel_width = logical_width.saturating_mul(3).saturating_div(4).min(960).max(1);
-        let panel_height = panel_width
+        let panel_width_physical = target.width().saturating_mul(3).saturating_div(4).min(960).max(1);
+        let panel_height_physical = panel_width_physical
             .saturating_mul(5)
             .saturating_div(8)
-            .min(logical_height.saturating_sub(32).max(1));
+            .min(target.height().saturating_sub(32).max(1));
+        let panel_width = (f64::from(panel_width_physical) / scale).floor().max(1.0) as u32;
+        let panel_height = (f64::from(panel_height_physical) / scale).floor().max(1.0) as u32;
         let panel_origin = DesktopPoint::new(
             i32::try_from(logical_width.saturating_sub(panel_width) / 2)
                 .map_err(|_| "Overview panel X coordinate exceeds bounds")?,
