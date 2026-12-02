@@ -391,7 +391,10 @@ impl<'a> RenderScene<'a> {
     {
         let mut elements = Vec::new();
 
-        for toplevel in &self.toplevels {
+        // DrmCompositor consumes elements front-to-back. WindowManager stores
+        // toplevels bottom-to-top, while Smithay's surface-tree renderer already
+        // emits each tree from the nearest surface to the deepest subsurface.
+        for toplevel in self.toplevels.iter().rev() {
             let location: Point<i32, Physical> = Point::<f64, Logical>::from((
                 f64::from(toplevel.location.x) - f64::from(output_origin.0),
                 f64::from(toplevel.location.y) - f64::from(output_origin.1),
@@ -401,20 +404,10 @@ impl<'a> RenderScene<'a> {
                 + Point::<i32, Physical>::from((transition_offset, 0));
 
             let root = toplevel.surface.wl_surface();
-            elements.extend(render_elements_from_surface_tree(
-                renderer,
-                root,
-                location,
-                scale,
-                1.0,
-                Kind::Unspecified,
-            ));
-
-            for (popup, popup_offset) in PopupManager::popups_for_surface(root)
-                .collect::<Vec<_>>()
-                .into_iter()
-                .rev()
-            {
+            // PopupManager yields nested popups before their parents. Keep that
+            // order so the visually topmost popup precedes its owner in the
+            // front-to-back element list.
+            for (popup, popup_offset) in PopupManager::popups_for_surface(root) {
                 let popup_origin = toplevel.location + popup_offset - popup.geometry().loc;
                 let popup_location: Point<i32, Physical> = Point::<f64, Logical>::from((
                     f64::from(popup_origin.x) - f64::from(output_origin.0),
@@ -433,13 +426,16 @@ impl<'a> RenderScene<'a> {
                     Kind::Unspecified,
                 ));
             }
-        }
 
-        // Smithay's surface-tree traversal emits surfaces from back to front,
-        // and WindowManager stores toplevels in bottom-to-top stacking order.
-        // DrmCompositor consumes render elements front-to-back, so invert the
-        // complete client scene once after collecting every toplevel and popup.
-        elements.reverse();
+            elements.extend(render_elements_from_surface_tree(
+                renderer,
+                root,
+                location,
+                scale,
+                1.0,
+                Kind::Unspecified,
+            ));
+        }
 
         // A client-provided pointer surface is a distinct topmost scene layer.
         // Keep it in the same GLES/Smithay surface-tree path as application
