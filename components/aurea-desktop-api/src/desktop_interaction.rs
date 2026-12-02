@@ -35,6 +35,8 @@ pub enum DesktopInteraction {
     ShowContextMenu {
         position: DesktopPosition,
     },
+    /// Dismisses whichever transient desktop panel is currently active.
+    DismissActivePanel,
     /// Dismisses the desktop context menu without affecting other panels.
     DismissContextMenu,
     /// Activates a command selected from the desktop context menu.
@@ -169,7 +171,8 @@ impl DesktopInteractionSender {
                     self.context_menu_open
                         .store(true, std::sync::atomic::Ordering::Release);
                 }
-                DesktopInteraction::DismissContextMenu
+                DesktopInteraction::DismissActivePanel
+                | DesktopInteraction::DismissContextMenu
                 | DesktopInteraction::ContextMenuCommandSelected { .. } => {
                     *self
                         .context_menu_position
@@ -358,12 +361,12 @@ mod tests {
             Ok(DesktopInteraction::ShowContextMenu { position })
         );
 
-        sender.send(DesktopInteraction::DismissContextMenu).unwrap();
+        sender.send(DesktopInteraction::DismissActivePanel).unwrap();
         assert_eq!(sender.active_panel(), None);
         assert_eq!(sender.context_menu_position(), None);
         assert_eq!(
             receiver.try_recv(),
-            Ok(DesktopInteraction::DismissContextMenu)
+            Ok(DesktopInteraction::DismissActivePanel)
         );
     }
 
