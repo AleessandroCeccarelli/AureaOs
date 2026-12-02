@@ -118,6 +118,10 @@ pub(in crate::server) fn handle_drm_event(
             // consumed only by the Smithay presenter that owns its CRTC.
             match state.smithay_outputs.on_vblank(node, crtc) {
                 Ok(Some(output_id)) => {
+                    // The matching CRTC VBlank confirms that a queued frame
+                    // reached scanout. Complete client callbacks only now, not
+                    // when rendering or KMS queue submission merely succeeds.
+                    state.compositor.send_frame_callbacks();
                     if let Some(transaction) = state.pending_display_configuration.as_mut() {
                         transaction.on_vblank(output_id);
                     }
