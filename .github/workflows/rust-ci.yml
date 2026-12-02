@@ -75,7 +75,7 @@ jobs:
           dnf install --assumeyes --setopt=install_weak_deps=False \
             curl gcc make pkgconf-pkg-config \
             libheif-devel turbojpeg-devel \
-            libinput-devel libseat-devel libdrm-devel mesa-libgbm-devel \
+            libinput-devel libseat-devel libdrm-devel mesa-libgbm-devel mesa-libEGL-devel \
             libxkbcommon-devel wayland-devel wayland-protocols-devel \
             systemd-devel
       - name: Check out repository
@@ -113,7 +113,7 @@ jobs:
         run: |
           dnf install --assumeyes --setopt=install_weak_deps=False \
             sudo git curl gcc make pkgconf-pkg-config shellcheck \
-            libdrm-devel mesa-libgbm-devel libinput-devel libseat-devel \
+            libdrm-devel mesa-libgbm-devel mesa-libEGL-devel libinput-devel libseat-devel \
             turbojpeg-devel systemd-devel \
             wayland-devel libxkbcommon-devel librsvg2-tools xcursorgen
 
