@@ -64,7 +64,7 @@ unsquashfs -no-progress -no-xattrs -d "$TEMP/rootfs" "$TEMP/squashfs.img" \
     etc/os-release etc/systemd/system/aurea-desktop.service \
     etc/systemd/system/getty@tty2.service.d/override.conf \
     etc/sudoers.d/aurea-recovery etc/passwd etc/group \
-    usr/local/sbin/aurea-diagnose \
+    etc/profile.d/aurea-recovery.sh usr/local/sbin/aurea-diagnose \
     usr/share/icons/AureaOS-Light/index.theme \
     usr/share/icons/AureaOS-Dark/index.theme >/dev/null || fail "cannot extract required AureaOS files"
 [[ -x "$TEMP/rootfs/usr/local/bin/aurea-desktop" ]] || fail "AureaOS desktop binary is missing"
@@ -72,6 +72,8 @@ unsquashfs -no-progress -no-xattrs -d "$TEMP/rootfs" "$TEMP/squashfs.img" \
 [[ -L "$TEMP/rootfs/etc/os-release" ]] || fail "etc/os-release is not linked to product release metadata"
 [[ -s "$TEMP/rootfs/etc/systemd/system/aurea-desktop.service" ]] || fail "AureaOS systemd session unit is missing"
 [[ -x "$TEMP/rootfs/usr/local/sbin/aurea-diagnose" ]] || fail "AureaOS recovery diagnostic command is missing or not executable"
+[[ -s "$TEMP/rootfs/etc/profile.d/aurea-recovery.sh" ]] || fail "tty2 recovery instructions are missing"
+grep -Fq 'sudo aurea-diagnose' "$TEMP/rootfs/etc/profile.d/aurea-recovery.sh" || fail "tty2 recovery instructions do not identify the diagnostic command"
 [[ -s "$TEMP/rootfs/etc/systemd/system/getty@tty2.service.d/override.conf" ]] || fail "tty2 recovery getty override is missing"
 grep -Fq -- '--autologin aurea-recovery' "$TEMP/rootfs/etc/systemd/system/getty@tty2.service.d/override.conf" || fail "tty2 is not configured for the dedicated recovery account"
 grep -Eq '^aurea-recovery:[^:]*:[0-9]+:' "$TEMP/rootfs/etc/passwd" || fail "dedicated recovery account is missing"
