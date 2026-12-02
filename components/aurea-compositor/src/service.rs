@@ -31,6 +31,7 @@ pub struct WaylandCompositorFactory {
     seat: String,
     keyboard_layout: Option<KeyboardLayoutId>,
     initial_trash_state: Option<DesktopTrashState>,
+    initial_wallpaper: Option<(crate::desktop::WallpaperAsset, crate::desktop::WallpaperFitMode)>,
 }
 
 impl WaylandCompositorFactory {
@@ -41,12 +42,23 @@ impl WaylandCompositorFactory {
             seat: seat.into(),
             keyboard_layout: None,
             initial_trash_state: None,
+            initial_wallpaper: None,
         }
     }
 
     /// Supplies the initial Trash state captured by the desktop composition root.
     pub fn with_trash_state(mut self, state: DesktopTrashState) -> Self {
         self.initial_trash_state = Some(state);
+        self
+    }
+
+    /// Applies the user's initial wallpaper selection and fit policy.
+    pub fn with_wallpaper(
+        mut self,
+        asset: crate::desktop::WallpaperAsset,
+        fit_mode: crate::desktop::WallpaperFitMode,
+    ) -> Self {
+        self.initial_wallpaper = Some((asset, fit_mode));
         self
     }
 
@@ -83,6 +95,9 @@ impl CompositorFactory for WaylandCompositorFactory {
         )?;
         if let Some(state) = self.initial_trash_state {
             server.set_trash_state(state);
+        }
+        if let Some((asset, fit_mode)) = self.initial_wallpaper {
+            server.set_wallpaper(asset, fit_mode);
         }
         if let Some(layout) = self.keyboard_layout.as_ref() {
             if let Err(error) = server.set_keyboard_layout(layout) {
