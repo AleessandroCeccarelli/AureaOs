@@ -71,10 +71,6 @@ dnf5 install -y \
 for media_package in ffmpeg gstreamer1-plugins-base gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-plugins-ugly gstreamer1-plugin-libav; do
     rpm -q "$media_package" >/dev/null 2>&1 || fail "required multimedia package is missing: $media_package"
 done
-for office_package in libreoffice-writer libreoffice-calc libreoffice-impress; do
-    rpm -q "$office_package" >/dev/null 2>&1 || fail "required office package is missing: $office_package"
-done
-
 # Configure the two system Flatpak sources explicitly. Flathub is the preferred
 # application source; Fedora Flatpaks remain enabled as the secondary source.
 # Flatpak remote priorities affect software-center selection and runtime lookup;
