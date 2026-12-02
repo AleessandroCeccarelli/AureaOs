@@ -951,11 +951,11 @@ L'input non è più soltanto un puntatore dimostrativo: nel compositor esistono 
 
 The approved product boundary is recorded in [AureaOS Desktop Platform Architecture](AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md). Fedora/Linux owns kernel drivers, firmware, hardware discovery, Mesa/EGL/GLES, input/session infrastructure and system services. Smithay is the Wayland/Linux compositor integration layer. AureaOS owns the Rust desktop, shell, controls, user-facing functions, window/input policy and scene composition.
 
-The previous OpenGL ES-first paragraphs in this audit are historical implementation notes, not the current product contract. The approved renderer is Smithay GLES2 through EGL. Smithay/Pixman is the optional software renderer and remains subject to real KMS presentation and performance validation. OpenGL ES is not a platform requirement and must be retired after the GLES path is fully integrated.
+The previous OpenGL ES-first paragraphs in this audit are historical implementation notes, not the current product contract. The approved and sole renderer is Smithay GLES2 through EGL with GBM/DRM/KMS presentation. No Pixman or other software-renderer fallback is planned. The retired OpenGL ES renderer is not a platform requirement and is no longer part of the active source path.
 
 #### GLES migration source work committed to main
 
-- Added Smithay `backend_egl`, `renderer_gl` and `renderer_pixman` Cargo features to the compositor's native DRM feature set.
+- Added Smithay `backend_egl` and `renderer_gl` Cargo features to the compositor's native DRM feature set.
 - Added `components/aurea-compositor/src/gles.rs`, a small ownership boundary for GBM-backed Smithay `EGLDisplay`, `EGLContext` and `GlesRenderer`.
 - Added `server/gles_lifecycle.rs` and wired per-DRM-device initialization, hotplug, rollback and removal.
 - Added the renderer map to `WaylandState`.
@@ -969,7 +969,7 @@ The active frame dispatcher now renders pending outputs through `SmithayDrmOutpu
 1. Replace per-output OpenGL ES and CPU-upload pools with Smithay GBM buffered-surface/swapchain ownership and a single KMS page-flip lifecycle.
 2. Render the ordered AureaOS scene through Smithay `GlesRenderer` into the GBM DMA-BUF target and present it through Smithay DRM abstractions.
 3. Replace the OpenGL ES-specific dispatcher and DMA-BUF feedback lifecycle with renderer-neutral Smithay GLES capability and feedback handling.
-4. Add the Pixman software path only after its buffer presentation route is complete and measured.
+4. Keep unsupported devices on an explicit error path; do not introduce a second renderer without a new product decision.
 5. Remove OpenGL ES code, dependencies, shaders, build features, GPU selection logic, diagnostics, tests and stale docs only after all runtime paths have migrated.
 6. Align installer preflight and Fedora packages with EGL/GLES capabilities rather than OpenGL ES requirements.
 
@@ -978,7 +978,7 @@ No build, cargo check, rustfmt, tests, ISO generation or physical hardware valid
 
 ## Correzione architetturale grafica — 30 novembre 2026
 
-Questa sezione aggiorna le precedenti descrizioni OpenGL ES-only presenti nelle sezioni storiche del libro. La fonte autorevole è ora `docs/architecture/AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md`: renderer accelerato Smithay GLES2 tramite EGL; fallback software Smithay/Pixman soltanto dopo integrazione e verifica delle prestazioni. OpenGL ES non è richiesto dal prodotto e non deve essere aggiunto a installer, build o runtime come requisito.
+Questa sezione aggiorna le precedenti descrizioni OpenGL ES-only presenti nelle sezioni storiche del libro. La fonte autorevole è ora `docs/architecture/AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md`: Smithay GLES2 tramite EGL, GBM e DRM/KMS è l'unico percorso grafico previsto. Non è previsto un fallback software Pixman. Il renderer OpenGL ES legacy è stato ritirato e non deve essere reintrodotto.
 
 Stato effettivo del codice su `main`: renderer GLES per DRM inizializzato e adattatore `SmithayDrmOutput` presente; l'adattatore usa il colore del desktop dal frame snapshot e converte le superfici Wayland in render elements Smithay. Non è ancora il presenter attivo. Il dispatcher `server/rendering.rs`, i pool in `ManagedDrmSurface`, la gestione DMA-BUF e la composizione di wallpaper/icone/pannelli/menu restano legati al percorso OpenGL ES. Nessuna rimozione OpenGL ES è stata completata. La migrazione e la validazione CI/hardware restano aperte.
 
@@ -1011,7 +1011,7 @@ La precedente sezione di migrazione che descriveva l'adattatore GLES come non at
 - Sono stati eliminati i moduli custom KMS non raggiungibili e l'intero albero `components/aurea-compositor/src/OpenGL ES/`, insieme ai test OpenGL ES non registrati e agli shader GLSL OpenGL ES. Il tree Git corrente non contiene più tali percorsi.
 - Il workflow `Rust CI` ha già corretto la prima formattazione fallita; la run associata al commit `00c787e` deve completare build/test, audit dipendenze e compatibilità media prima di dichiarare verde l'intero blocco.
 
-Restano aperti: transazione atomica tra candidato logico OutputManager e modeset fisico confermato a VBlank; test/hardware per DRM/KMS, hotplug e VT pause/resume; integrazione del passaggio colore Night Light in GLES; eventuale percorso Pixman, non ancora certificato. La CI non dimostra presentazione visibile su hardware.
+Restano aperti: transazione atomica tra candidato logico OutputManager e modeset fisico confermato a VBlank; test/hardware per DRM/KMS, hotplug e VT pause/resume; integrazione del passaggio colore Night Light in GLES. Non è previsto un percorso Pixman. La CI non dimostra presentazione visibile su hardware.
 
 
 
