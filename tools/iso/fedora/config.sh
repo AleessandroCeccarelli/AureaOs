@@ -57,17 +57,9 @@ for runtime_package in ffmpeg-free gstreamer1-plugins-base gstreamer1-plugins-go
     rpm -q "$runtime_package" >/dev/null 2>&1 || fail "required Fedora media/archive package is missing: $runtime_package"
 done
 
-# Configure the two system Flatpak sources explicitly. Flathub is the preferred
-# application source; Fedora Flatpaks remain enabled as the secondary source.
-# Flatpak remote priorities affect software-center selection and runtime lookup;
-# they do not change DNF's independent Fedora/RPM Fusion package priorities.
-command -v flatpak >/dev/null 2>&1 || fail "Flatpak runtime is missing from the Fedora target image"
-flatpak remote-add --system --if-not-exists --prio=100 flathub \
-    https://dl.flathub.org/repo/flathub.flatpakrepo
-flatpak remote-modify --system --enable --prio=100 flathub
-flatpak remote-add --system --if-not-exists --prio=10 fedora \
-    oci+https://registry.fedoraproject.org
-flatpak remote-modify --system --enable --prio=10 fedora
+# Flatpak remains available as Fedora-supplied infrastructure, but no
+# third-party remotes or external application catalogs are configured in the
+# current first-party-only AureaOS image.
 [[ -s "$SYSTEMD_SOURCE" && -s "$PAM_SOURCE" && -s "$SESSION_SOURCE" ]] || fail "desktop session integration files are missing"
 [[ -s /usr/lib64/security/pam_systemd.so ]] || fail "Fedora systemd-pam module is missing"
 
