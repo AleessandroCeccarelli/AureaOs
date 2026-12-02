@@ -132,7 +132,7 @@ impl GlesWallpaperTexture {
                 .into(),
         );
         let location: (f64, f64) = (
-            (destination.x() + horizontal_offset) as f64 / output_scale,
+            (destination.x() + i64::from(horizontal_offset)) as f64 / output_scale,
             destination.y() as f64 / output_scale,
         );
         let size: Size<i32, Logical> = (
