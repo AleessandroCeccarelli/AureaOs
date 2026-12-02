@@ -239,6 +239,17 @@ impl WaylandServer {
             .set_trash_state(state);
     }
 
+    /// Sets the initial still-image wallpaper and output fit policy before startup.
+    pub fn set_wallpaper(
+        &mut self,
+        asset: crate::desktop::WallpaperAsset,
+        fit_mode: crate::desktop::WallpaperFitMode,
+    ) {
+        let wallpaper = self.state.compositor.desktop_manager_mut().wallpaper_manager_mut();
+        wallpaper.select(asset);
+        wallpaper.set_fit_mode(fit_mode);
+    }
+
     /// Runs the server until shutdown is requested.
     ///
     /// Smithay and legacy KMS outputs are explicitly disabled before their
