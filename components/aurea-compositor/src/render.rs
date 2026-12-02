@@ -435,6 +435,12 @@ impl<'a> RenderScene<'a> {
             }
         }
 
+        // Smithay's surface-tree traversal emits surfaces from back to front,
+        // and WindowManager stores toplevels in bottom-to-top stacking order.
+        // DrmCompositor consumes render elements front-to-back, so invert the
+        // complete client scene once after collecting every toplevel and popup.
+        elements.reverse();
+
         // A client-provided pointer surface is a distinct topmost scene layer.
         // Keep it in the same GLES/Smithay surface-tree path as application
         // content, but place it before the window elements in front-to-back order.
