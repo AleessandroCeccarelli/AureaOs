@@ -97,6 +97,7 @@ impl GlesWallpaperTexture {
         output_size: (u32, u32),
         output_scale: f64,
         fit: WallpaperFitMode,
+        horizontal_offset: i32,
     ) -> Option<TextureRenderElement<GlesTexture>> {
         if !output_scale.is_finite() || output_scale <= 0.0 {
             return None;
@@ -131,7 +132,7 @@ impl GlesWallpaperTexture {
                 .into(),
         );
         let location: (f64, f64) = (
-            destination.x() as f64 / output_scale,
+            (destination.x() + horizontal_offset) as f64 / output_scale,
             destination.y() as f64 / output_scale,
         );
         let size: Size<i32, Logical> = (
@@ -208,9 +209,10 @@ impl GlesWallpaperTextureCache {
         output_size: (u32, u32),
         output_scale: f64,
         fit: WallpaperFitMode,
+        horizontal_offset: i32,
     ) -> Option<TextureRenderElement<GlesTexture>> {
         let texture = self.texture.as_ref()?;
-        let element = texture.render_element(output_size, output_scale, fit);
+        let element = texture.render_element(output_size, output_scale, fit, horizontal_offset);
         if element.is_none() && !self.geometry_warning_logged.get() {
             eprintln!(
                 "AureaOS graphics: wallpaper render element unavailable; source={}x{} output={}x{} scale={} fit={:?}",
