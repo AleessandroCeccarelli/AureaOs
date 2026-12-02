@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # AureaOS Icon Library
 
-Owns original AureaOS application, system, launcher and Fides folder artwork. This collection contains editable source masters; generated exports and runtime packaging remain separate.
+Owns original AureaOS application, system, launcher and Fides folder artwork. Editable source masters remain canonical; generated exports are produced by the Fedora Live build and packaged separately from those masters.
 
 ## Structure
 - source/system/ — launcher, system identity and desktop system artwork.
@@ -43,7 +43,7 @@ SVG masters do not imply validated exports, packaging or runtime loading. Valida
 
 
 ## Desktop Trash RGBA8 export
-The six approved SVG masters remain canonical. `tools/assets/render-trash-icons.sh` uses the existing `rsvg-convert` host tool and `tools/assets/png_to_rgba.py` (Python standard library only) to generate tightly packed RGBA8 assets at 64, 96, 128 and 192 pixels. These correspond to 1x through 3x output scale for a 64-logical-pixel icon. The export has not yet been executed or visually validated; no runtime SVG or PNG decoder is introduced.
+The six approved SVG masters remain canonical. `tools/assets/render-trash-icons.sh` uses the existing `rsvg-convert` host tool and `tools/assets/png_to_rgba.py` (Python standard library only) to generate tightly packed RGBA8 assets at 64, 96, 128 and 192 pixels. These correspond to 1x through 3x output scale for a 64-logical-pixel icon. The Fedora KIWI `config.sh` hook now runs this export during ISO construction and installs the 24 RGBA8 outputs under `/usr/share/aureaos/human-interfaces/icons/generated/trash/`. The compositor resolves these textures for the native Trash item. No runtime SVG or PNG decoder is introduced. Physical visual validation remains pending.
 
 
 ## Desktop context-menu artwork
@@ -52,4 +52,4 @@ The six approved SVG masters remain canonical. `tools/assets/render-trash-icons.
 - Typography: Noto Sans Variable, Google Fonts / The Noto Project, SIL OFL 1.1. The canonical font is retained at `../fonts/source/google-fonts/noto-sans/NotoSans-Variable.ttf`; the export script uses this repository copy and does not require a host-installed font.
 - Export: bash tools/assets/render-context-menu.sh; generated outputs belong in generated/context-menu/.
 - The 256 × 256 premultiplied RGBA8 canvas contains a 248 × 160 visible menu panel at its top-left. The transparent remainder allows reuse of the existing bounded square artwork upload contract.
-- The compositor now resolves these generated RGBA files from the Human Interfaces asset root, caches the selected theme texture and draws the menu after Wayland surfaces but before the pointer. Export and visual validation on Fedora are still required before calling the menu verified.
+- The compositor resolves these generated RGBA files from the Human Interfaces asset root, caches the selected theme texture and draws the menu after Wayland surfaces but before the pointer. The Fedora Live build generates and stages the assets; physical visual validation remains pending.
