@@ -374,12 +374,16 @@ impl AureaCompositor {
 
     /// Returns whether the workspace-number OSD is still visible.
     pub fn workspace_osd_active(&self) -> bool {
-        self.workspace_osd_until.is_some_and(|deadline| std::time::Instant::now() < deadline)
+        self.workspace_osd_until
+            .is_some_and(|deadline| std::time::Instant::now() < deadline)
     }
 
     /// Expires the workspace OSD after its short presentation interval.
     pub fn poll_workspace_osd(&mut self) -> bool {
-        if self.workspace_osd_until.is_some_and(|deadline| std::time::Instant::now() >= deadline) {
+        if self
+            .workspace_osd_until
+            .is_some_and(|deadline| std::time::Instant::now() >= deadline)
+        {
             self.workspace_osd_until = None;
             self.request_all_output_frames();
             true
