@@ -32,6 +32,7 @@ pub struct WaylandCompositorFactory {
     keyboard_layout: Option<KeyboardLayoutId>,
     initial_trash_state: Option<DesktopTrashState>,
     initial_wallpaper: Option<(crate::desktop::WallpaperAsset, crate::desktop::WallpaperFitMode)>,
+    initial_workspace_wallpapers: Option<[(crate::desktop::WallpaperAsset, crate::desktop::WallpaperFitMode); 4]>,
 }
 
 impl WaylandCompositorFactory {
@@ -43,6 +44,7 @@ impl WaylandCompositorFactory {
             keyboard_layout: None,
             initial_trash_state: None,
             initial_wallpaper: None,
+            initial_workspace_wallpapers: None,
         }
     }
 
@@ -62,7 +64,7 @@ impl WaylandCompositorFactory {
         self
     }
 
-    /// Uses a persisted user-selected keyboard layout for the session.
+    /// Applies independent initial wallpapers to the four virtual workspaces.\n    pub fn with_workspace_wallpapers(\n        mut self,\n        wallpapers: [(crate::desktop::WallpaperAsset, crate::desktop::WallpaperFitMode); 4],\n    ) -> Self {\n        self.initial_workspace_wallpapers = Some(wallpapers);\n        self\n    }\n\n    /// Uses a persisted user-selected keyboard layout for the session.
     pub fn with_keyboard_layout(mut self, layout: KeyboardLayoutId) -> Self {
         self.keyboard_layout = Some(layout);
         self
