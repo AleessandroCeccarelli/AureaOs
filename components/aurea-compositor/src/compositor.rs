@@ -27,6 +27,7 @@ use smithay::{
         DisplayHandle, Resource,
         protocol::{wl_callback::WlCallback, wl_shm::Format, wl_surface::WlSurface},
     },
+    utils::IsAlive,
     wayland::{
         compositor::{CompositorState, SurfaceAttributes, with_states},
         shell::xdg::XdgShellState,
@@ -447,6 +448,7 @@ impl AureaCompositor {
             .surface_output_tracker
             .surfaces_for_output(output_id)
             .into_iter()
+            .filter(|surface| surface.alive())
             .filter_map(|surface| {
                 let callbacks = with_states(&surface, |states| {
                     let mut attributes = states.cached_state.get::<SurfaceAttributes>();
@@ -471,6 +473,13 @@ impl AureaCompositor {
         let timestamp = self.frame_callback_epoch.elapsed().as_millis() as u32;
 
         for (surface, callbacks) in captured {
+            if !surface.alive() {
+                for callback in callbacks {
+                    callback.done(timestamp);
+                }
+                continue;
+            }
+
             let callback_ids = callbacks
                 .iter()
                 .map(|callback| callback.id())
