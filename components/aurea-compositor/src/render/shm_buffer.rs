@@ -240,9 +240,12 @@ impl ShmBufferSnapshot {
     /// Conversion happens in the existing allocation to avoid doubling the
     /// memory used by a client-controlled SHM buffer.
     pub fn into_rgba8(mut self) -> Self {
-        match self.format {
-            ShmPixelFormat::Rgba8888 => return self,
-            ShmPixelFormat::Argb8888 | ShmPixelFormat::Xrgb8888 => {}
+        if self.format == ShmPixelFormat::Rgba8888 {
+            if self.content_fingerprint.is_none() {
+                self.content_fingerprint =
+                    Some(Self::fingerprint(self.width, self.height, &self.pixels));
+            }
+            return self;
         }
 
         let has_alpha = self.format == ShmPixelFormat::Argb8888;
