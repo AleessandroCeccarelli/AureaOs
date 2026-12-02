@@ -1,45 +1,48 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
 # Desktop Trash — Integration Architecture
 
 ## Canonical artwork
 
-The six approved SVG masters are stored under `aurea-human-interfaces/icons/source/system/trash/`. Aurea Shell embeds these exact resources at compile time and resolves one by theme and visual state. No duplicate copies belong in component directories.
+The six approved SVG masters remain the only editable sources:
 
-## Current shell resource bridge
+- `aurea-human-interfaces/icons/source/system/trash/light/trash-{empty,half,full}.svg`
+- `aurea-human-interfaces/icons/source/system/trash/dark/trash-{empty,half,full}.svg`
 
-- `aurea-shell/src/desktop/trash.rs`: visual state contract.
-- `aurea-shell/src/desktop/trash_artwork.rs`: embedded SVG lookup.
-- `aurea-shell/src/desktop/mod.rs`: desktop state exposes the selected SVG bytes.
+Do not duplicate these files in component directories or add a runtime SVG renderer.
+
+## Fedora Live asset pipeline
+
+`tools/assets/render-trash-icons.sh` rasterizes the approved SVG masters into tightly packed RGBA8 textures at 64, 96, 128 and 192 pixels. The Fedora KIWI `config.sh` hook runs this generator while the build-only `librsvg2-tools` and Python packages are still installed, then copies all 24 outputs to:
+
+`/usr/share/aureaos/human-interfaces/icons/generated/trash/`
+
+The hook verifies that every expected file exists and has exactly `size × size × 4` bytes before continuing. KIWI removes the SVG rasterizer, Python and other build-only packages from the final image. The compositor consumes only the generated RGBA8 payloads.
+
+## Runtime ownership and rendering
+
+- `components/aurea-desktop-api/src/desktop/manager.rs` creates the non-removable `system:trash` item at logical position `(32, 32)`, which places it at the upper-left of the desktop by default.
+- `components/aurea-shell/src/desktop/trash_artwork.rs` embeds the six canonical SVG masters for shell-level semantic artwork selection.
+- `components/aurea-compositor/src/desktop/icon_assets.rs` resolves the theme, Trash contents state and output-scale-specific generated RGBA8 path.
+- `components/aurea-compositor/src/desktop/item_geometry.rs` converts the item position to per-output geometry and clipping.
+- `components/aurea-compositor/src/drm/smithay_output/artwork.rs` loads the validated RGBA8 snapshot, uploads it through the bounded desktop-artwork GLES cache and appends the resulting render element to the native scene.
+
+The renderer reads from the explicit Human Interfaces asset root, defaulting to `/usr/share/aureaos/human-interfaces`. A development checkout can override it with `AUREA_HUMAN_INTERFACES_ROOT`.
 
 ## Filesystem service
 
-The first filesystem service lives in `aurea-desktop/src/trash/` and manages the per-user home Trash at `~/.local/share/Trash`:
-- `metadata.rs`: URL-style path encoding and .trashinfo parsing/writing.
-- `service.rs`: move, list, restore, permanent delete, empty, and snapshot.
-- `mod.rs`: public service API.
+The home Trash service lives in `components/aurea-desktop/src/trash/` and manages `~/.local/share/Trash` using freedesktop-style `.trashinfo` metadata. It supports move-to-trash, listing, restore, permanent deletion, emptying and a semantic contents snapshot. Restore refuses to overwrite an existing destination; permanent deletion is a separate explicit operation.
 
-The service records original paths and deletion timestamps in freedesktop-style .trashinfo files. Restore refuses to overwrite an existing destination. Permanent deletion is an explicit method. The visual Full state defaults to 10 retained entries and can be configured through `with_full_threshold`.
+The desktop composition root supplies the initial visual Trash state to the compositor. The compositor does not scan the filesystem or perform file operations.
 
-## Current limitations
+## Remaining integration work
 
-This is the home Trash implementation. Cross-filesystem Trash locations, automatic filesystem watching, asynchronous shell-to-service state propagation, and user confirmation UI are not yet integrated. A failed cross-device rename returns an I/O error without leaving an orphan metadata file.
+- Connect Trash change notifications to the desktop model so the empty/half/full artwork updates immediately after file operations.
+- Add confirmation and user feedback for restore, empty and permanent deletion.
+- Add cross-filesystem Trash handling according to the applicable FreeDesktop behavior.
+- Complete native desktop file discovery, generic file/folder/application artwork, item drag-and-drop and persistent positions. The current icon resolver deliberately returns an asset only for Trash; other item kinds are not yet drawn.
+- Validate the generated artwork, first-frame presentation, scale variants and live Trash state on the Fedora Live image and physical display.
 
-## Rendering boundary
+## Verification boundary
 
-The compositor's current render scene handles the desktop background, mapped Wayland surfaces and cursor. It does not yet contain a native desktop-icon render element or SVG rasterization path. The next rendering step must add an explicit icon element and a OpenGL ES texture upload/rasterization path; it must not create a fake application window.
-
-## Safety and verification
-
-- Restore never overwrites an existing destination.
-- The service only accepts absolute existing source paths.
-- Paths already inside the home Trash are rejected.
-- No permanent deletion occurs during a move operation.
-- Unit tests are included but have not been executed.
-- No Cargo formatting, build or test command was run during this change.
-
-
-## Filesystem service milestone
-
-The home Trash service is implemented in `components/aurea-desktop/src/trash/` with metadata encoding, move/list/restore/permanent-delete/empty operations, and a configurable visual threshold (default 10 items). The shell runtime exposes a setter for the service-derived visual state.
-
-Remaining work: instantiate and connect the service to shell runtime, add filesystem change notification and confirmation UI, implement desktop icon rasterization/texture upload and render it through the existing OpenGL ES scene path. Home Trash only is supported in this milestone; cross-filesystem Trash handling is pending. Tests are present but unexecuted.
+The source path and Fedora packaging hook are implemented, but this document does not claim that a newly built ISO has been booted or that the artwork has been observed on physical hardware. CI and image validation must confirm the generated payload is present in the final SquashFS; a physical boot remains the final visual acceptance test.
