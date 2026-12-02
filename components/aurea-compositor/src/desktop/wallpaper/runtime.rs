@@ -161,6 +161,14 @@ impl WallpaperRuntime {
         self.pixels.clone()
     }
 
+    /// Returns whether a selected wallpaper is still waiting for CPU decoding.
+    ///
+    /// A failed or unavailable worker is not considered pending, preventing the
+    /// compositor event loop from polling forever when no decoder can complete.
+    pub fn decode_pending(&self) -> bool {
+        self.decoder.is_some() && self.selected_asset_key.is_some() && self.pixels.is_none()
+    }
+
     /// Returns the currently retained decoded pixels, if the selected asset is ready.
     pub fn pixels(&self) -> Option<Arc<WallpaperPixels>> {
         self.pixels.clone()
