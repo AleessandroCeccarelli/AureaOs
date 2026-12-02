@@ -68,6 +68,7 @@ pub struct SmithayDrmOutput {
     mode_transition: modeset::KmsModeTransition,
     /// True only after queue_frame accepted a frame awaiting its CRTC VBlank.
     frame_pending: bool,
+    first_scene_logged: bool,
 }
 
 impl SmithayDrmOutput {
@@ -118,6 +119,7 @@ impl SmithayDrmOutput {
             desktop_artwork_snapshots: HashMap::new(),
             mode_transition: modeset::KmsModeTransition::new(native_modes),
             frame_pending: false,
+            first_scene_logged: false,
         })
     }
 
@@ -181,6 +183,19 @@ impl SmithayDrmOutput {
             }
         } else {
             self.wallpaper_cache.clear();
+        }
+
+        if !self.first_scene_logged {
+            eprintln!(
+                "AureaOS graphics: first Smithay scene assembled; output={}x{} elements={} wallpaper_element={} named_cursor={} mapped_toplevels={}",
+                output_size.0,
+                output_size.1,
+                elements.len(),
+                self.wallpaper_cache.render_element(output_size, scale, scene.desktop().wallpaper().map_or(crate::desktop::WallpaperFitMode::Fill, |wallpaper| wallpaper.fit_mode())).is_some(),
+                scene.native_cursor_asset().is_some(),
+                scene.len()
+            );
+            self.first_scene_logged = true;
         }
 
         let clear_color = scene.desktop().surface().background_color();
