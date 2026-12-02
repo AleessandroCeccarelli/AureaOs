@@ -858,4 +858,3 @@ fn send_surface_tree_frame_callbacks(surface: &WlSurface, timestamp: u32) {
         |_, _, &()| true,
     );
 }
-

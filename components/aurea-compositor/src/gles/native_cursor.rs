@@ -511,7 +511,7 @@ fn cursor_geometry(
 
 #[cfg(test)]
 mod tests {
-    use super::{cache_key, cursor_geometry, frame_index_for_elapsed};
+    use super::{cache_key, cursor_geometry, frame_index_for_delays};
     use crate::{
         desktop::DesktopTheme,
         output::{DisplayOutput, OutputMode},
