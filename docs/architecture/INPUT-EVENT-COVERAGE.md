@@ -467,3 +467,12 @@ No build, formatting, Cargo check, automated tests or hardware validation were r
 ### Panel pointer isolation — 2 December 2026
 
 Primary and secondary pointer presses are now consumed while Overview or App Exposé is active. The matching physical release is consumed as well, so neither half of the click reaches a Wayland client underneath the compositor-owned overlay. The shared consumed-button registry is named for desktop panels rather than only the context menu. This is intentionally a safety boundary, not panel selection: preview hit testing, window activation and outside-click dismissal remain unimplemented. Escape remains the available dismissal path. No tests or build checks were run for this increment.
+
+
+## Live window previews — 2026-12-02
+
+- Overview and App Exposé now collect bounded thumbnails from committed root-surface SHM snapshots. Thumbnails preserve aspect ratio and are limited to 256 × 256 pixels; at most 12 mapped windows are presented in one panel.
+- The GLES artwork cache uploads those snapshots and draws them inside the panel using the shared output-local logical preview grid. The former illustrative colored tiles have been removed.
+- A primary click inside a preview resolves the same grid geometry, raises and focuses the matching mapped toplevel, and dismisses the panel. Other primary/secondary clicks dismiss the panel and remain consumed, so they cannot activate an application underneath.
+- Windows whose visible content is DMA-BUF-only are not yet represented by this CPU thumbnail path. They remain visible in the ordinary Wayland scene; GPU-side thumbnail capture and producer synchronization are still outstanding. Window titles, close controls and drag/reorder are not implemented.
+- This is a source-level implementation. No build, test, CI or physical DRM validation was run in this change block.
