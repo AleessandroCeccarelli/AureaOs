@@ -458,7 +458,7 @@ Default reset values are represented by the standard `PointerSettings::default()
 
 ## Overview and App Exposé presentation increment — 2 December 2026
 
-The DRM/GLES output path now draws a compositor-owned dimming layer and a bounded panel plate for Overview and App Exposé. The native pointer remains above both layers. The panel plate now hosts bounded live thumbnails for mapped windows with committed SHM root buffers. DMA-BUF-only windows are not yet included in the CPU thumbnail path.
+The DRM/GLES output path now draws a compositor-owned dimming layer and a bounded panel plate for Overview and App Exposé. The native pointer remains above both layers. The panel plate now hosts bounded live thumbnails from committed SHM buffers found throughout mapped toplevel surface trees. Until full tree composition is implemented, the largest available buffer is used as a representative image; DMA-BUF-only windows remain outside the CPU thumbnail path.
 
 Escape now sends the explicit `DismissActivePanel` interaction. This is separate from `DismissContextMenu`, which retains its narrower context-menu semantics. ShellRuntime closes the active transient panel for the former and only closes ContextMenu for the latter.
 
@@ -471,8 +471,8 @@ Primary and secondary pointer presses are now consumed while Overview or App Exp
 
 ## Live window previews — 2026-12-02
 
-- Overview and App Exposé now collect bounded thumbnails from committed root-surface SHM snapshots. Thumbnails preserve aspect ratio and are limited to 256 × 256 pixels; at most 12 mapped windows are presented in one panel.
-- The GLES artwork cache uploads those snapshots and draws them inside the panel using the shared output-local logical preview grid. The former illustrative colored tiles have been removed.
+- Overview and App Exposé now collect bounded thumbnails from committed SHM snapshots throughout mapped toplevel surface trees. The largest available buffer represents each window until full tree composition is implemented. Thumbnails preserve aspect ratio and are limited to 256 × 256 pixels; at most 12 mapped windows are presented in one panel.
+- The GLES artwork cache uploads those snapshots and draws them inside the panel using the shared output-local logical preview grid. The former illustrative colored tiles have been removed. Obsolete preview textures are released when their windows disappear or no eligible SHM preview remains.
 - A primary click inside a preview resolves the same grid geometry, raises and focuses the matching mapped toplevel, and dismisses the panel. Other primary/secondary clicks dismiss the panel and remain consumed, so they cannot activate an application underneath.
 - Windows whose visible content is DMA-BUF-only are not yet represented by this CPU thumbnail path. They remain visible in the ordinary Wayland scene; GPU-side thumbnail capture and producer synchronization are still outstanding. Window titles, close controls and drag/reorder are not implemented.
 - This is a source-level implementation. No build, test, CI or physical DRM validation was run in this change block.
