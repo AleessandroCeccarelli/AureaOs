@@ -6,7 +6,7 @@
 
 AureaOS targets a broad range of x86-64 computers. Compatibility is determined by the complete platform: Fedora kernel and firmware, CPU, memory, maintained graphics driver, EGL/OpenGL ES implementation, DRM/KMS presentation, display and input devices. A GPU model or the presence of a graphics loader alone is not proof of support.
 
-The selected hardware-rendering path is **OpenGL ES 2.x through EGL**, using Smithay's GLES renderer and GBM-backed DRM/KMS presentation. A Pixman/CPU path is a planned compatibility option; it is not certified merely because the crate feature is available.
+The selected and sole supported hardware-rendering path is **Smithay GLES2 through EGL**, using the device-owned GBM allocator and DRM/KMS presentation. No Pixman/CPU software-renderer fallback is planned for Roma 1.0. Hardware without a working GLES2/EGL + DRM/KMS path is unsupported; the compositor must report the missing capability rather than silently switching renderers.
 
 AureaOS remains Wayland-only. It will not add X11, XWayland, GNOME, KDE or X11 compatibility paths to make unsupported hardware appear supported.
 
@@ -31,7 +31,7 @@ These are design targets, not certification claims. A configuration is supported
 | Unsupported graphics | No usable GLES2/EGL path or no compatible DRM/KMS presentation route | Report the specific missing capability; do not silently switch to another graphics backend or X11 | Not supported |
 | Unsupported | No usable EGL/GLES path and no validated software renderer/presentation path, or resources are insufficient for a usable session | Report the specific missing capability; do not silently switch to another graphics backend or X11 | Not supported |
 
-Pixman availability in the dependency graph is not proof that its buffers can be allocated, exported and presented on the target DRM/KMS device. Its complete lifecycle must be implemented and tested before it can be advertised as a supported fallback.
+Pixman availability in Smithay or the dependency graph does not make it an AureaOS renderer. It is not part of the Roma 1.0 graphics contract and must not be added as a fallback without a new explicit product decision.
 
 ## Fifteen-year hardware objective
 
