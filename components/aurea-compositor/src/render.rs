@@ -244,9 +244,10 @@ impl<'a> RenderScene<'a> {
         self.toplevels.iter().map(|toplevel| toplevel.surface)
     }
 
-    /// Builds bounded previews from the currently committed SHM buffers of
-    /// mapped toplevel roots. DMA-BUF-only windows are omitted until a safe
-    /// renderer-side off-screen capture path is available.
+    /// Builds bounded previews from committed SHM buffers in mapped
+    /// toplevel surface trees. The largest available tree buffer is used as
+    /// a representative image; the full tree is not yet composited. DMA-BUF-
+    /// only windows are omitted until a safe renderer-side capture path exists.
     pub fn window_preview_snapshots(
         &self,
         max_width: u32,
