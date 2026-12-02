@@ -1,111 +1,127 @@
 # Aurea Media Service — architecture and Fedora 45 integration
 
 - SPDX-License-Identifier: GPL-3.0-or-later
-- Last reviewed: 2026-11-29
-- Status: in-process media service implemented; Fedora 45 KIWI build and final-image runtime verification pending.
-- First production consumer: desktop wallpaper pipeline.
+- Last reviewed: 2026-12-02
+- Status: image-decoding foundation exists; system-wide media runtime selection is being integrated; Visio and professional media workflows remain planned.
 
-## Decision
+## Purpose
 
-AureaOS owns the media service, public API, validation policy, resource limits, scheduling, error model and desktop integration. Codec-specific decoding remains behind private adapters in the `aurea-media` crate.
+AureaOS must handle the common media and creative-work formats users encounter in daily life, education, office work and video production. This policy defines the formats the platform aims to read, write, import or export. It does not imply that every application or every encoder is already implemented.
 
-The first phase is an in-process Rust library, not a standalone daemon or IPC protocol. A daemon would add lifecycle, protocol versioning, transport, permissions and recovery before multiple independent clients need it.
+AureaOS uses mature Linux media infrastructure rather than creating a parallel codec stack:
 
-## Current format support
+- **GStreamer** is the shared application-facing media pipeline for playback, capture, processing, synchronization, demuxing, decoding, encoding and muxing.
+- **FFmpeg** supplies broad format and codec coverage, including command-line conversion and GStreamer libav integration where suitable.
+- **PipeWire/WirePlumber** provide system audio routing and the future shared audio/video session integration.
+- **VA-API or vendor-supported Linux video acceleration** may be used when the GPU and driver expose a compatible interface. Hardware decode/encode is an optional runtime capability, not a requirement for the OpenGL ES compositor.
+- The compositor remains exclusively OpenGL ES 2 through EGL. Video decode acceleration and desktop composition are separate subsystems; Vulkan is not part of the compositor graphics path.
 
-| Format | Backend | Fedora 45 packages |
+## Compatibility tiers
+
+### Core video codecs
+
+| Codec | Expected use |
+|---|---|
+| H.264 / AVC | Common camera, phone, web, MP4 and editing interchange |
+| H.265 / HEVC | Modern phones, cameras, UHD and delivery files |
+| AV1 | Modern web streaming and efficient distribution |
+| VP9 | Web video and WebM |
+| VP8 | WebM and legacy web content |
+| MPEG-1 / MPEG-2 Video | Legacy media, broadcast and DVD-derived content |
+| MPEG-4 Part 2 | Older camera and archive files |
+| ProRes (decode; encode when a suitable encoder is available) | Professional editing interchange |
+| DNxHD / DNxHR (decode; encode when a suitable encoder is available) | Professional editing interchange |
+| Motion JPEG | Cameras, capture and editing workflows |
+
+### Core audio codecs
+
+AAC / HE-AAC, MP3, Opus, Vorbis, FLAC, ALAC, WAV/PCM, AIFF/PCM, AC-3, E-AC-3 and common ADPCM variants. DTS-family decoding is an extended capability where a compatible plugin is available and redistribution is approved.
+
+### Containers, streaming and interchange
+
+MP4/MOV (ISO Base Media), Matroska (MKV), WebM, AVI, MPEG program/transport streams, Ogg, WAV, AIFF, FLV, MXF and common image-sequence workflows. Network and adaptive-streaming support should include HTTP(S), HLS and MPEG-DASH where the installed GStreamer plugins support them.
+
+A container is not a codec: the ability to parse MP4, MOV, MKV or MXF does not guarantee that every codec or profile inside it is supported. Applications must query runtime capabilities and report missing decoders/encoders clearly.
+
+### Subtitles and captions
+
+SRT/SubRip, WebVTT, ASS/SSA and embedded text subtitles are core targets. Bitmap subtitle formats such as PGS and VobSub are extended targets subject to plugin availability.
+
+### Image, photography and design formats
+
+JPEG, PNG, GIF, WebP, AVIF, HEIF/HEIC, TIFF, BMP, SVG and ICO are common image targets. Professional photography workflows should cover camera RAW through maintained system libraries (for example LibRaw-compatible applications), with formats and camera support discovered from the installed backend. Animated WebP/AVIF and multi-page TIFF are distinct from static-image decoding and must not be claimed until implemented.
+
+Vector/design interchange should include SVG and PDF; layered project formats remain application-specific and require the corresponding editor.
+
+## Office and document compatibility
+
+LibreOffice is the default office-suite foundation planned for AureaOS. ODF is the preferred editable interchange and default-save family; Microsoft Office compatibility is a first-class requirement.
+
+| Work type | OpenDocument / open formats | Microsoft / common interchange |
 |---|---|---|
-| JPEG | TurboJPEG legacy C API behind Aurea-owned C shim and private Rust FFI | `turbojpeg`, `turbojpeg-devel` |
-| PNG | Rust `image` crate | Pure Rust |
-| BMP | Rust `image` crate | Pure Rust |
-| TIFF | Rust `image` crate | Pure Rust; first page only |
-| WebP (static) | Rust `image` crate | Pure Rust |
-| AVIF (static) | `libheif-rs 3.0.0` through system libheif | `libheif`, `libheif-devel` |
-| HEIC / HEIF requiring HEVC | Not enabled | Deferred; no approved HEVC decoder in official Fedora 45 repositories |
+| Text documents | ODT, OTT, FODT, TXT, RTF, HTML | DOC, DOCX, DOCM, DOT, DOTX, DOTM |
+| Spreadsheets | ODS, OTS, FODS, CSV, TSV | XLS, XLSX, XLSM, XLSB (import compatibility depends on application), XLTX, XLTM |
+| Presentations | ODP, OTP, FODP | PPT, PPTX, PPTM, PPS, PPSX, POTX |
+| Drawings / diagrams | ODG, SVG, PDF | common image and PDF interchange; Visio VSD/VSDX compatibility depends on importer |
+| Fixed-layout documents | PDF, PDF/A | PDF |
+| E-books / publishing | EPUB, HTML | application-dependent import/export |
+| Data interchange | CSV, TSV, XML, JSON | application-specific |
 
-The Cargo feature named `heif` enables the libheif adapter, but the current format detector accepts AVIF brands only. HEIC/HEIF signatures are rejected before native codec invocation. Do not add third-party repositories solely to obtain HEVC decoding.
+ODF should be the preferred native save format for editable documents. DOCX/XLSX/PPTX must remain available for interoperability. PDF is the preferred fixed-layout sharing/export format. Complex macros, embedded objects, fonts, proprietary extensions and advanced layout may not round-trip perfectly; compatibility must be described honestly.
 
-## Crate responsibilities
+## Professional video and creative workflows
 
-`aurea-media` owns:
-- stable backend-independent Rust API;
-- input and decoded-image limits;
-- signature/container inspection and format dispatch;
-- bounded decode-worker contract;
-- owned, tightly packed RGBA8 output;
-- stable errors and malformed-input tests;
-- private codec adapters.
+The platform format stack should support common ingest and delivery workflows, not claim that a codec package is a complete nonlinear editor.
 
-It does not own:
-- OpenGL ES objects, GPU upload, texture lifetime or render scheduling;
-- wallpaper fit/crop/layout policy;
-- desktop scene composition;
-- file selection or user preferences.
+- **Ingest and playback:** camera and phone files, H.264/H.265/AV1/VP9, ProRes and DNx families when compatible plugins are installed.
+- **Editing intermediates:** ProRes, DNxHR, image sequences, PCM/WAV and lossless intermediates where suitable encoders exist.
+- **Delivery:** H.264/AAC MP4 as a broad compatibility target; H.265/HEVC, AV1, VP9 and WebM as additional targets when encoders and licensing permit.
+- **Audio post-production:** PCM/WAV, FLAC, AIFF, AAC, MP3 and Opus; multichannel layouts and sample-rate conversion through the media pipeline.
+- **Capture/streaming:** PipeWire capture and GStreamer/FFmpeg pipelines; OBS-class applications remain application choices, not part of the codec service itself.
 
-The compositor consumes the owned RGBA8 result and converts it into its local `WallpaperPixels` contract. `aurea-media` has no dependency on the compositor, Smithay or OpenGL ES.
+Visio is the planned default video player. It must use the installed shared media stack, show available tracks/subtitles, support seeking and playlists, integrate with desktop media controls, and share AureaOS Human Interfaces themes, typography, icons and accessibility. It is not yet implemented.
 
-## JPEG native boundary
+## Fedora 45 image package policy
 
-The JPEG backend uses the legacy TurboJPEG C API from Fedora's system libjpeg-turbo package. A small Aurea-owned C shim isolates all TurboJPEG handles, constants and ABI details. Rust calls only the shim's exported functions; C-library ownership does not cross the FFI boundary.
+The Fedora image configuration enables RPM Fusion Free and Nonfree, then explicitly installs:
+- FFmpeg;
+- GStreamer base, good, bad-free, ugly and libav plugin sets;
+- RPM Fusion's GStreamer bad-freeworld additions;
+- LibreOffice Writer, Calc, Impress, Draw, Math and Italian language resources.
 
-Fedora 45 package names:
-- Runtime: `turbojpeg`.
-- Build: `turbojpeg-devel`.
-- Fedora 45 package metadata: TurboJPEG 3.1.4.1-2.fc45; development package provides `pkgconfig(libturbojpeg)`.
+The exact package transaction must succeed in the Fedora 45 KIWI image build. Package names and availability must be checked against Fedora 45 and the enabled RPM Fusion repositories whenever the target Fedora release changes.
 
-References:
-- https://packages.fedoraproject.org/pkgs/libjpeg-turbo/turbojpeg/fedora-45.html
-- https://packages.fedoraproject.org/pkgs/libjpeg-turbo/turbojpeg-devel/fedora-45.html
+The full GStreamer plugin sets expose a broad range of demuxers, parsers, decoders, encoders, muxers, filters and sinks. The actual formats supported depend on installed plugin versions and build options. GStreamer classifies some plugins as potentially problematic for distribution because of licensing or patent concerns; the presence of RPM Fusion does not itself settle AureaOS's legal redistribution obligations.
 
-The workflow `.github/workflows/turbojpeg-abi.yml` compiles a C ABI probe and decodes the committed wallpaper in a Fedora 45 container. This validates only the probe and tested JPEG asset; it does not replace Rust adapter tests or final ISO runtime verification.
+## Licensing and distribution
 
-## AVIF native boundary
+Codec support is both a technical and a distribution decision. H.264, HEVC, AAC and some professional or legacy codecs may involve patent, trademark, source-availability or redistribution conditions in particular jurisdictions and use cases. AureaOS must maintain a release-time legal review of the exact binaries, repositories, territories and distribution model.
 
-The AVIF backend uses `libheif-rs 3.0.0` and Fedora 45's `libheif` 1.23.7 package. The image profile includes `libheif` and `libheif-devel`; the development package is removed after compilation and the runtime library remains.
+Do not silently remove useful codecs from a user's local system, but do not describe every package in the broad compatibility stack as unrestricted or universally redistributable. Keep package provenance and licensing distinctions explicit. Optional nonfree or patent-encumbered components may require a separate installation choice if release review requires it.
 
-The parser:
-- accepts static `avif` brands;
-- rejects sequence brand `avis`, including in compatible-brand lists;
-- rejects generic `mif1` without an explicit AVIF brand;
-- rejects HEIC/HEIF brands until an approved HEVC decoder is available.
+## Runtime capability discovery
 
-AVIF decoding applies input, pixel-count and total-memory limits before native parsing, rejects sequences and multi-image containers, validates dimensions/stride/output length with checked arithmetic, and returns owned RGBA8 pixels.
+Applications must query the installed GStreamer registry and relevant system APIs rather than rely on a hard-coded promise that every codec is present. If a format cannot be decoded or encoded, the application should explain which capability is missing and offer a sensible fallback. Hardware acceleration is selected only when a compatible device/driver path is available; software decode remains the fallback where practical.
 
-References:
-- https://packages.fedoraproject.org/pkgs/libheif/libheif/fedora-45-updates.html
-- https://packages.fedoraproject.org/pkgs/libheif/libheif-devel/fedora-45-updates.html
-- https://github.com/strukturag/libheif
-- https://docs.rs/libheif-rs/3.0.0/libheif_rs/
+## Aurea Media crate boundary
 
-## Decode contract
+The existing `aurea-media` Rust crate currently provides bounded static-image decoding and owned RGBA8 output. It does not yet provide general video playback, audio decoding, editing, encoding, muxing or PipeWire integration.
 
-Input:
-- borrowed compressed bytes;
-- explicit source format identified from a validated signature/container;
-- caller-selected limits, never implicit unbounded allocation.
+Keep the crate's stable image API and resource limits independent from GPU objects, Smithay and compositor scheduling. GStreamer integration for applications should be introduced behind a separate, explicit media-pipeline API; codec and pipeline work must never run on the compositor render thread. The compositor must not become the owner of codec logic.
 
-Output:
-- width and height;
-- tightly packed RGBA8;
-- exact byte length = width × height × 4, using checked arithmetic;
-- no GPU handles and no borrowed C buffers.
+## Implementation status
 
-Initial conservative limits:
-- compressed input: 64 MiB;
-- each image dimension: 16,384 pixels;
-- decoded RGBA8: 256 MiB;
-- a separate pixel-count limit and checked stride/length arithmetic before allocation.
+- Static-image decode foundation: present in the repository; final Fedora image/runtime verification remains required.
+- Fedora image multimedia package selection: added to `tools/iso/fedora/config.sh`; actual KIWI resolution and build validation remain pending.
+- LibreOffice runtime packages: selected for the image; default file associations and user-facing desktop integration remain pending.
+- Visio: confirmed product direction and default-player role; application implementation remains pending.
+- Professional editing/capture: media stack foundation only; no complete first-party editor is claimed.
+- Codec-by-codec verification: must be performed against the built image and actual GStreamer/FFmpeg runtime capabilities before declaring a format certified.
 
-Decode work runs on the bounded media worker, never on the compositor render thread.
+## References
 
-## Fedora image integration
-
-The KIWI image profile includes the native runtime and development packages required by the enabled formats. The Fedora root hook compiles the desktop with the locked Cargo dependency graph and the `heif` feature. Build-only headers and tools are removed after compilation; runtime codec libraries remain.
-
-## Validation status
-
-- Rust media API and decoder modules are present in the repository.
-- Fedora 45 package selections are recorded in the dependency register.
-- HEIC/HEVC is explicitly deferred.
-- First Fedora KIWI build, final-image AVIF decode, JPEG adapter runtime verification and complete malformed-input test suite remain pending.
-- Do not claim production readiness until the Fedora image build and runtime tests pass.
+- GStreamer plugin modules and licensing notes: https://gstreamer.freedesktop.org/modules/
+- GStreamer application and pipeline overview: https://gstreamer.freedesktop.org/documentation/application-development/introduction/gstreamer.html
+- Fedora 45 package metadata and RPM Fusion repositories: https://rpmfind.net/
+- LibreOffice supported formats: https://books.libreoffice.org/en/GS262/GS26210-FileFormatsSecurityExporting.html
+- LibreOffice Microsoft Office interoperability: https://help.libreoffice.org/latest/en-US/text/shared/guide/ms_user.html
