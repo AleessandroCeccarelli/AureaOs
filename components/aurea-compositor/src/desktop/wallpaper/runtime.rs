@@ -34,6 +34,7 @@ impl WallpaperRuntime {
                 pixels: None,
             },
             Err(error) => {
+                eprintln!("AureaOS wallpaper: unable to start decode worker: {error}");
                 tracing::error!(%error, "Unable to start wallpaper decode worker");
                 Self {
                     decoder: None,
@@ -57,6 +58,14 @@ impl WallpaperRuntime {
         if selected_key != self.selected_asset_key {
             self.selected_asset_key = selected_key;
             self.pixels = None;
+            match selected {
+                Some(asset) => eprintln!(
+                    "AureaOS wallpaper: selected asset id={} compressed_bytes={}",
+                    asset.id(),
+                    asset.bytes().len()
+                ),
+                None => eprintln!("AureaOS wallpaper: selection cleared; desktop background will be used"),
+            }
             let Some(decoder) = self.decoder.as_mut() else {
                 return None;
             };
@@ -77,7 +86,14 @@ impl WallpaperRuntime {
 
         if self.pixels.is_none() {
             if let Some(decoded) = decoder.take_ready() {
-                self.pixels = Some(Arc::new(decoded.into_pixels()));
+                let pixels = decoded.into_pixels();
+                eprintln!(
+                    "AureaOS wallpaper: decode completed; width={} height={} rgba_bytes={}",
+                    pixels.width(),
+                    pixels.height(),
+                    pixels.bytes().len()
+                );
+                self.pixels = Some(Arc::new(pixels));
             }
         }
 
@@ -90,6 +106,7 @@ impl WallpaperRuntime {
     }
 
     fn log_decode_error(error: &WallpaperDecodeServiceError) {
+        eprintln!("AureaOS wallpaper: decode pipeline error; desktop background remains active: {error}");
         tracing::warn!(%error, "Desktop wallpaper is not ready; using desktop background");
     }
 }
