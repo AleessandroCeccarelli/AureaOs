@@ -78,13 +78,8 @@ impl WallpaperPreferencesStore {
         let mut content = String::new();
         for (index, preference) in preferences.iter().enumerate() {
             let path = preference.image_path().unwrap_or("");
-            let escaped_path = path.replace('\\', "\\\\").replace('\n', "\\n");
-            let mode = match preference.scale_mode() {
-                WallpaperScaleMode::Fill => "fill",
-                WallpaperScaleMode::Fit => "fit",
-                WallpaperScaleMode::Stretch => "stretch",
-                WallpaperScaleMode::Center => "center",
-            };
+            let escaped_path = encode_path(path);
+            let mode = encode_mode(preference.scale_mode());
             content.push_str(&format!("workspace.{index}.path={escaped_path}\n"));
             content.push_str(&format!("workspace.{index}.mode={mode}\n"));
         }
@@ -118,46 +113,27 @@ impl WallpaperPreferencesStore {
         Ok(())
     }
 
-    /// Persists preferences with a same-directory atomic rename and mode 0600.
+    /// Persists the legacy single-wallpaper preference format.
+    ///
+    /// Kept for callers that still manage one global desktop background.
     pub fn save(&self, preferences: &WallpaperPreferences) -> io::Result<()> {
-        let parent = self.path.parent().ok_or_else(|| {
-            io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "wallpaper config path has no parent",
-            )
-        })?;
-        fs::create_dir_all(parent)?;
-        let temporary = self
-            .path
-            .with_extension(format!("conf.{}.tmp", std::process::id()));
-        let mut options = OpenOptions::new();
-        options.write(true).create_new(true);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::OpenOptionsExt;
-            options.mode(0o600);
-        }
-        let mut file = options.open(&temporary)?;
         let path = preferences.image_path().unwrap_or("");
-        let mode = match preferences.scale_mode() {
-            WallpaperScaleMode::Fill => "fill",
-            WallpaperScaleMode::Fit => "fit",
-            WallpaperScaleMode::Stretch => "stretch",
-            WallpaperScaleMode::Center => "center",
-        };
-        let escaped_path = path.replace('\\', "\\\\").replace('\n', "\\n");
-        let result =
-            writeln!(file, "path={escaped_path}\nmode={mode}").and_then(|()| file.sync_all());
-        if let Err(error) = result {
-            let _ = fs::remove_file(&temporary);
-            return Err(error);
-        }
-        drop(file);
-        if let Err(error) = fs::rename(&temporary, &self.path) {
-            let _ = fs::remove_file(&temporary);
-            return Err(error);
-        }
-        Ok(())
+        let mode = encode_mode(preferences.scale_mode());
+        let escaped_path = encode_path(path);
+        self.write_atomic(&format!("path={escaped_path}\nmode={mode}\n"))
+    }
+}
+
+fn encode_path(path: &str) -> String {
+    path.replace('\\', "\\\\").replace('\n', "\\n")
+}
+
+fn encode_mode(mode: WallpaperScaleMode) -> &'static str {
+    match mode {
+        WallpaperScaleMode::Fill => "fill",
+        WallpaperScaleMode::Fit => "fit",
+        WallpaperScaleMode::Stretch => "stretch",
+        WallpaperScaleMode::Center => "center",
     }
 }
 
