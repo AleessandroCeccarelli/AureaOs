@@ -264,7 +264,19 @@ impl GlesNativeCursorTexture {
         loop {
             let result = match self.decode_rx.try_recv() {
                 Ok(result) => result,
-                Err(TryRecvError::Empty | TryRecvError::Disconnected) => break,
+                Err(TryRecvError::Empty) => break,
+                Err(TryRecvError::Disconnected) => {
+                    // A worker panic or unexpected exit disconnects the result
+                    // channel. Retaining pending keys would keep the event loop
+                    // polling forever even though no decode can ever complete.
+                    // The built-in GLES arrow remains available as a safe fallback.
+                    self.pending_keys.clear();
+                    self.decode_tx = None;
+                    tracing::warn!(
+                        "AureaOS Xcursor decode worker stopped; retaining built-in pointer"
+                    );
+                    break;
+                }
             };
             self.pending_keys.remove(&result.key);
             // The worker has already selected the raster nearest to this
