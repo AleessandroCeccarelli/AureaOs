@@ -520,3 +520,11 @@ The session integration now:
 - returns that status to systemd instead of hiding the failure behind an interactive shell.
 
 This is an observability correction, not a graphics fix. It does not claim that DRM/KMS, GBM, EGL/GLES, wallpaper rendering or cursor scanout work on physical hardware. No tests, builds, CI, ISO creation or hardware boot were run for this change, in accordance with the current development instruction.
+
+## Independent Fedora recovery TTY — 2026-12-02
+
+The live image now keeps tty1 reserved for the native AureaOS compositor and explicitly enables Fedora's standard `getty@tty2.service` as an independent text-login path. If the graphical session fails, the operator can try `Ctrl+Alt+F2` to reach the tty2 login and inspect systemd, DRM/KMS, GBM and EGL/GLES without relying on the desktop.
+
+A working tty2 login confirms that the kernel reached systemd userspace and that the text-console/login path is operational; it does not prove every Fedora service or graphics subsystem is healthy. If KMS/VT switching itself fails, tty2 may not become visible, so this fallback is not an absolute guarantee.
+
+No tests, builds, CI, ISO creation or physical boot were run for this configuration change.
