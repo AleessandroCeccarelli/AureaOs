@@ -164,6 +164,11 @@ impl<'a> RenderScene<'a> {
         self
     }
 
+    /// Returns the eased progress and direction for the active transition.
+    pub fn workspace_transition(&self) -> Option<(f64, i8)> {
+        self.workspace_transition
+    }
+
     /// Returns the physical horizontal offset for the incoming workspace scene.
     ///
     /// The incoming scene starts just outside the output and settles at zero.
