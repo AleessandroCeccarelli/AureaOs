@@ -130,6 +130,8 @@ impl SmithayDrmOutput {
                 }
             }
         }
+        self.desktop_artwork_cache
+            .retain_asset_keys("system:window-preview", &retained_preview_keys);
 
         Ok(())
     }
@@ -276,6 +278,7 @@ impl SmithayDrmOutput {
         let columns = if inputs.len() <= 2 { inputs.len() as u32 } else { 3 };
         let previews = DesktopWindowPreviewLayout::grid(panel_bounds, &inputs, columns, 24, 16);
 
+        let mut retained_preview_keys = Vec::with_capacity(previews.len());
         for preview in previews {
             let Some((id, buffer_revision, snapshot)) = snapshots.iter().find(|(id, _, _)| id == preview.id()) else {
                 continue;
@@ -288,6 +291,7 @@ impl SmithayDrmOutput {
                 revision: identity.finish() ^ buffer_revision.rotate_left(17),
                 pixel_size: snapshot.width().max(snapshot.height()),
             };
+            retained_preview_keys.push(key);
             self.desktop_artwork_cache
                 .prepare(renderer, key, snapshot.clone())
                 .map_err(|error| error.to_string())?;
