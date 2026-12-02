@@ -253,7 +253,10 @@ impl GlesNativeCursorTexture {
         if self.assets.contains_key(key) || self.pending_keys.contains(key) {
             return;
         }
-        if self.retry_after.get(key).is_some_and(|retry| Instant::now() < *retry) {
+        if self
+            .retry_after
+            .get(key)
+            .is_some_and(|retry| Instant::now() < *retry) {
             return;
         }
         self.retry_after.remove(key);
@@ -274,10 +277,8 @@ impl GlesNativeCursorTexture {
                 // A busy bounded worker is temporary backpressure, not a
                 // permanent decode failure. Schedule a modest retry so an
                 // otherwise idle desktop does not leave the cursor on fallback.
-                self.retry_after.insert(
-                    key.to_owned(),
-                    Instant::now() + CURSOR_QUEUE_RETRY_DELAY,
-                );
+                self.retry_after
+                    .insert(key.to_owned(), Instant::now() + CURSOR_QUEUE_RETRY_DELAY);
             }
             Err(TrySendError::Disconnected(_)) => {
                 self.pending_keys.remove(key);
@@ -315,20 +316,16 @@ impl GlesNativeCursorTexture {
             // The worker has already selected the raster nearest to this
             // request's output scale. Preserve that choice for HiDPI displays.
             let Ok(mut metadata) = result.frames else {
-                self.retry_after.insert(
-                    retry_key,
-                    Instant::now() + CURSOR_DECODE_RETRY_DELAY,
-                );
+                self.retry_after
+                    .insert(retry_key, Instant::now() + CURSOR_DECODE_RETRY_DELAY);
                 continue;
             };
             let byte_len = metadata
                 .iter()
                 .try_fold(0usize, |total, frame| total.checked_add(frame.rgba8.len()));
             let Some(mut byte_len) = byte_len else {
-                self.retry_after.insert(
-                    retry_key,
-                    Instant::now() + CURSOR_DECODE_RETRY_DELAY,
-                );
+                self.retry_after
+                    .insert(retry_key, Instant::now() + CURSOR_DECODE_RETRY_DELAY);
                 continue;
             };
             if byte_len > MAX_ASSET_BYTES {
@@ -336,10 +333,8 @@ impl GlesNativeCursorTexture {
                 byte_len = metadata.first().map_or(0, |frame| frame.rgba8.len());
             }
             if metadata.is_empty() || byte_len > MAX_CACHED_BYTES {
-                self.retry_after.insert(
-                    retry_key,
-                    Instant::now() + CURSOR_DECODE_RETRY_DELAY,
-                );
+                self.retry_after
+                    .insert(retry_key, Instant::now() + CURSOR_DECODE_RETRY_DELAY);
                 continue;
             }
 
@@ -378,10 +373,8 @@ impl GlesNativeCursorTexture {
                 });
             }
             if upload_failed || frames.is_empty() {
-                self.retry_after.insert(
-                    retry_key,
-                    Instant::now() + CURSOR_DECODE_RETRY_DELAY,
-                );
+                self.retry_after
+                    .insert(retry_key, Instant::now() + CURSOR_DECODE_RETRY_DELAY);
                 continue;
             }
 
@@ -410,10 +403,8 @@ impl GlesNativeCursorTexture {
             if self.assets.len() >= MAX_CACHED_ASSETS
                 || self.cached_bytes.saturating_add(byte_len) > MAX_CACHED_BYTES
             {
-                self.retry_after.insert(
-                    retry_key,
-                    Instant::now() + CURSOR_DECODE_RETRY_DELAY,
-                );
+                self.retry_after
+                    .insert(retry_key, Instant::now() + CURSOR_DECODE_RETRY_DELAY);
                 continue;
             }
             self.retry_after.remove(&retry_key);
