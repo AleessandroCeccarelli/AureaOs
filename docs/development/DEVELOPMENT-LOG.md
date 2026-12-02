@@ -557,3 +557,12 @@ A review of the actual desktop entry point found that Aurea Desktop already crea
 The session launcher also distinguishes three states instead of checking only for the simultaneous absence of `/dev/dri/card0` and `/dev/dri`: missing DRM directory, existing directory with no card node, and a directory with card nodes. This avoids silently missing a common device-node failure when the kernel exposes a DRM card other than `card0`.
 
 No tests, builds, CI, ISO generation or hardware boot were run.
+
+
+### First successful KMS presentation is now explicitly observable — 2026-12-02
+
+The native Smithay output registry now emits one persistent-console/journal diagnostic for each output the first time its queued frame is confirmed complete by the matching DRM CRTC VBlank. The marker includes the AureaOS output ID, DRM node and CRTC. It is emitted only after `SmithayDrmOutput::frame_submitted()` reports completion; renderer initialization, scene rendering, queue submission, or an unrelated VBlank cannot produce this message.
+
+This closes an important observability gap in the boot investigation: the recovery report can now distinguish a compositor that initialized its graphics stack from one that actually completed its first KMS presentation. The marker proves frame presentation completion, not that the intended wallpaper asset rather than the desktop background was decoded; wallpaper readiness remains a separate state to inspect.
+
+No tests, builds, compilation, CI, ISO creation or hardware boot were run.
