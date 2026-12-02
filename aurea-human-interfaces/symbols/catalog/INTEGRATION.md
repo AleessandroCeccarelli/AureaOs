@@ -4,7 +4,7 @@
 
 ## Purpose
 
-Describe the future integration direction for symbols in AureaOS applications. This is a design contract, not an implemented API or runtime loader.
+Describe the future integration direction for symbols in AureaOS applications. The semantic Rust API and verified source mappings are implemented in `components/aurea-human-interfaces/src/symbols.rs`. This document also describes the remaining runtime integration work.
 
 ## Intended request model
 
@@ -27,6 +27,6 @@ Regular/Filled variants and source sizes must be verified per asset. The future 
 
 ## Runtime direction
 
-The future shared interface should hide upstream paths from applications and provide stable names, variant selection and runtime loading. API shape, asset packaging, fallback behavior and loader implementation remain to be designed alongside the shared AureaOS UI library.
+The shared interface hides upstream paths from callers. `SymbolName` provides stable semantic names, `SymbolVariant` selects Regular/Filled, and `SymbolSource` returns the exact retained SVG path. The current API is a source catalog only: asset packaging, logical sizing, fallback behavior and runtime loading remain to be implemented alongside the shared AureaOS UI library.
 
 The source collection remains curated. Expansion is driven by actual shell and application requirements, not a goal to mirror the entire upstream pack.
