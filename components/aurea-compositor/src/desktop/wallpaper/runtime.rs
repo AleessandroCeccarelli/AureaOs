@@ -98,13 +98,10 @@ impl WallpaperRuntime {
                     ) => {
                         self.decoder = None;
                         self.pending_submission = selected.cloned();
-                        self.decoder_retry_at =
-                            Some(Instant::now() + Duration::from_secs(1));
-                        Self::log_decode_error(
-                            &WallpaperDecodeServiceError::Worker(
-                                aurea_media::DecodeWorkerError::WorkerStopped,
-                            ),
-                        );
+                        self.decoder_retry_at = Some(Instant::now() + Duration::from_secs(1));
+                        Self::log_decode_error(&WallpaperDecodeServiceError::Worker(
+                            aurea_media::DecodeWorkerError::WorkerStopped,
+                        ));
                     }
                     error => {
                         Self::log_decode_error(&error);
@@ -119,7 +116,9 @@ impl WallpaperRuntime {
         // asset to the fresh worker rather than retaining a dead service forever.
         if self.decoder.is_none() {
             if selected.is_none()
-                || self.decoder_retry_at.is_some_and(|retry_at| Instant::now() < retry_at)
+                || self
+                    .decoder_retry_at
+                    .is_some_and(|retry_at| Instant::now() < retry_at)
             {
                 return None;
             }
@@ -160,11 +159,9 @@ impl WallpaperRuntime {
                 )) => {
                     self.decoder = None;
                     self.decoder_retry_at = Some(Instant::now() + Duration::from_secs(1));
-                    Self::log_decode_error(
-                        &WallpaperDecodeServiceError::Worker(
-                            aurea_media::DecodeWorkerError::WorkerStopped,
-                        ),
-                    );
+                    Self::log_decode_error(&WallpaperDecodeServiceError::Worker(
+                        aurea_media::DecodeWorkerError::WorkerStopped,
+                    ));
                     return None;
                 }
                 Err(error) => {
@@ -259,7 +256,9 @@ impl WallpaperRuntime {
     /// A selected asset remains pending while a failed worker awaits bounded retry.
     pub fn decode_pending(&self) -> bool {
         self.pending_submission.is_some()
-            || (self.decoder.is_none() && self.selected_asset_key.is_some() && self.pixels.is_none())
+            || (self.decoder.is_none()
+                && self.selected_asset_key.is_some()
+                && self.pixels.is_none())
             || self
                 .decoder
                 .as_ref()
