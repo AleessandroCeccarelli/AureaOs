@@ -442,7 +442,9 @@ impl AureaCompositor {
     ///
     /// Callback handles remain in the surface state until the matching KMS
     /// VBlank. A later client commit therefore cannot have its callbacks
-    /// completed by an older frame.
+    /// completed by an older frame. Destroyed surfaces are skipped during
+    /// capture, while already captured callback resources are still completed
+    /// if their surface is destroyed before the VBlank.
     pub(crate) fn capture_frame_callbacks(&mut self, output_id: OutputId) {
         let captured = self
             .surface_output_tracker
