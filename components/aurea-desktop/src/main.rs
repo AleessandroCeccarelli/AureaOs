@@ -40,7 +40,7 @@ fn main() {
             None
         });
     let wallpaper_preferences = WallpaperPreferencesStore::new()
-        .and_then(|store| store.load())
+        .and_then(|store| store.load_workspaces())
         .unwrap_or_else(|error| {
             diagnostics::record(
                 "WARN",
@@ -48,37 +48,36 @@ fn main() {
             );
             Default::default()
         });
-    let wallpaper_fit = match wallpaper_preferences.scale_mode() {
-        WallpaperScaleMode::Fill => WallpaperFitMode::Fill,
-        WallpaperScaleMode::Fit => WallpaperFitMode::Fit,
-        WallpaperScaleMode::Stretch => WallpaperFitMode::Stretch,
-        WallpaperScaleMode::Center => WallpaperFitMode::Center,
-    };
-    let wallpaper_asset = wallpaper_preferences
-        .image_path()
-        .and_then(|path| match WallpaperAsset::from_file(path) {
-            Ok(asset) => Some(asset),
-            Err(error) => {
-                diagnostics::record(
-                    "WARN",
-                    &format!(
-                        "Selected wallpaper could not be loaded; using AureaOS default: {error}"
-                    ),
-                );
-                None
-            }
-        })
-        .or_else(WallpaperAsset::default_wallpaper);
-
     let compositor_factory =
         compositor_factory::DesktopCompositorFactory::with_keyboard_layout(selected_layout);
-    let compositor_factory = match wallpaper_asset {
-        Some(asset) => compositor_factory.with_wallpaper(asset, wallpaper_fit),
+    let compositor_factory = match WallpaperAsset::default_wallpaper() {
+        Some(default_asset) => {
+            let wallpapers = wallpaper_preferences.map(|preferences| {
+                let fit_mode = match preferences.scale_mode() {
+                    WallpaperScaleMode::Fill => WallpaperFitMode::Fill,
+                    WallpaperScaleMode::Fit => WallpaperFitMode::Fit,
+                    WallpaperScaleMode::Stretch => WallpaperFitMode::Stretch,
+                    WallpaperScaleMode::Center => WallpaperFitMode::Center,
+                };
+                let asset = preferences
+                    .image_path()
+                    .and_then(|path| match WallpaperAsset::from_file(path) {
+                        Ok(asset) => Some(asset),
+                        Err(error) => {
+                            diagnostics::record(
+                                "WARN",
+                                &format!("Workspace wallpaper could not be loaded; using the built-in wallpaper: {error}"),
+                            );
+                            None
+                        }
+                    })
+                    .unwrap_or_else(|| default_asset.clone());
+                (asset, fit_mode)
+            });
+            compositor_factory.with_workspace_wallpapers(wallpapers)
+        }
         None => {
-            diagnostics::record(
-                "WARN",
-                "No usable wallpaper asset; desktop background fallback remains active",
-            );
+            diagnostics::record("WARN", "Built-in wallpaper unavailable; compositor fallback remains active");
             compositor_factory
         }
     };
