@@ -450,7 +450,12 @@ impl AureaCompositor {
             .filter_map(|surface| {
                 let callbacks = with_states(&surface, |states| {
                     let attributes = states.cached_state.get::<SurfaceAttributes>();
-                    attributes.current().frame_callbacks.iter().cloned().collect::<Vec<_>>()
+                    attributes
+                        .current()
+                        .frame_callbacks
+                        .iter()
+                        .cloned()
+                        .collect::<Vec<_>>()
                 });
                 (!callbacks.is_empty()).then_some((surface, callbacks))
             })
@@ -466,7 +471,10 @@ impl AureaCompositor {
         let timestamp = self.frame_callback_epoch.elapsed().as_millis() as u32;
 
         for (surface, callbacks) in captured {
-            let callback_ids = callbacks.iter().map(|callback| callback.id()).collect::<HashSet<_>>();
+            let callback_ids = callbacks
+                .iter()
+                .map(|callback| callback.id())
+                .collect::<HashSet<_>>();
             let completed = with_states(&surface, |states| {
                 let mut attributes = states.cached_state.get::<SurfaceAttributes>();
                 let pending = &mut attributes.current().frame_callbacks;
