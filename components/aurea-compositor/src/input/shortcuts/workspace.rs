@@ -11,6 +11,15 @@ use super::action::ShortcutAction;
 
 /// Resolves Super + Ctrl + arrow-key desktop navigation without consuming modified variants.
 pub(super) fn resolve(keysym: u32, modifiers: ModifiersState) -> Option<ShortcutAction> {
+    if keysym == keysyms::KEY_Escape
+        && !modifiers.logo
+        && !modifiers.ctrl
+        && !modifiers.alt
+        && !modifiers.shift
+    {
+        return Some(ShortcutAction::DismissPanel);
+    }
+
     if !modifiers.logo || !modifiers.ctrl || modifiers.alt || modifiers.shift {
         return None;
     }
