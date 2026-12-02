@@ -18,11 +18,13 @@ User=aurea
 PAMName=aurea-desktop
 TTYPath=/dev/tty1
 StandardInput=tty-force
-StandardOutput=journal
-StandardError=journal
+# Keep startup and graphics errors visible both on the boot display and in journald.
+StandardOutput=journal+console
+StandardError=journal+console
 TTYReset=yes
 TTYVHangup=yes
-TTYVTDisallocate=yes
+# Preserve the last diagnostic messages when the compositor exits.
+TTYVTDisallocate=no
 UtmpIdentifier=tty1
 UtmpMode=user
 Environment=RUST_BACKTRACE=1
