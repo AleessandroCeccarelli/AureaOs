@@ -5,6 +5,8 @@
 
 //! Semantic view model for per-workspace wallpaper settings.
 
+use aurea_desktop_api::desktop::{WallpaperPreferences, WallpaperScaleMode};
+
 use crate::{
     controls::{ControlId, ControlRole, Widget},
     geometry::Rect,
@@ -33,8 +35,64 @@ pub struct WallpaperChoice {
 /// Editable settings for one virtual workspace.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct WorkspaceWallpaperSettings {
+    /// A known choice ID, or the original path when it is not in the bundled catalog.
     pub selected_wallpaper: Option<String>,
     pub placement: WallpaperPlacement,
+}
+
+impl From<WallpaperScaleMode> for WallpaperPlacement {
+    fn from(mode: WallpaperScaleMode) -> Self {
+        match mode {
+            WallpaperScaleMode::Fill => Self::Fill,
+            WallpaperScaleMode::Fit => Self::Fit,
+            WallpaperScaleMode::Stretch => Self::Stretch,
+            WallpaperScaleMode::Center => Self::Center,
+        }
+    }
+}
+
+impl From<WallpaperPlacement> for WallpaperScaleMode {
+    fn from(mode: WallpaperPlacement) -> Self {
+        match mode {
+            WallpaperPlacement::Fill => Self::Fill,
+            WallpaperPlacement::Fit => Self::Fit,
+            WallpaperPlacement::Stretch => Self::Stretch,
+            WallpaperPlacement::Center => Self::Center,
+        }
+    }
+}
+
+impl WorkspaceWallpaperSettings {
+    pub fn from_preferences(
+        preferences: &WallpaperPreferences,
+        choices: &[WallpaperChoice],
+    ) -> Self {
+        let selected_wallpaper = preferences.image_path().map(|path| {
+            choices
+                .iter()
+                .find(|choice| choice.source_path == path)
+                .map(|choice| choice.id.clone())
+                .unwrap_or_else(|| path.to_owned())
+        });
+        Self {
+            selected_wallpaper,
+            placement: preferences.scale_mode().into(),
+        }
+    }
+
+    pub fn to_preferences(&self, choices: &[WallpaperChoice]) -> WallpaperPreferences {
+        let mut preferences = WallpaperPreferences::default();
+        let path = self.selected_wallpaper.as_deref().map(|selected| {
+            choices
+                .iter()
+                .find(|choice| choice.id == selected)
+                .map(|choice| choice.source_path.clone())
+                .unwrap_or_else(|| selected.to_owned())
+        });
+        preferences.set_image_path(path);
+        preferences.set_scale_mode(self.placement.into());
+        preferences
+    }
 }
 
 /// Settings view state shared by input and rendering adapters.
@@ -133,6 +191,25 @@ mod tests {
                 },
             ],
         )
+    }
+
+    #[test]
+    fn persisted_preferences_round_trip_through_the_view_model() {
+        let settings = view();
+        let mut preference = aurea_desktop_api::desktop::WallpaperPreferences::default();
+        preference.set_image_path(Some(
+            "/usr/share/aureaos/wallpapers/aureaos-warm-sand.jpg".into(),
+        ));
+        preference.set_scale_mode(aurea_desktop_api::desktop::WallpaperScaleMode::Fit);
+        let workspace = super::WorkspaceWallpaperSettings::from_preferences(
+            &preference,
+            settings.choices(),
+        );
+        assert_eq!(workspace.selected_wallpaper.as_deref(), Some("warm-sand"));
+        assert_eq!(
+            workspace.to_preferences(settings.choices()),
+            preference
+        );
     }
 
     #[test]
