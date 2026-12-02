@@ -91,7 +91,7 @@ L’architettura dei servizi desktop è progettata secondo il principio **local-
 
 Controllo ortografico e correzione automatica globali, dizionari personali e sostituzioni di testo sono obiettivi progettuali, non codice attualmente disponibile. La sincronizzazione futura opzionale di contatti, posta, calendari, note e impostazioni non dovrà essere un prerequisito per utilizzare il desktop.
 
-L’obiettivo Wayland-only/GLES2/EGL richiede inoltre un programma misurato di verifica della compatibilità delle applicazioni Flatpak. Non viene dichiarata compatibilità universale con Flathub.
+Le sorgenti applicative esterne non sono abilitate nell’immagine attuale. Un eventuale modello futuro di distribuzione di applicazioni esterne richiederà una decisione separata e verifiche di compatibilità specifiche.
 
 ### 1. Fondamenta desktop e grafiche
 
@@ -138,22 +138,21 @@ Il desktop dovrà avere un’identità AureaOS coerente e non basarsi su un ambi
 - **Aurea Wallet:** definire ambito funzionale, modello delle credenziali, architettura di sicurezza e requisiti di archiviazione prima dell’implementazione.
 - **Fides:** sviluppare gestore file grafico e flussi comuni di gestione dei file.
 - **Quaero:** ricerca globale di applicazioni, file, cartelle, impostazioni e azioni di sistema supportate.
-- **Aurea Store:** sviluppare interfaccia del negozio ufficiale e integrazione Flathub/Flatpak.
+- **Aurea Store:** sviluppare l'applicazione proprietaria del negozio; le sorgenti applicative esterne restano non abilitate e da decidere.
 - **Aurea Update:** implementare esperienza di aggiornamento dei componenti di sistema specifici AureaOS.
 - **Aurea Time:** sviluppare backup e ripristino del sistema, incluso il recupero completo.
 - **Strumenti di sistema:** sviluppare interfacce previste per gestione stampanti, scanner e monitoraggio risorse.
 
 Queste applicazioni dovranno seguire il contratto condiviso AureaOS Human Interfaces e rispettare la separazione delle responsabilità di sistema.
 
-### 5. Integrazione delle applicazioni di terze parti
+### 5. Sorgenti e applicazioni esterne — non attive
 
-- Integrare Flathub come sorgente applicativa di Aurea Store.
-- Integrare flussi Flatpak di installazione, esecuzione, rimozione e aggiornamento.
-- Presentare chiaramente informazioni, provenienza, permessi e limiti dell’isolamento delle applicazioni.
-- Fornire browser, client di posta, suite per ufficio e altre applicazioni desktop utili di terze parti.
-- Mantenere separati gli aggiornamenti delle applicazioni di terze parti da quelli Fedora e AureaOS.
+- Non abilitare Flathub, remoti Flatpak di terze parti o altre sorgenti applicative esterne nell’immagine attuale.
+- Non includere applicazioni GUI di terze parti estranee al progetto nella distribuzione attuale.
+- Mantenere Aurea Store come applicazione futura di prima parte, senza presumere una politica di sorgenti non ancora approvata.
+- Valutare un eventuale modello esterno solo con una decisione di prodotto separata e una revisione di compatibilità, sicurezza e licenze.
 
-Le applicazioni di terze parti non sono prodotti sviluppati direttamente da AureaOS. Il loro utilizzo permette al progetto di concentrarsi sul desktop, sull’integrazione di sistema e sulle applicazioni fondamentali.
+Questa sezione non autorizza l’inclusione di applicazioni esterne nella base AureaOS Roma 1.0.
 
 ### 6. Fondazione di sistema e distribuzione
 
@@ -169,7 +168,7 @@ Le applicazioni di terze parti non sono prodotti sviluppati direttamente da Aure
 
 - Validare la sessione desktop completa su hardware fisico rappresentativo.
 - Testare installazione, primo avvio, sessione utente, aggiornamenti e ripristino.
-- Validare Aurea Store e i flussi delle applicazioni Flatpak di terze parti.
+- Validare le applicazioni e i servizi di prima parte previsti; non sono richiesti flussi Flatpak di terze parti.
 - Rivedere sicurezza, permessi, accessibilità e localizzazione.
 - Completare documentazione e criteri di rilascio.
 - Produrre e validare l’immagine di installazione AureaOS Roma 1.0.
@@ -189,7 +188,7 @@ L’ordine seguente descrive le priorità tecniche attuali. Alcuni filoni potran
 9. Costruire e testare un’immagine di sviluppo avviabile.
 10. Sviluppare fondamenta GUI condivise ed esperienza desktop AureaOS, incluse Impostazioni e Impostazioni rapide.
 11. Sviluppare e integrare le applicazioni di prima parte previste per Roma 1.0.
-12. Integrare Flathub e Flatpak attraverso Aurea Store.
+12. Definire, con decisione separata, se e come Aurea Store potrà supportare sorgenti applicative esterne in una versione futura.
 13. Validare il prodotto completo e definire i criteri di rilascio Roma 1.0.
 
 ## Stato di applicazioni e componenti
@@ -204,19 +203,20 @@ Ambito e implementazione restano soggetti a sviluppo e validazione. L’inclusio
 
 Aurea Display Intelligence resta un sottosistema pianificato. Nel compositor esistono fondamenta iniziali per dispositivi DRM e ciclo di vita delle uscite. Il controllo colore Night Light è presente a livello di policy/API; l'elaborazione colore nel renderer GLES e la validazione hardware sono ancora da completare. Impostazione delle modalità video, controllo VRR, politica di refresh adattivo, servizio e persistenza degli orari, comunicazione delle capacità e interfaccia delle impostazioni restano incompleti.
 
-Sonus, Visio ed Explora restano candidati. Explora, se sviluppato, potrebbe essere un futuro browser di prima parte AureaOS, ma non è un requisito per Roma 1.0. Si veda [Applicazioni di prima parte pianificate](../product/PLANNED-APPLICATIONS.md).
+Visio è il lettore video di prima parte previsto per Roma 1.0 e non deve gestire file audio autonomi, PDF o documenti Office. La riproduzione audio sarà una funzione separata da progettare; Sonus resta un possibile nome/concept, non una decisione definitiva. Explora resta un candidato per un browser futuro. Si veda [Applicazioni di prima parte pianificate](../product/PLANNED-APPLICATIONS.md).
 
 Passkey a livello di sistema, integrazione Aurea AI/ChatGPT e Aurea Media API restano concetti esplorativi o candidati. Non sono impegni per Roma 1.0.
 
-Browser, client di posta, suite per ufficio e altre applicazioni selezionate di terze parti dovrebbero coprire le esigenze comuni in Roma 1.0. Restano separate dal catalogo delle applicazioni sviluppate da AureaOS.
+L’immagine attuale non include applicazioni desktop di terze parti. Le esigenze non ancora coperte saranno affrontate attraverso lo sviluppo e l’integrazione delle applicazioni di prima parte, usando i componenti di sistema forniti da Fedora.
 
 ## Domini di aggiornamento
 
-AureaOS distingue tre domini indipendenti:
+AureaOS distingue due domini di aggiornamento attivi:
 
 1. **Base Fedora:** pacchetti e aggiornamenti di sicurezza forniti dalla fondazione Fedora.
 2. **Sistema AureaOS:** componenti desktop, applicazioni, servizi e risorse specifiche mantenuti da AureaOS.
-3. **Applicazioni Flatpak:** applicazioni di terze parti installate e gestite tramite Aurea Store, Flatpak e sorgenti supportate come Flathub.
+
+Un eventuale terzo dominio per applicazioni esterne non è attivo né approvato.
 
 Ogni dominio richiede responsabilità chiare, verifica d’integrità e un processo di aggiornamento adeguato alle proprie funzioni.
 
