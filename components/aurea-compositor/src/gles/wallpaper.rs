@@ -112,9 +112,10 @@ impl GlesWallpaperTexture {
 
         let destination = draw.destination();
         let uv = draw.uv();
-        // Smithay 0.7 expects the source rectangle in logical texture
-        // coordinates and the element location in physical output coordinates.
-        // TextureBuffer is imported at scale 1, so source coordinates are pixels.
+        // Smithay 0.7 expects the element location and size in output-local
+        // logical coordinates. Layout/crop geometry is calculated in physical
+        // output pixels, while the scale-1 texture's source coordinates remain
+        // numerically equal to its pixel coordinates.
         let source: Rectangle<f64, Logical> = Rectangle::new(
             (
                 f64::from(uv.min()[0]) * f64::from(self.width),
@@ -127,7 +128,10 @@ impl GlesWallpaperTexture {
             )
                 .into(),
         );
-        let location: (f64, f64) = (destination.x() as f64, destination.y() as f64);
+        let location: (f64, f64) = (
+            f64::from(destination.x()) / output_scale,
+            f64::from(destination.y()) / output_scale,
+        );
         let size: Size<i32, Logical> = (
             (f64::from(destination.width()) / output_scale).round() as i32,
             (f64::from(destination.height()) / output_scale).round() as i32,
