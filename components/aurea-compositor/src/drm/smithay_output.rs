@@ -13,7 +13,7 @@
 mod artwork;
 mod modeset;
 
-use std::collections::HashMap;
+use std::{collections::HashMap, time::{Duration, Instant}};
 
 use smithay::{
     backend::{
@@ -68,6 +68,7 @@ pub struct SmithayDrmOutput {
     mode_transition: modeset::KmsModeTransition,
     /// True only after queue_frame accepted a frame awaiting its CRTC VBlank.
     frame_pending: bool,
+    frame_pending_since: Option<Instant>,
     first_wallpaper_scene_logged: bool,
     first_empty_frame_logged: bool,
     first_frame_queued_logged: bool,
@@ -121,6 +122,7 @@ impl SmithayDrmOutput {
             desktop_artwork_snapshots: HashMap::new(),
             mode_transition: modeset::KmsModeTransition::new(native_modes),
             frame_pending: false,
+            frame_pending_since: None,
             first_wallpaper_scene_logged: false,
             first_empty_frame_logged: false,
             first_frame_queued_logged: false,
@@ -258,6 +260,7 @@ impl SmithayDrmOutput {
         }
 
         self.frame_pending = true;
+        self.frame_pending_since = Some(Instant::now());
         if !self.first_frame_queued_logged {
             eprintln!(
                 "AureaOS graphics: first KMS frame queued; output={}x{} scene_elements={} mapped_toplevels={} wallpaper_element={} named_cursor={} render_fence_sync={}",
@@ -289,6 +292,7 @@ impl SmithayDrmOutput {
             .map_err(|error| format!("Smithay KMS VBlank completion failed: {error}"))?;
         if completed {
             self.frame_pending = false;
+            self.frame_pending_since = None;
             self.mode_transition.frame_completed();
         }
         // A VBlank without a completed Smithay frame is not proof that KMS
@@ -300,6 +304,13 @@ impl SmithayDrmOutput {
     /// Returns whether a queued frame is waiting for its matching CRTC VBlank.
     pub fn has_pending_frame(&self) -> bool {
         self.frame_pending
+    }
+
+    /// Detects a KMS submission whose matching VBlank has not arrived in time.
+    /// This is diagnostic only: it never releases scanout ownership itself.
+    pub fn pending_frame_exceeded(&self, timeout: Duration) -> bool {
+        self.frame_pending_since
+            .is_some_and(|submitted_at| submitted_at.elapsed() >= timeout)
     }
 
     /// Returns whether the cursor decoder or animation needs another render pass.
@@ -318,6 +329,7 @@ impl SmithayDrmOutput {
             .clear()
             .map_err(|error| format!("Smithay KMS output disable failed: {error}"))?;
         self.frame_pending = false;
+        self.frame_pending_since = None;
         Ok(())
     }
 
