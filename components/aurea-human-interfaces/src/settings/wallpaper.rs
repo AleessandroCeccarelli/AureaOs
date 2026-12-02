@@ -104,6 +104,24 @@ pub struct WallpaperSettingsView {
 }
 
 impl WallpaperSettingsView {
+    /// Creates a view from the persisted four-workspace preference snapshot.
+    pub fn from_preferences(
+        preferences: &[WallpaperPreferences; WORKSPACE_COUNT],
+        choices: Vec<WallpaperChoice>,
+    ) -> Self {
+        let workspaces = std::array::from_fn(|index| {
+            WorkspaceWallpaperSettings::from_preferences(&preferences[index], &choices)
+        });
+        Self::new(workspaces, choices)
+    }
+
+    /// Converts the edited view back to the persistent desktop API contract.
+    pub fn to_preferences(&self) -> [WallpaperPreferences; WORKSPACE_COUNT] {
+        std::array::from_fn(|index| {
+            self.workspaces[index].to_preferences(&self.choices)
+        })
+    }
+
     pub fn new(
         workspaces: [WorkspaceWallpaperSettings; WORKSPACE_COUNT],
         choices: Vec<WallpaperChoice>,
@@ -205,6 +223,27 @@ mod tests {
             super::WorkspaceWallpaperSettings::from_preferences(&preference, settings.choices());
         assert_eq!(workspace.selected_wallpaper.as_deref(), Some("warm-sand"));
         assert_eq!(workspace.to_preferences(settings.choices()), preference);
+    }
+
+    #[test]
+    fn full_view_round_trips_all_four_persisted_workspaces() {
+        let choices = view().choices().to_vec();
+        let preferences = std::array::from_fn(|index| {
+            let mut preference = aurea_desktop_api::desktop::WallpaperPreferences::default();
+            if index % 2 == 0 {
+                preference.set_image_path(Some(
+                    "/usr/share/aureaos/wallpapers/aureaos-blue-flow.jpg".into(),
+                ));
+            }
+            preference.set_scale_mode(if index == 2 {
+                aurea_desktop_api::desktop::WallpaperScaleMode::Center
+            } else {
+                aurea_desktop_api::desktop::WallpaperScaleMode::Fill
+            });
+            preference
+        });
+        let settings = WallpaperSettingsView::from_preferences(&preferences, choices);
+        assert_eq!(settings.to_preferences(), preferences);
     }
 
     #[test]
