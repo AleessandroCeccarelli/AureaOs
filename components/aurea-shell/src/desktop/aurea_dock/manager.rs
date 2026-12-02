@@ -6,7 +6,7 @@
 //! Public state manager for the AureaOS dock.
 
 use super::{
-    appearance::DockAppearance, launcher_mark::LauncherMark, quick_launch::QuickLaunch,
+    launcher_mark::LauncherMark, quick_launch::QuickLaunch,
     quick_settings::QuickSettings, running_apps::RunningApps, system_status::SystemStatus,
     visibility, window_previews::WindowPreviews,
 };
@@ -28,7 +28,6 @@ pub enum DockMode {
 pub struct DockManager {
     mode: DockMode,
     keyboard_revealed: bool,
-    appearance: DockAppearance,
     launcher_mark: LauncherMark,
     quick_launch: QuickLaunch,
     running_apps: RunningApps,
@@ -38,8 +37,6 @@ pub struct DockManager {
 }
 
 impl DockManager {
-    pub fn appearance(&self) -> &DockAppearance { &self.appearance }
-    pub fn appearance_mut(&mut self) -> &mut DockAppearance { &mut self.appearance }
     pub fn launcher_mark(&self) -> &LauncherMark { &self.launcher_mark }
     pub fn launcher_mark_mut(&mut self) -> &mut LauncherMark { &mut self.launcher_mark }
     pub fn quick_launch(&self) -> &QuickLaunch { &self.quick_launch }
