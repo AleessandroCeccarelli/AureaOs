@@ -90,6 +90,7 @@ install -D -m 0755 "$SESSION_SOURCE" /usr/local/bin/aurea-live-session
 if ! id aurea-recovery >/dev/null 2>&1; then
     useradd --create-home --shell /bin/bash --groups wheel aurea-recovery
 fi
+usermod --append --groups wheel aurea-recovery
 passwd --lock aurea-recovery >/dev/null
 install -d -m 0755 /etc/systemd/system/getty@tty2.service.d
 cat > /etc/systemd/system/getty@tty2.service.d/override.conf <<'GETTY_TTY2'
