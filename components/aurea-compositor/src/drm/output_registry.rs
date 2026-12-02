@@ -5,8 +5,7 @@
 
 //! Owns the active Smithay GLES presenter for each logical DRM output.
 
-use std::collections::{HashMap, HashSet};
-use std::fmt;
+use std::{collections::{HashMap, HashSet}, fmt, time::Duration};
 
 use smithay::reexports::drm::control::crtc;
 
@@ -66,6 +65,17 @@ impl SmithayOutputRegistry {
 
     pub(crate) fn iter(&self) -> impl Iterator<Item = (&OutputId, &SmithayDrmOutput)> {
         self.outputs.iter()
+    }
+
+    /// Lists presenters whose queued KMS frame exceeded the supplied deadline.
+    /// Detection does not alter buffer ownership; callers must disable the output.
+    pub(crate) fn expired_pending_frames(&self, timeout: Duration) -> Vec<OutputId> {
+        self.outputs
+            .iter()
+            .filter_map(|(output_id, presenter)| {
+                presenter.pending_frame_exceeded(timeout).then_some(*output_id)
+            })
+            .collect()
     }
 
     /// Whether any active presenter has asynchronous cursor work to display.
