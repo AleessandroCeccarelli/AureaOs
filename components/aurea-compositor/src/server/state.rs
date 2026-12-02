@@ -10,7 +10,9 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use aurea_desktop_api::display::{DisplayColorAdjustment, DisplayColorController};
+use aurea_desktop_api::display::DisplayColorController;
+#[cfg(feature = "drm")]
+use aurea_desktop_api::display::DisplayColorAdjustment;
 #[cfg(feature = "drm")]
 use aurea_desktop_api::input::{
     DesktopPointerBehaviorCommand, PointerSettingsCommand, TouchpadSettingsCommand,
