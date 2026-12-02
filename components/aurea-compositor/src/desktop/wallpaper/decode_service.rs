@@ -12,8 +12,6 @@ use std::{
 };
 
 use aurea_media::{DecodeError, DecodeLimits, DecodeWorker, DecodeWorkerError, ImageFormat};
-use sha2::{Digest, Sha256};
-
 use super::{WallpaperAsset, WallpaperFormat, WallpaperPixels, WallpaperPixelsError};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -105,8 +103,7 @@ impl WallpaperDecodeService {
         asset: Option<WallpaperAsset>,
     ) -> Result<Option<WallpaperDecodeKey>, WallpaperDecodeServiceError> {
         let asset_key = asset.as_ref().map(|asset| {
-            let digest: [u8; 32] = Sha256::digest(asset.bytes()).into();
-            (asset.id().to_owned(), digest)
+            (asset.id().to_owned(), asset.fingerprint())
         });
         if asset_key == self.requested_asset {
             if let Some(completed) = self.completed.as_ref() {
