@@ -316,7 +316,7 @@ impl SmithayDrmOutput {
             pixel_size: 1,
         };
         let snapshot = ShmBufferSnapshot::from_rgba8(1, 1, vec![alpha, green, blue, alpha])
-        .map_err(|error| format!("AureaOS Night Light overlay is invalid: {error}"))?;
+            .map_err(|error| format!("AureaOS Night Light overlay is invalid: {error}"))?;
 
         self.desktop_artwork_cache
             .retain_asset_keys(ASSET_ID, &[key]);
