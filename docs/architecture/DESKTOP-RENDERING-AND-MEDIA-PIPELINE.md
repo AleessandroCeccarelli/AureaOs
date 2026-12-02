@@ -429,4 +429,12 @@ The four virtual workspaces now each own an independent compositor-side wallpape
 
 Workspace switching updates both the window manager's active workspace and the desktop appearance manager before requesting the next output frame. The existing asynchronous wallpaper decoder follows the selected workspace's asset identity and refreshes the corresponding decoded pixels without blocking the render path.
 
-This increment establishes the compositor model only. There is not yet a user-facing workspace wallpaper selector or persistent per-workspace wallpaper configuration; the current startup wallpaper preference remains global. Desktop icon collections and their positions are also still held in one shared model, so independent desktop-item arrangements remain a separate follow-up. Those controls belong in the future Settings and desktop workspace-management presentation, not in this low-level implementation.
+This increment establishes the compositor model only. There is not yet a user-facing workspace wallpaper selector or persistent per-workspace wallpaper configuration; the current startup wallpaper preference remains global. Desktop item collections and selections are now isolated per workspace, while the system Trash visual state is propagated to every workspace. Each workspace can therefore retain its own desktop entries, positions and selected item. Persistence and user-facing controls remain future work in the relevant Settings sections.
+
+## Per-workspace desktop items and workspace OSD — 2 December 2026
+
+`AureaCompositor` now owns one `DesktopItemsManager` and one selection slot per virtual workspace. Desktop hit testing and render snapshots resolve against the active workspace. On a workspace switch, the compositor restores that workspace's selection and publishes it to the shell projection. Trash remains a system item in every workspace; its service-provided visual state is broadcast to all four models.
+
+A successful workspace switch also starts a 2.5-second OSD. The current Smithay GLES artwork path draws the one-based workspace number in white, using a large seven-segment glyph on a subtle dark plate at the upper-left of each output. The OSD is part of the immutable frame scene, remains above desktop panels and below the native pointer, and keeps frames scheduled until it expires.
+
+Per-workspace desktop item and selection state is currently in memory only. There is no Settings UI or persistence for these models yet. No formatting, build, tests, CI or physical-display validation has been run for this increment.
