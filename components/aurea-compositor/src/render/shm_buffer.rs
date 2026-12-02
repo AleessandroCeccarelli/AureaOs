@@ -150,6 +150,47 @@ impl ShmBufferSnapshot {
         &self.pixels
     }
 
+    /// Creates a bounded RGBA thumbnail while preserving the source aspect ratio.
+    ///
+    /// Nearest-neighbour sampling keeps this operation deterministic and bounds
+    /// the allocation independently of the client-provided source dimensions.
+    pub fn thumbnail(&self, max_width: u32, max_height: u32) -> Result<Self, ShmBufferError> {
+        if max_width == 0 || max_height == 0 || self.width == 0 || self.height == 0 {
+            return Err(ShmBufferError::InvalidDimensions);
+        }
+
+        let scale = (f64::from(max_width) / f64::from(self.width))
+            .min(f64::from(max_height) / f64::from(self.height))
+            .min(1.0);
+        let width = (f64::from(self.width) * scale).floor().max(1.0) as u32;
+        let height = (f64::from(self.height) * scale).floor().max(1.0) as u32;
+        let source = self.clone().into_rgba8();
+        let output_len = usize::try_from(width)
+            .ok()
+            .and_then(|w| usize::try_from(height).ok().and_then(|h| w.checked_mul(h)))
+            .and_then(|pixels| pixels.checked_mul(4))
+            .ok_or(ShmBufferError::SnapshotTooLarge)?;
+        if output_len > MAX_SHM_SNAPSHOT_BYTES {
+            return Err(ShmBufferError::SnapshotTooLarge);
+        }
+
+        let mut pixels = vec![0_u8; output_len];
+        for y in 0..height {
+            let source_y = (u64::from(y) * u64::from(source.height) / u64::from(height)) as u32;
+            for x in 0..width {
+                let source_x =
+                    (u64::from(x) * u64::from(source.width) / u64::from(width)) as u32;
+                let source_offset =
+                    ((source_y as usize * source.width as usize) + source_x as usize) * 4;
+                let target_offset = ((y as usize * width as usize) + x as usize) * 4;
+                pixels[target_offset..target_offset + 4]
+                    .copy_from_slice(&source.pixels[source_offset..source_offset + 4]);
+            }
+        }
+
+        Self::from_rgba8(width, height, pixels)
+    }
+
     /// Converts this owned snapshot in place to tightly packed RGBA8888.
     ///
     /// Wayland ARGB8888 and XRGB8888 are native-endian 32-bit values. On
@@ -268,6 +309,35 @@ impl ValidatedLayout {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn thumbnail_preserves_aspect_ratio_and_bounds_pixel_storage() {
+        let source = ShmBufferSnapshot::from_rgba8(
+            4,
+            2,
+            vec![
+                255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 0, 255,
+                10, 20, 30, 255, 40, 50, 60, 255, 70, 80, 90, 255, 100, 110, 120, 255,
+            ],
+        )
+        .unwrap();
+
+        let thumbnail = source.thumbnail(2, 2).unwrap();
+        assert_eq!((thumbnail.width(), thumbnail.height()), (2, 1));
+        assert_eq!(
+            thumbnail.pixels(),
+            &[255, 0, 0, 255, 0, 0, 255, 255]
+        );
+    }
+
+    #[test]
+    fn thumbnail_rejects_zero_sized_bounds() {
+        let source = ShmBufferSnapshot::from_rgba8(1, 1, vec![1, 2, 3, 255]).unwrap();
+        assert_eq!(
+            source.thumbnail(0, 10).unwrap_err(),
+            ShmBufferError::InvalidDimensions
+        );
+    }
 
     #[test]
     fn accepts_tightly_packed_buffer() {
