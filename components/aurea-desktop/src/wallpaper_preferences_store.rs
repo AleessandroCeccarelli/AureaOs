@@ -69,7 +69,10 @@ impl WallpaperPreferencesStore {
             Err(error) => return Err(error),
         };
         parse_workspace_preferences(&content).ok_or_else(|| {
-            io::Error::new(io::ErrorKind::InvalidData, "invalid workspace wallpaper configuration")
+            io::Error::new(
+                io::ErrorKind::InvalidData,
+                "invalid workspace wallpaper configuration",
+            )
         })
     }
 
@@ -88,10 +91,15 @@ impl WallpaperPreferencesStore {
 
     fn write_atomic(&self, content: &str) -> io::Result<()> {
         let parent = self.path.parent().ok_or_else(|| {
-            io::Error::new(io::ErrorKind::InvalidInput, "wallpaper config path has no parent")
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "wallpaper config path has no parent",
+            )
         })?;
         fs::create_dir_all(parent)?;
-        let temporary = self.path.with_extension(format!("conf.{}.tmp", std::process::id()));
+        let temporary = self
+            .path
+            .with_extension(format!("conf.{}.tmp", std::process::id()));
         let mut options = OpenOptions::new();
         options.write(true).create_new(true);
         #[cfg(unix)]
@@ -100,7 +108,9 @@ impl WallpaperPreferencesStore {
             options.mode(0o600);
         }
         let mut file = options.open(&temporary)?;
-        let result = file.write_all(content.as_bytes()).and_then(|()| file.sync_all());
+        let result = file
+            .write_all(content.as_bytes())
+            .and_then(|()| file.sync_all());
         if let Err(error) = result {
             let _ = fs::remove_file(&temporary);
             return Err(error);
@@ -147,7 +157,9 @@ fn parse_workspace_preferences(content: &str) -> Option<[WallpaperPreferences; 4
             let rest = key.strip_prefix("workspace.")?;
             let (index, field) = rest.split_once('.')?;
             let index: usize = index.parse().ok()?;
-            if index >= entries.len() { return None; }
+            if index >= entries.len() {
+                return None;
+            }
             let preferences = entries[index].get_or_insert_with(WallpaperPreferences::default);
             match field {
                 "path" if !paths[index] => {
@@ -161,10 +173,16 @@ fn parse_workspace_preferences(content: &str) -> Option<[WallpaperPreferences; 4
                 _ => return None,
             }
         }
-        if paths.iter().zip(modes.iter()).any(|(path, mode)| !path || !mode) {
+        if paths
+            .iter()
+            .zip(modes.iter())
+            .any(|(path, mode)| !path || !mode)
+        {
             return None;
         }
-        return Some(std::array::from_fn(|index| entries[index].take().unwrap_or_default()));
+        return Some(std::array::from_fn(|index| {
+            entries[index].take().unwrap_or_default()
+        }));
     }
     let legacy = parse_preferences(content)?;
     Some(std::array::from_fn(|_| {
@@ -252,7 +270,10 @@ mod tests {
         let content = "workspace.0.path=/wallpapers/one.jpg\nworkspace.0.mode=fill\nworkspace.1.path=/wallpapers/two\\\\night.jpg\nworkspace.1.mode=fit\nworkspace.2.path=\nworkspace.2.mode=center\nworkspace.3.path=/wallpapers/four.jpg\nworkspace.3.mode=stretch\n";
         let preferences = parse_workspace_preferences(content).unwrap();
         assert_eq!(preferences[0].image_path(), Some("/wallpapers/one.jpg"));
-        assert_eq!(preferences[1].image_path(), Some("/wallpapers/two\\night.jpg"));
+        assert_eq!(
+            preferences[1].image_path(),
+            Some("/wallpapers/two\\night.jpg")
+        );
         assert_eq!(preferences[1].scale_mode(), WallpaperScaleMode::Fit);
         assert_eq!(preferences[2].image_path(), Some(""));
         assert_eq!(preferences[3].scale_mode(), WallpaperScaleMode::Stretch);
@@ -261,14 +282,27 @@ mod tests {
     #[test]
     fn workspace_parser_rejects_missing_and_duplicate_fields() {
         assert!(parse_workspace_preferences("workspace.0.path=/one.jpg\n").is_none());
-        assert!(parse_workspace_preferences("workspace.0.path=/one.jpg\nworkspace.0.path=/two.jpg\nworkspace.0.mode=fill\n").is_none());
+        assert!(
+            parse_workspace_preferences(
+                "workspace.0.path=/one.jpg\nworkspace.0.path=/two.jpg\nworkspace.0.mode=fill\n"
+            )
+            .is_none()
+        );
     }
 
     #[test]
     fn legacy_preferences_are_applied_to_all_workspaces() {
         let preferences = parse_workspace_preferences("path=/legacy.jpg\nmode=fit\n").unwrap();
-        assert!(preferences.iter().all(|entry| entry.image_path() == Some("/legacy.jpg")));
-        assert!(preferences.iter().all(|entry| entry.scale_mode() == WallpaperScaleMode::Fit));
+        assert!(
+            preferences
+                .iter()
+                .all(|entry| entry.image_path() == Some("/legacy.jpg"))
+        );
+        assert!(
+            preferences
+                .iter()
+                .all(|entry| entry.scale_mode() == WallpaperScaleMode::Fit)
+        );
     }
 
     #[test]

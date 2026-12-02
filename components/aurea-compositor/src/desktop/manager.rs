@@ -59,15 +59,26 @@ impl DesktopManager {
     }
 
     /// Selects the wallpaper and fit policy for one virtual workspace.
-    pub fn set_workspace_wallpaper(&mut self, workspace: usize, asset: WallpaperAsset, fit_mode: WallpaperFitMode) -> bool {
-        let Some(wallpaper) = self.wallpapers.get_mut(workspace) else { return false; };
+    pub fn set_workspace_wallpaper(
+        &mut self,
+        workspace: usize,
+        asset: WallpaperAsset,
+        fit_mode: WallpaperFitMode,
+    ) -> bool {
+        let Some(wallpaper) = self.wallpapers.get_mut(workspace) else {
+            return false;
+        };
         wallpaper.select(asset);
         wallpaper.set_fit_mode(fit_mode);
         true
     }
 
     /// Applies the startup wallpaper consistently to every virtual workspace.
-    pub fn set_initial_wallpaper_for_all(&mut self, asset: WallpaperAsset, fit_mode: WallpaperFitMode) {
+    pub fn set_initial_wallpaper_for_all(
+        &mut self,
+        asset: WallpaperAsset,
+        fit_mode: WallpaperFitMode,
+    ) {
         for wallpaper in &mut self.wallpapers {
             wallpaper.select(asset.clone());
             wallpaper.set_fit_mode(fit_mode);
@@ -76,18 +87,25 @@ impl DesktopManager {
 
     /// Changes the active desktop appearance when the window manager switches workspace.
     pub fn switch_workspace(&mut self, workspace: usize) -> bool {
-        if workspace >= self.wallpapers.len() { return false; }
+        if workspace >= self.wallpapers.len() {
+            return false;
+        }
         self.active_workspace = workspace;
         true
     }
 
     /// Returns the active zero-based virtual workspace.
-    pub const fn active_workspace(&self) -> usize { self.active_workspace }
+    pub const fn active_workspace(&self) -> usize {
+        self.active_workspace
+    }
 
     /// Captures immutable desktop and wallpaper data for the next render frame.
     pub fn snapshot(&self) -> DesktopSnapshot {
         let color = self.background.resolve(self.theme);
-        DesktopSnapshot::new(DesktopSurface::new(color), self.wallpaper_manager().snapshot())
+        DesktopSnapshot::new(
+            DesktopSurface::new(color),
+            self.wallpaper_manager().snapshot(),
+        )
     }
 }
 
@@ -106,12 +124,16 @@ impl Default for DesktopManager {
 mod tests {
     use super::{DesktopBackground, DesktopManager, DesktopTheme};
 
-
     #[test]
     fn every_workspace_starts_with_the_same_builtin_wallpaper() {
         let manager = DesktopManager::default();
         for workspace in 0..crate::window_manager::WindowManager::WORKSPACE_COUNT {
-            assert_eq!(manager.wallpapers[workspace].selected().map(|asset| asset.id()), Some("aureaos-blue-flow"));
+            assert_eq!(
+                manager.wallpapers[workspace]
+                    .selected()
+                    .map(|asset| asset.id()),
+                Some("aureaos-blue-flow")
+            );
         }
     }
 
@@ -121,8 +143,14 @@ mod tests {
         let mut manager = DesktopManager::default();
         let custom = WallpaperAsset::from_bytes("workspace-two", b"BM".to_vec()).unwrap();
         assert!(manager.set_workspace_wallpaper(1, custom, WallpaperFitMode::Fit));
-        assert_eq!(manager.wallpapers[0].selected().map(|asset| asset.id()), Some("aureaos-blue-flow"));
-        assert_eq!(manager.wallpapers[1].selected().map(|asset| asset.id()), Some("workspace-two"));
+        assert_eq!(
+            manager.wallpapers[0].selected().map(|asset| asset.id()),
+            Some("aureaos-blue-flow")
+        );
+        assert_eq!(
+            manager.wallpapers[1].selected().map(|asset| asset.id()),
+            Some("workspace-two")
+        );
         assert_eq!(manager.wallpapers[1].fit_mode(), WallpaperFitMode::Fit);
     }
 
@@ -133,7 +161,10 @@ mod tests {
         let custom = WallpaperAsset::from_bytes("initial-user-wallpaper", b"BM".to_vec()).unwrap();
         manager.set_initial_wallpaper_for_all(custom, WallpaperFitMode::Center);
         for wallpaper in &manager.wallpapers {
-            assert_eq!(wallpaper.selected().map(|asset| asset.id()), Some("initial-user-wallpaper"));
+            assert_eq!(
+                wallpaper.selected().map(|asset| asset.id()),
+                Some("initial-user-wallpaper")
+            );
             assert_eq!(wallpaper.fit_mode(), WallpaperFitMode::Center);
         }
     }
@@ -146,7 +177,13 @@ mod tests {
         manager.set_workspace_wallpaper(2, custom, WallpaperFitMode::Fit);
         assert!(manager.switch_workspace(2));
         assert_eq!(manager.active_workspace(), 2);
-        assert_eq!(manager.snapshot().wallpaper().map(|wallpaper| wallpaper.asset().id()), Some("workspace-three"));
+        assert_eq!(
+            manager
+                .snapshot()
+                .wallpaper()
+                .map(|wallpaper| wallpaper.asset().id()),
+            Some("workspace-three")
+        );
         assert!(!manager.switch_workspace(crate::window_manager::WindowManager::WORKSPACE_COUNT));
     }
 

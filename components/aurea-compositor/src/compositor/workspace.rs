@@ -36,7 +36,10 @@ impl AureaCompositor {
         // Keep desktop appearance and visible application surfaces on the
         // same workspace identity before scheduling the next frame.
         if !self.desktop_manager.switch_workspace(workspace) {
-            tracing::error!(workspace, "Desktop appearance rejected a valid window workspace");
+            tracing::error!(
+                workspace,
+                "Desktop appearance rejected a valid window workspace"
+            );
             return false;
         }
 
@@ -47,13 +50,21 @@ impl AureaCompositor {
         self.workspace_osd_until = Some(now + std::time::Duration::from_millis(2500));
         self.workspace_transition = Some((
             now,
-            if workspace > previous_workspace { 1 } else { -1 },
+            if workspace > previous_workspace {
+                1
+            } else {
+                -1
+            },
         ));
         let selection_interaction = match self.desktop_selections[active_workspace].clone() {
             Some(id) => DesktopInteraction::DesktopItemSelected { id },
             None => DesktopInteraction::DesktopSelectionCleared,
         };
-        if self.desktop_interactions.send(selection_interaction).is_err() {
+        if self
+            .desktop_interactions
+            .send(selection_interaction)
+            .is_err()
+        {
             tracing::debug!("Shell workspace-selection receiver is no longer available");
         }
         self.focus_surface(self.window_manager.active_workspace_surface());

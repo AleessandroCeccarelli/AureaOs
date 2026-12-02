@@ -14,9 +14,7 @@ use aurea_desktop_api::{
     input::{InputDeviceId, InputDeviceProvider},
 };
 use smithay::{
-    backend::input::ButtonState,
-    input::pointer::ButtonEvent,
-    reexports::wayland_server::Resource,
+    backend::input::ButtonState, input::pointer::ButtonEvent, reexports::wayland_server::Resource,
     utils::SERIAL_COUNTER,
 };
 
@@ -45,7 +43,9 @@ impl AureaCompositor {
             self.pointer_manager
                 .update_button(device, button, state == ButtonState::Pressed);
         if state == ButtonState::Released
-            && self.desktop_panel_consumed_buttons.remove(&(device, button))
+            && self
+                .desktop_panel_consumed_buttons
+                .remove(&(device, button))
         {
             return;
         }
@@ -206,7 +206,11 @@ impl AureaCompositor {
             .iter()
             .filter(|output| output.is_enabled())
             .find_map(|output| {
-                let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                let bounds = self
+                    .output_manager
+                    .logical_bounds(output.id())
+                    .ok()
+                    .flatten()?;
                 let origin = bounds.origin();
                 let size = bounds.size();
                 let rect = DesktopRect::new(
@@ -235,7 +239,11 @@ impl AureaCompositor {
                 height: snapshot.height(),
             })
             .collect::<Vec<_>>();
-        let columns = if inputs.len() <= 2 { inputs.len() as u32 } else { 3 };
+        let columns = if inputs.len() <= 2 {
+            inputs.len() as u32
+        } else {
+            3
+        };
         let output_scale = self
             .output_manager
             .registry()
@@ -262,12 +270,10 @@ impl AureaCompositor {
                     .unwrap_or_else(|| f64::from(candidate.scale()))
             })
             .unwrap_or(1.0);
-        let panel_width_physical = (f64::from(output.width()) * output_scale)
-            .round()
-            .max(1.0) as u32;
-        let panel_height_physical = (f64::from(output.height()) * output_scale)
-            .round()
-            .max(1.0) as u32;
+        let panel_width_physical =
+            (f64::from(output.width()) * output_scale).round().max(1.0) as u32;
+        let panel_height_physical =
+            (f64::from(output.height()) * output_scale).round().max(1.0) as u32;
         let panel_width = panel_width_physical
             .saturating_mul(3)
             .saturating_div(4)
@@ -355,7 +361,10 @@ impl AureaCompositor {
         };
 
         for button in buttons {
-            if self.desktop_panel_consumed_buttons.remove(&(device, button)) {
+            if self
+                .desktop_panel_consumed_buttons
+                .remove(&(device, button))
+            {
                 continue;
             }
             pointer.button(

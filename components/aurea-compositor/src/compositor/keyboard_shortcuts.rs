@@ -31,7 +31,7 @@ impl AureaCompositor {
                 self.desktop_interactions
                     .send(aurea_desktop_api::desktop_interaction::DesktopInteraction::DismissActivePanel)
                     .is_ok()
-            },
+            }
             ShortcutAction::PreviousWorkspace | ShortcutAction::NextWorkspace => {
                 let current = self.window_manager.active_workspace();
                 let count = crate::window_manager::WindowManager::WORKSPACE_COUNT;

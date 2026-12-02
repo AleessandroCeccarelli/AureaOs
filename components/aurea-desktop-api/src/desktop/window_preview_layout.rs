@@ -207,10 +207,7 @@ mod tests {
         assert!(
             DesktopWindowPreviewLayout::preview_at(
                 &previews,
-                DesktopPoint::new(
-                    origin.x + i32::try_from(bounds.width()).unwrap(),
-                    origin.y
-                )
+                DesktopPoint::new(origin.x + i32::try_from(bounds.width()).unwrap(), origin.y)
             )
             .is_none()
         );
@@ -220,8 +217,14 @@ mod tests {
     fn overlapping_preview_hit_testing_prefers_the_last_preview() {
         let bounds = DesktopRect::new(DesktopPoint::new(10, 10), 100, 80).unwrap();
         let previews = vec![
-            DesktopWindowPreview { id: "back".into(), bounds },
-            DesktopWindowPreview { id: "front".into(), bounds },
+            DesktopWindowPreview {
+                id: "back".into(),
+                bounds,
+            },
+            DesktopWindowPreview {
+                id: "front".into(),
+                bounds,
+            },
         ];
 
         assert_eq!(

@@ -92,8 +92,8 @@ impl WallpaperRuntime {
                 WallpaperDecodeServiceError::Decode(_)
                     | WallpaperDecodeServiceError::InvalidPixels(_)
             );
-            let selected_is_default = selected
-                .is_some_and(|asset| asset.id() == "aureaos-blue-flow");
+            let selected_is_default =
+                selected.is_some_and(|asset| asset.id() == "aureaos-blue-flow");
             if can_fallback && !selected_is_default && !self.fallback_requested {
                 if let Some(default_asset) = WallpaperAsset::default_wallpaper() {
                     match decoder.select(Some(default_asset)) {

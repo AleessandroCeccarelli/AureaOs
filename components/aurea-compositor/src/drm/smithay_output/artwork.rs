@@ -165,8 +165,10 @@ impl SmithayDrmOutput {
             self.desktop_artwork_snapshots
                 .insert(dim_key, Some(panel_dimmer_snapshot()?));
         }
-        let dim_snapshot = self.desktop_artwork_snapshots
-            .get(&dim_key).and_then(Option::as_ref)
+        let dim_snapshot = self
+            .desktop_artwork_snapshots
+            .get(&dim_key)
+            .and_then(Option::as_ref)
             .ok_or_else(|| "Overview dimmer snapshot is unavailable".to_owned())?;
         self.desktop_artwork_cache
             .prepare(renderer, dim_key, dim_snapshot.clone())
@@ -198,15 +200,25 @@ impl SmithayDrmOutput {
             self.desktop_artwork_snapshots
                 .insert(panel_key, Some(overview_panel_snapshot(panel)?));
         }
-        let panel_snapshot = self.desktop_artwork_snapshots
-            .get(&panel_key).and_then(Option::as_ref)
+        let panel_snapshot = self
+            .desktop_artwork_snapshots
+            .get(&panel_key)
+            .and_then(Option::as_ref)
             .ok_or_else(|| "Overview panel snapshot is unavailable".to_owned())?;
         self.desktop_artwork_cache
             .prepare(renderer, panel_key, panel_snapshot.clone())
             .map_err(|error| error.to_string())?;
 
-        let panel_width = output_size.0.saturating_mul(3).saturating_div(4).min(960).max(1);
-        let panel_height = panel_width.saturating_mul(5).saturating_div(8).min(output_size.1.saturating_sub(32).max(1));
+        let panel_width = output_size
+            .0
+            .saturating_mul(3)
+            .saturating_div(4)
+            .min(960)
+            .max(1);
+        let panel_height = panel_width
+            .saturating_mul(5)
+            .saturating_div(8)
+            .min(output_size.1.saturating_sub(32).max(1));
         let location = (
             f64::from((output_size.0 - panel_width) / 2),
             f64::from((output_size.1 - panel_height) / 2),
@@ -245,7 +257,8 @@ impl SmithayDrmOutput {
             self.desktop_artwork_snapshots
                 .insert(key, Some(workspace_number_snapshot(workspace)?));
         }
-        let snapshot = self.desktop_artwork_snapshots
+        let snapshot = self
+            .desktop_artwork_snapshots
             .get(&key)
             .and_then(Option::as_ref)
             .ok_or_else(|| "Workspace OSD snapshot is unavailable".to_owned())?;
@@ -254,7 +267,10 @@ impl SmithayDrmOutput {
             .map_err(|error| error.to_string())?;
         let scale = target.effective_scale();
         let location = (24.0 * scale, 24.0 * scale);
-        let size = ((112.0 * scale).round() as i32, (128.0 * scale).round() as i32);
+        let size = (
+            (112.0 * scale).round() as i32,
+            (128.0 * scale).round() as i32,
+        );
         if let Some(element) = self.desktop_artwork_cache.render_element(
             &key,
             location,
@@ -296,7 +312,12 @@ impl SmithayDrmOutput {
         }
         let logical_width = (f64::from(target.width()) / scale).floor() as u32;
         let logical_height = (f64::from(target.height()) / scale).floor() as u32;
-        let panel_width_physical = target.width().saturating_mul(3).saturating_div(4).min(960).max(1);
+        let panel_width_physical = target
+            .width()
+            .saturating_mul(3)
+            .saturating_div(4)
+            .min(960)
+            .max(1);
         let panel_height_physical = panel_width_physical
             .saturating_mul(5)
             .saturating_div(8)
@@ -320,12 +341,18 @@ impl SmithayDrmOutput {
                 height: snapshot.height(),
             })
             .collect::<Vec<_>>();
-        let columns = if inputs.len() <= 2 { inputs.len() as u32 } else { 3 };
+        let columns = if inputs.len() <= 2 {
+            inputs.len() as u32
+        } else {
+            3
+        };
         let previews = DesktopWindowPreviewLayout::grid(panel_bounds, &inputs, columns, 24, 16);
 
         let mut retained_preview_keys = Vec::with_capacity(previews.len());
         for preview in previews {
-            let Some((id, buffer_revision, snapshot)) = snapshots.iter().find(|(id, _, _)| id == preview.id()) else {
+            let Some((id, buffer_revision, snapshot)) =
+                snapshots.iter().find(|(id, _, _)| id == preview.id())
+            else {
                 continue;
             };
             use std::hash::{Hash, Hasher};

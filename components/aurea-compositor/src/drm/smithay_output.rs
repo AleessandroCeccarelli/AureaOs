@@ -152,13 +152,7 @@ impl SmithayDrmOutput {
             .map(Into::into)
             .collect::<Vec<AureaGlesRenderElement>>();
 
-        self.prepare_desktop_artwork(
-            renderer,
-            scene,
-            target,
-            transition_offset,
-            &mut elements,
-        )?;
+        self.prepare_desktop_artwork(renderer, scene, target, transition_offset, &mut elements)?;
         self.prepare_context_menu_artwork(renderer, scene, target, &mut elements)?;
         self.prepare_active_panel_artwork(renderer, scene, target, &mut elements)?;
         self.prepare_workspace_transition(renderer, scene, target, &mut elements)?;
@@ -188,15 +182,12 @@ impl SmithayDrmOutput {
             self.wallpaper_cache
                 .prepare(renderer, wallpaper)
                 .map_err(|error| format!("AureaOS wallpaper preparation failed: {error}"))?;
-            if let Some(element) =
-                self.wallpaper_cache
-                    .render_element(
-                        output_size,
-                        scale,
-                        wallpaper.fit_mode(),
-                        transition_offset,
-                    )
-            {
+            if let Some(element) = self.wallpaper_cache.render_element(
+                output_size,
+                scale,
+                wallpaper.fit_mode(),
+                transition_offset,
+            ) {
                 elements.push(element.into());
                 wallpaper_element_present = true;
             }

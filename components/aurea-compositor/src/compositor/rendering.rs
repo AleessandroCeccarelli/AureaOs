@@ -125,11 +125,9 @@ impl AureaCompositor {
             })
             .with_desktop_items(
                 crate::desktop::DesktopItemsSnapshot::capture(self.desktop_items())
-                    .with_selected_item(
-                        self.desktop_selection.selected_item(),
-                    ),
+                    .with_selected_item(self.desktop_selection.selected_item()),
             )
-.with_workspace_osd(
+            .with_workspace_osd(
                 self.workspace_osd_active()
                     .then_some((self.window_manager.active_workspace() + 1) as u8),
             )

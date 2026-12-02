@@ -180,8 +180,7 @@ impl ShmBufferSnapshot {
         for y in 0..height {
             let source_y = (u64::from(y) * u64::from(self.height) / u64::from(height)) as u32;
             for x in 0..width {
-                let source_x =
-                    (u64::from(x) * u64::from(self.width) / u64::from(width)) as u32;
+                let source_x = (u64::from(x) * u64::from(self.width) / u64::from(width)) as u32;
                 let source_offset =
                     ((source_y as usize * self.width as usize) + source_x as usize) * 4;
                 let target_offset = ((y as usize * width as usize) + x as usize) * 4;
@@ -339,18 +338,15 @@ mod tests {
             4,
             2,
             vec![
-                255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 0, 255,
-                10, 20, 30, 255, 40, 50, 60, 255, 70, 80, 90, 255, 100, 110, 120, 255,
+                255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 0, 255, 10, 20, 30, 255,
+                40, 50, 60, 255, 70, 80, 90, 255, 100, 110, 120, 255,
             ],
         )
         .unwrap();
 
         let thumbnail = source.thumbnail(2, 2).unwrap();
         assert_eq!((thumbnail.width(), thumbnail.height()), (2, 1));
-        assert_eq!(
-            thumbnail.pixels(),
-            &[255, 0, 0, 255, 0, 0, 255, 255]
-        );
+        assert_eq!(thumbnail.pixels(), &[255, 0, 0, 255, 0, 0, 255, 255]);
     }
 
     #[test]

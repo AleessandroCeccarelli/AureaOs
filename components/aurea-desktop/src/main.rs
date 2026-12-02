@@ -77,7 +77,10 @@ fn main() {
             compositor_factory.with_workspace_wallpapers(wallpapers)
         }
         None => {
-            diagnostics::record("WARN", "Built-in wallpaper unavailable; compositor fallback remains active");
+            diagnostics::record(
+                "WARN",
+                "Built-in wallpaper unavailable; compositor fallback remains active",
+            );
             compositor_factory
         }
     };

@@ -316,10 +316,9 @@ impl<'a> RenderScene<'a> {
                     item.revision.hash(&mut revision);
                     let area = u64::from(item.snapshot.width())
                         .saturating_mul(u64::from(item.snapshot.height()));
-                    if largest
-                        .as_ref()
-                        .is_none_or(|(current_area, _): &(u64, Arc<ShmBufferSnapshot>)| area > *current_area)
-                    {
+                    if largest.as_ref().is_none_or(
+                        |(current_area, _): &(u64, Arc<ShmBufferSnapshot>)| area > *current_area,
+                    ) {
                         largest = Some((area, Arc::clone(&item.snapshot)));
                     }
                 }
