@@ -12,7 +12,7 @@ use std::{
     path::{Component, Path, PathBuf},
     sync::mpsc::{self, Receiver, SyncSender, TryRecvError, TrySendError},
     thread,
-    time::Instant,
+    time::{Duration, Instant},
 };
 
 use smithay::{
@@ -47,6 +47,7 @@ const MAX_PENDING_DECODE_REQUESTS: usize = 4;
 const MAX_CACHED_ASSETS: usize = 32;
 const MAX_CACHED_BYTES: usize = 16 * 1024 * 1024;
 const MAX_ASSET_BYTES: usize = 4 * 1024 * 1024;
+const CURSOR_DECODE_RETRY_DELAY: Duration = Duration::from_secs(2);
 
 struct CursorDecodeRequest {
     key: String,
@@ -97,6 +98,7 @@ pub struct GlesNativeCursorTexture {
     fallback: TextureBuffer<GlesTexture>,
     assets: HashMap<String, GlesCursorAsset>,
     pending_keys: HashSet<String>,
+    retry_after: HashMap<String, Instant>,
     decode_tx: Option<SyncSender<CursorDecodeRequest>>,
     decode_rx: Receiver<CursorDecodeResult>,
     cached_bytes: usize,
@@ -159,6 +161,7 @@ impl GlesNativeCursorTexture {
             fallback,
             assets: HashMap::new(),
             pending_keys: HashSet::new(),
+            retry_after: HashMap::new(),
             decode_tx,
             decode_rx: result_rx,
             cached_bytes: 0,
@@ -242,6 +245,10 @@ impl GlesNativeCursorTexture {
         if self.assets.contains_key(key) || self.pending_keys.contains(key) {
             return;
         }
+        if self.retry_after.get(key).is_some_and(|retry| Instant::now() < *retry) {
+            return;
+        }
+        self.retry_after.remove(key);
         let Some(sender) = &self.decode_tx else {
             return;
         };
@@ -279,15 +286,27 @@ impl GlesNativeCursorTexture {
                 }
             };
             self.pending_keys.remove(&result.key);
+            // A missing or malformed theme asset should not be reopened and
+            // reparsed on every frame. Retry after a short cooldown so a theme
+            // installation or transient filesystem issue can recover naturally.
+            let retry_key = result.key.clone();
             // The worker has already selected the raster nearest to this
             // request's output scale. Preserve that choice for HiDPI displays.
             let Ok(mut metadata) = result.frames else {
+                self.retry_after.insert(
+                    retry_key,
+                    Instant::now() + CURSOR_DECODE_RETRY_DELAY,
+                );
                 continue;
             };
             let byte_len = metadata
                 .iter()
                 .try_fold(0usize, |total, frame| total.checked_add(frame.rgba8.len()));
             let Some(mut byte_len) = byte_len else {
+                self.retry_after.insert(
+                    retry_key,
+                    Instant::now() + CURSOR_DECODE_RETRY_DELAY,
+                );
                 continue;
             };
             if byte_len > MAX_ASSET_BYTES {
@@ -295,6 +314,10 @@ impl GlesNativeCursorTexture {
                 byte_len = metadata.first().map_or(0, |frame| frame.rgba8.len());
             }
             if metadata.is_empty() || byte_len > MAX_CACHED_BYTES {
+                self.retry_after.insert(
+                    retry_key,
+                    Instant::now() + CURSOR_DECODE_RETRY_DELAY,
+                );
                 continue;
             }
 
@@ -333,6 +356,10 @@ impl GlesNativeCursorTexture {
                 });
             }
             if upload_failed || frames.is_empty() {
+                self.retry_after.insert(
+                    retry_key,
+                    Instant::now() + CURSOR_DECODE_RETRY_DELAY,
+                );
                 continue;
             }
 
@@ -361,8 +388,13 @@ impl GlesNativeCursorTexture {
             if self.assets.len() >= MAX_CACHED_ASSETS
                 || self.cached_bytes.saturating_add(byte_len) > MAX_CACHED_BYTES
             {
+                self.retry_after.insert(
+                    retry_key,
+                    Instant::now() + CURSOR_DECODE_RETRY_DELAY,
+                );
                 continue;
             }
+            self.retry_after.remove(&retry_key);
             let now = Instant::now();
             self.cached_bytes = self.cached_bytes.saturating_add(byte_len);
             self.assets.insert(
