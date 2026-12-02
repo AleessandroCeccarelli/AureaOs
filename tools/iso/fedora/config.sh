@@ -47,6 +47,34 @@ dnf5 makecache --refresh
 dnf5 repolist --enabled | grep -q 'rpmfusion-free' || fail "RPM Fusion Free repository is not enabled"
 dnf5 repolist --enabled | grep -q 'rpmfusion-nonfree' || fail "RPM Fusion Nonfree repository is not enabled"
 
+# Install the shared multimedia and office compatibility stack in the image.
+# GStreamer is the application-facing pipeline framework; FFmpeg supplies
+# broad demux/decode/encode/transcode coverage. RPM Fusion packages are
+# intentionally explicit so the image does not depend on a changing group
+# definition. Patent-encumbered formats remain subject to distribution review.
+dnf5 install -y \
+    ffmpeg \
+    gstreamer1-plugins-base \
+    gstreamer1-plugins-good \
+    gstreamer1-plugins-bad-free \
+    gstreamer1-plugins-ugly \
+    gstreamer1-plugin-libav \
+    gstreamer1-plugins-bad-freeworld \
+    libreoffice-writer \
+    libreoffice-calc \
+    libreoffice-impress \
+    libreoffice-draw \
+    libreoffice-math \
+    libreoffice-langpack-it
+
+# Fail the image build if the selected multimedia runtime is incomplete.
+for media_package in ffmpeg gstreamer1-plugins-base gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-plugins-ugly gstreamer1-plugin-libav; do
+    rpm -q "$media_package" >/dev/null 2>&1 || fail "required multimedia package is missing: $media_package"
+done
+for office_package in libreoffice-writer libreoffice-calc libreoffice-impress; do
+    rpm -q "$office_package" >/dev/null 2>&1 || fail "required office package is missing: $office_package"
+done
+
 # Configure the two system Flatpak sources explicitly. Flathub is the preferred
 # application source; Fedora Flatpaks remain enabled as the secondary source.
 # Flatpak remote priorities affect software-center selection and runtime lookup;
