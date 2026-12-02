@@ -286,6 +286,17 @@ mod tests {
         let mut service = WallpaperDecodeService::new().unwrap();
 
         let first = service.select(Some(first_asset)).unwrap().unwrap();
+
+        let mut first_finished = false;
+        for _ in 0..10_000 {
+            if service.poll().is_err() {
+                first_finished = true;
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+        assert!(first_finished, "first decode should leave the worker queue");
+
         let second = service.select(Some(second_asset)).unwrap().unwrap();
 
         assert_eq!(first.asset_id(), second.asset_id());
