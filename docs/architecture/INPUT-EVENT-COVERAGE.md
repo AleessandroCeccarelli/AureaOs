@@ -480,3 +480,7 @@ Primary and secondary pointer presses are now consumed while Overview or App Exp
 ### Overview preview refresh — 2026-12-02
 
 Window preview identities now include each root SHM surface's committed snapshot revision as well as its stable surface identity. When a client damages or replaces its buffer, the GLES texture key changes and the Overview uploads the new thumbnail instead of retaining the first frame indefinitely. Pointer hit-testing continues to use the stable surface identity and shared preview geometry; the buffer revision is intentionally not part of input identity. Build, test, CI, and physical-output validation remain pending for the end of this development block.
+
+### Subsurface-aware preview fallback — 2026-12-02
+
+Overview preview discovery now traverses each mapped toplevel's committed SHM surface tree. If the root surface has no SHM buffer but a child surface does, the compositor chooses the largest available SHM buffer as a bounded representative preview and hashes all traversed surface identities/revisions so child updates invalidate the cached texture. This is an interim fallback, not a pixel-accurate composition of the entire subsurface tree: positioning, stacking and multiple child buffers are not yet merged into one thumbnail. DMA-BUF-only trees remain excluded; importing them into an off-screen target requires a separate renderer-owned capture/synchronization lifecycle. Build, tests, CI and physical DRM validation remain pending.
