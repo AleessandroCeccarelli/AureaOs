@@ -484,3 +484,7 @@ Window preview identities now include each root SHM surface's committed snapshot
 ### Subsurface-aware preview fallback — 2026-12-02
 
 Overview preview discovery now traverses each mapped toplevel's committed SHM surface tree. If the root surface has no SHM buffer but a child surface does, the compositor chooses the largest available SHM buffer as a bounded representative preview and hashes all traversed surface identities/revisions so child updates invalidate the cached texture. This is an interim fallback, not a pixel-accurate composition of the entire subsurface tree: positioning, stacking and multiple child buffers are not yet merged into one thumbnail. DMA-BUF-only trees remain excluded; importing them into an off-screen target requires a separate renderer-owned capture/synchronization lifecycle. Build, tests, CI and physical DRM validation remain pending.
+
+### Escape routing boundary — 2 December 2026
+
+The global Escape binding is now conditional at execution time: it dismisses a compositor-owned desktop panel only while one is active. With no panel open, the shortcut handler returns control to normal keyboard delivery so focused Wayland applications retain their Escape key behavior. This is a source-level correction; grouped build and input validation remain pending.
