@@ -24,7 +24,7 @@ use smithay::{
     },
     output::Output,
     reexports::wayland_server::{
-        DisplayHandle,
+        DisplayHandle, Resource,
         protocol::{wl_callback::WlCallback, wl_shm::Format, wl_surface::WlSurface},
     },
     wayland::{
@@ -449,7 +449,7 @@ impl AureaCompositor {
             .into_iter()
             .filter_map(|surface| {
                 let callbacks = with_states(&surface, |states| {
-                    let attributes = states.cached_state.get::<SurfaceAttributes>();
+                    let mut attributes = states.cached_state.get::<SurfaceAttributes>();
                     attributes
                         .current()
                         .frame_callbacks
