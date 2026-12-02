@@ -42,6 +42,8 @@
   --aurea-dock-bg: rgba(247, 250, 255, 0.58);
   --aurea-dock-bg-strong: rgba(249, 251, 255, 0.76);
   --aurea-dock-border: rgba(255, 255, 255, 0.7);
+  --aurea-dock-text-primary: var(--aurea-text-primary);
+  --aurea-dock-text-secondary: var(--aurea-text-secondary);
 
   --aurea-panel-bg: rgba(255, 255, 255, 0.66);
   --aurea-panel-border: rgba(20, 28, 38, 0.08);
@@ -120,6 +122,8 @@
   --aurea-dock-bg: rgba(15, 22, 31, 0.58);
   --aurea-dock-bg-strong: rgba(18, 26, 36, 0.76);
   --aurea-dock-border: rgba(255, 255, 255, 0.08);
+  --aurea-dock-text-primary: var(--aurea-text-primary);
+  --aurea-dock-text-secondary: var(--aurea-text-secondary);
 
   --aurea-panel-bg: rgba(16, 27, 42, 0.72);
   --aurea-panel-border: rgba(255, 255, 255, 0.08);
