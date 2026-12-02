@@ -37,18 +37,53 @@ pub struct DockManager {
 }
 
 impl DockManager {
-    pub fn launcher_mark(&self) -> &LauncherMark { &self.launcher_mark }
-    pub fn launcher_mark_mut(&mut self) -> &mut LauncherMark { &mut self.launcher_mark }
-    pub fn quick_launch(&self) -> &QuickLaunch { &self.quick_launch }
-    pub fn quick_launch_mut(&mut self) -> &mut QuickLaunch { &mut self.quick_launch }
-    pub fn running_apps(&self) -> &RunningApps { &self.running_apps }
-    pub fn running_apps_mut(&mut self) -> &mut RunningApps { &mut self.running_apps }
-    pub fn window_previews(&self) -> &WindowPreviews { &self.window_previews }
-    pub fn window_previews_mut(&mut self) -> &mut WindowPreviews { &mut self.window_previews }
-    pub fn system_status(&self) -> &SystemStatus { &self.system_status }
-    pub fn system_status_mut(&mut self) -> &mut SystemStatus { &mut self.system_status }
-    pub fn quick_settings(&self) -> &QuickSettings { &self.quick_settings }
-    pub fn quick_settings_mut(&mut self) -> &mut QuickSettings { &mut self.quick_settings }
+    pub fn launcher_mark(&self) -> &LauncherMark {
+        &self.launcher_mark
+    }
+
+    pub fn launcher_mark_mut(&mut self) -> &mut LauncherMark {
+        &mut self.launcher_mark
+    }
+
+    pub fn quick_launch(&self) -> &QuickLaunch {
+        &self.quick_launch
+    }
+
+    pub fn quick_launch_mut(&mut self) -> &mut QuickLaunch {
+        &mut self.quick_launch
+    }
+
+    pub fn running_apps(&self) -> &RunningApps {
+        &self.running_apps
+    }
+
+    pub fn running_apps_mut(&mut self) -> &mut RunningApps {
+        &mut self.running_apps
+    }
+
+    pub fn window_previews(&self) -> &WindowPreviews {
+        &self.window_previews
+    }
+
+    pub fn window_previews_mut(&mut self) -> &mut WindowPreviews {
+        &mut self.window_previews
+    }
+
+    pub fn system_status(&self) -> &SystemStatus {
+        &self.system_status
+    }
+
+    pub fn system_status_mut(&mut self) -> &mut SystemStatus {
+        &mut self.system_status
+    }
+
+    pub fn quick_settings(&self) -> &QuickSettings {
+        &self.quick_settings
+    }
+
+    pub fn quick_settings_mut(&mut self) -> &mut QuickSettings {
+        &mut self.quick_settings
+    }
 
     pub fn mode(&self) -> DockMode {
         self.mode
