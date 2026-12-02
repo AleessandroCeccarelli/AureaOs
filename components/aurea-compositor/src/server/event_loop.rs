@@ -296,6 +296,11 @@ impl WaylandServer {
                 self.state.drm_surfaces.len(),
                 self.state.gles_backends.len()
             );
+            // Submit the built-in wallpaper to the decode worker before the
+            // first event-loop wait. The initial frame can still use the
+            // desktop color fallback, then wallpaper completion schedules
+            // the replacement frame through poll_wallpaper_decode().
+            self.state.compositor.poll_wallpaper_decode();
             self.state.compositor.request_all_output_frames();
         }
 
