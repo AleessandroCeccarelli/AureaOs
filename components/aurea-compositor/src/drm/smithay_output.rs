@@ -174,20 +174,21 @@ impl SmithayDrmOutput {
         // Named Wayland cursor icons are compositor-owned assets. The GLES
         // presenter keeps a renderer-local fallback while a bounded worker reads
         // and decodes the selected Light/Dark Xcursor theme off the render thread.
-        if scene.native_cursor_asset().is_some() {
-            if self.native_cursor_texture.is_none() {
-                self.native_cursor_texture =
-                    Some(GlesNativeCursorTexture::new(renderer).map_err(|error| {
-                        format!("AureaOS native cursor preparation failed: {error}")
-                    })?);
-            }
-            if let Some(cursor) = self
-                .native_cursor_texture
-                .as_mut()
-                .and_then(|texture| texture.render_element(renderer, scene, target))
-            {
-                elements.insert(0, cursor.into());
-            }
+        if scene.native_cursor_asset().is_some() && self.native_cursor_texture.is_none() {
+            self.native_cursor_texture =
+                Some(GlesNativeCursorTexture::new(renderer).map_err(|error| {
+                    format!("AureaOS native cursor preparation failed: {error}")
+                })?);
+        }
+        // Keep the cursor cache informed even when the pointer changes to a
+        // hidden/client surface. Its active animation key must be cleared or
+        // the event loop will continue scheduling frames for an invisible cursor.
+        if let Some(cursor) = self
+            .native_cursor_texture
+            .as_mut()
+            .and_then(|texture| texture.render_element(renderer, scene, target))
+        {
+            elements.insert(0, cursor.into());
         }
 
         let mut wallpaper_element_present = false;
