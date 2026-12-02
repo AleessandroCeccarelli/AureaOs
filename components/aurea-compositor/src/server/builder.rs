@@ -189,9 +189,32 @@ pub(super) fn build(
                 .register_device(path.clone())
                 .map_err(io::Error::other)?;
 
+            match crate::gpu::discover_gpu_selection_metadata(&path) {
+                Ok(metadata) => {
+                    if let Err(error) = state.gpu_manager.set_selection_metadata(&path, metadata) {
+                        eprintln!(
+                            "AureaOS: unable to store GPU selection metadata for {}: {error}",
+                            path.display()
+                        );
+                    }
+                }
+                Err(error) => {
+                    eprintln!(
+                        "AureaOS: GPU selection hints unavailable for {}: {error}",
+                        path.display()
+                    );
+                }
+            }
+
             state.udev_device_ids.push((node, path));
         }
     }
+
+    // Apply the same primary-GPU policy during initial startup as during
+    // later device removal. Without this, the initial inventory has no
+    // selected primary until a hotplug/removal event happens.
+    #[cfg(feature = "drm")]
+    let _ = state.gpu_manager.select_primary_by_policy();
 
     // Open every discovered device that can be acquired through the active
     // seat. A secondary GPU may be render-only or unavailable for KMS, so
