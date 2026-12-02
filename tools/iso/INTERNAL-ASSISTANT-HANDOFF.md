@@ -1021,3 +1021,12 @@ The Fedora image hook now writes real newline escapes in /etc/profile.d/aurea-re
 ## Current desktop failure/recovery behavior — 2026-12-02
 
 The current aurea-live-session wrapper runs aurea-desktop once, prints the exit status to tty1, and returns the compositor's status to systemd. It does not open an interactive shell and does not keep the service alive after compositor exit. The separate physical recovery login is provided by getty@tty2.service and the aurea-recovery account. Older development-log entries describing a tty1 recovery shell are historical and are superseded by the current wrapper behavior.
+## Virtual workspace desktop state — 2 December 2026
+
+- Four compositor virtual workspaces each own an independent `WallpaperManager`.
+- All workspaces start with the embedded `aureaos-blue-flow` wallpaper and Fill mode. The startup wallpaper preference is copied to all workspaces for a consistent initial session.
+- `AureaCompositor::switch_workspace` updates the window manager and compositor desktop appearance manager together before scheduling the next frame. The existing `WallpaperRuntime` switches decode selection by asset identity as frames are prepared.
+- Per-workspace wallpaper state is currently runtime-only. `WallpaperPreferencesStore` still persists one global wallpaper preference; do not claim independent persistence or UI controls.
+- Desktop item collections/positions are still shared through one `DesktopItemsManager`. Implement workspace-scoped desktop item models and selection state as a separate coherent increment before claiming that users can independently arrange icons/files per workspace.
+- Future wallpaper and workspace controls belong in the relevant Settings sections; keep UI work separate from compositor state and persistence.
+- Grouped build/tests/CI and physical workspace-switch validation remain pending.
