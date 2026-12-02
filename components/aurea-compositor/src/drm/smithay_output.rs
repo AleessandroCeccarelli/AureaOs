@@ -70,6 +70,7 @@ pub struct SmithayDrmOutput {
     frame_pending: bool,
     first_wallpaper_scene_logged: bool,
     first_empty_frame_logged: bool,
+    first_frame_queued_logged: bool,
 }
 
 impl SmithayDrmOutput {
@@ -122,6 +123,7 @@ impl SmithayDrmOutput {
             frame_pending: false,
             first_wallpaper_scene_logged: false,
             first_empty_frame_logged: false,
+            first_frame_queued_logged: false,
         };
         output.preload_static_desktop_artwork();
         Ok(output)
@@ -256,6 +258,19 @@ impl SmithayDrmOutput {
         }
 
         self.frame_pending = true;
+        if !self.first_frame_queued_logged {
+            eprintln!(
+                "AureaOS graphics: first KMS frame queued; output={}x{} scene_elements={} mapped_toplevels={} wallpaper_element={} named_cursor={} render_fence_sync={}",
+                output_size.0,
+                output_size.1,
+                elements.len(),
+                scene.len(),
+                wallpaper_element_present,
+                scene.native_cursor_asset().is_some(),
+                frame.needs_sync()
+            );
+            self.first_frame_queued_logged = true;
+        }
         Ok(true)
     }
 
