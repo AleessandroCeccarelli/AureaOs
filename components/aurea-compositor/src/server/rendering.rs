@@ -14,6 +14,37 @@ use crate::server::state::WaylandState;
 use smithay_gles_backend::SmithayGlesOutputBackend;
 
 pub(super) fn render_pending_outputs(state: &mut WaylandState) -> io::Result<()> {
+    // A queued page flip normally completes on the next CRTC VBlank. If the
+    // notifier never delivers that event, stop the affected KMS output rather
+    // than waiting forever or releasing a buffer that may still be scanned out.
+    const KMS_FRAME_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(3);
+    let expired_frames = state.smithay_outputs.expired_pending_frames(KMS_FRAME_TIMEOUT);
+    if !expired_frames.is_empty() {
+        let mut disable_errors = Vec::new();
+        for output_id in &expired_frames {
+            if let Err(error) = state.smithay_outputs.disable_output(*output_id) {
+                disable_errors.push(error);
+            }
+        }
+
+        let rollback = if disable_errors.is_empty() {
+            state.smithay_outputs.abort_staged_mode_batch()
+        } else {
+            Err(disable_errors.join("; "))
+        };
+        let mut message = format!(
+            "AureaOS: no matching DRM VBlank arrived within {} seconds for output(s) {}; affected KMS output(s) were disabled",
+            KMS_FRAME_TIMEOUT.as_secs(),
+            expired_frames.iter().map(u128::to_string).collect::<Vec<_>>().join(", ")
+        );
+        if let Err(error) = rollback {
+            message.push_str(&format!("; KMS mode rollback could not complete: {error}"));
+        }
+        if let Some(transaction) = state.pending_display_configuration.take() {
+            transaction.complete(Err(message.clone()));
+        }
+        return Err(io::Error::other(message));
+    }
     // An unplugged participant invalidates the whole mode transaction. Retry
     // its rollback at this event-loop safe point, but never render through an
     // unresolved transaction or while a participant still owns a queued frame.
