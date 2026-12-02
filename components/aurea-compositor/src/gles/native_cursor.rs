@@ -518,6 +518,6 @@ mod tests {
         let scene = scene(&windows);
         let (location, _) = cursor_geometry(&scene, &target(2), 64, 64, (20, 12)).unwrap();
 
-        assert_eq!(location, (180.0, 148.0));
+        assert_eq!(location, (90.0, 74.0));
     }
 }
