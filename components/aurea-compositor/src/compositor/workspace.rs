@@ -72,6 +72,26 @@ impl AureaCompositor {
         true
     }
 
+    /// Changes the wallpaper for one workspace without affecting the others.
+    ///
+    /// The render loop observes the new asset on its next frame and decodes it
+    /// through the existing asynchronous wallpaper runtime.
+    pub fn set_workspace_wallpaper(
+        &mut self,
+        workspace: usize,
+        asset: crate::desktop::WallpaperAsset,
+        fit_mode: crate::desktop::WallpaperFitMode,
+    ) -> bool {
+        if !self
+            .desktop_manager
+            .set_workspace_wallpaper(workspace, asset, fit_mode)
+        {
+            return false;
+        }
+        self.request_all_output_frames();
+        true
+    }
+
     /// Requests a bounded logical size for a managed toplevel.
     ///
     /// The new dimensions are sent to the client through the XDG configure
