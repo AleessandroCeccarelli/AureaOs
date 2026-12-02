@@ -28,7 +28,7 @@ impl AureaCompositor {
     ) {
         let logical = location.to_i32_round::<i32>();
         let selected = DesktopHitTest::item_id_at(
-            self.desktop_items.items(),
+            self.desktop_items().items(),
             DesktopPoint::new(logical.x, logical.y),
             crate::desktop::DESKTOP_ICON_LOGICAL_SIZE,
             crate::desktop::DESKTOP_ICON_LOGICAL_SIZE,
