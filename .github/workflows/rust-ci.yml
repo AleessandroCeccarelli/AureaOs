@@ -134,6 +134,8 @@ jobs:
           bash -n tools/iso/fedora/config.sh
           bash -n tools/iso/tests/validate-live-image.sh
           sh -n tools/iso/scripts/aurea-live-session
+          bash -n tools/iso/tests/test-live-session.sh
+          bash tools/iso/tests/test-live-session.sh
           bash -n tools/security/audit-rootfs-permissions.sh
           bash -n tools/security/tests/test-audit-rootfs-permissions.sh
           bash -n tools/installer/check-hardware-requirements.sh
