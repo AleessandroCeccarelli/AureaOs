@@ -80,10 +80,24 @@ fn retry_queued_device_changes(state: &mut WaylandState) {
 
         #[cfg(feature = "gles")]
         if !state.gles_backends.contains_key(&node) {
-            // Keep an existing device's refresh queued until its renderer is
-            // usable. Do not tear down its current native surface set first.
-            queue_changed_device(&mut state.udev_changed_devices, node);
-            continue;
+            // A transient EGL/GLES initialization failure must be recoverable.
+            // Previously this branch only requeued the device, so every later
+            // DRM event repeated the same check without ever rebuilding GBM
+            // or retrying the renderer. Re-establish dependencies in order,
+            // while keeping the existing DRM device owner intact.
+            if !state.gbm_devices.contains(node) {
+                if let Err(error) = super::super::gbm_lifecycle::register_gbm_device(state, node) {
+                    tracing::warn!(%node, %error, "AureaOS: deferred GBM recovery is still unavailable");
+                    queue_changed_device(&mut state.udev_changed_devices, node);
+                    continue;
+                }
+            }
+
+            if !super::super::gles_lifecycle::initialize_gles_backend(state, node) {
+                queue_changed_device(&mut state.udev_changed_devices, node);
+                continue;
+            }
+            super::super::gles_lifecycle::refresh_gles_dmabuf_feedback(state);
         }
 
         let result = restore_before_publish(
