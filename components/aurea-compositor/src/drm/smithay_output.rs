@@ -69,6 +69,7 @@ pub struct SmithayDrmOutput {
     /// True only after queue_frame accepted a frame awaiting its CRTC VBlank.
     frame_pending: bool,
     first_wallpaper_scene_logged: bool,
+    first_empty_frame_logged: bool,
 }
 
 impl SmithayDrmOutput {
@@ -120,6 +121,7 @@ impl SmithayDrmOutput {
             mode_transition: modeset::KmsModeTransition::new(native_modes),
             frame_pending: false,
             first_wallpaper_scene_logged: false,
+            first_empty_frame_logged: false,
         })
     }
 
@@ -205,6 +207,19 @@ impl SmithayDrmOutput {
             .map_err(|error| format!("Smithay GLES output rendering failed: {error}"))?;
 
         if frame.is_empty {
+            if !self.first_empty_frame_logged {
+                eprintln!(
+                    "AureaOS graphics: Smithay produced an empty frame; no KMS submission occurred; output={}x{} scene_elements={} mapped_toplevels={} wallpaper_element={} named_cursor={} staged_mode={}",
+                    output_size.0,
+                    output_size.1,
+                    elements.len(),
+                    scene.len(),
+                    wallpaper_element_present,
+                    scene.native_cursor_asset().is_some(),
+                    self.mode_transition.has_staged_mode()
+                );
+                self.first_empty_frame_logged = true;
+            }
             if self.mode_transition.has_staged_mode() {
                 return Err(self.rollback_error(
                     "Smithay produced an empty frame after a staged KMS mode change; no page flip can complete the display transaction".to_owned(),
