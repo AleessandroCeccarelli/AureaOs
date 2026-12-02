@@ -170,6 +170,7 @@ mod tests {
         let preferences = parse_preferences(&content).unwrap();
         assert_eq!(preferences.image_path(), Some(path));
     }
+
     #[test]
     fn rejects_unknown_keys_and_modes() {
         assert!(parse_preferences("path=/tmp/a.jpg\nmode=video\n").is_none());
