@@ -78,15 +78,14 @@ struct GlesCursorAsset {
 
 impl GlesCursorAsset {
     fn frame_at(&self, now: Instant) -> &GlesCursorFrame {
-        let delays = self
-            .frames
-            .iter()
-            .map(|frame| frame.delay_ms)
-            .collect::<Vec<_>>();
         let elapsed = now
             .saturating_duration_since(self.animation_started_at)
             .as_millis() as u64;
-        &self.frames[frame_index_for_elapsed(&delays, elapsed)]
+        &self.frames[frame_index_for_delays(
+            self.frames.iter().map(|frame| frame.delay_ms),
+            self.frames.len(),
+            elapsed,
+        )]
     }
 }
 
@@ -443,18 +442,22 @@ fn load_cursor_frames(
         .collect())
 }
 
-fn frame_index_for_elapsed(delays_ms: &[u32], elapsed_ms: u64) -> usize {
-    if delays_ms.len() <= 1 {
+fn frame_index_for_delays(
+    delays_ms: impl Iterator<Item = u32> + Clone,
+    frame_count: usize,
+    elapsed_ms: u64,
+) -> usize {
+    if frame_count <= 1 {
         return 0;
     }
     let total_ms = delays_ms
-        .iter()
-        .map(|delay| u64::from((*delay).max(1)))
+        .clone()
+        .map(|delay| u64::from(delay.max(1)))
         .sum::<u64>()
         .max(1);
     let mut position_ms = elapsed_ms % total_ms;
-    for (index, delay) in delays_ms.iter().enumerate() {
-        let duration = u64::from((*delay).max(1));
+    for (index, delay) in delays_ms.enumerate() {
+        let duration = u64::from(delay.max(1));
         if position_ms < duration {
             return index;
         }
@@ -556,13 +559,13 @@ mod tests {
     #[test]
     fn cursor_animation_uses_xcursor_delays_and_wraps() {
         let delays = [100, 200, 300];
-        assert_eq!(frame_index_for_elapsed(&delays, 0), 0);
-        assert_eq!(frame_index_for_elapsed(&delays, 99), 0);
-        assert_eq!(frame_index_for_elapsed(&delays, 100), 1);
-        assert_eq!(frame_index_for_elapsed(&delays, 299), 1);
-        assert_eq!(frame_index_for_elapsed(&delays, 300), 2);
-        assert_eq!(frame_index_for_elapsed(&delays, 599), 2);
-        assert_eq!(frame_index_for_elapsed(&delays, 600), 0);
+        assert_eq!(frame_index_for_delays(delays.iter().copied(), delays.len(), 0), 0);
+        assert_eq!(frame_index_for_delays(delays.iter().copied(), delays.len(), 99), 0);
+        assert_eq!(frame_index_for_delays(delays.iter().copied(), delays.len(), 100), 1);
+        assert_eq!(frame_index_for_delays(delays.iter().copied(), delays.len(), 299), 1);
+        assert_eq!(frame_index_for_delays(delays.iter().copied(), delays.len(), 300), 2);
+        assert_eq!(frame_index_for_delays(delays.iter().copied(), delays.len(), 599), 2);
+        assert_eq!(frame_index_for_delays(delays.iter().copied(), delays.len(), 600), 0);
     }
 
     #[test]
