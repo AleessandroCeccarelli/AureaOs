@@ -10,7 +10,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use aurea_desktop_api::display::DisplayColorController;
+use aurea_desktop_api::display::{DisplayColorAdjustment, DisplayColorController};
 #[cfg(feature = "drm")]
 use aurea_desktop_api::input::{
     DesktopPointerBehaviorCommand, PointerSettingsCommand, TouchpadSettingsCommand,
@@ -55,6 +55,9 @@ pub(super) struct WaylandState {
 
     /// Shared shell-owned output color policy, sampled by the render path.
     pub(super) display_color: DisplayColorController,
+    /// Last color policy rendered to the physical outputs; changes schedule a new frame.
+    #[cfg(feature = "drm")]
+    pub(super) last_display_color_adjustment: DisplayColorAdjustment,
     #[cfg(feature = "drm")]
     pub(super) touchpad_settings_receiver: Receiver<TouchpadSettingsCommand>,
     #[cfg(feature = "drm")]
