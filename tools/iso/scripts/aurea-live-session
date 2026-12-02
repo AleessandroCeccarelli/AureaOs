@@ -1,6 +1,16 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Run AureaOS and expose a recovery shell only if the desktop exits.
+# Start the native desktop and leave failures visible to systemd/journald.
+# Do not replace a failed compositor with an interactive shell: that masks
+# the service failure and makes the boot appear stuck in an unexplained loop.
+
+set -u
+
+logger --tag aurea-live-session -- "Starting native Wayland desktop on seat0/tty1" || true
+
+if [ ! -c /dev/dri/card0 ] && [ ! -d /dev/dri ]; then
+    logger --tag aurea-live-session -- "No DRM device directory is present; graphics startup cannot continue" || true
+fi
 
 if /usr/local/bin/aurea-desktop; then
     status=0
@@ -8,8 +18,8 @@ else
     status=$?
 fi
 
-message="AureaOS desktop exited with status ${status}. Recovery shell started on tty1."
-logger --tag aurea-live-session -- "$message" || true
+message="AureaOS compositor stopped with exit status ${status}; inspect this boot's aurea-desktop.service journal for the first DRM/GBM/EGL/GLES error."
+logger --priority err --tag aurea-live-session -- "$message" || true
 printf '\n%s\n' "$message" > /dev/tty 2>/dev/null || true
 
-exec /bin/bash --noprofile --norc </dev/tty >/dev/tty 2>&1
+exit "$status"
