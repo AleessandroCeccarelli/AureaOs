@@ -38,8 +38,12 @@ else
     status=$?
 fi
 
-message="AureaOS compositor stopped with exit status ${status}; inspect this boot's aurea-desktop.service journal for the first DRM/GBM/EGL/GLES error."
-logger --priority err --tag aurea-live-session -- "$message" || true
-printf '\n%s\n' "$message" > /dev/tty 2>/dev/null || true
+if [ "$status" -eq 0 ]; then
+    logger --tag aurea-live-session -- "AureaOS desktop session stopped cleanly" || true
+else
+    message="AureaOS compositor stopped with exit status ${status}; inspect this boot's aurea-desktop.service journal for the first DRM/GBM/EGL/GLES error."
+    logger --priority err --tag aurea-live-session -- "$message" || true
+    printf '\n%s\n' "$message" > /dev/tty 2>/dev/null || true
+fi
 
 exit "$status"
