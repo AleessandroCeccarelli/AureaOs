@@ -243,6 +243,30 @@ impl<'a> RenderScene<'a> {
         self.toplevels.iter().map(|toplevel| toplevel.surface)
     }
 
+    /// Builds bounded previews from the currently committed SHM buffers of
+    /// mapped toplevel roots. DMA-BUF-only windows are omitted until a safe
+    /// renderer-side off-screen capture path is available.
+    pub fn window_preview_snapshots(
+        &self,
+        max_width: u32,
+        max_height: u32,
+    ) -> Vec<(String, crate::render::shm_buffer::ShmBufferSnapshot)> {
+        use std::hash::{Hash, Hasher};
+
+        self.toplevels
+            .iter()
+            .filter_map(|toplevel| {
+                let surface = toplevel.surface.wl_surface();
+                let snapshot = crate::render::shm_surface::surface_snapshot(surface)?;
+                let thumbnail = snapshot.thumbnail(max_width, max_height).ok()?;
+
+                let mut identity = std::collections::hash_map::DefaultHasher::new();
+                surface.id().hash(&mut identity);
+                Some((format!("{:016x}", identity.finish()), thumbnail))
+            })
+            .collect()
+    }
+
     /// Returns the topmost client surface under a global logical pointer position.
     ///
     /// Smithay applies committed surface geometry and input regions, including
