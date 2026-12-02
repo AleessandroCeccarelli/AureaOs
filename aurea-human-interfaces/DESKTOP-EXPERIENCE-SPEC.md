@@ -66,7 +66,9 @@ Users must understand the difference between pinned applications, running applic
 
 ### 3.2 Appearance and placement
 
-The dock floats slightly above the bottom edge by default, with a restrained translucent surface, subtle border and soft shadow. It must remain legible over varied wallpapers in both themes.
+The dock spans the full usable screen width, edge to edge, and floats above the wallpaper with rounded (never bevelled or chamfered) corners. Its Aurea A launcher mark is oversized and protrudes above and below the dock surface. The application area separates pinned quick-launch entries from running applications; the system area remains aligned at the far right.
+
+The dock uses a restrained translucent, Windows-inspired neutral material with a subtle border and soft shadow. Its material follows the global desktop theme: a light surface with dark text in light mode, and a dark surface with light text in dark mode. Icons, labels, clock, date, tooltips, window previews and status indicators must preserve strong contrast. If wallpaper detail reduces readability, increase surface opacity or use the stronger dock material rather than weakening text contrast.
 
 Its visual behavior may take inspiration from KDE Plasma, but its taskbar role and application interactions remain familiar to Windows users.
 
@@ -219,6 +221,9 @@ A visual control must never claim a capability that the corresponding runtime se
 - [ ] The dock distinguishes pinned, running and minimized applications.
 - [ ] Quick Settings shows real system state.
 - [ ] Notifications are consistent and non-disruptive.
+- [ ] Light theme uses a light dock surface and dark readable text.
+- [ ] Dark theme uses a dark dock surface and light readable text.
+- [ ] Dock labels, previews, tooltips and status indicators retain sufficient contrast over varied wallpapers.
 - [ ] Light and dark themes preserve the same information hierarchy.
 - [ ] Reduced motion and reduced transparency remain usable.
 
