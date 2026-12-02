@@ -167,6 +167,35 @@ impl WallpaperSettingsView {
         self.workspaces[self.active_workspace].placement = placement;
     }
 
+    /// Activates a semantic control emitted by the Personalization layout.
+    ///
+    /// IDs 100..103 select a workspace, 200+ select a wallpaper choice and
+    /// 300..303 select its placement. Unknown IDs are ignored.
+    pub fn activate_control(&mut self, id: ControlId) -> bool {
+        match id.0 {
+            100..=103 => self.select_workspace((id.0 - 100) as usize),
+            200.. => {
+                let Some(choice) = self.choices.get((id.0 - 200) as usize) else {
+                    return false;
+                };
+                let selected = choice.id.clone();
+                self.select_wallpaper(&selected)
+            }
+            300..=303 => {
+                let placement = match id.0 - 300 {
+                    0 => WallpaperPlacement::Fill,
+                    1 => WallpaperPlacement::Fit,
+                    2 => WallpaperPlacement::Stretch,
+                    3 => WallpaperPlacement::Center,
+                    _ => return false,
+                };
+                self.set_placement(placement);
+                true
+            }
+            _ => false,
+        }
+    }
+
     /// Builds the keyboard/accessibility order for the workspace selector.
     pub fn workspace_widgets(&self, origin: (i32, i32)) -> [Widget; WORKSPACE_COUNT] {
         std::array::from_fn(|index| {
