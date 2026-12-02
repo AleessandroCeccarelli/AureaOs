@@ -102,7 +102,7 @@ grep -Fq 'aurea-recovery ALL=(ALL) NOPASSWD: ALL' "$TEMP/rootfs/etc/sudoers.d/au
 # Check the actual canonical Xcursor payload in SquashFS, not just index.theme.
 # Keep this list aligned with the build-time checks in Fedora config.sh.
 CURSOR_NAMES=(
-    default pointer text vertical-text crosshair help busy left_ptr_watch
+    default left_ptr pointer text vertical-text crosshair help busy left_ptr_watch
     not-allowed copy alias grab grabbing move all-scroll ew-resize ns-resize
     resize-nesw resize-nwse pencil up-arrow pin person zoom-in zoom-out context-menu
 )
