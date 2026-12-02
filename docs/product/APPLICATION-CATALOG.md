@@ -105,7 +105,7 @@ The current Roma 1.0 direction includes:
 - Quaero global search.
 - Fides file manager.
 - Aurea Wallet as a mandatory first-party system application and release requirement.
-- Aurea Store and its Flatpak/Flathub integration.
+- Aurea Store as a future first-party application; external application sources are not enabled in the current image.
 - Aurea Update.
 - Aurea Time.
 - The system tools labeled “planned for Roma 1.0” in the catalog.
