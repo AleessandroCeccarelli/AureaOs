@@ -422,3 +422,11 @@ The status above supersedes older paragraphs in this document that describe the 
 The repository still contains a substantial unregistered `src/OpenGL ES/` implementation tree and historical tests/docs. Those files are not proof of an active OpenGL ES runtime and must not be reconnected. The legacy CPU/GBM KMS path and `ManagedDrmSurface` transaction/recovery logic are separate concerns: retain them until their remaining KMS, rollback, hotplug and session responsibilities are either transferred to Smithay or deliberately removed with safe failure handling.
 
 No build, formatting, test, CI, ISO or physical-display validation was performed for this documentation correction.
+
+## Per-workspace wallpaper ownership — 2 December 2026
+
+The four virtual workspaces now each own an independent compositor-side wallpaper manager. All four start with the same embedded AureaOS wallpaper and Fill policy. The initial user wallpaper preference is seeded into all four workspaces so startup remains visually consistent; later wallpaper changes can target one workspace without mutating the others.
+
+Workspace switching updates both the window manager's active workspace and the desktop appearance manager before requesting the next output frame. The existing asynchronous wallpaper decoder follows the selected workspace's asset identity and refreshes the corresponding decoded pixels without blocking the render path.
+
+This increment establishes the compositor model only. There is not yet a user-facing workspace wallpaper selector or persistent per-workspace wallpaper configuration; the current startup wallpaper preference remains global. Desktop icon collections and their positions are also still held in one shared model, so independent desktop-item arrangements remain a separate follow-up. Those controls belong in the future Settings and desktop workspace-management presentation, not in this low-level implementation.
