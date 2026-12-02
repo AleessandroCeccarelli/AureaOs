@@ -11,8 +11,8 @@ use std::{
     sync::mpsc::{Receiver, TryRecvError},
 };
 
-use aurea_media::{DecodeError, DecodeLimits, DecodeWorker, DecodeWorkerError, ImageFormat};
 use super::{WallpaperAsset, WallpaperFormat, WallpaperPixels, WallpaperPixelsError};
+use aurea_media::{DecodeError, DecodeLimits, DecodeWorker, DecodeWorkerError, ImageFormat};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WallpaperDecodeKey {
@@ -102,9 +102,9 @@ impl WallpaperDecodeService {
         &mut self,
         asset: Option<WallpaperAsset>,
     ) -> Result<Option<WallpaperDecodeKey>, WallpaperDecodeServiceError> {
-        let asset_key = asset.as_ref().map(|asset| {
-            (asset.id().to_owned(), asset.fingerprint())
-        });
+        let asset_key = asset
+            .as_ref()
+            .map(|asset| (asset.id().to_owned(), asset.fingerprint()));
         if asset_key == self.requested_asset {
             if let Some(completed) = self.completed.as_ref() {
                 return Ok(Some(completed.clone()));
