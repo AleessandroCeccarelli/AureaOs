@@ -64,7 +64,9 @@ impl WallpaperRuntime {
                     asset.id(),
                     asset.bytes().len()
                 ),
-                None => eprintln!("AureaOS wallpaper: selection cleared; desktop background will be used"),
+                None => eprintln!(
+                    "AureaOS wallpaper: selection cleared; desktop background will be used"
+                ),
             }
             let Some(decoder) = self.decoder.as_mut() else {
                 return None;
@@ -106,7 +108,9 @@ impl WallpaperRuntime {
     }
 
     fn log_decode_error(error: &WallpaperDecodeServiceError) {
-        eprintln!("AureaOS wallpaper: decode pipeline error; desktop background remains active: {error}");
+        eprintln!(
+            "AureaOS wallpaper: decode pipeline error; desktop background remains active: {error}"
+        );
         tracing::warn!(%error, "Desktop wallpaper is not ready; using desktop background");
     }
 }
