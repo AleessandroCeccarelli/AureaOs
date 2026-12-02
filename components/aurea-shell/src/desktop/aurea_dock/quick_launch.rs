@@ -6,6 +6,7 @@
 //! Pinned quick-launch entries and their ordering.
 
 use super::sections::QuickLaunchApp;
+use aurea_human_interfaces::SymbolName;
 
 /// User-configurable quick-launch collection.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -13,7 +14,7 @@ pub struct QuickLaunch {
     entries: Vec<QuickLaunchApp>,
 }
 
-impl QuickLaunch {
+impl QuickLaunchApp {\n    /// Fluent artwork exposed through the shared Linux-friendly symbol catalog.\n    pub const fn symbol(self) -> SymbolName {\n        match self {\n            Self::Store => SymbolName::AppStore,\n            Self::FileManager => SymbolName::Folder,\n            Self::Browser => SymbolName::Globe,\n            Self::Mail => SymbolName::Mail,\n        }\n    }\n}\n\nimpl QuickLaunch {
     pub fn entries(&self) -> &[QuickLaunchApp] {
         &self.entries
     }
