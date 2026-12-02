@@ -73,6 +73,7 @@ struct GlesCursorAsset {
     frames: Vec<GlesCursorFrame>,
     byte_len: usize,
     animation_started_at: Instant,
+    last_used_at: Instant,
 }
 
 impl GlesCursorAsset {
@@ -181,7 +182,8 @@ impl GlesNativeCursorTexture {
         self.request_asset(name, scene.context_menu_theme(), requested_size, &key);
 
         let now = Instant::now();
-        if let Some(asset) = self.assets.get(&key) {
+        if let Some(asset) = self.assets.get_mut(&key) {
+            asset.last_used_at = now;
             let frame = asset.frame_at(now);
             let geometry = cursor_geometry(
                 scene,
@@ -316,13 +318,25 @@ impl GlesNativeCursorTexture {
                 continue;
             }
 
-            if self.assets.len() >= MAX_CACHED_ASSETS
+            // Evict the least recently used inactive assets until both cache
+            // limits can accommodate the new texture set. HashMap iteration
+            // order is arbitrary and must never be treated as recency.
+            while self.assets.len() >= MAX_CACHED_ASSETS
                 || self.cached_bytes.saturating_add(byte_len) > MAX_CACHED_BYTES
             {
-                if let Some(oldest_key) = self.assets.keys().next().cloned() {
-                    if let Some(oldest) = self.assets.remove(&oldest_key) {
-                        self.cached_bytes = self.cached_bytes.saturating_sub(oldest.byte_len);
-                    }
+                let eviction_key = self
+                    .assets
+                    .iter()
+                    .filter(|(key, _)| {
+                        key.as_str() != result.key && self.active_key.as_deref() != Some(key.as_str())
+                    })
+                    .min_by_key(|(_, asset)| asset.last_used_at)
+                    .map(|(key, _)| key.clone());
+                let Some(eviction_key) = eviction_key else {
+                    break;
+                };
+                if let Some(evicted) = self.assets.remove(&eviction_key) {
+                    self.cached_bytes = self.cached_bytes.saturating_sub(evicted.byte_len);
                 }
             }
             if self.assets.len() >= MAX_CACHED_ASSETS
@@ -330,13 +344,15 @@ impl GlesNativeCursorTexture {
             {
                 continue;
             }
+            let now = Instant::now();
             self.cached_bytes = self.cached_bytes.saturating_add(byte_len);
             self.assets.insert(
                 result.key,
                 GlesCursorAsset {
                     frames,
                     byte_len,
-                    animation_started_at: Instant::now(),
+                    animation_started_at: now,
+                    last_used_at: now,
                 },
             );
         }
