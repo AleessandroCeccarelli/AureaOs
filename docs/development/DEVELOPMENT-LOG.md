@@ -541,3 +541,11 @@ The tty2 recovery path is now designed as an immediately usable local diagnostic
 Security boundary: this is an experimental Live image for local physical testing. Anyone with physical access to tty2 has administrative access through the recovery account. Do not copy this configuration unchanged into an installed or network-exposed production system. Review the report before sharing because it contains hardware and system details.
 
 The previous getty-only setup would have displayed a login prompt but the image has no configured recovery password; the dedicated auto-login account closes that usability gap. No build, tests, CI, ISO creation or physical boot were run for these changes.
+
+### Recovery-console payload is now part of ISO structural validation — 2026-12-02
+
+The ISO validator now extracts and checks the recovery-console payload from the actual Live SquashFS rather than trusting only the source configuration. It requires the tty2 getty override, the dedicated recovery account and group, the sudo policy, the executable `aurea-diagnose` command, and the tty2 login instructions. The recovery shell also prints the diagnostic command and useful journal/systemd commands at login.
+
+A targeted review of the upstream KIWI NG boot documentation clarifies the earlier Dracut warnings: `kiwi-live` is the module required for this ISO boot path; KIWI's documented `dolly` capability is for network boot transport, while `veritysetup` belongs to dm-verity support. AureaOS boots a local SquashFS Live ISO with overlay and does not configure a dm-verity root. The historical `dolly`/ `veritysetup` messages therefore do not establish the cause of the physical desktop failure. Fedora 45 does provide `veritysetup`, and the current build pipeline already ensures that binary is present in the prepared root before KIWI create. No speculative removal of the KIWI module or switch to another Live technology is justified by those warnings.
+
+No tests, build, CI, ISO generation or hardware boot were run, as currently instructed.
