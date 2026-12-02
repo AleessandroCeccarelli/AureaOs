@@ -61,7 +61,9 @@ fn main() {
             Err(error) => {
                 diagnostics::record(
                     "WARN",
-                    &format!("Selected wallpaper could not be loaded; using AureaOS default: {error}"),
+                    &format!(
+                        "Selected wallpaper could not be loaded; using AureaOS default: {error}"
+                    ),
                 );
                 None
             }
@@ -73,7 +75,10 @@ fn main() {
     let compositor_factory = match wallpaper_asset {
         Some(asset) => compositor_factory.with_wallpaper(asset, wallpaper_fit),
         None => {
-            diagnostics::record("WARN", "No usable wallpaper asset; desktop background fallback remains active");
+            diagnostics::record(
+                "WARN",
+                "No usable wallpaper asset; desktop background fallback remains active",
+            );
             compositor_factory
         }
     };
