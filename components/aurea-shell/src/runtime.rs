@@ -182,6 +182,9 @@ impl ShellRuntime {
             DesktopInteraction::ShowContextMenu { position } => {
                 self.desktop.panels.show_context_menu(position);
             }
+            DesktopInteraction::DismissActivePanel => {
+                self.desktop.panels.close();
+            }
             DesktopInteraction::DismissContextMenu => {
                 self.desktop.panels.close_context_menu();
             }
