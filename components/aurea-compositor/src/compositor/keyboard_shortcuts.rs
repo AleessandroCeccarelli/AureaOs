@@ -22,13 +22,19 @@ impl AureaCompositor {
         };
 
         match action {
+            ShortcutAction::DismissPanel => self
+                .desktop_interactions
+                .send(aurea_desktop_api::desktop_interaction::DesktopInteraction::DismissContextMenu)
+                .is_ok(),
             ShortcutAction::PreviousWorkspace | ShortcutAction::NextWorkspace => {
                 let current = self.window_manager.active_workspace();
                 let count = crate::window_manager::WindowManager::WORKSPACE_COUNT;
                 let next = match action {
                     ShortcutAction::PreviousWorkspace => (current + count - 1) % count,
                     ShortcutAction::NextWorkspace => (current + 1) % count,
-                    ShortcutAction::ShowOverview | ShortcutAction::ShowAppExpose => unreachable!(),
+                    ShortcutAction::ShowOverview
+                    | ShortcutAction::ShowAppExpose
+                    | ShortcutAction::DismissPanel => unreachable!(),
                 };
 
                 // Use the compositor-level operation so keyboard focus is updated too.
