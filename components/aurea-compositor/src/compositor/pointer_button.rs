@@ -244,7 +244,12 @@ impl AureaCompositor {
                             && u32::try_from(size.height).ok() == Some(output.height())
                     })
             })
-            .map(|candidate| candidate.current_scale().fractional_scale())
+            .map(|candidate| {
+                candidate
+                    .fractional_scale()
+                    .map(|scale| scale.as_f64())
+                    .unwrap_or_else(|| f64::from(candidate.scale()))
+            })
             .unwrap_or(1.0);
         let panel_width_physical = (f64::from(output.width()) * output_scale)
             .round()
