@@ -111,10 +111,10 @@ install -D -m 0755 "$SOURCE/tools/iso/scripts/aurea-diagnose" /usr/local/sbin/au
 install -d -m 0755 /etc/profile.d
 cat > /etc/profile.d/aurea-recovery.sh <<'RECOVERY_PROFILE'
 if [[ -n "${BASH_VERSION:-}" && "$-" == *i* ]]; then
-    printf '\\nAureaOS recovery console (tty2)\\n'
-    printf 'Run: sudo aurea-diagnose\\n'
-    printf 'Report directory: /var/log/aureaos/diagnostics/\\n'
-    printf 'Useful commands: systemctl --failed ; journalctl -b -p warning..alert\\n\\n'
+    printf '\nAureaOS recovery console (tty2)\n'
+    printf 'Run: sudo aurea-diagnose\n'
+    printf 'Report directory: /var/log/aureaos/diagnostics/\n'
+    printf 'Useful commands: systemctl --failed ; journalctl -b -p warning..alert\n\n'
 fi
 RECOVERY_PROFILE
 chmod 0644 /etc/profile.d/aurea-recovery.sh
