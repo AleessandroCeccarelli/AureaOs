@@ -653,3 +653,10 @@ The repository-wide search for Smithay texture-element construction found a thir
 The artwork cache now receives the target output scale and converts both the physical origin and dimensions to logical units before creating the Smithay element. Both desktop-item rendering and context-menu rendering pass the effective output scale. The physical layout, clipping and hit-testing calculations remain unchanged.
 
 This completes the coordinate-contract correction across the compositor-owned wallpaper, native pointer, desktop icons, selection outline and context-menu textures. No tests, compilation, CI, ISO generation or physical hardware validation were run, as currently instructed.
+
+
+### Recovery console instructions render as real terminal lines — 2026-12-02
+
+A source review of the Fedora image configuration found that the generated /etc/profile.d/aurea-recovery.sh used double-escaped newline sequences in its printf format strings. Bash printf therefore displayed literal backslash-n text instead of separating the tty2 recovery instructions into readable lines. The profile now uses normal newline format escapes so the recovery console banner, diagnostic command, report path and help text render as intended.
+
+This is a small image-configuration correction. It has not yet been validated in a freshly generated ISO or on physical hardware; include it in the next grouped CI/image validation rather than treating it as boot evidence.
