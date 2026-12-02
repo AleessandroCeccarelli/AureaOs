@@ -2,23 +2,19 @@
 
 # AureaOS — First-Party Application Concepts
 
- > **Authoritative inventory:** See the [Application and Component Catalog](APPLICATION-CATALOG.md) for current names, status, programming-language policy, and technology choices. This document records the confirmed Visio product requirements and concept notes for Sonus and Explora.
+ > **Authoritative inventory:** See the [Application and Component Catalog](APPLICATION-CATALOG.md) for current names, status, programming-language policy, and technology choices. This document records the confirmed Visio product requirements and concept notes for the possible future Sonus and Explora applications.
 
 ## 1. Purpose and Status
 
 This document describes one confirmed first-party application and two candidate applications for the AureaOS ecosystem:
 
-- **Sonus:** music player.
-- **Visio:** default video player for AureaOS (Roma 1.0 product direction).
+- **Sonus:** possible future first-party audio/music player; scope and release inclusion are not confirmed.
+- **Visio:** default video-only player for AureaOS (Roma 1.0 product direction).
 - **Explora:** web browser.
 
-Visio is a confirmed first-party Roma 1.0 product requirement and the default application for opening supported video files. Sonus and Explora remain possible future first-party products; their inclusion here does not make them Roma 1.0 commitments.
+Visio is a confirmed first-party Roma 1.0 product requirement and the default application for opening supported video files. It does not play standalone audio files; audio belongs to a separate future first-party application, provisionally represented by the Sonus concept. Sonus and Explora are candidates, not Roma 1.0 commitments.
 
-AureaOS Roma 1.0 will initially use established third-party applications for common tasks such as web browsing, email, and office productivity.
-
-Aurea Store will provide access to compatible third-party applications through Flathub and Flatpak. These applications will run in their respective sandbox environments.
-
-Future AureaOS releases may introduce first-party alternatives when development resources, technical priorities, and maintenance requirements make this practical.
+The current AureaOS image uses the Fedora-provided software foundation and does not enable external application sources or bundle unrelated third-party end-user applications. Any future application-source policy is a separate product decision; Aurea Store remains a future first-party application.
 
 The names, functions, and visual direction described here are product direction, not a claim that the software is already implemented. Visio's role and integration requirements are confirmed; detailed implementation choices remain subject to compatibility, security, maintenance and licensing review. Names remain subject to software-name, trademark, and domain checks.
 
@@ -27,7 +23,7 @@ The names, functions, and visual direction described here are product direction,
 **Name:** Sonus  
 **Meaning:** Latin *sonus*, “sound.”
 
-**Purpose:** A simple, integrated music player for local music collections.
+**Purpose:** A possible future, separate first-party audio player for local music and sound files. This is not Visio's responsibility.
 
 ### Possible functions
 
@@ -47,22 +43,23 @@ The multimedia backend, codec support, and UI toolkit remain undecided.
 **Name:** Visio  
 **Meaning:** Latin *visiō*, “sight” or “vision.”
 
-**Status:** Confirmed first-party application; default video player for AureaOS Roma 1.0. Implementation has not yet begun.
+**Status:** Confirmed first-party application; default video-only player for AureaOS Roma 1.0. Implementation has not yet begun.
 
-**Purpose:** Visio is AureaOS's integrated, VLC-style video player. It opens local video files by default and uses the codecs and demuxers made available by the installed AureaOS multimedia stack.
+**Purpose:** Visio is AureaOS's integrated, VLC-style video-only player. It opens local video files by default and uses only the video codecs and demuxers made available by the installed Fedora-provided multimedia stack. It does not open standalone audio files; audio playback is a separate application responsibility.
 
 ### Possible functions
 
 - Open local video files through the AureaOS default-application/file-opening integration.
 - Play formats supported by the codec and demuxer plugins installed in AureaOS; discover actual runtime capabilities rather than claiming unsupported formats.
 - Reuse the system multimedia stack instead of shipping a separate, competing codec collection.
-- Provide playback, timeline, volume, subtitle, and audio-track controls.
+- Provide video playback, timeline, volume, subtitle, and in-video audio-track controls.
+- Do not register or handle standalone audio/music MIME types.
 - Keep controls unobtrusive so the video remains the main focus.
 - Use dark translucent overlays where they improve readability over video.
 
 A more advanced media-centre experience may be considered in the future. It is not part of the current concept scope.
 
-The intended playback foundation is GStreamer, with codec support supplied by the GStreamer plugins installed in AureaOS. PipeWire/WirePlumber provide the system audio route where appropriate. The player must expose the capabilities actually available on the installed system; codec/plugin selection, redistribution and patent/licensing constraints must be reviewed for Fedora and any enabled third-party repositories. No codec support may be claimed merely because a format exists in the abstract.
+The intended playback foundation is the GStreamer stack supplied by Fedora, with video codec support limited to plugins available from the enabled Fedora repositories. PipeWire/WirePlumber provide the system audio route for a video's soundtrack where appropriate. The player must expose only capabilities actually available on the installed system. No external codec repository or third-party source is assumed, and no codec support may be claimed merely because a format exists in the abstract.
 
 ## 4. Explora — Web Browser
 
@@ -79,7 +76,7 @@ The intended playback foundation is GStreamer, with codec support supplied by th
 
 Explora is not part of the AureaOS Roma 1.0 first-release application commitment.
 
-Roma 1.0 will rely on established third-party browsers. Aurea Store will provide access to compatible applications through Flathub and Flatpak.
+Roma 1.0 will rely on established third-party browsers. The current image does not enable Flathub, third-party Flatpak remotes, or other external application sources.
 
 If Explora is pursued in a future release, existing browser engines and upstream projects should be evaluated before deciding whether to build or customize a browser.
 
@@ -151,8 +148,8 @@ Each application should remain modular and maintain a clear boundary between its
 
 | Application | Intended role | Current status | Roma 1.0 |
 |---|---|---|---|
-| Sonus | Music player | Candidate | Not committed |
-| Visio | Default video player | Planned; role confirmed, implementation pending | Roma 1.0 direction |
+| Sonus | Separate audio/music player | Candidate; scope and name not confirmed | Not committed |
+| Visio | Default video-only player | Planned; video-only role confirmed, implementation pending | Roma 1.0 direction |
 | Explora | First-party web browser | Candidate | Not included |
 
 The names were selected for their Latin roots, concise form, and fit with the AureaOS identity.
