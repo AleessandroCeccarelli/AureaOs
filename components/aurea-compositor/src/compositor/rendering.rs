@@ -100,6 +100,16 @@ impl AureaCompositor {
         became_ready
     }
 
+    /// Returns whether the selected wallpaper still needs asynchronous CPU decoding.
+    pub fn wallpaper_decode_pending(&self) -> bool {
+        self.desktop_manager.wallpaper_manager().selected().is_some()
+            && self
+                .wallpaper_runtime
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .decode_pending()
+    }
+
     /// Builds a snapshot of the currently mapped surfaces and pointer image.
     pub fn render_scene(&self) -> RenderScene<'_> {
         let pointer_location = self
