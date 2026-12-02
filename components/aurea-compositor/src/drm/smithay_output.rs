@@ -145,13 +145,20 @@ impl SmithayDrmOutput {
         // Smithay DrmCompositor expects render elements front-to-back.
         // Application surfaces therefore precede the wallpaper so the
         // wallpaper remains the bottom-most desktop layer.
+        let transition_offset = scene.workspace_transition_offset(output_size.0);
         let mut elements = scene
-            .render_elements(renderer, scale, output_origin)
+            .render_elements(renderer, scale, output_origin, transition_offset)
             .into_iter()
             .map(Into::into)
             .collect::<Vec<AureaGlesRenderElement>>();
 
-        self.prepare_desktop_artwork(renderer, scene, target, &mut elements)?;
+        self.prepare_desktop_artwork(
+            renderer,
+            scene,
+            target,
+            transition_offset,
+            &mut elements,
+        )?;
         self.prepare_context_menu_artwork(renderer, scene, target, &mut elements)?;
         self.prepare_active_panel_artwork(renderer, scene, target, &mut elements)?;
         self.prepare_workspace_transition(renderer, scene, target, &mut elements)?;
@@ -183,7 +190,12 @@ impl SmithayDrmOutput {
                 .map_err(|error| format!("AureaOS wallpaper preparation failed: {error}"))?;
             if let Some(element) =
                 self.wallpaper_cache
-                    .render_element(output_size, scale, wallpaper.fit_mode())
+                    .render_element(
+                        output_size,
+                        scale,
+                        wallpaper.fit_mode(),
+                        transition_offset,
+                    )
             {
                 elements.push(element.into());
                 wallpaper_element_present = true;
