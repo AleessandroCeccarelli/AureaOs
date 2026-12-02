@@ -6,11 +6,11 @@
 
 ## Purpose
 
-AureaOS Human Interfaces is the shared design system and planned user interface library for AureaOS applications and system surfaces.
+AureaOS Human Interfaces is the shared design system and first-party Rust UI foundation for AureaOS applications and system surfaces.
 
 Its purpose is to establish a consistent visual language, interaction model, and set of reusable interface foundations across the operating system.
 
-The repository currently includes design documentation, visual resources, prototypes, themes, and token definitions. These resources establish the design direction but do not yet constitute a complete shared UI implementation.
+The repository includes design documentation, visual resources, themes, and token definitions. The Rust workspace now also contains the initial `aurea-human-interfaces` crate with logical geometry, semantic widget roles, enabled/focus/selection state, focus ordering, and a per-workspace wallpaper settings view model. This is a toolkit foundation, not yet a rendered or interactive Settings window.
 
 The current approved source of truth for visual values is:
 
@@ -89,14 +89,14 @@ Design documentation, visual resources, themes, prototypes, and token definition
 
 The design foundations are being organized around a shared source of truth.
 
-The following work remains planned:
+The following work remains:
 
-- A reusable shared Rust-native UI library.
-- Production-ready common interface components.
-- Complete integration of the design tokens into first-party applications.
-- Consistent accessibility and keyboard interaction validation.
-- Final system typography selection.
-- Design-system documentation for implemented components and their usage.
+- A native layout and rendering adapter for the semantic widget tree.
+- Real pointer and keyboard event routing, including focus traversal and activation.
+- Reusable production controls (buttons, radio groups, checkboxes, sliders, text fields and lists).
+- Accessible tree exposure and integration testing with assistive technology.
+- A rendered Personalization window connected to live compositor wallpaper updates and atomic preference persistence.
+- Complete integration of canonical design tokens and final system typography into first-party applications.
 
 The presence of design assets and token definitions should not be interpreted as evidence that a complete graphical desktop or shared application toolkit already exists.
 
