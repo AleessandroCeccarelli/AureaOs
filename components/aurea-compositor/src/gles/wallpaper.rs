@@ -228,6 +228,6 @@ impl GlesWallpaperTextureCache {
         if self.texture.take().is_some() {
             eprintln!("AureaOS graphics: wallpaper texture cache cleared");
         }
-        self.geometry_warning_logged = false;
+        self.geometry_warning_logged.set(false);
     }
 }
