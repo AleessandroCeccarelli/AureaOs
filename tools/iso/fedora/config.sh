@@ -151,7 +151,10 @@ OS_RELEASE
 chmod 0644 /usr/lib/os-release
 
 systemd-analyze verify /etc/systemd/system/aurea-desktop.service
+# Keep tty1 exclusively for the native compositor, but always provide an
+# independent Fedora text login on tty2 for recovery and graphics diagnosis.
 systemctl --root=/ mask getty@tty1.service
+systemctl --root=/ enable getty@tty2.service
 systemctl --root=/ enable NetworkManager.service
 systemctl --root=/ enable aurea-desktop.service
 systemctl --root=/ set-default multi-user.target
