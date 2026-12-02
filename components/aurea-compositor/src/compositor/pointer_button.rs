@@ -37,7 +37,7 @@ impl AureaCompositor {
             self.pointer_manager
                 .update_button(device, button, state == ButtonState::Pressed);
         if state == ButtonState::Released
-            && self.context_menu_consumed_buttons.remove(&(device, button))
+            && self.desktop_panel_consumed_buttons.remove(&(device, button))
         {
             return;
         }
@@ -74,7 +74,7 @@ impl AureaCompositor {
                 if self.desktop_interactions.send(interaction).is_err() {
                     tracing::debug!("Shell context-menu receiver is no longer available");
                 }
-                self.context_menu_consumed_buttons.insert((device, button));
+                self.desktop_panel_consumed_buttons.insert((device, button));
                 self.request_all_output_frames();
                 return;
             }
@@ -85,6 +85,23 @@ impl AureaCompositor {
             let _ = self
                 .desktop_interactions
                 .send(DesktopInteraction::DismissContextMenu);
+        }
+
+        // Overview and App Exposé are compositor-owned overlays. Until their
+        // window-preview hit regions are interactive, do not let clicks fall
+        // through to application surfaces underneath the panel.
+        if state == ButtonState::Pressed
+            && is_desktop_context_button(button)
+            && matches!(
+                self.desktop_interactions.active_panel(),
+                Some(
+                    aurea_desktop_api::desktop_interaction::DesktopPanelKind::Overview
+                        | aurea_desktop_api::desktop_interaction::DesktopPanelKind::AppExpose
+                )
+            )
+        {
+            self.desktop_panel_consumed_buttons.insert((device, button));
+            return;
         }
 
         if state == ButtonState::Pressed && matches!(button, BTN_LEFT | BTN_RIGHT) {
@@ -203,7 +220,7 @@ impl AureaCompositor {
         };
 
         for button in buttons {
-            if self.context_menu_consumed_buttons.remove(&(device, button)) {
+            if self.desktop_panel_consumed_buttons.remove(&(device, button)) {
                 continue;
             }
             pointer.button(
