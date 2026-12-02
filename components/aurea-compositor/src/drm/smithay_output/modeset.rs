@@ -188,10 +188,4 @@ impl SmithayDrmOutput {
         }
     }
 
-    /// Stages a native KMS mode and resizes Smithay's GBM swapchain with it.
-    pub fn use_mode(&mut self, mode: smithay::reexports::drm::control::Mode) -> Result<(), String> {
-        self.compositor
-            .use_mode(mode)
-            .map_err(|error| format!("Smithay KMS mode change failed: {error}"))
-    }
 }
