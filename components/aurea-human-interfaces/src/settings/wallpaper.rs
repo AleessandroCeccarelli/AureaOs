@@ -117,9 +117,7 @@ impl WallpaperSettingsView {
 
     /// Converts the edited view back to the persistent desktop API contract.
     pub fn to_preferences(&self) -> [WallpaperPreferences; WORKSPACE_COUNT] {
-        std::array::from_fn(|index| {
-            self.workspaces[index].to_preferences(&self.choices)
-        })
+        std::array::from_fn(|index| self.workspaces[index].to_preferences(&self.choices))
     }
 
     pub fn new(
