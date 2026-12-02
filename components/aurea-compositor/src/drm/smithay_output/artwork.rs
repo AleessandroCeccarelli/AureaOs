@@ -221,6 +221,47 @@ impl SmithayDrmOutput {
         Ok(())
     }
 
+    /// Draws a high-contrast workspace number in the upper-left corner.
+    pub(super) fn prepare_workspace_osd(
+        &mut self,
+        renderer: &mut GlesRenderer,
+        scene: &RenderScene<'_>,
+        target: &RenderTarget,
+        elements: &mut Vec<AureaGlesRenderElement>,
+    ) -> Result<(), String> {
+        let Some(workspace) = scene.workspace_osd() else {
+            return Ok(());
+        };
+        let key = DesktopIconTextureKey {
+            asset_id: "system:workspace-number-osd",
+            revision: u64::from(workspace),
+            pixel_size: 256,
+        };
+        if !self.desktop_artwork_snapshots.contains_key(&key) {
+            self.desktop_artwork_snapshots
+                .insert(key, Some(workspace_number_snapshot(workspace)?));
+        }
+        let snapshot = self.desktop_artwork_snapshots
+            .get(&key).and_then(Option::as_ref)
+            .ok_or_else(|| "Workspace OSD snapshot is unavailable".to_owned())?;
+        self.desktop_artwork_cache
+            .prepare(renderer, key, snapshot.clone())
+            .map_err(|error| error.to_string())?;
+        let scale = target.effective_scale();
+        let location = (24.0 * scale, 24.0 * scale);
+        let size = ((112.0 * scale).round() as i32, (128.0 * scale).round() as i32);
+        if let Some(element) = self.desktop_artwork_cache.render_element(
+            &key,
+            location,
+            size,
+            scale,
+            smithay::backend::renderer::element::Kind::Unspecified,
+        ) {
+            elements.insert(0, element.into());
+        }
+        Ok(())
+    }
+
     /// Uploads bounded snapshots of mapped application windows and draws them
     /// into the active panel using the shared preview layout and GLES cache.
     fn prepare_window_preview_artwork(
@@ -380,6 +421,53 @@ impl SmithayDrmOutput {
     }
 }
 
+
+
+/// Rasterizes a white seven-segment workspace digit on a subtle dark plate.
+fn workspace_number_snapshot(workspace: u8) -> Result<ShmBufferSnapshot, String> {
+    const WIDTH: usize = 256;
+    const HEIGHT: usize = 256;
+    let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
+    for y in 18..238 {
+        for x in 18..238 {
+            let edge = x < 22 || y < 22 || x >= 234 || y >= 234;
+            let alpha = if edge { 184 } else { 160 };
+            let offset = (y * WIDTH + x) * 4;
+            pixels[offset..offset + 4].copy_from_slice(&[12, 18, 28, alpha]);
+        }
+    }
+
+    let segments: [[bool; 7]; 5] = [
+        [true, true, true, true, true, true, false],
+        [false, true, true, false, false, false, false],
+        [true, true, false, true, true, false, true],
+        [true, true, true, true, false, false, true],
+        [false, true, true, false, false, true, true],
+    ];
+    let active = segments.get(usize::from(workspace)).ok_or_else(|| {
+        format!("Workspace OSD received unsupported workspace number {workspace}")
+    })?;
+    let bars = [
+        (80, 46, 176, 62),
+        (168, 58, 184, 124),
+        (168, 132, 184, 198),
+        (80, 194, 176, 210),
+        (72, 132, 88, 198),
+        (72, 58, 88, 124),
+        (80, 120, 176, 136),
+    ];
+    for (enabled, (left, top, right, bottom)) in active.iter().zip(bars) {
+        if !enabled { continue; }
+        for y in top..bottom {
+            for x in left..right {
+                let offset = (y * WIDTH + x) * 4;
+                pixels[offset..offset + 4].copy_from_slice(&[255, 255, 255, 255]);
+            }
+        }
+    }
+    ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
+        .map_err(|error| format!("AureaOS workspace OSD is invalid: {error}"))
+}
 
 /// Builds a full-output translucent black layer using premultiplied RGBA.
 fn panel_dimmer_snapshot() -> Result<ShmBufferSnapshot, String> {
