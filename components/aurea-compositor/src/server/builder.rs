@@ -81,6 +81,9 @@ pub(super) fn build(
     let (display_configuration_handle, display_configuration_receiver) =
         super::display_configuration::request_channel();
 
+    #[cfg(feature = "drm")]
+    let initial_display_color_adjustment = display_color.adjustment();
+
     let mut state = WaylandState {
         display,
         compositor,
@@ -88,6 +91,8 @@ pub(super) fn build(
         disconnected_clients: Arc::new(Mutex::new(Vec::new())),
         error: None,
         display_color,
+        #[cfg(feature = "drm")]
+        last_display_color_adjustment: initial_display_color_adjustment,
         #[cfg(feature = "drm")]
         touchpad_settings_receiver,
         #[cfg(feature = "drm")]
