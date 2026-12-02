@@ -18,6 +18,8 @@ use std::{
     time::{Duration, Instant},
 };
 
+use aurea_desktop_api::display::DisplayColorAdjustment;
+
 use smithay::{
     backend::{
         allocator::{
@@ -43,7 +45,6 @@ use smithay::{
 
 use crate::{
     desktop::DesktopIconTextureKey,
-    display::DisplayColorAdjustment,
     gles::{
         GlesBackend, desktop_artwork::GlesDesktopArtworkCache,
         native_cursor::GlesNativeCursorTexture, wallpaper::GlesWallpaperTextureCache,
