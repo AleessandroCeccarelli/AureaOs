@@ -72,6 +72,13 @@ name = "aurea-fides"
 version = "0.1.0"
 
 [[package]]
+name = "aurea-human-interfaces"
+version = "0.1.0"
+dependencies = [
+ "aurea-desktop-api",
+]
+
+[[package]]
 name = "aurea-desktop-api"
 version = "0.1.0"
 dependencies = [
