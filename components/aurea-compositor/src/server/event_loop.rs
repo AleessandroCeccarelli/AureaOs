@@ -289,10 +289,17 @@ impl WaylandServer {
         );
         #[cfg(feature = "drm")]
         {
+            let active_outputs = self.state.compositor.output_manager().registry()
+                .iter()
+                .filter(|output| output.is_enabled())
+                .count();
+            let smithay_presenters = self.state.smithay_outputs.iter().count();
             eprintln!(
-                "AureaOS compositor: session_active={} discovered_drm_devices={} output_surface_managers={} gles_backends={}",
+                "AureaOS compositor: session_active={} discovered_drm_devices={} active_outputs={} smithay_presenters={} output_surface_managers={} gles_backends={}",
                 self.state.session_active,
                 self.state.udev_device_ids.len(),
+                active_outputs,
+                smithay_presenters,
                 self.state.drm_surfaces.len(),
                 self.state.gles_backends.len()
             );
@@ -305,6 +312,22 @@ impl WaylandServer {
         }
 
         let run_result = (|| {
+            #[cfg(feature = "drm")]
+            {
+                let missing_presenters = self.state.compositor.output_manager().registry()
+                    .iter()
+                    .filter(|output| output.is_enabled())
+                    .filter(|output| self.state.smithay_outputs.get(output.id()).is_none())
+                    .map(|output| output.id().to_string())
+                    .collect::<Vec<_>>();
+                if !missing_presenters.is_empty() {
+                    return Err(io::Error::other(format!(
+                        "AureaOS: active Wayland outputs have no Smithay GLES/KMS presenter: {}",
+                        missing_presenters.join(", ")
+                    )));
+                }
+            }
+
             while !shutdown.load(Ordering::Acquire) {
                 #[cfg(feature = "drm")]
                 let animation_active = self.state.compositor.cursor_animation_active()
