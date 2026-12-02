@@ -28,9 +28,7 @@ use smithay::{
         protocol::{wl_shm::Format, wl_surface::WlSurface},
     },
     wayland::{
-        compositor::{
-            CompositorState, SurfaceAttributes, TraversalAction, with_surface_tree_downward,
-        },
+        compositor::{CompositorState, SurfaceAttributes, with_states},
         shell::xdg::XdgShellState,
         shm::ShmState,
         tablet_manager::{TabletManagerState, TabletSeatHandler},
@@ -436,21 +434,16 @@ impl AureaCompositor {
         &mut self.popup_manager
     }
 
-    /// Completes pending client frame callbacks after a frame reached KMS.
+    /// Completes callbacks only for surfaces intersecting the output whose
+    /// queued frame has reached KMS scanout.
     ///
-    /// Callback objects are drained from Smithay's committed surface state, so
-    /// a callback can be completed only once even when the surface spans outputs.
-    /// Popup trees are included alongside their owning toplevel.
-    pub(crate) fn send_frame_callbacks(&self) {
+    /// The output tracker includes root, subsurface and popup surfaces. Draining
+    /// each tracked surface independently prevents a VBlank on one monitor from
+    /// completing callbacks for content that was presented only on another.
+    pub(crate) fn send_frame_callbacks(&self, output_id: OutputId) {
         let timestamp = self.frame_callback_epoch.elapsed().as_millis() as u32;
-
-        for toplevel in self.window_manager.mapped_toplevels() {
-            let root = toplevel.wl_surface();
-            send_surface_tree_frame_callbacks(root, timestamp);
-
-            for (popup, _) in smithay::desktop::PopupManager::popups_for_surface(root) {
-                send_surface_tree_frame_callbacks(popup.wl_surface(), timestamp);
-            }
+        for surface in self.surface_output_tracker.surfaces_for_output(output_id) {
+            send_surface_frame_callbacks(&surface, timestamp);
         }
     }
 
@@ -843,18 +836,12 @@ impl AureaCompositor {
 #[path = "../tests/unit/shm_protocol.rs"]
 mod shm_protocol_tests;
 
-/// Sends and drains every pending frame callback in a committed surface tree.
-fn send_surface_tree_frame_callbacks(surface: &WlSurface, timestamp: u32) {
-    with_surface_tree_downward(
-        surface,
-        (),
-        |_, _, &()| TraversalAction::DoChildren(()),
-        |_, states, &()| {
-            let mut attributes = states.cached_state.get::<SurfaceAttributes>();
-            for callback in attributes.current().frame_callbacks.drain(..) {
-                callback.done(timestamp);
-            }
-        },
-        |_, _, &()| true,
-    );
+/// Sends and drains callbacks attached to one committed Wayland surface.
+fn send_surface_frame_callbacks(surface: &WlSurface, timestamp: u32) {
+    with_states(surface, |states| {
+        let mut attributes = states.cached_state.get::<SurfaceAttributes>();
+        for callback in attributes.current().frame_callbacks.drain(..) {
+            callback.done(timestamp);
+        }
+    });
 }

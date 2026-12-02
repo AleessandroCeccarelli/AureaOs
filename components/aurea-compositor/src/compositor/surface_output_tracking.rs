@@ -100,6 +100,18 @@ impl SurfaceOutputTracker {
         }
     }
 
+    /// Returns the live surfaces intersecting one output.
+    ///
+    /// The returned handles are snapshots; callers may safely inspect their
+    /// committed protocol state without retaining a borrow of the tracker.
+    pub fn surfaces_for_output(&self, output_id: OutputId) -> Vec<WlSurface> {
+        self.surfaces
+            .values()
+            .filter(|tracked| tracked.outputs.contains_key(&output_id))
+            .map(|tracked| tracked.surface.clone())
+            .collect()
+    }
+
     /// Removes one surface from all outputs it previously entered.
     pub fn remove_surface(&mut self, surface: &WlSurface) {
         if let Some(tracked) = self.surfaces.remove(&surface.id()) {
