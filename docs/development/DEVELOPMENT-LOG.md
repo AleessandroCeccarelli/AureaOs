@@ -606,3 +606,12 @@ No tests, compilation, CI, ISO creation or physical hardware validation were run
 The first-wallpaper-scene diagnostic previously called the wallpaper cache's `render_element` method a second time solely to check whether the element had been generated. Scene assembly now records that fact at the exact point where the render element is created and appended. This removes a redundant geometry calculation and temporary Smithay render element on every wallpaper frame, while keeping the one-shot diagnostic tied to the element actually inserted into the scene.
 
 This is a source-level cleanup only. It does not change wallpaper ordering, texture upload, cursor composition or KMS submission. No tests, compilation, CI, ISO generation or physical hardware validation were run, as currently instructed.
+
+
+### Named-cursor animation stops when the pointer changes cursor type — 2026-12-02
+
+A source review of the cursor render lifecycle found that the renderer-local cursor cache retained its last active Xcursor key when the pointer changed from a named cursor to `Hidden` or a client-provided Wayland cursor surface. For animated Xcursor assets, the event loop could therefore continue requesting 16 ms redraws even though that named cursor was no longer part of the scene.
+
+The cursor renderer now clears its active animation key when the current scene has no named native cursor, then returns without creating a native cursor element. Pending asset decoding remains safely bounded; a completed but no-longer-active asset is cached without keeping the animation loop alive. Client cursor surfaces continue through the normal Wayland surface-tree path.
+
+This is a source-level lifecycle correction. No tests, compilation, CI, ISO generation or physical hardware validation were run, as currently instructed.
