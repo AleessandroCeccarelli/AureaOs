@@ -455,3 +455,11 @@ still pending. Physical hot-unplug/replug validation is also pending.
 Mouse and touchpad preference updates are accepted only for a currently registered device of the matching class. When the descriptor provides a stable physical identity, the profile store must persist the new profile before the runtime profile is changed. A storage error rejects the update and preserves the previous runtime settings; it must not be reported as a successful live update. If no reliable persistent identity is available, settings may be changed for the current connection/session but are not claimed to be durable.
 
 Default reset values are represented by the standard `PointerSettings::default()` and `TouchpadSettings::default()` values. Saving these values creates/updates an explicit default-valued per-device profile; it does not delete the physical-device profile. A future UI must present this distinction consistently.
+
+## Overview and App Exposé presentation increment — 2 December 2026
+
+The DRM/GLES output path now draws a compositor-owned dimming layer and a bounded panel plate for Overview and App Exposé. The native pointer remains above both layers. The panel plate currently contains illustrative placeholder tiles only: it does not display live window thumbnails, and it has no window-selection hit testing or activation path. These panels are therefore visible presentation scaffolding, not finished window-management features.
+
+Escape now sends the explicit `DismissActivePanel` interaction. This is separate from `DismissContextMenu`, which retains its narrower context-menu semantics. ShellRuntime closes the active transient panel for the former and only closes ContextMenu for the latter.
+
+No build, formatting, Cargo check, automated tests or hardware validation were run for this increment; they remain grouped for the agreed validation block.
