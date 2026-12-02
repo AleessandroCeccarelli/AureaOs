@@ -83,6 +83,11 @@ impl DesktopState {
         };
     }
 
+    /// Resolves the Dock material and foreground colors from the active desktop theme.
+    pub fn dock_appearance(&self) -> DockAppearance {
+        DockAppearance::for_theme(self.theme)
+    }
+
     /// Selects the Trash artwork for the current theme and content state.
     pub fn trash_artwork_svg(&self) -> &'static [u8] {
         trash_artwork::svg(self.theme, self.trash_contents)
@@ -120,6 +125,18 @@ mod tests {
         state.dismiss_panels();
         assert!(!state.launcher.is_open());
         assert!(!state.panels.is_open());
+    }
+
+    #[test]
+    fn dock_appearance_tracks_the_global_desktop_theme() {
+        let mut state = DesktopState::default();
+        let light = state.dock_appearance();
+        assert_eq!(light.text_rgb, [18, 26, 36]);
+
+        state.toggle_theme();
+        let dark = state.dock_appearance();
+        assert_eq!(dark.text_rgb, [237, 243, 255]);
+        assert_ne!(light.surface_rgb, dark.surface_rgb);
     }
 
     #[test]
