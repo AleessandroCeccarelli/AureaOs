@@ -233,9 +233,12 @@ impl GlesNativeCursorTexture {
 
     /// Keeps the event loop polling while a themed cursor is decoding or animating.
     pub fn has_pending_render_work(&self) -> bool {
-        let active_retry_pending = self.active_key.as_ref().is_some_and(|key| {
-            self.retry_after.contains_key(key)
-        });
+        let now = Instant::now();
+        let active_retry_pending = self
+            .active_key
+            .as_ref()
+            .and_then(|key| self.retry_after.get(key))
+            .is_some_and(|retry_at| now >= *retry_at);
         !self.pending_keys.is_empty()
             || active_retry_pending
             || self
