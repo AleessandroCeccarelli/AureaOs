@@ -626,3 +626,12 @@ Each output now emits a one-shot message the first time Smithay returns an empty
 This does not force damage or manufacture a page flip: it makes the no-submission path observable without changing Smithay's damage-tracking semantics. On the next physical boot, the empty-frame message can be compared with the wallpaper-scene and first-KMS-VBlank messages to identify whether the initial display stalls before submission or after it.
 
 No tests, compilation, CI, ISO generation or physical hardware validation were run, as currently instructed.
+
+
+### Native cursor geometry now respects Smithay logical coordinates — 2026-12-02
+
+A source review against the pinned Smithay 0.7.0 API found that `TextureRenderElement::from_texture_buffer` expects its location and optional size in logical coordinates. The native cursor path had pre-multiplied its output-local location by the output scale and had supplied raster dimensions as logical dimensions without converting them back from the output scale. This made cursor placement and size incorrect on scaled outputs, even though the scale-1 case could appear correct.
+
+The cursor geometry now keeps the location output-local and logical, and converts raster width/height to logical dimensions by dividing by the effective output scale before applying the user's cursor scale. The hotspot conversion remains in logical units. This keeps the pointer anchored consistently across output scale factors and avoids applying the output scale twice.
+
+This correction is grounded in Smithay 0.7.0's texture render-element API. No tests, compilation, CI, ISO generation or physical hardware validation were run, as currently instructed.
