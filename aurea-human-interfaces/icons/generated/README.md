@@ -18,7 +18,7 @@ Never edit generated files as masters. Record source version, build command/tool
 - The converter accepts only non-interlaced 8-bit RGBA PNGs up to 256 × 256 pixels, validates PNG chunk CRCs and decompression length, and supports PNG filters 0–4.
 - The script records the renderer version and verifies each raw asset's exact byte length.
 
-Run from any working directory:
+The Fedora KIWI `config.sh` hook runs this generator during ISO construction, installs all 24 RGBA8 outputs under `/usr/share/aureaos/human-interfaces/icons/generated/trash/`, and verifies each file's exact byte length before packaging. The generated outputs are not source masters and are not committed as editable artwork. The final image validator and physical boot remain required acceptance checks.\n\nRun from any working directory:
 
 ```sh
 bash tools/assets/render-trash-icons.sh
@@ -29,4 +29,4 @@ Host tools:
 - Fedora Linux 45: `sudo dnf install librsvg2-tools`
 - Python 3 is required; the converter has no third-party Python package dependency.
 
-This avoids a PNG decoder in the compositor runtime and reuses the SVG renderer already required by the cursor asset pipeline. Neither `rsvg-convert` nor librsvg is an AureaOS runtime dependency. The export pipeline has not yet been executed; generated assets must be visually inspected before compositor integration.
+This avoids a PNG decoder in the compositor runtime and reuses the SVG renderer already required by the cursor asset pipeline. Neither `rsvg-convert` nor librsvg is an AureaOS runtime dependency. The source-to-image build hook and compositor lookup path are integrated; visual validation on the final Live image is still pending.
