@@ -78,7 +78,14 @@ unsquashfs -no-progress -no-xattrs -d "$TEMP/rootfs" "$TEMP/squashfs.img" \
 [[ -L "$TEMP/rootfs/etc/os-release" ]] || fail "etc/os-release is not linked to product release metadata"
 [[ -s "$TEMP/rootfs/usr/lib/systemd/system/aurea-desktop.service" ]] || fail "AureaOS systemd session unit is missing"
 [[ -L "$TEMP/rootfs/etc/systemd/system/multi-user.target.wants/aurea-desktop.service" ]] || fail "AureaOS desktop session is not enabled for the default multi-user target"
-[[ "$(readlink -f "$TEMP/rootfs/etc/systemd/system/multi-user.target.wants/aurea-desktop.service")" == "$TEMP/rootfs/usr/lib/systemd/system/aurea-desktop.service" ]] || fail "AureaOS desktop enablement symlink does not resolve to the vendor unit in /usr/lib/systemd/system"
+unit_link="$TEMP/rootfs/etc/systemd/system/multi-user.target.wants/aurea-desktop.service"
+unit_target="$(readlink "$unit_link")"
+if [[ "$unit_target" == /* ]]; then
+    unit_target="$TEMP/rootfs$unit_target"
+else
+    unit_target="$(realpath -m "$(dirname "$unit_link")/$unit_target")"
+fi
+[[ "$unit_target" == "$TEMP/rootfs/usr/lib/systemd/system/aurea-desktop.service" ]] || fail "AureaOS desktop enablement symlink does not resolve inside the image to the vendor unit in /usr/lib/systemd/system"
 [[ -L "$TEMP/rootfs/etc/systemd/system/getty@tty1.service" ]] || fail "tty1 getty was not masked; it could conflict with the native graphical session"
 [[ "$(readlink "$TEMP/rootfs/etc/systemd/system/getty@tty1.service")" == "/dev/null" ]] || fail "tty1 getty mask does not point to /dev/null"
 [[ -x "$TEMP/rootfs/usr/bin/aurea-diagnose" ]] || fail "AureaOS recovery diagnostic command is missing or not executable"
