@@ -31,7 +31,7 @@ use smithay::{
     },
     desktop::{PopupManager, WindowSurfaceType, utils::under_from_surface_tree},
     input::pointer::{CursorImageStatus, CursorImageSurfaceData},
-    reexports::wayland_server::protocol::wl_surface::WlSurface,
+    reexports::wayland_server::{Resource, protocol::wl_surface::WlSurface},
     utils::{IsAlive, Logical, Physical, Point},
     wayland::{compositor::with_states, shell::xdg::ToplevelSurface},
 };
