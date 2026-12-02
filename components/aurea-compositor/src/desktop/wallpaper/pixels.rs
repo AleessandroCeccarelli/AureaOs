@@ -5,6 +5,7 @@
 
 //! Bounded, owned RGBA8 pixels ready for wallpaper texture upload.
 
+use sha2::{Digest, Sha256};
 use std::{error::Error, fmt};
 
 /// Maximum decoded wallpaper memory retained by one CPU pixel buffer.
@@ -16,6 +17,7 @@ pub struct WallpaperPixels {
     width: u32,
     height: u32,
     rgba8: Vec<u8>,
+    content_fingerprint: [u8; 32],
 }
 
 /// Validation failures for decoded wallpaper pixel data.
@@ -55,10 +57,17 @@ impl WallpaperPixels {
             return Err(WallpaperPixelsError::InvalidByteLength);
         }
 
+        let mut hasher = Sha256::new();
+        hasher.update(width.to_ne_bytes());
+        hasher.update(height.to_ne_bytes());
+        hasher.update(&rgba8);
+        let content_fingerprint = hasher.finalize().into();
+
         Ok(Self {
             width,
             height,
             rgba8,
+            content_fingerprint,
         })
     }
 
@@ -93,6 +102,11 @@ impl WallpaperPixels {
 
     pub fn rgba8(&self) -> &[u8] {
         &self.rgba8
+    }
+
+    /// Returns the content identity computed once when the decoded pixels are created.
+    pub const fn content_fingerprint(&self) -> &[u8; 32] {
+        &self.content_fingerprint
     }
 
     pub fn into_rgba8(self) -> Vec<u8> {
