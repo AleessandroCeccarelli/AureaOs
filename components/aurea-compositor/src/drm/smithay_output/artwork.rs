@@ -130,9 +130,6 @@ impl SmithayDrmOutput {
                 }
             }
         }
-        self.desktop_artwork_cache
-            .retain_asset_keys("system:window-preview", &retained_preview_keys);
-
         Ok(())
     }
 
@@ -314,6 +311,8 @@ impl SmithayDrmOutput {
                 elements.insert(0, element.into());
             }
         }
+        self.desktop_artwork_cache
+            .retain_asset_keys("system:window-preview", &retained_preview_keys);
 
         Ok(())
     }
