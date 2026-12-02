@@ -169,10 +169,6 @@ impl SymbolName {
             Self::ZoomIn => ("Zoom In", "zoom_in"),
             Self::ZoomOut => ("Zoom Out", "zoom_out"),
         };
-        let suffix = match variant {
-            SymbolVariant::Regular => "regular",
-            SymbolVariant::Filled => "filled",
-        };
         let source_path = match (directory, filename, variant) {
             ("Accessibility", "accessibility", SymbolVariant::Regular) => "Accessibility/SVG/ic_fluent_accessibility_24_regular.svg",
             ("Accessibility", "accessibility", SymbolVariant::Filled) => "Accessibility/SVG/ic_fluent_accessibility_24_filled.svg",
@@ -308,7 +304,6 @@ impl SymbolName {
             ("Zoom Out", "zoom_out", SymbolVariant::Filled) => "Zoom Out/SVG/ic_fluent_zoom_out_24_filled.svg",
             _ => "",
         };
-        let _ = suffix;
         SymbolSource { source_path, variant }
     }
 }
