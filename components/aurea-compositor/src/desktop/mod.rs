@@ -6,13 +6,8 @@
 //! Compositor-owned desktop surface policy.
 
 mod background;
-#[allow(dead_code)]
-// Loader is staged until the runtime asset root is supplied by the composition root.
 mod icon_asset_loader;
-#[allow(dead_code)]
-// Asset descriptors are staged until Fedora-generated RGBA8 assets are available.
 mod icon_assets;
-#[allow(dead_code)] // Geometry is staged before the dedicated desktop texture renderer.
 mod item_geometry;
 mod items_snapshot;
 mod manager;
@@ -22,12 +17,10 @@ mod theme;
 mod wallpaper;
 
 pub use background::DesktopBackground;
-#[allow(unused_imports)]
-pub(crate) use icon_asset_loader::{DesktopIconAssetLoadError, load_desktop_icon_snapshot};
+pub(crate) use icon_asset_loader::load_desktop_icon_snapshot;
 pub(crate) use icon_assets::desktop_context_menu_asset;
 pub(crate) use icon_assets::desktop_icon_asset;
 pub(crate) use icon_assets::{DesktopIconAssetDescriptor, DesktopIconTextureKey};
-#[allow(unused_imports)]
 pub(crate) use item_geometry::{
     DESKTOP_ICON_LOGICAL_SIZE, DesktopItemDrawGeometry, desktop_item_geometries,
 };
