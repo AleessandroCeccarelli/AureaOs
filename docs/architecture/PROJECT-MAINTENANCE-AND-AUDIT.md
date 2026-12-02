@@ -15,7 +15,7 @@
 ## 1. Regole operative non negoziabili
 
 1. **Fedora Linux 45 amd64 è la base del prodotto e la piattaforma di destinazione.** Fedora è anche l'ambiente di sviluppo e build di riferimento.
-2. **Wayland nativo, Smithay, OpenGL ES 2/EGL.** Pixman è l'unico fallback software previsto, subordinato a integrazione e verifica. OpenGL ES è codice legacy in migrazione, non architettura di destinazione. Nessun X11 o XWayland.
+2. **Wayland nativo, Smithay GLES2/EGL, GBM e DRM/KMS.** È l'unico percorso grafico e di presentazione previsto per Roma 1.0. Nessun fallback Pixman/software, Vulkan, X11 o XWayland.
 3. Non introdurre dipendenze senza controllare disponibilità, versione, licenza, ABI, pacchetti Fedora Linux 45 e comportamento in runtime.
 4. Un modulo presente non equivale a una funzione completa. Tracciare sempre il percorso: configurazione → avvio → API → servizio → evento → UI → persistenza → test.
 5. **Modularità:** un file deve avere una responsabilità chiara. Evitare file monolitici; obiettivo ordinario sotto 400 righe. I file più grandi richiedono motivazione e piano di suddivisione.
@@ -24,6 +24,12 @@
 8. Non dichiarare verificato hardware, DRM/KMS fisico, sessione grafica completa o boot solo perché una build CI è verde.
 9. Non copiare codice MAME. Il codice AureaOS deve rimanere originale e rispettare GPL-3.0-or-later e le licenze delle dipendenze.
 10. Mantenere `main` come unico ramo di sviluppo. Non creare o utilizzare rami di lavoro paralleli.
+
+## Stato corrente del blocco rendering — 2 dicembre 2026
+
+Il dispatcher attivo usa `SmithayDrmOutput` e il renderer GLES2/EGL per-device; il presenter Smithay possiede swapchain e submission KMS. Il completamento del frame è associato al VBlank del CRTC corretto. La scena GLES comprende wallpaper decodificato, superfici Wayland e puntatore nativo; la decodifica CPU di wallpaper e Xcursor è fuori dal render thread, mentre l'import delle texture Smithay avviene sul thread renderer.
+
+La connessione sorgente non equivale a verifica operativa. Restano da eseguire le verifiche raggruppate su Fedora 45, controllare CI e costruire la ISO; il blocco si chiude solo dopo l'avvio della ISO effettiva sul Lenovo e la conferma visiva di wallpaper e puntatore fisico funzionante. Nessuna certificazione hardware è attualmente dichiarata.
 
 ## 2. Visione e decisioni di prodotto consolidate
 
