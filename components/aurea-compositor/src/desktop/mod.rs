@@ -21,9 +21,7 @@ pub(crate) use icon_asset_loader::load_desktop_icon_snapshot;
 pub(crate) use icon_assets::desktop_context_menu_asset;
 pub(crate) use icon_assets::desktop_icon_asset;
 pub(crate) use icon_assets::{DesktopIconAssetDescriptor, DesktopIconTextureKey};
-pub(crate) use item_geometry::{
-    DESKTOP_ICON_LOGICAL_SIZE, DesktopItemDrawGeometry, desktop_item_geometries,
-};
+pub(crate) use item_geometry::desktop_item_geometries;
 pub use items_snapshot::DesktopItemsSnapshot;
 pub use manager::DesktopManager;
 pub use snapshot::DesktopSnapshot;
