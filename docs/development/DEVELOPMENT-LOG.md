@@ -599,3 +599,10 @@ Each DRM output now emits a one-time diagnostic when a valid wallpaper render el
 This closes the source-level observability chain through scene assembly: decoded pixels, GLES texture upload, valid output geometry, wallpaper element included in the Smithay scene, and finally the independent KMS VBlank completion marker. Scene inclusion still does not prove pixel correctness or physical visibility; that requires the next real ISO boot and display observation.
 
 No tests, compilation, CI, ISO creation or physical hardware validation were run.
+
+
+### Wallpaper scene assembly avoids duplicate GLES element creation — 2026-12-02
+
+The first-wallpaper-scene diagnostic previously called the wallpaper cache's `render_element` method a second time solely to check whether the element had been generated. Scene assembly now records that fact at the exact point where the render element is created and appended. This removes a redundant geometry calculation and temporary Smithay render element on every wallpaper frame, while keeping the one-shot diagnostic tied to the element actually inserted into the scene.
+
+This is a source-level cleanup only. It does not change wallpaper ordering, texture upload, cursor composition or KMS submission. No tests, compilation, CI, ISO generation or physical hardware validation were run, as currently instructed.
