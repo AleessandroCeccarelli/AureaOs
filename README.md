@@ -24,7 +24,7 @@ AureaOS is in an early prototype stage. The repository includes a Fedora 45 KIWI
 
 The project has progressed beyond its initial bootstrap stage. Its first system components are being developed as independent, modular Rust projects.
 
-The Rust workspace is organized under `components/` and currently contains seven crates:
+The Rust workspace is organized under `components/` and currently contains eight crates:
 
 - **`aurea-desktop`** — the desktop entry point and composition root. It wires the desktop components together; it is not yet a finished desktop session or graphical interface.
 - **`aurea-shell`** — coordinates session lifecycle, events, compositor startup, and shutdown.
@@ -32,6 +32,7 @@ The Rust workspace is organized under `components/` and currently contains seven
 - **`aurea-capture`** — provides the technology-independent capture request and session-coordination core; media and compositor adapters are not implemented yet.
 - **`aurea-compositor`** — implements the early Smithay-based Wayland compositor and owns compositor, graphics-device, and output responsibilities.
 - **`aurea-media`** — owns bounded native media inspection and decoding adapters.
+- **`aurea-fides`** — provides the initial UI-independent navigation model for the first-party file manager; it does not yet provide a graphical UI or filesystem operations.
 - **`aurea-color`** — owns shared color types and color-management foundations.
 
 The shell, compositor, API, and composition root are separate components with explicit responsibilities. Their presence in the workspace does not mean that Aurea Desktop is complete.
