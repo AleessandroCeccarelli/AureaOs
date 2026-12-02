@@ -458,7 +458,7 @@ Default reset values are represented by the standard `PointerSettings::default()
 
 ## Overview and App Exposé presentation increment — 2 December 2026
 
-The DRM/GLES output path now draws a compositor-owned dimming layer and a bounded panel plate for Overview and App Exposé. The native pointer remains above both layers. The panel plate currently contains illustrative placeholder tiles only: it does not display live window thumbnails, and it has no window-selection hit testing or activation path. These panels are therefore visible presentation scaffolding, not finished window-management features.
+The DRM/GLES output path now draws a compositor-owned dimming layer and a bounded panel plate for Overview and App Exposé. The native pointer remains above both layers. The panel plate now hosts bounded live thumbnails for mapped windows with committed SHM root buffers. DMA-BUF-only windows are not yet included in the CPU thumbnail path.
 
 Escape now sends the explicit `DismissActivePanel` interaction. This is separate from `DismissContextMenu`, which retains its narrower context-menu semantics. ShellRuntime closes the active transient panel for the former and only closes ContextMenu for the latter.
 
@@ -466,7 +466,7 @@ No build, formatting, Cargo check, automated tests or hardware validation were r
 
 ### Panel pointer isolation — 2 December 2026
 
-Primary and secondary pointer presses are now consumed while Overview or App Exposé is active. The matching physical release is consumed as well, so neither half of the click reaches a Wayland client underneath the compositor-owned overlay. The shared consumed-button registry is named for desktop panels rather than only the context menu. This is intentionally a safety boundary, not panel selection: preview hit testing, window activation and outside-click dismissal remain unimplemented. Escape remains the available dismissal path. No tests or build checks were run for this increment.
+Primary and secondary pointer presses are now consumed while Overview or App Exposé is active. The matching physical release is consumed as well, so neither half of the click reaches a Wayland client underneath the compositor-owned overlay. The shared consumed-button registry is named for desktop panels rather than only the context menu. Live SHM preview hit testing and activation are now implemented using the same output-local preview grid as rendering. Clicks outside a preview dismiss the panel and remain consumed; Escape remains an additional dismissal path. No tests or build checks were run for this increment.
 
 
 ## Live window previews — 2026-12-02
