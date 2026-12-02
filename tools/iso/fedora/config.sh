@@ -108,6 +108,17 @@ visudo -cf /etc/sudoers.d/aurea-recovery >/dev/null || fail "recovery sudoers po
 
 install -D -m 0755 "$SOURCE/tools/iso/scripts/aurea-diagnose" /usr/local/sbin/aurea-diagnose
 
+install -d -m 0755 /etc/profile.d
+cat > /etc/profile.d/aurea-recovery.sh <<'RECOVERY_PROFILE'
+if [[ -n "${BASH_VERSION:-}" && "$-" == *i* ]]; then
+    printf '\\nAureaOS recovery console (tty2)\\n'
+    printf 'Run: sudo aurea-diagnose\\n'
+    printf 'Report directory: /var/log/aureaos/diagnostics/\\n'
+    printf 'Useful commands: systemctl --failed ; journalctl -b -p warning..alert\\n\\n'
+fi
+RECOVERY_PROFILE
+chmod 0644 /etc/profile.d/aurea-recovery.sh
+
 # Generate the approved native cursor themes and the exact context-menu
 # artwork consumed by the current compositor. Xcursor generation is a
 # build-time operation only; no X server or X11 session is installed.
