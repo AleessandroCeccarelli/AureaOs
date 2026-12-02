@@ -84,6 +84,29 @@ install -D -m 0644 "$SYSTEMD_SOURCE" /etc/systemd/system/aurea-desktop.service
 install -D -m 0644 "$PAM_SOURCE" /etc/pam.d/aurea-desktop
 install -D -m 0755 "$SESSION_SOURCE" /usr/local/bin/aurea-live-session
 
+# Provide an independent, passwordless local recovery console on tty2.
+# The account is separate from the graphical user to avoid sharing its
+# session state. This is a physical-console-only convenience for the Live ISO.
+if ! id aurea-recovery >/dev/null 2>&1; then
+    useradd --create-home --shell /bin/bash --groups wheel aurea-recovery
+fi
+passwd --lock aurea-recovery >/dev/null
+install -d -m 0755 /etc/systemd/system/getty@tty2.service.d
+cat > /etc/systemd/system/getty@tty2.service.d/override.conf <<'GETTY_TTY2'
+[Service]
+ExecStart=
+ExecStart=-/sbin/agetty --autologin aurea-recovery --noclear %I $TERM
+GETTY_TTY2
+install -d -m 0750 /etc/sudoers.d
+cat > /etc/sudoers.d/aurea-recovery <<'SUDOERS'
+# Live-image local recovery account; physical console access is required.
+aurea-recovery ALL=(ALL) NOPASSWD: ALL
+SUDOERS
+chmod 0440 /etc/sudoers.d/aurea-recovery
+visudo -cf /etc/sudoers.d/aurea-recovery >/dev/null || fail "recovery sudoers policy is invalid"
+
+install -D -m 0755 "$SOURCE/tools/iso/scripts/aurea-diagnose" /usr/local/sbin/aurea-diagnose
+
 # Generate the approved native cursor themes and the exact context-menu
 # artwork consumed by the current compositor. Xcursor generation is a
 # build-time operation only; no X server or X11 session is installed.
