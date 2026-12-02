@@ -128,7 +128,7 @@ impl GlesNativeCursorTexture {
             mpsc::sync_channel::<CursorDecodeRequest>(MAX_PENDING_DECODE_REQUESTS);
         let (result_tx, result_rx) =
             mpsc::sync_channel::<CursorDecodeResult>(MAX_PENDING_DECODE_REQUESTS);
-        let worker = thread::Builder::new()
+        let decode_tx = match thread::Builder::new()
             .name("aurea-gles-xcursor-decode".to_owned())
             .spawn(move || {
                 while let Ok(request) = request_rx.recv() {
@@ -145,14 +145,21 @@ impl GlesNativeCursorTexture {
                         break;
                     }
                 }
-            })
-            .ok();
+            }) {
+            Ok(_worker) => Some(request_tx),
+            Err(error) => {
+                // Keep the already-uploaded fallback arrow visible, but make
+                // the loss of themed cursor loading observable in diagnostics.
+                tracing::warn!(%error, "AureaOS Xcursor decode worker unavailable; using built-in pointer");
+                None
+            }
+        };
 
         Ok(Self {
             fallback,
             assets: HashMap::new(),
             pending_keys: HashSet::new(),
-            decode_tx: worker.map(|_| request_tx),
+            decode_tx,
             decode_rx: result_rx,
             cached_bytes: 0,
             active_key: None,
