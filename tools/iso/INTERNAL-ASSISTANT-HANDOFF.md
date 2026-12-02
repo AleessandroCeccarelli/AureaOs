@@ -8,15 +8,27 @@ Repository: `AleessandroCeccarelli/AureaOs`
 
 - AureaOS Roma 1.0 target: Fedora Linux 45, x86_64.
 - First-party desktop: Rust, Wayland-only, Smithay 0.7.
-- Approved graphics direction: Smithay GLES2 renderer through EGL as the primary path; Smithay Pixman as the optional software path after presentation/performance validation.
-- OpenGL ES 3.x through EGL is the sole approved hardware-rendering API. OpenGL ES is not a transitional target or fallback: remove its implementation, dependencies, tests, shaders, build steps and runtime references after each remaining responsibility has been safely migrated.
+- Approved graphics direction: Smithay GLES2 renderer through EGL, using GBM-backed DRM/KMS presentation, is the sole rendering path for Roma 1.0.
+- No Pixman, CPU, Vulkan or other renderer fallback is planned. Do not revive the removed OpenGL ES legacy renderer or introduce a second graphics API.
 - No X11 server, XWayland, GNOME, KDE or Xfce desktop dependencies.
 - Native session is launched by `aurea-desktop.service` on tty1 and registered with systemd-logind through PAM.
 - GRUB2 is the selected UEFI bootloader for the Live ISO.
 - KIWI NG builds the root tree and Live ISO; dracut with `dracut-kiwi-live` provides the Live root discovery/mount path.
 - KIWI Live mode is `flags="overlay"` with a SquashFS root.
 - Secure Boot is outside the first Roma 1.0 validation target.
-- Do not relax the graphics/input architecture to make the ISO build easier. The compositor must use the approved Smithay GLES/EGL path; Pixman is the only planned software fallback. Do not revive or extend the transitional OpenGL ES renderer.
+- Do not relax the graphics/input architecture to make the ISO build easier. The compositor must use Smithay GLES2/EGL through GBM/DRM/KMS. Hardware without this working path is unsupported; report the missing capability.
+
+## Current rendering-block status — 2026-12-02
+
+The source-level active renderer is Smithay GLES2/EGL. `server/rendering.rs` dispatches pending output frames to the per-output `SmithayDrmOutput`; the matching DRM-node GLES renderer is used for composition; `SmithayOutputRegistry::on_vblank` routes completion by DRM node and CRTC; startup, Udev refresh and libseat resume construct presenters after logical outputs are published. Shutdown and VT pause disable Smithay KMS planes before releasing presenter, GLES and GBM resources.
+
+The Smithay output scene currently includes decoded wallpaper, mapped Wayland surfaces, native desktop artwork/overlays and the compositor-owned native cursor. Wallpaper JPEG decoding and Xcursor file parsing are bounded worker operations. Their CPU pixels are imported to renderer-local Smithay textures on the render thread with `TextureBuffer::from_memory`; do not describe these current imports as a separate asynchronous GPU-fence upload queue. The initial named cursor has a built-in arrow fallback while its Xcursor asset is decoded. Wallpaper decode completion requests a fresh output frame; cursor decode/animation work keeps the event loop scheduling frames.
+
+**Immediate release target:** a booted Fedora 45 Live ISO that displays the embedded AureaOS wallpaper and a visible, physically moving pointer on the Lenovo. Do not expand scope to shell panels, Dock, launcher, display-color effects, desktop icon polish or video playback until this first screen is proven.
+
+**Evidence boundary:** source inspection confirms the code path is connected; it does not prove current compilation, CI, ISO creation, KMS scanout or physical display behavior. The rendering block is not complete until grouped Fedora checks pass and the exact ISO is booted and visually verified on hardware. Never claim otherwise.
+
+Historical sections below retain dated migration notes and may describe earlier OpenGL ES/legacy states. The current status above and the active source files take precedence.
 
 ## Current source of truth
 
