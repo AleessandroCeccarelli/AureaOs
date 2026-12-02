@@ -416,3 +416,17 @@ A source-level review followed the complete pause/resume path across `server/ses
 This review does not prove that the target laptop's logind session is granted, that libseat can open its DRM node, or that its driver initializes GBM/EGL/KMS successfully. Those remain runtime questions. The source does show that a failed renderer restore is logged and that outputs are withdrawn only after KMS presenters can be safely disabled; a failed activation can still terminate the compositor session rather than silently presenting a false desktop-ready state.
 
 Next decisive evidence remains the first-boot journal for `aurea-desktop.service` together with kernel DRM messages. No source change was justified by this pass. No compilation, tests, CI, ISO generation or hardware validation were run, as requested.
+
+
+## 2 December 2026 — native desktop panel rendering gap
+
+A focused source trace followed Overview and App Exposé from input through the shell interaction channel into the active GLES output renderer.
+
+- `DesktopInteractionSender` publishes `DesktopPanelKind::Overview` and `DesktopPanelKind::AppExpose`; the compositor copies that state into each immutable `RenderScene` through `with_active_panel`.
+- `ShellRuntime` mirrors those requests into its semantic `DesktopPanelState`, but that shell-side state does not create a Wayland surface or a compositor-owned visual layer.
+- The active `SmithayDrmOutput::render_wayland_surfaces` path consumes surface trees, desktop icons, context-menu artwork, native cursor and wallpaper. It does not consume `RenderScene::active_panel()`. The panel request therefore reaches the frame snapshot but is currently dropped before visual composition.
+- `WindowManager` already owns the mapped toplevel set, active workspace and stacking order. `RenderScene` retains those toplevel handles and their logical locations, which provides a source for a real Overview/App Exposé presentation rather than a static placeholder.
+
+This is a confirmed product gap, not a graphics-driver diagnosis. The next implementation should add a compositor-owned, output-local panel layer to the existing GLES scene, preserve the normal desktop path when no panel is active, and derive preview placement from the actual mapped toplevels. It must respect per-output origin, integer/fractional scale, output transform and clipping; the cursor must remain above the panel. The panel must not be represented as a fake app or a disconnected shell-only state.
+
+The review also reconfirmed that the active renderer is GLES2/EGL only. No tests, compilation, CI, ISO generation or hardware validation were run, as requested.
