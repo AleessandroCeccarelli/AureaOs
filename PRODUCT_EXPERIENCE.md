@@ -151,13 +151,12 @@ The first-release product direction includes:
 - **Aurea Wallet** — an important first-party system application and one of the core pillars of AureaOS Roma 1.0.
 - **Quaero** — global search for applications, files, folders, settings and other relevant system content.
 - **Fides** — the AureaOS file manager, designed for everyday file management and integrated with the desktop and system services.
-- **Aurea Store** — the official AureaOS graphical application store, integrating with Flathub and Flatpak.
+- **Visio** — the first-party video-only player; standalone audio playback is a separate future application.
+- **Aurea Store** — a future first-party application; external application sources are not enabled in the current image.
 - **Aurea Update** — a graphical update experience for AureaOS-specific system components, separate from Fedora base updates.
 - **Aurea Time** — system backup and restore, from an individual file through the full system, using compatible USB disks or network storage.
 
-AureaOS will also provide selected third-party applications for common tasks that are not priorities for first-party development in Roma 1.0.
-
-Web browsers, email clients and office suites are examples of applications that will initially come from established external projects rather than being developed from scratch by AureaOS.
+The current AureaOS image uses the Fedora-provided software foundation and does not enable external application sources or bundle unrelated third-party end-user applications. Any future external application distribution model requires a separate product decision.
 
 This is a deliberate product decision. It allows development to focus on the desktop, system integration and the applications that establish the identity of AureaOS.
 
@@ -169,13 +168,24 @@ File management is one of the most frequent tasks performed on a computer.
 
 It should be intuitive, efficient and consistent with the rest of the operating system.
 
-Fides will be AureaOS's own file manager, designed around everyday workflows such as browsing folders, searching for files, copying and moving content, managing external drives, handling archives and accessing network locations where supported.
+Fides is AureaOS's own file manager, designed around everyday workflows such as browsing folders, searching for files through Quaero, copying and moving content, managing external drives, handling archives and accessing network locations only when a supported provider is implemented.
 
-It should integrate naturally with Quaero, the desktop, application dialogs and other system services.
+The first implementation milestone is deliberately UI-independent: the new `aurea-fides` Rust crate owns per-window navigation history and location transitions. It does not enumerate directories, inspect MIME types, maintain an index or mutate the filesystem.
 
-The objective is to make file management accessible to new users without unnecessarily limiting experienced users.
+The responsibility boundaries are explicit:
 
-Common actions should be easy to discover, while advanced functionality should remain available when needed.
+- **Fides** owns navigation, selection, file-operation intent, conflict presentation and user-facing workflows.
+- **Aurea File Intelligence** owns the shared local catalog and query/metadata contracts; Fides must not create a competing index.
+- **Filesystem and Trash services** own actual file mutations and FreeDesktop Trash interoperability.
+- **Aurea Media** supplies bounded image/media inspection and thumbnail adapters; it does not own file navigation.
+- **Archive support** uses Fedora-provided engines and must validate paths, links, resource limits and format capabilities before extraction.
+- **The compositor** never scans directories or performs file operations.
+
+The initial local-file workflow should be completed before remote providers: location navigation, direct directory contents, selection, create folder, rename, copy, move, safe delete/restore, properties and open-with. Archive browsing and extraction/creation follow as a distinct capability, with ZIP, 7z, TAR-family and RAR extraction only where Fedora's installed backend reports support.
+
+Fides should integrate naturally with Quaero, the desktop, application dialogs, removable volumes and system services. It must remain useful without a cloud account and must respect Linux permissions and XDG/FreeDesktop conventions.
+
+The objective is to make file management accessible to new users without unnecessarily limiting experienced users. Common actions should be easy to discover, while advanced functionality remains available when needed.
 
 Fides should feel like a native part of AureaOS, not an unrelated application that happens to run on it.
 
