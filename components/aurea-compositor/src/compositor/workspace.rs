@@ -35,6 +35,13 @@ impl AureaCompositor {
         let active_workspace = self.window_manager.active_workspace();
         self.desktop_selection.set_selected_item(self.desktop_selections[active_workspace].clone());
         self.workspace_osd_until = Some(std::time::Instant::now() + std::time::Duration::from_millis(2500));
+        let selection_interaction = match self.desktop_selections[active_workspace].clone() {
+            Some(id) => DesktopInteraction::DesktopItemSelected { id },
+            None => DesktopInteraction::DesktopSelectionCleared,
+        };
+        if self.desktop_interactions.send(selection_interaction).is_err() {
+            tracing::debug!("Shell workspace-selection receiver is no longer available");
+        }
         self.focus_surface(self.window_manager.active_workspace_surface());
         self.refresh_pointer_focus_at_current_location();
         self.request_all_output_frames();
