@@ -16,6 +16,9 @@ pub mod surface_tree;
 #[cfg(feature = "drm")]
 use std::collections::HashMap;
 use std::sync::Arc;
+
+#[cfg(feature = "drm")]
+use crate::render::shm_buffer::ShmBufferSnapshot;
 use surface_tree::{SurfaceTreeSnapshot, collect_surface_tree_ids, collect_surface_tree_snapshots};
 
 use aurea_desktop_api::{desktop::DesktopContextMenuLayout, desktop_interaction::DesktopPanelKind};
