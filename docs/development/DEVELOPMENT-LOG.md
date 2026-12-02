@@ -491,3 +491,20 @@ Correct diagnostic order based on the actual evidence:
 4. Separately correct the two missing Dracut helper executables if the KIWI Live scripts require them, and fix the validator's root-owned extraction cleanup. Do not conflate either with the physical display failure.
 
 No build, tests, compilation, CI, ISO generation or hardware boot was run during this evidence review.
+
+
+## 2 December 2026 — physical boot loop: serial-console root-cause candidate
+
+The Library screenshots were cross-referenced against the original KIWI build log and the later source commit that changed the kernel command line. This identifies a much stronger explanation for the repeating console output in the direct-written USB attempt:
+
+- The captured 29 November KIWI build log records `GRUB_CMDLINE_LINUX_DEFAULT="console=tty0 console=ttyS0,115200n8"` and `kiwi_cmdline='console=tty0 console=ttyS0,115200n8'`. This is direct evidence that the generated image requested both the physical display console and an additional serial console.
+- The direct-USB screen photos show repeated systemd audit events for `serial-getty@ttyS0`, interleaved with `NetworkManager-dispatcher` events. This matches the unwanted serial-console request far more closely than a missing wallpaper asset or a compositor-only failure. The photographs establish repeated start/stop audit records but do not by themselves prove the exact unit restart cause or whether the compositor service was reached.
+- Commit `853bc563c4c0177265ceefac5eeb830918ccf3e6` (1 December 2026, “Keep Live recovery console on the physical display”) already changed `tools/iso/fedora/config.xml` from `kernelcmdline="console=tty0 console=ttyS0,115200n8"` to `kernelcmdline="console=tty0"`. The same commit also reordered GRUB video modes to prefer common explicit GOP modes before `auto`. Therefore the source currently contains the intended correction; the 29 November physical-boot evidence predates it and cannot tell us whether the corrected image fixes the observed loop.
+- Fedora/Linux console semantics explain why this matters: `console=ttyS0` requests a serial kernel console, and systemd can instantiate a serial getty for that kernel console. A machine without an attached serial terminal should not be given this extra console. The intended recovery and boot console is the physical `tty0` display.
+- The black-screen photograph remains a separate observable outcome. Removing the serial console may stop the console/getty churn and restore a predictable physical recovery console, but it does not yet prove that DRM/KMS, logind/libseat, EGL or the AureaOS compositor reaches first presentation.
+
+This supersedes the earlier uncertainty about the repeated `serial-getty@ttyS0` records: there is a concrete, already-committed source correction to the kernel command line. The next physical validation must use an ISO rebuilt from a commit containing `853bc56`, written directly with Fedora Media Writer (not Ventoy), and confirm `/proc/cmdline` contains `console=tty0` without `console=ttyS0`. Then check whether the repeated serial-getty events disappear and whether `aurea-desktop.service` starts. Only after that should DRM/KMS/GLES first-frame diagnostics be used to explain any remaining black screen.
+
+The Ventoy photo still shows the distinct explicit failure `root=live:/dev/ventoy`; it is not evidence against the direct-written USB path. The KIWI log still proves `kiwi-live` was included and the initramfs was created despite missing `dolly` and `veritysetup` helper executables; those errors remain a separate item to assess against the KIWI Live scripts. The host-side ISO validator permission failure is also separate from boot.
+
+No build, tests, compilation, CI, ISO generation or hardware boot was run for this review.
