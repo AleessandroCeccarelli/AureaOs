@@ -476,7 +476,7 @@ pub(super) fn initialize_drm_surfaces(state: &mut WaylandState, node: DrmNode) -
     Ok(())
 }
 
-fn register_device_notifier(state: &mut WaylandState, node: DrmNode) -> io::Result<()> {
+pub(in crate::server) fn register_device_notifier(state: &mut WaylandState, node: DrmNode) -> io::Result<()> {
     if state.drm_notifiers.contains_key(&node) {
         return Ok(());
     }
