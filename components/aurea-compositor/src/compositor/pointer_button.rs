@@ -53,6 +53,17 @@ impl AureaCompositor {
             return;
         }
 
+        // Hit testing uses stable logical window coordinates while the incoming
+        // scene is temporarily translated for presentation. Consume desktop
+        // clicks during the 200 ms motion so a visible window cannot be clicked
+        // at a different, pre-transition position.
+        if self.workspace_transition_progress().is_some() && is_desktop_context_button(button) {
+            if state == ButtonState::Pressed {
+                self.desktop_panel_consumed_buttons.insert((device, button));
+            }
+            return;
+        }
+
         let Some(pointer) = self.seat.get_pointer() else {
             return;
         };
