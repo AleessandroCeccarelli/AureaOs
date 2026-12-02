@@ -8,8 +8,10 @@ set -u
 
 logger --tag aurea-live-session -- "Starting native Wayland desktop on seat0/tty1" || true
 
-if [ ! -c /dev/dri/card0 ] && [ ! -d /dev/dri ]; then
-    logger --tag aurea-live-session -- "No DRM device directory is present; graphics startup cannot continue" || true
+if [ ! -d /dev/dri ]; then
+    logger --priority err --tag aurea-live-session -- "No /dev/dri directory is present; no DRM device nodes were exposed by the kernel" || true
+elif ! find /dev/dri -maxdepth 1 -type c -name 'card*' -print -quit | grep -q .; then
+    logger --priority err --tag aurea-live-session -- "The /dev/dri directory exists but contains no DRM card node; inspect kernel driver binding and DRM initialization" || true
 fi
 
 if /usr/local/bin/aurea-desktop; then
