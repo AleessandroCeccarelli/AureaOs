@@ -171,6 +171,7 @@ impl SmithayDrmOutput {
             }
         }
 
+        let mut wallpaper_element_present = false;
         if let Some(wallpaper) = scene.desktop().wallpaper() {
             self.wallpaper_cache
                 .prepare(renderer, wallpaper)
@@ -180,23 +181,11 @@ impl SmithayDrmOutput {
                     .render_element(output_size, scale, wallpaper.fit_mode())
             {
                 elements.push(element.into());
+                wallpaper_element_present = true;
             }
         } else {
             self.wallpaper_cache.clear();
         }
-
-        let wallpaper_element_present = scene.desktop().wallpaper().is_some()
-            && self
-                .wallpaper_cache
-                .render_element(
-                    output_size,
-                    scale,
-                    scene.desktop().wallpaper().map_or(
-                        crate::desktop::WallpaperFitMode::Fill,
-                        |wallpaper| wallpaper.fit_mode(),
-                    ),
-                )
-                .is_some();
         if wallpaper_element_present && !self.first_wallpaper_scene_logged {
             eprintln!(
                 "AureaOS graphics: wallpaper element included in first Smithay scene; output={}x{} total_elements={} mapped_toplevels={} named_cursor={}",
