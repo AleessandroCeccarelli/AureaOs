@@ -133,6 +133,7 @@ impl AureaCompositor {
                 self.workspace_osd_active()
                     .then_some((self.window_manager.active_workspace() + 1) as u8),
             )
+            .with_workspace_transition(self.workspace_transition_progress())
             .with_cursor(
                 &self.cursor_image,
                 pointer_location,
