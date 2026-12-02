@@ -5,6 +5,8 @@
 
 //! Geometry and interaction state for the oversized Aurea launcher mark.
 
+use aurea_human_interfaces::{ControlId, ControlRole, Rect, Widget};
+
 /// Launcher mark placement within the dock surface.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LauncherMark {
@@ -29,6 +31,13 @@ impl LauncherMark {
         self.focused = focused;
     }
 
+    /// Build the launcher as a shared, accessible Human Interfaces button.
+    pub fn button_widget(&self, id: ControlId, bounds: Rect) -> Widget {
+        let mut widget = Widget::new(id, ControlRole::Button, "Apri launcher", bounds);
+        widget.state.focused = self.focused;
+        widget
+    }
+
     /// Returns the extra vertical space required above the dock surface.
     pub const fn protrusion(&self) -> u16 {
         self.overhang
@@ -44,6 +53,7 @@ impl Default for LauncherMark {
 #[cfg(test)]
 mod tests {
     use super::LauncherMark;
+    use aurea_human_interfaces::{ControlId, ControlRole, Rect};
 
     #[test]
     fn mark_exposes_its_overhang_and_focus_state() {
@@ -53,5 +63,8 @@ mod tests {
         assert!(!mark.is_focused());
         mark.set_focused(true);
         assert!(mark.is_focused());
+        let button = mark.button_widget(ControlId(1), Rect::new(0, 0, 64, 64));
+        assert_eq!(button.role, ControlRole::Button);
+        assert!(button.state.focused);
     }
 }
