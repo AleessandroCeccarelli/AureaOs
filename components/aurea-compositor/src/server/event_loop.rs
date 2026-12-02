@@ -274,6 +274,7 @@ impl WaylandServer {
                 #[cfg(feature = "drm")]
                 let animation_active = self.state.compositor.cursor_animation_active()
                     || self.state.compositor.workspace_osd_active()
+                    || self.state.compositor.workspace_transition_progress().is_some()
                     || self.state.smithay_outputs.has_pending_cursor_work();
 
                 #[cfg(not(feature = "drm"))]
@@ -298,6 +299,7 @@ impl WaylandServer {
 
                 #[cfg(feature = "drm")]
                 self.state.compositor.poll_workspace_osd();
+                self.state.compositor.poll_workspace_transition();
                 #[cfg(feature = "drm")]
                 self.state.compositor.poll_wallpaper_decode();
 
