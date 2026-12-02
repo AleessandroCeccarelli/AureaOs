@@ -27,9 +27,20 @@ while [ "$waited" -lt 60 ]; do
 done
 
 if [ ! -d /dev/dri ]; then
-    logger --priority err --tag aurea-live-session -- "No /dev/dri directory is present after the 15-second DRM startup window; no DRM device nodes were exposed by the kernel" || true
+    message="No /dev/dri directory appeared within the 15-second startup window; the kernel has not exposed a DRM device."
 elif ! has_drm_card; then
-    logger --priority err --tag aurea-live-session -- "The /dev/dri directory contains no DRM card node after the 15-second startup window; inspect kernel driver binding and DRM initialization" || true
+    message="No DRM card node appeared within the 15-second startup window; inspect kernel driver binding and DRM initialization."
+else
+    message=""
+fi
+
+# AureaOS currently requires a physical DRM/KMS device. Do not start the
+# compositor without one: it cannot create a GLES presenter, and doing so
+# only obscures the original boot failure with a secondary initialization error.
+if [ -n "$message" ]; then
+    logger --priority err --tag aurea-live-session -- "$message" || true
+    printf '\\n%s\\n' "$message" > /dev/tty 2>/dev/null || true
+    exit 1
 fi
 
 if /usr/bin/aurea-desktop; then
