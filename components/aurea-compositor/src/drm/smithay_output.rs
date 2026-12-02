@@ -43,6 +43,7 @@ use smithay::{
 
 use crate::{
     desktop::DesktopIconTextureKey,
+    display::DisplayColorAdjustment,
     gles::{
         GlesBackend, desktop_artwork::GlesDesktopArtworkCache,
         native_cursor::GlesNativeCursorTexture, wallpaper::GlesWallpaperTextureCache,
@@ -148,6 +149,7 @@ impl SmithayDrmOutput {
         scale: f64,
         output_origin: (i32, i32),
         target: &RenderTarget,
+        color_adjustment: DisplayColorAdjustment,
     ) -> Result<bool, String> {
         let (width, height) = self.compositor.current_mode().size();
         let output_size = (u32::from(width), u32::from(height));
@@ -216,6 +218,13 @@ impl SmithayDrmOutput {
             self.first_wallpaper_scene_logged = true;
         }
 
+        self.prepare_display_color_overlay(
+            renderer,
+            target,
+            color_adjustment,
+            &mut elements,
+        )?;
+
         let clear_color = scene.desktop().surface().background_color();
         let frame = self
             .compositor
@@ -278,6 +287,68 @@ impl SmithayDrmOutput {
             self.first_frame_queued_logged = true;
         }
         Ok(true)
+    }
+
+    /// Applies the shell-owned Night Light warmth as the final full-output GLES layer.
+    ///
+    /// The one-pixel premultiplied overlay is uploaded through the same
+    /// renderer-local cache as desktop artwork. Keeping only the active
+    /// intensity avoids retaining a texture for every slider position.
+    fn prepare_display_color_overlay(
+        &mut self,
+        renderer: &mut GlesRenderer,
+        target: &RenderTarget,
+        adjustment: DisplayColorAdjustment,
+        elements: &mut Vec<AureaGlesRenderElement>,
+    ) -> Result<(), String> {
+        const ASSET_ID: &str = "system:night-light-overlay";
+        let warmth = adjustment.warmth_percent();
+        if warmth == 0 {
+            self.desktop_artwork_cache.retain_asset_keys(ASSET_ID, &[]);
+            return Ok(());
+        }
+
+        // A subtle premultiplied amber layer reduces perceived blue output.
+        // Maximum opacity is 28%; the shell's 0–100 policy maps linearly.
+        let alpha = (u16::from(warmth) * 72 / 100) as u8;
+        let green = (u16::from(alpha) * 3 / 4) as u8;
+        let blue = (u16::from(alpha) / 8) as u8;
+        let key = DesktopIconTextureKey {
+            asset_id: ASSET_ID,
+            revision: u64::from(warmth),
+            pixel_size: 1,
+        };
+        let snapshot = ShmBufferSnapshot::from_rgba8(
+            1,
+            1,
+            vec![alpha, green, blue, alpha],
+        )
+        .map_err(|error| format!("AureaOS Night Light overlay is invalid: {error}"))?;
+
+        self.desktop_artwork_cache
+            .retain_asset_keys(ASSET_ID, &[key]);
+        self.desktop_artwork_cache
+            .prepare(renderer, key, snapshot)
+            .map_err(|error| format!("AureaOS Night Light texture upload failed: {error}"))?;
+
+        if let Some(element) = self.desktop_artwork_cache.render_element(
+            &key,
+            (0.0, 0.0),
+            (
+                i32::try_from(target.width())
+                    .map_err(|_| "Night Light output width exceeds GLES bounds")?,
+                i32::try_from(target.height())
+                    .map_err(|_| "Night Light output height exceeds GLES bounds")?,
+            ),
+            target.effective_scale(),
+            smithay::backend::renderer::element::Kind::Unspecified,
+        ) {
+            // Smithay consumes elements front-to-back. The color layer is
+            // deliberately topmost so wallpaper, windows and pointer share
+            // the same output color policy.
+            elements.insert(0, element.into());
+        }
+        Ok(())
     }
 
     /// Completes Smithay's swapchain ownership transition after the matching VBlank.
