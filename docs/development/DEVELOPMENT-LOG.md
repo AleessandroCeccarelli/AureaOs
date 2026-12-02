@@ -469,3 +469,25 @@ A review focused on the Fedora-to-Live-root handoff found a concrete image-descr
 The diagnostic order is now explicit: first verify the generated initramfs contains the `kiwi-live` module and its expected scripts; then verify Live medium discovery, SquashFS mount and overlay handoff; then verify systemd reaches the real root; only after that inspect logind/PAM/libseat, DRM/KMS, GBM/EGL/GLES and compositor output. GRUB video-mode selection is a separate firmware/UI issue and is not evidence of a Live-root failure.
 
 No build, tests, compilation, CI, ISO generation or hardware boot was run for this correction. The next image build/validation must inspect the actual initramfs contents, not merely the XML declaration.
+
+
+## 2 December 2026 — correction after review of physical-boot evidence
+
+The user's Library screenshots and captured Fedora 45 KIWI log were inspected directly. They change the earlier hypothesis and supersede the immediately preceding package-scope diagnosis:
+
+- The 29 November KIWI create log explicitly runs `rpm -q dracut-kiwi-live` inside the prepared target root, then invokes `dracut --add " kiwi-live pollcdrom "`. Dracut reports `Including module: kiwi-live` and creates the initramfs. Therefore the claim that the package was absent from the image package set, or that the KIWI Live module was wholly missing from this generated initramfs, is contradicted by the available build log.
+- The immediately preceding change that moved `dracut-kiwi-live` to `packages type="iso"` was not supported by this evidence and is reverted. Keep `dracut-kiwi-live` in `packages type="image"`, where KIWI's create phase can query the package and invoke its Dracut module from the target root. Do not treat the earlier package-scope change as a fix.
+- The same Dracut log does contain a real warning/error: `dracut-install` cannot install `dolly` and `veritysetup`, and the bulk install command reports FAILED. However, Dracut continues through module inclusion, dependency resolution and writes the initramfs successfully. These missing executables need a targeted assessment against the KIWI Live script's actual command paths; they are not proof that `kiwi-live` was omitted.
+- A physical-screen photo from the Ventoy attempt shows systemd initrd starting, followed by the exact fatal message `Don't know how to handle 'root=live:/dev/ventoy'` and `Refusing to continue`. This is a Ventoy-specific root argument/medium-discovery failure. It must not be used to explain the direct-written USB attempt.
+- Separate photos from the direct-written USB attempt show the machine progressing beyond early kernel startup into systemd userspace. The visible repeated messages are Linux audit records emitted by systemd for units including `serial-getty@ttyS0` and `NetworkManager-dispatcher`. The available photo alone does not establish whether those units are looping, whether audit output is simply flooding the console, or why the graphical service did not produce a frame. It does establish that this attempt reached a later boot stage than the Ventoy failure.
+- The KIWI create log also shows the initramfs was generated despite the two failed executable installs. The later ISO validation failure in that same captured session was a separate host-side extraction/permissions problem: xorriso could not write SELinux xattrs as the unprivileged user, the validator could not extract required AureaOS files, and cleanup hit permission-denied errors. This is not a boot failure and must be fixed in the validator's privilege/ownership handling independently.
+- Another later terminal screenshot shows an ISO structural/payload validation success and publication of an ISO candidate. That only proves the structural validator completed for that candidate; it does not prove a successful physical boot.
+
+Correct diagnostic order based on the actual evidence:
+
+1. Keep Ventoy root discovery separate; the direct-write path is the primary hardware test.
+2. For the direct-written USB, establish the exact kernel command line and identify why systemd emits repeated audit records for serial-getty@ttyS0/NetworkManager-dispatcher. Inspect systemd unit dependencies and tty/console configuration; do not assume these records are the compositor's loop.
+3. Establish whether `aurea-desktop.service` starts, whether PAM/logind grants the session, and whether the compositor opens any DRM device. Capture persistent journal and DRM/KMS/GBM/EGL diagnostics. The black display photo is consistent with failure before first presentation, but cannot distinguish these causes by itself.
+4. Separately correct the two missing Dracut helper executables if the KIWI Live scripts require them, and fix the validator's root-owned extraction cleanup. Do not conflate either with the physical display failure.
+
+No build, tests, compilation, CI, ISO generation or hardware boot was run during this evidence review.
