@@ -528,3 +528,16 @@ The live image now keeps tty1 reserved for the native AureaOS compositor and exp
 A working tty2 login confirms that the kernel reached systemd userspace and that the text-console/login path is operational; it does not prove every Fedora service or graphics subsystem is healthy. If KMS/VT switching itself fails, tty2 may not become visible, so this fallback is not an absolute guarantee.
 
 No tests, builds, CI, ISO creation or physical boot were run for this configuration change.
+
+## Usable recovery console and graphics report — 2026-12-02
+
+The tty2 recovery path is now designed as an immediately usable local diagnostic console:
+
+- A dedicated `aurea-recovery` account, separate from the graphical `aurea` account, automatically receives a shell on the physical tty2 console.
+- The account belongs to `wheel` and has passwordless sudo in this Live image, so it can inspect the complete boot journal and kernel/device state without an unavailable password.
+- `/usr/local/sbin/aurea-diagnose` collects a timestamped report under `/var/log/aureaos/diagnostics/`: kernel command line, OS/kernel identity, failed systemd units, desktop/logind/getty status and journals, DRM nodes/connectors/modes, PCI driver binding when available, seat/session state, EGL/GLES/GBM/DRM runtime libraries, and relevant kernel/system errors.
+- The report is read-only and can be generated after a failed graphical startup.
+
+Security boundary: this is an experimental Live image for local physical testing. Anyone with physical access to tty2 has administrative access through the recovery account. Do not copy this configuration unchanged into an installed or network-exposed production system. Review the report before sharing because it contains hardware and system details.
+
+The previous getty-only setup would have displayed a login prompt but the image has no configured recovery password; the dedicated auto-login account closes that usability gap. No build, tests, CI, ISO creation or physical boot were run for these changes.
