@@ -21,7 +21,7 @@ pub struct WallpaperRuntime {
     decoder: Option<WallpaperDecodeService>,
     selected_asset_key: Option<(String, [u8; 32])>,
     fallback_requested: bool,
-    selection_submission_pending: bool,
+    pending_submission: Option<WallpaperAsset>,
     pixels: Option<Arc<WallpaperPixels>>,
 }
 
@@ -34,7 +34,7 @@ impl WallpaperRuntime {
                 decoder: Some(decoder),
                 selected_asset_key: None,
                 fallback_requested: false,
-                selection_submission_pending: false,
+                pending_submission: None,
                 pixels: None,
             },
             Err(error) => {
@@ -44,7 +44,7 @@ impl WallpaperRuntime {
                     decoder: None,
                     selected_asset_key: None,
                     fallback_requested: false,
-                    selection_submission_pending: false,
+                    pending_submission: None,
                     pixels: None,
                 }
             }
@@ -64,7 +64,7 @@ impl WallpaperRuntime {
         if selected_key != self.selected_asset_key {
             self.selected_asset_key = selected_key;
             self.fallback_requested = false;
-            self.selection_submission_pending = false;
+            self.pending_submission = None;
             self.pixels = None;
             match selected {
                 Some(asset) => eprintln!(
@@ -84,7 +84,7 @@ impl WallpaperRuntime {
                     error,
                     WallpaperDecodeServiceError::Worker(aurea_media::DecodeWorkerError::QueueFull)
                 ) {
-                    self.selection_submission_pending = true;
+                    self.pending_submission = selected.cloned();
                     tracing::debug!(
                         "Wallpaper decode queue is full; selected wallpaper will be retried"
                     );
@@ -99,14 +99,14 @@ impl WallpaperRuntime {
             return None;
         };
 
-        if self.selection_submission_pending {
-            match decoder.select(selected.cloned()) {
-                Ok(_) => self.selection_submission_pending = false,
+        if let Some(asset) = self.pending_submission.clone() {
+            match decoder.select(Some(asset)) {
+                Ok(_) => self.pending_submission = None,
                 Err(WallpaperDecodeServiceError::Worker(
                     aurea_media::DecodeWorkerError::QueueFull,
                 )) => return None,
                 Err(error) => {
-                    self.selection_submission_pending = false;
+                    self.pending_submission = None;
                     Self::log_decode_error(&error);
                     return None;
                 }
@@ -124,11 +124,20 @@ impl WallpaperRuntime {
                 selected.is_some_and(|asset| asset.id() == "aureaos-blue-flow");
             if can_fallback && !selected_is_default && !self.fallback_requested {
                 if let Some(default_asset) = WallpaperAsset::default_wallpaper() {
-                    match decoder.select(Some(default_asset)) {
+                    match decoder.select(Some(default_asset.clone())) {
                         Ok(_) => {
                             self.fallback_requested = true;
                             eprintln!(
                                 "AureaOS wallpaper: selected image failed to decode; retrying with the built-in AureaOS wallpaper"
+                            );
+                        }
+                        Err(WallpaperDecodeServiceError::Worker(
+                            aurea_media::DecodeWorkerError::QueueFull,
+                        )) => {
+                            self.fallback_requested = true;
+                            self.pending_submission = Some(default_asset);
+                            tracing::debug!(
+                                "Wallpaper decode queue is full; built-in fallback will be retried"
                             );
                         }
                         Err(fallback_error) => {
