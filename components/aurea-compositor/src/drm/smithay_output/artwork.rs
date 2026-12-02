@@ -86,6 +86,7 @@ impl SmithayDrmOutput {
                 &key,
                 location,
                 size,
+                target.effective_scale(),
                 smithay::backend::renderer::element::Kind::Unspecified,
             ) {
                 elements.push(element.into());
@@ -117,6 +118,7 @@ impl SmithayDrmOutput {
                         &selection_key,
                         location,
                         size,
+                        target.effective_scale(),
                         smithay::backend::renderer::element::Kind::Unspecified,
                     ) {
                         elements.push(element.into());
@@ -175,6 +177,7 @@ impl SmithayDrmOutput {
                 &key,
                 location,
                 size,
+                target.effective_scale(),
                 smithay::backend::renderer::element::Kind::Unspecified,
             ) {
                 // Render elements are front-to-back: put the menu in front of
