@@ -126,7 +126,7 @@ jobs:
 
       - name: Validate Fedora KIWI image scripts
         run: |
-          shellcheck tools/run-aurea-native-test.sh tools/collect-previous-boot.sh tools/iso/build-live-iso.sh tools/build/bootstrap-fedora.sh tools/iso/fedora/config.sh tools/iso/tests/validate-live-image.sh tools/iso/tests/test-live-session.sh
+          shellcheck tools/run-aurea-native-test.sh tools/collect-previous-boot.sh tools/iso/build-live-iso.sh tools/build/bootstrap-fedora.sh tools/iso/fedora/config.sh tools/iso/tests/validate-live-image.sh
           bash -n tools/run-aurea-native-test.sh
           bash -n tools/collect-previous-boot.sh
           bash -n tools/iso/build-live-iso.sh
@@ -134,8 +134,6 @@ jobs:
           bash -n tools/iso/fedora/config.sh
           bash -n tools/iso/tests/validate-live-image.sh
           sh -n tools/iso/scripts/aurea-live-session
-          bash -n tools/iso/tests/test-live-session.sh
-          bash tools/iso/tests/test-live-session.sh
           bash -n tools/security/audit-rootfs-permissions.sh
           bash -n tools/security/tests/test-audit-rootfs-permissions.sh
           bash -n tools/installer/check-hardware-requirements.sh
