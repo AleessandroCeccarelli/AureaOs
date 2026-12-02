@@ -275,7 +275,7 @@ mod tests {
             Some("/wallpapers/two\\night.jpg")
         );
         assert_eq!(preferences[1].scale_mode(), WallpaperScaleMode::Fit);
-        assert_eq!(preferences[2].image_path(), Some(""));
+        assert_eq!(preferences[2].image_path(), None);
         assert_eq!(preferences[3].scale_mode(), WallpaperScaleMode::Stretch);
     }
 
