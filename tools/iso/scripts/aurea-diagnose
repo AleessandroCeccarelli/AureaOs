@@ -34,6 +34,14 @@ section() {
     journalctl -b -u aurea-desktop.service --no-pager -o short-monotonic || true
     journalctl -b -u systemd-logind.service --no-pager -o short-monotonic || true
 
+    section "AUREA DESKTOP PERSISTENT LOG"
+    if [[ -s /home/aurea/.local/state/aureaos/logs/aurea-desktop.log ]]; then
+        cat /home/aurea/.local/state/aureaos/logs/aurea-desktop.log
+    else
+        echo "No persistent Aurea Desktop log found at the expected user state path."
+        find /home/aurea -maxdepth 6 -type f -path '*/aureaos/logs/aurea-desktop.log' -print 2>/dev/null || true
+    fi
+
     section "GRAPHICS DEVICES"
     ls -la /dev/dri 2>&1 || true
     for node in /sys/class/drm/*; do
