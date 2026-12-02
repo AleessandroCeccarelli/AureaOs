@@ -249,8 +249,19 @@ impl SmithayDrmOutput {
         }
         let logical_width = (f64::from(target.width()) / scale).floor() as u32;
         let logical_height = (f64::from(target.height()) / scale).floor() as u32;
-        let output = DesktopRect::new(DesktopPoint::new(0, 0), logical_width, logical_height)
-            .ok_or_else(|| "Overview output geometry is empty".to_owned())?;
+        let panel_width = logical_width.saturating_mul(3).saturating_div(4).min(960).max(1);
+        let panel_height = panel_width
+            .saturating_mul(5)
+            .saturating_div(8)
+            .min(logical_height.saturating_sub(32).max(1));
+        let panel_origin = DesktopPoint::new(
+            i32::try_from(logical_width.saturating_sub(panel_width) / 2)
+                .map_err(|_| "Overview panel X coordinate exceeds bounds")?,
+            i32::try_from(logical_height.saturating_sub(panel_height) / 2)
+                .map_err(|_| "Overview panel Y coordinate exceeds bounds")?,
+        );
+        let panel_bounds = DesktopRect::new(panel_origin, panel_width, panel_height)
+            .ok_or_else(|| "Overview panel geometry is empty".to_owned())?;
 
         let inputs = snapshots
             .iter()
@@ -261,7 +272,7 @@ impl SmithayDrmOutput {
             })
             .collect::<Vec<_>>();
         let columns = if inputs.len() <= 2 { inputs.len() as u32 } else { 3 };
-        let previews = DesktopWindowPreviewLayout::grid(output, &inputs, columns, 48, 20);
+        let previews = DesktopWindowPreviewLayout::grid(panel_bounds, &inputs, columns, 24, 16);
 
         for preview in previews {
             let Some((id, snapshot)) = snapshots.iter().find(|(id, _)| id == preview.id()) else {
@@ -391,18 +402,8 @@ fn overview_panel_snapshot(panel: DesktopPanelKind) -> Result<ShmBufferSnapshot,
     }
     fill_panel_rect(&mut pixels, 12, 12, 244, 148, [62, 79, 104, 255]);
     fill_panel_rect(&mut pixels, 18, 18, 238, 142, background);
-    let tile_colors = [
-        [65, 112, 160, 255],
-        [76, 132, 145, 255],
-        [132, 105, 151, 255],
-    ];
-    for (index, color) in tile_colors.into_iter().enumerate() {
-        let left = 20 + index * 76;
-        fill_panel_rect(&mut pixels, left, 42, left + 68, 128, [12, 18, 28, 255]);
-        fill_panel_rect(&mut pixels, left + 3, 45, left + 65, 125, color);
-        fill_panel_rect(&mut pixels, left + 3, 45, left + 65, 54, [220, 230, 242, 255]);
-        fill_panel_rect(&mut pixels, left + 3, 118, left + 65, 125, [22, 32, 46, 255]);
-    }
+    // The panel plate remains neutral; real application thumbnails are
+    // composited above it by prepare_window_preview_artwork.
     ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
         .map_err(|error| format!("AureaOS overview panel is invalid: {error}"))
 }
