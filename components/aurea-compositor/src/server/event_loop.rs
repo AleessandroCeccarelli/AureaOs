@@ -319,7 +319,15 @@ impl WaylandServer {
                     self.state.compositor.request_all_output_frames();
                 }
 
-                let dispatch_interval = if animation_active {
+                #[cfg(feature = "drm")]
+                let wallpaper_decode_pending = self.state.compositor.wallpaper_decode_pending();
+
+                #[cfg(not(feature = "drm"))]
+                let wallpaper_decode_pending = false;
+
+                // Poll a pending wallpaper decode promptly without requesting
+                // redundant frames while the current background is still valid.
+                let dispatch_interval = if animation_active || wallpaper_decode_pending {
                     Duration::from_millis(16)
                 } else {
                     Duration::from_millis(100)
