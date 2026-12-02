@@ -426,13 +426,16 @@ fn cursor_geometry(
     // Convert them back to logical units before applying the user's cursor scale.
     let logical_x = pointer.x - (hotspot.0 as f64 / output_scale) * cursor_scale;
     let logical_y = pointer.y - (hotspot.1 as f64 / output_scale) * cursor_scale;
+    // Smithay's TextureRenderElement takes both location and size in
+    // output-local logical coordinates. Output scaling is applied later by
+    // the renderer, so do not pre-scale the location or raster dimensions.
     let location = (
-        (logical_x - f64::from(origin.0)) * output_scale,
-        (logical_y - f64::from(origin.1)) * output_scale,
+        logical_x - f64::from(origin.0),
+        logical_y - f64::from(origin.1),
     );
     let size: Size<i32, Logical> = (
-        (f64::from(frame_width) * cursor_scale).round() as i32,
-        (f64::from(frame_height) * cursor_scale).round() as i32,
+        (f64::from(frame_width) / output_scale * cursor_scale).round() as i32,
+        (f64::from(frame_height) / output_scale * cursor_scale).round() as i32,
     )
         .into();
 
