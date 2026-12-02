@@ -146,8 +146,8 @@ pub struct AureaCompositor {
     desktop_interactions: DesktopInteractionSender,
     desktop_selection: aurea_desktop_api::desktop_interaction::DesktopSelectionController,
     desktop_click_tracker: DesktopClickTracker,
-    /// Pointer buttons consumed by the compositor-owned desktop context menu.
-    context_menu_consumed_buttons: HashSet<(aurea_desktop_api::input::InputDeviceId, u32)>,
+    /// Pointer buttons consumed by compositor-owned desktop panels.
+    desktop_panel_consumed_buttons: HashSet<(aurea_desktop_api::input::InputDeviceId, u32)>,
     /// Independent shake-detection history for each physical pointer device.
     pointer_shake: PointerShakeManager,
     cursor_locate_animation: CursorLocateAnimation,
@@ -244,7 +244,7 @@ impl AureaCompositor {
             desktop_selection: desktop_interactions.selection_controller(),
             desktop_interactions,
             desktop_click_tracker: DesktopClickTracker::default(),
-            context_menu_consumed_buttons: HashSet::new(),
+            desktop_panel_consumed_buttons: HashSet::new(),
             pointer_shake: PointerShakeManager::default(),
             cursor_locate_animation: CursorLocateAnimation::default(),
             cursor_trail: CursorTrail::default(),
