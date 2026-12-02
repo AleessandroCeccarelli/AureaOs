@@ -15,6 +15,7 @@ pub mod surface_tree;
 
 #[cfg(feature = "drm")]
 use std::collections::HashMap;
+use std::sync::Arc;
 use surface_tree::{SurfaceTreeSnapshot, collect_surface_tree_ids, collect_surface_tree_snapshots};
 
 use aurea_desktop_api::{desktop::DesktopContextMenuLayout, desktop_interaction::DesktopPanelKind};
@@ -257,17 +258,33 @@ impl<'a> RenderScene<'a> {
             .iter()
             .filter_map(|toplevel| {
                 let surface = toplevel.surface.wl_surface();
-                let (revision, snapshot) =
-                    crate::render::shm_surface::surface_snapshot_with_revision(surface)?;
-                let thumbnail = snapshot.thumbnail(max_width, max_height).ok()?;
-
                 let mut identity = std::collections::hash_map::DefaultHasher::new();
                 surface.id().hash(&mut identity);
-                Some((
-                    format!("{:016x}", identity.finish()),
-                    revision,
-                    thumbnail,
-                ))
+                let stable_id = format!("{:016x}", identity.finish());
+
+                // A root surface may be bufferless while a client renders all
+                // visible content through subsurfaces. Prefer the largest
+                // committed SHM buffer in the complete tree as a useful
+                // bounded preview until a composed multi-surface capture path
+                // is available.
+                let tree = collect_surface_tree_snapshots(surface, toplevel.location);
+                let mut revision = std::collections::hash_map::DefaultHasher::new();
+                let mut largest = None;
+                for item in tree {
+                    item.surface_id.hash(&mut revision);
+                    item.revision.hash(&mut revision);
+                    let area = u64::from(item.snapshot.width())
+                        .saturating_mul(u64::from(item.snapshot.height()));
+                    if largest
+                        .as_ref()
+                        .is_none_or(|(current_area, _): &(u64, Arc<ShmBufferSnapshot>)| area > *current_area)
+                    {
+                        largest = Some((area, Arc::clone(&item.snapshot)));
+                    }
+                }
+                let (_, snapshot) = largest?;
+                let thumbnail = snapshot.thumbnail(max_width, max_height).ok()?;
+                Some((stable_id, revision.finish(), thumbnail))
             })
             .collect()
     }
