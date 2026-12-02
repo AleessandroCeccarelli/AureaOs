@@ -166,7 +166,11 @@ impl WallpaperRuntime {
     /// A failed or unavailable worker is not considered pending, preventing the
     /// compositor event loop from polling forever when no decoder can complete.
     pub fn decode_pending(&self) -> bool {
-        self.decoder.is_some() && self.selected_asset_key.is_some() && self.pixels.is_none()
+        self.pending_submission.is_some()
+            || self
+                .decoder
+                .as_ref()
+                .is_some_and(|decoder| decoder.pending_key().is_some())
     }
 
     /// Returns the currently retained decoded pixels, if the selected asset is ready.
