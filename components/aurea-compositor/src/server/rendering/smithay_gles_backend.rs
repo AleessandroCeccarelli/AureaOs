@@ -7,22 +7,27 @@
 
 use std::io;
 
+use aurea_desktop_api::display::DisplayColorAdjustment;
+
 use crate::{drm::smithay_output::SmithayDrmOutput, renderer::RenderTarget};
 
 /// Adapts one Smithay GLES presenter to AureaOS's backend-independent renderer contract.
 pub(super) struct SmithayGlesOutputBackend<'a> {
     presenter: &'a mut SmithayDrmOutput,
     renderer: &'a mut smithay::backend::renderer::gles::GlesRenderer,
+    color_adjustment: DisplayColorAdjustment,
 }
 
 impl<'a> SmithayGlesOutputBackend<'a> {
     pub(super) fn new(
         presenter: &'a mut SmithayDrmOutput,
         renderer: &'a mut smithay::backend::renderer::gles::GlesRenderer,
+        color_adjustment: DisplayColorAdjustment,
     ) -> Self {
         Self {
             presenter,
             renderer,
+            color_adjustment,
         }
     }
 }
@@ -45,6 +50,7 @@ impl crate::renderer::RenderBackend for SmithayGlesOutputBackend<'_> {
                 target.effective_scale(),
                 target.logical_origin(),
                 target,
+                self.color_adjustment,
             )
             .map(|_| ())
             .map_err(io::Error::other)
