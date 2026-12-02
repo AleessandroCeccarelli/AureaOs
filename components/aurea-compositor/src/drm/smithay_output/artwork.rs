@@ -267,7 +267,7 @@ impl SmithayDrmOutput {
 
         let inputs = snapshots
             .iter()
-            .map(|(id, snapshot)| DesktopWindowPreviewInput {
+            .map(|(id, _, snapshot)| DesktopWindowPreviewInput {
                 id: id.clone(),
                 width: snapshot.width(),
                 height: snapshot.height(),
@@ -277,7 +277,7 @@ impl SmithayDrmOutput {
         let previews = DesktopWindowPreviewLayout::grid(panel_bounds, &inputs, columns, 24, 16);
 
         for preview in previews {
-            let Some((id, snapshot)) = snapshots.iter().find(|(id, _)| id == preview.id()) else {
+            let Some((id, buffer_revision, snapshot)) = snapshots.iter().find(|(id, _, _)| id == preview.id()) else {
                 continue;
             };
             use std::hash::{Hash, Hasher};
@@ -285,7 +285,7 @@ impl SmithayDrmOutput {
             id.hash(&mut identity);
             let key = DesktopIconTextureKey {
                 asset_id: "system:window-preview",
-                revision: identity.finish(),
+                revision: identity.finish() ^ buffer_revision.rotate_left(17),
                 pixel_size: snapshot.width().max(snapshot.height()),
             };
             self.desktop_artwork_cache
