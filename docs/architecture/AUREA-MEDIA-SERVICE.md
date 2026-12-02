@@ -6,7 +6,7 @@
 
 ## Purpose
 
-AureaOS must handle the common media and creative-work formats users encounter in daily life, education, office work and video production. This policy defines the formats the platform aims to read, write, import or export. It does not imply that every application or every encoder is already implemented.
+AureaOS must provide a strong first-party multimedia foundation for common media and creative-work formats. This policy defines the formats the platform aims to read, write, import or export. It does not imply that every application or every encoder is already implemented. Third-party end-user applications are not part of the current image scope.
 
 AureaOS uses mature Linux media infrastructure rather than creating a parallel codec stack:
 
@@ -53,21 +53,22 @@ JPEG, PNG, GIF, WebP, AVIF, HEIF/HEIC, TIFF, BMP, SVG and ICO are common image t
 
 Vector/design interchange should include SVG and PDF; layered project formats remain application-specific and require the corresponding editor.
 
-## Office and document compatibility
+## Office and document formats — future first-party scope
 
-LibreOffice is the default office-suite foundation planned for AureaOS. ODF is the preferred editable interchange and default-save family; Microsoft Office compatibility is a first-class requirement.
+AureaOS may develop its own document, spreadsheet and presentation applications in a later phase. No third-party office suite is selected, bundled or installed in the current image.
 
-| Work type | OpenDocument / open formats | Microsoft / common interchange |
+The following formats are useful future interoperability targets for AureaOS-developed applications:
+
+| Work type | Open formats | Microsoft / common interchange |
 |---|---|---|
 | Text documents | ODT, OTT, FODT, TXT, RTF, HTML | DOC, DOCX, DOCM, DOT, DOTX, DOTM |
-| Spreadsheets | ODS, OTS, FODS, CSV, TSV | XLS, XLSX, XLSM, XLSB (import compatibility depends on application), XLTX, XLTM |
+| Spreadsheets | ODS, OTS, FODS, CSV, TSV | XLS, XLSX, XLSM, XLSB, XLTX, XLTM |
 | Presentations | ODP, OTP, FODP | PPT, PPTX, PPTM, PPS, PPSX, POTX |
-| Drawings / diagrams | ODG, SVG, PDF | common image and PDF interchange; Visio VSD/VSDX compatibility depends on importer |
 | Fixed-layout documents | PDF, PDF/A | PDF |
-| E-books / publishing | EPUB, HTML | application-dependent import/export |
-| Data interchange | CSV, TSV, XML, JSON | application-specific |
+| Drawings / diagrams | SVG, PDF | VSD/VSDX and other formats subject to future importer support |
+| E-books / publishing | EPUB, HTML | Application-dependent |
 
-ODF should be the preferred native save format for editable documents. DOCX/XLSX/PPTX must remain available for interoperability. PDF is the preferred fixed-layout sharing/export format. Complex macros, embedded objects, fonts, proprietary extensions and advanced layout may not round-trip perfectly; compatibility must be described honestly.
+These are format goals, not current system capabilities. ODF is a sensible open-format target; DOCX/XLSX/PPTX interoperability and PDF support must be implemented and validated by future AureaOS applications. No office application or document viewer is included in the current multimedia package selection.
 
 ## Professional video and creative workflows
 
@@ -86,8 +87,9 @@ Visio is the planned default video player. It must use the installed shared medi
 The Fedora image configuration enables RPM Fusion Free and Nonfree, then explicitly installs:
 - FFmpeg;
 - GStreamer base, good, bad-free, ugly and libav plugin sets;
-- RPM Fusion's GStreamer bad-freeworld additions;
-- LibreOffice Writer, Calc, Impress, Draw, Math and Italian language resources.
+- RPM Fusion's GStreamer bad-freeworld additions.
+
+No third-party office suite, document viewer, media player or creative application is installed by this selection; these are first-party product responsibilities and future implementation work.
 
 The exact package transaction must succeed in the Fedora 45 KIWI image build. Package names and availability must be checked against Fedora 45 and the enabled RPM Fusion repositories whenever the target Fedora release changes.
 
@@ -113,7 +115,7 @@ Keep the crate's stable image API and resource limits independent from GPU objec
 
 - Static-image decode foundation: present in the repository; final Fedora image/runtime verification remains required.
 - Fedora image multimedia package selection: added to `tools/iso/fedora/config.sh`; actual KIWI resolution and build validation remain pending.
-- LibreOffice runtime packages: selected for the image; default file associations and user-facing desktop integration remain pending.
+- Third-party office suite: explicitly excluded from the current image. Native AureaOS document/productivity applications are future product work.
 - Visio: confirmed product direction and default-player role; application implementation remains pending.
 - Professional editing/capture: media stack foundation only; no complete first-party editor is claimed.
 - Codec-by-codec verification: must be performed against the built image and actual GStreamer/FFmpeg runtime capabilities before declaring a format certified.
