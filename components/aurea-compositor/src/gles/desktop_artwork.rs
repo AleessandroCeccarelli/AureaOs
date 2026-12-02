@@ -7,7 +7,6 @@
 
 use std::collections::HashMap;
 
-use sha2::{Digest, Sha256};
 use smithay::{
     backend::{
         allocator::Fourcc,
@@ -84,11 +83,7 @@ impl GlesDesktopArtworkCache {
             return Err(GlesDesktopArtworkError::InvalidDimensions);
         }
 
-        let mut hasher = Sha256::new();
-        hasher.update(snapshot.width().to_ne_bytes());
-        hasher.update(snapshot.height().to_ne_bytes());
-        hasher.update(snapshot.pixels());
-        let content_key: [u8; 32] = hasher.finalize().into();
+        let content_key = *snapshot.content_fingerprint();
 
         if self
             .textures
