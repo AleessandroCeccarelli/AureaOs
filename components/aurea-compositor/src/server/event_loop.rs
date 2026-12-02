@@ -248,6 +248,19 @@ impl WaylandServer {
             .set_initial_wallpaper_for_all(asset, fit_mode);
     }
 
+    /// Sets an independent initial wallpaper for each virtual workspace.
+    pub fn set_workspace_wallpapers(
+        &mut self,
+        wallpapers: [(crate::desktop::WallpaperAsset, crate::desktop::WallpaperFitMode); 4],
+    ) {
+        for (workspace, (asset, fit_mode)) in wallpapers.into_iter().enumerate() {
+            self.state
+                .compositor
+                .desktop_manager_mut()
+                .set_workspace_wallpaper(workspace, asset, fit_mode);
+        }
+    }
+
     /// Runs the server until shutdown is requested.
     ///
     /// Smithay and legacy KMS outputs are explicitly disabled before their
