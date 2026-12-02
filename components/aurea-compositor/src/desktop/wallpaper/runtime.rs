@@ -10,7 +10,7 @@
 //! each renderer/device is responsible for uploading those pixels into its own
 //! graphics context.
 
-use std::sync::Arc;
+use std::{sync::Arc, time::{Duration, Instant}};
 
 use super::{WallpaperAsset, WallpaperDecodeService, WallpaperDecodeServiceError, WallpaperPixels};
 
@@ -21,6 +21,7 @@ pub struct WallpaperRuntime {
     fallback_requested: bool,
     pending_submission: Option<WallpaperAsset>,
     pixels: Option<Arc<WallpaperPixels>>,
+    decoder_retry_at: Option<Instant>,
 }
 
 impl WallpaperRuntime {
@@ -34,6 +35,7 @@ impl WallpaperRuntime {
                 fallback_requested: false,
                 pending_submission: None,
                 pixels: None,
+                decoder_retry_at: None,
             },
             Err(error) => {
                 eprintln!("AureaOS wallpaper: unable to start decode worker: {error}");
@@ -44,6 +46,7 @@ impl WallpaperRuntime {
                     fallback_requested: false,
                     pending_submission: None,
                     pixels: None,
+                    decoder_retry_at: Some(Instant::now() + Duration::from_secs(1)),
                 }
             }
         }
@@ -71,10 +74,11 @@ impl WallpaperRuntime {
                     "AureaOS wallpaper: selection cleared; desktop background will be used"
                 ),
             }
-            let Some(decoder) = self.decoder.as_mut() else {
-                return None;
-            };
-            if let Err(error) = decoder.select(selected.cloned()) {
+            if self.decoder.is_none() {
+                self.pending_submission = selected.cloned();
+            }
+            if let Some(decoder) = self.decoder.as_mut()
+                && let Err(error) = decoder.select(selected.cloned()) {
                 if matches!(
                     error,
                     WallpaperDecodeServiceError::Worker(aurea_media::DecodeWorkerError::QueueFull)
@@ -87,6 +91,30 @@ impl WallpaperRuntime {
                 }
                 Self::log_decode_error(&error);
                 return None;
+            }
+        }
+
+        // A failed worker must not permanently disable wallpaper rendering.
+        // Retry startup with a bounded delay, then resubmit the currently selected
+        // asset to the fresh worker rather than retaining a dead service forever.
+        if self.decoder.is_none() {
+            if selected.is_none()
+                || self.decoder_retry_at.is_some_and(|retry_at| Instant::now() < retry_at)
+            {
+                return None;
+            }
+            match WallpaperDecodeService::new() {
+                Ok(decoder) => {
+                    self.decoder = Some(decoder);
+                    self.decoder_retry_at = None;
+                    self.pending_submission = selected.cloned();
+                    eprintln!("AureaOS wallpaper: decode worker restarted; resubmitting selected wallpaper");
+                }
+                Err(error) => {
+                    self.decoder_retry_at = Some(Instant::now() + Duration::from_secs(1));
+                    Self::log_decode_error(&WallpaperDecodeServiceError::WorkerStart(error));
+                    return None;
+                }
             }
         }
 
@@ -109,7 +137,17 @@ impl WallpaperRuntime {
         }
 
         if let Err(error) = decoder.poll() {
+            let worker_stopped = matches!(
+                error,
+                WallpaperDecodeServiceError::Worker(aurea_media::DecodeWorkerError::WorkerStopped)
+            );
             Self::log_decode_error(&error);
+            if worker_stopped {
+                self.decoder = None;
+                self.pending_submission = selected.cloned();
+                self.decoder_retry_at = Some(Instant::now() + Duration::from_secs(1));
+                return None;
+            }
             let can_fallback = matches!(
                 error,
                 WallpaperDecodeServiceError::Decode(_)
@@ -166,6 +204,7 @@ impl WallpaperRuntime {
     /// compositor event loop from polling forever when no decoder can complete.
     pub fn decode_pending(&self) -> bool {
         self.pending_submission.is_some()
+            || (self.decoder.is_none() && self.selected_asset_key.is_some() && self.pixels.is_none())
             || self
                 .decoder
                 .as_ref()
