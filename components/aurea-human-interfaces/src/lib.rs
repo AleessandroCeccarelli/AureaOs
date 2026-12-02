@@ -13,7 +13,9 @@ pub mod controls;
 pub mod geometry;
 pub mod layout;
 pub mod settings;
+pub mod symbols;
 
 pub use controls::{ControlId, ControlRole, ControlState, FocusOrder, Widget};
 pub use geometry::{Insets, Point, Rect, Size};
 pub use layout::{PersonalizationLayout, Viewport};
+pub use symbols::{SymbolName, SymbolSource, SymbolVariant};
