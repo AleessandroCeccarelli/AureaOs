@@ -60,28 +60,28 @@ xorriso -osirrox on -indev "$ISO" -extract /LiveOS/squashfs.img "$TEMP/squashfs.
 [[ -s "$TEMP/squashfs.img" ]] || fail "LiveOS/squashfs.img is empty"
 mkdir "$TEMP/rootfs"
 unsquashfs -no-progress -no-xattrs -d "$TEMP/rootfs" "$TEMP/squashfs.img" \
-    usr/lib/os-release usr/local/bin/aurea-desktop usr/local/bin/aurea-live-session \
-    etc/os-release etc/systemd/system/aurea-desktop.service \
-    etc/systemd/system/multi-user.target.wants/aurea-desktop.service \
+    usr/lib/os-release usr/bin/aurea-desktop usr/libexec/aureaos/aurea-live-session \
+    usr/bin/aurea-diagnose usr/lib/systemd/system/aurea-desktop.service \
+    etc/os-release etc/systemd/system/multi-user.target.wants/aurea-desktop.service \
     etc/systemd/system/getty@tty1.service \
     etc/systemd/system/getty@tty2.service.d/override.conf \
     etc/sudoers.d/aurea-recovery etc/passwd etc/group \
-    etc/profile.d/aurea-recovery.sh usr/local/sbin/aurea-diagnose \
+    etc/profile.d/aurea-recovery.sh \
     usr/share/icons/AureaOS-Light/index.theme \
     usr/share/icons/AureaOS-Light/cursors \
     usr/share/icons/AureaOS-Dark/index.theme \
     usr/share/icons/AureaOS-Dark/cursors \
     usr/share/aureaos/human-interfaces/icons/generated/context-menu \
     usr/share/aureaos/human-interfaces/icons/generated/trash >/dev/null || fail "cannot extract required AureaOS files"
-[[ -x "$TEMP/rootfs/usr/local/bin/aurea-desktop" ]] || fail "AureaOS desktop binary is missing"
-[[ -x "$TEMP/rootfs/usr/local/bin/aurea-live-session" ]] || fail "AureaOS session launcher is missing"
+[[ -x "$TEMP/rootfs/usr/bin/aurea-desktop" ]] || fail "AureaOS desktop binary is missing"
+[[ -x "$TEMP/rootfs/usr/libexec/aureaos/aurea-live-session" ]] || fail "AureaOS session launcher is missing"
 [[ -L "$TEMP/rootfs/etc/os-release" ]] || fail "etc/os-release is not linked to product release metadata"
-[[ -s "$TEMP/rootfs/etc/systemd/system/aurea-desktop.service" ]] || fail "AureaOS systemd session unit is missing"
+[[ -s "$TEMP/rootfs/usr/lib/systemd/system/aurea-desktop.service" ]] || fail "AureaOS systemd session unit is missing"
 [[ -L "$TEMP/rootfs/etc/systemd/system/multi-user.target.wants/aurea-desktop.service" ]] || fail "AureaOS desktop session is not enabled for the default multi-user target"
-[[ "$(readlink "$TEMP/rootfs/etc/systemd/system/multi-user.target.wants/aurea-desktop.service")" == "../aurea-desktop.service" ]] || fail "AureaOS desktop enablement symlink targets an unexpected unit"
+[[ "$(readlink -f "$TEMP/rootfs/etc/systemd/system/multi-user.target.wants/aurea-desktop.service")" == "$TEMP/rootfs/usr/lib/systemd/system/aurea-desktop.service" ]] || fail "AureaOS desktop enablement symlink does not resolve to the vendor unit in /usr/lib/systemd/system"
 [[ -L "$TEMP/rootfs/etc/systemd/system/getty@tty1.service" ]] || fail "tty1 getty was not masked; it could conflict with the native graphical session"
 [[ "$(readlink "$TEMP/rootfs/etc/systemd/system/getty@tty1.service")" == "/dev/null" ]] || fail "tty1 getty mask does not point to /dev/null"
-[[ -x "$TEMP/rootfs/usr/local/sbin/aurea-diagnose" ]] || fail "AureaOS recovery diagnostic command is missing or not executable"
+[[ -x "$TEMP/rootfs/usr/bin/aurea-diagnose" ]] || fail "AureaOS recovery diagnostic command is missing or not executable"
 [[ -s "$TEMP/rootfs/etc/profile.d/aurea-recovery.sh" ]] || fail "tty2 recovery instructions are missing"
 grep -Fq 'sudo aurea-diagnose' "$TEMP/rootfs/etc/profile.d/aurea-recovery.sh" || fail "tty2 recovery instructions do not identify the diagnostic command"
 [[ -s "$TEMP/rootfs/etc/systemd/system/getty@tty2.service.d/override.conf" ]] || fail "tty2 recovery getty override is missing"

@@ -10,7 +10,7 @@ After=systemd-logind.service systemd-user-sessions.service
 Wants=systemd-logind.service
 Conflicts=getty@tty1.service
 Before=getty@tty1.service
-ConditionFileIsExecutable=/usr/local/bin/aurea-live-session
+ConditionFileIsExecutable=/usr/libexec/aureaos/aurea-live-session
 
 [Service]
 Type=simple
@@ -32,9 +32,10 @@ Environment=LIBSEAT_BACKEND=logind
 Environment=XDG_SESSION_TYPE=wayland
 Environment=XDG_SESSION_CLASS=user
 Environment=XDG_SESSION_DESKTOP=AureaOS
+Environment=XDG_CURRENT_DESKTOP=AureaOS
 Environment=XDG_SEAT=seat0
 Environment=XDG_VTNR=1
-ExecStart=/usr/local/bin/aurea-live-session
+ExecStart=/usr/libexec/aureaos/aurea-live-session
 KillMode=control-group
 TimeoutStopSec=10
 

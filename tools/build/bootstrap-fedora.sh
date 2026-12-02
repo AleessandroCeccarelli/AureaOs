@@ -45,7 +45,7 @@ else
 fi
 
 [[ -s "$ROOT/etc/os-release" ]] || fail "prepared root tree has no os-release metadata"
-[[ -x "$ROOT/usr/local/bin/aurea-desktop" ]] || fail "AureaOS desktop binary was not installed by config.sh"
-[[ -s "$ROOT/etc/systemd/system/aurea-desktop.service" ]] || fail "AureaOS desktop service was not installed"
+[[ -x "$ROOT/usr/bin/aurea-desktop" ]] || fail "AureaOS desktop binary was not installed by config.sh"
+[[ -s "$ROOT/usr/lib/systemd/system/aurea-desktop.service" ]] || fail "AureaOS desktop service was not installed"
 [[ -d "$ROOT/image" ]] || fail "KIWI image metadata directory is missing"
 echo "AureaOS Fedora root tree prepared successfully: $ROOT"

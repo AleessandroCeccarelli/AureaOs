@@ -79,10 +79,10 @@ cargo build \
     --package aurea-desktop \
     --bin aurea-desktop
 
-install -D -m 0755 "$SOURCE/target/release/aurea-desktop" /usr/local/bin/aurea-desktop
-install -D -m 0644 "$SYSTEMD_SOURCE" /etc/systemd/system/aurea-desktop.service
+install -D -m 0755 "$SOURCE/target/release/aurea-desktop" /usr/bin/aurea-desktop
+install -D -m 0644 "$SYSTEMD_SOURCE" /usr/lib/systemd/system/aurea-desktop.service
 install -D -m 0644 "$PAM_SOURCE" /etc/pam.d/aurea-desktop
-install -D -m 0755 "$SESSION_SOURCE" /usr/local/bin/aurea-live-session
+install -D -m 0755 "$SESSION_SOURCE" /usr/libexec/aureaos/aurea-live-session
 
 # Provide an independent, passwordless local recovery console on tty2.
 # The account is separate from the graphical user to avoid sharing its
@@ -106,7 +106,7 @@ SUDOERS
 chmod 0440 /etc/sudoers.d/aurea-recovery
 visudo -cf /etc/sudoers.d/aurea-recovery >/dev/null || fail "recovery sudoers policy is invalid"
 
-install -D -m 0755 "$SOURCE/tools/iso/scripts/aurea-diagnose" /usr/local/sbin/aurea-diagnose
+install -D -m 0755 "$SOURCE/tools/iso/scripts/aurea-diagnose" /usr/bin/aurea-diagnose
 
 install -d -m 0755 /etc/profile.d
 cat > /etc/profile.d/aurea-recovery.sh <<'RECOVERY_PROFILE'
@@ -178,7 +178,7 @@ if ! id aurea >/dev/null 2>&1; then
 fi
 passwd --lock aurea >/dev/null
 
-if ! ldd /usr/local/bin/aurea-desktop > /tmp/aurea-desktop.ldd 2>&1; then
+if ! ldd /usr/bin/aurea-desktop > /tmp/aurea-desktop.ldd 2>&1; then
     cat /tmp/aurea-desktop.ldd >&2
     fail "unable to inspect desktop runtime dependencies"
 fi
@@ -204,7 +204,7 @@ VARIANT_ID=live
 OS_RELEASE
 chmod 0644 /usr/lib/os-release
 
-systemd-analyze verify /etc/systemd/system/aurea-desktop.service
+systemd-analyze verify /usr/lib/systemd/system/aurea-desktop.service
 # Keep tty1 exclusively for the native compositor, but always provide an
 # independent Fedora text login on tty2 for recovery and graphics diagnosis.
 systemctl --root=/ mask getty@tty1.service

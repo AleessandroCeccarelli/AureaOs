@@ -5,7 +5,7 @@
 set -Eeuo pipefail
 
 if [[ "${EUID}" -ne 0 ]]; then
-    exec sudo -n /usr/local/sbin/aurea-diagnose --root
+    exec sudo -n /usr/bin/aurea-diagnose --root
 fi
 
 stamp="$(date +%Y%m%d-%H%M%S)"
