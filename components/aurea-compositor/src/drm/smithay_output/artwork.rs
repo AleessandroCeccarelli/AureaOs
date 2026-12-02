@@ -388,8 +388,8 @@ fn panel_dimmer_snapshot() -> Result<ShmBufferSnapshot, String> {
         .map_err(|error| format!("AureaOS panel dimmer is invalid: {error}"))
 }
 
-/// Builds a compact panel plate with three preview tiles. Window content is
-/// intentionally not fabricated: live surface thumbnails are a later step.
+/// Builds a neutral panel plate. Real application thumbnails are supplied
+/// separately from committed Wayland SHM snapshots.
 fn overview_panel_snapshot(panel: DesktopPanelKind) -> Result<ShmBufferSnapshot, String> {
     const WIDTH: usize = 256;
     const HEIGHT: usize = 160;
