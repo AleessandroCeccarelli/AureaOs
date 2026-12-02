@@ -61,12 +61,22 @@ xorriso -osirrox on -indev "$ISO" -extract /LiveOS/squashfs.img "$TEMP/squashfs.
 mkdir "$TEMP/rootfs"
 unsquashfs -no-progress -no-xattrs -d "$TEMP/rootfs" "$TEMP/squashfs.img" \
     usr/lib/os-release usr/local/bin/aurea-desktop usr/local/bin/aurea-live-session \
-    etc/os-release etc/systemd/system/aurea-desktop.service usr/share/icons/AureaOS-Light/index.theme \
+    etc/os-release etc/systemd/system/aurea-desktop.service \
+    etc/systemd/system/getty@tty2.service.d/override.conf \
+    etc/sudoers.d/aurea-recovery etc/passwd etc/group \
+    usr/local/sbin/aurea-diagnose \
+    usr/share/icons/AureaOS-Light/index.theme \
     usr/share/icons/AureaOS-Dark/index.theme >/dev/null || fail "cannot extract required AureaOS files"
 [[ -x "$TEMP/rootfs/usr/local/bin/aurea-desktop" ]] || fail "AureaOS desktop binary is missing"
 [[ -x "$TEMP/rootfs/usr/local/bin/aurea-live-session" ]] || fail "AureaOS session launcher is missing"
 [[ -L "$TEMP/rootfs/etc/os-release" ]] || fail "etc/os-release is not linked to product release metadata"
 [[ -s "$TEMP/rootfs/etc/systemd/system/aurea-desktop.service" ]] || fail "AureaOS systemd session unit is missing"
+[[ -x "$TEMP/rootfs/usr/local/sbin/aurea-diagnose" ]] || fail "AureaOS recovery diagnostic command is missing or not executable"
+[[ -s "$TEMP/rootfs/etc/systemd/system/getty@tty2.service.d/override.conf" ]] || fail "tty2 recovery getty override is missing"
+grep -Fq -- '--autologin aurea-recovery' "$TEMP/rootfs/etc/systemd/system/getty@tty2.service.d/override.conf" || fail "tty2 is not configured for the dedicated recovery account"
+grep -Eq '^aurea-recovery:[^:]*:[0-9]+:' "$TEMP/rootfs/etc/passwd" || fail "dedicated recovery account is missing"
+grep -Eq '^aurea-recovery:[^:]*:[0-9]+:' "$TEMP/rootfs/etc/group" || fail "dedicated recovery group is missing"
+grep -Fq 'aurea-recovery ALL=(ALL) NOPASSWD: ALL' "$TEMP/rootfs/etc/sudoers.d/aurea-recovery" || fail "recovery sudo policy is missing"
 [[ -s "$TEMP/rootfs/usr/share/icons/AureaOS-Light/index.theme" ]] || fail "light cursor theme is missing"
 [[ -s "$TEMP/rootfs/usr/share/icons/AureaOS-Dark/index.theme" ]] || fail "dark cursor theme is missing"
 grep -Fxq 'ID=aureaos' "$TEMP/rootfs/usr/lib/os-release" || fail "AureaOS product identity is missing"
