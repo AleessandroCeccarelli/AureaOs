@@ -171,8 +171,8 @@ impl WallpaperSettingsView {
 #[cfg(test)]
 mod tests {
     use super::{
-        WallpaperChoice, WallpaperPlacement, WallpaperSettingsView, WorkspaceWallpaperSettings,
-        WORKSPACE_COUNT,
+        WORKSPACE_COUNT, WallpaperChoice, WallpaperPlacement, WallpaperSettingsView,
+        WorkspaceWallpaperSettings,
     };
 
     fn view() -> WallpaperSettingsView {
@@ -201,15 +201,10 @@ mod tests {
             "/usr/share/aureaos/wallpapers/aureaos-warm-sand.jpg".into(),
         ));
         preference.set_scale_mode(aurea_desktop_api::desktop::WallpaperScaleMode::Fit);
-        let workspace = super::WorkspaceWallpaperSettings::from_preferences(
-            &preference,
-            settings.choices(),
-        );
+        let workspace =
+            super::WorkspaceWallpaperSettings::from_preferences(&preference, settings.choices());
         assert_eq!(workspace.selected_wallpaper.as_deref(), Some("warm-sand"));
-        assert_eq!(
-            workspace.to_preferences(settings.choices()),
-            preference
-        );
+        assert_eq!(workspace.to_preferences(settings.choices()), preference);
     }
 
     #[test]
