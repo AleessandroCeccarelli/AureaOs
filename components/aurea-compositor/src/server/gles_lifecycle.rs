@@ -66,11 +66,7 @@ pub(super) fn initialize_gles_backend(state: &mut WaylandState, node: DrmNode) -
 }
 
 /// Keeps GPU policy metadata synchronized with the live Smithay GLES backend.
-fn set_hardware_rendering_capability(
-    state: &mut WaylandState,
-    node: DrmNode,
-    available: bool,
-) {
+fn set_hardware_rendering_capability(state: &mut WaylandState, node: DrmNode, available: bool) {
     let Some(path) = state
         .udev_device_ids
         .iter()
