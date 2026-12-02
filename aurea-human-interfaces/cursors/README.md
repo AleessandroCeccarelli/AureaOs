@@ -42,7 +42,7 @@ The builder emits standard Xcursor names plus common Linux/toolkit aliases as sy
 
 ## Runtime integration and remaining verification
 
-The compositor resolves the selected `AureaOS-Light` or `AureaOS-Dark` Xcursor file from `AUREA_CURSOR_THEME_ROOT` (default `/usr/share/icons`). A dedicated bounded worker performs file I/O and Xcursor decoding off the render thread. The render thread polls decoded results, submits the selected raster frames to OpenGL ES, and publishes textures only after their upload fences signal. The selected frame uses its own dimensions and hotspot.
+The compositor resolves the selected `AureaOS-Light` or `AureaOS-Dark` Xcursor file from `AUREA_CURSOR_THEME_ROOT` (default `/usr/share/icons`). A dedicated bounded worker performs file I/O and Xcursor decoding off the render thread. The render thread polls decoded results and uploads the selected raster frames directly into the renderer-local OpenGL ES context with Smithay `TextureBuffer::from_memory`; texture creation is completed synchronously on that render thread, with no separate upload-fence queue. The selected frame uses its own dimensions and hotspot.
 
 Xcursor animation timing is read from each frame's `delay_ms`; the compositor selects the current frame from a monotonic clock. The event loop schedules 16 ms frames while the `busy` cursor is active and during a short first-use warm-up window so asynchronous decoding/upload can complete without a client input event. Missing theme files continue to fall back to the built-in arrow.
 
