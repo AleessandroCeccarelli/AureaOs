@@ -137,6 +137,7 @@
     <package name="libseat-devel"/>
     <package name="libdrm-devel"/>
     <package name="mesa-libgbm-devel"/>
+    <package name="mesa-libEGL-devel"/>
     <package name="libxkbcommon-devel"/>
     <package name="wayland-devel"/>
     <package name="wayland-protocols-devel"/>
