@@ -644,3 +644,12 @@ The same Smithay coordinate-contract review exposed a related issue in the wallp
 The destination origin is now divided by the effective output scale before creating the texture render element. Physical crop/source calculations remain unchanged, and the texture's scale-1 source rectangle continues to use pixel-equivalent logical coordinates.
 
 No tests, compilation, CI, ISO generation or physical hardware validation were run, as currently instructed.
+
+
+### Desktop icons and context-menu artwork use logical texture geometry — 2026-12-02
+
+The repository-wide search for Smithay texture-element construction found a third affected path: desktop icon artwork, selection outlines and context-menu artwork. Their layout helpers intentionally calculate output-local geometry in physical pixels, but the GLES artwork cache passed those coordinates and dimensions directly to `TextureRenderElement`, whose geometry is expressed in logical coordinates.
+
+The artwork cache now receives the target output scale and converts both the physical origin and dimensions to logical units before creating the Smithay element. Both desktop-item rendering and context-menu rendering pass the effective output scale. The physical layout, clipping and hit-testing calculations remain unchanged.
+
+This completes the coordinate-contract correction across the compositor-owned wallpaper, native pointer, desktop icons, selection outline and context-menu textures. No tests, compilation, CI, ISO generation or physical hardware validation were run, as currently instructed.
