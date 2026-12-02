@@ -417,12 +417,14 @@ Il codice separa correttamente, almeno a livello di modello:
 - La pubblicazione Wayland usa `wl_output` e il protocollo fractional-scale; il manager pubblica mode, transform, scale e posizione.
 - Il limite massimo di output attivi è preso dal contratto API condiviso, non duplicato localmente.
 
-### 13.3 Lacuna concreta: configurazione non equivale a modeset
-`AureaCompositor::configure_output` applica la configurazione a `OutputManager`, aggiorna il global Wayland e ridisegna. Il commento del metodo dice esplicitamente che il modeset DRM/KMS resta responsabilità del backend attivo. Nell'audit del codice di output e dei backend DRM non è stato trovato un percorso che riceva una richiesta di cambio mode/transform/enable dalla configurazione desktop e la traduca in una nuova configurazione atomica KMS, con TEST_ONLY, commit, rollback e aggiornamento dei frame pool.
+### 13.3 Stato aggiornato: configurazione logica e modeset KMS
+La precedente valutazione che descriveva l'assenza di un percorso di modeset runtime è superata dall'implementazione attuale. Le richieste passano da `DisplayConfigurationHandle` a `stage_output_configurations`: viene preparato un candidato logico, verificato rispetto all'inventario, controllato lo stato enabled e risolta la modalità nativa corrispondente per ogni output modificato.
 
-Il percorso KMS di presentazione usa `commit_pending` per il modeset iniziale, ma questo non è prova di una procedura generale per modificare la modalità dopo l'avvio.
+`SmithayOutputRegistry::stage_modes` valida l'intero gruppo prima di applicare i cambiamenti, conserva i target di rollback e attende il primo frame presentato da ciascun CRTC. La pubblicazione della configurazione logica/Wayland avviene solo dopo il completamento dei VBlank di tutti i partecipanti; il batch KMS viene finalizzato dopo la pubblicazione. Gli errori di rendering, timeout, hot-unplug e fallimento della pubblicazione attivano il percorso di rollback e recupero differito quando un frame è ancora in uso.
 
-**Classificazione:** lacuna di integrazione ad alta priorità, non errore del calcolo geometrico. La UI Display Settings non deve esporre controlli mode/enable come se fossero operativi finché la richiesta non attraversa il backend DRM/KMS e la transazione non viene confermata.
+I cambiamenti dello stato enabled (attivazione/disattivazione del CRTC) restano esplicitamente non supportati dalla transazione di configurazione: vengono rifiutati, anziché pubblicati senza una corrispondente operazione KMS. Il mapping logico→timing nativo rifiuta inoltre modalità assenti o ambigue. Non si deve documentare questo percorso come dotato di una fase `TEST_ONLY` dedicata finché non sarà verificata nell'implementazione Smithay effettivamente usata.
+
+**Classificazione aggiornata:** il cambio runtime di modalità per output già attivi è implementato con staging, conferma tramite VBlank e rollback; enable/disable runtime e validazione atomica TEST_ONLY restano limiti dichiarati. Rimangono necessarie prove hardware multi-monitor e hotplug, da eseguire nella fase di test.
 
 ### 13.4 Altri limiti da verificare
 - Il posizionamento automatico dei nuovi output è solo orizzontale; il layout desiderato dall'utente e la persistenza non sono ancora dimostrati.
