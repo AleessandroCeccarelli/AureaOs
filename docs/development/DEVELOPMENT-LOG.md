@@ -508,3 +508,15 @@ This supersedes the earlier uncertainty about the repeated `serial-getty@ttyS0` 
 The Ventoy photo still shows the distinct explicit failure `root=live:/dev/ventoy`; it is not evidence against the direct-written USB path. The KIWI log still proves `kiwi-live` was included and the initramfs was created despite missing `dolly` and `veritysetup` helper executables; those errors remain a separate item to assess against the KIWI Live scripts. The host-side ISO validator permission failure is also separate from boot.
 
 No build, tests, compilation, CI, ISO generation or hardware boot was run for this review.
+
+## Native desktop startup diagnostics — 2026-12-02
+
+The physical boot investigation identified a diagnostic blind spot in the native session wrapper: when `aurea-desktop` exited, the wrapper opened an interactive recovery shell. That kept the systemd service process alive and could make a failed compositor look like a desktop that had simply stalled.
+
+The session integration now:
+- sends standard output and errors to both journald and the boot console;
+- preserves tty1 contents after the service exits;
+- logs the compositor's actual exit status and points to the service journal;
+- returns that status to systemd instead of hiding the failure behind an interactive shell.
+
+This is an observability correction, not a graphics fix. It does not claim that DRM/KMS, GBM, EGL/GLES, wallpaper rendering or cursor scanout work on physical hardware. No tests, builds, CI, ISO creation or hardware boot were run for this change, in accordance with the current development instruction.
