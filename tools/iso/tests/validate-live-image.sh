@@ -7,7 +7,7 @@ fail() { echo "AureaOS Live ISO validation: $*" >&2; exit 1; }
 [[ $# == 1 ]] || usage
 ISO="$(realpath -- "$1")"
 [[ -s "$ISO" ]] || fail "ISO is missing or empty: $ISO"
-for tool in xorriso unsquashfs mktemp grep find mdir lsinitrd; do
+for tool in xorriso unsquashfs mktemp grep find mdir lsinitrd stat; do
     command -v "$tool" >/dev/null 2>&1 || fail "required validation tool not found: $tool"
 done
 TEMP="$(mktemp -d "${TMPDIR:-/tmp}/aureaos-iso-validation.XXXXXX")"
@@ -66,7 +66,9 @@ unsquashfs -no-progress -no-xattrs -d "$TEMP/rootfs" "$TEMP/squashfs.img" \
     etc/sudoers.d/aurea-recovery etc/passwd etc/group \
     etc/profile.d/aurea-recovery.sh usr/local/sbin/aurea-diagnose \
     usr/share/icons/AureaOS-Light/index.theme \
-    usr/share/icons/AureaOS-Dark/index.theme >/dev/null || fail "cannot extract required AureaOS files"
+    usr/share/icons/AureaOS-Dark/index.theme \
+    usr/share/aureaos/human-interfaces/icons/generated/context-menu \
+    usr/share/aureaos/human-interfaces/icons/generated/trash >/dev/null || fail "cannot extract required AureaOS files"
 [[ -x "$TEMP/rootfs/usr/local/bin/aurea-desktop" ]] || fail "AureaOS desktop binary is missing"
 [[ -x "$TEMP/rootfs/usr/local/bin/aurea-live-session" ]] || fail "AureaOS session launcher is missing"
 [[ -L "$TEMP/rootfs/etc/os-release" ]] || fail "etc/os-release is not linked to product release metadata"
@@ -81,6 +83,28 @@ grep -Eq '^aurea-recovery:[^:]*:[0-9]+:' "$TEMP/rootfs/etc/group" || fail "dedic
 grep -Fq 'aurea-recovery ALL=(ALL) NOPASSWD: ALL' "$TEMP/rootfs/etc/sudoers.d/aurea-recovery" || fail "recovery sudo policy is missing"
 [[ -s "$TEMP/rootfs/usr/share/icons/AureaOS-Light/index.theme" ]] || fail "light cursor theme is missing"
 [[ -s "$TEMP/rootfs/usr/share/icons/AureaOS-Dark/index.theme" ]] || fail "dark cursor theme is missing"
+
+# Validate the actual SquashFS payload consumed by the compositor.
+ASSET_ROOT="$TEMP/rootfs/usr/share/aureaos/human-interfaces/icons/generated"
+for theme in light dark; do
+    context_menu="$ASSET_ROOT/context-menu/context-menu-$theme-256.rgba"
+    [[ -s "$context_menu" ]] || fail "generated $theme context-menu artwork is missing from the Live image"
+    [[ "$(stat -c '%s' "$context_menu")" == 262144 ]] || fail "$theme context-menu artwork has an invalid byte length in the Live image"
+done
+
+trash_asset_count=0
+for theme in light dark; do
+    for state in empty half full; do
+        for size in 64 96 128 192; do
+            asset="$ASSET_ROOT/trash/trash-$theme-$state-$size.rgba"
+            expected_bytes=$((size * size * 4))
+            [[ -s "$asset" ]] || fail "generated Trash artwork is missing from the Live image: $theme/$state/$size"
+            [[ "$(stat -c '%s' "$asset")" == "$expected_bytes" ]] || fail "Trash artwork has an invalid byte length in the Live image: $theme/$state/$size"
+            ((trash_asset_count += 1))
+        done
+    done
+done
+[[ "$trash_asset_count" == 24 ]] || fail "expected 24 generated Trash assets, found $trash_asset_count"
 grep -Fxq 'ID=aureaos' "$TEMP/rootfs/usr/lib/os-release" || fail "AureaOS product identity is missing"
 grep -Fxq 'ID_LIKE=fedora' "$TEMP/rootfs/usr/lib/os-release" || fail "Fedora compatibility identity is missing"
 echo "AureaOS Fedora UEFI Live ISO boot-chain, initramfs and payload validation passed: $ISO"
