@@ -245,7 +245,11 @@ impl WaylandServer {
         asset: crate::desktop::WallpaperAsset,
         fit_mode: crate::desktop::WallpaperFitMode,
     ) {
-        let wallpaper = self.state.compositor.desktop_manager_mut().wallpaper_manager_mut();
+        let wallpaper = self
+            .state
+            .compositor
+            .desktop_manager_mut()
+            .wallpaper_manager_mut();
         wallpaper.select(asset);
         wallpaper.set_fit_mode(fit_mode);
     }
