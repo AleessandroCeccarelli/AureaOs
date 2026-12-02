@@ -176,7 +176,7 @@ done
 for theme in AureaOS-Light AureaOS-Dark; do
     theme_root="/usr/share/icons/$theme"
     [[ -s "$theme_root/index.theme" ]] || fail "cursor theme index is missing: $theme"
-    for cursor in default pointer text vertical-text crosshair help busy left_ptr_watch not-allowed copy alias grab grabbing move all-scroll ew-resize ns-resize resize-nesw resize-nwse pencil up-arrow pin person zoom-in zoom-out context-menu; do
+    for cursor in default left_ptr pointer text vertical-text crosshair help busy left_ptr_watch not-allowed copy alias grab grabbing move all-scroll ew-resize ns-resize resize-nesw resize-nwse pencil up-arrow pin person zoom-in zoom-out context-menu; do
         [[ -s "$theme_root/cursors/$cursor" ]] || fail "cursor asset is missing: $theme/$cursor"
     done
 done
