@@ -486,7 +486,10 @@ fn workspace_transition_snapshot() -> Result<ShmBufferSnapshot, String> {
             let edge = (1.0 - normalized).clamp(0.0, 1.0);
             let alpha = (edge * edge * 30.0).round() as u8;
             let offset = (y * WIDTH + x) * 4;
-            pixels[offset..offset + 4].copy_from_slice(&[116, 164, 210, alpha]);
+            let red = (116_u16 * u16::from(alpha) / 255) as u8;
+            let green = (164_u16 * u16::from(alpha) / 255) as u8;
+            let blue = (210_u16 * u16::from(alpha) / 255) as u8;
+            pixels[offset..offset + 4].copy_from_slice(&[red, green, blue, alpha]);
         }
     }
     ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
