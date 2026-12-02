@@ -134,7 +134,7 @@ impl WallpaperRuntime {
                 }
                 Err(error) => {
                     self.decoder_retry_at = Some(Instant::now() + Duration::from_secs(1));
-                    Self::log_decode_error(&WallpaperDecodeServiceError::WorkerStart(error));
+                    Self::log_decode_error(&error);
                     return None;
                 }
             }
