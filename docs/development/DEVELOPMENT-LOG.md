@@ -635,3 +635,12 @@ A source review against the pinned Smithay 0.7.0 API found that `TextureRenderEl
 The cursor geometry now keeps the location output-local and logical, and converts raster width/height to logical dimensions by dividing by the effective output scale before applying the user's cursor scale. The hotspot conversion remains in logical units. This keeps the pointer anchored consistently across output scale factors and avoids applying the output scale twice.
 
 This correction is grounded in Smithay 0.7.0's texture render-element API. No tests, compilation, CI, ISO generation or physical hardware validation were run, as currently instructed.
+
+
+### Wallpaper placement now uses output-local logical coordinates — 2026-12-02
+
+The same Smithay coordinate-contract review exposed a related issue in the wallpaper renderer. Wallpaper fit/crop geometry is correctly calculated in physical output pixels, and its render-element size was converted back to logical units, but its destination origin was still passed to `TextureRenderElement` as raw physical pixels. Smithay interprets that origin as logical coordinates, so wallpaper placement could be offset on outputs whose scale is not 1.0.
+
+The destination origin is now divided by the effective output scale before creating the texture render element. Physical crop/source calculations remain unchanged, and the texture's scale-1 source rectangle continues to use pixel-equivalent logical coordinates.
+
+No tests, compilation, CI, ISO generation or physical hardware validation were run, as currently instructed.
