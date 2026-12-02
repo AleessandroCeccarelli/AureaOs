@@ -7,6 +7,7 @@
 
 use std::path::PathBuf;
 
+use aurea_desktop_api::desktop_interaction::DesktopPanelKind;
 use smithay::backend::renderer::gles::GlesRenderer;
 
 use crate::{
@@ -130,6 +131,92 @@ impl SmithayDrmOutput {
         Ok(())
     }
 
+    /// Presents Overview and App Exposé as compositor-owned GLES surfaces.
+    ///
+    /// The dimmer is deliberately translucent and the panel is inserted above
+    /// application surfaces. The pointer is inserted by the caller afterwards,
+    /// preserving the normal topmost cursor layer.
+    pub(super) fn prepare_active_panel_artwork(
+        &mut self,
+        renderer: &mut GlesRenderer,
+        scene: &RenderScene<'_>,
+        target: &RenderTarget,
+        elements: &mut Vec<AureaGlesRenderElement>,
+    ) -> Result<(), String> {
+        let Some(panel) = scene.active_panel() else {
+            return Ok(());
+        };
+        if panel == DesktopPanelKind::ContextMenu {
+            return Ok(());
+        }
+
+        let dim_key = DesktopIconTextureKey {
+            asset_id: "system:overview-dimmer",
+            revision: 1,
+            pixel_size: 256,
+        };
+        if !self.desktop_artwork_snapshots.contains_key(&dim_key) {
+            self.desktop_artwork_snapshots
+                .insert(dim_key, Some(panel_dimmer_snapshot()?));
+        }
+        let dim_snapshot = self.desktop_artwork_snapshots
+            .get(&dim_key).and_then(Option::as_ref)
+            .ok_or_else(|| "Overview dimmer snapshot is unavailable".to_owned())?;
+        self.desktop_artwork_cache
+            .prepare(renderer, dim_key, dim_snapshot.clone())
+            .map_err(|error| error.to_string())?;
+        let output_size = (
+            i32::try_from(target.width()).map_err(|_| "Output width exceeds GLES bounds")?,
+            i32::try_from(target.height()).map_err(|_| "Output height exceeds GLES bounds")?,
+        );
+        if let Some(dimmer) = self.desktop_artwork_cache.render_element(
+            &dim_key,
+            (0.0, 0.0),
+            output_size,
+            target.effective_scale(),
+            smithay::backend::renderer::element::Kind::Unspecified,
+        ) {
+            elements.insert(0, dimmer.into());
+        }
+
+        let panel_key = DesktopIconTextureKey {
+            asset_id: match panel {
+                DesktopPanelKind::Overview => "system:overview-panel",
+                DesktopPanelKind::AppExpose => "system:app-expose-panel",
+                DesktopPanelKind::ContextMenu => unreachable!(),
+            },
+            revision: 1,
+            pixel_size: 256,
+        };
+        if !self.desktop_artwork_snapshots.contains_key(&panel_key) {
+            self.desktop_artwork_snapshots
+                .insert(panel_key, Some(overview_panel_snapshot(panel)?));
+        }
+        let panel_snapshot = self.desktop_artwork_snapshots
+            .get(&panel_key).and_then(Option::as_ref)
+            .ok_or_else(|| "Overview panel snapshot is unavailable".to_owned())?;
+        self.desktop_artwork_cache
+            .prepare(renderer, panel_key, panel_snapshot.clone())
+            .map_err(|error| error.to_string())?;
+
+        let panel_width = output_size.0.saturating_mul(3).saturating_div(4).min(960).max(1);
+        let panel_height = panel_width.saturating_mul(5).saturating_div(8).min(output_size.1.saturating_sub(32).max(1));
+        let location = (
+            f64::from((output_size.0 - panel_width) / 2),
+            f64::from((output_size.1 - panel_height) / 2),
+        );
+        if let Some(panel_element) = self.desktop_artwork_cache.render_element(
+            &panel_key,
+            location,
+            (panel_width, panel_height),
+            target.effective_scale(),
+            smithay::backend::renderer::element::Kind::Unspecified,
+        ) {
+            elements.insert(0, panel_element.into());
+        }
+        Ok(())
+    }
+
     /// Loads the selected native context-menu artwork and inserts it above
     /// application surfaces but below the pointer, without filesystem work
     /// after the immutable asset snapshot has been captured.
@@ -188,6 +275,67 @@ impl SmithayDrmOutput {
         }
 
         Ok(())
+    }
+}
+
+
+/// Builds a full-output translucent black layer using premultiplied RGBA.
+fn panel_dimmer_snapshot() -> Result<ShmBufferSnapshot, String> {
+    const SIZE: usize = 256;
+    const ALPHA: u8 = 112;
+    let mut pixels = vec![0_u8; SIZE * SIZE * 4];
+    for pixel in pixels.chunks_exact_mut(4) {
+        pixel.copy_from_slice(&[0, 0, 0, ALPHA]);
+    }
+    ShmBufferSnapshot::from_rgba8(SIZE as u32, SIZE as u32, pixels)
+        .map_err(|error| format!("AureaOS panel dimmer is invalid: {error}"))
+}
+
+/// Builds a compact panel plate with three preview tiles. Window content is
+/// intentionally not fabricated: live surface thumbnails are a later step.
+fn overview_panel_snapshot(panel: DesktopPanelKind) -> Result<ShmBufferSnapshot, String> {
+    const WIDTH: usize = 256;
+    const HEIGHT: usize = 160;
+    let background = match panel {
+        DesktopPanelKind::Overview => [28, 38, 54, 248],
+        DesktopPanelKind::AppExpose => [35, 44, 62, 248],
+        DesktopPanelKind::ContextMenu => [28, 38, 54, 248],
+    };
+    let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
+    for pixel in pixels.chunks_exact_mut(4) {
+        pixel.copy_from_slice(&background);
+    }
+    fill_panel_rect(&mut pixels, 12, 12, 244, 148, [62, 79, 104, 255]);
+    fill_panel_rect(&mut pixels, 18, 18, 238, 142, background);
+    let tile_colors = [
+        [65, 112, 160, 255],
+        [76, 132, 145, 255],
+        [132, 105, 151, 255],
+    ];
+    for (index, color) in tile_colors.into_iter().enumerate() {
+        let left = 20 + index * 76;
+        fill_panel_rect(&mut pixels, left, 42, left + 68, 128, [12, 18, 28, 255]);
+        fill_panel_rect(&mut pixels, left + 3, 45, left + 65, 125, color);
+        fill_panel_rect(&mut pixels, left + 3, 45, left + 65, 54, [220, 230, 242, 255]);
+        fill_panel_rect(&mut pixels, left + 3, 118, left + 65, 125, [22, 32, 46, 255]);
+    }
+    ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
+        .map_err(|error| format!("AureaOS overview panel is invalid: {error}"))
+}
+
+fn fill_panel_rect(
+    pixels: &mut [u8],
+    left: usize,
+    top: usize,
+    right: usize,
+    bottom: usize,
+    color: [u8; 4],
+) {
+    for y in top..bottom {
+        for x in left..right {
+            let offset = (y * 256 + x) * 4;
+            pixels[offset..offset + 4].copy_from_slice(&color);
+        }
     }
 }
 
