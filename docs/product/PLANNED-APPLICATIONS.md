@@ -1,18 +1,18 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
-# AureaOS — Planned First-Party Applications
+# AureaOS — First-Party Application Concepts
 
-> **Authoritative inventory:** See the [Application and Component Catalog](APPLICATION-CATALOG.md) for current names, status, programming-language policy, and technology choices. This document records concept notes for Sonus, Visio, and Explora.
+ > **Authoritative inventory:** See the [Application and Component Catalog](APPLICATION-CATALOG.md) for current names, status, programming-language policy, and technology choices. This document records the confirmed Visio product requirements and concept notes for Sonus and Explora.
 
 ## 1. Purpose and Status
 
-This document describes three candidate applications for the AureaOS ecosystem:
+This document describes one confirmed first-party application and two candidate applications for the AureaOS ecosystem:
 
 - **Sonus:** music player.
-- **Visio:** video player.
+- **Visio:** default video player for AureaOS (Roma 1.0 product direction).
 - **Explora:** web browser.
 
-These applications are possible future first-party products. Their inclusion in this document does not make them Roma 1.0 commitments.
+Visio is a confirmed first-party Roma 1.0 product requirement and the default application for opening supported video files. Sonus and Explora remain possible future first-party products; their inclusion here does not make them Roma 1.0 commitments.
 
 AureaOS Roma 1.0 will initially use established third-party applications for common tasks such as web browsing, email, and office productivity.
 
@@ -20,7 +20,7 @@ Aurea Store will provide access to compatible third-party applications through F
 
 Future AureaOS releases may introduce first-party alternatives when development resources, technical priorities, and maintenance requirements make this practical.
 
-The names, functions, and visual direction described here are product concepts, not implemented software. Application scope and technical choices remain open. Names remain subject to software-name, trademark, and domain checks.
+The names, functions, and visual direction described here are product direction, not a claim that the software is already implemented. Visio's role and integration requirements are confirmed; detailed implementation choices remain subject to compatibility, security, maintenance and licensing review. Names remain subject to software-name, trademark, and domain checks.
 
 ## 2. Sonus — Music Player
 
@@ -47,18 +47,22 @@ The multimedia backend, codec support, and UI toolkit remain undecided.
 **Name:** Visio  
 **Meaning:** Latin *visiō*, “sight” or “vision.”
 
-**Purpose:** A focused video player for local media.
+**Status:** Confirmed first-party application; default video player for AureaOS Roma 1.0. Implementation has not yet begun.
+
+**Purpose:** Visio is AureaOS's integrated, VLC-style video player. It opens local video files by default and uses the codecs and demuxers made available by the installed AureaOS multimedia stack.
 
 ### Possible functions
 
-- Play supported local video and audio formats using suitable multimedia infrastructure and codecs.
+- Open local video files through the AureaOS default-application/file-opening integration.
+- Play formats supported by the codec and demuxer plugins installed in AureaOS; discover actual runtime capabilities rather than claiming unsupported formats.
+- Reuse the system multimedia stack instead of shipping a separate, competing codec collection.
 - Provide playback, timeline, volume, subtitle, and audio-track controls.
 - Keep controls unobtrusive so the video remains the main focus.
 - Use dark translucent overlays where they improve readability over video.
 
 A more advanced media-centre experience may be considered in the future. It is not part of the current concept scope.
 
-The choice of multimedia framework and codec support remains subject to technical, compatibility, maintenance, and licensing evaluation.
+The intended playback foundation is GStreamer, with codec support supplied by the GStreamer plugins installed in AureaOS. PipeWire/WirePlumber provide the system audio route where appropriate. The player must expose the capabilities actually available on the installed system; codec/plugin selection, redistribution and patent/licensing constraints must be reviewed for Fedora and any enabled third-party repositories. No codec support may be claimed merely because a format exists in the abstract.
 
 ## 4. Explora — Web Browser
 
@@ -85,7 +89,7 @@ The browser engine and upstream project have not been selected.
 
 ## 5. Shared Visual Identity
 
-If selected for development, Sonus, Visio, and Explora should belong to the same visual family without having identical layouts.
+Visio must belong to the AureaOS visual family without sacrificing a video-first layout. Sonus and Explora, if selected later, should follow the same shared design contract.
 
 Their shared design rules should follow **AureaOS Human Interfaces**, the common design system and planned UI library.
 
@@ -110,7 +114,7 @@ Applications should use semantic design values rather than introducing unrelated
 ### Different contexts, one design language
 
 - **Sonus:** music collections, playlists, album artwork, and listening controls.
-- **Visio:** video-first playback, with discreet controls that can fade when not needed.
+- **Visio:** video-first playback, discreet controls that can fade when not needed, and native AureaOS file-opening/media integration.
 - **Explora:** browser tabs, navigation, search, and web content.
 
 The applications should share the same design principles and reusable components, while each interface remains appropriate to its purpose.
@@ -127,7 +131,7 @@ The wallpaper is a visual reference for the desktop experience, not a requiremen
 
 ## 6. Shared System Integration
 
-If these applications proceed, they should reuse shared AureaOS capabilities rather than duplicating common functionality.
+Visio must reuse shared AureaOS capabilities rather than duplicating common functionality. The same applies to Sonus and Explora if they proceed.
 
 Potential integration points include:
 
@@ -143,12 +147,12 @@ AureaOS should reuse mature Linux infrastructure and existing projects where sui
 
 Each application should remain modular and maintain a clear boundary between its own functionality and shared system services.
 
-## 7. Candidate Summary
+## 7. Application Status Summary
 
 | Application | Intended role | Current status | Roma 1.0 |
 |---|---|---|---|
 | Sonus | Music player | Candidate | Not committed |
-| Visio | Video player | Candidate | Not committed |
+| Visio | Default video player | Planned; role confirmed, implementation pending | Roma 1.0 direction |
 | Explora | First-party web browser | Candidate | Not included |
 
 The names were selected for their Latin roots, concise form, and fit with the AureaOS identity.
@@ -157,14 +161,14 @@ Before public release, check for existing software names, trademarks, relevant d
 
 Rust remains the primary programming language for AureaOS-developed software if these applications proceed. Toolkit, backend, and browser-engine choices remain open as recorded in the [Application and Component Catalog](APPLICATION-CATALOG.md).
 
-Their selection as candidates does not mean implementation has begun or that development is scheduled.
+Visio's confirmed product role does not mean implementation is complete or playback is already available. Sonus and Explora remain candidates; their selection does not mean implementation has begun or that development is scheduled.
 
 ## 8. Relationship with Roma 1.0
 
 The first release must prioritize a complete and usable AureaOS desktop experience and its core first-party applications.
 
-The project will not attempt to develop a browser, email client, office suite, music player, and video player simultaneously.
+The project will prioritize the desktop and required first-party system applications. Visio is included as the default video player; Sonus and a first-party browser remain separate future candidates.
 
 Third-party applications will cover common needs while AureaOS concentrates on its own desktop environment, Aurea Wallet, Fides, Quaero, Aurea Store, and system integration.
 
-First-party multimedia and browser applications may be evaluated for later releases based on actual user needs, available resources, and long-term maintenance costs.
+Sonus and a first-party browser may be evaluated for later releases based on actual user needs, available resources, and long-term maintenance costs. Visio is part of the current Roma 1.0 product direction.
