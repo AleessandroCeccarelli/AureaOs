@@ -454,3 +454,18 @@ Delivery order from this point:
 Hardware validation remains resource-limited by design: use the available development machine as one real target, architecture-review broad GPU/output paths, and later invite voluntary Linux Italia community feedback on a clearly labelled experimental ISO. No claim of universal hardware support is made.
 
 No tests, compilation, CI, ISO generation or hardware validation were run.
+
+
+## 2 December 2026 — Fedora/KIWI Live initramfs package-scope correction
+
+A review focused on the Fedora-to-Live-root handoff found a concrete image-description defect:
+
+- `tools/iso/fedora/config.xml` declared `dracut-kiwi-live` under `<packages type="image">`. That scope installs packages into the running Live root filesystem; it does not explicitly request the KIWI ISO boot-environment package set used to construct the initramfs.
+- KIWI NG documents `flags="overlay"` as selecting the `kiwi-live` dracut module and documents `dracut-kiwi-live` as the package providing that module. Its image-description model has a distinct `<packages type="iso">` scope for the ISO boot environment. The upstream Live ISO example and schema distinguish this from `type="image"`.
+- The package entry has therefore been moved from `type="image"` to a dedicated `type="iso"` block. This makes the boot-environment dependency explicit instead of relying on incidental package resolution in the Live root.
+- This is consistent with the earlier recorded Ventoy failure reporting that the expected Live boot script/module was missing from initramfs. It is a strong, actionable root-cause candidate for that failure, but the original full boot log is not present in the repository, so it is not claimed as a conclusively reproduced diagnosis.
+- A separate direct-written USB attempt stalled later with repeating output and must not be conflated with the earlier Ventoy/root-discovery failure. Its failure stage remains unproven until a fresh boot captures the KIWI/Dracut log and kernel command line.
+
+The diagnostic order is now explicit: first verify the generated initramfs contains the `kiwi-live` module and its expected scripts; then verify Live medium discovery, SquashFS mount and overlay handoff; then verify systemd reaches the real root; only after that inspect logind/PAM/libseat, DRM/KMS, GBM/EGL/GLES and compositor output. GRUB video-mode selection is a separate firmware/UI issue and is not evidence of a Live-root failure.
+
+No build, tests, compilation, CI, ISO generation or hardware boot was run for this correction. The next image build/validation must inspect the actual initramfs contents, not merely the XML declaration.
