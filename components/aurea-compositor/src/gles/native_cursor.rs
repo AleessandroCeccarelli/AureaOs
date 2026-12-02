@@ -166,7 +166,12 @@ impl GlesNativeCursorTexture {
         scene: &RenderScene<'_>,
         target: &RenderTarget,
     ) -> Option<TextureRenderElement<GlesTexture>> {
-        let name = scene.native_cursor_asset()?;
+        let Some(name) = scene.native_cursor_asset() else {
+            // Do not keep scheduling frames for an animated named cursor after
+            // the pointer switches to Hidden or to a client-provided surface.
+            self.active_key = None;
+            return None;
+        };
         self.poll_decoded_frames(renderer);
 
         let requested_size = (32.0 * target.effective_scale()).round().clamp(16.0, 256.0) as u32;
