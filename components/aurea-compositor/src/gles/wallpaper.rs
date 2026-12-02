@@ -7,7 +7,6 @@
 
 use std::cell::Cell;
 
-use sha2::{Digest, Sha256};
 use smithay::{
     backend::{
         allocator::Fourcc,
@@ -49,11 +48,7 @@ impl GlesWallpaperTexture {
 
         // RGBA byte order in memory maps to DRM_FORMAT_ABGR8888 on little-endian
         // systems. This keeps the decoder's R,G,B,A channel order unchanged.
-        let mut hasher = Sha256::new();
-        hasher.update(width.to_ne_bytes());
-        hasher.update(height.to_ne_bytes());
-        hasher.update(pixels.rgba8());
-        let content_key: [u8; 32] = hasher.finalize().into();
+        let content_key = *pixels.content_fingerprint();
 
         let buffer = TextureBuffer::from_memory(
             renderer,
@@ -175,15 +170,7 @@ impl GlesWallpaperTextureCache {
             return Ok(false);
         };
 
-        let width = i32::try_from(pixels.width())
-            .map_err(|_| "Wallpaper width exceeds GLES texture limits".to_owned())?;
-        let height = i32::try_from(pixels.height())
-            .map_err(|_| "Wallpaper height exceeds GLES texture limits".to_owned())?;
-        let mut hasher = Sha256::new();
-        hasher.update(width.to_ne_bytes());
-        hasher.update(height.to_ne_bytes());
-        hasher.update(pixels.rgba8());
-        let content_key: [u8; 32] = hasher.finalize().into();
+        let content_key = *pixels.content_fingerprint();
 
         if self
             .texture
