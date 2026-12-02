@@ -8,7 +8,7 @@
 **Commit esaminato:** `238db4d9b14b9b55e48219c6a44b896543d3f9c9`  
 **Scopo:** documento operativo per riprendere il progetto in sessioni future senza perdere decisioni, dipendenze, stato reale, problemi e procedure di verifica.
 
-> Questo documento è un registro vivo. Non sostituisce il codice, i test, le decisioni architetturali o il diario cronologico. Distingue sempre fatti verificati, deduzioni da confermare e attività non ancora eseguite. La ricognizione è in corso: le sezioni marcate **DA COMPLETARE** non devono essere considerate certificate.
+> Questo documento è un riferimento operativo, non un diario cronologico. Distingue fatti verificati, deduzioni da confermare e attività non ancora eseguite. Le sezioni marcate **DA COMPLETARE** non devono essere considerate certificate.
 
 ---
 
@@ -23,7 +23,7 @@
 7. Non generare ISO durante la fase di costruzione e audit del desktop. L'ISO si riprende solo quando concordato.
 8. Non dichiarare verificato hardware, DRM/KMS fisico, sessione grafica completa o boot solo perché una build CI è verde.
 9. Non copiare codice MAME. Il codice AureaOS deve rimanere originale e rispettare GPL-3.0-or-later e le licenze delle dipendenze.
-10. Ogni decisione importante, correzione e verifica va registrata nel diario di sviluppo, con commit, workflow e limiti espliciti.
+10. Mantenere `main` come unico ramo di sviluppo. Non creare o utilizzare rami di lavoro paralleli.
 
 ## 2. Visione e decisioni di prodotto consolidate
 
@@ -65,7 +65,7 @@ AureaOS Roma 1.0 è una distribuzione Fedora con un livello desktop progettato e
 
 ## 3. Cronologia tecnica sintetica e passaggio di fase
 
-La storia va letta insieme a `docs/development/DEVELOPMENT-LOG.md`, che è il diario cronologico autorevole.
+Questa sintesi non sostituisce lo stato effettivo del codice: verificare sempre i componenti e i documenti architetturali correnti prima di intervenire.
 
 1. **Fondazioni e identità:** scelta Fedora come base, nome AureaOS, licenza GPL-3.0-or-later, architettura modulare e identità visiva.
 2. **Bootstrap e packaging:** script Fedora, manifest dei pacchetti, locale inglese e tastiera italiana. La presenza dei manifest non equivale a rootfs validato o sistema installabile.
@@ -175,7 +175,6 @@ La CI non verifica:
 | AUD-008 | Alta | Dock/Launcher esistono come modelli, non come UI integrata dimostrata | `aurea-shell/src/desktop`, runtime | Completare consumer grafico e lifecycle |
 | AUD-009 | Alta | README e documenti di stato rischiano di sovrastimare il prodotto | README, roadmap, design docs | Audit incrociato delle dichiarazioni |
 | AUD-010 | Media | Due PR Dependabot aperte: ctrlc 3.5.3 e sha2 0.11.1 | PR #22 e #23 | Verificare API, MSRV, compatibilità, CI; non merge automatico |
-| AUD-011 | Alta | Branch `feat/surface-output-tracking` ancora presente oltre a main e branch Dependabot | Branch list | Verificare commit, merge/cherry-pick o eliminazione dopo conferma |
 | AUD-012 | Media | File Rust di dimensione rilevante richiedono verifica righe/responsabilità | `OpenGL ES/surface_compositor.rs`, `compositor.rs`, `server/input/dispatch.rs`, test output | Contare righe, verificare responsabilità e pianificare split |
 | AUD-013 | Alta | Lockfile e risoluzione dipendenze devono essere trattati come artefatti riproducibili | `Cargo.lock`, CI artifacts | Confermare lockfile versionato e allineamento dei job |
 | AUD-014 | Alta | Wallpaper HEIF/AVIF necessita fixture reali, limiti e audit sicurezza | `aurea-media`, libheif, packaging | Testare HEIC/AVIF validi, corrotti, grandi, multi-image e plugin assenti |
@@ -244,7 +243,6 @@ Questa lista è una prima raccolta, non un elenco esaustivo. Le priorità potran
 ## 9. Manutenzione dei documenti
 
 - Questo file: inventario operativo, collegamenti, stato e rischi.
-- `docs/development/DEVELOPMENT-LOG.md`: cronologia append-only di modifiche realmente committate e verifiche realmente eseguite.
 - `ROADMAP.md`: priorità di prodotto e stato macro, senza dettagli duplicati.
 - `docs/architecture/*.md`: contratti e decisioni tecniche di sottosistema.
 - `docs/it/`: documentazione italiana per utenti e visitatori.
