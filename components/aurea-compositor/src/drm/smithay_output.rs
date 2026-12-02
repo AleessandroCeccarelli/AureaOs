@@ -13,7 +13,10 @@
 mod artwork;
 mod modeset;
 
-use std::{collections::HashMap, time::{Duration, Instant}};
+use std::{
+    collections::HashMap,
+    time::{Duration, Instant},
+};
 
 use smithay::{
     backend::{

@@ -289,7 +289,11 @@ impl WaylandServer {
         );
         #[cfg(feature = "drm")]
         {
-            let active_outputs = self.state.compositor.output_manager().registry()
+            let active_outputs = self
+                .state
+                .compositor
+                .output_manager()
+                .registry()
                 .iter()
                 .filter(|output| output.is_enabled())
                 .count();
@@ -314,7 +318,11 @@ impl WaylandServer {
         let run_result = (|| {
             #[cfg(feature = "drm")]
             {
-                let missing_presenters = self.state.compositor.output_manager().registry()
+                let missing_presenters = self
+                    .state
+                    .compositor
+                    .output_manager()
+                    .registry()
                     .iter()
                     .filter(|output| output.is_enabled())
                     .filter(|output| self.state.smithay_outputs.get(output.id()).is_none())

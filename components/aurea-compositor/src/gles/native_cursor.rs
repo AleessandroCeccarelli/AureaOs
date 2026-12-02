@@ -327,7 +327,8 @@ impl GlesNativeCursorTexture {
                     .assets
                     .iter()
                     .filter(|(key, _)| {
-                        key.as_str() != result.key && self.active_key.as_deref() != Some(key.as_str())
+                        key.as_str() != result.key
+                            && self.active_key.as_deref() != Some(key.as_str())
                     })
                     .min_by_key(|(_, asset)| asset.last_used_at)
                     .map(|(key, _)| key.clone());
@@ -559,13 +560,34 @@ mod tests {
     #[test]
     fn cursor_animation_uses_xcursor_delays_and_wraps() {
         let delays = [100, 200, 300];
-        assert_eq!(frame_index_for_delays(delays.iter().copied(), delays.len(), 0), 0);
-        assert_eq!(frame_index_for_delays(delays.iter().copied(), delays.len(), 99), 0);
-        assert_eq!(frame_index_for_delays(delays.iter().copied(), delays.len(), 100), 1);
-        assert_eq!(frame_index_for_delays(delays.iter().copied(), delays.len(), 299), 1);
-        assert_eq!(frame_index_for_delays(delays.iter().copied(), delays.len(), 300), 2);
-        assert_eq!(frame_index_for_delays(delays.iter().copied(), delays.len(), 599), 2);
-        assert_eq!(frame_index_for_delays(delays.iter().copied(), delays.len(), 600), 0);
+        assert_eq!(
+            frame_index_for_delays(delays.iter().copied(), delays.len(), 0),
+            0
+        );
+        assert_eq!(
+            frame_index_for_delays(delays.iter().copied(), delays.len(), 99),
+            0
+        );
+        assert_eq!(
+            frame_index_for_delays(delays.iter().copied(), delays.len(), 100),
+            1
+        );
+        assert_eq!(
+            frame_index_for_delays(delays.iter().copied(), delays.len(), 299),
+            1
+        );
+        assert_eq!(
+            frame_index_for_delays(delays.iter().copied(), delays.len(), 300),
+            2
+        );
+        assert_eq!(
+            frame_index_for_delays(delays.iter().copied(), delays.len(), 599),
+            2
+        );
+        assert_eq!(
+            frame_index_for_delays(delays.iter().copied(), delays.len(), 600),
+            0
+        );
     }
 
     #[test]

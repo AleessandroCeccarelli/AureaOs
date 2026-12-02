@@ -18,7 +18,9 @@ pub(super) fn render_pending_outputs(state: &mut WaylandState) -> io::Result<()>
     // notifier never delivers that event, stop the affected KMS output rather
     // than waiting forever or releasing a buffer that may still be scanned out.
     const KMS_FRAME_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(3);
-    let expired_frames = state.smithay_outputs.expired_pending_frames(KMS_FRAME_TIMEOUT);
+    let expired_frames = state
+        .smithay_outputs
+        .expired_pending_frames(KMS_FRAME_TIMEOUT);
     if !expired_frames.is_empty() {
         let mut disable_errors = Vec::new();
         for output_id in &expired_frames {
@@ -35,7 +37,11 @@ pub(super) fn render_pending_outputs(state: &mut WaylandState) -> io::Result<()>
         let mut message = format!(
             "AureaOS: no matching DRM VBlank arrived within {} seconds for output(s) {}; KMS output disable was attempted",
             KMS_FRAME_TIMEOUT.as_secs(),
-            expired_frames.iter().map(u128::to_string).collect::<Vec<_>>().join(", ")
+            expired_frames
+                .iter()
+                .map(u128::to_string)
+                .collect::<Vec<_>>()
+                .join(", ")
         );
         if let Err(error) = rollback {
             message.push_str(&format!("; KMS mode rollback could not complete: {error}"));

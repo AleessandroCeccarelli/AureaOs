@@ -35,9 +35,12 @@ impl SmithayDrmOutput {
         let root = std::env::var_os("AUREA_HUMAN_INTERFACES_ROOT")
             .map(PathBuf::from)
             .unwrap_or_else(|| PathBuf::from("/usr/share/aureaos/human-interfaces"));
-        let manager = DesktopManager::default();
+        let manager = aurea_desktop_api::desktop::DesktopManager::default();
         let Some(trash) = manager.items().iter().find(|item| {
-            matches!(item.kind(), aurea_desktop_api::desktop::DesktopItemKind::Trash)
+            matches!(
+                item.kind(),
+                aurea_desktop_api::desktop::DesktopItemKind::Trash
+            )
         }) else {
             return;
         };

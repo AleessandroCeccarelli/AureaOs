@@ -55,8 +55,7 @@ impl WallpaperRuntime {
     /// for the same asset reuse the completed CPU buffer instead of decoding it
     /// again. A changed or cleared selection invalidates the previous pixels.
     pub fn refresh(&mut self, selected: Option<&WallpaperAsset>) -> Option<Arc<WallpaperPixels>> {
-        let selected_key =
-            selected.map(|asset| (asset.id().to_owned(), asset.fingerprint()));
+        let selected_key = selected.map(|asset| (asset.id().to_owned(), asset.fingerprint()));
         if selected_key != self.selected_asset_key {
             self.selected_asset_key = selected_key;
             self.fallback_requested = false;

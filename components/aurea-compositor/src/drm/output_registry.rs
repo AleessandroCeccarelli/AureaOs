@@ -5,7 +5,11 @@
 
 //! Owns the active Smithay GLES presenter for each logical DRM output.
 
-use std::{collections::{HashMap, HashSet}, fmt, time::Duration};
+use std::{
+    collections::{HashMap, HashSet},
+    fmt,
+    time::Duration,
+};
 
 use smithay::reexports::drm::control::crtc;
 
@@ -73,7 +77,9 @@ impl SmithayOutputRegistry {
         self.outputs
             .iter()
             .filter_map(|(output_id, presenter)| {
-                presenter.pending_frame_exceeded(timeout).then_some(*output_id)
+                presenter
+                    .pending_frame_exceeded(timeout)
+                    .then_some(*output_id)
             })
             .collect()
     }

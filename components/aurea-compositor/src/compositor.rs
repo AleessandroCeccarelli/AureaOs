@@ -5,7 +5,10 @@
 
 //! Core Wayland compositor state and module coordination.
 
-use std::{collections::{BTreeMap, HashSet}, time::Instant};
+use std::{
+    collections::{BTreeMap, HashSet},
+    time::Instant,
+};
 
 use aurea_desktop_api::{
     desktop::DesktopManager as DesktopItemsManager, desktop_interaction::DesktopInteractionSender,
@@ -25,7 +28,9 @@ use smithay::{
         protocol::{wl_shm::Format, wl_surface::WlSurface},
     },
     wayland::{
-        compositor::{CompositorState, SurfaceAttributes, TraversalAction, with_surface_tree_downward},
+        compositor::{
+            CompositorState, SurfaceAttributes, TraversalAction, with_surface_tree_downward,
+        },
         shell::xdg::XdgShellState,
         shm::ShmState,
         tablet_manager::{TabletManagerState, TabletSeatHandler},

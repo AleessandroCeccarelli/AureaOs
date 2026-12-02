@@ -102,7 +102,10 @@ impl AureaCompositor {
 
     /// Returns whether the selected wallpaper still needs asynchronous CPU decoding.
     pub fn wallpaper_decode_pending(&self) -> bool {
-        self.desktop_manager.wallpaper_manager().selected().is_some()
+        self.desktop_manager
+            .wallpaper_manager()
+            .selected()
+            .is_some()
             && self
                 .wallpaper_runtime
                 .lock()
