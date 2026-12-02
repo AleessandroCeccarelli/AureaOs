@@ -549,3 +549,11 @@ The ISO validator now extracts and checks the recovery-console payload from the 
 A targeted review of the upstream KIWI NG boot documentation clarifies the earlier Dracut warnings: `kiwi-live` is the module required for this ISO boot path; KIWI's documented `dolly` capability is for network boot transport, while `veritysetup` belongs to dm-verity support. AureaOS boots a local SquashFS Live ISO with overlay and does not configure a dm-verity root. The historical `dolly`/ `veritysetup` messages therefore do not establish the cause of the physical desktop failure. Fedora 45 does provide `veritysetup`, and the current build pipeline already ensures that binary is present in the prepared root before KIWI create. No speculative removal of the KIWI module or switch to another Live technology is justified by those warnings.
 
 No tests, build, CI, ISO generation or hardware boot were run, as currently instructed.
+
+### First-start diagnostics now include the compositor's own persistent log — 2026-12-02
+
+A review of the actual desktop entry point found that Aurea Desktop already creates a persistent per-user log at `~/.local/state/aureaos/logs/aurea-desktop.log`, recording initialization, errors and panic details. The recovery collector now includes that file in its report, in addition to the systemd journal. This is important because the compositor's Rust `tracing` messages and the desktop composition root's persistent messages are separate diagnostic streams; collecting only journald could omit the most useful startup context.
+
+The session launcher also distinguishes three states instead of checking only for the simultaneous absence of `/dev/dri/card0` and `/dev/dri`: missing DRM directory, existing directory with no card node, and a directory with card nodes. This avoids silently missing a common device-node failure when the kernel exposes a DRM card other than `card0`.
+
+No tests, builds, CI, ISO generation or hardware boot were run.
