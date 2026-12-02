@@ -39,7 +39,7 @@ fi
 # only obscures the original boot failure with a secondary initialization error.
 if [ -n "$message" ]; then
     logger --priority err --tag aurea-live-session -- "$message" || true
-    printf '\\n%s\\n' "$message" > /dev/tty 2>/dev/null || true
+    printf '\n%s\n' "$message" > /dev/tty 2>/dev/null || true
     exit 1
 fi
 
