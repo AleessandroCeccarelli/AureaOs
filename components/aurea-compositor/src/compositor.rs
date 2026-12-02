@@ -5,7 +5,7 @@
 
 //! Core Wayland compositor state and module coordination.
 
-use std::collections::{BTreeMap, HashSet};
+use std::{collections::{BTreeMap, HashSet}, time::Instant};
 
 use aurea_desktop_api::{
     desktop::DesktopManager as DesktopItemsManager, desktop_interaction::DesktopInteractionSender,
@@ -25,7 +25,7 @@ use smithay::{
         protocol::{wl_shm::Format, wl_surface::WlSurface},
     },
     wayland::{
-        compositor::CompositorState,
+        compositor::{CompositorState, SurfaceAttributes, TraversalAction, with_surface_tree_downward},
         shell::xdg::XdgShellState,
         shm::ShmState,
         tablet_manager::{TabletManagerState, TabletSeatHandler},
@@ -117,6 +117,8 @@ pub struct AureaCompositor {
     window_manager: WindowManager,
     /// Tracks nested XDG popup trees and protocol popup grabs.
     popup_manager: smithay::desktop::PopupManager,
+    /// Monotonic origin for 32-bit Wayland frame callback timestamps.
+    frame_callback_epoch: Instant,
     pub(crate) popup_placement_registry: popup_placement::PopupPlacementRegistry,
     desktop_manager: DesktopManager,
     /// Decodes selected wallpaper assets off the render thread and retains CPU pixels.
@@ -220,6 +222,7 @@ impl AureaCompositor {
             consumed_shortcut_keys: HashSet::new(),
             window_manager: WindowManager::new(),
             popup_manager: smithay::desktop::PopupManager::default(),
+            frame_callback_epoch: Instant::now(),
             popup_placement_registry: popup_placement::PopupPlacementRegistry::default(),
             desktop_manager: DesktopManager::default(),
             wallpaper_runtime: std::sync::Mutex::new(WallpaperRuntime::new()),
@@ -426,6 +429,24 @@ impl AureaCompositor {
     /// Returns mutable access to Smithay's nested popup registry.
     pub(crate) fn popup_manager(&mut self) -> &mut smithay::desktop::PopupManager {
         &mut self.popup_manager
+    }
+
+    /// Completes pending client frame callbacks after a frame reached KMS.
+    ///
+    /// Callback objects are drained from Smithay's committed surface state, so
+    /// a callback can be completed only once even when the surface spans outputs.
+    /// Popup trees are included alongside their owning toplevel.
+    pub(crate) fn send_frame_callbacks(&self) {
+        let timestamp = self.frame_callback_epoch.elapsed().as_millis() as u32;
+
+        for toplevel in self.window_manager.mapped_toplevels() {
+            let root = toplevel.wl_surface();
+            send_surface_tree_frame_callbacks(root, timestamp);
+
+            for (popup, _) in smithay::desktop::PopupManager::popups_for_surface(root) {
+                send_surface_tree_frame_callbacks(popup.wl_surface(), timestamp);
+            }
+        }
     }
 
     /// Updates popup lifecycle bookkeeping after a surface commit.
@@ -816,3 +837,20 @@ impl AureaCompositor {
 #[cfg(test)]
 #[path = "../tests/unit/shm_protocol.rs"]
 mod shm_protocol_tests;
+
+/// Sends and drains every pending frame callback in a committed surface tree.
+fn send_surface_tree_frame_callbacks(surface: &WlSurface, timestamp: u32) {
+    with_surface_tree_downward(
+        surface,
+        (),
+        |_, _, &()| TraversalAction::DoChildren(()),
+        |_, states, &()| {
+            let mut attributes = states.cached_state.get::<SurfaceAttributes>();
+            for callback in attributes.current().frame_callbacks.drain(..) {
+                callback.done(timestamp);
+            }
+        },
+        |_, _, &()| true,
+    );
+}
+
