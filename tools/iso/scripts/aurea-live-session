@@ -8,10 +8,22 @@ set -u
 
 logger --tag aurea-live-session -- "Starting native Wayland desktop on seat0/tty1" || true
 
+# A graphical service can be scheduled before a slow DRM driver has finished
+# creating its primary card node. Give kernel/udev a bounded startup window
+# instead of failing immediately on a transient boot-order race.
+waited=0
+while [ "$waited" -lt 60 ]; do
+    if [ -d /dev/dri ] && find /dev/dri -maxdepth 1 -type c -name 'card*' -print -quit | grep -q .; then
+        break
+    fi
+    sleep 0.25
+    waited=$((waited + 1))
+done
+
 if [ ! -d /dev/dri ]; then
-    logger --priority err --tag aurea-live-session -- "No /dev/dri directory is present; no DRM device nodes were exposed by the kernel" || true
+    logger --priority err --tag aurea-live-session -- "No /dev/dri directory is present after the 15-second DRM startup window; no DRM device nodes were exposed by the kernel" || true
 elif ! find /dev/dri -maxdepth 1 -type c -name 'card*' -print -quit | grep -q .; then
-    logger --priority err --tag aurea-live-session -- "The /dev/dri directory exists but contains no DRM card node; inspect kernel driver binding and DRM initialization" || true
+    logger --priority err --tag aurea-live-session -- "The /dev/dri directory contains no DRM card node after the 15-second startup window; inspect kernel driver binding and DRM initialization" || true
 fi
 
 if /usr/local/bin/aurea-desktop; then
