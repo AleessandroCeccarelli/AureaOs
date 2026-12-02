@@ -1039,3 +1039,8 @@ This change makes structural evidence materially stronger but does not prove tha
 ## Recovery console profile output correction — 2026-12-02
 
 The Fedora image hook now writes real newline escapes in /etc/profile.d/aurea-recovery.sh; the previous double-escaped printf formats printed literal backslash-n sequences on tty2. This only corrects recovery-console readability. It does not change the graphical session or establish ISO/hardware validation. Include it in the next grouped verification.
+
+
+## Current desktop failure/recovery behavior — 2026-12-02
+
+The current aurea-live-session wrapper runs aurea-desktop once, prints the exit status to tty1, and returns the compositor's status to systemd. It does not open an interactive shell and does not keep the service alive after compositor exit. The separate physical recovery login is provided by getty@tty2.service and the aurea-recovery account. Older development-log entries describing a tty1 recovery shell are historical and are superseded by the current wrapper behavior.
