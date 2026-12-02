@@ -1034,3 +1034,8 @@ A schema/code review found a mismatch between the product boot policy and the KI
 The previous structural validator only checked the El Torito catalog and extracted Live SquashFS. It did not inspect the actual appended EFI FAT boot image, generated `/boot/grub2/grub.cfg`, kernel command line, kernel/initrd files, ISO volume ID or the KIWI Live module inside initramfs. The validator now extracts El Torito boot images using xorriso's `-extract_boot_images`, reads the EFI FAT image with mtools, checks `BOOTX64.EFI` and `earlyboot.cfg`, inspects the generated GRUB menu and boot arguments, checks that the ISO volume ID is `CDROM`, and runs `lsinitrd` to confirm `kiwi-live` is present. Host and CI build dependencies now explicitly include mtools and dracut tools.
 
 This change makes structural evidence materially stronger but does not prove that the image boots on the Lenovo. A fresh Fedora 45 KIWI prepare/create run and direct Fedora Media Writer hardware boot are still required. Do not report the ISO as boot-verified until those tests pass.
+
+
+## Recovery console profile output correction — 2026-12-02
+
+The Fedora image hook now writes real newline escapes in /etc/profile.d/aurea-recovery.sh; the previous double-escaped printf formats printed literal backslash-n sequences on tty2. This only corrects recovery-console readability. It does not change the graphical session or establish ISO/hardware validation. Include it in the next grouped verification.
