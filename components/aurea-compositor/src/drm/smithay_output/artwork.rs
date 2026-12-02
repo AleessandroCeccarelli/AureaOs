@@ -239,6 +239,8 @@ impl SmithayDrmOutput {
             .take(MAX_PREVIEWS)
             .collect::<Vec<_>>();
         if snapshots.is_empty() {
+            self.desktop_artwork_cache
+                .retain_asset_keys("system:window-preview", &[]);
             return Ok(());
         }
 
