@@ -154,6 +154,7 @@ impl SmithayDrmOutput {
         self.prepare_desktop_artwork(renderer, scene, target, &mut elements)?;
         self.prepare_context_menu_artwork(renderer, scene, target, &mut elements)?;
         self.prepare_active_panel_artwork(renderer, scene, target, &mut elements)?;
+        self.prepare_workspace_osd(renderer, scene, target, &mut elements)?;
 
         // Named Wayland cursor icons are compositor-owned assets. The GLES
         // presenter keeps a renderer-local fallback while a bounded worker reads
