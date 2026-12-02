@@ -64,12 +64,7 @@ pub struct Widget {
 }
 
 impl Widget {
-    pub fn new(
-        id: ControlId,
-        role: ControlRole,
-        label: impl Into<String>,
-        bounds: Rect,
-    ) -> Self {
+    pub fn new(id: ControlId, role: ControlRole, label: impl Into<String>, bounds: Rect) -> Self {
         Self {
             id,
             role,
