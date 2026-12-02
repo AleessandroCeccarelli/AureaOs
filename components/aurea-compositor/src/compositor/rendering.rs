@@ -126,7 +126,7 @@ impl AureaCompositor {
             .with_desktop_items(
                 crate::desktop::DesktopItemsSnapshot::capture(self.desktop_items())
                     .with_selected_item(
-                        self.desktop_selections[self.window_manager.active_workspace()].clone(),
+                        self.desktop_selection.selected_item(),
                     ),
             )
 .with_workspace_osd(
