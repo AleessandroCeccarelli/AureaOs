@@ -476,3 +476,7 @@ Primary and secondary pointer presses are now consumed while Overview or App Exp
 - A primary click inside a preview resolves the same grid geometry, raises and focuses the matching mapped toplevel, and dismisses the panel. Other primary/secondary clicks dismiss the panel and remain consumed, so they cannot activate an application underneath.
 - Windows whose visible content is DMA-BUF-only are not yet represented by this CPU thumbnail path. They remain visible in the ordinary Wayland scene; GPU-side thumbnail capture and producer synchronization are still outstanding. Window titles, close controls and drag/reorder are not implemented.
 - This is a source-level implementation. No build, test, CI or physical DRM validation was run in this change block.
+
+### Overview preview refresh — 2026-12-02
+
+Window preview identities now include each root SHM surface's committed snapshot revision as well as its stable surface identity. When a client damages or replaces its buffer, the GLES texture key changes and the Overview uploads the new thumbnail instead of retaining the first frame indefinitely. Pointer hit-testing continues to use the stable surface identity and shared preview geometry; the buffer revision is intentionally not part of input identity. Build, test, CI, and physical-output validation remain pending for the end of this development block.
