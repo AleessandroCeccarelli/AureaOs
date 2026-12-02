@@ -8,13 +8,17 @@
 
 AureaOS must provide a strong first-party multimedia foundation for common media and creative-work formats. This policy defines the formats the platform aims to read, write, import or export. It does not imply that every application or every encoder is already implemented. Third-party end-user applications are not part of the current image scope.
 
-AureaOS uses mature Linux media infrastructure rather than creating a parallel codec stack:
+AureaOS starts exclusively with packages shipped by Fedora's official repositories. It develops its own integration, capability discovery, stable APIs and user experience on top of maintained Linux libraries rather than adding third-party repositories or creating a parallel codec stack:
 
 - **GStreamer** is the shared application-facing media pipeline for playback, capture, processing, synchronization, demuxing, decoding, encoding and muxing.
 - **FFmpeg** supplies broad format and codec coverage, including command-line conversion and GStreamer libav integration where suitable.
 - **PipeWire/WirePlumber** provide system audio routing and the future shared audio/video session integration.
 - **VA-API or vendor-supported Linux video acceleration** may be used when the GPU and driver expose a compatible interface. Hardware decode/encode is an optional runtime capability, not a requirement for the OpenGL ES compositor.
 - The compositor remains exclusively OpenGL ES 2 through EGL. Video decode acceleration and desktop composition are separate subsystems; Vulkan is not part of the compositor graphics path.
+
+## Compatibility goals (not a promise that every codec is installed)
+
+The lists below are interoperability targets. Fedora's official codec builds intentionally omit some formats; AureaOS must report the capabilities actually present and must not silently add external repositories to fill gaps.
 
 ## Compatibility tiers
 
@@ -53,11 +57,11 @@ JPEG, PNG, GIF, WebP, AVIF, HEIF/HEIC, TIFF, BMP, SVG and ICO are common image t
 
 Vector/design interchange should include SVG and PDF; layered project formats remain application-specific and require the corresponding editor.
 
-## Office and document formats — future first-party scope
+## Cross-platform document and office formats — future first-party scope
 
 AureaOS may develop its own document, spreadsheet and presentation applications in a later phase. No third-party office suite is selected, bundled or installed in the current image.
 
-The following formats are useful future interoperability targets for AureaOS-developed applications:
+The following formats are useful future interoperability targets for AureaOS-developed applications. No office application is bundled now; these formats guide future native AureaOS tools:
 
 | Work type | Open formats | Microsoft / common interchange |
 |---|---|---|
@@ -72,7 +76,7 @@ These are format goals, not current system capabilities. ODF is a sensible open-
 
 ## Professional video and creative workflows
 
-The platform format stack should support common ingest and delivery workflows, not claim that a codec package is a complete nonlinear editor.
+The platform format stack should support common ingest and delivery workflows, not claim that a codec package is a complete nonlinear editor. Only Fedora-shipped codecs and libraries are enabled initially; additional formats are considered only through an explicit first-party implementation and distribution review.
 
 - **Ingest and playback:** camera and phone files, H.264/H.265/AV1/VP9, ProRes and DNx families when compatible plugins are installed.
 - **Editing intermediates:** ProRes, DNxHR, image sequences, PCM/WAV and lossless intermediates where suitable encoders exist.
@@ -111,10 +115,22 @@ The existing `aurea-media` Rust crate currently provides bounded static-image de
 
 Keep the crate's stable image API and resource limits independent from GPU objects, Smithay and compositor scheduling. GStreamer integration for applications should be introduced behind a separate, explicit media-pipeline API; codec and pipeline work must never run on the compositor render thread. The compositor must not become the owner of codec logic.
 
+## Archive and compression interoperability
+
+The first-party archive service should provide safe listing, integrity checking, extraction and creation through Fedora libraries and command-line engines. Initial interoperability targets:
+
+- ZIP: create and extract; primary exchange format with Windows and macOS.
+- 7z: create and extract using Fedora's `7zip` package.
+- TAR, GZIP, BZIP2 and XZ: create and extract; support common `.tar.gz`, `.tar.bz2` and `.tar.xz` combinations.
+- RAR: extraction through Fedora's `unar` package, including common RAR5 archives where supported; do not promise RAR archive creation.
+- Additional formats such as CAB, ISO and other legacy archives only when the Fedora-provided backend reports support.
+
+AureaOS should preserve filenames, Unicode paths, permissions where meaningful, timestamps and multi-volume/encrypted archive semantics where supported. Extraction must defend against path traversal, symlinks escaping the destination, decompression bombs, oversized entry counts and resource exhaustion. Never trust filename extensions alone; inspect archive signatures and validate paths before writing.
+
 ## Implementation status
 
 - Static-image decode foundation: present in the repository; final Fedora image/runtime verification remains required.
-- Fedora image multimedia package selection: added to `tools/iso/fedora/config.sh`; actual KIWI resolution and build validation remain pending.
+- Fedora-only media and archive package selection: recorded in `tools/iso/fedora/config.sh` and `config.xml`; actual KIWI resolution and build validation remain pending.
 - Third-party office suite: explicitly excluded from the current image. Native AureaOS document/productivity applications are future product work.
 - Visio: confirmed product direction and default-player role; application implementation remains pending.
 - Professional editing/capture: media stack foundation only; no complete first-party editor is claimed.
