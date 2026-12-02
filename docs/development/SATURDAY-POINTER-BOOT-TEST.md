@@ -28,7 +28,7 @@ On the physical boot:
 2. Confirm it fills the active output without stretching or leaving unintended margins.
 3. Confirm the pointer is visible over the wallpaper on the first desktop frame.
 
-If the wallpaper does not appear, inspect the decode worker, upload-fence state,
+If the wallpaper does not appear, inspect the bounded decode worker, renderer-thread `TextureBuffer::from_memory` import,
 and the `Wallpaper texture cache` diagnostics before changing image assets.
 
 ## Before the native run
@@ -74,7 +74,9 @@ The Friday ISO milestone is met only when all are true:
 - Pointer motion remains within enabled output bounds.
 - The Live session displays the compositor-owned desktop scene without a synthetic client window.
 - The run exits cleanly or the reason for failure is captured in the diagnostic report.
-- The actual Fedora Live ISO, not only the host-native diagnostic executable, has been booted on the Lenovo and passed the same wallpaper, pointer-visibility and physical-motion checks.\n\nThe installed session launcher now stops with an explicit DRM-device diagnostic if `/dev/dri/card*` does not appear within its bounded 15-second startup window. Its no-device, clean-exit and compositor-failure paths have dedicated shell-level CI coverage.
+- The actual Fedora Live ISO, not only the host-native diagnostic executable, has been booted on the Lenovo and passed the same wallpaper, pointer-visibility and physical-motion checks.
+
+The installed session launcher now stops with an explicit DRM-device diagnostic if `/dev/dri/card*` does not appear within its bounded 15-second startup window. Its no-device, clean-exit and compositor-failure paths have dedicated shell-level CI coverage.
 
 If the cursor is absent, do not change themes or cursor assets first. Inspect in this order:
 
