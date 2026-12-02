@@ -37,6 +37,7 @@ impl AureaCompositor {
         match selected {
             Some(id) => {
                 let id = id.as_str().to_owned();
+                self.desktop_selections[self.window_manager.active_workspace()] = Some(id.clone());
                 let activated = if track_activation {
                     self.desktop_click_tracker
                         .record(&id, location.x, location.y, Instant::now())
@@ -63,6 +64,7 @@ impl AureaCompositor {
                 }
             }
             None => {
+                self.desktop_selections[self.window_manager.active_workspace()] = None;
                 self.desktop_click_tracker.reset();
                 if self
                     .desktop_interactions
