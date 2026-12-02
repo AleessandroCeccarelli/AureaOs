@@ -85,8 +85,8 @@ impl WallpaperPreferencesStore {
                 WallpaperScaleMode::Stretch => "stretch",
                 WallpaperScaleMode::Center => "center",
             };
-            content.push_str(&format!("workspace.{index}.path={escaped_path}\\n"));
-            content.push_str(&format!("workspace.{index}.mode={mode}\\n"));
+            content.push_str(&format!("workspace.{index}.path={escaped_path}\n"));
+            content.push_str(&format!("workspace.{index}.mode={mode}\n"));
         }
         self.write_atomic(&content)
     }
