@@ -161,9 +161,15 @@ impl<'a> RenderScene<'a> {
         self
     }
 
-    /// Returns the workspace transition progress and horizontal direction.
-    pub fn workspace_transition(&self) -> Option<(f64, i8)> {
-        self.workspace_transition
+    /// Returns the physical horizontal offset for the incoming workspace scene.
+    ///
+    /// The incoming scene starts just outside the output and settles at zero.
+    pub fn workspace_transition_offset(&self, output_width: u32) -> i32 {
+        let Some((progress, direction)) = self.workspace_transition else {
+            return 0;
+        };
+        let remaining = (1.0 - progress.clamp(0.0, 1.0)) * f64::from(output_width);
+        (remaining * f64::from(direction.signum())).round() as i32
     }
 
     /// Returns the context-menu geometry captured for this frame, if open.
@@ -370,6 +376,7 @@ impl<'a> RenderScene<'a> {
         renderer: &mut R,
         scale: f64,
         output_origin: (i32, i32),
+        transition_offset: i32,
     ) -> Vec<WaylandSurfaceRenderElement<R>>
     where
         R: Renderer + ImportAll,
@@ -383,7 +390,8 @@ impl<'a> RenderScene<'a> {
                 f64::from(toplevel.location.y) - f64::from(output_origin.1),
             ))
             .to_physical(scale)
-            .to_i32_round();
+            .to_i32_round()
+                + Point::<i32, Physical>::from((transition_offset, 0));
 
             let root = toplevel.surface.wl_surface();
             elements.extend(render_elements_from_surface_tree(
@@ -406,7 +414,8 @@ impl<'a> RenderScene<'a> {
                     f64::from(popup_origin.y) - f64::from(output_origin.1),
                 ))
                 .to_physical(scale)
-                .to_i32_round();
+                .to_i32_round()
+                    + Point::<i32, Physical>::from((transition_offset, 0));
 
                 elements.extend(render_elements_from_surface_tree(
                     renderer,
