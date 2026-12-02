@@ -44,6 +44,10 @@
     <package name="grub2-efi-x64-modules"/>
   </packages>
 
+  <packages type="iso">
+    <package name="dracut-kiwi-live"/>
+  </packages>
+
   <packages type="image">
     <package name="bash"/>
     <package name="dnf5"/>
@@ -64,7 +68,6 @@
     <package name="polkit"/>
     <package name="kernel"/>
     <package name="dracut"/>
-    <package name="dracut-kiwi-live"/>
     <package name="veritysetup"/>
     <package name="grub2"/>
     <package name="grubby"/>
