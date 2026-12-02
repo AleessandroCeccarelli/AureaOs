@@ -136,7 +136,7 @@ Il desktop dovrà avere un’identità AureaOS coerente e non basarsi su un ambi
 ### 4. Applicazioni fondamentali sviluppate dal progetto
 
 - **Aurea Wallet:** definire ambito funzionale, modello delle credenziali, architettura di sicurezza e requisiti di archiviazione prima dell’implementazione.
-- **Fides:** il crate Rust `aurea-fides` contiene ora il modello iniziale di navigazione per finestra, indipendente dalla UI. Proseguire con integrazione del catalogo file, contenuti delle directory, operazioni sicure sui file e interfaccia grafica; questi elementi non sono ancora implementati.
+- **Fides:** sviluppo rinviato fino al completamento del desktop, del Dock, del Launcher e della ricerca globale.
 - **Quaero:** ricerca globale di applicazioni, file, cartelle, impostazioni e azioni di sistema supportate.
 - **Aurea Store:** sviluppare l'applicazione proprietaria del negozio; le sorgenti applicative esterne restano non abilitate e da decidere.
 - **Aurea Update:** implementare esperienza di aggiornamento dei componenti di sistema specifici AureaOS.
