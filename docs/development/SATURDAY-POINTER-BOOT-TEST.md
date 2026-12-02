@@ -74,7 +74,7 @@ The Friday ISO milestone is met only when all are true:
 - Pointer motion remains within enabled output bounds.
 - The Live session displays the compositor-owned desktop scene without a synthetic client window.
 - The run exits cleanly or the reason for failure is captured in the diagnostic report.
-- The actual Fedora Live ISO, not only the host-native diagnostic executable, has been booted on the Lenovo and passed the same wallpaper, pointer-visibility and physical-motion checks.
+- The actual Fedora Live ISO, not only the host-native diagnostic executable, has been booted on the Lenovo and passed the same wallpaper, pointer-visibility and physical-motion checks.\n\nThe installed session launcher now stops with an explicit DRM-device diagnostic if `/dev/dri/card*` does not appear within its bounded 15-second startup window. Its no-device, clean-exit and compositor-failure paths have dedicated shell-level CI coverage.
 
 If the cursor is absent, do not change themes or cursor assets first. Inspect in this order:
 
