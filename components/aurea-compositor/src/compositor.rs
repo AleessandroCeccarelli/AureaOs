@@ -6,7 +6,7 @@
 //! Core Wayland compositor state and module coordination.
 
 use std::{
-    collections::{BTreeMap, HashSet},
+    collections::{BTreeMap, HashMap, HashSet},
     time::Instant,
 };
 
@@ -25,7 +25,7 @@ use smithay::{
     output::Output,
     reexports::wayland_server::{
         DisplayHandle,
-        protocol::{wl_shm::Format, wl_surface::WlSurface},
+        protocol::{wl_callback::WlCallback, wl_shm::Format, wl_surface::WlSurface},
     },
     wayland::{
         compositor::{CompositorState, SurfaceAttributes, with_states},
@@ -122,6 +122,8 @@ pub struct AureaCompositor {
     popup_manager: smithay::desktop::PopupManager,
     /// Monotonic origin for 32-bit Wayland frame callback timestamps.
     frame_callback_epoch: Instant,
+    /// Callbacks captured by each queued output frame, completed only at its VBlank.
+    pending_frame_callbacks: HashMap<OutputId, Vec<(WlSurface, Vec<WlCallback>)>>,
     pub(crate) popup_placement_registry: popup_placement::PopupPlacementRegistry,
     desktop_manager: DesktopManager,
     /// Decodes selected wallpaper assets off the render thread and retains CPU pixels.
@@ -226,6 +228,7 @@ impl AureaCompositor {
             window_manager: WindowManager::new(),
             popup_manager: smithay::desktop::PopupManager::default(),
             frame_callback_epoch: Instant::now(),
+            pending_frame_callbacks: HashMap::new(),
             popup_placement_registry: popup_placement::PopupPlacementRegistry::default(),
             desktop_manager: DesktopManager::default(),
             wallpaper_runtime: std::sync::Mutex::new(WallpaperRuntime::new()),
@@ -434,16 +437,53 @@ impl AureaCompositor {
         &mut self.popup_manager
     }
 
-    /// Completes callbacks only for surfaces intersecting the output whose
-    /// queued frame has reached KMS scanout.
+    /// Captures the callbacks present in the exact scene submitted to one output.
     ///
-    /// The output tracker includes root, subsurface and popup surfaces. Draining
-    /// each tracked surface independently prevents a VBlank on one monitor from
-    /// completing callbacks for content that was presented only on another.
-    pub(crate) fn send_frame_callbacks(&self, output_id: OutputId) {
+    /// Callback handles remain in the surface state until the matching KMS
+    /// VBlank. A later client commit therefore cannot have its callbacks
+    /// completed by an older frame.
+    pub(crate) fn capture_frame_callbacks(&mut self, output_id: OutputId) {
+        let captured = self
+            .surface_output_tracker
+            .surfaces_for_output(output_id)
+            .into_iter()
+            .filter_map(|surface| {
+                let callbacks = with_states(&surface, |states| {
+                    let attributes = states.cached_state.get::<SurfaceAttributes>();
+                    attributes.current().frame_callbacks.iter().cloned().collect::<Vec<_>>()
+                });
+                (!callbacks.is_empty()).then_some((surface, callbacks))
+            })
+            .collect();
+        self.pending_frame_callbacks.insert(output_id, captured);
+    }
+
+    /// Completes only callbacks captured for the frame confirmed by this VBlank.
+    pub(crate) fn complete_frame_callbacks(&mut self, output_id: OutputId) {
+        let Some(captured) = self.pending_frame_callbacks.remove(&output_id) else {
+            return;
+        };
         let timestamp = self.frame_callback_epoch.elapsed().as_millis() as u32;
-        for surface in self.surface_output_tracker.surfaces_for_output(output_id) {
-            send_surface_frame_callbacks(&surface, timestamp);
+
+        for (surface, callbacks) in captured {
+            let callback_ids = callbacks.iter().map(|callback| callback.id()).collect::<HashSet<_>>();
+            let completed = with_states(&surface, |states| {
+                let mut attributes = states.cached_state.get::<SurfaceAttributes>();
+                let pending = &mut attributes.current().frame_callbacks;
+                let mut completed = Vec::new();
+                pending.retain(|callback| {
+                    if callback_ids.contains(&callback.id()) {
+                        completed.push(callback.clone());
+                        false
+                    } else {
+                        true
+                    }
+                });
+                completed
+            });
+            for callback in completed {
+                callback.done(timestamp);
+            }
         }
     }
 
@@ -794,6 +834,7 @@ impl AureaCompositor {
 
     /// Sends leave events for an output that has been disabled or removed.
     pub fn forget_output_membership(&mut self, output_id: OutputId) {
+        self.pending_frame_callbacks.remove(&output_id);
         self.surface_output_tracker.remove_output(output_id);
         self.touchscreen_outputs.remove_output(output_id);
         self.absolute_pointer_outputs.remove_output(output_id);

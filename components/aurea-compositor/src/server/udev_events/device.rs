@@ -121,7 +121,7 @@ pub(in crate::server) fn handle_drm_event(
                     // The matching CRTC VBlank confirms that a queued frame
                     // reached scanout. Complete client callbacks only now, not
                     // when rendering or KMS queue submission merely succeeds.
-                    state.compositor.send_frame_callbacks(output_id);
+                    state.compositor.complete_frame_callbacks(output_id);
                     if let Some(transaction) = state.pending_display_configuration.as_mut() {
                         transaction.on_vblank(output_id);
                     }
