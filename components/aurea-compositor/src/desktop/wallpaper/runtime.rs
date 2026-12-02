@@ -91,7 +91,7 @@ impl WallpaperRuntime {
                     "AureaOS wallpaper: decode completed; width={} height={} rgba_bytes={}",
                     pixels.width(),
                     pixels.height(),
-                    pixels.bytes().len()
+                    pixels.byte_len()
                 );
                 self.pixels = Some(Arc::new(pixels));
             }
