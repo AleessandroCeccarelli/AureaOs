@@ -39,6 +39,9 @@ pub struct DockAppearance {
 }
 
 impl DockAppearance {
+    /// Minimum WCAG AA contrast ratio used for ordinary Dock text.
+    pub const MINIMUM_TEXT_CONTRAST: f32 = 4.5;
+
     /// Resolves dock material and foreground colors from the global desktop theme.
     pub fn for_theme(theme: DesktopTheme) -> Self {
         let (surface_rgb, text_rgb, secondary_text_rgb, border_rgb) = match theme {
@@ -72,6 +75,62 @@ impl DockAppearance {
             status_icon_size: 20.0,
         }
     }
+
+    /// Raises surface opacity only as much as needed to preserve text contrast
+    /// over the sampled wallpaper color. The returned value never weakens the
+    /// configured base material and always stays within the valid alpha range.
+    pub fn opacity_for_wallpaper(self, wallpaper_rgb: [u8; 3]) -> f32 {
+        if self.has_required_contrast(wallpaper_rgb, self.surface_opacity) {
+            return self.surface_opacity;
+        }
+
+        let mut low = self.surface_opacity.clamp(0.0, 1.0);
+        let mut high = 1.0_f32;
+        for _ in 0..24 {
+            let midpoint = (low + high) / 2.0;
+            if self.has_required_contrast(wallpaper_rgb, midpoint) {
+                high = midpoint;
+            } else {
+                low = midpoint;
+            }
+        }
+        high
+    }
+
+    fn has_required_contrast(self, wallpaper_rgb: [u8; 3], opacity: f32) -> bool {
+        let surface = composite_rgb(self.surface_rgb, wallpaper_rgb, opacity);
+        contrast_ratio(surface, self.text_rgb) >= Self::MINIMUM_TEXT_CONTRAST
+            && contrast_ratio(surface, self.secondary_text_rgb) >= Self::MINIMUM_TEXT_CONTRAST
+    }
+}
+
+fn composite_rgb(surface: [u8; 3], wallpaper: [u8; 3], opacity: f32) -> [u8; 3] {
+    let alpha = opacity.clamp(0.0, 1.0);
+    std::array::from_fn(|index| {
+        (f32::from(surface[index]) * alpha
+            + f32::from(wallpaper[index]) * (1.0 - alpha))
+            .round() as u8
+    })
+}
+
+fn relative_luminance(rgb: [u8; 3]) -> f32 {
+    let linear = rgb.map(|channel| {
+        let value = f32::from(channel) / 255.0;
+        if value <= 0.04045 {
+            value / 12.92
+        } else {
+            ((value + 0.055) / 1.055).powf(2.4)
+        }
+    });
+    0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+}
+
+fn contrast_ratio(first: [u8; 3], second: [u8; 3]) -> f32 {
+    let first = relative_luminance(first);
+    let second = relative_luminance(second);
+    let lighter = first.max(second);
+    let darker = first.min(second);
+    (lighter + 0.05) / (darker + 0.05)
 }
 
 impl Default for DockAppearance {
@@ -97,6 +156,31 @@ mod tests {
         let appearance = DockAppearance::default();
         assert!((0.0..=1.0).contains(&appearance.surface_opacity));
         assert!(appearance.corner_radius > 0.0);
+    }
+
+    #[test]
+    fn dock_surface_adapts_opacity_to_keep_text_legible_over_wallpapers() {
+        let light = DockAppearance::for_theme(DesktopTheme::Light);
+        let dark = DockAppearance::for_theme(DesktopTheme::Dark);
+
+        let light_on_dark_wallpaper = light.opacity_for_wallpaper([8, 12, 24]);
+        let dark_on_light_wallpaper = dark.opacity_for_wallpaper([248, 250, 255]);
+
+        assert!(light_on_dark_wallpaper >= light.surface_opacity);
+        assert!(dark_on_light_wallpaper >= dark.surface_opacity);
+        assert!(light_on_dark_wallpaper <= 1.0);
+        assert!(dark_on_light_wallpaper <= 1.0);
+        assert!(light.has_required_contrast([8, 12, 24], light_on_dark_wallpaper));
+        assert!(dark.has_required_contrast([248, 250, 255], dark_on_light_wallpaper));
+    }
+
+    #[test]
+    fn matching_wallpaper_does_not_unnecessarily_change_base_opacity() {
+        let appearance = DockAppearance::for_theme(DesktopTheme::Dark);
+        assert_eq!(
+            appearance.opacity_for_wallpaper([15, 22, 31]),
+            appearance.surface_opacity
+        );
     }
 
     #[test]
