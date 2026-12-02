@@ -167,6 +167,19 @@ impl GlesDesktopArtworkCache {
         ))
     }
 
+    /// Retains only the supplied keys for one dynamic artwork family.
+    ///
+    /// This keeps frequently refreshed previews from consuming the bounded
+    /// renderer cache with obsolete buffer revisions.
+    pub fn retain_asset_keys(
+        &mut self,
+        asset_id: &'static str,
+        retained: &[DesktopIconTextureKey],
+    ) {
+        self.textures
+            .retain(|key, _| key.asset_id != asset_id || retained.contains(key));
+    }
+
     /// Releases every artwork texture owned by this renderer-local cache.
     pub fn clear(&mut self) {
         self.textures.clear();
