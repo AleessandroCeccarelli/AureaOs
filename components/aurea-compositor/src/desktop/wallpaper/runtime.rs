@@ -21,6 +21,7 @@ pub struct WallpaperRuntime {
     decoder: Option<WallpaperDecodeService>,
     selected_asset_key: Option<(String, [u8; 32])>,
     fallback_requested: bool,
+    selection_submission_pending: bool,
     pixels: Option<Arc<WallpaperPixels>>,
 }
 
@@ -33,6 +34,7 @@ impl WallpaperRuntime {
                 decoder: Some(decoder),
                 selected_asset_key: None,
                 fallback_requested: false,
+                selection_submission_pending: false,
                 pixels: None,
             },
             Err(error) => {
@@ -42,6 +44,7 @@ impl WallpaperRuntime {
                     decoder: None,
                     selected_asset_key: None,
                     fallback_requested: false,
+                    selection_submission_pending: false,
                     pixels: None,
                 }
             }
@@ -61,6 +64,7 @@ impl WallpaperRuntime {
         if selected_key != self.selected_asset_key {
             self.selected_asset_key = selected_key;
             self.fallback_requested = false;
+            self.selection_submission_pending = false;
             self.pixels = None;
             match selected {
                 Some(asset) => eprintln!(
@@ -76,6 +80,16 @@ impl WallpaperRuntime {
                 return None;
             };
             if let Err(error) = decoder.select(selected.cloned()) {
+                if matches!(
+                    error,
+                    WallpaperDecodeServiceError::Worker(aurea_media::DecodeWorkerError::QueueFull)
+                ) {
+                    self.selection_submission_pending = true;
+                    tracing::debug!(
+                        "Wallpaper decode queue is full; selected wallpaper will be retried"
+                    );
+                    return None;
+                }
                 Self::log_decode_error(&error);
                 return None;
             }
@@ -84,6 +98,20 @@ impl WallpaperRuntime {
         let Some(decoder) = self.decoder.as_mut() else {
             return None;
         };
+
+        if self.selection_submission_pending {
+            match decoder.select(selected.cloned()) {
+                Ok(_) => self.selection_submission_pending = false,
+                Err(WallpaperDecodeServiceError::Worker(
+                    aurea_media::DecodeWorkerError::QueueFull,
+                )) => return None,
+                Err(error) => {
+                    self.selection_submission_pending = false;
+                    Self::log_decode_error(&error);
+                    return None;
+                }
+            }
+        }
 
         if let Err(error) = decoder.poll() {
             Self::log_decode_error(&error);
