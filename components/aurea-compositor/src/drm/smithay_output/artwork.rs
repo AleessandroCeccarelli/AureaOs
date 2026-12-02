@@ -13,10 +13,12 @@ use aurea_desktop_api::{
 };
 use smithay::backend::renderer::gles::GlesRenderer;
 
+use aurea_desktop_api::desktop::DesktopTrashState;
+
 use crate::{
     desktop::{
-        DesktopIconTextureKey, desktop_context_menu_asset, desktop_icon_asset,
-        desktop_item_geometries, load_desktop_icon_snapshot,
+        DesktopIconTextureKey, DesktopManager, DesktopTheme, desktop_context_menu_asset,
+        desktop_icon_asset, desktop_item_geometries, load_desktop_icon_snapshot,
     },
     render::{RenderScene, shm_buffer::ShmBufferSnapshot},
     renderer::RenderTarget,
@@ -25,7 +27,59 @@ use crate::{
 use super::{AureaGlesRenderElement, SmithayDrmOutput};
 
 impl SmithayDrmOutput {
-    /// Loads and uploads the visible desktop artwork outside the filesystem hot path.
+    /// Reads all small, approved desktop icon variants before the first frame.
+    ///
+    /// GLES texture creation remains in the render thread, but filesystem access
+    /// and RGBA snapshot construction no longer delay the first desktop frame.
+    pub(super) fn preload_static_desktop_artwork(&mut self) {
+        let root = std::env::var_os("AUREA_HUMAN_INTERFACES_ROOT")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from("/usr/share/aureaos/human-interfaces"));
+        let manager = DesktopManager::default();
+        let Some(trash) = manager.items().iter().find(|item| {
+            matches!(item.kind(), aurea_desktop_api::desktop::DesktopItemKind::Trash)
+        }) else {
+            return;
+        };
+
+        for theme in [DesktopTheme::Light, DesktopTheme::Dark] {
+            for state in [
+                DesktopTrashState::Empty,
+                DesktopTrashState::PartiallyFull,
+                DesktopTrashState::Full,
+            ] {
+                for scale in [1.0, 1.25, 1.75, 2.5] {
+                    if let Some(descriptor) = desktop_icon_asset(trash, theme, state, scale) {
+                        self.preload_asset_snapshot(&root, &descriptor);
+                    }
+                }
+            }
+
+            let descriptor = desktop_context_menu_asset(theme);
+            self.preload_asset_snapshot(&root, &descriptor);
+        }
+    }
+
+    fn preload_asset_snapshot(
+        &mut self,
+        root: &std::path::Path,
+        descriptor: &crate::desktop::DesktopIconAssetDescriptor,
+    ) {
+        let key = descriptor.key;
+        if self.desktop_artwork_snapshots.contains_key(&key) {
+            return;
+        }
+        let snapshot = match load_desktop_icon_snapshot(root, descriptor) {
+            Ok((_, snapshot)) => Some(snapshot),
+            Err(error) => {
+                eprintln!("AureaOS: desktop artwork unavailable: {error}");
+                None
+            }
+        };
+        self.desktop_artwork_snapshots.insert(key, snapshot);
+    }
+
+    /// Loads and uploads the visible desktop artwork without filesystem I/O in the frame loop.
     pub(super) fn prepare_desktop_artwork(
         &mut self,
         renderer: &mut GlesRenderer,
@@ -55,17 +109,12 @@ impl SmithayDrmOutput {
             let key = descriptor.key;
 
             if !self.desktop_artwork_snapshots.contains_key(&key) {
-                let root = std::env::var_os("AUREA_HUMAN_INTERFACES_ROOT")
-                    .map(PathBuf::from)
-                    .unwrap_or_else(|| PathBuf::from("/usr/share/aureaos/human-interfaces"));
-                let snapshot = match load_desktop_icon_snapshot(&root, &descriptor) {
-                    Ok((_, snapshot)) => Some(snapshot),
-                    Err(error) => {
-                        eprintln!("AureaOS: desktop artwork unavailable: {error}");
-                        None
-                    }
-                };
-                self.desktop_artwork_snapshots.insert(key, snapshot);
+                self.preload_asset_snapshot(
+                    &std::env::var_os("AUREA_HUMAN_INTERFACES_ROOT")
+                        .map(PathBuf::from)
+                        .unwrap_or_else(|| PathBuf::from("/usr/share/aureaos/human-interfaces")),
+                    &descriptor,
+                );
             }
 
             let Some(snapshot) = self
@@ -427,14 +476,7 @@ impl SmithayDrmOutput {
             let root = std::env::var_os("AUREA_HUMAN_INTERFACES_ROOT")
                 .map(PathBuf::from)
                 .unwrap_or_else(|| PathBuf::from("/usr/share/aureaos/human-interfaces"));
-            let snapshot = match load_desktop_icon_snapshot(&root, &descriptor) {
-                Ok((_, snapshot)) => Some(snapshot),
-                Err(error) => {
-                    eprintln!("AureaOS: context-menu artwork unavailable: {error}");
-                    None
-                }
-            };
-            self.desktop_artwork_snapshots.insert(key, snapshot);
+            self.preload_asset_snapshot(&root, &descriptor);
         }
 
         let Some(snapshot) = self
