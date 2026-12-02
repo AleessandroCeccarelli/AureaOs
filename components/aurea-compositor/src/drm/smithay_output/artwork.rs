@@ -7,7 +7,10 @@
 
 use std::path::PathBuf;
 
-use aurea_desktop_api::desktop_interaction::DesktopPanelKind;
+use aurea_desktop_api::{
+    desktop::{DesktopPoint, DesktopRect, DesktopWindowPreviewInput, DesktopWindowPreviewLayout},
+    desktop_interaction::DesktopPanelKind,
+};
 use smithay::backend::renderer::gles::GlesRenderer;
 
 use crate::{
@@ -214,6 +217,87 @@ impl SmithayDrmOutput {
         ) {
             elements.insert(0, panel_element.into());
         }
+
+        self.prepare_window_preview_artwork(renderer, scene, target, elements)?;
+        Ok(())
+    }
+
+    /// Uploads bounded snapshots of mapped application windows and draws them
+    /// into the active panel using the shared preview layout and GLES cache.
+    fn prepare_window_preview_artwork(
+        &mut self,
+        renderer: &mut GlesRenderer,
+        scene: &RenderScene<'_>,
+        target: &RenderTarget,
+        elements: &mut Vec<AureaGlesRenderElement>,
+    ) -> Result<(), String> {
+        const MAX_PREVIEWS: usize = 12;
+        const THUMBNAIL_MAX: u32 = 256;
+
+        let snapshots = scene
+            .window_preview_snapshots(THUMBNAIL_MAX, THUMBNAIL_MAX)
+            .into_iter()
+            .take(MAX_PREVIEWS)
+            .collect::<Vec<_>>();
+        if snapshots.is_empty() {
+            return Ok(());
+        }
+
+        let scale = target.effective_scale();
+        if !scale.is_finite() || scale <= 0.0 {
+            return Ok(());
+        }
+        let logical_width = (f64::from(target.width()) / scale).floor() as u32;
+        let logical_height = (f64::from(target.height()) / scale).floor() as u32;
+        let output = DesktopRect::new(DesktopPoint::new(0, 0), logical_width, logical_height)
+            .ok_or_else(|| "Overview output geometry is empty".to_owned())?;
+
+        let inputs = snapshots
+            .iter()
+            .map(|(id, snapshot)| DesktopWindowPreviewInput {
+                id: id.clone(),
+                width: snapshot.width(),
+                height: snapshot.height(),
+            })
+            .collect::<Vec<_>>();
+        let columns = if inputs.len() <= 2 { inputs.len() as u32 } else { 3 };
+        let previews = DesktopWindowPreviewLayout::grid(output, &inputs, columns, 48, 20);
+
+        for preview in previews {
+            let Some((id, snapshot)) = snapshots.iter().find(|(id, _)| id == preview.id()) else {
+                continue;
+            };
+            use std::hash::{Hash, Hasher};
+            let mut identity = std::collections::hash_map::DefaultHasher::new();
+            id.hash(&mut identity);
+            let key = DesktopIconTextureKey {
+                asset_id: "system:window-preview",
+                revision: identity.finish(),
+                pixel_size: snapshot.width().max(snapshot.height()),
+            };
+            self.desktop_artwork_cache
+                .prepare(renderer, key, snapshot.clone())
+                .map_err(|error| error.to_string())?;
+
+            let bounds = preview.bounds();
+            let origin = bounds.origin();
+            let location = (f64::from(origin.x) * scale, f64::from(origin.y) * scale);
+            let size = (
+                (f64::from(bounds.width()) * scale).round() as i32,
+                (f64::from(bounds.height()) * scale).round() as i32,
+            );
+            if let Some(element) = self.desktop_artwork_cache.render_element(
+                &key,
+                location,
+                size,
+                scale,
+                smithay::backend::renderer::element::Kind::Unspecified,
+            ) {
+                // Insert above the panel plate and below the cursor.
+                elements.insert(0, element.into());
+            }
+        }
+
         Ok(())
     }
 
