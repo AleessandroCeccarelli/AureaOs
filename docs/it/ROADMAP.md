@@ -22,13 +22,10 @@ La direzione di prodotto per Roma 1.0 comprende:
 - Aurea Store, negozio ufficiale delle applicazioni.
 - Aurea Update per i componenti di sistema AureaOS.
 - Aurea Time per backup e ripristino del sistema.
+- Visio, lettore video di prima parte; la riproduzione di file audio sarà una funzione separata da progettare.
 - Strumenti di sistema essenziali e procedure grafiche di configurazione.
 
-Categorie comuni come browser web, client di posta e suite per ufficio saranno inizialmente coperte da applicazioni di terze parti consolidate.
-
-Aurea Store si integrerà con Flathub e Flatpak per individuare, installare, eseguire, rimuovere e aggiornare applicazioni di terze parti compatibili nei rispettivi ambienti isolati.
-
-Sviluppare alternative di prima parte per queste categorie potrà essere valutato nelle versioni future. Non è un requisito per Roma 1.0.
+L'immagine attuale utilizza la base software fornita da Fedora e non abilita sorgenti applicative esterne né include applicazioni desktop di terze parti estranee al progetto. Aurea Store resta un'applicazione futura di prima parte; eventuali sorgenti esterne e la relativa politica di distribuzione non sono ancora decise e non devono essere abilitate implicitamente.
 
 ## Stato attuale
 
