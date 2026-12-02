@@ -13,7 +13,9 @@ mod trash;
 mod trash_artwork;
 mod workspace;
 
-pub use aurea_dock::{DockAppearance, DockManager, DockMode, DockSection, DockState, QuickLaunchApp};
+pub use aurea_dock::{
+    DockAppearance, DockManager, DockMode, DockSection, DockState, QuickLaunchApp,
+};
 pub use launcher::LauncherState;
 pub use night_light::{
     NightLightMode, NightLightSchedule, NightLightScheduleError, NightLightState,
