@@ -76,7 +76,7 @@ The intended playback foundation is the GStreamer stack supplied by Fedora, with
 
 Explora is not part of the AureaOS Roma 1.0 first-release application commitment.
 
-Roma 1.0 will rely on established third-party browsers. The current image does not enable Flathub, third-party Flatpak remotes, or other external application sources.
+No browser is included in the current image. The current image does not enable Flathub, third-party Flatpak remotes, or other external application sources; any future browser or distribution decision requires separate approval.
 
 If Explora is pursued in a future release, existing browser engines and upstream projects should be evaluated before deciding whether to build or customize a browser.
 
@@ -166,6 +166,6 @@ The first release must prioritize a complete and usable AureaOS desktop experien
 
 The project will prioritize the desktop and required first-party system applications. Visio is included as the default video player; Sonus and a first-party browser remain separate future candidates.
 
-Third-party applications will cover common needs while AureaOS concentrates on its own desktop environment, Aurea Wallet, Fides, Quaero, Aurea Store, and system integration.
+The current image contains no unrelated third-party end-user applications. AureaOS development is focused on its own desktop environment, first-party applications, and system integration.
 
 Sonus and a first-party browser may be evaluated for later releases based on actual user needs, available resources, and long-term maintenance costs. Visio is part of the current Roma 1.0 product direction.
