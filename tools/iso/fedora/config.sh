@@ -146,6 +146,25 @@ for theme in light dark; do
     install -m 0644 "$asset" "$ASSET_TARGET/"
 done
 
+# Generate the six approved Trash SVG variants as bounded RGBA8 runtime
+# textures. The SVG masters stay in Human Interfaces; librsvg and the PNG
+# conversion helper are build-only tools and are removed with SOURCE below.
+bash "$SOURCE/tools/assets/render-trash-icons.sh"
+TRASH_ASSET_SOURCE="$SOURCE/aurea-human-interfaces/icons/generated/trash"
+TRASH_ASSET_TARGET=/usr/share/aureaos/human-interfaces/icons/generated/trash
+install -d -m 0755 "$TRASH_ASSET_TARGET"
+for theme in light dark; do
+    for state in empty half full; do
+        for size in 64 96 128 192; do
+            asset="$TRASH_ASSET_SOURCE/trash-$theme-$state-$size.rgba"
+            expected_bytes=$((size * size * 4))
+            [[ -s "$asset" ]] || fail "generated Trash artwork is missing: $theme/$state/$size"
+            [[ "$(stat -c '%s' "$asset")" == "$expected_bytes" ]] || fail "Trash artwork has an invalid byte length: $theme/$state/$size"
+            install -m 0644 "$asset" "$TRASH_ASSET_TARGET/"
+        done
+    done
+done
+
 for theme in AureaOS-Light AureaOS-Dark; do
     theme_root="/usr/share/icons/$theme"
     [[ -s "$theme_root/index.theme" ]] || fail "cursor theme index is missing: $theme"
