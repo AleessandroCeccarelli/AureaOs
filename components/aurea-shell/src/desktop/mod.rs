@@ -5,7 +5,7 @@
 
 //! Platform-independent desktop state shared by native shell surfaces.
 
-mod dock;
+mod aurea_dock;
 mod launcher;
 mod night_light;
 mod panels;
@@ -13,7 +13,7 @@ mod trash;
 mod trash_artwork;
 mod workspace;
 
-pub use dock::{DockAppearance, DockMode, DockSection, DockState, QuickLaunchApp};
+pub use aurea_dock::{DockAppearance, DockManager, DockMode, DockSection, DockState, QuickLaunchApp};
 pub use launcher::LauncherState;
 pub use night_light::{
     NightLightMode, NightLightSchedule, NightLightScheduleError, NightLightState,
