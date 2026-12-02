@@ -174,7 +174,7 @@ impl WallpaperSettingsView {
     pub fn activate_control(&mut self, id: ControlId) -> bool {
         match id.0 {
             100..=103 => self.select_workspace((id.0 - 100) as usize),
-            200.. => {
+            200..300 => {
                 let Some(choice) = self.choices.get((id.0 - 200) as usize) else {
                     return false;
                 };
