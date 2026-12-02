@@ -877,12 +877,3 @@ impl AureaCompositor {
 #[path = "../tests/unit/shm_protocol.rs"]
 mod shm_protocol_tests;
 
-/// Sends and drains callbacks attached to one committed Wayland surface.
-fn send_surface_frame_callbacks(surface: &WlSurface, timestamp: u32) {
-    with_states(surface, |states| {
-        let mut attributes = states.cached_state.get::<SurfaceAttributes>();
-        for callback in attributes.current().frame_callbacks.drain(..) {
-            callback.done(timestamp);
-        }
-    });
-}
