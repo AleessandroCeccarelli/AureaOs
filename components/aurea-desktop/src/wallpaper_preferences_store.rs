@@ -164,6 +164,8 @@ impl WallpaperPreferencesStore {
 fn parse_workspace_preferences(content: &str) -> Option<[WallpaperPreferences; 4]> {
     if content.lines().any(|line| line.starts_with("workspace.")) {
         let mut entries: [Option<WallpaperPreferences>; 4] = std::array::from_fn(|_| None);
+        let mut paths = [false; 4];
+        let mut modes = [false; 4];
         for line in content.lines() {
             let (key, value) = line.split_once('=')?;
             let rest = key.strip_prefix("workspace.")?;
@@ -172,10 +174,19 @@ fn parse_workspace_preferences(content: &str) -> Option<[WallpaperPreferences; 4
             if index >= entries.len() { return None; }
             let preferences = entries[index].get_or_insert_with(WallpaperPreferences::default);
             match field {
-                "path" => preferences.set_image_path(Some(decode_path(value)?)),
-                "mode" => preferences.set_scale_mode(parse_mode(value)?),
+                "path" if !paths[index] => {
+                    preferences.set_image_path(Some(decode_path(value)?));
+                    paths[index] = true;
+                }
+                "mode" if !modes[index] => {
+                    preferences.set_scale_mode(parse_mode(value)?);
+                    modes[index] = true;
+                }
                 _ => return None,
             }
+        }
+        if paths.iter().zip(modes.iter()).any(|(path, mode)| !path || !mode) {
+            return None;
         }
         return Some(std::array::from_fn(|index| entries[index].take().unwrap_or_default()));
     }
@@ -257,8 +268,32 @@ fn parse_preferences(content: &str) -> Option<WallpaperPreferences> {
 
 #[cfg(test)]
 mod tests {
-    use super::parse_preferences;
+    use super::{parse_preferences, parse_workspace_preferences};
     use aurea_desktop_api::desktop::WallpaperScaleMode;
+
+    #[test]
+    fn workspace_preferences_are_independent_and_round_trip_escaped_paths() {
+        let content = "workspace.0.path=/wallpapers/one.jpg\nworkspace.0.mode=fill\nworkspace.1.path=/wallpapers/two\\\\night.jpg\nworkspace.1.mode=fit\nworkspace.2.path=\nworkspace.2.mode=center\nworkspace.3.path=/wallpapers/four.jpg\nworkspace.3.mode=stretch\n";
+        let preferences = parse_workspace_preferences(content).unwrap();
+        assert_eq!(preferences[0].image_path(), Some("/wallpapers/one.jpg"));
+        assert_eq!(preferences[1].image_path(), Some("/wallpapers/two\\night.jpg"));
+        assert_eq!(preferences[1].scale_mode(), WallpaperScaleMode::Fit);
+        assert_eq!(preferences[2].image_path(), Some(""));
+        assert_eq!(preferences[3].scale_mode(), WallpaperScaleMode::Stretch);
+    }
+
+    #[test]
+    fn workspace_parser_rejects_missing_and_duplicate_fields() {
+        assert!(parse_workspace_preferences("workspace.0.path=/one.jpg\n").is_none());
+        assert!(parse_workspace_preferences("workspace.0.path=/one.jpg\nworkspace.0.path=/two.jpg\nworkspace.0.mode=fill\n").is_none());
+    }
+
+    #[test]
+    fn legacy_preferences_are_applied_to_all_workspaces() {
+        let preferences = parse_workspace_preferences("path=/legacy.jpg\nmode=fit\n").unwrap();
+        assert!(preferences.iter().all(|entry| entry.image_path() == Some("/legacy.jpg")));
+        assert!(preferences.iter().all(|entry| entry.scale_mode() == WallpaperScaleMode::Fit));
+    }
 
     #[test]
     fn round_trip_parser_accepts_paths_and_modes() {
