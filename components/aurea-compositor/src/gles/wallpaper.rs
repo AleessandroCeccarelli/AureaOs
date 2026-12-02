@@ -5,7 +5,7 @@
 
 //! Per-GLES-context wallpaper texture upload and Smithay render-element creation.
 
-use std::{cell::Cell};
+use std::cell::Cell;
 
 use sha2::{Digest, Sha256};
 use smithay::{
@@ -218,7 +218,7 @@ impl GlesWallpaperTextureCache {
             );
             self.geometry_warning_logged.set(true);
         } else if element.is_some() {
-            self.geometry_warning_logged = false;
+            self.geometry_warning_logged.set(false);
         }
         element
     }
