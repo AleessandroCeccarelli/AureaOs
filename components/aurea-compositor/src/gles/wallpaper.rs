@@ -149,6 +149,7 @@ impl GlesWallpaperTexture {
 #[derive(Default)]
 pub struct GlesWallpaperTextureCache {
     texture: Option<GlesWallpaperTexture>,
+    geometry_warning_logged: bool,
 }
 
 impl GlesWallpaperTextureCache {
@@ -184,6 +185,7 @@ impl GlesWallpaperTextureCache {
         }
 
         self.texture = GlesWallpaperTexture::new(renderer, wallpaper)?;
+        self.geometry_warning_logged = false;
         if self.texture.is_none() {
             eprintln!("AureaOS graphics: wallpaper texture upload skipped; snapshot has no decoded pixels");
         }
@@ -197,9 +199,23 @@ impl GlesWallpaperTextureCache {
         output_scale: f64,
         fit: WallpaperFitMode,
     ) -> Option<TextureRenderElement<GlesTexture>> {
-        self.texture
-            .as_ref()?
-            .render_element(output_size, output_scale, fit)
+        let texture = self.texture.as_ref()?;
+        let element = texture.render_element(output_size, output_scale, fit);
+        if element.is_none() && !self.geometry_warning_logged {
+            eprintln!(
+                "AureaOS graphics: wallpaper render element unavailable; source={}x{} output={}x{} scale={} fit={:?}",
+                texture.width,
+                texture.height,
+                output_size.0,
+                output_size.1,
+                output_scale,
+                fit
+            );
+            self.geometry_warning_logged = true;
+        } else if element.is_some() {
+            self.geometry_warning_logged = false;
+        }
+        element
     }
 
     /// Releases the cached texture, for example when the wallpaper is cleared.
@@ -207,5 +223,6 @@ impl GlesWallpaperTextureCache {
         if self.texture.take().is_some() {
             eprintln!("AureaOS graphics: wallpaper texture cache cleared");
         }
+        self.geometry_warning_logged = false;
     }
 }
