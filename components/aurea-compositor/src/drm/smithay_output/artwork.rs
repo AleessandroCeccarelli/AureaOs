@@ -108,15 +108,6 @@ impl SmithayDrmOutput {
             };
             let key = descriptor.key;
 
-            if !self.desktop_artwork_snapshots.contains_key(&key) {
-                self.preload_asset_snapshot(
-                    &std::env::var_os("AUREA_HUMAN_INTERFACES_ROOT")
-                        .map(PathBuf::from)
-                        .unwrap_or_else(|| PathBuf::from("/usr/share/aureaos/human-interfaces")),
-                    &descriptor,
-                );
-            }
-
             let Some(snapshot) = self
                 .desktop_artwork_snapshots
                 .get(&key)
@@ -471,13 +462,6 @@ impl SmithayDrmOutput {
         };
         let descriptor = desktop_context_menu_asset(scene.context_menu_theme());
         let key = descriptor.key;
-
-        if !self.desktop_artwork_snapshots.contains_key(&key) {
-            let root = std::env::var_os("AUREA_HUMAN_INTERFACES_ROOT")
-                .map(PathBuf::from)
-                .unwrap_or_else(|| PathBuf::from("/usr/share/aureaos/human-interfaces"));
-            self.preload_asset_snapshot(&root, &descriptor);
-        }
 
         let Some(snapshot) = self
             .desktop_artwork_snapshots
