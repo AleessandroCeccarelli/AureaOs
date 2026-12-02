@@ -4,72 +4,53 @@
 
 ## Purpose
 
-This document defines proposed naming rules for symbols that may be exposed by a future AureaOS symbol catalog.
+This document defines stable semantic names for symbols exposed by Human Interfaces. Names are independent of Fluent source filenames and should integrate naturally with Linux desktop conventions.
 
-The catalog is not yet a verified inventory or an implemented API. Names in the examples below are conceptual proposals, not confirmed matches for Fluent source assets.
+The catalog is a semantic interface, not a renaming of Microsoft's source assets. Keep upstream files and their provenance intact.
 
-## General rules
+## Naming rules
 
-Proposed symbol names should:
+Symbol identifiers must:
 
-- use lowercase English words
-- use hyphens to separate words
-- describe the symbol's meaning or function
-- follow common desktop terminology where appropriate
-- remain independent of original Fluent filenames
-- avoid unnecessary abbreviations
-- remain stable once published as part of an implemented catalog
+- use lowercase ASCII words separated by hyphens;
+- describe the function or meaning, not the artwork's visual appearance;
+- use established Linux/Freedesktop icon names when a suitable standard name exists;
+- remain stable even if the underlying Fluent asset changes;
+- avoid vendor names, upstream filenames, file extensions, sizes and style variants;
+- avoid inventing aliases that duplicate an existing semantic name.
 
-## Semantic naming
+Use the Freedesktop Icon Naming Specification and common GTK/Linux desktop terminology as the compatibility reference for icon-theme-facing names. Do not assume Linux has one universal naming registry: a name is a compatibility choice, not a guarantee that every desktop environment provides that icon.
 
-Names should describe intended meaning or action rather than visual appearance.
+## Preferred naming order
 
-Conceptual examples:
+1. **Established desktop name:** use a recognized Freedesktop/Linux icon name where its meaning matches, such as `network-wireless`, `network-wired`, `bluetooth`, `printer`, `audio-volume-high`, `folder`, `document-open`, `edit-copy`, or `system-shutdown`.
+2. **AureaOS semantic name:** where no suitable established name exists, use a clear lowercase hyphenated name. Prefix it with `aurea-` only when needed to avoid collisions or to identify a genuinely AureaOS-specific concept.
+3. **Explicitly deferred:** if the retained Fluent subset has no suitable artwork, do not point to a vaguely similar symbol. Record the missing asset and obtain the exact additional Fluent symbol or defer it.
 
-- `folder`
-- `document-open`
-- `document-save`
-- `settings`
-- `network-wireless`
-- `window-close`
-
-These examples have not yet been verified or mapped to specific assets in `../source/fluent-ui/` (relative to this `catalog/` directory).
-
-Avoid names based only on appearance, such as:
-
-- `blue-folder`
-- `three-lines`
-- `round-cross`
-
-## Actions and objects
-
-Use an established action-object pattern where it makes the meaning clear. The following are naming examples only, not verified asset mappings:
-
-- `document-open`
-- `document-save`
-- `window-close`
-- `media-play`
-- `media-pause`
-
-For common objects with an unambiguous meaning, a single object name may be suitable. These are also conceptual examples:
-
-- `folder`
-- `printer`
-- `calendar`
-- `camera`
-
-## Variants
-
-Variants should not be included in the base symbol name. A future catalog entry may record a verified variant separately from the conceptual name.
-
-Labels such as `regular` or `filled` are examples only. Their availability must be checked against the actual source files for each symbol before being recorded.
+Examples above define naming style and compatibility intent; they do not assert that every name is already present in the verified catalog.
 
 ## Source mapping
 
-A catalog entry should preserve the exact Fluent asset name and map it to the AureaOS name only after the mapping has been verified against the source collection at `../source/fluent-ui/`.
+For every approved symbol, record:
 
-Changing an upstream filename should not require changing a published AureaOS name, provided the mapping is maintained and verified.
+- the stable semantic name exposed by AureaOS;
+- the exact retained Fluent source path and filename;
+- the verified variant (`regular` or `filled`) and source size;
+- the upstream project and MIT license/provenance;
+- whether the mapping is confirmed or still pending visual review.
+
+Never infer a mapping from a similar filename. Keep Microsoft's original filenames unchanged. The mapping layer translates the Linux-friendly semantic name to the exact Fluent asset.
+
+## Variants
+
+Variants are metadata, not part of the semantic name. For example, callers request `network-wireless`; Human Interfaces chooses a verified regular or filled asset according to the component's state and design rules.
+
+Do not assume both variants exist for a future asset. Verify each file independently and define a predictable fallback in the shared loader.
+
+## Runtime boundary
+
+Desktop components and applications must request symbols through Human Interfaces. They must not embed Fluent paths, duplicate SVGs, or depend on upstream directory names. The shared catalog owns lookup, variant selection, packaging and fallback behavior.
 
 ## Consistency
 
-Before adding a proposed name, check whether an existing catalog entry already represents the same meaning. Avoid synonyms unless they describe genuinely different concepts or actions.
+Before adding a name, check the existing catalog and Linux desktop terminology. Prefer one canonical name per meaning. Keep action/object names where they are clearer than a generic object name, for example `document-open` and `window-close`.
