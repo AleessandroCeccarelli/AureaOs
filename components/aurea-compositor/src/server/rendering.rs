@@ -33,7 +33,7 @@ pub(super) fn render_pending_outputs(state: &mut WaylandState) -> io::Result<()>
             Err(disable_errors.join("; "))
         };
         let mut message = format!(
-            "AureaOS: no matching DRM VBlank arrived within {} seconds for output(s) {}; affected KMS output(s) were disabled",
+            "AureaOS: no matching DRM VBlank arrived within {} seconds for output(s) {}; KMS output disable was attempted",
             KMS_FRAME_TIMEOUT.as_secs(),
             expired_frames.iter().map(u128::to_string).collect::<Vec<_>>().join(", ")
         );
