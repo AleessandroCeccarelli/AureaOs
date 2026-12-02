@@ -331,7 +331,8 @@ pub(super) fn build(
         register_session_events(&loop_handle, session)?;
     }
 
-    // Register DRM device events with Calloop.
+    // Register DRM device events with the same lifecycle helper used by hotplug.
+    // VBlank completion must follow one path for initial and newly opened devices.
     #[cfg(feature = "drm")]
     {
         let nodes = state
@@ -341,20 +342,7 @@ pub(super) fn build(
             .collect::<Vec<_>>();
 
         for node in nodes {
-            let notifier = state
-                .drm_devices
-                .get_mut(node)
-                .ok_or_else(|| io::Error::other("DRM device disappeared during notifier setup"))?
-                .take_notifier()
-                .map_err(io::Error::other)?;
-
-            let token = loop_handle
-                .insert_source(notifier, move |event, _, state| {
-                    super::udev_events::device::handle_drm_event(state, node, event);
-                })
-                .map_err(io::Error::other)?;
-
-            state.drm_notifiers.insert(node, token);
+            super::udev_events::device::register_device_notifier(&mut state, node)?;
         }
     }
 
