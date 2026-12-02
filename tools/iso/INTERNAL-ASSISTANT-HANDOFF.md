@@ -1,6 +1,6 @@
 # AureaOS ISO Factory — Internal Assistant Handoff
 
-Last updated: 2026-12-01  
+Last updated: 2026-12-02  
 Branch: `main`  
 Repository: `AleessandroCeccarelli/AureaOs`
 
@@ -20,13 +20,26 @@ Repository: `AleessandroCeccarelli/AureaOs`
 
 ## Current rendering-block status — 2026-12-02
 
-The source-level active renderer is Smithay GLES2/EGL. `server/rendering.rs` dispatches pending output frames to the per-output `SmithayDrmOutput`; the matching DRM-node GLES renderer is used for composition; `SmithayOutputRegistry::on_vblank` routes completion by DRM node and CRTC; startup, Udev refresh and libseat resume construct presenters after logical outputs are published. Shutdown and VT pause disable Smithay KMS planes before releasing presenter, GLES and GBM resources.
+**Status: implementation is connected at source level, but the first real desktop frame is not yet demonstrated. Do not mark the rendering/video block complete.**
 
-The Smithay output scene currently includes decoded wallpaper, mapped Wayland surfaces, native desktop artwork/overlays and the compositor-owned native cursor. Wallpaper JPEG decoding and Xcursor file parsing are bounded worker operations. Their CPU pixels are imported to renderer-local Smithay textures on the render thread with `TextureBuffer::from_memory`; do not describe these current imports as a separate asynchronous GPU-fence upload queue. The initial named cursor has a built-in arrow fallback while its Xcursor asset is decoded. Wallpaper decode completion requests a fresh output frame; cursor decode/animation work keeps the event loop scheduling frames.
+The active path is Smithay GLES2/EGL on the same DRM node as GBM allocation and KMS presentation. `server/rendering.rs` dispatches frames to per-output `SmithayDrmOutput`; each output composes the wallpaper, mapped Wayland surface trees, native desktop artwork/overlays and compositor-owned cursor through Smithay's `DrmCompositor`. `SmithayOutputRegistry::on_vblank` routes completion by DRM node and CRTC. Mode changes use staged KMS transitions with VBlank acknowledgement and rollback. VT pause disables KMS planes before dropping presenters, GLES contexts and GBM devices; activation recreates GBM, EGL/GLES, native surfaces and presenters before publishing the refreshed display inventory.
 
-**Immediate release target:** a booted Fedora 45 Live ISO that displays the embedded AureaOS wallpaper and a visible, physically moving pointer on the Lenovo. Do not expand scope to shell panels, Dock, launcher, display-color effects, desktop icon polish or video playback until this first screen is proven.
+**Recovery work just completed:** the deferred Udev/device-change retry path previously requeued a managed DRM device when its GLES renderer was missing, but never attempted to recreate GBM or retry EGL/GLES. That could leave a transient renderer initialization failure stuck indefinitely until a full session reactivation. Commit `cc2176d` now retries missing GBM registration first, then reconstructs the Smithay GLES2/EGL backend, refreshes linux-dmabuf feedback, and only then rebuilds KMS surfaces and presenters. Failed recovery remains queued and does not tear down the existing DRM device owner.
 
-**Evidence boundary:** source inspection confirms the code path is connected; it does not prove current compilation, CI, ISO creation, KMS scanout or physical display behavior. The rendering block is not complete until grouped Fedora checks pass and the exact ISO is booted and visually verified on hardware. Never claim otherwise.
+Wallpaper JPEG decoding and Xcursor parsing run in bounded workers; their decoded pixels are imported into renderer-local Smithay textures on the render thread with `TextureBuffer::from_memory`. This is not a separate asynchronous GPU-fence upload queue. The cursor has a built-in arrow fallback while its Xcursor asset is decoded.
+
+**Immediate release target:** a booted Fedora 45 Live ISO that reaches the AureaOS graphical session and displays the embedded `aureaos-blue-flow` wallpaper plus a visible, physically moving pointer on the Lenovo. Keep panels, Dock, launcher, display-color polish and video playback out of the critical path until this first screen is proven.
+
+**Known evidence and unresolved boot issue:** the prior direct Fedora Media Writer test reached kernel/Live boot and stalled on repeating logs; Ctrl+Alt+F3 did not yield a usable console. A separate Ventoy attempt showed a `root=live:/dev/ventoy` dracut lookup error, but that does not explain the direct-written USB failure. GRUB2's reduced display mode and the post-kernel stall are separate investigations. The current handoff records the GRUB EFI mode selection and console-argument cleanup, but neither is proven to fix the observed boot failure. A new exact ISO must be built, checksum-verified, written directly with Fedora Media Writer, and its final dracut/systemd failure captured before changing boot configuration by guesswork.
+
+**Remaining work, in priority order:**
+1. **Boot path:** reproduce and identify the direct-written ISO's post-kernel stall from the exact current source. Capture the full final boot messages and, if dracut recovery is available, `/run/initramfs/rdsosreport.txt`, `/run/initramfs/init.log`, `/run/initramfs/log/boot.kiwi`, `journalctl -b`, `dmesg` and `/proc/cmdline`. Keep GRUB GOP sizing separate from the Live-root/systemd stall.
+2. **First visible frame:** build the current Fedora 45 ISO, verify its structural contents and checksum, then boot it on the target Lenovo. Confirm EGL context creation, GBM allocation, compatible DRM/KMS mode/plane selection, successful frame queue plus matching VBlank, wallpaper scanout and physical pointer movement. Source inspection alone is not proof.
+3. **Runtime recovery:** exercise VT pause/resume, transient EGL/GLES initialization failure and retry, DRM device loss, connector hotplug/unplug, modeset rollback and multi-output VBlank completion. Confirm failed KMS disable retains every buffer/device dependency.
+4. **Grouped verification:** after this implementation block, run the grouped Fedora 45 formatting/build/tests and inspect the complete GitHub Actions run for the exact HEAD. Do not add more test-only scaffolding; prioritize runtime fixes.
+5. **Video playback:** only after the first desktop is physically visible, define and implement a real client/video presentation path if it is still in the product scope. The current Smithay scene compositor is not evidence that a complete media playback pipeline exists.
+
+**Evidence boundary:** this source review confirms connected code paths and the recovery retry change; it does not prove current compilation, green CI, successful KIWI ISO creation, KMS scanout or physical display behavior. Never claim any of those without observing the corresponding result.
 
 Historical sections below retain dated migration notes and may describe earlier OpenGL ES/legacy states. The current status above and the active source files take precedence.
 
