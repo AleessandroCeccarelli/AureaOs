@@ -46,6 +46,7 @@ pub struct RenderScene<'a> {
     context_menu: Option<DesktopContextMenuLayout>,
     active_panel: Option<DesktopPanelKind>,
     workspace_osd: Option<u8>,
+    workspace_transition: Option<(f64, i8)>,
     context_menu_theme: DesktopTheme,
     toplevels: Vec<RenderToplevel<'a>>,
     cursor_surface: Option<(WlSurface, Point<i32, Logical>, Point<i32, Logical>)>,
@@ -84,6 +85,7 @@ impl<'a> RenderScene<'a> {
             context_menu: None,
             active_panel: None,
             workspace_osd: None,
+            workspace_transition: None,
             context_menu_theme: DesktopTheme::Light,
             toplevels: window_manager
                 .mapped_toplevels_with_location()
@@ -151,6 +153,17 @@ impl<'a> RenderScene<'a> {
     /// Returns the workspace number captured for this frame's OSD.
     pub fn workspace_osd(&self) -> Option<u8> {
         self.workspace_osd
+    }
+
+    /// Adds the eased progress and direction for a transient workspace transition.
+    pub fn with_workspace_transition(mut self, transition: Option<(f64, i8)>) -> Self {
+        self.workspace_transition = transition;
+        self
+    }
+
+    /// Returns the workspace transition progress and horizontal direction.
+    pub fn workspace_transition(&self) -> Option<(f64, i8)> {
+        self.workspace_transition
     }
 
     /// Returns the context-menu geometry captured for this frame, if open.
