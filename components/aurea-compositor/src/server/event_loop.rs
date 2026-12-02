@@ -261,6 +261,18 @@ impl WaylandServer {
         }
     }
 
+    /// Changes one workspace wallpaper while the server is running.
+    pub fn set_workspace_wallpaper(
+        &mut self,
+        workspace: usize,
+        asset: crate::desktop::WallpaperAsset,
+        fit_mode: crate::desktop::WallpaperFitMode,
+    ) -> bool {
+        self.state
+            .compositor
+            .set_workspace_wallpaper(workspace, asset, fit_mode)
+    }
+
     /// Runs the server until shutdown is requested.
     ///
     /// Smithay and legacy KMS outputs are explicitly disabled before their
