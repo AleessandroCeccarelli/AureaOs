@@ -101,6 +101,9 @@ impl CompositorFactory for WaylandCompositorFactory {
         if let Some((asset, fit_mode)) = self.initial_wallpaper.clone() {
             server.set_wallpaper(asset, fit_mode);
         }
+        if let Some(wallpapers) = self.initial_workspace_wallpapers.clone() {
+            server.set_workspace_wallpapers(wallpapers);
+        }
         if let Some(layout) = self.keyboard_layout.as_ref() {
             if let Err(error) = server.set_keyboard_layout(layout) {
                 eprintln!(
