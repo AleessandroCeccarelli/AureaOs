@@ -615,3 +615,14 @@ A source review of the cursor render lifecycle found that the renderer-local cur
 The cursor renderer now clears its active animation key when the current scene has no named native cursor, then returns without creating a native cursor element. Pending asset decoding remains safely bounded; a completed but no-longer-active asset is cached without keeping the animation loop alive. Client cursor surfaces continue through the normal Wayland surface-tree path.
 
 This is a source-level lifecycle correction. No tests, compilation, CI, ISO generation or physical hardware validation were run, as currently instructed.
+
+
+### First empty Smithay frame is now distinguishable from KMS submission — 2026-12-02
+
+A review of the complete render path confirmed three distinct outcomes: AureaOS schedules and begins a frame, Smithay may report that the scene has no damaged content (`frame.is_empty`), or Smithay may queue a real frame for KMS and later receive its matching CRTC VBlank. The GLES backend intentionally maps the empty-frame result to a successful no-op for the generic compositor lifecycle, so that outcome previously had no direct persistent diagnostic.
+
+Each output now emits a one-shot message the first time Smithay returns an empty frame. It records output dimensions, scene element count, mapped toplevel count, whether a wallpaper element and named cursor were included, and whether a KMS mode transaction was staged. The message explicitly states that no KMS submission occurred. Staged-mode empty frames continue to fail and roll back as before.
+
+This does not force damage or manufacture a page flip: it makes the no-submission path observable without changing Smithay's damage-tracking semantics. On the next physical boot, the empty-frame message can be compared with the wallpaper-scene and first-KMS-VBlank messages to identify whether the initial display stalls before submission or after it.
+
+No tests, compilation, CI, ISO generation or physical hardware validation were run, as currently instructed.
