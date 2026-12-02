@@ -13,7 +13,6 @@ members = [
     "components/aurea-compositor",
     "components/aurea-desktop",
     "components/aurea-media",
-    "components/aurea-fides",
     "components/aurea-human-interfaces",
 ]
 resolver = "3"
