@@ -204,13 +204,13 @@ impl WallpaperDecodeService {
             Err(TryRecvError::Empty) => Ok(self.ready.as_ref()),
             Err(TryRecvError::Disconnected) => {
                 self.pending = None;
-                self.failed = self
-                    .requested_asset
-                    .as_ref()
-                    .map(|(asset_id, _)| WallpaperDecodeKey {
-                        asset_id: asset_id.clone(),
-                        revision: self.revision,
-                    });
+                self.failed =
+                    self.requested_asset
+                        .as_ref()
+                        .map(|(asset_id, _)| WallpaperDecodeKey {
+                            asset_id: asset_id.clone(),
+                            revision: self.revision,
+                        });
                 Err(WallpaperDecodeServiceError::Worker(
                     DecodeWorkerError::WorkerStopped,
                 ))
