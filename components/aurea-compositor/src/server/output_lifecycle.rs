@@ -99,7 +99,11 @@ fn validate_active_outputs(state: &mut WaylandState) -> io::Result<()> {
             .join(", ");
         return Err(io::Error::other(format!(
             "No usable display output was initialized. DRM presentation readiness: [{}]. Check the connected connector, compatible CRTC, GBM allocator, GLES2/EGL initialization and kernel modesetting.",
-            if devices.is_empty() { "no DRM devices discovered".to_owned() } else { devices }
+            if devices.is_empty() {
+                "no DRM devices discovered".to_owned()
+            } else {
+                devices
+            }
         )));
     }
 
