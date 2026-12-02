@@ -18,7 +18,7 @@ This document records the implementation state and boundaries for the first usab
 
 ## Graphics migration status — 30 November 2026
 
-The approved target architecture is Smithay GLES2/EGL, with Pixman as the only planned software fallback. The OpenGL ES implementation described in the historical sections below is the legacy renderer being replaced; those sections document existing behavior and must not be read as the target architecture.
+The approved target architecture is Smithay GLES2/EGL as the sole renderer and presentation path. No Pixman or other software-renderer fallback is planned. Historical OpenGL ES implementation notes below are retained only as an inventory of removed legacy behavior and must not be read as current implementation guidance.
 
 The current GLES path includes a per-DRM-node Smithay GLES renderer and a `SmithayDrmOutput` adapter based on Smithay 0.7 `DrmCompositor`, `GbmAllocator` and `GbmFramebufferExporter`. It takes the fallback desktop color from the immutable `RenderScene` snapshot and renders mapped Wayland toplevel/popup surface trees, decoded wallpaper, the native context menu, desktop selection outline and native cursor as Smithay GLES render elements. Desktop icon artwork and remaining shell layers still require a separate source audit; do not infer completion from the selection outline alone.
 
@@ -381,7 +381,7 @@ The active Smithay output adapter now treats a logical-to-native mode change as 
 
 The previous mode is retained after successful queueing and cleared only when Smithay confirms completion of the corresponding frame at VBlank. A VBlank that does not confirm completion does not release the pending-frame guard or authorize rollback. This avoids treating an event alone as proof that KMS has released the submitted buffer.
 
-This is source-level transaction handling only. Atomic KMS behavior, failure injection, build/test results, hotplug and VT transitions, and physical monitor modesets still require runtime verification. The broader migration is not complete: legacy OpenGL ES presentation code and its dependencies remain in the repository and are not covered by this GLES mode transaction.
+This is source-level transaction handling only. Atomic KMS behavior, failure injection, build/test results, hotplug and VT transitions, and physical monitor modesets still require runtime verification. The retired OpenGL ES renderer tree is no longer registered or part of the active source path; remaining work is grouped verification and physical presentation validation.
 
 
 ### Smithay scanout shutdown ordering — 30 November 2026
