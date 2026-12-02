@@ -49,4 +49,8 @@ impl crate::renderer::RenderBackend for SmithayGlesOutputBackend<'_> {
             .map(|_| ())
             .map_err(io::Error::other)
     }
+
+    fn frame_queued(&self) -> bool {
+        self.presenter.has_pending_frame()
+    }
 }

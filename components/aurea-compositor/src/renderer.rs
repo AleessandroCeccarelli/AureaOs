@@ -138,6 +138,13 @@ pub trait RenderBackend {
         target: &RenderTarget,
         scene: &RenderScene<'_>,
     ) -> Result<(), Self::Error>;
+
+    /// Reports whether a successful render queued a frame for presentation.
+    /// Backends that can skip unchanged/empty frames should override this so
+    /// frame callbacks are not held waiting for a VBlank that cannot arrive.
+    fn frame_queued(&self) -> bool {
+        true
+    }
 }
 
 #[cfg(test)]

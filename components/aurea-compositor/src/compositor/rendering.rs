@@ -226,7 +226,7 @@ impl AureaCompositor {
         };
         self.complete_output_frame(token)
             .map_err(CompositorRenderError::FrameLifecycle)?;
-        if render_result.is_ok() {
+        if render_result.is_ok() && backend.frame_queued() {
             self.capture_frame_callbacks(output_id);
         }
         render_result.map_err(CompositorRenderError::Backend)
