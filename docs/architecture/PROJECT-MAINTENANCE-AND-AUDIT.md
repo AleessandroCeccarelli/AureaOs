@@ -512,7 +512,6 @@ Questa scelta interrompe intenzionalmente anche i contatti simultanei degli altr
 - `components/aurea-compositor/src/compositor/touchscreen.rs`: invia il vero evento di cancellazione Smithay.
 - `components/aurea-compositor/src/input/pointing/touchscreen_slots.rs`: aggiunge `clear_all` e il test di reset globale.
 - `docs/architecture/INPUT-EVENT-COVERAGE.md`: aggiorna semantica e stato della copertura input.
-- `docs/development/DEVELOPMENT-LOG.md`: registra la modifica e i limiti di verifica.
 
 ### Stato di verifica
 **Modifica sorgente e documentazione registrate su main; non ancora validate in compilazione o su hardware.** Non sono stati eseguiti build, Cargo check, rustfmt o test locali. Restano obbligatori nella prossima sessione di verifica raggruppata:
