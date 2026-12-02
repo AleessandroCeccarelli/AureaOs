@@ -121,7 +121,9 @@ pub struct AureaCompositor {
     desktop_manager: DesktopManager,
     /// Decodes selected wallpaper assets off the render thread and retains CPU pixels.
     wallpaper_runtime: std::sync::Mutex<WallpaperRuntime>,
-    desktop_items: DesktopItemsManager,
+    desktop_items: [DesktopItemsManager; WindowManager::WORKSPACE_COUNT],
+    desktop_selections: [Option<String>; WindowManager::WORKSPACE_COUNT],
+    workspace_osd_until: Option<std::time::Instant>,
     output_manager: OutputManager,
     frame_scheduler: FrameScheduler,
     wayland_outputs: BTreeMap<OutputId, Output>,
@@ -220,7 +222,9 @@ impl AureaCompositor {
             popup_placement_registry: popup_placement::PopupPlacementRegistry::default(),
             desktop_manager: DesktopManager::default(),
             wallpaper_runtime: std::sync::Mutex::new(WallpaperRuntime::new()),
-            desktop_items: DesktopItemsManager::default(),
+            desktop_items: std::array::from_fn(|_| DesktopItemsManager::default()),
+            desktop_selections: std::array::from_fn(|_| None),
+            workspace_osd_until: None,
             output_manager: OutputManager::new(),
             frame_scheduler: FrameScheduler::new(),
             wayland_outputs: BTreeMap::new(),
@@ -347,14 +351,41 @@ impl AureaCompositor {
         &mut self.desktop_manager
     }
 
-    /// Returns the shared desktop-entry model used by desktop presentation.
+    /// Returns the desktop-entry model for the active virtual workspace.
     pub fn desktop_items(&self) -> &DesktopItemsManager {
-        &self.desktop_items
+        &self.desktop_items[self.window_manager.active_workspace()]
     }
 
-    /// Returns mutable access to the shared desktop-entry model.
+    /// Returns mutable access to the active workspace's desktop-entry model.
     pub fn desktop_items_mut(&mut self) -> &mut DesktopItemsManager {
-        &mut self.desktop_items
+        let workspace = self.window_manager.active_workspace();
+        &mut self.desktop_items[workspace]
+    }
+
+    /// Applies a system Trash state consistently to every virtual workspace.
+    pub fn set_trash_state_for_all_workspaces(
+        &mut self,
+        state: aurea_desktop_api::desktop::DesktopTrashState,
+    ) {
+        for desktop in &mut self.desktop_items {
+            desktop.set_trash_state(state);
+        }
+    }
+
+    /// Returns whether the workspace-number OSD is still visible.
+    pub fn workspace_osd_active(&self) -> bool {
+        self.workspace_osd_until.is_some_and(|deadline| std::time::Instant::now() < deadline)
+    }
+
+    /// Expires the workspace OSD after its short presentation interval.
+    pub fn poll_workspace_osd(&mut self) -> bool {
+        if self.workspace_osd_until.is_some_and(|deadline| std::time::Instant::now() >= deadline) {
+            self.workspace_osd_until = None;
+            self.request_all_output_frames();
+            true
+        } else {
+            false
+        }
     }
 
     /// Returns the window manager.
