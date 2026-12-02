@@ -25,6 +25,12 @@ impl AureaCompositor {
         if !self.window_manager.switch_workspace(workspace) {
             return false;
         }
+        // Keep desktop appearance and visible application surfaces on the
+        // same workspace identity before scheduling the next frame.
+        if !self.desktop_manager.switch_workspace(workspace) {
+            tracing::error!(workspace, "Desktop appearance rejected a valid window workspace");
+            return false;
+        }
 
         self.focus_surface(self.window_manager.active_workspace_surface());
         self.refresh_pointer_focus_at_current_location();
