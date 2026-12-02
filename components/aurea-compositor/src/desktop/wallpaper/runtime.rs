@@ -84,17 +84,32 @@ impl WallpaperRuntime {
                 .as_mut()
                 .and_then(|decoder| decoder.select(selected.cloned()).err())
             {
-                if matches!(
-                    error,
-                    WallpaperDecodeServiceError::Worker(aurea_media::DecodeWorkerError::QueueFull)
-                ) {
-                    self.pending_submission = selected.cloned();
-                    tracing::debug!(
-                        "Wallpaper decode queue is full; selected wallpaper will be retried"
-                    );
-                    return None;
+                match error {
+                    WallpaperDecodeServiceError::Worker(
+                        aurea_media::DecodeWorkerError::QueueFull,
+                    ) => {
+                        self.pending_submission = selected.cloned();
+                        tracing::debug!(
+                            "Wallpaper decode queue is full; selected wallpaper will be retried"
+                        );
+                    }
+                    WallpaperDecodeServiceError::Worker(
+                        aurea_media::DecodeWorkerError::WorkerStopped,
+                    ) => {
+                        self.decoder = None;
+                        self.pending_submission = selected.cloned();
+                        self.decoder_retry_at =
+                            Some(Instant::now() + Duration::from_secs(1));
+                        Self::log_decode_error(
+                            &WallpaperDecodeServiceError::Worker(
+                                aurea_media::DecodeWorkerError::WorkerStopped,
+                            ),
+                        );
+                    }
+                    error => {
+                        Self::log_decode_error(&error);
+                    }
                 }
-                Self::log_decode_error(&error);
                 return None;
             }
         }
@@ -140,6 +155,18 @@ impl WallpaperRuntime {
                 Err(WallpaperDecodeServiceError::Worker(
                     aurea_media::DecodeWorkerError::QueueFull,
                 )) => return None,
+                Err(WallpaperDecodeServiceError::Worker(
+                    aurea_media::DecodeWorkerError::WorkerStopped,
+                )) => {
+                    self.decoder = None;
+                    self.decoder_retry_at = Some(Instant::now() + Duration::from_secs(1));
+                    Self::log_decode_error(
+                        &WallpaperDecodeServiceError::Worker(
+                            aurea_media::DecodeWorkerError::WorkerStopped,
+                        ),
+                    );
+                    return None;
+                }
                 Err(error) => {
                     self.pending_submission = None;
                     Self::log_decode_error(&error);
