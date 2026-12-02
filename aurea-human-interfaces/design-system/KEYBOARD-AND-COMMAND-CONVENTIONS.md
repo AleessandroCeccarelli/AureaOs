@@ -30,6 +30,7 @@ Show the actual key glyphs available on the user's keyboard layout. Localize sho
 | Super + L | Lock session | Shell |
 | Super + D | Show desktop / minimize or restore windows | Shell |
 | Super + Tab | Open desktop overview | Shell |
+| Super + Ctrl + Left / Right | Switch to previous / next virtual workspace | Compositor |
 | Alt + Tab | Switch between open windows | Shell |
 | Alt + F4 | Close active window | Shell/window manager |
 | Super + Left / Right | Snap active window to left / right | Shell/compositor |
