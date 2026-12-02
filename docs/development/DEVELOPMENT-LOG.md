@@ -583,3 +583,11 @@ The renderer-local Smithay GLES wallpaper cache now emits persistent-console/jou
 This adds the next diagnostic boundary after wallpaper decoding: asset selection/decode, GLES texture import, then the independent first-KMS-frame completion marker. These three events can now be correlated in the recovery report. A successful texture import still does not prove that the wallpaper element was generated with valid output geometry or that the displayed frame visibly contains it.
 
 No tests, compilation, CI, ISO creation or physical hardware validation were run.
+
+### Wallpaper render-element geometry failure is now observable — 2026-12-02
+
+The Smithay GLES wallpaper cache now records a one-shot diagnostic if a decoded and uploaded texture cannot produce a render element for an output. The message includes source dimensions, active output dimensions, output scale and fit mode. The warning is suppressed while the same failure persists, reset when valid geometry returns, and reset when the cached wallpaper is replaced or cleared.
+
+This isolates the next boundary after successful texture upload: wallpaper layout and output-local clipping/geometry. It does not claim that a valid render element was composited or scanned out; the independent KMS VBlank completion marker remains necessary.
+
+No tests, compilation, CI, ISO creation or physical hardware validation were run.
