@@ -36,7 +36,7 @@ If two documents appear to conflict, preserve the hierarchy above and update the
 | `design-system/` | Canonical tokens, component contracts, patterns and keyboard conventions |
 | `icons/` | Original application, system, launcher and folder artwork |
 | `symbols/` | Curated third-party symbol sources and AureaOS semantic catalog |
-| `cursors/` | Original pointer artwork and future Xcursor outputs |
+| `cursors/` | Original pointer artwork and generated Xcursor themes |
 | `fonts/` | Font sources, notices and typography decisions |
 | `themes/` | Compatibility entry points delegating to canonical tokens |
 | `resources/` | Wallpapers, illustrations, textures and sound-theme assets |
@@ -54,7 +54,8 @@ There is no parallel `assets/` directory: reusable assets have one canonical hom
 - **System symbols:** a curated Fluent UI subset contains 89 concepts and 178 SVG variants.
 - **Sounds:** 16 original procedural source effects and a review preview are retained; runtime event files are a separate pending integration step.
 - **Fonts:** Noto families and Source Code Pro are retained as temporary development support. The proprietary Aurea Sans project is explicitly deferred and is not a current milestone.
-- **Cursors:** nine original SVG masters are retained; Xcursor generation and compositor integration remain pending.
+- **Cursors:** nine original SVG masters are retained. The Fedora Live build generates and installs light/dark Xcursor themes; the compositor has a native named-cursor rendering path. Physical visual validation remains pending.
+- **Desktop Trash:** six canonical SVG states are retained in `icons/source/system/trash/`. The Fedora Live build generates and installs 24 scale/theme/state RGBA8 textures consumed by the compositor's desktop-artwork path. Other file/folder icon kinds are not yet rendered.
 - **Wallpapers and illustrations:** the current collection contains nine wallpapers and three original SVG illustrations.
 - **Themes:** canonical light/dark CSS tokens and compatibility wrappers are present.
 
@@ -89,4 +90,4 @@ Original AureaOS material is GPL-3.0-or-later unless a file-specific notice says
 
 ## Status boundary
 
-Human Interfaces currently contains design specifications, source artwork, CSS tokens, prototypes and third-party reference assets. Native shared components, asset build pipelines, runtime packaging, shell integration and target-hardware validation are separate implementation tasks. Never report a source asset or prototype as a working runtime feature.
+Human Interfaces contains design specifications, source artwork, CSS tokens, prototypes and third-party reference assets. Some asset pipelines are integrated into the Fedora Live build and consumed by the compositor; this does not prove that the resulting desktop has been booted or visually validated on physical hardware. Never report a source asset or prototype alone as a working runtime feature.
