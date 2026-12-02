@@ -271,4 +271,3 @@ The first Fedora Linux 45 Live image was generated and structurally inspected, b
 
 Friday's work must begin by inspecting the existing ISO's initramfs read-only. Only after identifying the cause should the pipeline be changed. The fix must also preserve the workspace and caches after successful builds and validate initramfs contents, not merely the existence of an ISO file.
 
-See the [development log](docs/development/DEVELOPMENT-LOG.md) for the chronology and Git references.
