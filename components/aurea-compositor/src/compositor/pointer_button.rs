@@ -225,11 +225,44 @@ impl AureaCompositor {
             })
             .collect::<Vec<_>>();
         let columns = if inputs.len() <= 2 { inputs.len() as u32 } else { 3 };
-        let panel_width = output.width().saturating_mul(3).saturating_div(4).min(960).max(1);
+        let output_scale = self
+            .output_manager
+            .registry()
+            .iter()
+            .filter(|candidate| candidate.is_enabled())
+            .find(|candidate| {
+                self.output_manager
+                    .logical_bounds(candidate.id())
+                    .ok()
+                    .flatten()
+                    .is_some_and(|bounds| {
+                        let origin = bounds.origin();
+                        let size = bounds.size();
+                        i32::try_from(origin.x).ok() == Some(output.origin().x)
+                            && i32::try_from(origin.y).ok() == Some(output.origin().y)
+                            && u32::try_from(size.width).ok() == Some(output.width())
+                            && u32::try_from(size.height).ok() == Some(output.height())
+                    })
+            })
+            .map(|candidate| candidate.current_scale().fractional_scale())
+            .unwrap_or(1.0);
+        let panel_width_physical = (f64::from(output.width()) * output_scale)
+            .round()
+            .max(1.0) as u32;
+        let panel_height_physical = (f64::from(output.height()) * output_scale)
+            .round()
+            .max(1.0) as u32;
+        let panel_width = panel_width_physical
+            .saturating_mul(3)
+            .saturating_div(4)
+            .min(960)
+            .max(1);
         let panel_height = panel_width
             .saturating_mul(5)
             .saturating_div(8)
-            .min(output.height().saturating_sub(32).max(1));
+            .min(panel_height_physical.saturating_sub(32).max(1));
+        let panel_width = (f64::from(panel_width) / output_scale).floor().max(1.0) as u32;
+        let panel_height = (f64::from(panel_height) / output_scale).floor().max(1.0) as u32;
         let panel_origin = DesktopPoint::new(
             output.origin().x
                 + i32::try_from(output.width().saturating_sub(panel_width) / 2).ok()?,
