@@ -544,6 +544,10 @@ mod owner_tests {
         assert_eq!(compositor.active_workspace(), 1);
         assert_eq!(
             receiver.try_recv(),
+            Ok(DesktopInteraction::DesktopSelectionCleared)
+        );
+        assert_eq!(
+            receiver.try_recv(),
             Ok(DesktopInteraction::WorkspaceChanged { index: 1 })
         );
     }
