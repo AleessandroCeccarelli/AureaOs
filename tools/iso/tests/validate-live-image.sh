@@ -62,6 +62,8 @@ mkdir "$TEMP/rootfs"
 unsquashfs -no-progress -no-xattrs -d "$TEMP/rootfs" "$TEMP/squashfs.img" \
     usr/lib/os-release usr/local/bin/aurea-desktop usr/local/bin/aurea-live-session \
     etc/os-release etc/systemd/system/aurea-desktop.service \
+    etc/systemd/system/multi-user.target.wants/aurea-desktop.service \
+    etc/systemd/system/getty@tty1.service \
     etc/systemd/system/getty@tty2.service.d/override.conf \
     etc/sudoers.d/aurea-recovery etc/passwd etc/group \
     etc/profile.d/aurea-recovery.sh usr/local/sbin/aurea-diagnose \
@@ -75,6 +77,10 @@ unsquashfs -no-progress -no-xattrs -d "$TEMP/rootfs" "$TEMP/squashfs.img" \
 [[ -x "$TEMP/rootfs/usr/local/bin/aurea-live-session" ]] || fail "AureaOS session launcher is missing"
 [[ -L "$TEMP/rootfs/etc/os-release" ]] || fail "etc/os-release is not linked to product release metadata"
 [[ -s "$TEMP/rootfs/etc/systemd/system/aurea-desktop.service" ]] || fail "AureaOS systemd session unit is missing"
+[[ -L "$TEMP/rootfs/etc/systemd/system/multi-user.target.wants/aurea-desktop.service" ]] || fail "AureaOS desktop session is not enabled for the default multi-user target"
+[[ "$(readlink "$TEMP/rootfs/etc/systemd/system/multi-user.target.wants/aurea-desktop.service")" == "../aurea-desktop.service" ]] || fail "AureaOS desktop enablement symlink targets an unexpected unit"
+[[ -L "$TEMP/rootfs/etc/systemd/system/getty@tty1.service" ]] || fail "tty1 getty was not masked; it could conflict with the native graphical session"
+[[ "$(readlink "$TEMP/rootfs/etc/systemd/system/getty@tty1.service")" == "/dev/null" ]] || fail "tty1 getty mask does not point to /dev/null"
 [[ -x "$TEMP/rootfs/usr/local/sbin/aurea-diagnose" ]] || fail "AureaOS recovery diagnostic command is missing or not executable"
 [[ -s "$TEMP/rootfs/etc/profile.d/aurea-recovery.sh" ]] || fail "tty2 recovery instructions are missing"
 grep -Fq 'sudo aurea-diagnose' "$TEMP/rootfs/etc/profile.d/aurea-recovery.sh" || fail "tty2 recovery instructions do not identify the diagnostic command"
