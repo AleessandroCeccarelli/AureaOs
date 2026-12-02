@@ -63,7 +63,18 @@ impl GlesWallpaperTexture {
             Transform::Normal,
             None,
         )
-        .map_err(|error| format!("GLES wallpaper texture import failed: {error}"))?;
+        .map_err(|error| {
+            let message = format!("GLES wallpaper texture import failed: {error}");
+            eprintln!("AureaOS graphics: {message}");
+            message
+        })?;
+
+        eprintln!(
+            "AureaOS graphics: wallpaper texture uploaded; size={}x{} rgba_bytes={} format=ABGR8888",
+            width,
+            height,
+            pixels.byte_len()
+        );
 
         Ok(Some(Self {
             content_key,
@@ -148,7 +159,9 @@ impl GlesWallpaperTextureCache {
         wallpaper: &WallpaperSnapshot,
     ) -> Result<bool, String> {
         let Some(pixels) = wallpaper.pixels() else {
-            self.texture = None;
+            if self.texture.take().is_some() {
+                eprintln!("AureaOS graphics: wallpaper texture cache released; decoded pixels unavailable");
+            }
             return Ok(false);
         };
 
@@ -171,6 +184,9 @@ impl GlesWallpaperTextureCache {
         }
 
         self.texture = GlesWallpaperTexture::new(renderer, wallpaper)?;
+        if self.texture.is_none() {
+            eprintln!("AureaOS graphics: wallpaper texture upload skipped; snapshot has no decoded pixels");
+        }
         Ok(self.texture.is_some())
     }
 
@@ -188,6 +204,8 @@ impl GlesWallpaperTextureCache {
 
     /// Releases the cached texture, for example when the wallpaper is cleared.
     pub fn clear(&mut self) {
-        self.texture = None;
+        if self.texture.take().is_some() {
+            eprintln!("AureaOS graphics: wallpaper texture cache cleared");
+        }
     }
 }
