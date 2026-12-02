@@ -26,6 +26,9 @@ impl AureaCompositor {
             return false;
         }
         let previous_workspace = self.window_manager.active_workspace();
+        if previous_workspace == workspace {
+            return false;
+        }
         self.desktop_selections[previous_workspace] = self.desktop_selection.selected_item();
         if !self.window_manager.switch_workspace(workspace) {
             return false;
@@ -40,9 +43,12 @@ impl AureaCompositor {
         let active_workspace = self.window_manager.active_workspace();
         self.desktop_selection
             .set_selected_item(self.desktop_selections[active_workspace].clone());
-        self.workspace_osd_until = Some(
-            std::time::Instant::now() + std::time::Duration::from_millis(2500),
-        );
+        let now = std::time::Instant::now();
+        self.workspace_osd_until = Some(now + std::time::Duration::from_millis(2500));
+        self.workspace_transition = Some((
+            now,
+            if workspace > previous_workspace { 1 } else { -1 },
+        ));
         let selection_interaction = match self.desktop_selections[active_workspace].clone() {
             Some(id) => DesktopInteraction::DesktopItemSelected { id },
             None => DesktopInteraction::DesktopSelectionCleared,
