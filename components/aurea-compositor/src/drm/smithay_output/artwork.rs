@@ -424,6 +424,75 @@ impl SmithayDrmOutput {
 
 
 
+    /// Draws a restrained, directional light sweep over the newly active workspace.
+    pub(super) fn prepare_workspace_transition(
+        &mut self,
+        renderer: &mut GlesRenderer,
+        scene: &RenderScene<'_>,
+        target: &RenderTarget,
+        elements: &mut Vec<AureaGlesRenderElement>,
+    ) -> Result<(), String> {
+        let Some((progress, direction)) = scene.workspace_transition() else {
+            return Ok(());
+        };
+        let key = DesktopIconTextureKey {
+            asset_id: "system:workspace-transition-sweep",
+            revision: 1,
+            pixel_size: 256,
+        };
+        if !self.desktop_artwork_snapshots.contains_key(&key) {
+            self.desktop_artwork_snapshots
+                .insert(key, Some(workspace_transition_snapshot()?));
+        }
+        let snapshot = self
+            .desktop_artwork_snapshots
+            .get(&key)
+            .and_then(Option::as_ref)
+            .ok_or_else(|| "Workspace transition snapshot is unavailable".to_owned())?;
+        self.desktop_artwork_cache
+            .prepare(renderer, key, snapshot.clone())
+            .map_err(|error| error.to_string())?;
+
+        let output_width = target.width() as i32;
+        let output_height = target.height() as i32;
+        let band_width = (output_width / 7).clamp(120, 320);
+        let travel = output_width.saturating_add(band_width);
+        let x = if direction > 0 {
+            output_width - band_width - (progress * f64::from(travel)).round() as i32
+        } else {
+            -band_width + (progress * f64::from(travel)).round() as i32
+        };
+        let scale = target.effective_scale();
+        if let Some(element) = self.desktop_artwork_cache.render_element(
+            &key,
+            (f64::from(x), 0.0),
+            (band_width, output_height),
+            scale,
+            smithay::backend::renderer::element::Kind::Unspecified,
+        ) {
+            elements.insert(0, element.into());
+        }
+        Ok(())
+    }
+
+/// Builds a low-alpha blue-gray vertical sweep with soft transparent edges.
+fn workspace_transition_snapshot() -> Result<ShmBufferSnapshot, String> {
+    const WIDTH: usize = 256;
+    const HEIGHT: usize = 256;
+    let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
+    for y in 0..HEIGHT {
+        for x in 0..WIDTH {
+            let normalized = (x as f32 / (WIDTH - 1) as f32 - 0.5).abs() * 2.0;
+            let edge = (1.0 - normalized).clamp(0.0, 1.0);
+            let alpha = (edge * edge * 30.0).round() as u8;
+            let offset = (y * WIDTH + x) * 4;
+            pixels[offset..offset + 4].copy_from_slice(&[116, 164, 210, alpha]);
+        }
+    }
+    ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
+        .map_err(|error| format!("AureaOS workspace transition artwork is invalid: {error}"))
+}
+
 /// Rasterizes a white seven-segment workspace digit on a subtle dark plate.
 fn workspace_number_snapshot(workspace: u8) -> Result<ShmBufferSnapshot, String> {
     const WIDTH: usize = 256;
