@@ -91,7 +91,7 @@ The design foundations are being organized around a shared source of truth.
 
 The following work remains:
 
-- A native layout and rendering adapter for the semantic widget tree.
+- A native rendering adapter from the semantic `PersonalizationLayout` widget bounds to the compositor GLES artwork path.
 - Real pointer and keyboard event routing, including focus traversal and activation.
 - Reusable production controls (buttons, radio groups, checkboxes, sliders, text fields and lists).
 - Accessible tree exposure and integration testing with assistive technology.
