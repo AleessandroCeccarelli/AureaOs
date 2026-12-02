@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Collect a read-only boot and graphics diagnostic snapshot for AureaOS.
+
+set -Eeuo pipefail
+
+if [[ "${EUID}" -ne 0 ]]; then
+    exec sudo -n /usr/local/sbin/aurea-diagnose --root
+fi
+
+stamp="$(date +%Y%m%d-%H%M%S)"
+out="/var/log/aureaos/diagnostics/aureaos-diagnose-${stamp}.txt"
+install -d -m 0755 "$(dirname "$out")"
+
+section() {
+    printf '\n\n===== %s =====\n' "$1"
+}
+
+{
+    printf 'AureaOS boot diagnostic\nTimestamp: %s\n' "$(date --iso-8601=seconds)"
+    section "OS AND KERNEL"
+    cat /etc/os-release
+    uname -a
+    cat /proc/cmdline
+
+    section "BOOT STATUS"
+    systemctl is-system-running || true
+    systemctl --failed --no-pager || true
+    systemctl status aurea-desktop.service --no-pager -l || true
+    systemctl status systemd-logind.service --no-pager -l || true
+    systemctl status getty@tty1.service getty@tty2.service --no-pager -l || true
+
+    section "DESKTOP SERVICE JOURNAL"
+    journalctl -b -u aurea-desktop.service --no-pager -o short-monotonic || true
+    journalctl -b -u systemd-logind.service --no-pager -o short-monotonic || true
+
+    section "GRAPHICS DEVICES"
+    ls -la /dev/dri 2>&1 || true
+    for node in /sys/class/drm/*; do
+        [[ -e "$node" ]] || continue
+        printf '\n-- %s --\n' "$node"
+        for attr in status enabled modes dev; do
+            [[ -r "$node/$attr" ]] && { printf '%s: ' "$attr"; cat "$node/$attr"; }
+        done
+        [[ -r "$node/device/vendor" ]] && { printf 'vendor: '; cat "$node/device/vendor"; }
+        [[ -r "$node/device/device" ]] && { printf 'device: '; cat "$node/device/device"; }
+        [[ -L "$node/device/driver" ]] && printf 'driver: %s\n' "$(basename "$(readlink -f "$node/device/driver")")"
+    done
+    command -v lspci >/dev/null 2>&1 && lspci -nnk || true
+    lsmod | grep -E '^(amdgpu|i915|xe|nouveau|nvidia|nvidia_drm|drm|drm_kms_helper|simpledrm)' || true
+
+    section "SEAT AND LOGIND"
+    loginctl seat-status seat0 --no-pager || true
+    loginctl list-sessions --no-pager || true
+    loginctl show-seat seat0 || true
+
+    section "GRAPHICS RUNTIME"
+    for library in libEGL.so.1 libGLESv2.so.2 libgbm.so.1 libdrm.so.2; do
+        ldconfig -p 2>/dev/null | grep -F "$library" || true
+    done
+    rpm -q libdrm mesa-libgbm mesa-libEGL libglvnd-egl libglvnd-gles mesa-dri-drivers 2>&1 || true
+
+    section "KERNEL GRAPHICS AND BOOT MESSAGES"
+    journalctl -b -k --no-pager -o short-monotonic | grep -Ei 'drm|kms|gpu|firmware|amdgpu|i915|xe|nouveau|nvidia|simpledrm|fbcon|efi|error|fail' || true
+    dmesg --color=never 2>&1 | grep -Ei 'drm|kms|gpu|firmware|amdgpu|i915|xe|nouveau|nvidia|simpledrm|fbcon|error|fail' || true
+
+    section "RECENT SYSTEM ERRORS"
+    journalctl -b -p warning..alert --no-pager -o short-monotonic || true
+
+    section "LIVE SESSION LOG"
+    journalctl -b --no-pager -o short-monotonic | grep -Ei 'aurea|libseat|seat0|gbm|egl|gles|drm|kms' || true
+} 2>&1 | tee "$out"
+
+chmod 0644 "$out"
+printf '\nDiagnostic report saved to: %s\n' "$out"
+printf 'The report contains system and hardware details; review it before sharing publicly.\n'
