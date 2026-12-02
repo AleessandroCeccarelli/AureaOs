@@ -242,7 +242,8 @@ impl SmithayDrmOutput {
                 .insert(key, Some(workspace_number_snapshot(workspace)?));
         }
         let snapshot = self.desktop_artwork_snapshots
-            .get(&key).and_then(Option::as_ref)
+            .get(&key)
+            .and_then(Option::as_ref)
             .ok_or_else(|| "Workspace OSD snapshot is unavailable".to_owned())?;
         self.desktop_artwork_cache
             .prepare(renderer, key, snapshot.clone())
@@ -457,7 +458,9 @@ fn workspace_number_snapshot(workspace: u8) -> Result<ShmBufferSnapshot, String>
         (80, 120, 176, 136),
     ];
     for (enabled, (left, top, right, bottom)) in active.iter().zip(bars) {
-        if !enabled { continue; }
+        if !enabled {
+            continue;
+        }
         for y in top..bottom {
             for x in left..right {
                 let offset = (y * WIDTH + x) * 4;
