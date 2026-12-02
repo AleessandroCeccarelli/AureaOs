@@ -250,19 +250,24 @@ impl<'a> RenderScene<'a> {
         &self,
         max_width: u32,
         max_height: u32,
-    ) -> Vec<(String, crate::render::shm_buffer::ShmBufferSnapshot)> {
+    ) -> Vec<(String, u64, crate::render::shm_buffer::ShmBufferSnapshot)> {
         use std::hash::{Hash, Hasher};
 
         self.toplevels
             .iter()
             .filter_map(|toplevel| {
                 let surface = toplevel.surface.wl_surface();
-                let snapshot = crate::render::shm_surface::surface_snapshot(surface)?;
+                let (revision, snapshot) =
+                    crate::render::shm_surface::surface_snapshot_with_revision(surface)?;
                 let thumbnail = snapshot.thumbnail(max_width, max_height).ok()?;
 
                 let mut identity = std::collections::hash_map::DefaultHasher::new();
                 surface.id().hash(&mut identity);
-                Some((format!("{:016x}", identity.finish()), thumbnail))
+                Some((
+                    format!("{:016x}", identity.finish()),
+                    revision,
+                    thumbnail,
+                ))
             })
             .collect()
     }
