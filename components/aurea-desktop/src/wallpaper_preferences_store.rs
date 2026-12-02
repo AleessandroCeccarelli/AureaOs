@@ -106,7 +106,19 @@ fn parse_preferences(content: &str) -> Option<WallpaperPreferences> {
         let (key, value) = line.split_once('=')?;
         match key {
             "path" if path.is_none() => {
-                let decoded = value.replace("\\n", "\n").replace("\\\\", "\\");
+                let mut decoded = String::with_capacity(value.len());
+                let mut characters = value.chars();
+                while let Some(character) = characters.next() {
+                    if character != '\\' {
+                        decoded.push(character);
+                        continue;
+                    }
+                    match characters.next()? {
+                        '\\' => decoded.push('\\'),
+                        'n' => decoded.push('\n'),
+                        _ => return None,
+                    }
+                }
                 path = Some(decoded);
             }
             "mode" if mode.is_none() => {
@@ -144,8 +156,18 @@ mod tests {
     }
 
     #[test]
+    fn path_escaping_round_trips_backslashes_and_literal_escape_sequences() {
+        let path = "/home/user/Pictures\\notes\\nwallpaper.jpg";
+        let escaped = path.replace('\\\\', "\\\\\\\\").replace('\\n', "\\\\n");
+        let content = format!("path={escaped}\nmode=fill\n");
+        let preferences = parse_preferences(&content).unwrap();
+        assert_eq!(preferences.image_path(), Some(path));
+    }
+
+    #[test]
     fn rejects_unknown_keys_and_modes() {
         assert!(parse_preferences("path=/tmp/a.jpg\nmode=video\n").is_none());
         assert!(parse_preferences("path=/tmp/a.jpg\nmode=fill\nextra=x\n").is_none());
+        assert!(parse_preferences("path=/tmp/a.jpg\\q\nmode=fill\n").is_none());
     }
 }
