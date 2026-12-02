@@ -52,7 +52,7 @@ Historical sections below retain dated migration notes and may describe earlier 
 4. Keep the image definition declarative and modular. Do not recreate a custom EFI/UKI/boot-catalog generator.
 5. Preserve failed workspaces, logs and candidate images. Never clean them without explicit permission.
 6. Do not claim a build, test, validation or physical boot succeeded unless its output was actually observed.
-7. Preserve the approved product contract: Wayland only, Smithay GLES2/EGL primary rendering, optional Smithay Pixman after validation, and no GNOME/KDE/Xfce/X11/XWayland dependencies. OpenGL ES is not part of the target architecture and must be removed, not retained as migration debt.
+7. Preserve the approved product contract: Wayland only, Smithay GLES2/EGL primary rendering, Smithay GLES2/EGL only; no software-renderer fallback, and no GNOME/KDE/Xfce/X11/XWayland dependencies. OpenGL ES is not part of the target architecture and must be removed, not retained as migration debt.
 8. Update this handoff and both language-specific ISO procedures whenever the pipeline changes.
 
 ## Build command
@@ -90,7 +90,7 @@ Default workspace: `/var/tmp/aureaos-kiwi-build-<commit>`.
 - Structural ISO validation: UEFI El Torito, Live SquashFS, AureaOS executable, session unit and cursor themes.
 - QEMU/OVMF UEFI boot.
 - Physical Ventoy boot on the target Lenovo.
-- Hardware validation: visible GLES/EGL desktop presentation, Pixman fallback where viable, pointer/input, DRM/KMS, hotplug and session lifecycle. OpenGL ES validation is not a release requirement.
+- Hardware validation: visible GLES/EGL desktop presentation, wallpaper and pointer/input, DRM/KMS, hotplug and session lifecycle. OpenGL ES validation is not a release requirement.
 
 A successful ISO build and structural validator are not proof of a successful hardware boot. The first Fedora/KIWI end-to-end build and all boot tests remain pending until actual logs are supplied. The image hook now writes the AureaOS product identity (`ID=aureaos`, `ID_LIKE=fedora`) to `/usr/lib/os-release`, matching the structural validator; the GitHub ISO artifact upload paths now include the actual run-specific workspace suffix.
 
@@ -117,11 +117,11 @@ A Fedora 45 KIWI run successfully passed package resolution and target-root inst
 The authoritative graphics decision is `docs/architecture/AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md` and its Italian companion. This handoff previously contained a stale OpenGL ES-only contract and contradicted the approved platform architecture. The corrected direction is:
 
 - Smithay 0.7 GLES2 renderer through EGL, backed by Fedora/Mesa, as the primary compositor renderer.
-- Smithay Pixman as the only planned software-rendering fallback, enabled only after DRM/KMS presentation and usable performance are demonstrated.
+- No Pixman or other software-renderer fallback is planned for Roma 1.0.
 - OpenGL ES code is transitional. Do not add features or require OpenGL ES loader/API support. Replace the complete OpenGL ES rendering path with the approved Smithay renderer integration, then remove OpenGL ES-only modules, dependencies, feature flags, shaders, build scripts, installer checks, diagnostics and stale documentation.
 - Preserve Wayland, DRM/KMS output lifecycle, surface/window policy, wallpaper/media ownership, desktop item contracts, color policy and frame scheduling. Reimplement their rendering adapters against the new renderer; do not carry OpenGL ES resource abstractions forward merely by renaming them.
 - Prefer Smithay-maintained EGL/GBM/DRM/session abstractions. Any adapter retained in AureaOS must cover a concrete gap in the pinned Smithay 0.7 API and remain narrowly scoped.
-- Migration order: map the current frame path and ownership; establish one GLES/EGL renderer per supported rendering device/output path; present a clear frame; render Wayland SHM surfaces; restore wallpaper and native desktop assets; restore color processing and optional optimizations; add the validated Pixman path; only then remove OpenGL ES implementation and its build/runtime dependencies.
+- Migration order: map the current frame path and ownership; establish one GLES/EGL renderer per supported rendering device/output path; present a clear frame; render Wayland SHM surfaces; restore wallpaper and native desktop assets; restore color processing and optional optimizations; complete grouped validation of the Smithay GLES2/EGL path and remove stale migration notes.
 - Do not claim migration complete until CI compilation/tests pass and the desktop is visibly presented on physical hardware. Do not run local builds/tests on the user's Fedora workstation until the agreed grouped verification.
 
 
@@ -129,14 +129,14 @@ The authoritative graphics decision is `docs/architecture/AUREAOS-DESKTOP-PLATFO
 
 The GLES migration has begun on `main`, but is not complete:
 
-- Smithay GLES2/EGL/Pixman features are enabled in the compositor's DRM feature set.
+- Smithay GLES2/EGL features are enabled in the compositor's DRM feature set; no Pixman renderer feature is enabled.
 - `components/aurea-compositor/src/gles.rs` owns a Smithay GBM-backed EGL display, EGL context and GLES renderer.
 - `server/gles_lifecycle.rs` initializes renderers per DRM node; startup and Udev hotplug/removal paths retain and release them.
 - `WaylandState` now stores the GLES renderers.
 
 **The active frame dispatcher now uses GLES.** `server/rendering.rs` renders pending outputs through `SmithayDrmOutput` and the per-device `GlesBackend`; Smithay owns the per-output swapchain and KMS submission. The legacy `ManagedDrmSurface` pools and VBlank retirement methods remain compiled for untransferred/recovered surfaces and teardown, so OpenGL ES is not yet removable.
 
-Next task is the actual video/rendering block rewrite: migrate per-output surface buffers and KMS page-flip ownership to Smithay GBM buffered surfaces; render the AureaOS scene through `GlesRenderer`; replace the OpenGL ES dispatcher and feedback lifecycle; integrate and validate Pixman; then delete OpenGL ES code/dependencies/assets/configuration and stale docs. Keep DRM/KMS, Wayland surfaces, scene ordering, wallpaper, desktop elements, color policy, output modes and hotplug behavior.
+The source-level video/rendering migration is now connected: the live dispatcher uses Smithay GLES presenters, wallpaper and native cursor elements are in the scene, and matching VBlank events complete KMS submissions. The remaining work is grouped Fedora build/test/CI verification and physical ISO validation; do not reopen the retired renderer path or add Pixman. Keep the immediate release scope on wallpaper, pointer, output lifecycle and physical scanout.
 
 No local build, formatting, tests, ISO build or physical validation was run for the initial GLES foundation. Follow the agreed grouped verification workflow.
 
@@ -169,7 +169,7 @@ No build, formatting, tests, CI, ISO build or hardware validation was run for th
 
 ## Documentation alignment and next rendering task — 2026-11-30
 
-The README, English/Italian roadmaps, ISO build strategy, technical reference boundaries, platform architecture, maintenance/audit ledger, desktop rendering pipeline and development log have been aligned to GLES2/EGL primary + planned Pixman software fallback. Historical OpenGL ES implementation notes are retained as inventory and must not be interpreted as the target architecture.
+The README, roadmaps, ISO build strategy, technical reference boundaries, platform architecture, maintenance/audit ledger and desktop rendering pipeline have been aligned to the sole Smithay GLES2/EGL renderer; no Pixman fallback is planned. Historical OpenGL ES implementation notes are retained as inventory and must not be interpreted as the target architecture.
 
 Smithay 0.7 publicly provides `TextureBuffer` / `TextureRenderElement` for static accelerated textures and `MemoryRenderBuffer` for software-originated content; `GlesRenderer` implements memory import. Use these Smithay abstractions for wallpaper and native assets. Do not create a parallel AureaOS shader/texture/presentation stack. The wallpaper selection snapshot currently owns the compressed `WallpaperAsset`; decoded `WallpaperPixels` are owned by `WallpaperDecodeService` when ready, and the frame snapshot does not yet carry the decoded pixels. The next implementation must connect the decode result to a bounded per-renderer GLES texture cache without decoding or file I/O on the render thread, preserve Fill/Fit/Stretch/Center geometry and output scale/transform/clipping, and invalidate stale revisions safely. Then adapt desktop icons, panels and context menu to Smithay render elements, and only then replace the active OpenGL ES dispatcher and migrate DRM/KMS lifecycle.
 
@@ -217,9 +217,9 @@ Committed on `main` (46ab907):
 - The wallpaper element is inserted before mapped Wayland surface-tree elements, preserving the required bottom-to-top order. The current initial fit policy is Fill.
 - The clear color remains the desktop fallback when no wallpaper pixels are ready.
 
-**Important boundary:** this connects wallpaper to the Smithay GLES output adapter, but does not activate that adapter in `server/rendering.rs`; the live dispatcher is still OpenGL ES. No Cargo check, rustfmt, tests, CI, ISO or hardware validation was run. The first live GLES frame is therefore not yet established.
+**Historical note:** this early wallpaper adapter milestone was superseded by the current source path. `server/rendering.rs` now dispatches through `SmithayDrmOutput`; wallpaper is imported and submitted as a GLES render element. Compilation, CI, ISO boot and physical presentation remain unverified.
 
-**Next priority:** add compositor-owned native cursor and context-menu render elements to the same ordered GLES scene. The existing `RenderScene` already carries cursor identity/location and menu geometry; the old OpenGL ES renderer is the reference for theme assets, hotspot, scaling, output clipping and menu artwork. Then wire the Smithay output lifecycle into the server dispatcher and remove the OpenGL ES route only after the GLES path is complete and validated. Keep scope to wallpaper, cursor, context menu and the minimum output lifecycle needed to display them.
+**Historical next-step note superseded:** native cursor and context-menu elements, Smithay output lifecycle and live dispatcher are now connected in source. Remaining work is grouped verification and the real Lenovo ISO boot; keep the immediate acceptance target to wallpaper plus moving pointer.
 
 
 ## Scope correction — video block only — 2026-11-30
@@ -837,7 +837,7 @@ Verified on `main`:
 Important boundary:
 - The renderer-neutral DMA-BUF snapshot/retention code in `render/surface_tree.rs` is not proof of a completed explicit GLES import/synchronization pipeline. The regular Smithay surface-tree render path is the current supported import path. Do not invent a parallel EGL importer unless a concrete Smithay 0.7 limitation is demonstrated.
 - The legacy frame coordinator still models foreign queue ownership and must not be reused as-is for GLES. Determine the real EGL native-fence / DMA-BUF sync-file / KMS completion contract from Smithay 0.7 APIs before replacing it.
-- Pixman is not yet a validated live fallback. Its feature is enabled in the Cargo feature set, but the per-device `GlesBackend` lifecycle currently initializes GLES only. Do not describe Pixman as active until an actual Pixman renderer and presentation path are wired and validated.
+- No Pixman renderer feature or fallback is part of the current Cargo feature set or Roma 1.0 product contract. The per-device `GlesBackend` initializes the sole supported Smithay GLES2/EGL renderer.
 - No build, test, formatting, CI, ISO build or hardware validation was run for this block.
 
 
@@ -845,14 +845,14 @@ Important boundary:
 
 The current `main` source has been rechecked. Treat these as the present facts, superseding older handoff statements that say the live dispatcher is OpenGL ES or that the GLES output adapter is inactive:
 
-- `components/aurea-compositor/Cargo.toml` has no OpenGL ES feature or direct OpenGL ES crate dependency. The DRM feature enables the Smithay GLES/EGL path and Pixman renderer feature.
+- `components/aurea-compositor/Cargo.toml` enables Smithay `backend_egl` and `renderer_gl` through the GLES/DRM features. It does not enable `renderer_pixman`.
 - `server/rendering.rs` dispatches pending output frames through `SmithayDrmOutput` and the per-device Smithay GLES renderer.
 - `server/udev_events/device.rs` routes VBlank events exclusively to the Smithay presenter registry. The retired CPU/GBM fallback no longer receives VBlank events.
 - The GLES output adapter currently includes decoded wallpaper, mapped Wayland surfaces, context menu, selection outline and native cursor elements. Desktop icon artwork and display-color processing remain to be checked/completed.
 - `src/OpenGL ES/` still exists as a large, unregistered implementation tree. It is not the active output dispatcher, but must be removed in a controlled cleanup after checking all tests, docs and any generic helpers that were extracted from it. Do not restore or extend it.
 - `DrmOutputFrameCoordinator` and `GpuFrameResourceRegistry` are still referenced by `drm/presentation_backend.rs`, which is part of the legacy CPU/GBM presentation machinery. They cannot be deleted independently without first removing or redesigning that path.
 - `ManagedDrmSurface` still stages/restores KMS modes and owns CPU/GBM lifecycle resources before handoff. Preserve these responsibilities until Smithay ownership covers initialization failure, modeset rollback, refresh/hotplug, VT pause/resume, teardown and unplug.
-- `HARDWARE-REQUIREMENTS.md` now specifies GLES2/EGL, GBM and DRM/KMS. Pixman is explicitly a planned, not certified, complete software presentation route. Installer preflight no longer enforces x86-64-v3 or an 8-GiB hard minimum.
+- `HARDWARE-REQUIREMENTS.md` specifies GLES2/EGL, GBM and DRM/KMS as the sole renderer path. No Pixman fallback is planned. Installer preflight does not certify physical graphics support.
 
 Recent documentation commits:
 - `14ad225` hardware policy aligned with GLES2/EGL.
