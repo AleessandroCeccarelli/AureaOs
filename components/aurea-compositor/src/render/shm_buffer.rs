@@ -5,6 +5,7 @@
 
 //! Validated snapshots of Wayland shared-memory buffers.
 
+use sha2::{Digest, Sha256};
 use std::{fmt, ptr};
 
 use smithay::{
@@ -33,6 +34,7 @@ pub struct ShmBufferSnapshot {
     height: u32,
     format: ShmPixelFormat,
     pixels: Vec<u8>,
+    content_fingerprint: Option<[u8; 32]>,
 }
 
 impl ShmBufferSnapshot {
@@ -95,6 +97,7 @@ impl ShmBufferSnapshot {
             height: layout.height as u32,
             format,
             pixels,
+            content_fingerprint: None,
         })
     }
 
@@ -125,11 +128,13 @@ impl ShmBufferSnapshot {
             return Err(ShmBufferError::InvalidPixelData);
         }
 
+        let content_fingerprint = Some(Self::fingerprint(width, height, &pixels));
         Ok(Self {
             width,
             height,
             format: ShmPixelFormat::Rgba8888,
             pixels,
+            content_fingerprint,
         })
     }
 
@@ -148,6 +153,21 @@ impl ShmBufferSnapshot {
     /// Returns tightly packed bytes in the current pixel format.
     pub fn pixels(&self) -> &[u8] {
         &self.pixels
+    }
+
+    /// Returns a stable identity for normalized RGBA8 content.
+    pub(crate) fn content_fingerprint(&self) -> &[u8; 32] {
+        self.content_fingerprint
+            .as_ref()
+            .expect("RGBA8 snapshots always carry a content fingerprint")
+    }
+
+    fn fingerprint(width: u32, height: u32, pixels: &[u8]) -> [u8; 32] {
+        let mut hasher = Sha256::new();
+        hasher.update(width.to_ne_bytes());
+        hasher.update(height.to_ne_bytes());
+        hasher.update(pixels);
+        hasher.finalize().into()
     }
 
     /// Creates a bounded RGBA thumbnail while preserving the source aspect ratio.
@@ -239,6 +259,7 @@ impl ShmBufferSnapshot {
         }
 
         self.format = ShmPixelFormat::Rgba8888;
+        self.content_fingerprint = Some(Self::fingerprint(self.width, self.height, &self.pixels));
         self
     }
 }
@@ -457,6 +478,7 @@ mod tests {
             height: 1,
             format: ShmPixelFormat::Argb8888,
             pixels: argb.to_ne_bytes().to_vec(),
+            content_fingerprint: None,
         };
 
         let converted = snapshot.into_rgba8();
@@ -474,6 +496,7 @@ mod tests {
             height: 1,
             format: ShmPixelFormat::Xrgb8888,
             pixels: xrgb.to_ne_bytes().to_vec(),
+            content_fingerprint: None,
         };
 
         let converted = snapshot.into_rgba8();
@@ -505,6 +528,7 @@ mod tests {
             height: 1,
             format: ShmPixelFormat::Rgba8888,
             pixels: vec![0x12, 0x34, 0xa5, 0x7f],
+            content_fingerprint: None,
         };
 
         let converted = snapshot.into_rgba8();
