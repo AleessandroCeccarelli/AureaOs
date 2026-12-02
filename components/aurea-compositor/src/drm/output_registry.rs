@@ -45,6 +45,8 @@ pub(crate) struct SmithayOutputRegistry {
     staged_mode_batch: Option<HashSet<OutputId>>,
     /// Members still waiting for their first post-modeset VBlank.
     awaiting_mode_vblank: Option<HashSet<OutputId>>,
+    /// Outputs whose first KMS frame has completed during this compositor lifetime.
+    first_presented_outputs: HashSet<OutputId>,
     /// True when a participant disappeared and surviving staged modes must roll back.
     invalidated_mode_batch: bool,
 }
@@ -377,6 +379,13 @@ impl SmithayOutputRegistry {
             .frame_submitted()?;
         if !completed {
             return Ok(None);
+        }
+
+        if self.first_presented_outputs.insert(output_id) {
+            eprintln!(
+                "AureaOS graphics: first KMS frame completed; output={} drm_node={} crtc={:?}",
+                output_id, node, crtc
+            );
         }
 
         if let Some(awaiting) = self.awaiting_mode_vblank.as_mut() {
