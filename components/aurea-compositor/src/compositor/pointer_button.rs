@@ -6,11 +6,19 @@
 //! Pointer button delivery and click-to-focus policy.
 
 use aurea_desktop_api::{
-    desktop::{DesktopContextMenuLayout, DesktopPoint, DesktopRect},
+    desktop::{
+        DesktopContextMenuLayout, DesktopPoint, DesktopRect, DesktopWindowPreviewInput,
+        DesktopWindowPreviewLayout,
+    },
     desktop_interaction::{DesktopInteraction, DesktopPosition},
     input::{InputDeviceId, InputDeviceProvider},
 };
-use smithay::{backend::input::ButtonState, input::pointer::ButtonEvent, utils::SERIAL_COUNTER};
+use smithay::{
+    backend::input::ButtonState,
+    input::pointer::ButtonEvent,
+    reexports::wayland_server::Resource,
+    utils::SERIAL_COUNTER,
+};
 
 use super::AureaCompositor;
 
@@ -87,9 +95,9 @@ impl AureaCompositor {
                 .send(DesktopInteraction::DismissContextMenu);
         }
 
-        // Overview and App Exposé are compositor-owned overlays. Until their
-        // window-preview hit regions are interactive, do not let clicks fall
-        // through to application surfaces underneath the panel.
+        // Overview and App Exposé own pointer presses. A primary click on a
+        // real preview activates that mapped toplevel; every other click
+        // dismisses the panel without leaking through to an application.
         if state == ButtonState::Pressed
             && is_desktop_context_button(button)
             && matches!(
@@ -100,7 +108,18 @@ impl AureaCompositor {
                 )
             )
         {
+            if button == BTN_LEFT {
+                let location = pointer.current_location();
+                if let Some(surface) = self.window_preview_surface_at(location) {
+                    self.window_manager.raise_toplevel(&surface);
+                    self.focus_surface(Some(surface));
+                }
+            }
+            let _ = self
+                .desktop_interactions
+                .send(DesktopInteraction::DismissActivePanel);
             self.desktop_panel_consumed_buttons.insert((device, button));
+            self.request_all_output_frames();
             return;
         }
 
@@ -161,6 +180,73 @@ impl AureaCompositor {
             },
         );
         pointer.frame(self);
+    }
+
+    /// Resolves a click against the exact preview grid used by the GLES panel.
+    fn window_preview_surface_at(
+        &self,
+        location: smithay::utils::Point<f64, smithay::utils::Logical>,
+    ) -> Option<smithay::reexports::wayland_server::protocol::wl_surface::WlSurface> {
+        use std::hash::{Hash, Hasher};
+
+        let output = self
+            .output_manager
+            .registry()
+            .iter()
+            .filter(|output| output.is_enabled())
+            .find_map(|output| {
+                let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                let origin = bounds.origin();
+                let size = bounds.size();
+                let rect = DesktopRect::new(
+                    DesktopPoint::new(i32::try_from(origin.x).ok()?, i32::try_from(origin.y).ok()?),
+                    u32::try_from(size.width).ok()?,
+                    u32::try_from(size.height).ok()?,
+                )?;
+                rect.contains(DesktopPoint::new(
+                    location.x.round() as i32,
+                    location.y.round() as i32,
+                ))
+                .then_some(rect)
+            })?;
+
+        let scene = crate::render::RenderScene::from_window_manager(&self.window_manager);
+        let snapshots = scene.window_preview_snapshots(256, 256);
+        if snapshots.is_empty() {
+            return None;
+        }
+        let inputs = snapshots
+            .iter()
+            .take(12)
+            .map(|(id, snapshot)| DesktopWindowPreviewInput {
+                id: id.clone(),
+                width: snapshot.width(),
+                height: snapshot.height(),
+            })
+            .collect::<Vec<_>>();
+        let columns = if inputs.len() <= 2 { inputs.len() as u32 } else { 3 };
+        let panel_width = output.width().saturating_mul(3).saturating_div(4).min(960).max(1);
+        let panel_height = panel_width
+            .saturating_mul(5)
+            .saturating_div(8)
+            .min(output.height().saturating_sub(32).max(1));
+        let panel_origin = DesktopPoint::new(
+            output.origin().x
+                + i32::try_from(output.width().saturating_sub(panel_width) / 2).ok()?,
+            output.origin().y
+                + i32::try_from(output.height().saturating_sub(panel_height) / 2).ok()?,
+        );
+        let panel = DesktopRect::new(panel_origin, panel_width, panel_height)?;
+        let previews = DesktopWindowPreviewLayout::grid(panel, &inputs, columns, 24, 16);
+        let point = DesktopPoint::new(location.x.round() as i32, location.y.round() as i32);
+        let preview_id = DesktopWindowPreviewLayout::preview_at(&previews, point)?.id();
+
+        self.window_manager.mapped_toplevels().find_map(|toplevel| {
+            let surface = toplevel.wl_surface();
+            let mut identity = std::collections::hash_map::DefaultHasher::new();
+            surface.id().hash(&mut identity);
+            (format!("{:016x}", identity.finish()) == preview_id).then(|| surface.clone())
+        })
     }
 
     /// Resolves the menu's output from its global logical anchor and builds
