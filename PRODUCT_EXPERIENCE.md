@@ -131,11 +131,11 @@ The current implementation also includes initial connector and display-mode disc
 
 These components establish the technical foundation for Aurea Desktop, but they do not yet provide a complete desktop experience.
 
-A concrete rendering backend, physical frame presentation, complete DRM/KMS mode setting, full input handling, complete window management, and the graphical shell interface remain incomplete.
+The compositor source now contains an active Smithay GLES2/EGL rendering path, per-output DRM/KMS presenters, GBM swapchain allocation, KMS frame submission, and CRTC VBlank completion. The scene adapter includes the built-in wallpaper, compositor-owned desktop artwork, and native pointer rendering. The asynchronous wallpaper decode path requests a replacement frame when the image is ready. This is implemented source integration, not proof of successful physical presentation: Fedora image creation, boot, and validation on the target hardware remain outstanding. Complete display configuration, full input handling, complete window management, and the finished graphical shell also remain incomplete.
 
 Rust is the primary programming language for AureaOS components where appropriate.
 
-**OpenGL ES 2 through EGL using Smithay is the sole compositor rendering and presentation path. No Pixman or other software-renderer fallback is planned.** The architectural decision is established, but the complete rendering and presentation pipeline remains under development.
+**OpenGL ES 2 through EGL using Smithay is the sole compositor rendering and presentation path. No Pixman or other software-renderer fallback is planned.** The GLES2/EGL-to-DRM/KMS presentation path is implemented in source; successful runtime operation still requires Fedora build, ISO boot, and physical hardware validation.
 
 ## 6. First-Party Applications and System Integration
 
