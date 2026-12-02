@@ -53,8 +53,13 @@ impl PersonalizationLayout {
         let mut widgets = Vec::new();
 
         widgets.push(
-            Widget::new(ControlId(1), ControlRole::Window, "Personalizzazione", panel)
-                .with_description("Impostazioni dello sfondo per ciascun desktop"),
+            Widget::new(
+                ControlId(1),
+                ControlRole::Window,
+                "Personalizzazione",
+                panel,
+            )
+            .with_description("Impostazioni dello sfondo per ciascun desktop"),
         );
         widgets.push(
             Widget::new(
@@ -68,8 +73,7 @@ impl PersonalizationLayout {
         y += 30;
 
         let workspace_gap = CONTROL_GAP;
-        let workspace_width =
-            content_width.saturating_sub(workspace_gap * 3) / 4;
+        let workspace_width = content_width.saturating_sub(workspace_gap * 3) / 4;
         for (index, mut widget) in view.workspace_widgets((left, y)).into_iter().enumerate() {
             widget.bounds = Rect::new(
                 left + index as i32 * (workspace_width as i32 + workspace_gap as i32),
@@ -143,8 +147,7 @@ impl PersonalizationLayout {
             .map(|workspace| workspace.placement)
             .unwrap_or_default();
         let placement_gap = CONTROL_GAP;
-        let placement_width =
-            content_width.saturating_sub(placement_gap * 3) / 4;
+        let placement_width = content_width.saturating_sub(placement_gap * 3) / 4;
         for (index, (placement, label)) in [
             (WallpaperPlacement::Fill, "Riempi"),
             (WallpaperPlacement::Fit, "Adatta"),
@@ -195,8 +198,16 @@ mod tests {
         WallpaperSettingsView::new(
             std::array::from_fn(|_| WorkspaceWallpaperSettings::default()),
             vec![
-                WallpaperChoice { id: "blue".into(), title: "Blu".into(), source_path: "/blue.jpg".into() },
-                WallpaperChoice { id: "sand".into(), title: "Sabbia".into(), source_path: "/sand.jpg".into() },
+                WallpaperChoice {
+                    id: "blue".into(),
+                    title: "Blu".into(),
+                    source_path: "/blue.jpg".into(),
+                },
+                WallpaperChoice {
+                    id: "sand".into(),
+                    title: "Sabbia".into(),
+                    source_path: "/sand.jpg".into(),
+                },
             ],
         )
     }
@@ -205,7 +216,9 @@ mod tests {
     fn layout_is_centered_and_constrained_to_the_output() {
         let layout = PersonalizationLayout::wallpaper(
             &view(),
-            Viewport { size: Size::new(1920, 1080) },
+            Viewport {
+                size: Size::new(1920, 1080),
+            },
         )
         .unwrap();
         assert_eq!(layout.panel.size.width, 760);
@@ -216,10 +229,15 @@ mod tests {
 
     #[test]
     fn small_outputs_are_rejected_instead_of_clipped() {
-        assert!(PersonalizationLayout::wallpaper(
-            &view(),
-            Viewport { size: Size::new(280, 400) },
-        ).is_none());
+        assert!(
+            PersonalizationLayout::wallpaper(
+                &view(),
+                Viewport {
+                    size: Size::new(280, 400)
+                },
+            )
+            .is_none()
+        );
     }
 
     #[test]
@@ -228,11 +246,17 @@ mod tests {
         assert!(settings.select_wallpaper("sand"));
         let layout = PersonalizationLayout::wallpaper(
             &settings,
-            Viewport { size: Size::new(1280, 800) },
-        ).unwrap();
-        assert!(layout.widgets.iter().any(|widget| {
-            widget.label == "Sabbia" && widget.state.selected
-        }));
+            Viewport {
+                size: Size::new(1280, 800),
+            },
+        )
+        .unwrap();
+        assert!(
+            layout
+                .widgets
+                .iter()
+                .any(|widget| { widget.label == "Sabbia" && widget.state.selected })
+        );
         assert!(layout.control_at(Point::new(0, 0)).is_none());
     }
 }
