@@ -575,3 +575,11 @@ The wallpaper runtime now writes explicit console/journal messages for the impor
 The first-frame KMS marker added immediately before this change is independent: together, the logs can show whether an asset was selected and decoded, and whether a frame later completed KMS presentation. A decoded wallpaper is not itself proof that it was uploaded or visibly scanned out; likewise, a completed KMS frame may legitimately contain the desktop background if no wallpaper pixels were ready.
 
 No tests, builds, compilation, CI, ISO creation or hardware boot were run.
+
+### GLES wallpaper texture upload is now observable — 2026-12-02
+
+The renderer-local Smithay GLES wallpaper cache now emits persistent-console/journal messages when it imports a decoded RGBA8 image into the output's GLES context, including dimensions, byte count and the selected ABGR8888 import format. Texture-import failures are logged before being returned to the output renderer. Cache release and the no-decoded-pixels case are also distinguished without emitting a message on every frame.
+
+This adds the next diagnostic boundary after wallpaper decoding: asset selection/decode, GLES texture import, then the independent first-KMS-frame completion marker. These three events can now be correlated in the recovery report. A successful texture import still does not prove that the wallpaper element was generated with valid output geometry or that the displayed frame visibly contains it.
+
+No tests, compilation, CI, ISO creation or physical hardware validation were run.
