@@ -62,7 +62,7 @@ status=$?
 set -e
 [[ "$status" -eq 1 ]] || { printf 'Expected missing-DRM exit 1, got %s\n' "$status" >&2; exit 1; }
 [[ ! -e "$DESKTOP_CALLED" ]] || { printf 'Desktop must not start without a DRM card\n' >&2; exit 1; }
-assert_contains "No /dev/dri directory appeared" "$LOGGER_OUTPUT"
+assert_contains "directory appeared within the 15-second startup window" "$LOGGER_OUTPUT"
 
 # A DRM card allows the desktop process to start and a clean exit is informational.
 mkdir -p "$FAKE_DRI"
