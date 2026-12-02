@@ -220,12 +220,7 @@ impl SmithayDrmOutput {
             self.first_wallpaper_scene_logged = true;
         }
 
-        self.prepare_display_color_overlay(
-            renderer,
-            target,
-            color_adjustment,
-            &mut elements,
-        )?;
+        self.prepare_display_color_overlay(renderer, target, color_adjustment, &mut elements)?;
 
         let clear_color = scene.desktop().surface().background_color();
         let frame = self
@@ -320,11 +315,7 @@ impl SmithayDrmOutput {
             revision: u64::from(warmth),
             pixel_size: 1,
         };
-        let snapshot = ShmBufferSnapshot::from_rgba8(
-            1,
-            1,
-            vec![alpha, green, blue, alpha],
-        )
+        let snapshot = ShmBufferSnapshot::from_rgba8(1, 1, vec![alpha, green, blue, alpha])
         .map_err(|error| format!("AureaOS Night Light overlay is invalid: {error}"))?;
 
         self.desktop_artwork_cache
