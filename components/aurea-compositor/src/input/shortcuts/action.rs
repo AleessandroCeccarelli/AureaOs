@@ -16,4 +16,6 @@ pub enum ShortcutAction {
     ShowOverview,
     /// Open the overview of all application windows.
     ShowAppExpose,
+    /// Dismiss the currently presented desktop panel.
+    DismissPanel,
 }
