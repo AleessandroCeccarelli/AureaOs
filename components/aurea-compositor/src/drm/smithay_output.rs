@@ -129,8 +129,9 @@ impl SmithayDrmOutput {
     ///
     /// The desktop background and decoded wallpaper come from the immutable
     /// frame snapshot, keeping the visual state and rendered frame consistent.
-    /// Wallpaper is submitted as the bottom-most GLES texture element; future
-    /// AureaOS-owned scene elements can be added alongside the Wayland elements.
+    /// Wallpaper is submitted as the bottom-most GLES texture element.
+    /// Compositor-owned desktop icons, panels, previews, transitions, the
+    /// workspace OSD and native cursor are composed above it in scene order.
     pub fn render_wayland_surfaces(
         &mut self,
         renderer: &mut GlesRenderer,
