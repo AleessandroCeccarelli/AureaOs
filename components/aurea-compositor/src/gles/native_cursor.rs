@@ -256,7 +256,8 @@ impl GlesNativeCursorTexture {
         if self
             .retry_after
             .get(key)
-            .is_some_and(|retry| Instant::now() < *retry) {
+            .is_some_and(|retry| Instant::now() < *retry)
+        {
             return;
         }
         self.retry_after.remove(key);
