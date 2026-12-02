@@ -48,6 +48,7 @@ const MAX_CACHED_ASSETS: usize = 32;
 const MAX_CACHED_BYTES: usize = 16 * 1024 * 1024;
 const MAX_ASSET_BYTES: usize = 4 * 1024 * 1024;
 const CURSOR_DECODE_RETRY_DELAY: Duration = Duration::from_secs(2);
+const CURSOR_QUEUE_RETRY_DELAY: Duration = Duration::from_millis(250);
 
 struct CursorDecodeRequest {
     key: String,
@@ -269,8 +270,22 @@ impl GlesNativeCursorTexture {
             Ok(()) => {
                 self.pending_keys.insert(key.to_owned());
             }
-            Err(TrySendError::Full(_)) => {}
-            Err(TrySendError::Disconnected(_)) => {}
+            Err(TrySendError::Full(_)) => {
+                // A busy bounded worker is temporary backpressure, not a
+                // permanent decode failure. Schedule a modest retry so an
+                // otherwise idle desktop does not leave the cursor on fallback.
+                self.retry_after.insert(
+                    key.to_owned(),
+                    Instant::now() + CURSOR_QUEUE_RETRY_DELAY,
+                );
+            }
+            Err(TrySendError::Disconnected(_)) => {
+                self.pending_keys.remove(key);
+                self.decode_tx = None;
+                tracing::warn!(
+                    "AureaOS Xcursor decode worker disconnected while queuing a request"
+                );
+            }
         }
     }
 
