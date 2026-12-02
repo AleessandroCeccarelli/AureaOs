@@ -566,3 +566,12 @@ The native Smithay output registry now emits one persistent-console/journal diag
 This closes an important observability gap in the boot investigation: the recovery report can now distinguish a compositor that initialized its graphics stack from one that actually completed its first KMS presentation. The marker proves frame presentation completion, not that the intended wallpaper asset rather than the desktop background was decoded; wallpaper readiness remains a separate state to inspect.
 
 No tests, builds, compilation, CI, ISO creation or hardware boot were run.
+
+
+### Wallpaper decode stages are visible in the boot journal — 2026-12-02
+
+The wallpaper runtime now writes explicit console/journal messages for the important state transitions: decode-worker startup failure, selected asset ID and compressed size, cleared selection, successful RGBA8 decode dimensions/byte count, and decode pipeline errors. These messages use the same stderr path already captured by `aurea-desktop.service` in journald and on tty1, so wallpaper diagnosis no longer depends solely on a configured Rust tracing subscriber.
+
+The first-frame KMS marker added immediately before this change is independent: together, the logs can show whether an asset was selected and decoded, and whether a frame later completed KMS presentation. A decoded wallpaper is not itself proof that it was uploaded or visibly scanned out; likewise, a completed KMS frame may legitimately contain the desktop background if no wallpaper pixels were ready.
+
+No tests, builds, compilation, CI, ISO creation or hardware boot were run.
