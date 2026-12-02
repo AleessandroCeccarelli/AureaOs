@@ -168,24 +168,15 @@ File management is one of the most frequent tasks performed on a computer.
 
 It should be intuitive, efficient and consistent with the rest of the operating system.
 
-Fides is AureaOS's own file manager, designed around everyday workflows such as browsing folders, searching for files through Quaero, copying and moving content, managing external drives, handling archives and accessing network locations only when a supported provider is implemented.
+Fides will be AureaOS's own file manager, designed around everyday workflows such as browsing folders, searching for files, copying and moving content, managing external drives, handling archives and accessing network locations where supported.
 
-The first implementation milestone is deliberately UI-independent: the new `aurea-fides` Rust crate owns per-window navigation history and location transitions. It does not enumerate directories, inspect MIME types, maintain an index or mutate the filesystem.
+It should integrate naturally with Quaero, the desktop, application dialogs and other system services.
 
-The responsibility boundaries are explicit:
+The objective is to make file management accessible to new users without unnecessarily limiting experienced users.
 
-- **Fides** owns navigation, selection, file-operation intent, conflict presentation and user-facing workflows.
-- **Aurea File Intelligence** owns the shared local catalog and query/metadata contracts; Fides must not create a competing index.
-- **Filesystem and Trash services** own actual file mutations and FreeDesktop Trash interoperability.
-- **Aurea Media** supplies bounded image/media inspection and thumbnail adapters; it does not own file navigation.
-- **Archive support** uses Fedora-provided engines and must validate paths, links, resource limits and format capabilities before extraction.
-- **The compositor** never scans directories or performs file operations.
+Common actions should be easy to discover, while advanced functionality should remain available when needed.
 
-The initial local-file workflow should be completed before remote providers: location navigation, direct directory contents, selection, create folder, rename, copy, move, safe delete/restore, properties and open-with. Archive browsing and extraction/creation follow as a distinct capability, with ZIP, 7z, TAR-family and RAR extraction only where Fedora's installed backend reports support.
-
-Fides should integrate naturally with Quaero, the desktop, application dialogs, removable volumes and system services. It must remain useful without a cloud account and must respect Linux permissions and XDG/FreeDesktop conventions.
-
-The objective is to make file management accessible to new users without unnecessarily limiting experienced users. Common actions should be easy to discover, while advanced functionality remains available when needed.
+Fides implementation is deferred until the core desktop shell, Dock, Launcher and global search experience are delivered.
 
 Fides should feel like a native part of AureaOS, not an unrelated application that happens to run on it.
 
