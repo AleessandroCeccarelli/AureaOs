@@ -164,7 +164,6 @@ impl ShmBufferSnapshot {
             .min(1.0);
         let width = (f64::from(self.width) * scale).floor().max(1.0) as u32;
         let height = (f64::from(self.height) * scale).floor().max(1.0) as u32;
-        let source = self.clone().into_rgba8();
         let output_len = usize::try_from(width)
             .ok()
             .and_then(|w| usize::try_from(height).ok().and_then(|h| w.checked_mul(h)))
@@ -174,17 +173,41 @@ impl ShmBufferSnapshot {
             return Err(ShmBufferError::SnapshotTooLarge);
         }
 
+        // Convert only sampled pixels. Cloning and converting the complete
+        // client buffer here would duplicate potentially hundreds of MiB on
+        // every Overview frame, even though the final thumbnail is tiny.
         let mut pixels = vec![0_u8; output_len];
         for y in 0..height {
-            let source_y = (u64::from(y) * u64::from(source.height) / u64::from(height)) as u32;
+            let source_y = (u64::from(y) * u64::from(self.height) / u64::from(height)) as u32;
             for x in 0..width {
                 let source_x =
-                    (u64::from(x) * u64::from(source.width) / u64::from(width)) as u32;
+                    (u64::from(x) * u64::from(self.width) / u64::from(width)) as u32;
                 let source_offset =
-                    ((source_y as usize * source.width as usize) + source_x as usize) * 4;
+                    ((source_y as usize * self.width as usize) + source_x as usize) * 4;
                 let target_offset = ((y as usize * width as usize) + x as usize) * 4;
-                pixels[target_offset..target_offset + 4]
-                    .copy_from_slice(&source.pixels[source_offset..source_offset + 4]);
+                let target = &mut pixels[target_offset..target_offset + 4];
+
+                match self.format {
+                    ShmPixelFormat::Rgba8888 => {
+                        target.copy_from_slice(&self.pixels[source_offset..source_offset + 4]);
+                    }
+                    ShmPixelFormat::Argb8888 | ShmPixelFormat::Xrgb8888 => {
+                        let value = u32::from_ne_bytes([
+                            self.pixels[source_offset],
+                            self.pixels[source_offset + 1],
+                            self.pixels[source_offset + 2],
+                            self.pixels[source_offset + 3],
+                        ]);
+                        target[0] = ((value >> 16) & 0xff) as u8;
+                        target[1] = ((value >> 8) & 0xff) as u8;
+                        target[2] = (value & 0xff) as u8;
+                        target[3] = if self.format == ShmPixelFormat::Argb8888 {
+                            ((value >> 24) & 0xff) as u8
+                        } else {
+                            0xff
+                        };
+                    }
+                }
             }
         }
 
