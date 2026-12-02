@@ -116,6 +116,7 @@ pub(super) fn render_pending_outputs(state: &mut WaylandState) -> io::Result<()>
             .pending_display_configuration
             .as_ref()
             .and_then(|transaction| transaction.render_target(output_id));
+        let color_adjustment = state.display_color.adjustment();
         let (compositor, presenters, renderers) = (
             &mut state.compositor,
             &mut state.smithay_outputs,
@@ -127,7 +128,6 @@ pub(super) fn render_pending_outputs(state: &mut WaylandState) -> io::Result<()>
         let renderer = renderers
             .get_mut(&node)
             .expect("renderer existence was checked before borrowing render state");
-        let color_adjustment = state.display_color.adjustment();
         let mut backend = SmithayGlesOutputBackend::new(
             presenter,
             renderer.renderer(),
