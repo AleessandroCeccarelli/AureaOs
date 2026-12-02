@@ -245,13 +245,10 @@ impl WaylandServer {
         asset: crate::desktop::WallpaperAsset,
         fit_mode: crate::desktop::WallpaperFitMode,
     ) {
-        let wallpaper = self
-            .state
+        self.state
             .compositor
             .desktop_manager_mut()
-            .wallpaper_manager_mut();
-        wallpaper.select(asset);
-        wallpaper.set_fit_mode(fit_mode);
+            .set_initial_wallpaper_for_all(asset, fit_mode);
     }
 
     /// Runs the server until shutdown is requested.
