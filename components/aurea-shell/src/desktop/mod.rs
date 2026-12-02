@@ -13,7 +13,7 @@ mod trash;
 mod trash_artwork;
 mod workspace;
 
-pub use dock::{DockMode, DockState};
+pub use dock::{DockAppearance, DockMode, DockSection, DockState, QuickLaunchApp};
 pub use launcher::LauncherState;
 pub use night_light::{
     NightLightMode, NightLightSchedule, NightLightScheduleError, NightLightState,
