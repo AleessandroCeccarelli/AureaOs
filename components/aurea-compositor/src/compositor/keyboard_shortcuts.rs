@@ -24,7 +24,7 @@ impl AureaCompositor {
         match action {
             ShortcutAction::DismissPanel => self
                 .desktop_interactions
-                .send(aurea_desktop_api::desktop_interaction::DesktopInteraction::DismissContextMenu)
+                .send(aurea_desktop_api::desktop_interaction::DesktopInteraction::DismissActivePanel)
                 .is_ok(),
             ShortcutAction::PreviousWorkspace | ShortcutAction::NextWorkspace => {
                 let current = self.window_manager.active_workspace();
