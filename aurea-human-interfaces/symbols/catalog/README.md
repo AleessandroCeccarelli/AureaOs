@@ -4,22 +4,24 @@
 
 ## Purpose
 
-The catalog defines stable AureaOS names and functional categories for symbols used across the desktop and first-party applications.
+The catalog defines stable semantic names and functional categories for symbols used across the desktop and first-party applications. Human Interfaces is the single authority for symbol lookup and shared controls.
 
-It is a design proposal, not yet a complete inventory, verified mapping, or implemented runtime interface.
+The catalog is being built incrementally. A documented naming rule is not, by itself, a verified asset mapping or an implemented runtime interface.
 
 ## Naming convention
 
-Names should be descriptive, consistent with desktop terminology, and independent of upstream filenames. Examples such as `folder`, `document-open`, `settings`, `network-wireless`, and `window-close` illustrate the naming style only.
+Prefer established Linux/Freedesktop desktop icon names when their meaning matches. Use lowercase hyphenated semantic names and keep them independent of Microsoft Fluent filenames. If no established Linux name fits, use a clear AureaOS semantic name and add an `aurea-` prefix only when needed to avoid collisions or identify a genuinely AureaOS-specific concept.
 
-See `NAMING-CONVENTION.md` for the naming rules and `CATEGORIES.md` for the proposed functional groups.
+See `NAMING-CONVENTION.md` for the rules and `CATEGORIES.md` for functional groups. The Linux-friendly name is the public interface; it does not rename or modify the upstream Fluent file.
 
 ## Source mapping
 
-Where a Fluent reference asset is used, record its exact upstream filename and source location, including variant and size only when verified. The retained source collection is intentionally curated and is not a complete upstream mirror.
+Where a Fluent reference asset is used, record its exact upstream filename and source location, including verified variant and size. Preserve Microsoft's original filename, MIT license and provenance. The retained source collection is intentionally curated and is not a complete upstream mirror.
 
-A missing source mapping must not be guessed. If no suitable reference exists, the symbol should be designed as original AureaOS artwork or explicitly deferred.
+A missing source mapping must not be guessed. If the required symbol is absent, obtain the appropriate asset from Microsoft Fluent UI System Icons, preserve its license/provenance, or explicitly defer it.
 
 ## Application usage
 
-The intended direction is for applications to request symbols through a shared AureaOS interface and catalog names rather than hard-coded source paths. That interface and its implementation do not yet exist. See `INTEGRATION.md` for current design status.
+Desktop components and applications request semantic symbols through Human Interfaces, never by hard-coding Fluent source paths or copying SVG assets into their own modules. Human Interfaces owns the mapping, variant choice, fallback, packaging and eventual runtime loader.
+
+The shared symbol API and runtime loader are not implemented yet. Until they exist, documentation and source assets must not be mistaken for a working icon service. Shared buttons and controls likewise remain owned by the Human Interfaces component contracts and implementations.
