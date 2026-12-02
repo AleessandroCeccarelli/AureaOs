@@ -35,15 +35,16 @@ Developing first-party replacements for these application categories may be cons
 **Latest verified GitHub Actions run (1 December 2026, PR #27; commit `21727b7aad0e6945ad7fbda33f116d10182c4f36`):** [Run 46656332610](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/46656332610) passed Rust formatting, first Wayland client compilation, Fedora 45 workspace and DRM/GLES compositor compilation, workspace tests, DRM/GLES compositor tests, AVIF decoder tests, and native desktop compilation against Fedora libraries. The RustSec audit passed with three explicitly allowed upstream warnings: `cgmath 0.18.0` (unmaintained, `RUSTSEC-2026-0196`; unsound, `RUSTSEC-2026-0197`) and `paste 1.0.15` (unmaintained, `RUSTSEC-2024-0436`); no fixed upgrades are available. This is a successful source/automated-test run, not a clean dependency report or physical hardware certification. KIWI ISO creation, QEMU boot, and physical DRM/KMS output remain separate validation gates.
 
 
-### Immediate architecture priorities
+### Immediate desktop priorities
 
-1. Complete the responsibility audit and simplify custom GPU/DRM/GBM/device-management code in favor of Fedora and Smithay abstractions.
-2. Enable RPM Fusion Free and Nonfree in the target Fedora image; select individual packages only after hardware, license and security review.
-3. Establish the Rust-native AureaOS Human Interfaces toolkit and reusable controls.
-4. Complete physical validation of the initial visible desktop path: embedded wallpaper, native pointer, desktop icon and DRM/KMS presentation. The source path is integrated; physical monitor output is not yet certified.
-5. Implement the floating dock and launcher as functional shell surfaces; their state models and design specification exist, but they are not yet a delivered interactive desktop UI.
-5. Complete the pointer/input block before advancing to monitor configuration and optional visual effects.
-6. Validate GLES2/EGL capability detection and DRM/KMS presentation on representative hardware. Unsupported GLES2/EGL hardware is outside the Roma 1.0 graphics target; no alternate renderer is planned.
+The active development scope is the AureaOS desktop itself. First-party end-user applications, including Fides, are deferred until the core shell is usable.
+
+1. Implement the floating Dock as a real shell surface: three zones (Aurea/launcher and workspaces, running applications, system status), visual states, pointer and keyboard interaction, and integration with window state.
+2. Implement the Launcher as a real, keyboard-first shell surface. The Aurea Dock control and the Super key must open the same Launcher; focus, dismissal and focus restoration must be reliable.
+3. Implement Quaero as the single global search service used by the Launcher. Start with installed applications and system settings; add file/folder results through Aurea File Intelligence when that service is ready. Do not build a competing search engine inside the Launcher.
+4. Connect Dock, Launcher and Quaero to compositor input, focus, window/workspace state and shell lifecycle. Render and hit-test surfaces through the existing Smithay GLES2/EGL scene path; do not put search or filesystem work in the compositor.
+5. Complete the remaining desktop surfaces and interactions: overview/window switching, Quick Settings, notifications, context menus and desktop item artwork.
+6. Perform one grouped Fedora Linux 45 verification and physical visual session after this desktop block; distinguish CI success from actual monitor presentation.
 
 See [Desktop Platform Architecture](docs/architecture/AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md) and [Hardware Requirements](docs/architecture/HARDWARE-REQUIREMENTS.md).
 
