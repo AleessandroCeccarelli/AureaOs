@@ -148,12 +148,15 @@ impl WallpaperRuntime {
             }
         }
 
-        let poll_result = self
+        // Keep only the error: the successful poll's borrowed decoded image is
+        // not needed here, and must not keep the decoder borrowed during recovery.
+        let poll_error = self
             .decoder
             .as_mut()
             .expect("decoder availability was checked")
-            .poll();
-        if let Err(error) = poll_result {
+            .poll()
+            .err();
+        if let Some(error) = poll_error {
             let worker_stopped = matches!(
                 error,
                 WallpaperDecodeServiceError::Worker(aurea_media::DecodeWorkerError::WorkerStopped)
