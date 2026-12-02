@@ -366,10 +366,7 @@ fn validate_cursor_name(name: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn read_bounded_cursor_file(
-    reader: impl Read,
-    max_bytes: u64,
-) -> Result<Vec<u8>, String> {
+fn read_bounded_cursor_file(reader: impl Read, max_bytes: u64) -> Result<Vec<u8>, String> {
     let mut bytes = Vec::new();
     reader
         .take(max_bytes.saturating_add(1))
@@ -397,8 +394,8 @@ fn load_cursor_frames(
         DesktopTheme::Light => "AureaOS-Light",
         DesktopTheme::Dark => "AureaOS-Dark",
     };
-    let canonical_root = fs::canonicalize(&root)
-        .map_err(|error| format!("{}: {error}", root.display()))?;
+    let canonical_root =
+        fs::canonicalize(&root).map_err(|error| format!("{}: {error}", root.display()))?;
     let candidate = canonical_root.join(theme_name).join("cursors").join(name);
     let path = fs::canonicalize(&candidate)
         .map_err(|error| format!("{}: {error}", candidate.display()))?;
@@ -537,10 +534,7 @@ mod tests {
         assert!(super::read_bounded_cursor_file(oversized, 8).is_err());
 
         let exact = std::io::Cursor::new(vec![0_u8; 8]);
-        assert_eq!(
-            super::read_bounded_cursor_file(exact, 8).unwrap().len(),
-            8
-        );
+        assert_eq!(super::read_bounded_cursor_file(exact, 8).unwrap().len(), 8);
     }
 
     #[test]
