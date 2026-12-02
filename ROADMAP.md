@@ -40,7 +40,8 @@ Developing first-party replacements for these application categories may be cons
 1. Complete the responsibility audit and simplify custom GPU/DRM/GBM/device-management code in favor of Fedora and Smithay abstractions.
 2. Enable RPM Fusion Free and Nonfree in the target Fedora image; select individual packages only after hardware, license and security review.
 3. Establish the Rust-native AureaOS Human Interfaces toolkit and reusable controls.
-4. Produce the first real visible desktop: background, cursor, input, dock and launcher.
+4. Complete physical validation of the initial visible desktop path: embedded wallpaper, native pointer, desktop icon and DRM/KMS presentation. The source path is integrated; physical monitor output is not yet certified.
+5. Implement the floating dock and launcher as functional shell surfaces; their state models and design specification exist, but they are not yet a delivered interactive desktop UI.
 5. Complete the pointer/input block before advancing to monitor configuration and optional visual effects.
 6. Validate GLES2/EGL capability detection and DRM/KMS presentation on representative hardware. Unsupported GLES2/EGL hardware is outside the Roma 1.0 graphics target; no alternate renderer is planned.
 
@@ -56,7 +57,7 @@ See [Desktop Platform Architecture](docs/architecture/AUREAOS-DESKTOP-PLATFORM-A
 - Shared desktop contracts in `aurea-desktop-api`: technology-independent display modes, per-display capability/VRR profiles, logical layout and scale, automatic/manual refresh policy, transactional display-manager interface, display lifecycle events, display color policy, keyboard layout, pointer settings, input-device capability/lifecycle, vendor-extension metadata, and Aurea Appearance theme/accessibility contracts, Aurea Palette and Aurea Form identity, and Aurea Lumen environmental-adaptation preferences. These are component-level API foundations; application-facing IPC and concrete service providers remain planned.
 - Initial `aurea-capture` core with validated capture target metadata, screenshot/recording request types, audio-source selection modes, and a single-session lifecycle coordinator. It does not yet capture pixels or audio.
 - Shell session lifecycle coordination and shutdown handling through an event bus.
-- A Smithay-based Wayland server with initial XDG shell integration.
+- A Smithay-based Wayland server with initial XDG shell integration, native GLES2/EGL output composition, asynchronous wallpaper presentation, native cursor rendering and initial desktop artwork. Dock, launcher and complete shell UI remain in development.
 - Initial Wayland seat and XKB keyboard support, with libinput event routing under the DRM feature.
 - Global Super + Ctrl + Left / Right workspace navigation shortcuts.
 - Initial toplevel surface tracking and window-management structures.

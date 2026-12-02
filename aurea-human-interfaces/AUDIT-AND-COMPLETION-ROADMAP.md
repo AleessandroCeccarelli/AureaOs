@@ -36,7 +36,7 @@ The hierarchy is documented in [Human Interfaces](README.md) and [Design System]
 | Launcher/system artwork | Dedicated AureaOS launcher tile and transparent symbol; legacy system artwork preserved | Review legacy assets separately; define system icon usage |
 | Fides folders | v5 family with 14 semantic locations, light/dark variants, open/drop states and SVG sprite | Runtime loading and visual validation in Fides |
 | Symbols | Curated Fluent UI subset: 89 concepts and 178 SVG variants | Verify semantic mappings; define API, packaging, fallback and loader |
-| Cursors | Nine original SVG masters | Xcursor generation, hotspot metadata, animation frames and Smithay integration |
+| Cursors | Nine original SVG masters; generated AureaOS-Light and AureaOS-Dark Xcursor themes are built into the Fedora image; Smithay GLES presenter loads themed frames asynchronously and has a built-in arrow fallback | Validate pointer visibility, hotspot, scaling and animation on physical DRM/GLES hardware |
 | Fonts | Noto Sans, Noto Color Emoji, Noto Sans Math, Noto Sans Symbols 2 and Source Code Pro with upstream notices | Validate temporary fallback coverage and runtime packaging; proprietary Aurea Sans is deferred |
 | Sounds | 16 original procedural source effects plus review preview, manifest, usage guide and license | Runtime OGA conversion, event completion, listening review and shell integration |
 | Wallpapers | Nine wallpaper images | Validate dimensions, image quality, focal points and multi-display crops |
@@ -96,7 +96,8 @@ The hierarchy is documented in [Human Interfaces](README.md) and [Design System]
 
 - [ ] Define reproducible icon export sizes and validation; keep SVG masters unchanged.
 - [ ] Verify symbol mappings against exact retained source files and variants.
-- [ ] Build the Xcursor output and integrate cursor states with Smithay.
+- [x] Generate the Light/Dark Xcursor themes during Fedora image configuration and integrate asynchronous theme loading plus a built-in fallback into the Smithay GLES presenter.
+- [ ] Validate pointer visibility, hotspot alignment, scaling and animation on physical DRM/GLES hardware.
 - [ ] Convert approved sound sources to runtime event files and complete the event mapping.
 - [ ] Validate wallpaper dimensions, quality and display crops.
 - [ ] Package assets only through their owning runtime/build components.
@@ -107,6 +108,8 @@ The hierarchy is documented in [Human Interfaces](README.md) and [Design System]
 - [ ] Connect theme tokens and appearance changes to the native shell.
 - [ ] Integrate launcher, dock, menus, dialogs, notifications and system panels with their actual services.
 - [ ] Reconcile prototypes with the canonical desktop experience specification.
+- [ ] Validate the initial wallpaper, desktop icon and pointer on the first physical DRM/GLES boot.
+- [ ] Implement and validate the functional dock and launcher.
 - [ ] Validate first-login workflows on supported hardware.
 - [ ] Compile and validate the initial system-wide OpenGL ES Night Light output path on physical DRM/OpenGL ES hardware; source integration now composes the complete scene (including background) into an optional intermediate image and applies a cached per-format final color pass, with direct-scanout fallback when unsupported.
 - [x] Establish the shared lock-free shell-to-compositor display policy channel through the desktop API and Wayland server state.
