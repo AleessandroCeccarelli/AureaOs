@@ -1,7 +1,7 @@
-# Saturday Pointer-on-Screen Acceptance Test
+# Friday First-Desktop ISO Acceptance Test
 
-Target: Saturday 28 November 2026  
-Scope: boot the Live USB to one graphical output showing only the default wallpaper and a visible, moving physical mouse pointer. No synthetic client window is part of this milestone. Desktop icons, dock, launcher, menus, settings and additional UI remain outside this narrow acceptance target.
+Target: Friday 4 December 2026  
+Scope: boot the AureaOS Fedora Live ISO on the Lenovo to one graphical output showing the embedded default wallpaper and a visible, moving physical mouse pointer. No synthetic client window is part of this milestone. Dock, launcher, menus, settings and additional shell UI remain outside this narrow acceptance target.
 
 ## What the source currently implements
 
@@ -18,16 +18,9 @@ These are source-level findings. They do not prove the native Fedora hardware pa
 
 ## First-frame wallpaper acceptance
 
-The official default `aureaos-blue-flow.jpg` (3840×2160 JPEG) is embedded in the compositor binary. The
-first output frame starts bounded worker decoding and a fence-backed OpenGL ES
-texture upload. The event loop must continue requesting frames while either
-operation is pending; otherwise an idle desktop can remain on the clear-color
-background forever after its first frame.
+The official default `aureaos-blue-flow.jpg` (3840×2160 JPEG) is embedded in the compositor binary. The first output frame starts bounded worker decoding. The event loop polls decode completion and requests a fresh output frame when the selected wallpaper becomes ready; the renderer then imports the RGBA8 pixels into its renderer-local GLES texture cache before composing the wallpaper element. This upload currently occurs on the renderer thread and is not a separate asynchronous fence-backed wallpaper upload job.
 
-The readiness path includes pending wallpaper decode and upload work in the
-same frame-polling condition used by native cursor assets. The native compositor
-is the desktop: no demo client, Welcome window or environment flag is involved
-in selecting the visible desktop.
+The native cursor's built-in arrow is uploaded immediately when the first named-cursor scene is rendered. The selected Xcursor theme asset is read and decoded by a bounded worker, then uploaded by the renderer thread; the built-in arrow remains visible while that work is pending or unavailable. The native compositor is the desktop: no demo client, Welcome window or environment flag is involved in selecting the visible desktop.
 
 On the physical boot:
 
@@ -73,7 +66,7 @@ Once the graphical output is visible:
 
 ## Acceptance criteria
 
-The Saturday minimum is met only when all are true:
+The Friday ISO milestone is met only when all are true:
 
 - Native desktop reaches a visible frame without a compositor startup/render error.
 - The default pointer arrow is visible on that frame before any mouse movement.
@@ -81,6 +74,7 @@ The Saturday minimum is met only when all are true:
 - Pointer motion remains within enabled output bounds.
 - The Live session displays the compositor-owned desktop scene without a synthetic client window.
 - The run exits cleanly or the reason for failure is captured in the diagnostic report.
+- The actual Fedora Live ISO, not only the host-native diagnostic executable, has been booted on the Lenovo and passed the same wallpaper, pointer-visibility and physical-motion checks.
 
 If the cursor is absent, do not change themes or cursor assets first. Inspect in this order:
 
@@ -91,6 +85,13 @@ If the cursor is absent, do not change themes or cursor assets first. Inspect in
 5. The current cursor status: `Hidden`, `Named` or client-provided `Surface`.
 
 If the arrow is visible but does not move, inspect libinput device discovery, the `PointerMotion` event branch, registration state, output bounds and session-active state.
+
+## Friday delivery sequence
+
+1. Pass the grouped Fedora 45 source checks and native DRM/GLES run.
+2. Build the Live ISO locally with the repository's KIWI script and retain its checksum/provenance report.
+3. Boot that exact ISO on the Lenovo.
+4. Accept the milestone only after the wallpaper is visible at first desktop frame and the physical pointer is visible and moves correctly. If any step fails, keep the ISO as a diagnostic artifact and fix the source/build integration before calling the milestone complete.
 
 ## Changes in this readiness pass
 
