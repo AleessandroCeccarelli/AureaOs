@@ -35,7 +35,7 @@ Repository: `AleessandroCeccarelli/AureaOs`
 ## Required workflow
 
 1. Read this file and the ISO Factory documents before changing the image pipeline.
-2. Work on `main` unless the project owner explicitly changes that rule.
+2. Work exclusively on `main`. Do not create, use, or merge any other development branch.
 3. Inspect exact current files on GitHub before editing; do not assume previous content or paths.
 4. Keep the image definition declarative and modular. Do not recreate a custom EFI/UKI/boot-catalog generator.
 5. Preserve failed workspaces, logs and candidate images. Never clean them without explicit permission.
@@ -974,29 +974,6 @@ This green CI result is not physical-display validation. ISO build/boot, actual 
 ## Verification result — 2026-11-30
 
 GitHub Actions run `46513898787` for commit `9c8f93659d1efffe6ee678190873be4e73f111ae` completed with **success** for all four jobs: formatting, Fedora 45 workspace build/tests, native media/desktop compatibility and dependency security audit. The main job passed workspace check, compositor DRM+GLES check, workspace tests and compositor DRM+GLES tests. This validates the source-level KMS lifecycle ownership split and shutdown routing; it does not certify physical monitor scanout or a booted ISO.
-
-
-## 1 December 2026 — video/display block continuation
-
-The public display-management boundary is now connected on branch
-`work/video-block-display-manager-bridge`:
-
-- `server/display_manager.rs` implements the shared `DisplayManager`
-  contract and translates public `DisplayId` requests into the existing
-  Calloop-owned KMS configuration queue.
-- `DisplayInventory::reconcile_manager` maintains the public snapshot and
-  opaque-ID mapping from the authoritative `OutputManager`.
-- The transaction owner continues to stage Smithay native modes, render the
-  detached candidate's first frame, wait for every participating CRTC VBlank,
-  publish Wayland state, and explicitly finalize the KMS batch.
-- Enable/disable requests are rejected rather than changing logical state
-  without a matching native CRTC transition.
-- Bridge tests, workspace tests, and DRM/GLES compositor tests passed in
-  GitHub Actions run `46656332610`; Rust formatting, Fedora 45 compilation,
-  AVIF decoder tests, and native desktop compilation also passed. The RustSec
-  audit passed with three allowed upstream advisories and no fixed upgrades.
-  Physical monitor output, modeset/hotplug on hardware, KIWI ISO creation, and
-  boot validation remain outstanding.
 
 
 ## Fedora 45 graphics runtime package closure — 2026-12-01
