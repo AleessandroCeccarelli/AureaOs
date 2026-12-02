@@ -35,42 +35,28 @@ for graphics_soname in libEGL.so.1 libGLESv2.so.2 libgbm.so.1 libdrm.so.2; do
     ldconfig -p | grep -Fq "$graphics_soname" || fail "required graphics runtime library is not registered: $graphics_soname"
 done
 
-# Enable the signed RPM Fusion Free and Nonfree repositories in the target
-# image. They expand the available package set; they do not install every
-# package or select a proprietary driver for hardware that may not need it.
-FEDORA_RELEASE="$(rpm -E '%fedora')"
-[[ "$FEDORA_RELEASE" == "45" ]] || fail "RPM Fusion repository setup expects Fedora 45, got $FEDORA_RELEASE"
-dnf5 install -y \
-    "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-${FEDORA_RELEASE}.noarch.rpm" \
-    "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-${FEDORA_RELEASE}.noarch.rpm"
+# Use Fedora's official repositories only. AureaOS owns the integration
+# layer; it does not add third-party package repositories or install external
+# end-user applications.
 dnf5 makecache --refresh
-dnf5 repolist --enabled | grep -q 'rpmfusion-free' || fail "RPM Fusion Free repository is not enabled"
-dnf5 repolist --enabled | grep -q 'rpmfusion-nonfree' || fail "RPM Fusion Nonfree repository is not enabled"
 
-# Install the shared multimedia and office compatibility stack in the image.
-# GStreamer is the application-facing pipeline framework; FFmpeg supplies
-# broad demux/decode/encode/transcode coverage. RPM Fusion packages are
-# intentionally explicit so the image does not depend on a changing group
-# definition. Patent-encumbered formats remain subject to distribution review.
+# Fedora-provided media codecs, archive engines and interoperable formats.
 dnf5 install -y \
-    ffmpeg \
+    ffmpeg-free \
     gstreamer1-plugins-base \
     gstreamer1-plugins-good \
     gstreamer1-plugins-bad-free \
-    gstreamer1-plugins-ugly \
-    gstreamer1-plugin-libav \
-    gstreamer1-plugins-bad-freeworld \
-    libreoffice-writer \
-    libreoffice-calc \
-    libreoffice-impress \
-    libreoffice-draw \
-    libreoffice-math \
-    libreoffice-langpack-it
+    gstreamer1-plugins-ugly-free \
+    7zip \
+    unar \
+    libarchive \
+    zip \
+    unzip
 
-# Fail the image build if the selected multimedia runtime is incomplete.
-for media_package in ffmpeg gstreamer1-plugins-base gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-plugins-ugly gstreamer1-plugin-libav; do
-    rpm -q "$media_package" >/dev/null 2>&1 || fail "required multimedia package is missing: $media_package"
+for runtime_package in ffmpeg-free gstreamer1-plugins-base gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-plugins-ugly-free 7zip unar libarchive zip unzip; do
+    rpm -q "$runtime_package" >/dev/null 2>&1 || fail "required Fedora media/archive package is missing: $runtime_package"
 done
+
 # Configure the two system Flatpak sources explicitly. Flathub is the preferred
 # application source; Fedora Flatpaks remain enabled as the secondary source.
 # Flatpak remote priorities affect software-center selection and runtime lookup;
