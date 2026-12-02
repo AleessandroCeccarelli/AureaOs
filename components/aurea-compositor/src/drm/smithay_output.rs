@@ -112,7 +112,7 @@ impl SmithayDrmOutput {
         )
         .map_err(|error| format!("Smithay DRM compositor initialization failed: {error}"))?;
 
-        Ok(Self {
+        let mut output = Self {
             compositor,
             wallpaper_cache: GlesWallpaperTextureCache::default(),
             desktop_artwork_cache: GlesDesktopArtworkCache::default(),
@@ -122,7 +122,9 @@ impl SmithayDrmOutput {
             frame_pending: false,
             first_wallpaper_scene_logged: false,
             first_empty_frame_logged: false,
-        })
+        };
+        output.preload_static_desktop_artwork();
+        Ok(output)
     }
 
     /// Renders the current Wayland surface trees over the captured desktop color.
