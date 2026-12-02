@@ -20,6 +20,7 @@ use super::{WallpaperAsset, WallpaperDecodeService, WallpaperDecodeServiceError,
 pub struct WallpaperRuntime {
     decoder: Option<WallpaperDecodeService>,
     selected_asset_key: Option<(String, [u8; 32])>,
+    fallback_requested: bool,
     pixels: Option<Arc<WallpaperPixels>>,
 }
 
@@ -31,6 +32,7 @@ impl WallpaperRuntime {
             Ok(decoder) => Self {
                 decoder: Some(decoder),
                 selected_asset_key: None,
+                fallback_requested: false,
                 pixels: None,
             },
             Err(error) => {
@@ -39,6 +41,7 @@ impl WallpaperRuntime {
                 Self {
                     decoder: None,
                     selected_asset_key: None,
+                    fallback_requested: false,
                     pixels: None,
                 }
             }
@@ -57,6 +60,7 @@ impl WallpaperRuntime {
         });
         if selected_key != self.selected_asset_key {
             self.selected_asset_key = selected_key;
+            self.fallback_requested = false;
             self.pixels = None;
             match selected {
                 Some(asset) => eprintln!(
@@ -83,6 +87,28 @@ impl WallpaperRuntime {
 
         if let Err(error) = decoder.poll() {
             Self::log_decode_error(&error);
+            let can_fallback = matches!(
+                error,
+                WallpaperDecodeServiceError::Decode(_)
+                    | WallpaperDecodeServiceError::InvalidPixels(_)
+            );
+            let selected_is_default = selected
+                .is_some_and(|asset| asset.id() == "aureaos-blue-flow");
+            if can_fallback && !selected_is_default && !self.fallback_requested {
+                if let Some(default_asset) = WallpaperAsset::default_wallpaper() {
+                    match decoder.select(Some(default_asset)) {
+                        Ok(_) => {
+                            self.fallback_requested = true;
+                            eprintln!(
+                                "AureaOS wallpaper: selected image failed to decode; retrying with the built-in AureaOS wallpaper"
+                            );
+                        }
+                        Err(fallback_error) => {
+                            Self::log_decode_error(&fallback_error);
+                        }
+                    }
+                }
+            }
             return self.pixels.clone();
         }
 
@@ -143,6 +169,29 @@ mod tests {
         let first = decoded.expect("wallpaper decode should complete");
         let second = runtime.refresh(Some(&asset)).unwrap();
         assert!(std::sync::Arc::ptr_eq(&first, &second));
+    }
+
+    #[test]
+    fn invalid_user_wallpaper_falls_back_to_the_built_in_asset() {
+        let invalid = WallpaperAsset::from_bytes("invalid-user-wallpaper", b"BM".to_vec())
+            .expect("BMP signature is accepted before decoding");
+        let expected = WallpaperAsset::default_wallpaper()
+            .and_then(|asset| asset.dimensions())
+            .expect("built-in wallpaper dimensions");
+
+        let mut runtime = WallpaperRuntime::new();
+        let mut decoded = None;
+        for _ in 0..10_000 {
+            if let Some(pixels) = runtime.refresh(Some(&invalid)) {
+                decoded = Some(pixels);
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+
+        let pixels = decoded.expect("built-in wallpaper fallback should decode");
+        assert_eq!(pixels.width(), expected.width());
+        assert_eq!(pixels.height(), expected.height());
     }
 
     #[test]
