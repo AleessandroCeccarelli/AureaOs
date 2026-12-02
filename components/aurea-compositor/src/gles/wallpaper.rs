@@ -5,6 +5,8 @@
 
 //! Per-GLES-context wallpaper texture upload and Smithay render-element creation.
 
+use std::{cell::Cell};
+
 use sha2::{Digest, Sha256};
 use smithay::{
     backend::{
@@ -129,8 +131,8 @@ impl GlesWallpaperTexture {
                 .into(),
         );
         let location: (f64, f64) = (
-            f64::from(destination.x()) / output_scale,
-            f64::from(destination.y()) / output_scale,
+            destination.x() as f64 / output_scale,
+            destination.y() as f64 / output_scale,
         );
         let size: Size<i32, Logical> = (
             (f64::from(destination.width()) / output_scale).round() as i32,
@@ -153,7 +155,7 @@ impl GlesWallpaperTexture {
 #[derive(Default)]
 pub struct GlesWallpaperTextureCache {
     texture: Option<GlesWallpaperTexture>,
-    geometry_warning_logged: bool,
+    geometry_warning_logged: Cell<bool>,
 }
 
 impl GlesWallpaperTextureCache {
@@ -165,7 +167,9 @@ impl GlesWallpaperTextureCache {
     ) -> Result<bool, String> {
         let Some(pixels) = wallpaper.pixels() else {
             if self.texture.take().is_some() {
-                eprintln!("AureaOS graphics: wallpaper texture cache released; decoded pixels unavailable");
+                eprintln!(
+                    "AureaOS graphics: wallpaper texture cache released; decoded pixels unavailable"
+                );
             }
             return Ok(false);
         };
@@ -189,9 +193,11 @@ impl GlesWallpaperTextureCache {
         }
 
         self.texture = GlesWallpaperTexture::new(renderer, wallpaper)?;
-        self.geometry_warning_logged = false;
+        self.geometry_warning_logged.set(false);
         if self.texture.is_none() {
-            eprintln!("AureaOS graphics: wallpaper texture upload skipped; snapshot has no decoded pixels");
+            eprintln!(
+                "AureaOS graphics: wallpaper texture upload skipped; snapshot has no decoded pixels"
+            );
         }
         Ok(self.texture.is_some())
     }
@@ -205,17 +211,12 @@ impl GlesWallpaperTextureCache {
     ) -> Option<TextureRenderElement<GlesTexture>> {
         let texture = self.texture.as_ref()?;
         let element = texture.render_element(output_size, output_scale, fit);
-        if element.is_none() && !self.geometry_warning_logged {
+        if element.is_none() && !self.geometry_warning_logged.get() {
             eprintln!(
                 "AureaOS graphics: wallpaper render element unavailable; source={}x{} output={}x{} scale={} fit={:?}",
-                texture.width,
-                texture.height,
-                output_size.0,
-                output_size.1,
-                output_scale,
-                fit
+                texture.width, texture.height, output_size.0, output_size.1, output_scale, fit
             );
-            self.geometry_warning_logged = true;
+            self.geometry_warning_logged.set(true);
         } else if element.is_some() {
             self.geometry_warning_logged = false;
         }
