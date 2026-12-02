@@ -54,13 +54,48 @@ pub(super) fn initialize_gles_backend(state: &mut WaylandState, node: DrmNode) -
                 "AureaOS: Smithay GLES2/EGL renderer initialized"
             );
             state.gles_backends.insert(node, backend);
+            set_hardware_rendering_capability(state, node, true);
             true
         }
         Err(error) => {
             tracing::warn!(%node, %error, "AureaOS: Smithay GLES2/EGL renderer unavailable");
+            set_hardware_rendering_capability(state, node, false);
             false
         }
     }
+}
+
+/// Keeps GPU policy metadata synchronized with the live Smithay GLES backend.
+fn set_hardware_rendering_capability(
+    state: &mut WaylandState,
+    node: DrmNode,
+    available: bool,
+) {
+    let Some(path) = state
+        .udev_device_ids
+        .iter()
+        .find(|(known, _)| *known == node)
+        .map(|(_, path)| path.clone())
+    else {
+        return;
+    };
+
+    let Some(device) = state.gpu_manager.get_device(&path) else {
+        return;
+    };
+    let mut metadata = device.selection_metadata();
+    metadata.hardware_rendering = available;
+
+    if let Err(error) = state.gpu_manager.set_selection_metadata(&path, metadata) {
+        tracing::warn!(
+            %node,
+            %error,
+            "AureaOS: unable to update GPU hardware-rendering capability"
+        );
+        return;
+    }
+
+    let _ = state.gpu_manager.select_primary_by_policy();
 }
 
 /// Publishes format/modifier pairs supported by the selected primary GLES renderer.
@@ -128,4 +163,5 @@ pub(super) fn refresh_gles_dmabuf_feedback(state: &mut WaylandState) {
 /// cleared or the kernel has confirmed physical device removal.
 pub(super) fn remove_gles_backend(state: &mut WaylandState, node: DrmNode) {
     state.gles_backends.remove(&node);
+    set_hardware_rendering_capability(state, node, false);
 }
