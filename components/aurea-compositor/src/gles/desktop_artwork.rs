@@ -135,14 +135,28 @@ impl GlesDesktopArtworkCache {
         key: &DesktopIconTextureKey,
         location: (f64, f64),
         size: (i32, i32),
+        output_scale: f64,
         kind: Kind,
     ) -> Option<TextureRenderElement<GlesTexture>> {
-        if size.0 <= 0 || size.1 <= 0 || !location.0.is_finite() || !location.1.is_finite() {
+        if size.0 <= 0
+            || size.1 <= 0
+            || !location.0.is_finite()
+            || !location.1.is_finite()
+            || !output_scale.is_finite()
+            || output_scale <= 0.0
+        {
             return None;
         }
 
         let artwork = self.textures.get(key)?;
-        let size: Size<i32, smithay::utils::Logical> = size.into();
+        // Callers provide output-local physical geometry. Smithay texture
+        // elements consume logical coordinates and apply output scale later.
+        let location = (location.0 / output_scale, location.1 / output_scale);
+        let size: Size<i32, smithay::utils::Logical> = (
+            (f64::from(size.0) / output_scale).round() as i32,
+            (f64::from(size.1) / output_scale).round() as i32,
+        )
+            .into();
         Some(TextureRenderElement::from_texture_buffer(
             location,
             &artwork.buffer,
