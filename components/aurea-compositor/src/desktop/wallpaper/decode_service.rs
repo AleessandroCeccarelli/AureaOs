@@ -194,7 +194,10 @@ impl WallpaperDecodeService {
                         return Err(WallpaperDecodeServiceError::InvalidPixels(error));
                     }
                 };
-                if self.requested_asset.as_deref() == Some(key.asset_id())
+                if self
+                    .requested_asset
+                    .as_ref()
+                    .is_some_and(|(asset_id, _)| asset_id == key.asset_id())
                     && self.revision == key.revision()
                 {
                     self.ready = Some(DecodedWallpaper { key, pixels });
