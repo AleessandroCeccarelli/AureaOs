@@ -338,6 +338,15 @@ impl WaylandServer {
 
             while !shutdown.load(Ordering::Acquire) {
                 #[cfg(feature = "drm")]
+                {
+                    let adjustment = self.state.display_color.adjustment();
+                    if adjustment != self.state.last_display_color_adjustment {
+                        self.state.last_display_color_adjustment = adjustment;
+                        self.state.compositor.request_all_output_frames();
+                    }
+                }
+
+                #[cfg(feature = "drm")]
                 let animation_active = self.state.compositor.cursor_animation_active()
                     || self.state.compositor.workspace_osd_active()
                     || self
