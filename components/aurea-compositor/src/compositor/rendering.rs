@@ -230,7 +230,10 @@ impl AureaCompositor {
             let dock_visible = dock_style.mode
                 != aurea_desktop_api::desktop::DockPresentationMode::AutoHide;
             let dock = dock_style.presentation(output_size, dock_visible);
-            let scene = self.render_scene().with_dock(dock);
+            let scene = self
+                .render_scene()
+                .with_dock(dock)
+                .with_launcher_open(self.dock_presentation.launcher_open());
             backend.render_frame(&target, &scene)
         };
         self.complete_output_frame(token)
