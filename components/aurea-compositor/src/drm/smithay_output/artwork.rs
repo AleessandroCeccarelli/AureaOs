@@ -394,9 +394,9 @@ impl SmithayDrmOutput {
         let logical_width = target.width() as f32 / scale as f32;
         let logical_height = target.height() as f32 / scale as f32;
 
-        // The Launcher grows out of the Aurea mark instead of appearing in the
-        // center of the screen. Its lower edge visually meets the mark while
-        // the broad panel expands to the right.
+        // The Launcher is left-anchored to the Aurea mark on the full-width
+        // floating Dock. It is never centered on the display: the panel starts
+        // at the mark and extends only to the right, floating above the Dock.
         let panel_width = (logical_width * 0.50).min(1280.0);
         let panel_height = (logical_height * 0.65).min(720.0);
         let panel_x = (dock.launcher_mark.x + dock.launcher_mark.width * 0.68)
@@ -413,7 +413,9 @@ impl SmithayDrmOutput {
         let scale_factor = 0.94 + 0.06 * progress;
         let animated_width = panel_width * scale_factor;
         let animated_height = panel_height * scale_factor;
-        let animated_x = panel_x + (panel_width - animated_width) * 0.5;
+        // Keep the left edge fixed at the Aurea mark while the panel opens;
+        // the width grows to the right rather than expanding from the center.
+        let animated_x = panel_x;
         let animated_y = panel_y + panel_height - animated_height;
 
         let texture_width = 256_u32;
