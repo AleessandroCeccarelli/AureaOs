@@ -134,6 +134,59 @@ impl AureaCompositor {
             return;
         }
 
+        if state == ButtonState::Pressed && button == BTN_LEFT {
+            let location = pointer.current_location();
+            let style = self.dock_presentation.style();
+            if style.mode != aurea_desktop_api::desktop::DockPresentationMode::AutoHide {
+                let launcher_hit = self
+                    .output_manager
+                    .registry()
+                    .iter()
+                    .filter(|output| output.is_enabled())
+                    .find_map(|output| {
+                        let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                        let origin = bounds.origin();
+                        let size = bounds.size();
+                        let local = aurea_desktop_api::desktop::DockPresentationRect {
+                            x: 0.0,
+                            y: 0.0,
+                            width: size.width as f32,
+                            height: size.height as f32,
+                        };
+                        let point = aurea_desktop_api::desktop::DockPresentationRect {
+                            x: (location.x - f64::from(origin.x)).round() as f32,
+                            y: (location.y - f64::from(origin.y)).round() as f32,
+                            width: 0.0,
+                            height: 0.0,
+                        };
+                        let _ = local;
+                        let presentation = style.presentation(
+                            (size.width as f32, size.height as f32),
+                            true,
+                        )?;
+                        let mark = presentation.launcher_mark;
+                        (point.x >= mark.x
+                            && point.y >= mark.y
+                            && point.x < mark.x + mark.width
+                            && point.y < mark.y + mark.height)
+                            .then_some(())
+                    })
+                    .is_some();
+                if launcher_hit {
+                    if self
+                        .desktop_interactions
+                        .send(DesktopInteraction::ToggleLauncher)
+                        .is_err()
+                    {
+                        tracing::debug!("Shell launcher interaction receiver is no longer available");
+                    }
+                    self.desktop_panel_consumed_buttons.insert((device, button));
+                    self.request_all_output_frames();
+                    return;
+                }
+            }
+        }
+
         if state == ButtonState::Pressed && matches!(button, BTN_LEFT | BTN_RIGHT) {
             let location = pointer.current_location();
             let focused_toplevel = {
