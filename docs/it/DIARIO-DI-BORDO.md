@@ -89,7 +89,7 @@ Il lavoro è passato dai soli modelli di stato a un primo percorso di artwork ne
 - La Dock dispone di una superficie grafica compositor-owned a larghezza output e del marchio Aurea sovradimensionato.
 - Lo Shell conserva lo stato di apertura/chiusura del Launcher e lo pubblica al compositor tramite il controller condiviso.
 - Il compositor disegna un pannello Launcher ampio, ancorato alla A e sviluppato verso destra. Il marchio Aurea viene composto davanti al pannello.
-- Dock e Launcher condividono il materiale attuale: tema chiaro `#F7FAFF`, tema scuro `#0F161F`, opacità base 58%, bordo bianco.
+- Dock e Launcher condividono il materiale attuale: tema chiaro neutro `#F3F3F3`, tema scuro neutro `#202020`, opacità base 78%, bordo tenue adattato al tema.
 - Il raggio degli angoli è di 22 px logici per entrambi. L'ombra del Launcher è spostata, ma non aumenta il raggio.
 
 ### Cosa non è ancora pronto
