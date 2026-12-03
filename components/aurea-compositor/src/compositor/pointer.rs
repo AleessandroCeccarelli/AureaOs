@@ -172,6 +172,47 @@ impl AureaCompositor {
         self.commit_pointer_location(location, time)
     }
 
+    /// Updates Auto-hide reveal from the global pointer location.
+    ///
+    /// The edge trigger is evaluated against each enabled output's own logical
+    /// bounds, so adjacent and vertically stacked monitors do not share a
+    /// guessed origin. Once revealed, the Dock remains available while the
+    /// pointer is in its lower 80 logical-pixel interaction band.
+    fn update_dock_reveal(&self, location: Point<f64, smithay::utils::Logical>) {
+        use aurea_desktop_api::desktop::DockPresentationMode;
+
+        let style = self.dock_presentation.style();
+        let visible = match style.mode {
+            DockPresentationMode::AlwaysVisible | DockPresentationMode::Intelligent => true,
+            DockPresentationMode::AutoHide => self
+                .output_manager
+                .registry()
+                .iter()
+                .filter(|output| output.is_enabled())
+                .filter_map(|output| {
+                    let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                    let origin = bounds.origin();
+                    let size = bounds.size();
+                    let left = f64::from(origin.x);
+                    let top = f64::from(origin.y);
+                    let right = left + f64::from(size.width);
+                    let bottom = top + f64::from(size.height);
+                    let inside = location.x >= left
+                        && location.x < right
+                        && location.y >= top
+                        && location.y <= bottom;
+                    if !inside {
+                        return None;
+                    }
+                    let edge_reveal = location.y >= bottom - 2.0;
+                    let dock_hover = location.y >= bottom - 80.0;
+                    Some(edge_reveal || dock_hover)
+                })
+                .any(|revealed| revealed),
+        };
+        self.dock_presentation.set_dock_visible(visible);
+    }
+
     /// Commits a validated global pointer location to Smithay and schedules
     /// presentation on every enabled output.
     ///
@@ -206,6 +247,7 @@ impl AureaCompositor {
             },
         );
         pointer.frame(self);
+        self.update_dock_reveal(location);
         self.request_all_output_frames();
         true
     }
