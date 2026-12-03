@@ -1,19 +1,40 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="256" height="256" viewBox="0 0 256 256">
-  <title>Colosseo — rilievo fotografico per il Launcher AureaOS</title>
-  <desc>Immagine originale approvata del Colosseo, ricavata direttamente dalla proposta visiva, con maschera di trasparenza e sfumatura inferiore.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="768" viewBox="0 0 1024 768">
+  <title>Colosseo — fregio panoramico per il Launcher AureaOS</title>
+  <desc>Illustrazione vettoriale originale ispirata alla facciata esterna del Colosseo: tre ordini di arcate, resa monocromatica da bassorilievo.</desc>
   <defs>
-    <mask id="relief-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256">
-      <image x="0" y="0" width="256" height="256" preserveAspectRatio="none" xlink:href="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4KCw0LCQ4NDA0QDw4RFiQXFhQUFiwgIRokNC43NjMuMjI6QVNGOj1OPjIySGJJTlZYXV5dOEVmbWVabFNbXVn/2wBDAQ8QEBYTFioXFypZOzI7WVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVn/wAARCACAAIADASIAAhEBAxEB/8QAGwABAAEFAQAAAAAAAAAAAAAAAAYBAwQFBwL/xAA2EAACAgECBQEECAUFAAAAAAAAAQIDBAURBhIhMVFBEzJxkRQiUmGhscHRBxZigYIjM0KD8f/EABQBAQAAAAAAAAAAAAAAAAAAAAD/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwDmwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAk29l3N3p3C2pZyU3Usep/8rem/wAF3A0gJ5TwPiRpkrsq2drXSUUkov4epDdSwrNOzrcW17yrltzbNKS8oDFAAAAAAAAAAAAADM0vTMnVMpUY0d33lJ+7FeWY+PRZk5FdNMXKyySjFL1bOq6PplWk4EMevZy72T+3Lz+wGNo/D2FpUYyjBXZHrbNdf7L0NwAAI5xpp6ytI+kQinbjPm3268r6NfkyRni2uNtU67FzQnFxkvKYHGgSbUuD8nCw7cmu+u6Ne8nFJpqPkjIAAAAAAAAAAASLgiuqeuqVjXNCqUoJ+r7fk2dGOccEpviCG0U9q57vx07nRwABZoyK8iVyqlzexm65fdJJbr8QLwNTp+ryzdaz8L2ajXi7KL9ZPfZ7mn4u13N0/Opx8O1VLkU5NRTb6vp19OgEg1pJ6LnKW23sJ93t6HJTstbVtEJSimpwTafbquxynWsJ6fq2TjtfVjPeOy23i+q/ADAAAAAAAAAAAE0/h/XS/ptnR3rlj8Ivf9UTQhP8Pov2mfLbpywW/wDdk2AsVwsWZfOX+3KMFHr4336endFrTsSeI8t2TUnfkStW3ontsvwMwAa/B0nHwczKyqnY7cltz5n0XXfoW9R0HA1LJWRlwnOaio9JtLZf+m0AFIxUIqMeiikkYuTpmDl3e2ycWq6zl5eacd+hlgCG5nBcZanB49koYdm7n2brfol5R6xuEK8fWqlZGeRhKpylKeyTn16bLrt6kwAGiu4S0izfaidb8wsf67mp/k3Dy8eN+Bn2ezmt4ucN0/yJmWXLHwqYpuuipNRintGKb9AIBlcG6nTu6fZZC/ols/kzR5WHk4c+TJospl/XFrc7CebK4WwcLYRnB94yW6+QHGQdA1bg7FyVKzBf0a7vyd4P9iDZmJfg5M6Mmt12Q7p/mBOuA5VvSLlCG1iu+u/PRbEnItwDFrSsiTTSld0+/aKJSAAAAAAAAAAAAt30VZEFC+uFkE1Llmt1uuxcAAAACKce49ctOoyXH/VhZyJ+U03t+BKyPcbLfh+T8Ww/UCvBU1Ph+C2S5LJLott/X9SQEa4VyMPC0eFFubiq1zlNxVq6bm+jmY0/dyaX8LF+4F8HhW1PtZB/5Irzw+1H5gegU5o/aXzG68oCoKbryhuvKAqCm68ocy8r5gVB554/aj8yjtrXeyC/yQHsFmWVjx97IpXxmi3LUcKPvZmOvjbH9wMo0nGEYy4cyebf6rg1t55l+5mS1nTIe9qGMv8AsTNTxBq+mZmj5ONXn0uyaXL7z6pp+i+4D//Z"/>
-    </mask>
-    <filter id="tone" color-interpolation-filters="sRGB">
-      <feComponentTransfer>
-        <feFuncR type="linear" slope="0.42"/>
-        <feFuncG type="linear" slope="0.42"/>
-        <feFuncB type="linear" slope="0.42"/>
-        <feFuncA type="identity"/>
-      </feComponentTransfer>
-    </filter>
+    <linearGradient id="stone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".16"/>
+      <stop offset=".48" stop-color="#ffffff" stop-opacity=".075"/>
+      <stop offset="1" stop-color="#000000" stop-opacity=".12"/>
+    </linearGradient>
+    <g id="arches">
+      <path d="M0 0V-68a36 36 0 0 1 72 0V0" fill="none" stroke="#ffffff" stroke-opacity=".22" stroke-width="8"/>
+      <path d="M8 0V-66a28 28 0 0 1 56 0V0" fill="none" stroke="#000000" stroke-opacity=".11" stroke-width="4"/>
+    </g>
   </defs>
-  <image x="0" y="0" width="256" height="256" preserveAspectRatio="none" mask="url(#relief-mask)" filter="url(#tone)" xlink:href="data:image/jpeg;base64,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"/>
+  <g transform="translate(-8 0)">
+    <path d="M0 520 Q180 484 330 500 Q520 468 700 492 Q860 470 1032 500V768H0Z" fill="url(#stone)"/>
+    <path d="M0 520 Q180 484 330 500 Q520 468 700 492 Q860 470 1032 500" fill="none" stroke="#ffffff" stroke-opacity=".22" stroke-width="9"/>
+    <path d="M0 522 Q180 486 330 502 Q520 470 700 494 Q860 472 1032 502" fill="none" stroke="#000000" stroke-opacity=".12" stroke-width="4"/>
+    <path d="M0 330 Q180 296 330 310 Q520 280 700 302 Q860 280 1032 310V520 Q860 490 700 512 Q520 488 330 520 Q180 504 0 540Z" fill="url(#stone)" stroke="#ffffff" stroke-opacity=".12" stroke-width="5"/>
+    <path d="M0 332 Q180 298 330 312 Q520 282 700 304 Q860 282 1032 312" fill="none" stroke="#ffffff" stroke-opacity=".20" stroke-width="9"/>
+    <path d="M0 538 Q180 502 330 518 Q520 486 700 510 Q860 488 1032 518" fill="none" stroke="#000000" stroke-opacity=".12" stroke-width="5"/>
+    <path d="M0 184 Q180 154 330 166 Q520 140 700 160 Q860 142 1032 168V330 Q860 300 700 322 Q520 300 330 332 Q180 318 0 352Z" fill="url(#stone)" stroke="#ffffff" stroke-opacity=".12" stroke-width="5"/>
+    <path d="M0 186 Q180 156 330 168 Q520 142 700 162 Q860 144 1032 170" fill="none" stroke="#ffffff" stroke-opacity=".18" stroke-width="9"/>
+    <g fill="none" stroke="#000000" stroke-opacity=".14" stroke-width="5">
+      <path d="M0 350H1032M0 520H1032M0 184H1032"/>
+      <path d="M0 330H1032M0 500H1032"/>
+    </g>
+    <g transform="translate(0 350)" opacity=".85">
+      <use href="#arches" x="16"/><use href="#arches" x="108"/><use href="#arches" x="200"/><use href="#arches" x="292"/><use href="#arches" x="384"/><use href="#arches" x="476"/><use href="#arches" x="568"/><use href="#arches" x="660"/><use href="#arches" x="752"/><use href="#arches" x="844"/><use href="#arches" x="936"/>
+    </g>
+    <g transform="translate(0 520) scale(1.0 1.15)" opacity=".9">
+      <use href="#arches" x="16"/><use href="#arches" x="108"/><use href="#arches" x="200"/><use href="#arches" x="292"/><use href="#arches" x="384"/><use href="#arches" x="476"/><use href="#arches" x="568"/><use href="#arches" x="660"/><use href="#arches" x="752"/><use href="#arches" x="844"/><use href="#arches" x="936"/>
+    </g>
+    <g fill="#000000" fill-opacity=".09">
+      <path d="M0 168L120 148 120 160 0 182ZM240 154L350 146 350 158 240 168ZM480 134L600 138 600 150 480 148ZM720 150L840 136 840 148 720 164Z"/>
+    </g>
+    <path d="M0 184Q180 154 330 166Q520 140 700 160Q860 142 1032 168" fill="none" stroke="#ffffff" stroke-opacity=".2" stroke-width="3"/>
+  </g>
 </svg>
