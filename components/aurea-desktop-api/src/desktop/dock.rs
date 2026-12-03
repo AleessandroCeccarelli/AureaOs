@@ -283,7 +283,11 @@ struct LauncherTransition {
 
 impl Default for LauncherTransition {
     fn default() -> Self {
-        Self { from: 0.0, to: 0.0, started: std::time::Instant::now() }
+        Self {
+            from: 0.0,
+            to: 0.0,
+            started: std::time::Instant::now(),
+        }
     }
 }
 
@@ -300,7 +304,11 @@ impl LauncherTransition {
         };
         let progress = (self.from + (self.to - self.from) * eased).clamp(0.0, 1.0);
         let active = linear < 1.0 && (self.to - self.from).abs() > f32::EPSILON;
-        LauncherPresentation { progress, visible: progress > 0.001 || self.to > 0.0, active }
+        LauncherPresentation {
+            progress,
+            visible: progress > 0.001 || self.to > 0.0,
+            active,
+        }
     }
 }
 
@@ -330,7 +338,10 @@ impl DockPresentationController {
 
     /// Changes Launcher visibility, preserving the sampled position on reversal.
     pub fn set_launcher_open(&self, open: bool) {
-        let mut transition = self.launcher.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut transition = self
+            .launcher
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let now = std::time::Instant::now();
         let current = transition.sample(now).progress;
         let target = if open { 1.0 } else { 0.0 };
@@ -343,7 +354,10 @@ impl DockPresentationController {
 
     /// Returns a monotonic animation snapshot for the compositor render loop.
     pub fn launcher_presentation(&self, now: std::time::Instant) -> LauncherPresentation {
-        self.launcher.lock().unwrap_or_else(std::sync::PoisonError::into_inner).sample(now)
+        self.launcher
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .sample(now)
     }
 
     /// Returns whether the Launcher is currently visible or transitioning.
@@ -351,7 +365,6 @@ impl DockPresentationController {
         self.launcher_presentation(std::time::Instant::now()).visible
     }
 }
-
 
 #[cfg(test)]
 mod launcher_transition_tests {
