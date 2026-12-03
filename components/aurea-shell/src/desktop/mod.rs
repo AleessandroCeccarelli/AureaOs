@@ -189,11 +189,11 @@ mod tests {
     fn dock_appearance_tracks_the_global_desktop_theme() {
         let mut state = DesktopState::default();
         let light = state.dock_appearance();
-        assert_eq!(light.text_rgb, [18, 26, 36]);
+        assert_eq!(light.text_rgb, [26, 26, 26]);
 
         state.toggle_theme();
         let dark = state.dock_appearance();
-        assert_eq!(dark.text_rgb, [237, 243, 255]);
+        assert_eq!(dark.text_rgb, [245, 245, 245]);
         assert_ne!(light.surface_rgb, dark.surface_rgb);
     }
 
