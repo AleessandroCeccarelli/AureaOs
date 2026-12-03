@@ -42,9 +42,10 @@ impl<B: PowerBackend> PowerManager<B> {
     pub fn confirm_request(&mut self, confirmer: &str, id: &str, authority: &impl ConfirmationAuthority) -> Result<PowerRequestSnapshot> {
         if !authority.is_authorized_shell(confirmer) { return Err(PowerManagerError::ConfirmationDenied); }
         self.expire_pending_at(Instant::now());
-        if self.requests.has_unfinished_request() { return Err(PowerManagerError::AnotherTransitionInProgress); }
+        if self.requests.has_processing_request() { return Err(PowerManagerError::AnotherTransitionInProgress); }
         let action = {
             let request = self.requests.get(id)?;
+            if request.state() == PowerRequestState::Expired { return Err(PowerManagerError::RequestExpired); }
             if request.state() != PowerRequestState::AwaitingConfirmation { return Err(PowerManagerError::RequestNotPending); }
             if request.is_expired_at(Instant::now()) { return Err(PowerManagerError::RequestExpired); }
             request.action()
