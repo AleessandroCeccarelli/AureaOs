@@ -1079,7 +1079,7 @@ The current desktop task is the visual and runtime completion of Aurea Dock and 
 - Frame scene: `components/aurea-compositor/src/render.rs` carries Launcher open state.
 - Artwork: `components/aurea-compositor/src/drm/smithay_output/artwork.rs` draws the Dock plate, Aurea mark, Launcher dimmer/panel and shadow; `smithay_output.rs` composes them in the Smithay GLES output path.
 - Launcher panel geometry is large, anchored over the Aurea mark and extends to the right. The mark is layered above the panel.
-- Current shared material: Light `#F7FAFF`, Dark `#0F161F`, 58% base opacity, white edge. Dock and Launcher corner radius is 22 logical pixels. Shadow is offset, not expanded.
+- Current shared material: neutral Light `#F3F3F3`, neutral Dark `#202020`, 78% base opacity and a subtle theme-aware edge. Dock and Launcher corner radius is 22 logical pixels. Shadow is offset, not expanded.
 
 ### Explicitly not complete
 
