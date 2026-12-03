@@ -30,7 +30,7 @@ impl PowerAction {
     }
 
     /// Parses a stable public action identifier.
-    pub const fn from_identifier(identifier: &str) -> Option<Self> {
+    pub fn from_identifier(identifier: &str) -> Option<Self> {
         match identifier {
             "shutdown" => Some(Self::Shutdown),
             "restart" => Some(Self::Restart),
