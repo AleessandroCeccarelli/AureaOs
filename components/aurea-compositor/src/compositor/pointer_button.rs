@@ -175,8 +175,8 @@ impl AureaCompositor {
                                 .flatten()?;
                             let origin = bounds.origin();
                             let size = bounds.size();
-                            let presentation =
-                                style.presentation((size.width as f32, size.height as f32), true)?;
+                            let presentation = style
+                                .presentation((size.width as f32, size.height as f32), true)?;
                             let logical_width = size.width as f32;
                             let logical_height = size.height as f32;
                             let panel_width = (logical_width * 0.50).min(1280.0);
@@ -200,7 +200,8 @@ impl AureaCompositor {
                             let button_padding = 24.0_f32 * scale_factor;
                             let row_width = button_size * 3.0 + button_gap * 2.0;
                             let row_x = panel_x + animated_width - row_width - button_padding;
-                            let button_y = animated_y + animated_height - button_size - button_padding;
+                            let button_y =
+                                animated_y + animated_height - button_size - button_padding;
                             let local_x = (location.x - origin.x as f64) as f32;
                             let local_y = (location.y - origin.y as f64) as f32;
                             if local_y < button_y
