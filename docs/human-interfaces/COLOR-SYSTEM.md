@@ -1,101 +1,76 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
-# AureaOS Human Interfaces — Color Direction (Provisional)
+# AureaOS Human Interfaces — Color System
 
-## Purpose
+## Purpose and direction
 
-This document records the current, provisional color and surface direction for AureaOS. Values, names and roles may change during development; this is not a frozen visual standard. The desktop shell, native applications, system panels, and notifications should use these semantic tokens so that theme changes remain coherent and predictable.
+AureaOS follows the color direction of Windows 11 to preserve continuity for users moving between Windows and AureaOS. The interface uses calm neutral surfaces, clear graphite text, a familiar blue interactive accent, and coordinated light and dark themes.
 
-Aurea Palette is the current working name for the semantic color system. The present experiment uses a blue-gray foundation with a soft blue accent and a restrained warm accent reserved for identity highlights. These choices remain open to review. This keeps the interface familiar and readable while preserving a clear AureaOS personality.
+This is a design-language reference, not a reproduction of Windows artwork, branding, exact layouts or proprietary assets. AureaOS retains its own identity, icons, components and interaction details.
 
-## Aurea Palette
+The canonical semantic values live in `aurea-human-interfaces/design-system/tokens/index.css`. Components must consume semantic tokens rather than define private palettes.
 
-Values are sRGB hex colors. Semantic names describe their use; components should not select raw palette values independently.
+## Shared interactive colors
 
-### Shared accents
+| Token | Light | Dark | Use |
+| --- | --- | --- | --- |
+| `accent-primary` | `#0078d4` | `#60cdff` | Primary actions, selected controls and links |
+| `accent-strong` | `#0067c0` | `#4cc2ff` | Strong interactive emphasis |
+| `accent-soft` | `rgba(0, 120, 212, 0.12)` | `rgba(96, 205, 255, 0.14)` | Subtle selection and hover surfaces |
+| `focus` | `#005fb8` | `#60cdff` | Keyboard focus indication |
+
+The accent is functional: it identifies interactive and selected states. It is not a decorative background for entire windows or large content regions.
+
+## Light theme
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `accent-primary` | `#6fa6ff` | Primary accent for active controls, focus, and interactive emphasis |
-| `accent-strong` | `#4d8df7` | Stronger focus and active states |
-| `accent-soft` | `rgba(111, 166, 255, 0.16)` | Soft fill and selection states |
-| `accent-warm` | `#d8a86a` | Warm identity accent only for highlights and selected moments |
-| `accent-warm-soft` | `rgba(216, 168, 106, 0.18)` | Soft warm emphasis when needed |
-
-### Light theme
-
-| Token | Value | Use |
-| --- | --- | --- |
-| `surface-desktop` | `#edf4ff` | Desktop background |
+| `surface-desktop` | `#f3f3f3` | Neutral desktop canvas |
 | `surface-window` | `#ffffff` | Main window surface |
-| `surface-panel` | `rgba(255, 255, 255, 0.62)` | Semi-transparent panels and surfaces |
-| `surface-elevated` | `#f6f9ff` | Raised sections and elevated panels |
-| `text-primary` | `#121a24` | Primary text |
-| `text-secondary` | `#2f3d4d` | Secondary text |
-| `text-muted` | `#5d6d7f` | Tertiary and metadata text |
-| `border-subtle` | `rgba(17, 24, 39, 0.08)` | Light borders and separators |
-| `border-strong` | `rgba(17, 24, 39, 0.14)` | Stronger boundaries |
-| `focus` | `#3d7af6` | Keyboard focus and selected state |
-| `success` | `#3c7b5e` | Success state |
-| `warning` | `#bc8229` | Warning state |
-| `critical` | `#b6504a` | Error state |
-| `dock-bg` | `rgba(247, 250, 255, 0.58)` | Dock translucent fill |
-| `notification-bg` | `rgba(255, 255, 255, 0.72)` | Floating notification surface |
+| `surface-panel` | `rgba(249, 249, 249, 0.82)` | Floating and grouped panels |
+| `surface-elevated` | `#f9f9f9` | Raised content sections |
+| `text-primary` | `#1a1a1a` | Main text |
+| `text-secondary` | `#424242` | Supporting text |
+| `text-muted` | `#707070` | Metadata and tertiary text |
+| `border-subtle` | `rgba(0, 0, 0, 0.08)` | Subtle boundaries |
+| `border-strong` | `rgba(0, 0, 0, 0.14)` | Stronger boundaries |
 
-### Dark theme
+## Dark theme
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `surface-desktop` | `#0d1320` | Desktop background |
-| `surface-window` | `#101b2a` | Main window surface |
-| `surface-panel` | `rgba(17, 27, 42, 0.72)` | Semi-transparent panels and overlays |
-| `surface-elevated` | `#152336` | Elevated surfaces |
-| `text-primary` | `#edf3ff` | Primary text |
-| `text-secondary` | `#d2dcf1` | Secondary text |
-| `text-muted` | `#a7b5c9` | Metadata and tertiary text |
-| `border-subtle` | `rgba(255, 255, 255, 0.08)` | Light separators |
-| `border-strong` | `rgba(255, 255, 255, 0.12)` | Stronger boundaries |
-| `focus` | `#8bb9ff` | Keyboard focus and selected state |
-| `success` | `#63a77b` | Success state |
-| `warning` | `#d7a750` | Warning state |
-| `critical` | `#d26d63` | Error state |
-| `dock-bg` | `rgba(15, 22, 31, 0.58)` | Dock translucent fill |
-| `notification-bg` | `rgba(18, 27, 38, 0.72)` | Floating notification surface |
+| `surface-desktop` | `#202020` | Neutral dark desktop canvas |
+| `surface-window` | `#2b2b2b` | Main window surface |
+| `surface-panel` | `rgba(43, 43, 43, 0.88)` | Floating and grouped panels |
+| `surface-elevated` | `#333333` | Raised content sections |
+| `text-primary` | `#f5f5f5` | Main text |
+| `text-secondary` | `#d6d6d6` | Supporting text |
+| `text-muted` | `#a0a0a0` | Metadata and tertiary text |
+| `border-subtle` | `rgba(255, 255, 255, 0.08)` | Subtle boundaries |
+| `border-strong` | `rgba(255, 255, 255, 0.14)` | Stronger boundaries |
 
-## Glass surfaces
+## Surfaces, depth and materials
 
-Glass is a treatment for floating UI surfaces and notifications. It should be translucent, readable, and consistent across the shell.
+Use neutral layered surfaces and restrained elevation to establish hierarchy. Window content should remain stable and readable; translucency and blur are reserved for floating shell surfaces, menus, notifications and quick settings.
 
-| Token | Light | Dark |
-| --- | --- | --- |
-| `glass-fill` | `rgba(255, 255, 255, 0.28)` | `rgba(16, 27, 42, 0.36)` |
-| `glass-border` | `rgba(255, 255, 255, 0.58)` | `rgba(255, 255, 255, 0.10)` |
-| `glass-shadow` | `0 14px 30px rgba(17, 24, 39, 0.10)` | `0 18px 42px rgba(4, 9, 16, 0.42)` |
+A Mica-like neutral material may be used where the compositor can provide it reliably. It must degrade to an opaque neutral surface when blur, backdrop sampling or transparency is unavailable or disabled. Never rely on wallpaper color to provide text contrast.
 
-## Notifications
+## Status colors
 
-Notifications should remain compact, floating, and readable. They should follow the same semantic palette as the rest of the shell while using a more luminous glass treatment.
+Success, warning and critical colors communicate state only. They must be paired with labels, icons or other non-color cues and must not be confused with the primary interactive accent.
 
-This keeps the system modern and premium without making notifications visually noisy or difficult to read.
+## Geometry and typography
 
-## Theme behavior and accessibility
+Use shared semantic radius, spacing, typography and shadow tokens. Keep window and control geometry familiar and restrained, consistent with the Windows 11 continuity goal. Do not copy Windows system icons or brand artwork.
 
-- The system theme setting selects Light or Dark for the shell, native applications, and notifications.
-- Shared chrome and controls must use semantic tokens, not raw hard-coded values.
-- Maintain sufficient contrast for text and important UI boundaries.
-- The warm accent should be used sparingly and only for identity moments, not for general body text.
-- Focus, selection, hover, and pressed states must remain distinguishable without relying only on color.
+## Accessibility and theme behavior
+
+- Light and Dark retain the same information hierarchy and interaction model.
+- Maintain readable contrast for text, icons, boundaries and focus indicators.
+- Selected, hover, pressed and focus states remain distinguishable without color alone.
+- Respect reduced-transparency and reduced-motion preferences.
+- Prefer opaque neutral surfaces when transparency harms readability or performance.
 
 ## Source of truth
 
-The approved source of truth for visual values is:
-
-- `aurea-human-interfaces/design-system/tokens/index.css`
-
-The legacy theme files under `aurea-human-interfaces/themes/` remain as compatibility wrappers and should mirror the same approved values.
-
-## Font status
-
-The system default font is DA DEFINIRE.
-
-Aurea Sans is the intended future candidate, subject to approval and readiness. No final font stack should be promoted as a definitive choice until the repository font database and design review approve it.
+The canonical color and surface values are in `aurea-human-interfaces/design-system/tokens/index.css`. Legacy theme files are compatibility wrappers only and must not define a competing palette.
