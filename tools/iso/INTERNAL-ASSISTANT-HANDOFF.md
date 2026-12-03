@@ -1078,7 +1078,7 @@ The current desktop task is the visual and runtime completion of Aurea Dock and 
 - Launcher panel currently has no search field, app grid, Quaero results, focus/navigation implementation or complete dismissal/focus restoration behavior.
 - The Dock's quick-launch, running-app, window-preview, system-status and Quick Settings models do not yet constitute complete visible, interactive sections connected to real services.
 - Intelligent and Auto-hide visibility/reveal behavior require end-to-end verification.
-- Motion direction approved by user: subtle macOS-inspired open/close emerging from the Aurea mark, opacity plus minimal scale/translation, short easing, no bounce/overshoot, and interruption-safe reversal. **Not implemented in runtime yet.** The current Dock motion model is not a Launcher animation implementation. Add a dedicated Launcher transition state/controller and monotonic frame sampling, pass the sampled presentation into the immutable RenderScene, and request output redraws at animation cadence only while active. Ensure close animation keeps the panel drawable until opacity reaches zero; reverse from the current sampled frame.
+- Motion now has a source implementation: `DockPresentationController` owns a monotonic 220 ms Launcher transition, `LauncherPresentation` carries eased progress/visibility/activity into `RenderScene`, the GLES artwork applies opacity and a 0.94→1.0 scale while anchored to the mark, and the Calloop event loop schedules frames at 16 ms while active. Reversal samples the current progress and closing keeps artwork visible until near zero. This remains uncompiled/unverified in this work block; perform grouped rustfmt, Cargo checks/tests and CI before claiming correctness.
 
 ### Recent artwork commits
 
