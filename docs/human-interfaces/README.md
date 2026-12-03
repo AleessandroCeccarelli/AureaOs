@@ -45,7 +45,15 @@ App-specific layouts may differ, but applications should share:
 
 The design system should provide common foundations without forcing every application into an identical layout.
 
-## Named visual foundations\n\n- **Aurea Palette** — canonical semantic colors and theme-aware values.\n- **Aurea Form** — shared geometry, radii, surfaces, borders, spacing and proportions.\n- **Aurea Appearance** — system-wide theme and accessibility state, exposed through the Desktop API.\n- **Aurea Lumen** — system-level environmental display color adaptation, separate from the Light/Dark theme.\n\nSee [Aurea Appearance and Aurea Lumen](../architecture/AUREA-APPEARANCE-AND-LUMEN.md) for API ownership and implementation boundaries.\n\n## Design system structure
+## Named visual foundations
+
+- **Aurea Form** — shared geometry, radii, surfaces, borders, spacing and proportions.
+- **Aurea Appearance** — system-wide theme and accessibility state, exposed through the Desktop API.
+- **Aurea Lumen** — system-level environmental display color adaptation, separate from the Light/Dark theme.
+
+The canonical color direction is Windows 11-inspired: neutral light/dark surfaces, graphite text and a familiar blue accent for interactive states. AureaOS retains its own identity and does not copy Windows artwork or branding. See [Aurea Appearance and Aurea Lumen](../architecture/AUREA-APPEARANCE-AND-LUMEN.md) for API ownership and implementation boundaries.
+
+## Design system structure
 
 The design system is intended to provide a shared foundation for:
 
@@ -63,15 +71,11 @@ Changes to visual values should be made consistently across the token system rat
 
 The future shared UI library should consume these foundations instead of duplicating design decisions in each component. The desktop API exposes the resolved system theme and semantic color-token identifiers; Human Interfaces remains the owner of actual visual values and reusable presentation components.
 
-## Palette
+## Color direction
 
-The approved foundation is a blue-gray palette with a soft blue primary accent and a restrained warm accent for identity highlights only.
+AureaOS follows Windows 11 color continuity: neutral light and dark surfaces, graphite text, subtle neutral borders and a familiar blue interactive accent. Large interface surfaces remain neutral; blue is reserved for actions, selection, links and focus. Brand artwork may retain its own approved identity colors, but warm gold is not a general-purpose UI accent.
 
-This replaces earlier references that treated ivory, graphite, and gold as the dominant palette basis.
-
-The palette should remain consistent across light and dark themes while preserving appropriate contrast and readability.
-
-Color usage should follow semantic roles rather than relying on isolated hard-coded values in individual interfaces.
+The canonical semantic values are maintained in `aurea-human-interfaces/design-system/tokens/index.css`. All first-party interfaces must use these shared tokens rather than private palettes.
 
 ## Font status
 
