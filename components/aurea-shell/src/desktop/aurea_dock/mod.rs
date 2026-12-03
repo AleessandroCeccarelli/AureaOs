@@ -10,6 +10,8 @@
 //! by compositor-side services.
 
 mod appearance;
+mod launcher_mark;
+mod layout;
 mod manager;
 mod quick_launch;
 mod quick_settings;
@@ -18,8 +20,6 @@ mod sections;
 mod system_status;
 mod visibility;
 mod window_previews;
-mod launcher_mark;
-mod layout;
 
 pub use appearance::DockAppearance;
 pub use launcher_mark::LauncherMark;
