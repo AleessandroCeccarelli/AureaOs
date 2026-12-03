@@ -170,6 +170,18 @@ for size in 96 128 192 256; do
     install -m 0644 "$asset" "$LAUNCHER_ASSET_TARGET/"
 done
 
+# Export the theme-aware Colosseum low-relief used by the Launcher.
+bash "$SOURCE/tools/assets/render-colosseum-launcher.sh"
+COLOSSEUM_SOURCE="$SOURCE/aurea-human-interfaces/resources/illustrations/generated/colosseum-launcher"
+COLOSSEUM_TARGET=/usr/share/aureaos/human-interfaces/illustrations/generated/colosseum-launcher
+install -d -m 0755 "$COLOSSEUM_TARGET"
+for theme in light dark; do
+    asset="$COLOSSEUM_SOURCE/colosseum-relief-$theme-256.rgba"
+    [[ -s "$asset" ]] || fail "generated Colosseum Launcher relief is missing: $theme"
+    [[ "$(stat -c '%s' "$asset")" == 262144 ]] || fail "Colosseum Launcher relief has an invalid byte length: $theme"
+    install -m 0644 "$asset" "$COLOSSEUM_TARGET/"
+done
+
 # Export the Microsoft Fluent Settings symbol into bounded RGBA8 assets.
 # SVG parsing stays in the build environment; the compositor uses OpenGL ES textures.
 bash "$SOURCE/tools/assets/render-settings-symbols.sh"
