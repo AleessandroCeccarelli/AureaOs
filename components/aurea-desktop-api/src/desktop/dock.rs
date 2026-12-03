@@ -122,13 +122,13 @@ mod tests {
             mode: DockPresentationMode::Intelligent,
             surface: DockPresentationRect {
                 x: 0.0,
-                y: 1012.0,
+                y: 1000.0,
                 width: 1920.0,
                 height: 68.0,
             },
             launcher_mark: DockPresentationRect {
                 x: 20.0,
-                y: 1002.0,
+                y: 990.0,
                 width: 88.0,
                 height: 88.0,
             },
@@ -417,10 +417,14 @@ impl DockPresentationController {
 
     /// Changes Dock visibility while preserving the sampled position on reversal.
     pub fn set_dock_visible(&self, visible: bool) {
+        self.set_dock_visible_at(visible, std::time::Instant::now());
+    }
+
+    fn set_dock_visible_at(&self, visible: bool, now: std::time::Instant) {
         self.dock
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .set_visible(visible, std::time::Instant::now());
+            .set_visible(visible, now);
     }
 
     /// Returns the sampled Dock transition for one compositor frame.
@@ -469,20 +473,25 @@ mod launcher_transition_tests {
     #[test]
     fn dock_reveals_and_retracts_with_bounded_motion() {
         let controller = DockPresentationController::new();
-        controller.set_dock_visible(false);
-        let hidden = controller.dock_presentation(Instant::now() + Duration::from_millis(200));
+        let start = Instant::now();
+        controller.set_dock_visible_at(false, start);
+        let hidden = controller.dock_presentation(start + Duration::from_millis(200));
         assert!(!hidden.visible);
         assert_eq!(hidden.progress, 0.0);
 
-        controller.set_dock_visible(true);
-        let opening = controller.dock_presentation(Instant::now() + Duration::from_millis(90));
+        let opening_start = start + Duration::from_millis(200);
+        controller.set_dock_visible_at(true, opening_start);
+        let opening =
+            controller.dock_presentation(opening_start + Duration::from_millis(90));
         assert!(opening.visible);
         assert!(opening.active);
         assert!(opening.progress > 0.0 && opening.progress < 1.0);
         assert!(opening.offset_y > 0.0 && opening.offset_y < 12.0);
 
-        controller.set_dock_visible(false);
-        let closing = controller.dock_presentation(Instant::now() + Duration::from_millis(200));
+        let closing_start = opening_start + Duration::from_millis(90);
+        controller.set_dock_visible_at(false, closing_start);
+        let closing =
+            controller.dock_presentation(closing_start + Duration::from_millis(200));
         assert!(!closing.active);
         assert_eq!(closing.progress, 0.0);
         assert!(!closing.visible);
