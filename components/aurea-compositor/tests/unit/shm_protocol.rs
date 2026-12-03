@@ -13,7 +13,7 @@ fn compositor_initializes_wayland_shared_memory_state() {
         .expect("Wayland display should initialize for the SHM protocol test");
 
     let (interactions, _receiver) = desktop_interaction_channel();
-    let compositor = AureaCompositor::new(&display.handle(), interactions);
+    let compositor = AureaCompositor::new(&display.handle(), interactions, aurea_desktop_api::desktop::dock::DockPresentationController::new());
 
     // Construction registers the mandatory ARGB8888 and XRGB8888 wl_shm
     // formats through Smithay's ShmState global.
@@ -25,7 +25,7 @@ fn render_scene_captures_the_shared_desktop_selection() {
     let display = Display::<AureaCompositor>::new()
         .expect("Wayland display should initialize for the selection snapshot test");
     let (interactions, _receiver) = desktop_interaction_channel();
-    let compositor = AureaCompositor::new(&display.handle(), interactions.clone());
+    let compositor = AureaCompositor::new(&display.handle(), interactions.clone(, aurea_desktop_api::desktop::dock::DockPresentationController::new()));
 
     interactions
         .send(DesktopInteraction::DesktopItemSelected {
