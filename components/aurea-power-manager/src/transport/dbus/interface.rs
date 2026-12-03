@@ -5,10 +5,10 @@
 use std::sync::Mutex;
 
 use crate::{
-    ConfirmationAuthority, PowerAction, PowerBackend, PowerManager, PowerManagerError,
-    PowerManagerConfig,
+    ConfirmationAuthority, PowerAction, PowerBackend, PowerManager, PowerManagerConfig,
+    PowerManagerError,
 };
-use zbus::{interface, message::Header, fdo};
+use zbus::{fdo, interface, message::Header};
 
 /// D-Bus interface for a single Power Manager instance.
 pub struct PowerDbusInterface<B> {
@@ -40,9 +40,7 @@ impl<B: PowerBackend> PowerDbusInterface<B> {
             PowerManagerError::InvalidCaller | PowerManagerError::ConfirmationDenied => {
                 fdo::Error::AccessDenied(error.to_string())
             }
-            PowerManagerError::UnknownRequest => {
-                fdo::Error::UnknownObject(error.to_string())
-            }
+            PowerManagerError::UnknownRequest => fdo::Error::UnknownObject(error.to_string()),
             _ => fdo::Error::Failed(error.to_string()),
         }
     }
