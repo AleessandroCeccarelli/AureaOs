@@ -74,7 +74,10 @@ fn run_with_shutdown_handler(
     );
     let (event_bus, receiver) = EventBus::new();
     let (interaction_sender, interaction_receiver) = desktop_interaction_channel();
-    runtime.desktop_state_mut().settings.set_locale(config.locale);
+    runtime
+        .desktop_state_mut()
+        .settings
+        .set_locale(config.locale);
 
     let shutdown = ShutdownSignal::new();
     let server_shutdown = shutdown.clone();
