@@ -45,17 +45,17 @@ impl DockAppearance {
     /// Resolves dock material and foreground colors from the global desktop theme.
     pub fn for_theme(theme: DesktopTheme) -> Self {
         let (surface_rgb, text_rgb, secondary_text_rgb, border_rgb) = match theme {
-            DesktopTheme::Light => ([247, 250, 255], [18, 26, 36], [47, 61, 77], [255, 255, 255]),
+            DesktopTheme::Light => ([243, 243, 243], [26, 26, 26], [66, 66, 66], [255, 255, 255]),
             DesktopTheme::Dark => (
-                [15, 22, 31],
-                [237, 243, 255],
-                [210, 220, 241],
+                [32, 32, 32],
+                [245, 245, 245],
+                [214, 214, 214],
                 [255, 255, 255],
             ),
         };
 
         Self {
-            surface_opacity: 0.58,
+            surface_opacity: 0.78,
             surface_rgb,
             text_rgb,
             secondary_text_rgb,
