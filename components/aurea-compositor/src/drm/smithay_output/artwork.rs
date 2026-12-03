@@ -31,7 +31,7 @@ impl SmithayDrmOutput {
     fn dock_material(theme: DesktopTheme) -> ([u8; 3], [u8; 3], f32) {
         match theme {
             DesktopTheme::Light => ([247, 250, 255], [255, 255, 255], 0.58),
-            DesktopTheme::Dark => ([25, 33, 48], [105, 125, 153], 0.82),
+            DesktopTheme::Dark => ([15, 22, 31], [255, 255, 255], 0.58),
         }
     }
 
@@ -1237,7 +1237,7 @@ mod dock_launcher_material_tests {
     fn launcher_and_dock_share_dark_material() {
         assert_eq!(
             SmithayDrmOutput::dock_material(DesktopTheme::Dark),
-            ([25, 33, 48], [105, 125, 153], 0.82)
+            ([15, 22, 31], [255, 255, 255], 0.58)
         );
     }
 
