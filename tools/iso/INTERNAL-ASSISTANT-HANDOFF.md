@@ -1058,3 +1058,30 @@ The current aurea-live-session wrapper runs aurea-desktop once, prints the exit 
 - Workspace switching now translates the incoming scene over 200 ms with smoothstep easing: mapped toplevels and popups, active wallpaper, and desktop icon/selection artwork move horizontally together from the incoming edge. The native pointer and number OSD stay anchored; the existing low-alpha premultiplied blue-gray sweep remains as a subtle accent below them. This is a single incoming-scene translation only: the outgoing workspace is not captured/rendered alongside it, so the exposed edge uses the desktop clear color rather than the previous desktop frame. Do not describe this as a full dual-scene cross-slide. Primary/secondary pointer presses are consumed during the 200 ms movement because hit testing remains in stable logical coordinates; the matching release is consumed too.
 - Workspace item collections, positions and selections remain runtime-only. Wallpaper persistence is implemented at the store/startup layer, but the Settings UI that lets users change and save each workspace independently is not yet implemented.
 - Grouped formatting/build/tests/CI and physical workspace-switch/OSD/transition validation remain pending. Do not claim hardware visibility or animation smoothness until observed A live compositor/server setter now updates one workspace wallpaper and requests output frames without changing the other workspaces..
+
+## Dock and Launcher continuation checkpoint — 2026-12-03
+
+The current desktop task is the visual and runtime completion of Aurea Dock and its Launcher. Do not divert into ISO work unless the user explicitly changes priority.
+
+### Source state on main
+
+- Dock model: `components/aurea-shell/src/desktop/aurea_dock/` is split into appearance, motion, layout, manager, quick launch, running apps, sections, system status, Quick Settings and window previews. This is state/policy infrastructure, not a complete visible Dock.
+- Shared presentation contract: `components/aurea-desktop-api/src/desktop/dock.rs` contains the Dock presentation geometry/style/controller used across Shell and compositor.
+- Launcher state: `components/aurea-shell/src/desktop/launcher.rs`; Shell publishes open/closed state through `DockPresentationController` in `components/aurea-shell/src/runtime.rs`.
+- Frame scene: `components/aurea-compositor/src/render.rs` carries Launcher open state.
+- Artwork: `components/aurea-compositor/src/drm/smithay_output/artwork.rs` draws the Dock plate, Aurea mark, Launcher dimmer/panel and shadow; `smithay_output.rs` composes them in the Smithay GLES output path.
+- Launcher panel geometry is large, anchored over the Aurea mark and extends to the right. The mark is layered above the panel.
+- Current shared material: Light `#F7FAFF`, Dark `#0F161F`, 58% base opacity, white edge. Dock and Launcher corner radius is 22 logical pixels. Shadow is offset, not expanded.
+
+### Explicitly not complete
+
+- Launcher panel currently has no search field, app grid, Quaero results, focus/navigation implementation or complete dismissal/focus restoration behavior.
+- The Dock's quick-launch, running-app, window-preview, system-status and Quick Settings models do not yet constitute complete visible, interactive sections connected to real services.
+- Intelligent and Auto-hide visibility/reveal behavior require end-to-end verification.
+- Motion direction approved by user: subtle macOS-inspired open/close emerging from the Aurea mark, opacity plus minimal scale/translation, short easing, no bounce/overshoot, and interruption-safe reversal. **Not implemented in runtime yet.** The current Dock motion model is not a Launcher animation implementation. Add a dedicated Launcher transition state/controller and monotonic frame sampling, pass the sampled presentation into the immutable RenderScene, and request output redraws at animation cadence only while active. Ensure close animation keeps the panel drawable until opacity reaches zero; reverse from the current sampled frame.
+
+### Recent artwork commits
+
+`01a2388` Launcher geometry; `bcdc24c` z-order/Aurea mark; `14a8cb9` shared theme material; `f1f1cef` material tests; `48380fa` wider panel and offset shadow; `3c6c65f` dark material aligned with Dock; `442f419` shadow radius aligned with Dock.
+
+No grouped rustfmt, Cargo build/tests or new CI run has been performed for this artwork series. No new ISO build, QEMU run or physical display validation is claimed. Next step: implement real interruptible Launcher motion and redraw scheduling, then continue panel visual refinement before adding Launcher content. Preserve Fedora 45, Wayland, Smithay GLES2/EGL, modular file responsibilities and direct repository implementation.
