@@ -63,14 +63,14 @@ for theme in "${THEMES[@]}"; do
         for size in "${SIZES[@]}"; do
             png="${temporary_dir}/settings-${variant}-${theme}-${size}.png"
             rgba="${OUTPUT_ROOT}/settings-${variant}-${theme}-${size}.rgba"
-            "${RENDERER}" --format=png --width="${size}" --height="${size}" \\
+            "${RENDERER}" --format=png --width="${size}" --height="${size}" \
                 "${themed_source}" --output="${png}"
             "${PYTHON}" "${SCRIPT_DIR}/png_to_rgba.py" "${png}" "${rgba}"
 
             expected_bytes=$(( size * size * 4 ))
             actual_bytes="$(stat -c '%s' "${rgba}")"
             if [[ "${actual_bytes}" -ne "${expected_bytes}" ]]; then
-                printf 'Unexpected RGBA byte length for %s: %s (expected %s)\n' \\
+                printf 'Unexpected RGBA byte length for %s: %s (expected %s)\n' \
                     "${rgba}" "${actual_bytes}" "${expected_bytes}" >&2
                 exit 1
             fi
