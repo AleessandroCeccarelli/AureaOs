@@ -36,7 +36,7 @@ impl DockLayout {
     /// Calculates the Dock in logical output coordinates.
     ///
     /// The bar spans the complete output width and rests on its lower edge.
-    /// The oversized launcher mark protrudes evenly above and below the bar.
+    /// The oversized launcher mark uses its configured upper protrusion.
     /// Invalid or undersized output geometry is rejected rather than clipped.
     pub fn for_output(output_size: (f32, f32), appearance: DockAppearance) -> Option<Self> {
         let (width, height) = output_size;
@@ -47,6 +47,7 @@ impl DockLayout {
             || !appearance.surface_height.is_finite()
             || !appearance.launcher_mark_height.is_finite()
             || !appearance.launcher_mark_overhang.is_finite()
+            || appearance.launcher_mark_overhang < 0.0
             || !appearance.bottom_inset.is_finite()
             || appearance.surface_height <= 0.0
             || appearance.launcher_mark_height <= 0.0
@@ -58,7 +59,7 @@ impl DockLayout {
 
         let surface_y = height - appearance.bottom_inset - appearance.surface_height;
         let mark_size = appearance.launcher_mark_height;
-        let mark_y = surface_y + (appearance.surface_height - mark_size) / 2.0;
+        let mark_y = surface_y - appearance.launcher_mark_overhang;
         let mark_x = 20.0;
         if mark_size + mark_x > width {
             return None;
