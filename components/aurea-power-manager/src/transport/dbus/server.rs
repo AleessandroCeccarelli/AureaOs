@@ -63,10 +63,11 @@ pub fn start_in_process() -> Result<
                     connection.request_name(BUS_NAME).await
                 })
                 .map_err(|error| error.to_string())?;
-                Ok((shell_handle, notification_receiver))
+                Ok((shell_handle, notification_receiver, connection))
             })();
             match startup {
-                Ok((handle, receiver)) => {
+                Ok((handle, receiver, connection)) => {
+                    let _connection = connection;
                     if ready_sender.send(Ok((handle, receiver))).is_ok() {
                         loop {
                             thread::park();
