@@ -12,7 +12,7 @@ pub mod dispatcher;
 pub mod error;
 pub mod event;
 pub mod event_bus;
+mod power_actions;
 pub mod runtime;
 pub mod session;
-mod power_actions;
 pub mod state;
