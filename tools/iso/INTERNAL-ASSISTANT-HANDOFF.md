@@ -1,6 +1,6 @@
 # AureaOS ISO Factory — Internal Assistant Handoff
 
-Last updated: 2026-12-02  
+Last updated: 2026-12-03  
 Branch: `main`  
 Repository: `AleessandroCeccarelli/AureaOs`
 
@@ -40,6 +40,14 @@ Wallpaper JPEG decoding and Xcursor parsing run in bounded workers; their decode
 5. **Video playback:** only after the first desktop is physically visible, define and implement a real client/video presentation path if it is still in the product scope. The current Smithay scene compositor is not evidence that a complete media playback pipeline exists.
 
 **Evidence boundary:** this source review confirms connected code paths and the recovery retry change; it does not prove current compilation, green CI, successful KIWI ISO creation, KMS scanout or physical display behavior. Never claim any of those without observing the corresponding result.
+
+## Grouped CI and ISO gate — 2026-12-03
+
+The current code passed GitHub Rust CI on commit `6b65c737ef4b20b97865becccba7ed7dae67bdac`, run `47063220841`: Fedora 45 workspace build/tests, native media/desktop compatibility, rustfmt, and dependency audit all completed successfully. The current `main` HEAD `5d1c20177345639160ce98e17dc0484d5d5781d3` is a documentation-only descendant; no source code changed after the green run.
+
+No KIWI ISO run is recorded for this current source. The ISO workflow is manual-only and reserved for remote diagnostics; production ISO creation must remain native on the user's Fedora 45 workstation, with the result in `~/Documenti`. Do not claim a current ISO exists or is structurally validated.
+
+**Next action:** on the Fedora workstation, update the clean `main` checkout and run `bash tools/iso/build-live-iso.sh`. Preserve its workspace and all logs. Require successful KIWI prepare, desktop compilation, KIWI create, and the structural validator before checksum verification and QEMU/OVMF testing. Then test the same image directly on the Lenovo. The acceptance target remains the embedded AureaOS wallpaper plus a visible, physically moving pointer.
 
 Historical sections below retain dated migration notes and may describe earlier OpenGL ES/legacy states. The current status above and the active source files take precedence.
 
