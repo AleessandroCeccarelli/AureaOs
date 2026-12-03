@@ -398,8 +398,8 @@ impl SmithayDrmOutput {
         // The panel scales gently from the Aurea mark; the bottom edge stays
         // visually attached to the Dock throughout the transition.
         let scale_factor = 0.94 + 0.06 * progress;
-        let animated_width = panel_width * scale_factor;
-        let animated_height = panel_height * scale_factor;
+        let animated_width = panel_width * scale as f32_factor;
+        let animated_height = panel_height * scale as f32_factor;
         let animated_x = panel_x + (panel_width - animated_width) * 0.5;
         let animated_y = panel_y + panel_height - animated_height;
 
@@ -477,8 +477,8 @@ impl SmithayDrmOutput {
             .map_err(|error| format!("Launcher shadow upload failed: {error}"))?;
 
         let shadow_location = (
-            f64::from((animated_x - 6.0) * scale),
-            f64::from((animated_y + 7.0) * scale),
+            f64::from((animated_x - 6.0) * scale as f32),
+            f64::from((animated_y + 7.0) * scale as f32),
         );
         let shadow_size = (
             (f64::from(animated_width + 12.0) * scale).round() as i32,
@@ -496,8 +496,8 @@ impl SmithayDrmOutput {
         }
 
         let location = (
-            f64::from(animated_x * scale),
-            f64::from(animated_y * scale),
+            f64::from(animated_x * scale as f32),
+            f64::from(animated_y * scale as f32),
         );
         let size = (
             (f64::from(animated_width) * scale).round() as i32,

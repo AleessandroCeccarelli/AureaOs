@@ -152,12 +152,12 @@ impl AureaCompositor {
                             true,
                         )?;
                         let local_pointer = (
-                            (location.x - f64::from(origin.x)) as f32,
-                            (location.y - f64::from(origin.y)) as f32,
+                            (location.x - origin.x as f64) as f32,
+                            (location.y - origin.y as f64) as f32,
                         );
                         presentation.launcher_mark.contains(local_pointer).then_some(())
                     })
-                    .is_some();         .is_some();
+                    .is_some();
                 if launcher_hit {
                     if self
                         .desktop_interactions

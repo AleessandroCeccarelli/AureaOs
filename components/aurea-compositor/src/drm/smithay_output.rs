@@ -56,7 +56,6 @@ use crate::{
 render_elements! {
     AureaGlesRenderElement<=GlesRenderer>;
     Wallpaper=TextureRenderElement<GlesTexture>,
-    Dock=TextureRenderElement<GlesTexture>,
     Surface=WaylandSurfaceRenderElement<GlesRenderer>,
 }
 

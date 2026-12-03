@@ -168,7 +168,6 @@ impl GlesDesktopArtworkCache {
             location,
             &artwork.buffer,
             None,
-            Some(alpha.clamp(0.0, 1.0)),
             Some(size),
             kind,
         ))

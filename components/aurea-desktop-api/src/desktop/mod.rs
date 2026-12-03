@@ -19,7 +19,7 @@ mod window_preview_layout;
 
 pub use dock::{
     DockPresentation, DockPresentationController, DockPresentationMode, DockPresentationRect,
-    DockPresentationStyle,
+    DockPresentationStyle, LauncherPresentation,
 };
 pub use context_menu::{
     DesktopContextMenuCommand, DesktopContextMenuItem, DesktopContextMenuLayout,
