@@ -529,9 +529,9 @@ impl SmithayDrmOutput {
             elements.insert(0, element.into());
         }
 
-        // A faint panoramic Colosseum relief is composited over the Launcher
-        // plate. The master is theme-aware, transparent, and remains behind
-        // future search/app content while spanning the complete panel.
+        // The approved original Colosseum photograph is the Launcher
+        // background, not a decorative badge or a newly drawn illustration.
+        // It fills the complete panel behind future search and app content.
         let relief = colosseum_launcher_relief_asset(scene.context_menu_theme());
         if let Some(relief_snapshot) = self
             .desktop_artwork_snapshots
@@ -540,27 +540,13 @@ impl SmithayDrmOutput {
         {
             self.desktop_artwork_cache
                 .prepare(renderer, relief.key, relief_snapshot.clone())
-                .map_err(|error| format!("Colosseum Launcher relief upload failed: {error}"))?;
-            // The master artwork is a square transparent canvas containing the
-            // original panoramic Colosseum image in its lower 61%. Draw the
-            // canvas square so the embedded image keeps its native proportions.
-            let relief_side = (panel_width.min(panel_height) * 0.90).max(1.0);
-            let relief_x = panel_x + (panel_width - relief_side) * 0.5;
-            let relief_y = panel_y + panel_height - relief_side;
-            let relief_location = (
-                f64::from(relief_x * scale as f32),
-                f64::from(relief_y * scale as f32),
-            );
-            let relief_size = (
-                (f64::from(relief_side) * scale).round() as i32,
-                (f64::from(relief_side) * scale).round() as i32,
-            );
+                .map_err(|error| format!("Colosseum Launcher background upload failed: {error}"))?;
             if let Some(element) = self.desktop_artwork_cache.render_element_with_alpha(
                 &relief.key,
-                relief_location,
-                relief_size,
+                location,
+                size,
                 scale,
-                opacity * 0.72,
+                opacity * 0.38,
                 smithay::backend::renderer::element::Kind::Unspecified,
             ) {
                 elements.insert(0, element.into());
