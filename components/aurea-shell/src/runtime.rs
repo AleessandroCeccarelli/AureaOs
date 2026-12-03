@@ -248,6 +248,11 @@ impl ShellRuntime {
             DesktopInteraction::ShowContextMenu { position } => {
                 self.desktop.panels.show_context_menu(position);
             }
+            DesktopInteraction::OpenSystemSettings => {
+                self.desktop.launcher.close();
+                self.desktop.settings.open();
+                self.desktop.panels.show(DesktopPanel::SystemSettings);
+            }
             DesktopInteraction::DismissActivePanel => {
                 self.desktop.panels.close();
             }
@@ -257,10 +262,21 @@ impl ShellRuntime {
             DesktopInteraction::DismissContextMenu => {
                 self.desktop.panels.close_context_menu();
             }
-            DesktopInteraction::ContextMenuCommandSelected { .. } => {
+            DesktopInteraction::ContextMenuCommandSelected { command } => {
                 self.desktop.panels.close_context_menu();
-                // The selected command remains queued for the owning desktop service.
-                // Filesystem and settings operations are not executed by the shell loop.
+                match command {
+                    aurea_desktop_api::desktop::DesktopContextMenuCommand::OpenDisplaySettings => {
+                        self.desktop.settings.open_category(crate::desktop::SettingsCategory::DisplayVideo);
+                        self.desktop.panels.show(DesktopPanel::SystemSettings);
+                    }
+                    aurea_desktop_api::desktop::DesktopContextMenuCommand::OpenPersonalization => {
+                        self.desktop.settings.open_category(crate::desktop::SettingsCategory::Appearance);
+                        self.desktop.panels.show(DesktopPanel::SystemSettings);
+                    }
+                    _ => {
+                        // Filesystem commands remain queued for their owning desktop service.
+                    }
+                }
             }
             DesktopInteraction::DesktopItemSelected { ref id } => {
                 self.desktop.select_item(id.clone());
