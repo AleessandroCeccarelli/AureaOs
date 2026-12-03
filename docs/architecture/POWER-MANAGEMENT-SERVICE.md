@@ -111,7 +111,7 @@ Locale selection must use the existing AureaOS locale preference when available,
 
 ## 9. Current implementation status
 
-The Launcher already emits `PowerActionRequested` for its three controls, and Shell currently executes the action by spawning `systemctl --no-block`. This is an internal prototype path only; it is not the public application API described here. The language-neutral API now defines stable action and request-state identifiers, plus the permitted request-state transitions. The D-Bus XML includes an explicit confirmation method, but its caller authentication and Shell integration are not implemented yet.
+The Launcher already emits `PowerActionRequested` for its three controls. Until the authenticated Power Management service and Shell confirmation UI are implemented, the Shell deliberately refuses all power actions; it does not spawn `systemctl` or perform an unconfirmed transition. The language-neutral API now defines stable action and request-state identifiers, plus the permitted request-state transitions. The D-Bus XML includes an explicit confirmation method, but its caller authentication and Shell integration are not implemented yet. The current Shell backend is fail-closed and returns an explicit unsupported error for shutdown, restart and suspend.
 
 The repository already includes D-Bus, Polkit and systemd packages in the Fedora image and documents reverse-DNS D-Bus naming. However, the Rust workspace currently has no D-Bus binding dependency, no AureaOS Power Management service, no AureaOS Polkit action/rule set and no dedicated AureaOS service unit. These gaps must be closed in the implementation sequence above.
 
