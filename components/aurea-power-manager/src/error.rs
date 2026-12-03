@@ -3,8 +3,14 @@
 pub type Result<T> = std::result::Result<T, PowerManagerError>;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PowerManagerError {
-    InvalidCaller, UnknownRequest, RequestNotPending, RequestExpired,
-    ConfirmationDenied, AnotherTransitionInProgress, BackendUnavailable, BackendRejected,
+    InvalidCaller,
+    UnknownRequest,
+    RequestNotPending,
+    RequestExpired,
+    ConfirmationDenied,
+    AnotherTransitionInProgress,
+    BackendUnavailable,
+    BackendRejected,
 }
 impl std::fmt::Display for PowerManagerError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
