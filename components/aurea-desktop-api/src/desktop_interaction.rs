@@ -46,7 +46,7 @@ pub enum DesktopInteraction {
     /// Requests a system power action from a Launcher control.
     PowerActionRequested {
         action: PowerAction,
-    }
+    },
     /// Dismisses the desktop context menu without affecting other panels.
     DismissContextMenu,
     /// Activates a command selected from the desktop context menu.
