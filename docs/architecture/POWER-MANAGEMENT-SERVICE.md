@@ -159,3 +159,7 @@ ShellRuntime now exposes separate operations for inspecting, cancelling and expl
 ### 9.5 Launcher request path and panel state
 
 Launcher power intents are now routed into the trusted in-process Shell capability. Shell creates a normal Power Manager request, stores its immutable snapshot, and marks PowerConfirmation as the active desktop panel. Requests arriving over the public D-Bus adapter are routed into the same pending-request state. The panel enum is currently presentation state only: the compositor does not yet draw a confirmation dialog, and no input controls are wired to approve or cancel it. The explicit runtime approval/cancellation methods remain the only path to a transition.
+
+### 9.6 Launcher power-control labels
+
+The Launcher power-control artwork is generated from the retained Fluent SVG masters by `tools/assets/render-launcher-power-actions.sh`. Each control is a single theme-aware RGBA asset containing its symbol and a separately rendered Italian text label beneath it: **Arresta**, **Riavvia**, and **Sospendi**. The labels are part of the asset-generation step, not embedded in the SVG icon masters, so they remain aligned with their corresponding controls and are regenerated for all supported output densities and both desktop themes during native ISO preparation.
