@@ -14,7 +14,6 @@ use std::{
 #[cfg(feature = "drm")]
 use aurea_desktop_api::{
     desktop_interaction::DesktopInteractionSender,
-    desktop::DockPresentationController,
     input::{
         DesktopPointerBehaviorCommand, PointerSettingsCommand, TouchpadSettingsCommand,
         desktop_pointer_behavior_channel, pointer_settings_channel, touchpad_settings_channel,
