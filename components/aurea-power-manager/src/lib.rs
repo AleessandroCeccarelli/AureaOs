@@ -16,3 +16,4 @@ pub use error::{PowerManagerError, Result};
 pub use manager::{PowerManager, PowerManagerConfig};
 pub use request::{PowerRequest, PowerRequestSnapshot};
 pub use request_store::RequestStore;
+pub use transport::dbus::ShellConfirmationHandle;
