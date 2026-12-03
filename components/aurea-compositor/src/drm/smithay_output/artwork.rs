@@ -18,7 +18,8 @@ use aurea_desktop_api::desktop::DesktopTrashState;
 use crate::{
     desktop::{
         DesktopIconTextureKey, DesktopTheme, aurea_launcher_mark_asset, desktop_context_menu_asset,
-        desktop_icon_asset, desktop_item_geometries, fluent_settings_symbol_asset,\n        load_desktop_icon_snapshot,
+        desktop_icon_asset, desktop_item_geometries, fluent_settings_symbol_asset,
+        load_desktop_icon_snapshot,
     },
     render::{RenderScene, shm_buffer::ShmBufferSnapshot},
     renderer::RenderTarget,
