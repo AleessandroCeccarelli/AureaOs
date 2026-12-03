@@ -12,6 +12,7 @@ use aurea_desktop_api::{
     desktop::DesktopTrashState,
     desktop_interaction::DesktopInteractionSender,
     display::DisplayColorController,
+    desktop::dock::DockPresentationController,
     input::{DesktopPointerBehaviorCommand, PointerSettingsCommand, TouchpadSettingsCommand},
     keyboard::KeyboardLayoutId,
 };
@@ -101,6 +102,7 @@ impl CompositorFactory for WaylandCompositorFactory {
     fn create(
         &self,
         display_color: DisplayColorController,
+        dock_presentation: DockPresentationController,
         interactions: DesktopInteractionSender,
         touchpad_settings: std::sync::mpsc::Receiver<TouchpadSettingsCommand>,
         pointer_settings: std::sync::mpsc::Receiver<PointerSettingsCommand>,
@@ -110,6 +112,7 @@ impl CompositorFactory for WaylandCompositorFactory {
             &self.socket_name,
             &self.seat,
             display_color,
+            dock_presentation,
             interactions,
             touchpad_settings,
             pointer_settings,
