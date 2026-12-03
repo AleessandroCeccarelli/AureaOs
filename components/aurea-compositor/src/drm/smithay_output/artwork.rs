@@ -27,6 +27,14 @@ use crate::{
 use super::{AureaGlesRenderElement, SmithayDrmOutput};
 
 impl SmithayDrmOutput {
+    /// Shared Dock/Launcher material derived from the active desktop theme.
+    fn dock_material(theme: DesktopTheme) -> ([u8; 3], [u8; 3], f32) {
+        match theme {
+            DesktopTheme::Light => ([247, 250, 255], [255, 255, 255], 0.58),
+            DesktopTheme::Dark => ([25, 33, 48], [105, 125, 153], 0.82),
+        }
+    }
+
     /// Composes the neutral floating Dock plate above windows and below the pointer.
     ///
     /// The plate is rasterized into a small renderer-owned RGBA snapshot and
@@ -42,6 +50,7 @@ impl SmithayDrmOutput {
         let Some(dock) = scene.dock() else {
             return Ok(());
         };
+        let (surface_rgb, border_rgb, surface_opacity) = Self::dock_material(scene.context_menu_theme());
         let scale = target.effective_scale();
         let logical_output = (
             target.width() as f32 / scale as f32,
@@ -71,9 +80,9 @@ impl SmithayDrmOutput {
         let key = DesktopIconTextureKey {
             asset_id: "system:aurea-dock-surface",
             revision: dock_surface_revision(
-                dock.surface_rgb,
-                dock.border_rgb,
-                dock.surface_opacity,
+                surface_rgb,
+                border_rgb,
+                surface_opacity,
                 radius_x,
                 radius_y,
                 texture_width,
@@ -87,9 +96,9 @@ impl SmithayDrmOutput {
                 Some(dock_surface_snapshot(
                     texture_width,
                     texture_height,
-                    dock.surface_rgb,
-                    dock.border_rgb,
-                    dock.surface_opacity,
+                    surface_rgb,
+                    border_rgb,
+                    surface_opacity,
                     radius_x,
                     radius_y,
                 )?),
@@ -362,6 +371,7 @@ impl SmithayDrmOutput {
         let Some(dock) = scene.dock() else {
             return Ok(());
         };
+        let (surface_rgb, border_rgb, surface_opacity) = Self::dock_material(scene.context_menu_theme());
         let scale = target.effective_scale();
         let logical_width = target.width() as f32 / scale as f32;
         let logical_height = target.height() as f32 / scale as f32;
@@ -390,9 +400,9 @@ impl SmithayDrmOutput {
         let key = DesktopIconTextureKey {
             asset_id: "system:aurea-launcher-panel",
             revision: dock_surface_revision(
-                dock.surface_rgb,
-                dock.border_rgb,
-                dock.surface_opacity,
+                surface_rgb,
+                border_rgb,
+                surface_opacity,
                 radius_x,
                 radius_y,
                 texture_width,
@@ -406,9 +416,9 @@ impl SmithayDrmOutput {
                 Some(dock_surface_snapshot(
                     texture_width,
                     texture_height,
-                    dock.surface_rgb,
-                    dock.border_rgb,
-                    dock.surface_opacity,
+                    surface_rgb,
+                    border_rgb,
+                    surface_opacity,
                     radius_x,
                     radius_y,
                 )?),
