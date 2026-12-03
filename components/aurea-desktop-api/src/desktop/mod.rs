@@ -18,7 +18,7 @@ mod wallpaper_preferences;
 mod window_preview_layout;
 
 pub use dock::{
-    DockPresentation, DockPresentationController, DockPresentationMode, DockPresentationRect,
+    DockMotionPresentation, DockPresentation, DockPresentationController, DockPresentationMode, DockPresentationRect,
     DockPresentationStyle, LauncherPresentation,
 };
 pub use context_menu::{
