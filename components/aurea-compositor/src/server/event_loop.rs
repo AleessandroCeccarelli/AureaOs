@@ -156,6 +156,7 @@ impl WaylandServer {
             Some(drm_session),
             Some(drm_device),
             DisplayColorController::new(),
+            DockPresentationController::new(),
             interactions,
             touchpad_settings,
             pointer_settings,
