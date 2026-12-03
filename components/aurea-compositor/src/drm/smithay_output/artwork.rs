@@ -359,31 +359,58 @@ impl SmithayDrmOutput {
             elements.insert(0, element.into());
         }
 
+        let Some(dock) = scene.dock() else {
+            return Ok(());
+        };
         let scale = target.effective_scale();
         let logical_width = target.width() as f32 / scale as f32;
         let logical_height = target.height() as f32 / scale as f32;
-        let panel_width = (logical_width * 0.72).min(900.0).min(logical_width - 32.0);
-        let panel_height = (logical_height * 0.70).min(640.0).min(logical_height - 32.0);
+
+        // The Launcher grows out of the Aurea mark instead of appearing in the
+        // center of the screen. Its lower edge visually meets the mark while
+        // the broad panel expands to the right.
+        let panel_width = (logical_width * 0.72).min(1040.0);
+        let panel_height = (logical_height * 0.70).min(720.0);
+        let panel_x = (dock.launcher_mark.x + dock.launcher_mark.width * 0.68)
+            .min((logical_width - 32.0).max(0.0));
+        let panel_y = (dock.launcher_mark.y + 12.0 - panel_height)
+            .max(16.0);
+        let panel_width = panel_width.min((logical_width - panel_x - 16.0).max(0.0));
+        let panel_height = panel_height.min((dock.launcher_mark.y + 12.0 - panel_y).max(0.0));
         if panel_width < 1.0 || panel_height < 1.0 {
             return Ok(());
         }
 
+        let texture_width = 256_u32;
+        let texture_height = 192_u32;
+        let radius_x = (f64::from(dock.corner_radius) * f64::from(texture_width)
+            / f64::from(panel_width * scale)) as f32;
+        let radius_y = (f64::from(dock.corner_radius) * f64::from(texture_height)
+            / f64::from(panel_height * scale)) as f32;
         let key = DesktopIconTextureKey {
             asset_id: "system:aurea-launcher-panel",
-            revision: 1,
-            pixel_size: 256,
+            revision: dock_surface_revision(
+                dock.surface_rgb,
+                dock.border_rgb,
+                dock.surface_opacity,
+                radius_x,
+                radius_y,
+                texture_width,
+                texture_height,
+            ),
+            pixel_size: texture_width,
         };
         if !self.desktop_artwork_snapshots.contains_key(&key) {
             self.desktop_artwork_snapshots.insert(
                 key,
                 Some(dock_surface_snapshot(
-                    256,
-                    192,
-                    [242, 246, 252],
-                    [255, 255, 255],
-                    0.96,
-                    18.0,
-                    18.0,
+                    texture_width,
+                    texture_height,
+                    dock.surface_rgb,
+                    dock.border_rgb,
+                    dock.surface_opacity,
+                    radius_x,
+                    radius_y,
                 )?),
             );
         }
@@ -396,8 +423,8 @@ impl SmithayDrmOutput {
             .map_err(|error| format!("Launcher panel upload failed: {error}"))?;
 
         let location = (
-            f64::from((logical_width - panel_width) * 0.5 * scale as f32),
-            f64::from((logical_height - panel_height) * 0.5 * scale as f32),
+            f64::from(panel_x * scale),
+            f64::from(panel_y * scale),
         );
         let size = (
             (f64::from(panel_width) * scale).round() as i32,
