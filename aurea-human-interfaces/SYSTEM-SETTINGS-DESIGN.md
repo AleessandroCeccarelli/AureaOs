@@ -1,0 +1,99 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# AureaOS System Settings — Product and Interface Specification
+
+**Status:** Initial product direction  
+**Visual source of truth:** `design-system/tokens/index.css`  
+**Localization source:** `components/aurea-human-interfaces/src/localization.rs`
+
+## 1. Product direction
+
+System Settings is the native, central place to understand and configure AureaOS. Its information architecture takes inspiration from the clarity, consistency and category navigation of macOS System Settings. It is not a visual clone: AureaOS owns its colors, iconography, typography, surfaces, spacing and interaction details.
+
+The window must feel like an integral AureaOS application and follow the active AureaOS Light or Dark theme.
+
+## 2. Window composition
+
+Use a familiar two-column settings layout:
+
+- **Navigation sidebar:** fixed-width category list, search field near the top, clear selected state and optional grouped headings when the category count grows.
+- **Content area:** title for the selected category, concise explanation where useful, then well-separated groups of related controls.
+- **Window chrome:** standard AureaOS title bar and window controls. Do not invent a separate settings-only window frame.
+- **Responsive behavior:** on narrow windows, collapse the sidebar into a category navigation view with a clear back action. Never squeeze labels or controls until they become unreadable.
+
+The navigation sidebar should remain visually quiet. The selected category uses the Aurea accent treatment and a legible selected-state surface, not a copied macOS selection color or icon.
+
+## 3. Initial categories
+
+Keep the initial category names stable and localizable:
+
+1. General
+2. Appearance
+3. Display & Video
+4. Network
+5. Bluetooth & Devices
+6. Sound
+7. Power
+8. Keyboard & Touchpad
+9. Privacy & Security
+10. Accessibility
+11. About
+
+Categories may be grouped visually later, but their meaning and identifiers must not depend on translated labels.
+
+## 4. AureaOS visual language
+
+Use semantic tokens from `design-system/tokens/index.css`:
+
+- Window and content surfaces: `--aurea-surface-window`, `--aurea-surface-elevated`.
+- Floating or grouped surfaces: `--aurea-surface-panel`, `--aurea-panel-bg`.
+- Text: `--aurea-text-primary`, `--aurea-text-secondary`, `--aurea-text-muted`.
+- Selection, links and focus: `--aurea-accent-primary`, `--aurea-accent-strong`, `--aurea-focus`.
+- Borders and depth: `--aurea-border-subtle`, `--aurea-border-strong`, `--aurea-shadow-soft`.
+- Geometry: `--aurea-window-radius`, `--aurea-panel-radius`, `--aurea-control-radius`, and the shared spacing scale.
+- Typography: `--aurea-font-ui` and the approved AureaOS font resources.
+
+Light and Dark must preserve the same layout, information hierarchy, contrast and control states. Do not hardcode a separate palette inside Settings. Transparency and blur are restrained and never compromise readability. Respect reduced-transparency and reduced-motion preferences.
+
+## 5. Interaction principles
+
+- Search filters settings by localized title, description and supported keywords.
+- Sidebar navigation is fully keyboard accessible and retains the selected category.
+- Controls show their actual service-backed state, including loading, unavailable and error states.
+- Changes that cannot be applied immediately must clearly explain whether they require confirmation, logout or restart.
+- Destructive or security-sensitive actions require clear explanation and appropriate confirmation.
+- Do not display a switch or slider as functional until its owning system service can read and apply the value.
+- All controls expose accessible names, roles, visible focus and scalable text.
+
+## 6. Localization requirements
+
+Italian and English are the first supported interface languages.
+
+- Every user-visible string uses a stable message identifier; translated text is never used as a program identifier.
+- Locale tags are normalized by language, so regional variants such as `it_IT` and `en-GB` resolve correctly.
+- Language changes update all first-party shell and application surfaces consistently.
+- Dates, times, numbers, units and sorting follow the active locale rather than manually concatenated strings.
+- Missing translations fall back to English and are detectable during development.
+- Do not mix Italian and English in the same interface except for proper names and technical identifiers.
+
+## 7. Implementation order
+
+1. Shared localization primitives and Italian/English Settings labels.
+2. Persisted language preference and host-locale detection.
+3. Native Settings window, sidebar, category navigation and search.
+4. Connect existing appearance, pointer, touchpad, display and Night Light controls.
+5. Add service-backed Network, Bluetooth, Sound and Power sections as their services become available.
+6. Add accessibility, privacy/security and About details.
+
+A section may be visible before every feature is implemented, but unavailable controls must be clearly marked and must not pretend to work.
+
+## 8. Acceptance criteria
+
+- [ ] Settings follows the AureaOS theme tokens in Light and Dark.
+- [ ] The navigation and content hierarchy is familiar and easy to scan.
+- [ ] Italian and English cover every visible Settings label.
+- [ ] Switching language updates labels without changing the selected category.
+- [ ] Search and category navigation work with keyboard and pointer.
+- [ ] Existing settings APIs are connected to real controls.
+- [ ] Unsupported services are represented honestly.
+- [ ] Reduced motion, reduced transparency, focus and text scaling are respected.
