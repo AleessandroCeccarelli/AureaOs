@@ -113,7 +113,9 @@ impl SettingsText {
             (Locale::Italian, Self::PowerSuspend) => "Standby",
             (Locale::Italian, Self::ConfirmShutdown) => "Vuoi spegnere AureaOS?",
             (Locale::Italian, Self::ConfirmRestart) => "Vuoi riavviare AureaOS?",
-            (Locale::Italian, Self::PowerUnavailable) => "Servizio di alimentazione non disponibile",
+            (Locale::Italian, Self::PowerUnavailable) => {
+                "Servizio di alimentazione non disponibile"
+            },
             (Locale::Italian, Self::PowerRequestPending) => "Richiesta di alimentazione in corso",
             (Locale::Italian, Self::PowerRequestCancelled) => "Operazione annullata",
 
@@ -176,9 +178,18 @@ mod tests {
         );
         assert_eq!(SettingsText::Network.resolve(Locale::Italian), "Rete");
         assert_eq!(SettingsText::Network.resolve(Locale::English), "Network");
-        assert_eq!(SettingsText::PowerShutdown.resolve(Locale::Italian), "Spegni");
-        assert_eq!(SettingsText::PowerShutdown.resolve(Locale::English), "Shut down");
-        assert_eq!(SettingsText::PowerSuspend.resolve(Locale::Italian), "Standby");
+        assert_eq!(
+            SettingsText::PowerShutdown.resolve(Locale::Italian),
+            "Spegni"
+        );
+        assert_eq!(
+            SettingsText::PowerShutdown.resolve(Locale::English),
+            "Shut down"
+        );
+        assert_eq!(
+            SettingsText::PowerSuspend.resolve(Locale::Italian),
+            "Standby"
+        );
         assert_eq!(SettingsText::PowerSuspend.resolve(Locale::English), "Sleep");
     }
 }
