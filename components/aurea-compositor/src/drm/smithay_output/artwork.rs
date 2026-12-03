@@ -541,10 +541,24 @@ impl SmithayDrmOutput {
             self.desktop_artwork_cache
                 .prepare(renderer, relief.key, relief_snapshot.clone())
                 .map_err(|error| format!("Colosseum Launcher relief upload failed: {error}"))?;
+            // The master artwork is a square transparent canvas containing the
+            // original panoramic Colosseum image in its lower 61%. Draw the
+            // canvas square so the embedded image keeps its native proportions.
+            let relief_side = (panel_width.min(panel_height) * 0.90).max(1.0);
+            let relief_x = panel_x + (panel_width - relief_side) * 0.5;
+            let relief_y = panel_y + panel_height - relief_side;
+            let relief_location = (
+                f64::from(relief_x * scale as f32),
+                f64::from(relief_y * scale as f32),
+            );
+            let relief_size = (
+                (f64::from(relief_side) * scale).round() as i32,
+                (f64::from(relief_side) * scale).round() as i32,
+            );
             if let Some(element) = self.desktop_artwork_cache.render_element_with_alpha(
                 &relief.key,
-                location,
-                size,
+                relief_location,
+                relief_size,
                 scale,
                 opacity * 0.72,
                 smithay::backend::renderer::element::Kind::Unspecified,
