@@ -207,3 +207,16 @@ AureaOS follows a strict single-responsibility source-file rule: **one file must
 - When a file accumulates a second independent reason to change, extract that responsibility into a named module before extending it further.
 
 This rule is an architectural constraint for new code and refactoring, not a formatting preference.
+
+
+## Desktop engineering checkpoint — 3 December 2026
+
+The active desktop work has moved from abstract Dock/Launcher models into the Smithay GLES2/EGL output artwork path. The current source includes a full-width floating Dock plate, the oversized Aurea launcher mark, a compositor-owned Launcher panel opened through the shared shell/compositor state, theme-dependent Dock/Launcher material, and output-local panel placement anchored to the mark and extending to the right. The Launcher uses the same 22 logical-pixel corner radius as the Dock; its shadow is offset without expanding that radius. The current material values are Light `#F7FAFF` and Dark `#0F161F`, both at 58% base opacity, with a white edge.
+
+The Launcher artwork is still a visual shell only: it has no rendered search field, application grid, Quaero results, keyboard focus model, or complete pointer hit-testing for its contents. Dock quick-launch entries, running-application indicators/previews, system status and Quick Settings are not yet a complete visible/interactive Dock. Intelligent/Auto-hide behavior and live service state still require end-to-end integration.
+
+The approved motion direction is restrained and macOS-inspired: short opacity/scale/translation transition emerging from the Aurea mark, no bounce or overshoot, and interruption-safe reversal. **This is a design decision only at this checkpoint.** A real Launcher animation controller, per-frame redraw scheduling and compositor rendering integration have not yet been committed; do not describe the transition as implemented.
+
+Recent source commits: `01a2388` Launcher geometry anchored to the Aurea mark; `bcdc24c` Dock/mark stacking above the Launcher; `14a8cb9` shared Light/Dark material; `f1f1cef` material tests; `48380fa` wider panel and offset shadow; `3c6c65f` Dark material aligned with Dock tokens; `442f419` shadow curvature aligned with the Dock. These changes have **not** been followed by a grouped formatting check, Cargo build/tests, or a new CI run in this work block. No physical screenshot, monitor validation, ISO build, or boot is claimed.
+
+Next desktop sequence: implement real interruptible Launcher motion and redraw scheduling; complete the panel's visual composition before adding search and application content; then connect actual Dock sections and service-backed Quick Settings. Keep the existing Fedora 45 / Wayland / Smithay GLES2-EGL architecture and the rule that source integration is not runtime verification.
