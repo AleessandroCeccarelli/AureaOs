@@ -9,7 +9,7 @@ use std::path::PathBuf;
 
 use aurea_desktop_api::{
     desktop::{DesktopPoint, DesktopRect, DesktopWindowPreviewInput, DesktopWindowPreviewLayout},
-    desktop_interaction::DesktopPanelKind,
+    desktop_interaction::{DesktopPanelKind, PowerAction},
 };
 use smithay::backend::renderer::gles::GlesRenderer;
 
@@ -19,6 +19,7 @@ use crate::{
     desktop::{
         DesktopIconTextureKey, DesktopTheme, aurea_launcher_mark_asset,
         colosseum_launcher_relief_asset, desktop_context_menu_asset, desktop_icon_asset,
+        launcher_power_action_asset,
         desktop_item_geometries, fluent_settings_symbol_asset, load_desktop_icon_snapshot,
     },
     render::{RenderScene, shm_buffer::ShmBufferSnapshot},
@@ -207,6 +208,13 @@ impl SmithayDrmOutput {
             for scale in [1.0, 1.5, 2.0, 3.0] {
                 let descriptor = fluent_settings_symbol_asset(theme, scale);
                 self.preload_asset_snapshot(&root, &descriptor);
+            }
+
+            for action in [PowerAction::Shutdown, PowerAction::Restart, PowerAction::Suspend] {
+                for scale in [1.0, 1.5, 2.0, 3.0] {
+                    let descriptor = launcher_power_action_asset(action, theme, scale);
+                    self.preload_asset_snapshot(&root, &descriptor);
+                }
             }
 
             let descriptor = desktop_context_menu_asset(theme);
@@ -549,6 +557,51 @@ impl SmithayDrmOutput {
                 size,
                 scale,
                 opacity * 0.38,
+                smithay::backend::renderer::element::Kind::Unspecified,
+            ) {
+                elements.insert(0, element.into());
+            }
+        }
+
+        // The power controls are a compact, labeled row in the Launcher's
+        // lower-right corner. Their semantic order is stable across themes.
+        let power_actions = [
+            PowerAction::Shutdown,
+            PowerAction::Restart,
+            PowerAction::Suspend,
+        ];
+        let button_size = 72.0_f32;
+        let button_gap = 10.0_f32;
+        let button_padding = 24.0_f32;
+        let row_width = button_size * power_actions.len() as f32
+            + button_gap * (power_actions.len().saturating_sub(1)) as f32;
+        let button_y = panel_y + panel_height - button_size - button_padding;
+        let row_x = panel_x + panel_width - row_width - button_padding;
+        for (index, action) in power_actions.into_iter().enumerate() {
+            let descriptor = launcher_power_action_asset(action, scene.context_menu_theme(), scale as f64);
+            let key = descriptor.key;
+            let Some(snapshot) = self.desktop_artwork_snapshots.get(&key).and_then(Option::as_ref)
+            else {
+                continue;
+            };
+            self.desktop_artwork_cache
+                .prepare(renderer, key, snapshot.clone())
+                .map_err(|error| format!("Launcher power control upload failed: {error}"))?;
+            let x = row_x + index as f32 * (button_size + button_gap);
+            let button_location = (
+                f64::from(x * scale as f32),
+                f64::from(button_y * scale as f32),
+            );
+            let button_size_physical = (
+                (f64::from(button_size) * scale).round() as i32,
+                (f64::from(button_size) * scale).round() as i32,
+            );
+            if let Some(element) = self.desktop_artwork_cache.render_element_with_alpha(
+                &key,
+                button_location,
+                button_size_physical,
+                scale,
+                opacity,
                 smithay::backend::renderer::element::Kind::Unspecified,
             ) {
                 elements.insert(0, element.into());
