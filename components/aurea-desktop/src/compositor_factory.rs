@@ -12,6 +12,7 @@ use aurea_desktop_api::{
     CompositorFactory, CompositorService, ShutdownSignal,
     desktop_interaction::DesktopInteractionSender,
     display::DisplayColorController,
+    desktop::dock::DockPresentationController,
     input::{DesktopPointerBehaviorCommand, PointerSettingsCommand, TouchpadSettingsCommand},
     keyboard::KeyboardLayoutId,
 };
@@ -63,6 +64,7 @@ impl CompositorFactory for DesktopCompositorFactory {
     fn create(
         &self,
         display_color: DisplayColorController,
+        dock_presentation: DockPresentationController,
         interactions: DesktopInteractionSender,
         touchpad_settings: std::sync::mpsc::Receiver<TouchpadSettingsCommand>,
         pointer_settings: std::sync::mpsc::Receiver<PointerSettingsCommand>,
@@ -81,6 +83,7 @@ impl CompositorFactory for DesktopCompositorFactory {
         // Creating the native service also creates and binds the Wayland socket.
         let compositor = compositor_factory.create(
             display_color,
+            dock_presentation,
             interactions,
             touchpad_settings,
             pointer_settings,
