@@ -87,6 +87,60 @@ impl DesktopState {
         DockAppearance::for_theme(self.theme)
     }
 
+    /// Builds the renderer-independent Dock snapshot for one output frame.
+    ///
+    /// The caller supplies output-local logical dimensions and current pointer
+    /// and fullscreen state. This keeps policy in the shell and graphics out
+    /// of the shared desktop API.
+    pub fn dock_presentation(
+        &self,
+        output_size: (f32, f32),
+        fullscreen_window: bool,
+        pointer_at_screen_edge: bool,
+        pointer_position: (f32, f32),
+    ) -> Option<aurea_desktop_api::desktop::DockPresentation> {
+        use aurea_desktop_api::desktop::{
+            DockPresentation, DockPresentationMode, DockPresentationRect,
+        };
+
+        let appearance = self.dock_appearance();
+        let layout = DockLayout::for_output(output_size, appearance)?;
+        let visible = self.dock.is_visible_for_layout(
+            fullscreen_window,
+            pointer_at_screen_edge,
+            layout.contains_pointer(pointer_position),
+        );
+        let mode = match self.dock.mode() {
+            DockMode::Intelligent => DockPresentationMode::Intelligent,
+            DockMode::AlwaysVisible => DockPresentationMode::AlwaysVisible,
+            DockMode::AutoHide => DockPresentationMode::AutoHide,
+        };
+        let surface = layout.surface();
+        let mark = layout.launcher_mark();
+
+        Some(DockPresentation {
+            visible,
+            mode,
+            surface: DockPresentationRect {
+                x: surface.x,
+                y: surface.y,
+                width: surface.width,
+                height: surface.height,
+            },
+            launcher_mark: DockPresentationRect {
+                x: mark.x,
+                y: mark.y,
+                width: mark.width,
+                height: mark.height,
+            },
+            surface_rgb: appearance.surface_rgb,
+            surface_opacity: appearance.surface_opacity,
+            border_rgb: appearance.border_rgb,
+            text_rgb: appearance.text_rgb,
+            corner_radius: appearance.corner_radius,
+        })
+    }
+
     /// Selects the Trash artwork for the current theme and content state.
     pub fn trash_artwork_svg(&self) -> &'static [u8] {
         trash_artwork::svg(self.theme, self.trash_contents)
