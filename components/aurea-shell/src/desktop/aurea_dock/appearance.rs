@@ -172,7 +172,7 @@ mod tests {
     fn matching_wallpaper_does_not_unnecessarily_change_base_opacity() {
         let appearance = DockAppearance::for_theme(DesktopTheme::Dark);
         assert_eq!(
-            appearance.opacity_for_wallpaper([15, 22, 31]),
+            appearance.opacity_for_wallpaper([32, 32, 32]),
             appearance.surface_opacity
         );
     }
@@ -182,10 +182,10 @@ mod tests {
         let light = DockAppearance::for_theme(DesktopTheme::Light);
         let dark = DockAppearance::for_theme(DesktopTheme::Dark);
 
-        assert_eq!(light.surface_rgb, [247, 250, 255]);
-        assert_eq!(light.text_rgb, [18, 26, 36]);
-        assert_eq!(dark.surface_rgb, [15, 22, 31]);
-        assert_eq!(dark.text_rgb, [237, 243, 255]);
+        assert_eq!(light.surface_rgb, [243, 243, 243]);
+        assert_eq!(light.text_rgb, [26, 26, 26]);
+        assert_eq!(dark.surface_rgb, [32, 32, 32]);
+        assert_eq!(dark.text_rgb, [245, 245, 245]);
         assert_eq!(light.corner_radius, dark.corner_radius);
     }
 }
