@@ -6,7 +6,7 @@ Canonical home for reusable interface component specifications. Each file descri
 
 ## Shared visual contract
 
-All components use the canonical semantic tokens in `../tokens/index.css`. The intended finish is Windows 11-inspired: calm blue/cyan accents, soft tonal gradients, rounded geometry, subtle borders, layered surfaces and restrained shadows. AureaOS artwork, palette and proportions remain original.
+All components use the canonical semantic tokens in `../tokens/index.css`. The intended finish follows Windows 11 color continuity: neutral light/dark surfaces, graphite text, a familiar blue interactive accent, rounded geometry, subtle neutral borders, layered surfaces and restrained shadows. Keep large surfaces neutral; reserve blue/cyan for actions, selection, links and focus. AureaOS artwork, iconography and proportions remain original.
 
 - **Surface hierarchy:** desktop canvas, opaque application content, elevated controls, floating panels and transient notification glass must remain visually distinguishable.
 - **Gradients:** reserve tonal gradients for primary actions, interactive controls and selected elevated surfaces. Avoid decorative gradients on every container.
