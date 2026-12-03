@@ -30,6 +30,7 @@ impl DockRect {
 pub struct DockLayout {
     surface: DockRect,
     launcher_mark: DockRect,
+    system_status: DockRect,
 }
 
 impl DockLayout {
@@ -65,6 +66,9 @@ impl DockLayout {
             return None;
         }
 
+        let status_width = 176.0_f32.min(width);
+        let status_inset = 20.0_f32.min((width - status_width).max(0.0));
+
         Some(Self {
             surface: DockRect {
                 x: 0.0,
@@ -78,6 +82,14 @@ impl DockLayout {
                 width: mark_size,
                 height: mark_size,
             },
+            // Reserve a stable right-hand interaction zone for clock and system
+            // indicators. It shares the Dock surface's vertical bounds.
+            system_status: DockRect {
+                x: width - status_width - status_inset,
+                y: surface_y,
+                width: status_width,
+                height: appearance.surface_height,
+            },
         })
     }
 
@@ -87,6 +99,11 @@ impl DockLayout {
 
     pub const fn launcher_mark(self) -> DockRect {
         self.launcher_mark
+    }
+
+    /// Right-hand area reserved for the clock and system-status controls.
+    pub const fn system_status(self) -> DockRect {
+        self.system_status
     }
 
     /// The launcher mark extends the Dock's pointer target above and below its bar.
@@ -114,6 +131,11 @@ mod tests {
         assert!(mark.y + mark.height > surface.y + surface.height);
         assert!(mark.y + mark.height <= 1080.0);
         assert_eq!(mark.x, 20.0);
+        let status = layout.system_status();
+        assert_eq!(status.y, surface.y);
+        assert_eq!(status.height, surface.height);
+        assert!(status.x > mark.x + mark.width);
+        assert!(status.x + status.width < surface.width);
     }
 
     #[test]
