@@ -5,9 +5,12 @@
 
 //! Navigation state and stable sections for the native System Settings panel.
 //!
-//! This module contains presentation-independent navigation only. A category
+//! This module contains presentation-independent navigation and locale preference.
+//! A category
 //! becomes functional when its shell view is connected to the owning system
 //! service; unavailable services must never be represented as working controls.
+
+use aurea_human_interfaces::localization::{Locale, SettingsText};
 
 /// A first-party section in AureaOS System Settings.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -26,17 +29,48 @@ pub enum SettingsCategory {
     About,
 }
 
+impl SettingsCategory {
+    /// Returns the localized category label without using text as an identifier.
+    pub const fn label(self, locale: Locale) -> &'static str {
+        let text = match self {
+            Self::General => SettingsText::General,
+            Self::Appearance => SettingsText::Appearance,
+            Self::DisplayVideo => SettingsText::DisplayVideo,
+            Self::Network => SettingsText::Network,
+            Self::BluetoothDevices => SettingsText::BluetoothDevices,
+            Self::Sound => SettingsText::Sound,
+            Self::Power => SettingsText::Power,
+            Self::KeyboardMouseTouchpad => SettingsText::KeyboardMouseTouchpad,
+            Self::PrivacySecurity => SettingsText::PrivacySecurity,
+            Self::Accessibility => SettingsText::Accessibility,
+            Self::About => SettingsText::About,
+        };
+        text.resolve(locale)
+    }
+}
+
 /// Navigation state for the native System Settings surface.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct SystemSettings {
     open: bool,
     category: SettingsCategory,
+    locale: Locale,
 }
 
 impl SystemSettings {
     /// Returns whether the System Settings surface is requested.
     pub const fn is_open(&self) -> bool {
         self.open
+    }
+
+    /// Returns the active interface language.
+    pub const fn locale(&self) -> Locale {
+        self.locale
+    }
+
+    /// Changes the interface language preference.
+    pub fn set_locale(&mut self, locale: Locale) {
+        self.locale = locale;
     }
 
     /// Returns the currently selected settings section.
@@ -71,6 +105,7 @@ impl SystemSettings {
 #[cfg(test)]
 mod tests {
     use super::{SettingsCategory, SystemSettings};
+    use aurea_human_interfaces::localization::Locale;
 
     #[test]
     fn settings_open_on_general_by_default() {
@@ -92,6 +127,16 @@ mod tests {
         let mut settings = SystemSettings::default();
         settings.select_category(SettingsCategory::Network);
         assert_eq!(settings.category(), SettingsCategory::General);
+    }
+
+    #[test]
+    fn settings_language_can_be_changed_without_changing_the_selected_section() {
+        let mut settings = SystemSettings::default();
+        settings.open_category(SettingsCategory::Appearance);
+        settings.set_locale(Locale::Italian);
+        assert_eq!(settings.locale(), Locale::Italian);
+        assert_eq!(settings.category(), SettingsCategory::Appearance);
+        assert_eq!(settings.category().label(settings.locale()), "Aspetto");
     }
 
     #[test]
