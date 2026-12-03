@@ -76,3 +76,34 @@ Il primo tentativo KIWI ha identificato due problemi concreti: i nomi dei pacche
 ### Primo avanzamento reale della build Fedora 45
 
 La build successiva ha superato la risoluzione pacchetti e l'installazione del root tree KIWI, arrivando alla compilazione Rust del desktop nativo. La compilazione si è fermata per un riferimento errato alla variabile `_format` nel ramo AVIF del decoder. La correzione è stata pubblicata; il nuovo run deve verificare compilazione, completamento prepare/create e validazione strutturale ISO.
+
+
+## Aggiornamento desktop — 3 dicembre 2026
+
+### Dock e Launcher: stato del codice
+
+Il lavoro è passato dai soli modelli di stato a un primo percorso di artwork nel compositor Smithay GLES2/EGL:
+
+- La Dock dispone di una superficie grafica compositor-owned a larghezza output e del marchio Aurea sovradimensionato.
+- Lo Shell conserva lo stato di apertura/chiusura del Launcher e lo pubblica al compositor tramite il controller condiviso.
+- Il compositor disegna un pannello Launcher ampio, ancorato alla A e sviluppato verso destra. Il marchio Aurea viene composto davanti al pannello.
+- Dock e Launcher condividono il materiale attuale: tema chiaro `#F7FAFF`, tema scuro `#0F161F`, opacità base 58%, bordo bianco.
+- Il raggio degli angoli è di 22 px logici per entrambi. L'ombra del Launcher è spostata, ma non aumenta il raggio.
+
+### Cosa non è ancora pronto
+
+Il pannello Launcher è ancora una superficie grafica senza campo di ricerca, applicazioni, risultati Quaero, gestione del focus o navigazione da tastiera completa. Anche le sezioni della Dock, le anteprime delle finestre, gli indicatori di stato reali e Quick Settings non costituiscono ancora un'interfaccia completa.
+
+È stata definita l'animazione desiderata: sobria, ispirata a macOS, con dissolvenza e movimento/ingrandimento minimo che parte dalla A, chiusura simmetrica e inversione fluida senza rimbalzi. **Non è ancora implementata nel runtime**: mancano controller temporale, campionamento per frame e richieste di redraw fino al termine.
+
+### Verifica
+
+I commit grafici più recenti sono `01a2388`, `bcdc24c`, `14a8cb9`, `f1f1cef`, `48380fa`, `3c6c65f` e `442f419`. Per questo blocco non è stata ancora eseguita una verifica raggruppata di rustfmt, Cargo build/test o CI. Non sono state eseguite una nuova build ISO né una verifica visiva su monitor fisico. Non dichiarare quindi Dock/Launcher conclusi o hardware-validati.
+
+### Prossimi passi
+
+1. Implementare l'animazione reale del Launcher e la pianificazione dei frame.
+2. Consolidare la composizione visiva del pannello prima di introdurre ricerca e applicazioni.
+3. Completare le sezioni e le interazioni della Dock.
+4. Collegare Quick Settings e indicatori ai servizi Fedora reali.
+5. Eseguire una verifica raggruppata e poi una prova visiva sulla macchina target.
