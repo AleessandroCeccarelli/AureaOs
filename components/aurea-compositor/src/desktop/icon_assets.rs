@@ -6,6 +6,7 @@
 //! Maps desktop model entries to approved, pre-rasterized icon assets.
 
 use aurea_desktop_api::desktop::{DesktopItem, DesktopItemKind, DesktopTrashState};
+use aurea_desktop_api::desktop_interaction::PowerAction;
 
 use crate::render::shm_buffer::{ShmBufferError, ShmBufferSnapshot};
 
@@ -141,6 +142,46 @@ pub(crate) fn fluent_settings_symbol_asset(
     }
 }
 
+/// Resolves one labeled Launcher power control for the active theme and output density.
+pub(crate) fn launcher_power_action_asset(
+    action: PowerAction,
+    theme: DesktopTheme,
+    output_scale: f64,
+) -> DesktopIconAssetDescriptor {
+    let (theme_name, action_name) = match theme {
+        DesktopTheme::Light => ("light", action_name(action)),
+        DesktopTheme::Dark => ("dark", action_name(action)),
+    };
+    let pixel_size = match output_scale {
+        scale if !scale.is_finite() || scale <= 1.0 => 96,
+        scale if scale <= 1.5 => 144,
+        scale if scale <= 2.0 => 192,
+        _ => 288,
+    };
+    DesktopIconAssetDescriptor {
+        key: DesktopIconTextureKey {
+            asset_id: match action {
+                PowerAction::Shutdown => "system:launcher-power:shutdown",
+                PowerAction::Restart => "system:launcher-power:restart",
+                PowerAction::Suspend => "system:launcher-power:suspend",
+            },
+            revision: 1,
+            pixel_size,
+        },
+        relative_path: format!(
+            "symbols/generated/launcher-power-actions/launcher-power-{action_name}-{theme_name}-{pixel_size}.rgba"
+        ),
+    }
+}
+
+const fn action_name(action: PowerAction) -> &'static str {
+    match action {
+        PowerAction::Shutdown => "shutdown",
+        PowerAction::Restart => "restart",
+        PowerAction::Suspend => "suspend",
+    }
+}
+
 /// Resolves the low-relief Colosseum artwork for the Launcher surface.
 pub(crate) fn colosseum_launcher_relief_asset(theme: DesktopTheme) -> DesktopIconAssetDescriptor {
     let (theme_name, asset_id) = match theme {
@@ -271,6 +312,20 @@ mod tests {
                 asset.relative_path,
                 format!("symbols/generated/settings/{expected_path}")
             );
+        }
+    }
+
+    #[test]
+    fn launcher_power_controls_resolve_theme_and_output_density() {
+        let cases = [
+            (PowerAction::Shutdown, DesktopTheme::Light, 1.0, "launcher-power-shutdown-light-96.rgba"),
+            (PowerAction::Restart, DesktopTheme::Dark, 1.5, "launcher-power-restart-dark-144.rgba"),
+            (PowerAction::Suspend, DesktopTheme::Light, 2.0, "launcher-power-suspend-light-192.rgba"),
+            (PowerAction::Suspend, DesktopTheme::Dark, 3.0, "launcher-power-suspend-dark-288.rgba"),
+        ];
+        for (action, theme, scale, filename) in cases {
+            let asset = super::launcher_power_action_asset(action, theme, scale);
+            assert!(asset.relative_path.ends_with(filename));
         }
     }
 
