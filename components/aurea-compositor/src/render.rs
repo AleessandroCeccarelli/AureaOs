@@ -21,7 +21,10 @@ use std::sync::Arc;
 use crate::render::shm_buffer::ShmBufferSnapshot;
 use surface_tree::{SurfaceTreeSnapshot, collect_surface_tree_ids, collect_surface_tree_snapshots};
 
-use aurea_desktop_api::{desktop::DesktopContextMenuLayout, desktop_interaction::DesktopPanelKind};
+use aurea_desktop_api::{
+    desktop::{DesktopContextMenuLayout, DockPresentation},
+    desktop_interaction::DesktopPanelKind,
+};
 
 use crate::desktop::{DesktopItemsSnapshot, DesktopSnapshot, DesktopTheme};
 
@@ -46,6 +49,7 @@ use crate::{input::cursor_trail::CursorTrailSample, window_manager::WindowManage
 pub struct RenderScene<'a> {
     desktop: DesktopSnapshot,
     desktop_items: DesktopItemsSnapshot,
+    dock: Option<DockPresentation>,
     context_menu: Option<DesktopContextMenuLayout>,
     active_panel: Option<DesktopPanelKind>,
     workspace_osd: Option<u8>,
@@ -85,6 +89,7 @@ impl<'a> RenderScene<'a> {
                 None,
             ),
             desktop_items: DesktopItemsSnapshot::default(),
+            dock: None,
             context_menu: None,
             active_panel: None,
             workspace_osd: None,
@@ -123,6 +128,17 @@ impl<'a> RenderScene<'a> {
     /// Returns the owned desktop-entry snapshot captured for this frame.
     pub fn desktop_items(&self) -> &DesktopItemsSnapshot {
         &self.desktop_items
+    }
+
+    /// Adds the immutable Dock presentation captured for this render frame.
+    pub fn with_dock(mut self, dock: Option<DockPresentation>) -> Self {
+        self.dock = dock;
+        self
+    }
+
+    /// Returns the Dock presentation captured for this render frame.
+    pub fn dock(&self) -> Option<DockPresentation> {
+        self.dock
     }
 
     /// Adds the compositor-owned desktop context-menu geometry for this frame.
