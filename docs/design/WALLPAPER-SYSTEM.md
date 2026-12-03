@@ -6,7 +6,7 @@ License: GPL-3.0-or-later
 
 ## Product goal
 
-AureaOS provides a first-class **static-image wallpaper service** with selection, layout and per-monitor behavior expected from a modern desktop. The selected `aureaos-blue-flow.jpg` remains the default AureaOS wallpaper.
+AureaOS provides a first-class **static-image wallpaper service** with selection, layout and per-monitor behavior expected from a modern desktop. The selected `aureaos-blue-flow.jpg` remains the default AureaOS wallpaper as a distinct piece of brand artwork. Wallpaper colors do not define the UI palette; shell, windows, panels and controls use the shared neutral Windows 11-inspired tokens.
 
 This scope handles still raster images only. It does not include video wallpapers, animated-image playback, audio, GStreamer, FFmpeg playback pipelines, PipeWire media routing or a media-player subsystem. A future time-of-day wallpaper may switch between separate still images; it must not rely on continuous video playback.
 
