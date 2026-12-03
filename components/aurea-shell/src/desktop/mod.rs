@@ -76,6 +76,7 @@ impl DesktopState {
     pub fn dismiss_panels(&mut self) {
         self.launcher.close();
         self.panels.close();
+        self.settings.close();
     }
 
     /// Switches between the two supported appearance preferences.
