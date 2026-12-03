@@ -47,6 +47,12 @@ impl SmithayDrmOutput {
         let surface_rgb = dock.surface_rgb;
         let border_rgb = dock.border_rgb;
         let surface_opacity = dock.surface_opacity;
+        let motion = scene.dock_motion();
+        if !motion.visible {
+            return Ok(());
+        }
+        let motion_alpha = motion.progress.clamp(0.0, 1.0);
+        let offset_y = f64::from(motion.offset_y);
         let scale = target.effective_scale();
         let logical_output = (
             target.width() as f32 / scale as f32,
@@ -111,17 +117,18 @@ impl SmithayDrmOutput {
 
         let location = (
             f64::from(dock.surface.x) * scale,
-            f64::from(dock.surface.y) * scale,
+            (f64::from(dock.surface.y) + offset_y) * scale,
         );
         let size = (
             i32::try_from(render_width).map_err(|_| "Dock surface width exceeds GLES bounds")?,
             i32::try_from(render_height).map_err(|_| "Dock surface height exceeds GLES bounds")?,
         );
-        if let Some(element) = self.desktop_artwork_cache.render_element(
+        if let Some(element) = self.desktop_artwork_cache.render_element_with_alpha(
             &key,
             location,
             size,
             scale,
+            motion_alpha,
             smithay::backend::renderer::element::Kind::Unspecified,
         ) {
             // Smithay consumes front-to-back elements. Insert before windows;
@@ -140,17 +147,18 @@ impl SmithayDrmOutput {
                 .map_err(|error| format!("AureaOS launcher mark upload failed: {error}"))?;
             let mark_location = (
                 f64::from(dock.launcher_mark.x) * scale,
-                f64::from(dock.launcher_mark.y) * scale,
+                (f64::from(dock.launcher_mark.y) + offset_y) * scale,
             );
             let mark_size = (
                 (f64::from(dock.launcher_mark.width) * scale).round() as i32,
                 (f64::from(dock.launcher_mark.height) * scale).round() as i32,
             );
-            if let Some(element) = self.desktop_artwork_cache.render_element(
+            if let Some(element) = self.desktop_artwork_cache.render_element_with_alpha(
                 &mark.key,
                 mark_location,
                 mark_size,
                 scale,
+                motion_alpha,
                 smithay::backend::renderer::element::Kind::Unspecified,
             ) {
                 elements.insert(0, element.into());
