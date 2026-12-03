@@ -38,7 +38,11 @@ impl RunningApps {
 
     /// Inserts or replaces a window using its compositor-owned identifier.
     pub fn upsert(&mut self, window: RunningApp) {
-        if let Some(existing) = self.windows.iter_mut().find(|item| item.window_id == window.window_id) {
+                if let Some(existing) = self
+            .windows
+            .iter_mut()
+            .find(|item| item.window_id == window.window_id)
+        {
             *existing = window;
         } else {
             self.windows.push(window);
