@@ -1078,8 +1078,10 @@ The current desktop task is the visual and runtime completion of Aurea Dock and 
 - Launcher state: `components/aurea-shell/src/desktop/launcher.rs`; Shell publishes open/closed state through `DockPresentationController` in `components/aurea-shell/src/runtime.rs`.
 - Frame scene: `components/aurea-compositor/src/render.rs` carries Launcher open state.
 - Artwork: `components/aurea-compositor/src/drm/smithay_output/artwork.rs` draws the Dock plate, Aurea mark, Launcher dimmer/panel and shadow; `smithay_output.rs` composes them in the Smithay GLES output path.
-- Launcher panel geometry is large, anchored over the Aurea mark and extends to the right. The mark is layered above the panel.
+- Dock geometry: one continuous horizontal bar spans the full output width. Its configured bottom inset lifts it from the display edge, so it floats above the desktop rather than sitting on the physical screen border. The Aurea mark is at the left side of this bar.
+- Launcher geometry: the panel is 50% of logical output width (capped at 1280 px) and 65% of logical output height (capped at 720 px). It starts at the left-side Aurea mark and extends only to the right. Its left edge remains fixed during the 220 ms opening/closing scale animation; it is never centered on the display and never expands from its center. The panel floats above and is visually anchored to the Dock's Aurea mark; the mark is composited above the panel.
 - Current shared material: neutral Light `#F3F3F3`, neutral Dark `#202020`, 78% base opacity and a subtle theme-aware edge. Dock and Launcher corner radius is 12 logical pixels. Shadow is offset, not expanded.
+- The approved Colosseum photograph remains the Launcher background. Use the canonical PNG in `aurea-human-interfaces/external-resources/`; do not redraw, trace or replace it.
 
 ### Explicitly not complete
 
@@ -1090,6 +1092,11 @@ The current desktop task is the visual and runtime completion of Aurea Dock and 
 
 ### Recent artwork commits
 
-`01a2388` Launcher geometry; `bcdc24c` z-order/Aurea mark; `14a8cb9` shared theme material; `f1f1cef` material tests; `48380fa` wider panel and offset shadow; `3c6c65f` dark material aligned with Dock; `442f419` shadow radius aligned with Dock.
+The latest geometry and project-memory commits are:
+- `0c7f826` Launcher panel reduced to 50% width and 65% height.
+- `0e706e3` Launcher animation keeps its left edge anchored to the Aurea mark instead of scaling from the center.
+- `0f94fb2` documents the full-width floating Dock geometry in the shell layout.
+- `8bbe97a` records the floating Dock and left-anchored Launcher visual contract in Human Interfaces.
+- `3b436da` records the same non-negotiable layout and code-faithful visual rules in `AUREAOS_HUMAN_AI_PARTNERSHIP.md`.
 
-No grouped rustfmt, Cargo build/tests or new CI run has been performed for this artwork series. No new ISO build, QEMU run or physical display validation is claimed. Next step: implement real interruptible Launcher motion and redraw scheduling, then continue panel visual refinement before adding Launcher content. Preserve Fedora 45, Wayland, Smithay GLES2/EGL, modular file responsibilities and direct repository implementation.
+No grouped rustfmt, Cargo build/tests or new CI run has been performed for this latest artwork series. No new ISO build, QEMU run or physical display validation is claimed. Next step: refine the Launcher panel's actual visual composition (search surface and application-content layout) before connecting Quaero results, focus/navigation and application activation. Keep all search and filesystem work outside the compositor; the compositor only renders supplied presentation snapshots. Preserve Fedora 45, Wayland, Smithay GLES2/EGL, modular file responsibilities and direct repository implementation.
