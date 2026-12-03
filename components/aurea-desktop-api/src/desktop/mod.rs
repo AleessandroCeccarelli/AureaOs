@@ -17,7 +17,10 @@ mod trash_state;
 mod wallpaper_preferences;
 mod window_preview_layout;
 
-pub use dock::{DockPresentation, DockPresentationMode, DockPresentationRect};
+pub use dock::{
+    DockPresentation, DockPresentationController, DockPresentationMode, DockPresentationRect,
+    DockPresentationStyle,
+};
 pub use context_menu::{
     DesktopContextMenuCommand, DesktopContextMenuItem, DesktopContextMenuLayout,
 };
