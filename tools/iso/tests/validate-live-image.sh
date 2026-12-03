@@ -62,7 +62,7 @@ mkdir "$TEMP/rootfs"
 unsquashfs -no-progress -no-xattrs -d "$TEMP/rootfs" "$TEMP/squashfs.img" \
     usr/lib/os-release usr/bin/aurea-desktop usr/libexec/aureaos/aurea-live-session \
     usr/bin/aurea-diagnose usr/lib/systemd/system/aurea-desktop.service \
-    etc/os-release etc/systemd/system/multi-user.target.wants/aurea-desktop.service \
+    etc/pam.d/aurea-desktop etc/os-release etc/systemd/system/multi-user.target.wants/aurea-desktop.service \
     etc/systemd/system/getty@tty1.service \
     etc/systemd/system/getty@tty2.service.d/override.conf \
     etc/sudoers.d/aurea-recovery etc/passwd etc/group \
@@ -84,6 +84,18 @@ done
 [[ -x "$TEMP/rootfs/usr/libexec/aureaos/aurea-live-session" ]] || fail "AureaOS session launcher is missing"
 [[ -L "$TEMP/rootfs/etc/os-release" ]] || fail "etc/os-release is not linked to product release metadata"
 [[ -s "$TEMP/rootfs/usr/lib/systemd/system/aurea-desktop.service" ]] || fail "AureaOS systemd session unit is missing"
+SESSION_UNIT="$TEMP/rootfs/usr/lib/systemd/system/aurea-desktop.service"
+grep -Fxq 'User=aurea' "$SESSION_UNIT" || fail "native desktop service does not run as the dedicated AureaOS user"
+grep -Fxq 'PAMName=aurea-desktop' "$SESSION_UNIT" || fail "native desktop service does not register a PAM/logind session"
+grep -Fxq 'TTYPath=/dev/tty1' "$SESSION_UNIT" || fail "native desktop service is not attached to the primary graphical VT"
+grep -Fxq 'Environment=LIBSEAT_BACKEND=logind' "$SESSION_UNIT" || fail "native desktop service does not select the logind seat backend"
+grep -Fxq 'ExecStart=/usr/libexec/aureaos/aurea-live-session' "$SESSION_UNIT" || fail "native desktop service does not start the Live session launcher"
+PAM_SESSION="$TEMP/rootfs/etc/pam.d/aurea-desktop"
+[[ -s "$PAM_SESSION" ]] || fail "AureaOS PAM session definition is missing"
+grep -Fq 'pam_systemd.so' "$PAM_SESSION" || fail "AureaOS PAM session does not register with systemd-logind"
+SESSION_LAUNCHER="$TEMP/rootfs/usr/libexec/aureaos/aurea-live-session"
+grep -Fq '/usr/bin/aurea-desktop' "$SESSION_LAUNCHER" || fail "Live session launcher does not start the native desktop binary"
+grep -Fq 'has_drm_card' "$SESSION_LAUNCHER" || fail "Live session launcher does not wait for a DRM device before starting the compositor"
 [[ -L "$TEMP/rootfs/etc/systemd/system/multi-user.target.wants/aurea-desktop.service" ]] || fail "AureaOS desktop session is not enabled for the default multi-user target"
 unit_link="$TEMP/rootfs/etc/systemd/system/multi-user.target.wants/aurea-desktop.service"
 unit_target="$(readlink "$unit_link")"
