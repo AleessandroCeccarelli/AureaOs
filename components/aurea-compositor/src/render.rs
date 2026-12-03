@@ -22,7 +22,7 @@ use crate::render::shm_buffer::ShmBufferSnapshot;
 use surface_tree::{SurfaceTreeSnapshot, collect_surface_tree_ids, collect_surface_tree_snapshots};
 
 use aurea_desktop_api::{
-    desktop::{DesktopContextMenuLayout, DockPresentation, LauncherPresentation},
+    desktop::{DesktopContextMenuLayout, DockMotionPresentation, DockPresentation, LauncherPresentation},
     desktop_interaction::DesktopPanelKind,
 };
 
@@ -50,6 +50,7 @@ pub struct RenderScene<'a> {
     desktop: DesktopSnapshot,
     desktop_items: DesktopItemsSnapshot,
     dock: Option<DockPresentation>,
+    dock_motion: DockMotionPresentation,
     launcher: LauncherPresentation,
     context_menu: Option<DesktopContextMenuLayout>,
     active_panel: Option<DesktopPanelKind>,
@@ -91,6 +92,7 @@ impl<'a> RenderScene<'a> {
             ),
             desktop_items: DesktopItemsSnapshot::default(),
             dock: None,
+            dock_motion: DockMotionPresentation { progress: 1.0, offset_y: 0.0, active: false, visible: true },
             launcher: LauncherPresentation { progress: 0.0, visible: false, active: false },
             context_menu: None,
             active_panel: None,
@@ -141,6 +143,17 @@ impl<'a> RenderScene<'a> {
     /// Returns the Dock presentation captured for this render frame.
     pub fn dock(&self) -> Option<DockPresentation> {
         self.dock
+    }
+
+    /// Adds the sampled Dock motion state captured for this frame.
+    pub fn with_dock_motion(mut self, motion: DockMotionPresentation) -> Self {
+        self.dock_motion = motion;
+        self
+    }
+
+    /// Returns the sampled Dock motion state for this frame.
+    pub fn dock_motion(&self) -> DockMotionPresentation {
+        self.dock_motion
     }
 
     /// Adds the sampled Launcher transition state captured for this frame.
