@@ -2,21 +2,29 @@
 
 # Colosseum Launcher relief
 
-The Launcher uses an original SVG bas-relief built specifically around the
-recognizable architecture of Rome's Colosseum.
+The Launcher relief is derived directly from the approved Colosseum image. It
+is not reconstructed from hand-authored generic arches or repeated vector
+shapes.
 
-- Master: `colosseum-launcher-relief.svg`
-- Silhouette: the near left end rises higher and the elliptical façade curves
-  away toward the right, preserving the monument's distinctive perspective.
-- Architecture: three superimposed arcade levels, engaged columns, continuous
-  cornices, attic openings, and a weathered upper wall.
-- Composition: the relief rises from the lower edge; the upper Launcher area
-  remains clear for search and application entries.
-- Appearance: neutral monochrome embossed stone, with restrained highlights
-  and shadows; no gold or blue tint is applied to the monument.
-- Surface: designed for the same neutral Launcher material in light and dark
-  themes.
-- Runtime: generated 256 × 256 RGBA8 theme textures, stretched to the Launcher
-  panel and composited above its neutral surface.
+- Master artwork: `colosseum-launcher-relief.svg`
+- The SVG is an image container: it embeds the approved image-derived RGB
+  artwork and its transparency mask. The monument's architectural detail is
+  preserved from the approved visual rather than redrawn as approximate paths.
+- Composition: the recognizable elliptical façade rises from the lower edge,
+  with the near curved wall at left, the receding outer wing at right, three
+  arcaded levels, and the damaged upper wall.
+- The upper Launcher area remains visually clear for search and application
+  entries.
+- The appearance is neutral monochrome relief. The renderer creates a pale
+  light-theme texture and a restrained darker neutral texture for dark theme.
+- Runtime textures are generated at 256 × 256 RGBA8 and composited by the
+  compositor's existing artwork path.
 
-Regenerate with `bash tools/assets/render-colosseum-launcher.sh`.
+Regenerate the textures with:
+
+```bash
+bash tools/assets/render-colosseum-launcher.sh
+```
+
+The generated textures are build artifacts and are installed into the image
+under `/usr/share/aureaos/human-interfaces/illustrations/generated/colosseum-launcher`.
