@@ -48,7 +48,7 @@ for theme in "${THEMES[@]}"; do
     for variant in "${VARIANTS[@]}"; do
         source="${SOURCE_ROOT}/ic_fluent_settings_24_${variant}.svg"
         if [[ ! -s "${source}" ]]; then
-            printf 'Missing Fluent Settings symbol: %s\\n' "${source}" >&2
+            printf 'Missing Fluent Settings symbol: %s\n' "${source}" >&2
             exit 1
         fi
 
@@ -69,7 +69,7 @@ for theme in "${THEMES[@]}"; do
             expected_bytes=$(( size * size * 4 ))
             actual_bytes="$(stat -c '%s' "${rgba}")"
             if [[ "${actual_bytes}" -ne "${expected_bytes}" ]]; then
-                printf 'Unexpected RGBA byte length for %s: %s (expected %s)\\n' \\
+                printf 'Unexpected RGBA byte length for %s: %s (expected %s)\n' \\
                     "${rgba}" "${actual_bytes}" "${expected_bytes}" >&2
                 exit 1
             fi
@@ -77,4 +77,4 @@ for theme in "${THEMES[@]}"; do
     done
 done
 
-printf 'Generated Fluent Settings regular/filled RGBA8 assets at %s px.\n' "${SIZES[*]}"
+printf 'Generated Fluent Settings light/dark RGBA8 assets at %s px.\n' "${SIZES[*]}"
