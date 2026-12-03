@@ -44,7 +44,7 @@ See the [roadmap](ROADMAP.md) for current implementation status and next steps.
 
 The intended desktop should be modern, accessible, and coherent.
 
-Warm accents, considered typography, translucent surfaces, and restrained motion are design directions; they must serve readability and usability.
+The Windows 11-inspired neutral surface system, blue interactive accent, considered typography, translucent surfaces, and restrained motion are design directions; they must serve readability and usability.
 
 Everyday tasks should have graphical workflows. The terminal remains available for advanced users, developers, and administrators, but ordinary desktop operations should not require terminal commands.
 
