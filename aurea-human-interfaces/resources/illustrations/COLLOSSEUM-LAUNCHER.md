@@ -9,6 +9,13 @@ The Launcher background uses the original PNG photograph supplied in
 - SVG wrapper: `colosseum-launcher-relief.svg`
 - The SVG references the PNG directly; it does not redraw, trace, recolor or
   replace the photograph with generated artwork.
+- The Dock is one continuous horizontal surface spanning the full display
+  width. It is raised from the bottom edge by its configured inset and floats
+  over the desktop; it must not be rendered as a centered, detached capsule.
+- The Aurea mark is positioned at the Dock's left side. The Launcher is
+  anchored to that mark, opens above the Dock, and extends from left to right.
+  Its left edge remains anchored to the mark throughout the opening animation;
+  it must never expand from or align itself to the display center.
 - The compositor uses the rendered image as a full-panel Launcher background.
   The photograph is center-cropped to the square runtime texture and then
   fitted to the Launcher panel as a cover background.
