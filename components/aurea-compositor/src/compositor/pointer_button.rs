@@ -106,6 +106,19 @@ impl AureaCompositor {
                 .send(DesktopInteraction::DismissContextMenu);
         }
 
+        // System Settings is compositor-owned chrome rather than a Wayland
+        // client surface. Until its per-control hit map is installed, keep
+        // pointer presses inside the modal layer instead of leaking them to
+        // windows behind it.
+        if state == ButtonState::Pressed
+            && is_desktop_context_button(button)
+            && self.desktop_interactions.active_panel()
+                == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::SystemSettings)
+        {
+            self.desktop_panel_consumed_buttons.insert((device, button));
+            return;
+        }
+
         // Overview and App Exposé own pointer presses. A primary click on a
         // real preview activates that mapped toplevel; every other click
         // dismisses the panel without leaking through to an application.
