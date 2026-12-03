@@ -18,5 +18,6 @@ heif = ["aurea-compositor/heif"]
 
 [dependencies]
 aurea-desktop-api = { path = "../aurea-desktop-api" }
+aurea-human-interfaces = { path = "../aurea-human-interfaces" }
 aurea-shell = { path = "../aurea-shell" }
 aurea-compositor = { path = "../aurea-compositor", features = ["drm"] }
