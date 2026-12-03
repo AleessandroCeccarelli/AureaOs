@@ -398,8 +398,8 @@ impl SmithayDrmOutput {
         // The panel scales gently from the Aurea mark; the bottom edge stays
         // visually attached to the Dock throughout the transition.
         let scale_factor = 0.94 + 0.06 * progress;
-        let animated_width = panel_width * scale as f32_factor;
-        let animated_height = panel_height * scale as f32_factor;
+        let animated_width = panel_width * scale_factor;
+        let animated_height = panel_height * scale_factor;
         let animated_x = panel_x + (panel_width - animated_width) * 0.5;
         let animated_y = panel_y + panel_height - animated_height;
 
@@ -409,9 +409,9 @@ impl SmithayDrmOutput {
         // destination rectangle. Keeping the corner radii tied to the final
         // panel size makes the cache key stable for the whole transition.
         let radius_x = (f64::from(dock.corner_radius) * f64::from(texture_width)
-            / f64::from(panel_width * scale)) as f32;
+            / (f64::from(panel_width) * scale)) as f32;
         let radius_y = (f64::from(dock.corner_radius) * f64::from(texture_height)
-            / f64::from(panel_height * scale)) as f32;
+            / (f64::from(panel_height) * scale)) as f32;
         let key = DesktopIconTextureKey {
             asset_id: "system:aurea-launcher-panel",
             revision: dock_surface_revision(
