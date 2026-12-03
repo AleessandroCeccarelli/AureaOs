@@ -25,8 +25,11 @@ impl RequestStore {
     pub(crate) fn get_mut(&mut self, id: &str) -> Result<&mut PowerRequest> {
         self.requests.get_mut(id).ok_or(PowerManagerError::UnknownRequest)
     }
-    pub(crate) fn has_live_transition(&self) -> bool {
-        self.requests.values().any(|r| r.state() == PowerRequestState::Processing)
+    pub(crate) fn has_unfinished_request(&self) -> bool {
+        self.requests.values().any(|request| matches!(
+            request.state(),
+            PowerRequestState::AwaitingConfirmation | PowerRequestState::Processing
+        ))
     }
     pub(crate) fn expire_pending(&mut self, now: std::time::Instant) {
         for request in self.requests.values_mut() {
