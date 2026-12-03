@@ -463,6 +463,7 @@ fn dock_launcher_interaction_toggles_launcher_and_retains_action() {
 
     runtime.handle_desktop_interaction(DesktopInteraction::ToggleLauncher);
     assert!(runtime.desktop_state().launcher.is_open());
+    assert!(runtime.dock_presentation.launcher_open());
     assert_eq!(
         runtime.take_desktop_interaction(),
         Some(DesktopInteraction::ToggleLauncher)
@@ -470,6 +471,7 @@ fn dock_launcher_interaction_toggles_launcher_and_retains_action() {
 
     runtime.handle_desktop_interaction(DesktopInteraction::ToggleLauncher);
     assert!(!runtime.desktop_state().launcher.is_open());
+    assert!(!runtime.dock_presentation.launcher_open());
 }
 
 #[test]
