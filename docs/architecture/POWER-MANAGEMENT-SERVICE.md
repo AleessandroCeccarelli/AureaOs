@@ -2,7 +2,7 @@
 
 # AureaOS Power Management Service
 
-**Status:** Core and Fedora logind adapter implemented; D-Bus service and Shell integration pending  
+**Status:** Core, Fedora logind adapter and fail-closed D-Bus session service implemented; trusted Shell confirmation, Shell UI integration and Fedora packaging pending  
 **Initial backend:** Fedora systemd-logind  
 **Application transport:** D-Bus session bus
 
@@ -115,7 +115,7 @@ The Launcher already emits `PowerActionRequested` for its three controls. Until 
 
 The workspace now contains a standalone aurea-power-manager crate. Its domain model, bounded request store, coordinator, backend contract, confirmation-authority contract and fail-closed unavailable backend are split into one-responsibility modules. The core rejects concurrent unresolved requests, scopes reads/cancellation to the originating caller or authorized Shell, expires pending requests, and will not invoke a backend without an authorized Shell confirmation. Lifecycle tests cover these rules.
 
-This is the service core, not yet the complete D-Bus daemon. The workspace now includes a Fedora systemd-logind backend adapter using the system D-Bus through zbus. It maps only the three approved semantic actions to logind methods and requests interactive authorization. It does not invoke `systemctl` or a shell. The backend is synchronous and must be called from a worker/service context, never from the Wayland event loop. The D-Bus service/transport, authenticated Shell confirmation adapter, service activation/unit, and Launcher/OSD integration are still pending. The unavailable backend remains available for tests and fail-closed configurations. These gaps must be closed in the implementation sequence above.
+The workspace now includes a Fedora systemd-logind backend adapter using the system D-Bus through zbus. It maps only the three approved semantic actions to logind methods and requests interactive authorization. It does not invoke `systemctl` or a shell. The backend is synchronous and must be called from a worker/service context, never from the Wayland event loop. A modular D-Bus session transport now exposes the `org.aureaos.Power1` interface: it derives each caller from the D-Bus message's unique sender, validates stable action identifiers, and scopes request reads/cancellation to the originating sender. `ConfirmRequest` deliberately returns `false` for every caller because the trusted Shell confirmation channel does not exist yet. The service entry point registers the session-bus name and constructs the logind adapter, but cannot execute a power transition through its public interface while confirmation remains deny-all. The service is not packaged or activated in the Fedora image. The unavailable backend remains available for tests and fail-closed configurations. Trusted Shell authentication, Shell UI/OSD integration, activation metadata, user unit and Fedora packaging remain pending.
 
 The shared localization module now includes Italian and English power labels, shutdown/restart confirmation prompts, and initial unavailable/pending/cancelled feedback strings. The Shell still needs to consume these strings through the request lifecycle.
 
@@ -129,14 +129,18 @@ The new workspace crate is intentionally split by responsibility:
 - `request_store.rs`: bounded in-memory request retention and expiry.
 - `confirmation.rs`: authenticated Shell authority contract.
 - `backend/mod.rs`: platform-neutral execution interface.
-- `backend/unavailable.rs`: fail-closed backend used until logind integration is installed.
+- `backend/unavailable.rs`: fail-closed backend used by tests and configurations without a platform backend.
+- `transport/mod.rs`: external transport boundary.
+- `transport/dbus/interface.rs`: D-Bus contract adapter, sender extraction and owner-scoped operations.
+- `transport/dbus/server.rs`: session-bus connection, object registration and service-name lifecycle.
+- `main.rs`: service process entry point.
 - `error.rs`: typed service failures.
 
-The core has no D-Bus or systemd dependency. Transport adapters must supply authenticated caller identities and a non-permissive confirmation authority; platform adapters must implement the backend contract. The separation is deliberate so neither IPC nor Fedora-specific behavior leaks into application-facing domain logic.
+The domain core has no D-Bus or systemd dependency. The transport adapter obtains the caller's unique D-Bus sender from the message header; it never accepts a caller identity parameter from the client. A deny-all Shell authority is currently used, so ownership checks work but no D-Bus caller can confirm. Platform adapters implement the backend contract. The separation is deliberate so neither IPC nor Fedora-specific behavior leaks into application-facing domain logic.
 
 
 ### 9.2 Fedora logind adapter
 
 The `aurea-power-manager` crate now provides `LogindBackend` in its own module. It opens a system-bus connection and maps the stable AureaOS actions to the documented logind Manager methods: `shutdown` → `PowerOff`, `restart` → `Reboot`, and `suspend` → `Suspend`. Each method requests interactive authorization so logind/Polkit remain the final authority. Connection failures and rejected operations are returned as distinct typed service errors. The adapter contains no command execution path.
 
-This adapter is not yet exposed to applications: no D-Bus daemon currently constructs it or authenticates the Shell confirmation channel. Do not package or activate it as a standalone service until those trust-boundary pieces are implemented.
+The adapter is constructed by the new D-Bus service process, but public confirmation is still denied to every caller. It therefore cannot yet execute power actions through the public interface. Do not package or activate it in the Fedora image until trusted Shell confirmation and the remaining session integration are complete.
