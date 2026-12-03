@@ -7,5 +7,7 @@ impl PowerBackend for UnavailableBackend {
     fn execute(&self, _action: PowerAction) -> Result<()> {
         Err(PowerManagerError::BackendUnavailable)
     }
-    fn identifier(&self) -> &'static str { "unavailable" }
+    fn identifier(&self) -> &'static str {
+        "unavailable"
+    }
 }
