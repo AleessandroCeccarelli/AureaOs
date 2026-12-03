@@ -138,3 +138,12 @@ A design preview or source asset must never be reported as a working runtime fea
 A collection is ready for runtime integration only when its source, provenance, license, format, generation path, output format, accessibility behavior and runtime owner are known. Runtime integration additionally requires reproducible packaging and target-system validation.
 
 **Destination:** one coherent, original and accessible AureaOS visual language, centrally maintained and consistently consumed by the shell and first-party applications.
+
+
+## Desktop shell progress — 3 December 2026
+
+The compositor now contains initial Dock and Launcher artwork, not a finished shell UI. The Dock plate and Aurea mark are compositor-owned GLES artwork. The Launcher open state is published from Shell to the compositor and a large translucent panel is rendered from the Aurea mark toward the right. Both surfaces share the current Light/Dark material and 22 logical-pixel corner radius; the Launcher shadow is offset without changing that radius.
+
+The next design/implementation gate is the Launcher visual treatment and motion. The approved motion is a short, restrained macOS-inspired transition from the Aurea mark, with opacity and subtle scale/translation, no bounce, and seamless reversal. It is not yet implemented in runtime: the controller, monotonic frame sampling and animation-driven output redraw are still pending.
+
+Do not mark the Dock/Launcher as complete. Missing runtime work includes Launcher content/search/focus/Quaero, visible Dock sections and actions, previews, system status/Quick Settings, and complete visibility policy. Latest artwork commits have not been grouped through rustfmt, Cargo checks/tests or CI; no ISO or physical monitor validation is claimed.
