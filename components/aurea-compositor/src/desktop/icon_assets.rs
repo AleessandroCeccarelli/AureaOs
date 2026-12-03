@@ -180,6 +180,27 @@ mod tests {
     }
 
     #[test]
+    fn launcher_mark_selects_bounded_density_variants() {
+        let cases = [
+            (1.0, 96),
+            (1.25, 128),
+            (1.5, 128),
+            (1.75, 192),
+            (2.0, 192),
+            (2.5, 256),
+            (3.0, 256),
+        ];
+        for (scale, expected_size) in cases {
+            let asset = super::aurea_launcher_mark_asset(scale);
+            assert_eq!(asset.key.pixel_size, expected_size);
+            assert_eq!(
+                asset.relative_path,
+                format!("icons/generated/launcher/aureaos-launcher-symbol-{expected_size}.rgba")
+            );
+        }
+    }
+
+    #[test]
     fn resolves_every_approved_theme_and_trash_state() {
         let manager = DesktopManager::default();
         let trash = &manager.items()[0];
