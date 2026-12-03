@@ -240,7 +240,10 @@ impl AureaCompositor {
             let scene = self
                 .render_scene()
                 .with_dock(dock)
-                .with_launcher_presentation(self.dock_presentation.launcher_presentation(std::time::Instant::now()));
+                .with_launcher_presentation(
+                    self.dock_presentation
+                        .launcher_presentation(std::time::Instant::now()),
+                );
             backend.render_frame(&target, &scene)
         };
         self.complete_output_frame(token)
