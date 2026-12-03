@@ -8,6 +8,7 @@
 use std::sync::mpsc::{self, Receiver, SendError, Sender, TryRecvError};
 
 use crate::desktop::DesktopContextMenuCommand;
+pub use crate::power::PowerAction;
 
 /// Identifies the transient desktop panel currently requested for presentation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -25,24 +26,6 @@ pub struct DesktopPosition {
     pub y: i32,
 }
 
-/// A system power action requested by an explicit user interaction.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum PowerAction {
-    Shutdown,
-    Restart,
-    Suspend,
-}
-
-impl PowerAction {
-    /// Maps the semantic action to the systemd-logind operation requested by systemctl.
-    pub const fn systemctl_verb(self) -> &'static str {
-        match self {
-            Self::Shutdown => "poweroff",
-            Self::Restart => "reboot",
-            Self::Suspend => "suspend",
-        }
-    }
-}
 
 /// A desktop-level intent resolved from a physical input gesture.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
