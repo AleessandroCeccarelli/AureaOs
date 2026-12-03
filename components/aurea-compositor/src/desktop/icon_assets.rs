@@ -228,6 +228,22 @@ mod tests {
     }
 
     #[test]
+    fn resolves_fluent_settings_symbol_for_theme_and_output_density() {
+        let cases = [
+            (DesktopTheme::Light, 1.0, 24, "settings-regular-light-24.rgba"),
+            (DesktopTheme::Light, 1.5, 36, "settings-regular-light-36.rgba"),
+            (DesktopTheme::Dark, 2.0, 48, "settings-regular-dark-48.rgba"),
+            (DesktopTheme::Dark, 3.0, 72, "settings-regular-dark-72.rgba"),
+        ];
+
+        for (theme, scale, expected_size, expected_path) in cases {
+            let asset = super::fluent_settings_symbol_asset(theme, scale);
+            assert_eq!(asset.key.pixel_size, expected_size);
+            assert_eq!(asset.relative_path, format!("symbols/generated/settings/{expected_path}"));
+        }
+    }
+
+    #[test]
     fn resolves_every_approved_theme_and_trash_state() {
         let manager = DesktopManager::default();
         let trash = &manager.items()[0];
