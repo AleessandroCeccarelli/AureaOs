@@ -143,16 +143,20 @@ pub(crate) fn fluent_settings_symbol_asset(
 
 
 /// Resolves the low-relief Colosseum artwork for the Launcher surface.
-pub(crate) fn colosseum_launcher_relief_asset(
-    theme: DesktopTheme,
-) -> DesktopIconAssetDescriptor {
+pub(crate) fn colosseum_launcher_relief_asset(theme: DesktopTheme) -> DesktopIconAssetDescriptor {
     let (theme_name, asset_id) = match theme {
         DesktopTheme::Light => ("light", "system:colosseum-launcher-relief:light"),
         DesktopTheme::Dark => ("dark", "system:colosseum-launcher-relief:dark"),
     };
     DesktopIconAssetDescriptor {
-        key: DesktopIconTextureKey { asset_id, revision: 1, pixel_size: 256 },
-        relative_path: format!("illustrations/generated/colosseum-launcher/colosseum-relief-{theme_name}-256.rgba"),
+        key: DesktopIconTextureKey {
+            asset_id,
+            revision: 1,
+            pixel_size: 256,
+        },
+        relative_path: format!(
+            "illustrations/generated/colosseum-launcher/colosseum-relief-{theme_name}-256.rgba"
+        ),
     }
 }
 
@@ -245,8 +249,18 @@ mod tests {
     #[test]
     fn resolves_fluent_settings_symbol_for_theme_and_output_density() {
         let cases = [
-            (DesktopTheme::Light, 1.0, 24, "settings-regular-light-24.rgba"),
-            (DesktopTheme::Light, 1.5, 36, "settings-regular-light-36.rgba"),
+            (
+                DesktopTheme::Light,
+                1.0,
+                24,
+                "settings-regular-light-24.rgba",
+            ),
+            (
+                DesktopTheme::Light,
+                1.5,
+                36,
+                "settings-regular-light-36.rgba",
+            ),
             (DesktopTheme::Dark, 2.0, 48, "settings-regular-dark-48.rgba"),
             (DesktopTheme::Dark, 3.0, 72, "settings-regular-dark-72.rgba"),
         ];
@@ -254,7 +268,10 @@ mod tests {
         for (theme, scale, expected_size, expected_path) in cases {
             let asset = super::fluent_settings_symbol_asset(theme, scale);
             assert_eq!(asset.key.pixel_size, expected_size);
-            assert_eq!(asset.relative_path, format!("symbols/generated/settings/{expected_path}"));
+            assert_eq!(
+                asset.relative_path,
+                format!("symbols/generated/settings/{expected_path}")
+            );
         }
     }
 
