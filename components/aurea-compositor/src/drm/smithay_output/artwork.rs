@@ -1172,3 +1172,33 @@ mod selection_outline_tests {
         );
     }
 }
+
+
+#[cfg(test)]
+mod dock_launcher_material_tests {
+    use super::{DesktopTheme, SmithayDrmOutput};
+
+    #[test]
+    fn launcher_and_dock_share_light_material() {
+        assert_eq!(
+            SmithayDrmOutput::dock_material(DesktopTheme::Light),
+            ([247, 250, 255], [255, 255, 255], 0.58)
+        );
+    }
+
+    #[test]
+    fn launcher_and_dock_share_dark_material() {
+        assert_eq!(
+            SmithayDrmOutput::dock_material(DesktopTheme::Dark),
+            ([25, 33, 48], [105, 125, 153], 0.82)
+        );
+    }
+
+    #[test]
+    fn light_and_dark_materials_are_visibly_distinct() {
+        assert_ne!(
+            SmithayDrmOutput::dock_material(DesktopTheme::Light),
+            SmithayDrmOutput::dock_material(DesktopTheme::Dark)
+        );
+    }
+}
