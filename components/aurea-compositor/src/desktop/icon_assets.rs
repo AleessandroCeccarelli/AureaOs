@@ -148,9 +148,19 @@ pub(crate) fn launcher_power_action_asset(
     theme: DesktopTheme,
     output_scale: f64,
 ) -> DesktopIconAssetDescriptor {
-    let (theme_name, action_name) = match theme {
-        DesktopTheme::Light => ("light", action_name(action)),
-        DesktopTheme::Dark => ("dark", action_name(action)),
+    let (theme_name, asset_theme) = match theme {
+        DesktopTheme::Light => ("light", "light"),
+        DesktopTheme::Dark => ("dark", "dark"),
+    };
+    let action_name = action_name(action);
+    let asset_id = match (action, asset_theme) {
+        (PowerAction::Shutdown, "light") => "system:launcher-power:shutdown:light",
+        (PowerAction::Shutdown, "dark") => "system:launcher-power:shutdown:dark",
+        (PowerAction::Restart, "light") => "system:launcher-power:restart:light",
+        (PowerAction::Restart, "dark") => "system:launcher-power:restart:dark",
+        (PowerAction::Suspend, "light") => "system:launcher-power:suspend:light",
+        (PowerAction::Suspend, "dark") => "system:launcher-power:suspend:dark",
+        _ => unreachable!("theme mapping is exhaustive"),
     };
     let pixel_size = match output_scale {
         scale if !scale.is_finite() || scale <= 1.0 => 96,
@@ -160,11 +170,7 @@ pub(crate) fn launcher_power_action_asset(
     };
     DesktopIconAssetDescriptor {
         key: DesktopIconTextureKey {
-            asset_id: match action {
-                PowerAction::Shutdown => "system:launcher-power:shutdown",
-                PowerAction::Restart => "system:launcher-power:restart",
-                PowerAction::Suspend => "system:launcher-power:suspend",
-            },
+            asset_id,
             revision: 1,
             pixel_size,
         },
