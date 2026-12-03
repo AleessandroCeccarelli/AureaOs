@@ -22,7 +22,7 @@ use crate::render::shm_buffer::ShmBufferSnapshot;
 use surface_tree::{SurfaceTreeSnapshot, collect_surface_tree_ids, collect_surface_tree_snapshots};
 
 use aurea_desktop_api::{
-    desktop::{DesktopContextMenuLayout, DockPresentation},
+    desktop::{DesktopContextMenuLayout, DockPresentation, LauncherPresentation},
     desktop_interaction::DesktopPanelKind,
 };
 
@@ -50,7 +50,7 @@ pub struct RenderScene<'a> {
     desktop: DesktopSnapshot,
     desktop_items: DesktopItemsSnapshot,
     dock: Option<DockPresentation>,
-    launcher_open: bool,
+    launcher: LauncherPresentation,
     context_menu: Option<DesktopContextMenuLayout>,
     active_panel: Option<DesktopPanelKind>,
     workspace_osd: Option<u8>,
@@ -91,7 +91,7 @@ impl<'a> RenderScene<'a> {
             ),
             desktop_items: DesktopItemsSnapshot::default(),
             dock: None,
-            launcher_open: false,
+            launcher: LauncherPresentation { progress: 0.0, visible: false, active: false },
             context_menu: None,
             active_panel: None,
             workspace_osd: None,
@@ -143,15 +143,20 @@ impl<'a> RenderScene<'a> {
         self.dock
     }
 
-    /// Adds the shell-owned Launcher visibility captured for this frame.
-    pub fn with_launcher_open(mut self, open: bool) -> Self {
-        self.launcher_open = open;
+    /// Adds the sampled Launcher transition state captured for this frame.
+    pub fn with_launcher_presentation(mut self, presentation: LauncherPresentation) -> Self {
+        self.launcher = presentation;
         self
     }
 
-    /// Returns whether the Launcher is open in this frame.
+    /// Returns the Launcher transition state for this frame.
+    pub fn launcher_presentation(&self) -> LauncherPresentation {
+        self.launcher
+    }
+
+    /// Returns whether Launcher artwork should be included in this frame.
     pub fn launcher_open(&self) -> bool {
-        self.launcher_open
+        self.launcher.visible
     }
 
     /// Adds the compositor-owned desktop context-menu geometry for this frame.
