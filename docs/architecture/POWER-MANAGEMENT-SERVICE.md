@@ -155,3 +155,7 @@ This integration does not yet execute a transition: remote D-Bus confirmation re
 ### 9.4 Explicit approval and worker execution boundary
 
 ShellRuntime now exposes separate operations for inspecting, cancelling and explicitly approving the pending request. Approval starts a dedicated worker thread; the synchronous logind call therefore does not block the Wayland/Shell event loop. The runtime receives the resulting request snapshot asynchronously for later presentation. Cancellation is available only while the request is still awaiting confirmation. These operations are model/controller hooks, not a user interface: no action is approved merely because a D-Bus request arrived, and the graphical confirmation dialog and its input wiring are still pending.
+
+### 9.5 Launcher request path and panel state
+
+Launcher power intents are now routed into the trusted in-process Shell capability. Shell creates a normal Power Manager request, stores its immutable snapshot, and marks PowerConfirmation as the active desktop panel. Requests arriving over the public D-Bus adapter are routed into the same pending-request state. The panel enum is currently presentation state only: the compositor does not yet draw a confirmation dialog, and no input controls are wired to approve or cancel it. The explicit runtime approval/cancellation methods remain the only path to a transition.
