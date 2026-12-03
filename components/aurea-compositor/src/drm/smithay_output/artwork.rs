@@ -630,6 +630,43 @@ impl SmithayDrmOutput {
             elements.insert(0, panel_element.into());
         }
 
+        if panel == DesktopPanelKind::SystemSettings {
+            let descriptor = fluent_settings_symbol_asset(
+                scene.context_menu_theme(),
+                target.effective_scale(),
+            );
+            let key = descriptor.key;
+            if let Some(snapshot) = self
+                .desktop_artwork_snapshots
+                .get(&key)
+                .and_then(Option::as_ref)
+            {
+                self.desktop_artwork_cache
+                    .prepare(renderer, key, snapshot.clone())
+                    .map_err(|error| {
+                        format!("Fluent System Settings symbol upload failed: {error}")
+                    })?;
+                let scale = target.effective_scale();
+                let symbol_location = (
+                    location.0 + f64::from(panel_width) * (24.0 / 256.0),
+                    location.1 + f64::from(panel_height) * (22.0 / 160.0),
+                );
+                let symbol_size = (
+                    (24.0 * scale).round() as i32,
+                    (24.0 * scale).round() as i32,
+                );
+                if let Some(symbol) = self.desktop_artwork_cache.render_element(
+                    &key,
+                    symbol_location,
+                    symbol_size,
+                    scale,
+                    smithay::backend::renderer::element::Kind::Unspecified,
+                ) {
+                    elements.insert(0, symbol.into());
+                }
+            }
+        }
+
         self.prepare_window_preview_artwork(renderer, scene, target, elements)?;
         Ok(())
     }
