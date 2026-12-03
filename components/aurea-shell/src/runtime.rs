@@ -213,6 +213,9 @@ impl ShellRuntime {
             DesktopInteraction::DismissActivePanel => {
                 self.desktop.panels.close();
             }
+            DesktopInteraction::ToggleLauncher => {
+                self.desktop.toggle_launcher();
+            }
             DesktopInteraction::DismissContextMenu => {
                 self.desktop.panels.close_context_menu();
             }
