@@ -148,3 +148,77 @@ mod tests {
         assert!(!dock.contains_pointer((24.0, 1030.0)));
     }
 }
+
+
+/// Theme-aware Dock material and sizing preferences published by the shell.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DockPresentationStyle {
+    pub mode: DockPresentationMode,
+    pub surface_rgb: [u8; 3],
+    pub surface_opacity: f32,
+    pub border_rgb: [u8; 3],
+    pub text_rgb: [u8; 3],
+    pub corner_radius: f32,
+    pub surface_height: f32,
+    pub launcher_mark_size: f32,
+    pub launcher_mark_overhang: f32,
+    pub bottom_inset: f32,
+}
+
+impl Default for DockPresentationStyle {
+    fn default() -> Self {
+        Self {
+            mode: DockPresentationMode::Intelligent,
+            surface_rgb: [247, 250, 255],
+            surface_opacity: 0.58,
+            border_rgb: [255, 255, 255],
+            text_rgb: [18, 26, 36],
+            corner_radius: 22.0,
+            surface_height: 68.0,
+            launcher_mark_size: 88.0,
+            launcher_mark_overhang: 10.0,
+            bottom_inset: 12.0,
+        }
+    }
+}
+
+impl DockPresentationStyle {
+    pub fn is_valid(self) -> bool {
+        self.surface_opacity.is_finite()
+            && (0.0..=1.0).contains(&self.surface_opacity)
+            && self.corner_radius.is_finite()
+            && self.corner_radius >= 0.0
+            && self.surface_height.is_finite()
+            && self.surface_height > 0.0
+            && self.launcher_mark_size.is_finite()
+            && self.launcher_mark_size > 0.0
+            && self.launcher_mark_overhang.is_finite()
+            && self.launcher_mark_overhang >= 0.0
+            && self.bottom_inset.is_finite()
+            && self.bottom_inset >= 0.0
+    }
+}
+
+/// Thread-safe shell-to-compositor channel for live Dock appearance preferences.
+#[derive(Clone, Debug, Default)]
+pub struct DockPresentationController {
+    style: std::sync::Arc<std::sync::RwLock<DockPresentationStyle>>,
+}
+
+impl DockPresentationController {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn set_style(&self, style: DockPresentationStyle) -> bool {
+        if !style.is_valid() {
+            return false;
+        }
+        *self.style.write().unwrap_or_else(std::sync::PoisonError::into_inner) = style;
+        true
+    }
+
+    pub fn style(&self) -> DockPresentationStyle {
+        *self.style.read().unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+}
