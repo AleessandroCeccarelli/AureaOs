@@ -351,3 +351,39 @@ impl DockPresentationController {
         self.launcher_presentation(std::time::Instant::now()).visible
     }
 }
+
+
+#[cfg(test)]
+mod launcher_transition_tests {
+    use super::DockPresentationController;
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn launcher_opens_and_closes_with_a_bounded_transition() {
+        let controller = DockPresentationController::new();
+        let start = Instant::now();
+        controller.set_launcher_open(true);
+        let opening = controller.launcher_presentation(start + Duration::from_millis(110));
+        assert!(opening.visible);
+        assert!(opening.active);
+        assert!(opening.progress > 0.0 && opening.progress < 1.0);
+
+        controller.set_launcher_open(false);
+        let closing = controller.launcher_presentation(Instant::now() + Duration::from_millis(300));
+        assert!(!closing.active);
+        assert_eq!(closing.progress, 0.0);
+        assert!(!closing.visible);
+    }
+
+    #[test]
+    fn reversing_launcher_transition_preserves_sampled_progress() {
+        let controller = DockPresentationController::new();
+        controller.set_launcher_open(true);
+        std::thread::sleep(Duration::from_millis(35));
+        let before = controller.launcher_presentation(Instant::now()).progress;
+        controller.set_launcher_open(false);
+        let after = controller.launcher_presentation(Instant::now()).progress;
+        assert!((after - before).abs() < 0.04);
+        assert!(controller.launcher_presentation(Instant::now()).active);
+    }
+}
