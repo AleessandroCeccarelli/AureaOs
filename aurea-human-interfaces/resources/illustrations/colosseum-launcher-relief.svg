@@ -1,79 +1,97 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
-<svg xmlns="http://www.w3.org/2000/svg" width="1536" height="1024" viewBox="0 0 1536 1024">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1536" height="1024" viewBox="0 0 1536 1024">
   <title>Colosseo — bassorilievo panoramico per il Launcher AureaOS</title>
-  <desc>Interpretazione vettoriale monocromatica della facciata curva del Colosseo. La struttura emerge dal margine inferiore e si estende da sinistra a destra, lasciando libera la parte superiore del Launcher.</desc>
+  <desc>Facciata ellittica del Colosseo vista da sinistra, con tre ordini di arcate, attico superiore danneggiato e ala curva che arretra verso destra.</desc>
   <defs>
     <linearGradient id="stone" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff" stop-opacity=".20"/>
-      <stop offset=".55" stop-color="#ffffff" stop-opacity=".09"/>
-      <stop offset="1" stop-color="#000000" stop-opacity=".10"/>
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".24"/>
+      <stop offset=".52" stop-color="#ffffff" stop-opacity=".11"/>
+      <stop offset="1" stop-color="#000000" stop-opacity=".13"/>
     </linearGradient>
     <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
-      <stop offset=".28" stop-color="#ffffff" stop-opacity=".16"/>
-      <stop offset="1" stop-color="#ffffff" stop-opacity=".88"/>
+      <stop offset=".25" stop-color="#ffffff" stop-opacity=".10"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity=".82"/>
     </linearGradient>
-    <g id="arch" fill="none">
-      <path d="M0 0V-116A54 54 0 0 1 108 -116V0" stroke="#ffffff" stroke-opacity=".42" stroke-width="13"/>
-      <path d="M8 0V-112A46 46 0 0 1 100 -112V0" stroke="#20252b" stroke-opacity=".13" stroke-width="5"/>
-      <path d="M-5 -116H113M-7 0H115" stroke="#ffffff" stroke-opacity=".30" stroke-width="9"/>
-      <path d="M-2 -111H110" stroke="#20252b" stroke-opacity=".10" stroke-width="3"/>
+    <g id="arch">
+      <path d="M0 0V-116A52 52 0 0 1 104 -116V0" fill="#000000" fill-opacity=".035" stroke="#ffffff" stroke-opacity=".42" stroke-width="12"/>
+      <path d="M8 0V-112A44 44 0 0 1 96 -112V0" fill="none" stroke="#000000" stroke-opacity=".13" stroke-width="4"/>
+      <path d="M-7 -116H111M-9 0H113" fill="none" stroke="#ffffff" stroke-opacity=".36" stroke-width="8"/>
+      <path d="M0 -116H104" fill="none" stroke="#000000" stroke-opacity=".10" stroke-width="3"/>
+      <path d="M-5 -7H109" fill="none" stroke="#ffffff" stroke-opacity=".25" stroke-width="4"/>
+      <path d="M-5 -116V0M109 -116V0" fill="none" stroke="#ffffff" stroke-opacity=".20" stroke-width="3"/>
     </g>
-    <g id="small-arch" fill="none">
-      <path d="M0 0V-70A34 34 0 0 1 68 -70V0" stroke="#ffffff" stroke-opacity=".34" stroke-width="9"/>
-      <path d="M6 0V-68A28 28 0 0 1 62 -68V0" stroke="#20252b" stroke-opacity=".12" stroke-width="4"/>
+    <g id="upper-arch">
+      <path d="M0 0V-82A38 38 0 0 1 76 -82V0" fill="#000000" fill-opacity=".035" stroke="#ffffff" stroke-opacity=".34" stroke-width="9"/>
+      <path d="M7 0V-80A31 31 0 0 1 69 -80V0" fill="none" stroke="#000000" stroke-opacity=".12" stroke-width="4"/>
+      <path d="M-5 -82H81M-6 0H82" fill="none" stroke="#ffffff" stroke-opacity=".26" stroke-width="6"/>
     </g>
-    <clipPath id="facade">
-      <path d="M-40 510 Q170 300 430 390 Q650 460 790 610 Q1020 570 1240 650 Q1430 700 1580 770V1080H-40Z"/>
-    </clipPath>
+    <g id="attic-window">
+      <path d="M0 0V-44Q0-50 6-50H25Q31-50 31-44V0Z" fill="#000000" fill-opacity=".10" stroke="#ffffff" stroke-opacity=".26" stroke-width="4"/>
+    </g>
   </defs>
 
-  <g clip-path="url(#facade)">
-    <path d="M-40 510 Q170 300 430 390 Q650 460 790 610 Q1020 570 1240 650 Q1430 700 1580 770V1080H-40Z" fill="url(#stone)"/>
+  <!-- Deep elliptical body: the rear wing recedes and drops toward the right -->
+  <path d="M38 1024V720Q45 590 160 500Q310 385 520 420Q650 442 760 585Q870 570 1010 602Q1260 652 1536 810V1024Z" fill="url(#stone)"/>
+  <path d="M38 720Q45 590 160 500Q310 385 520 420Q650 442 760 585Q870 570 1010 602Q1260 652 1536 810" fill="none" stroke="#ffffff" stroke-opacity=".38" stroke-width="15"/>
+  <path d="M38 738Q48 608 171 518Q315 405 520 440Q650 462 760 605Q880 590 1010 622Q1260 672 1536 830" fill="none" stroke="#000000" stroke-opacity=".12" stroke-width="6"/>
 
-    <!-- Upper surviving wall and attic -->
-    <path d="M-20 505 Q170 315 430 402 Q610 465 770 615 Q1010 585 1240 665 Q1430 720 1560 790" fill="none" stroke="#ffffff" stroke-opacity=".36" stroke-width="15"/>
-    <path d="M-20 525 Q180 340 430 425 Q620 490 780 640 Q1020 610 1240 690 Q1430 745 1560 815" fill="none" stroke="#20252b" stroke-opacity=".13" stroke-width="7"/>
-    <path d="M30 470 Q190 315 430 378 Q600 425 760 590" fill="none" stroke="#ffffff" stroke-opacity=".25" stroke-width="30"/>
-    <path d="M35 458 Q200 300 430 365 Q610 415 760 575" fill="none" stroke="#ffffff" stroke-opacity=".24" stroke-width="5"/>
+  <!-- Attic and surviving upper wall, tallest on the near left side -->
+  <path d="M62 600Q70 420 205 310Q340 200 505 240L585 292L628 410L680 435L715 510L760 585Q640 465 520 450Q310 410 170 540Q105 600 62 720Z" fill="url(#stone)" stroke="#ffffff" stroke-opacity=".34" stroke-width="9"/>
+  <path d="M75 594Q95 430 220 330Q350 225 500 260" fill="none" stroke="#ffffff" stroke-opacity=".46" stroke-width="13"/>
+  <path d="M80 610Q105 450 230 350Q355 245 500 280" fill="none" stroke="#000000" stroke-opacity=".10" stroke-width="5"/>
+  <path d="M500 240L585 292L628 410L680 435L715 510" fill="none" stroke="#ffffff" stroke-opacity=".30" stroke-width="8"/>
+  <path d="M520 255L600 310L642 420L692 450" fill="none" stroke="#000000" stroke-opacity=".10" stroke-width="4"/>
 
-    <!-- Irregular attic openings -->
-    <g fill="#20252b" fill-opacity=".09" stroke="#ffffff" stroke-opacity=".22" stroke-width="5">
-      <path d="M160 430v-52q0-12 12-17l24-10v67z"/>
-      <path d="M260 398v-55q0-11 12-14l22-6v66z"/>
-      <path d="M370 393v-50q0-10 12-9l24 7v57z"/>
-      <path d="M495 430v-48q0-10 12-7l23 10v54z"/>
-      <path d="M625 490v-43q0-10 12-7l22 11v48z"/>
-      <path d="M1010 640v-42q0-9 10-8l20 7v48z"/>
-      <path d="M1155 662v-38q0-9 10-7l20 8v42z"/>
-      <path d="M1300 710v-35q0-8 9-5l20 8v39z"/>
-    </g>
+  <!-- Attic pilasters, masonry joints and characteristic rectangular openings -->
+  <g stroke="#ffffff" stroke-opacity=".20" stroke-width="4" fill="none">
+    <path d="M145 440L155 370M220 370L230 300M320 310L330 260M425 280L435 245M535 300L545 275"/>
+    <path d="M105 505Q250 365 470 320M115 525Q300 400 520 350"/>
+    <path d="M190 465L190 445M280 390L280 370M390 340L390 320M485 330L485 310"/>
+  </g>
+  <g>
+    <use xlink:href="#attic-window" transform="translate(178 420)"/>
+    <use xlink:href="#attic-window" transform="translate(282 365)"/>
+    <use xlink:href="#attic-window" transform="translate(390 325)"/>
+    <use xlink:href="#attic-window" transform="translate(495 330)"/>
+  </g>
+  <path d="M115 505Q275 365 505 320" fill="none" stroke="#ffffff" stroke-opacity=".32" stroke-width="8"/>
+  <path d="M112 520Q275 382 510 338" fill="none" stroke="#000000" stroke-opacity=".10" stroke-width="4"/>
 
-    <!-- Upper arcade -->
-    <path d="M-30 650 Q200 455 440 530 Q640 595 805 740 Q1040 700 1260 785 Q1430 850 1580 895" fill="none" stroke="#ffffff" stroke-opacity=".24" stroke-width="25"/>
-    <g transform="translate(-10 650) rotate(-17)">
-      <use href="#small-arch" x="0"/><use href="#small-arch" x="76"/><use href="#small-arch" x="152"/><use href="#small-arch" x="228"/><use href="#small-arch" x="304"/><use href="#small-arch" x="380"/><use href="#small-arch" x="456"/><use href="#small-arch" x="532"/>
-    </g>
-    <g transform="translate(740 745) rotate(7)">
-      <use href="#small-arch" x="0"/><use href="#small-arch" x="76"/><use href="#small-arch" x="152"/><use href="#small-arch" x="228"/><use href="#small-arch" x="304"/><use href="#small-arch" x="380"/><use href="#small-arch" x="456"/><use href="#small-arch" x="532"/><use href="#small-arch" x="608"/>
-    </g>
-
-    <!-- Main lower arcade, with the recognizable rhythm of the façade -->
-    <path d="M-40 820 Q180 625 440 700 Q650 760 820 900 Q1050 850 1270 925 Q1440 980 1580 1010" fill="none" stroke="#ffffff" stroke-opacity=".34" stroke-width="34"/>
-    <g transform="translate(-50 930) rotate(-8)">
-      <use href="#arch" x="0"/><use href="#arch" x="112"/><use href="#arch" x="224"/><use href="#arch" x="336"/><use href="#arch" x="448"/><use href="#arch" x="560"/><use href="#arch" x="672"/><use href="#arch" x="784"/>
-    </g>
-    <g transform="translate(825 1000) rotate(4)">
-      <use href="#arch" x="0"/><use href="#arch" x="112"/><use href="#arch" x="224"/><use href="#arch" x="336"/><use href="#arch" x="448"/><use href="#arch" x="560"/><use href="#arch" x="672"/>
-    </g>
-
-    <!-- Horizontal cornices and weathered stone courses -->
-    <path d="M-30 815 Q190 620 440 695 Q650 755 820 890 Q1050 845 1270 920 Q1440 970 1580 1000" fill="none" stroke="#ffffff" stroke-opacity=".34" stroke-width="9"/>
-    <path d="M-30 836 Q190 642 440 716 Q650 776 820 910 Q1050 865 1270 940 Q1440 990 1580 1020" fill="none" stroke="#20252b" stroke-opacity=".12" stroke-width="6"/>
-    <path d="M-20 650 Q200 455 440 530 Q640 595 805 740 Q1040 700 1260 785 Q1430 850 1580 895" fill="none" stroke="#ffffff" stroke-opacity=".30" stroke-width="8"/>
-    <path d="M-20 672 Q200 478 440 552 Q640 617 805 762 Q1040 722 1260 807 Q1430 872 1580 917" fill="none" stroke="#20252b" stroke-opacity=".10" stroke-width="5"/>
+  <!-- First arcade level, following the elliptical curve -->
+  <path d="M42 760Q65 590 220 510Q390 425 555 500Q670 552 785 670Q930 650 1080 700Q1310 760 1536 900" fill="none" stroke="#ffffff" stroke-opacity=".32" stroke-width="26"/>
+  <path d="M42 777Q65 608 220 528Q390 443 555 518Q670 570 785 688Q930 668 1080 718Q1310 778 1536 918" fill="none" stroke="#000000" stroke-opacity=".12" stroke-width="6"/>
+  <g transform="translate(62 760) rotate(-17) scale(.92 1)">
+    <use xlink:href="#upper-arch" x="0"/><use xlink:href="#upper-arch" x="82"/><use xlink:href="#upper-arch" x="164"/><use xlink:href="#upper-arch" x="246"/><use xlink:href="#upper-arch" x="328"/><use xlink:href="#upper-arch" x="410"/><use xlink:href="#upper-arch" x="492"/>
+  </g>
+  <g transform="translate(770 700) rotate(8) scale(.88 .92)">
+    <use xlink:href="#upper-arch" x="0"/><use xlink:href="#upper-arch" x="82"/><use xlink:href="#upper-arch" x="164"/><use xlink:href="#upper-arch" x="246"/><use xlink:href="#upper-arch" x="328"/><use xlink:href="#upper-arch" x="410"/><use xlink:href="#upper-arch" x="492"/><use xlink:href="#upper-arch" x="574"/>
   </g>
 
-  <!-- Soft fade keeps the relief subordinate to launcher content -->
-  <path d="M0 450H1536V1024H0Z" fill="url(#fade)"/>
+  <!-- Second arcade level: large arches and engaged columns -->
+  <path d="M35 900Q65 720 225 640Q405 550 575 625Q700 680 820 800Q980 775 1120 825Q1350 885 1536 990" fill="none" stroke="#ffffff" stroke-opacity=".38" stroke-width="30"/>
+  <path d="M35 918Q65 740 225 660Q405 570 575 645Q700 700 820 820Q980 795 1120 845Q1350 905 1536 1010" fill="none" stroke="#000000" stroke-opacity=".13" stroke-width="6"/>
+  <g transform="translate(38 900) rotate(-12) scale(.98 1)">
+    <use xlink:href="#arch" x="0"/><use xlink:href="#arch" x="108"/><use xlink:href="#arch" x="216"/><use xlink:href="#arch" x="324"/><use xlink:href="#arch" x="432"/><use xlink:href="#arch" x="540"/><use xlink:href="#arch" x="648"/>
+  </g>
+  <g transform="translate(820 800) rotate(8) scale(.84 .86)">
+    <use xlink:href="#arch" x="0"/><use xlink:href="#arch" x="108"/><use xlink:href="#arch" x="216"/><use xlink:href="#arch" x="324"/><use xlink:href="#arch" x="432"/><use xlink:href="#arch" x="540"/><use xlink:href="#arch" x="648"/>
+  </g>
+
+  <!-- Third arcade level, cropped by the lower edge of the Launcher -->
+  <path d="M20 1020Q65 865 235 800Q420 730 595 805Q735 860 850 960Q1030 930 1190 965Q1390 1000 1536 1040" fill="none" stroke="#ffffff" stroke-opacity=".28" stroke-width="26"/>
+  <g transform="translate(22 1020) rotate(-8) scale(1.02 .95)">
+    <use xlink:href="#arch" x="0"/><use xlink:href="#arch" x="108"/><use xlink:href="#arch" x="216"/><use xlink:href="#arch" x="324"/><use xlink:href="#arch" x="432"/><use xlink:href="#arch" x="540"/><use xlink:href="#arch" x="648"/>
+  </g>
+  <g transform="translate(850 960) rotate(5) scale(.82 .8)">
+    <use xlink:href="#arch" x="0"/><use xlink:href="#arch" x="108"/><use xlink:href="#arch" x="216"/><use xlink:href="#arch" x="324"/><use xlink:href="#arch" x="432"/><use xlink:href="#arch" x="540"/><use xlink:href="#arch" x="648"/>
+  </g>
+
+  <!-- Continuous cornices emphasize the monument's oval sweep -->
+  <g fill="none">
+    <path d="M42 760Q65 590 220 510Q390 425 555 500Q670 552 785 670Q930 650 1080 700Q1310 760 1536 900" stroke="#ffffff" stroke-opacity=".44" stroke-width="8"/>
+    <path d="M35 900Q65 720 225 640Q405 550 575 625Q700 680 820 800Q980 775 1120 825Q1350 885 1536 990" stroke="#ffffff" stroke-opacity=".42" stroke-width="9"/>
+    <path d="M42 773Q65 603 220 523Q390 438 555 513Q670 565 785 683Q930 663 1080 713Q1310 773 1536 913" stroke="#000000" stroke-opacity=".10" stroke-width="4"/>
+  </g>
+  <path d="M0 430H1536V1024H0Z" fill="url(#fade)"/>
 </svg>
