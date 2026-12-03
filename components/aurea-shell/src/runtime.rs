@@ -250,14 +250,14 @@ impl ShellRuntime {
         self.power_confirmation_handle = Some(handle);
     }
 
-    /// Returns the next request waiting for an explicit Shell confirmation surface.
-    pub fn take_pending_power_request(&mut self) -> Option<PowerRequestSnapshot> {
-        self.pending_power_request.take()
-    }
-
     /// Returns the request currently awaiting a visible Shell confirmation surface.
     pub fn pending_power_request(&self) -> Option<&PowerRequestSnapshot> {
         self.pending_power_request.as_ref()
+    }
+
+    /// Reports whether a confirmed transition is still being processed.
+    pub fn power_confirmation_in_progress(&self) -> bool {
+        self.power_confirmation_in_progress
     }
 
     /// Explicitly approves the pending request on a worker thread.
