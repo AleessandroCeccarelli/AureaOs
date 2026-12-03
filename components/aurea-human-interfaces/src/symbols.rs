@@ -516,12 +516,24 @@ mod tests {
 
     #[test]
     fn power_actions_resolve_to_retained_fluent_symbols() {
-        assert_eq!(SymbolName::SystemShutdown.source(SymbolVariant::Regular).source_path,
-            "Power/SVG/ic_fluent_power_24_regular.svg");
-        assert_eq!(SymbolName::SystemRestart.source(SymbolVariant::Regular).source_path,
-            "Arrow Clockwise/SVG/ic_fluent_arrow_clockwise_24_regular.svg");
-        assert_eq!(SymbolName::SystemSuspend.source(SymbolVariant::Regular).source_path,
-            "Power/SVG/ic_fluent_power_24_regular.svg");
+        assert_eq!(
+            SymbolName::SystemShutdown
+                .source(SymbolVariant::Regular)
+                .source_path,
+            "Power/SVG/ic_fluent_power_24_regular.svg"
+        );
+        assert_eq!(
+            SymbolName::SystemRestart
+                .source(SymbolVariant::Regular)
+                .source_path,
+            "Arrow Clockwise/SVG/ic_fluent_arrow_clockwise_24_regular.svg"
+        );
+        assert_eq!(
+            SymbolName::SystemSuspend
+                .source(SymbolVariant::Regular)
+                .source_path,
+            "Power/SVG/ic_fluent_power_24_regular.svg"
+        );
     }
 
     #[test]
