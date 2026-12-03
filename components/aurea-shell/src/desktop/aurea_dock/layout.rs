@@ -36,8 +36,10 @@ pub struct DockLayout {
 impl DockLayout {
     /// Calculates the Dock in logical output coordinates.
     ///
-    /// The bar spans the complete output width and rests on its lower edge.
-    /// The oversized launcher mark uses its configured upper protrusion.
+    /// The Dock is a single continuous bar spanning the complete output width.
+    /// Its bottom inset lifts it from the display edge, so it floats on-screen
+    /// instead of being attached to the physical bottom border. The Aurea mark
+    /// sits on the left and protrudes above and below the bar.
     /// Invalid or undersized output geometry is rejected rather than clipped.
     pub fn for_output(output_size: (f32, f32), appearance: DockAppearance) -> Option<Self> {
         let (width, height) = output_size;
