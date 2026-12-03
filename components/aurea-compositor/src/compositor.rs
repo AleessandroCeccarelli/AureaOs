@@ -11,7 +11,9 @@ use std::{
 };
 
 use aurea_desktop_api::{
-    desktop::DesktopManager as DesktopItemsManager, desktop_interaction::DesktopInteractionSender,
+    desktop::DesktopManager as DesktopItemsManager,
+    desktop::dock::DockPresentationController,
+    desktop_interaction::DesktopInteractionSender,
     input::InputDeviceProvider,
 };
 
@@ -98,6 +100,7 @@ pub use rendering::CompositorRenderError;
 
 /// Core state owned by the AureaOS compositor.
 pub struct AureaCompositor {
+    dock_presentation: DockPresentationController,
     compositor_state: CompositorState,
     display_handle: DisplayHandle,
     shm_state: ShmState,
@@ -192,7 +195,11 @@ impl SeatHandler for AureaCompositor {
 
 impl AureaCompositor {
     /// Creates the compositor protocol states and managers.
-    pub fn new(display: &DisplayHandle, desktop_interactions: DesktopInteractionSender) -> Self {
+    pub fn new(
+        display: &DisplayHandle,
+        desktop_interactions: DesktopInteractionSender,
+        dock_presentation: DockPresentationController,
+    ) -> Self {
         let compositor_state = CompositorState::new::<Self>(display);
         // Advertise the mandatory Wayland SHM formats for native desktop and application surfaces.
         let shm_state = ShmState::new::<Self>(display, vec![Format::Argb8888, Format::Xrgb8888]);
@@ -207,6 +214,7 @@ impl AureaCompositor {
         let seat = seat_state.new_wl_seat(display, "seat0");
 
         Self {
+            dock_presentation,
             compositor_state,
             display_handle: display.clone(),
             shm_state,
