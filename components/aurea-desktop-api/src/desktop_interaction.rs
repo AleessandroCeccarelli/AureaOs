@@ -17,6 +17,7 @@ pub enum DesktopPanelKind {
     AppExpose,
     ContextMenu,
     SystemSettings,
+    PowerConfirmation,
 }
 
 /// A desktop position expressed in logical output coordinates.
