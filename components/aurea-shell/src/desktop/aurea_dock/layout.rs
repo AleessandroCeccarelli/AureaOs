@@ -38,10 +38,7 @@ impl DockLayout {
     /// The bar spans the complete output width and rests on its lower edge.
     /// The oversized launcher mark protrudes evenly above and below the bar.
     /// Invalid or undersized output geometry is rejected rather than clipped.
-    pub fn for_output(
-        output_size: (f32, f32),
-        appearance: DockAppearance,
-    ) -> Option<Self> {
+    pub fn for_output(output_size: (f32, f32), appearance: DockAppearance) -> Option<Self> {
         let (width, height) = output_size;
         if !width.is_finite()
             || !height.is_finite()
@@ -100,7 +97,7 @@ impl DockLayout {
 #[cfg(test)]
 mod tests {
     use super::DockLayout;
-    use crate::desktop::{DesktopTheme, aurea_dock::DockAppearance};
+    use crate::desktop::{aurea_dock::DockAppearance, DesktopTheme};
 
     #[test]
     fn dock_spans_the_output_and_launcher_mark_protrudes() {
