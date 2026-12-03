@@ -254,7 +254,7 @@ pub(crate) fn desktop_icon_asset(
 
 #[cfg(test)]
 mod tests {
-    use super::{DesktopIconRasterSize, DesktopTrashState, desktop_icon_asset};
+    use super::{DesktopIconRasterSize, DesktopTrashState, PowerAction, desktop_icon_asset};
     use crate::desktop::DesktopTheme;
     use aurea_desktop_api::desktop::DesktopManager;
 
