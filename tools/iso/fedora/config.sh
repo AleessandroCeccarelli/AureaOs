@@ -156,6 +156,20 @@ for theme in light dark; do
     install -m 0644 "$asset" "$ASSET_TARGET/"
 done
 
+# Export the original AureaOS launcher symbol as bounded RGBA8 textures.
+# The compositor consumes the generated payloads; SVG rasterization stays build-only.
+bash "$SOURCE/tools/assets/render-launcher-mark.sh"
+LAUNCHER_ASSET_SOURCE="$SOURCE/aurea-human-interfaces/icons/generated/launcher"
+LAUNCHER_ASSET_TARGET=/usr/share/aureaos/human-interfaces/icons/generated/launcher
+install -d -m 0755 "$LAUNCHER_ASSET_TARGET"
+for size in 96 128 192 256; do
+    asset="$LAUNCHER_ASSET_SOURCE/aureaos-launcher-symbol-$size.rgba"
+    expected_bytes=$((size * size * 4))
+    [[ -s "$asset" ]] || fail "generated AureaOS launcher mark is missing: $size"
+    [[ "$(stat -c '%s' "$asset")" == "$expected_bytes" ]] || fail "launcher mark has an invalid byte length: $size"
+    install -m 0644 "$asset" "$LAUNCHER_ASSET_TARGET/"
+done
+
 # Generate the six approved Trash SVG variants as bounded RGBA8 runtime
 # textures. The SVG masters stay in Human Interfaces; librsvg and the PNG
 # conversion helper are build-only tools and are removed with SOURCE below.
