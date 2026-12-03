@@ -40,7 +40,10 @@ pub fn run() -> zbus::Result<()> {
 /// Starts Power1 inside the desktop process and returns its private Shell capability
 /// together with the request inbox. The D-Bus server owns its background thread.
 pub fn start_in_process() -> Result<
-    (super::ShellConfirmationHandle<LogindBackend>, Receiver<PowerRequestSnapshot>),
+    (
+        super::ShellConfirmationHandle<LogindBackend>,
+        Receiver<PowerRequestSnapshot>,
+    ),
     String,
 > {
     let (ready_sender, ready_receiver) = mpsc::sync_channel(1);
@@ -48,8 +51,8 @@ pub fn start_in_process() -> Result<
         .name("aurea-power-dbus".into())
         .spawn(move || {
             let startup = (|| {
-                let backend = LogindBackend::connect_system_bus()
-                    .map_err(|error| error.to_string())?;
+                let backend =
+                    LogindBackend::connect_system_bus().map_err(|error| error.to_string())?;
                 let connection = zbus::block_on(zbus::Connection::session())
                     .map_err(|error| error.to_string())?;
                 let (notification_sender, notification_receiver) = mpsc::channel();
@@ -59,7 +62,10 @@ pub fn start_in_process() -> Result<
                     notification_sender,
                 );
                 zbus::block_on(async {
-                    connection.object_server().at(OBJECT_PATH, interface).await?;
+                    connection
+                        .object_server()
+                        .at(OBJECT_PATH, interface)
+                        .await?;
                     connection.request_name(BUS_NAME).await
                 })
                 .map_err(|error| error.to_string())?;
