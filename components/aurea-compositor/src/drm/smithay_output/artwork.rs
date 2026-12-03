@@ -673,6 +673,7 @@ impl SmithayDrmOutput {
                 DesktopPanelKind::Overview => "system:overview-panel",
                 DesktopPanelKind::AppExpose => "system:app-expose-panel",
                 DesktopPanelKind::SystemSettings => "system:settings-panel",
+                DesktopPanelKind::PowerConfirmation => "system:power-confirmation-panel",
                 DesktopPanelKind::ContextMenu => unreachable!(),
             },
             revision: 1,
@@ -720,7 +721,17 @@ impl SmithayDrmOutput {
             elements.insert(0, panel_element.into());
         }
 
-        if panel == DesktopPanelKind::SystemSettings {
+        if panel == DesktopPanelKind::PowerConfirmation {
+        // Dedicated confirmation plate: action summary area plus two distinct
+        // hit targets. Labels are supplied by the Shell's localized UI layer.
+        fill_panel_rect(&mut pixels, 38, 42, 218, 44, [0, 120, 212, 255]);
+        fill_panel_rect(&mut pixels, 48, 62, 208, 66, [190, 190, 190, 255]);
+        fill_panel_rect(&mut pixels, 48, 74, 190, 76, [210, 210, 210, 255]);
+        fill_panel_rect(&mut pixels, 48, 90, 208, 112, [232, 232, 232, 255]);
+        fill_panel_rect(&mut pixels, 48, 118, 144, 136, [0, 120, 212, 255]);
+        fill_panel_rect(&mut pixels, 152, 118, 208, 136, [218, 218, 218, 255]);
+    }
+    if panel == DesktopPanelKind::SystemSettings {
             let descriptor =
                 fluent_settings_symbol_asset(scene.context_menu_theme(), target.effective_scale());
             let key = descriptor.key;
@@ -1202,6 +1213,7 @@ fn overview_panel_snapshot(panel: DesktopPanelKind) -> Result<ShmBufferSnapshot,
         DesktopPanelKind::Overview => [249, 249, 249, 248],
         DesktopPanelKind::AppExpose => [243, 243, 243, 248],
         DesktopPanelKind::SystemSettings => [243, 243, 243, 250],
+        DesktopPanelKind::PowerConfirmation => [250, 250, 250, 252],
         DesktopPanelKind::ContextMenu => [249, 249, 249, 248],
     };
     let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
