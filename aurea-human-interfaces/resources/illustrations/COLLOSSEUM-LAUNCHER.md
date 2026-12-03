@@ -1,29 +1,28 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
-# Colosseum Launcher relief
+# Colosseum Launcher artwork
 
-The Launcher artwork is currently a self-contained SVG vector illustration.
-It uses a panoramic 1024 × 768 viewBox, with three arcaded levels and a
-monochrome stone-relief treatment. The vector source is intentionally kept
-self-contained so it can be previewed by standard SVG viewers without
-external files or embedded raster payloads.
+The Launcher uses the approved original Colosseum image as its artwork.
+The image is embedded directly in `colosseum-launcher-relief.svg`; it is not
+redrawn as vector arches or reconstructed from geometric shapes.
 
-- Master artwork: `colosseum-launcher-relief.svg`
-- Composition: a wide façade spanning the Launcher, with the upper Launcher
-  area kept clear for search and application entries.
-- Appearance: neutral monochrome relief, suitable for both light and dark
-  themes.
-- Runtime textures are generated as 256 × 256 RGBA8 and installed into the
-  image under
+- Master visual: the original monochrome white-stone Colosseum relief
+- SVG wrapper: `colosseum-launcher-relief.svg`
+- The source image keeps its panoramic 1495:912 proportions and transparency.
+  It is placed in the lower portion of a square transparent SVG canvas so the
+  existing square RGBA snapshot loader can consume it without stretching the
+  monument itself.
+- The compositor draws the square canvas at a square destination size, keeps
+  the artwork centered, and anchors it to the bottom of the Launcher panel.
+  This preserves the image's proportions and leaves the upper Launcher area
+  available for search and application entries.
+- Light and dark themes use the same approved image. The compositor controls
+  its subtlety through the Launcher artwork opacity.
+- Runtime textures are generated as 256 × 256 RGBA8 and installed into
   `/usr/share/aureaos/human-interfaces/illustrations/generated/colosseum-launcher`.
 
-Regenerate the textures with:
+Regenerate the runtime texture with:
 
 ```bash
 bash tools/assets/render-colosseum-launcher.sh
 ```
-
-The embedded-raster experiment was removed because it produced an invalid
-preview in common SVG viewers. The current vector illustration is the known
-valid source; a photo-derived replacement should only be introduced after
-the exact approved source image can be embedded and validated end-to-end.
