@@ -116,8 +116,6 @@ mod tests {
         assert!(style.presentation((1280.0, 80.0), true).is_none());
     }
 
-    #[test]
-    
     fn presentation() -> DockPresentation {
         DockPresentation {
             visible: true,
