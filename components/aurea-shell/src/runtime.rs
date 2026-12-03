@@ -241,6 +241,9 @@ impl ShellRuntime {
         if self.pending_desktop_interactions.len() == MAX_PENDING_DESKTOP_INTERACTIONS {
             self.pending_desktop_interactions.pop_front();
         }
+        self.dock_presentation
+            .set_launcher_open(self.desktop.launcher.is_open());
+
         self.pending_desktop_interactions.push_back(interaction);
     }
 
