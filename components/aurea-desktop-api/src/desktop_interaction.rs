@@ -15,6 +15,7 @@ pub enum DesktopPanelKind {
     Overview,
     AppExpose,
     ContextMenu,
+    SystemSettings,
 }
 
 /// A desktop position expressed in logical output coordinates.
@@ -35,6 +36,8 @@ pub enum DesktopInteraction {
     ShowContextMenu {
         position: DesktopPosition,
     },
+    /// Opens the native System Settings surface.
+    OpenSystemSettings,
     /// Dismisses whichever transient desktop panel is currently active.
     DismissActivePanel,
     /// Toggles the application launcher from the Dock's Aurea mark.
@@ -153,6 +156,19 @@ impl DesktopInteractionSender {
                         .write()
                         .unwrap_or_else(std::sync::PoisonError::into_inner) =
                         Some(DesktopPanelKind::AppExpose);
+                    *self
+                        .context_menu_position
+                        .write()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+                    self.context_menu_open
+                        .store(false, std::sync::atomic::Ordering::Release);
+                }
+                DesktopInteraction::OpenSystemSettings => {
+                    *self
+                        .active_panel
+                        .write()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner) =
+                        Some(DesktopPanelKind::SystemSettings);
                     *self
                         .context_menu_position
                         .write()
