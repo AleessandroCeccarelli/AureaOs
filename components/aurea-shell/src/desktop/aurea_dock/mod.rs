@@ -19,9 +19,11 @@ mod system_status;
 mod visibility;
 mod window_previews;
 mod launcher_mark;
+mod layout;
 
 pub use appearance::DockAppearance;
 pub use launcher_mark::LauncherMark;
+pub use layout::{DockLayout, DockRect};
 pub use manager::{DockManager, DockMode};
 pub use quick_launch::QuickLaunch;
 pub use quick_settings::{QuickSetting, QuickSettings};
