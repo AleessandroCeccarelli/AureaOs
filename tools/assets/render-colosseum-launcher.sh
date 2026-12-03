@@ -15,7 +15,7 @@ for theme in light dark; do
   for size in 256; do
     themed="${tmp}/${theme}.svg"
     if [[ "${theme}" == light ]]; then
-      sed 's/#ffffff/#30343a/g; s/#000000/#ffffff/g' "${SOURCE}" > "${themed}"
+      sed 's/#000000/#30343a/g' "${SOURCE}" > "${themed}"
     else
       sed 's/#ffffff/#ffffff/g; s/#000000/#000000/g' "${SOURCE}" > "${themed}"
     fi
