@@ -2,17 +2,18 @@
 //! D-Bus method adapter. It derives caller identity from the message header;
 //! caller identity is never accepted as a method argument.
 
-use std::sync::{Arc, Mutex};
+use std::sync::{mpsc::Sender, Arc, Mutex};
 
 use crate::{
     ConfirmationAuthority, PowerAction, PowerBackend, PowerManager, PowerManagerConfig,
-    PowerManagerError,
+    PowerManagerError, PowerRequestSnapshot,
 };
 use zbus::{fdo, interface, message::Header};
 
 /// D-Bus interface for a single Power Manager instance.
 pub struct PowerDbusInterface<B> {
     manager: Arc<Mutex<PowerManager<B>>>,
+    notifications: Option<Sender<PowerRequestSnapshot>>,
 }
 
 impl<B: PowerBackend> PowerDbusInterface<B> {
@@ -31,6 +32,17 @@ impl<B: PowerBackend> PowerDbusInterface<B> {
         let manager = Arc::new(Mutex::new(PowerManager::new(backend, config)));
         let shell_handle = super::ShellConfirmationHandle::new(manager.clone());
         (Self { manager }, shell_handle)
+    }
+
+    /// Creates a public adapter that forwards newly-created requests to the Shell inbox.
+    pub fn with_shell_inbox(
+        backend: B,
+        config: PowerManagerConfig,
+        notifications: Sender<PowerRequestSnapshot>,
+    ) -> (Self, super::ShellConfirmationHandle<B>) {
+        let manager = Arc::new(Mutex::new(PowerManager::new(backend, config)));
+        let shell_handle = super::ShellConfirmationHandle::new(manager.clone());
+        (Self { manager, notifications: Some(notifications) }, shell_handle)
     }
 
     fn caller(header: &Header<'_>) -> fdo::Result<String> {
@@ -82,6 +94,11 @@ impl<B: PowerBackend + 'static> PowerDbusInterface<B> {
             .lock_manager()?
             .request_action(&caller, action)
             .map_err(Self::map_error)?;
+        if let Some(notifications) = &self.notifications {
+            notifications.send(snapshot.clone()).map_err(|_| {
+                fdo::Error::Failed("Trusted Shell inbox is unavailable".into())
+            })?;
+        }
         Ok(snapshot.id)
     }
 
