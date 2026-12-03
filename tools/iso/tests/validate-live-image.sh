@@ -72,7 +72,14 @@ unsquashfs -no-progress -no-xattrs -d "$TEMP/rootfs" "$TEMP/squashfs.img" \
     usr/share/icons/AureaOS-Dark/index.theme \
     usr/share/icons/AureaOS-Dark/cursors \
     usr/share/aureaos/human-interfaces/icons/generated/context-menu \
-    usr/share/aureaos/human-interfaces/icons/generated/trash >/dev/null || fail "cannot extract required AureaOS files"
+    usr/share/aureaos/human-interfaces/icons/generated/trash \
+    usr/share/aureaos/human-interfaces/icons/generated/launcher >/dev/null || fail "cannot extract required AureaOS files"
+for size in 96 128 192 256; do
+    launcher_asset="$TEMP/rootfs/usr/share/aureaos/human-interfaces/icons/generated/launcher/aureaos-launcher-symbol-$size.rgba"
+    expected_bytes=$((size * size * 4))
+    [[ -s "$launcher_asset" ]] || fail "AureaOS launcher mark asset is missing: $size"
+    [[ "$(stat -c '%s' "$launcher_asset")" == "$expected_bytes" ]] || fail "AureaOS launcher mark asset has an invalid byte length: $size"
+done
 [[ -x "$TEMP/rootfs/usr/bin/aurea-desktop" ]] || fail "AureaOS desktop binary is missing"
 [[ -x "$TEMP/rootfs/usr/libexec/aureaos/aurea-live-session" ]] || fail "AureaOS session launcher is missing"
 [[ -L "$TEMP/rootfs/etc/os-release" ]] || fail "etc/os-release is not linked to product release metadata"
