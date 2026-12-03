@@ -3,7 +3,7 @@
 # AureaOS ISO Factory
 
 **Stato:** implementazione Fedora 45 + KIWI NG pubblicata; i primi tentativi end-to-end non sono riusciti; nessuna ISO accettata o avviata con successo  
-**Ultima revisione:** 1 dicembre 2026  
+**Ultima revisione:** 3 dicembre 2026  
 **Repository:** `AleessandroCeccarelli/AureaOs`  
 **Branch principale:** `main`  
 **Piattaforma prevista:** Fedora Linux 45, x86_64
@@ -129,7 +129,7 @@ Una build KIWI riuscita o un report strutturale positivo non dimostrano il boot 
 
 ## 9. Stato attuale
 
-La descrizione KIWI Fedora 45, il bootstrap del root tree, l'hook di integrazione desktop, il coordinatore ISO e il validatore strutturale sono pubblicati. I precedenti tentativi ISO non hanno prodotto un sistema avviabile accettato. Una prova diretta con Fedora Media Writer del 29 novembre 2026 ha superato la fase iniziale del bootloader, ma si è bloccata con messaggi di avvio ripetuti; inoltre GRUB2 appariva ridotto e non a schermo intero. Un precedente tentativo con Ventoy aveva mostrato un errore initramfs distinto relativo a `/scripts/live`. Le modifiche attuali alla modalità video di GRUB e alla console fisica sono pubblicate, ma non sono ancora state verificate con una nuova ISO. Restano obbligatori un KIWI prepare/create riuscito, la validazione strutturale e l'avvio fisico diretto sul Lenovo.
+La descrizione KIWI Fedora 45, il bootstrap del root tree, l'hook di integrazione desktop, il coordinatore ISO e il validatore strutturale sono pubblicati. La CI Rust sul codice corrente è verde (run `47063220841`, quattro job su quattro), ma non equivale a una build ISO. Il workflow `.github/workflows/iso-build.yml` è manuale e riservato a build diagnostiche remote; la produzione della ISO resta nativa sulla workstation Fedora 45 e salva gli artefatti in `~/Documenti`. Non risulta ancora una nuova esecuzione KIWI sul codice corrente: prepare, create e validazione strutturale restano da eseguire. Una prova diretta con Fedora Media Writer del 29 novembre 2026 aveva superato la fase iniziale del bootloader, ma si era bloccata con messaggi di avvio ripetuti; inoltre GRUB2 appariva ridotto e non a schermo intero. Un precedente tentativo con Ventoy aveva mostrato un errore initramfs distinto relativo a `/scripts/live`. Le modifiche attuali alla modalità video di GRUB e alla console fisica non sono ancora state verificate con una nuova ISO. Restano obbligatori una build KIWI riuscita, la validazione strutturale e l'avvio fisico diretto sul Lenovo.
 
 ### Compatibilità Fedora 45
 
