@@ -38,11 +38,20 @@ The versioned interface will expose semantic operations rather than command exec
 
 - `RequestAction(action: s) -> request_id: s`
 - `GetRequest(request_id: s) -> state: s, detail: s`
+- `ConfirmRequest(request_id: s) -> accepted: b`
 - `CancelRequest(request_id: s) -> accepted: b`
 
 The initial action identifiers are the stable lowercase values `shutdown`, `restart`, and `suspend`. Unknown values must be rejected with a documented D-Bus error. The API must never accept an arbitrary executable, command line, systemd unit, or shell fragment.
 
-The service will emit a request-state signal so clients can observe transitions without polling. The final XML introspection contract and exact error names must be committed alongside the implementation and tested against the actual D-Bus binding.
+Only the active AureaOS Shell confirmation flow may approve a pending request. The service must authenticate that confirmation channel independently of caller-supplied metadata; merely claiming a well-known D-Bus name is not sufficient proof of Shell identity. A successful confirmation moves the request to `processing`; it does not itself guarantee that the backend will accept the operation.
+
+The request state machine permits only these transitions:
+
+- `awaiting-confirmation` → `processing`, `cancelled`, `denied`, `failed` or `expired`.
+- `processing` → `accepted`, `denied` or `failed`.
+- All other states are terminal.
+
+The service will emit a request-state signal so clients can observe transitions without polling. The XML introspection contract is committed alongside the API types; exact D-Bus error names and binding-level behavior must be finalized and tested with the service implementation.
 
 ## 4. Request and confirmation policy
 
@@ -102,8 +111,8 @@ Locale selection must use the existing AureaOS locale preference when available,
 
 ## 9. Current implementation status
 
-The Launcher already emits `PowerActionRequested` for its three controls, and Shell currently executes the action by spawning `systemctl --no-block`. This is an internal prototype path only; it is not the public application API described here.
+The Launcher already emits `PowerActionRequested` for its three controls, and Shell currently executes the action by spawning `systemctl --no-block`. This is an internal prototype path only; it is not the public application API described here. The language-neutral API now defines stable action and request-state identifiers, plus the permitted request-state transitions. The D-Bus XML includes an explicit confirmation method, but its caller authentication and Shell integration are not implemented yet.
 
 The repository already includes D-Bus, Polkit and systemd packages in the Fedora image and documents reverse-DNS D-Bus naming. However, the Rust workspace currently has no D-Bus binding dependency, no AureaOS Power Management service, no AureaOS Polkit action/rule set and no dedicated AureaOS service unit. These gaps must be closed in the implementation sequence above.
 
-The existing localization module supports Italian and English for initial Settings labels. Power-action messages still need to be added to that shared catalog.
+The shared localization module now includes Italian and English power labels, shutdown/restart confirmation prompts, and initial unavailable/pending/cancelled feedback strings. The Shell still needs to consume these strings through the request lifecycle.
