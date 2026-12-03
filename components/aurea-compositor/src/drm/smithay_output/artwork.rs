@@ -48,24 +48,32 @@ impl SmithayDrmOutput {
         }
 
         let scale = target.effective_scale();
-        let width = (dock.surface.width * scale).round().clamp(1.0, 8192.0) as u32;
-        let height = (dock.surface.height * scale).round().clamp(1.0, 1024.0) as u32;
+        let render_width = (dock.surface.width * scale).round().clamp(1.0, 8192.0) as u32;
+        let render_height = (dock.surface.height * scale).round().clamp(1.0, 1024.0) as u32;
+        // The shared artwork cache is intentionally bounded to 256px assets.
+        // Stretch a compact strip across the output while compensating its
+        // horizontal corner radius so the final logical radius stays circular.
+        let texture_width = 256_u32;
+        let texture_height = render_height.min(256).max(1);
+        let radius_x = dock.corner_radius * scale * texture_width as f32 / render_width as f32;
+        let radius_y = dock.corner_radius * scale * texture_height as f32 / render_height as f32;
         let key = DesktopIconTextureKey {
             asset_id: "system:aurea-dock-surface",
             revision: dock_surface_revision(dock.surface_rgb, dock.border_rgb,
-                dock.surface_opacity, dock.corner_radius, width, height),
-            pixel_size: width.max(height),
+                dock.surface_opacity, radius_x, radius_y, texture_width, texture_height),
+            pixel_size: texture_width.max(texture_height),
         };
         if !self.desktop_artwork_snapshots.contains_key(&key) {
             self.desktop_artwork_snapshots.insert(
                 key,
                 Some(dock_surface_snapshot(
-                    width,
-                    height,
+                    texture_width,
+                    texture_height,
                     dock.surface_rgb,
                     dock.border_rgb,
                     dock.surface_opacity,
-                    dock.corner_radius * scale,
+                    radius_x,
+                    radius_y,
                 )?),
             );
         }
@@ -80,8 +88,8 @@ impl SmithayDrmOutput {
             f64::from(dock.surface.y) * scale,
         );
         let size = (
-            i32::try_from(width).map_err(|_| "Dock surface width exceeds GLES bounds")?,
-            i32::try_from(height).map_err(|_| "Dock surface height exceeds GLES bounds")?,
+            i32::try_from(render_width).map_err(|_| "Dock surface width exceeds GLES bounds")?,
+            i32::try_from(render_height).map_err(|_| "Dock surface height exceeds GLES bounds")?,
         );
         if let Some(element) = self.desktop_artwork_cache.render_element(
             &key, location, size, scale,
@@ -621,7 +629,8 @@ fn dock_surface_revision(
     surface: [u8; 3],
     border: [u8; 3],
     opacity: f32,
-    radius: f32,
+    radius_x: f32,
+    radius_y: f32,
     width: u32,
     height: u32,
 ) -> u64 {
@@ -630,7 +639,8 @@ fn dock_surface_revision(
     surface.hash(&mut hasher);
     border.hash(&mut hasher);
     opacity.to_bits().hash(&mut hasher);
-    radius.to_bits().hash(&mut hasher);
+    radius_x.to_bits().hash(&mut hasher);
+    radius_y.to_bits().hash(&mut hasher);
     width.hash(&mut hasher);
     height.hash(&mut hasher);
     hasher.finish()
@@ -643,7 +653,8 @@ fn dock_surface_snapshot(
     surface_rgb: [u8; 3],
     border_rgb: [u8; 3],
     opacity: f32,
-    radius: f32,
+    radius_x: f32,
+    radius_y: f32,
 ) -> Result<ShmBufferSnapshot, String> {
     let width = usize::try_from(width).map_err(|_| "Dock width is not representable")?;
     let height = usize::try_from(height).map_err(|_| "Dock height is not representable")?;
@@ -651,27 +662,35 @@ fn dock_surface_snapshot(
         return Err("Dock surface dimensions are outside the supported range".to_owned());
     }
     let alpha = opacity.clamp(0.0, 1.0);
-    let radius = radius.clamp(0.0, (width.min(height) as f32) / 2.0);
+    let radius_x = radius_x.clamp(0.0, width as f32 / 2.0);
+    let radius_y = radius_y.clamp(0.0, height as f32 / 2.0);
     let mut pixels = vec![0_u8; width * height * 4];
     for y in 0..height {
         for x in 0..width {
             let px = x as f32 + 0.5;
             let py = y as f32 + 0.5;
-            let cx = if px < radius { radius } else if px > width as f32 - radius { width as f32 - radius } else { px };
-            let cy = if py < radius { radius } else if py > height as f32 - radius { height as f32 - radius } else { py };
-            let dx = px - cx;
-            let dy = py - cy;
-            let distance = (dx * dx + dy * dy).sqrt();
-            let outer_coverage = (radius + 0.5 - distance).clamp(0.0, 1.0);
-            if outer_coverage <= 0.0 {
+            let left = px < radius_x;
+            let right = px > width as f32 - radius_x;
+            let top = py < radius_y;
+            let bottom = py > height as f32 - radius_y;
+            let in_corner = (left || right) && (top || bottom);
+            let mut coverage = 1.0_f32;
+            if in_corner && radius_x > 0.0 && radius_y > 0.0 {
+                let cx = if left { radius_x } else { width as f32 - radius_x };
+                let cy = if top { radius_y } else { height as f32 - radius_y };
+                let dx = (px - cx) / radius_x;
+                let dy = (py - cy) / radius_y;
+                let distance = (dx * dx + dy * dy).sqrt();
+                let pixel_scale = radius_x.min(radius_y);
+                coverage = ((1.0 - distance) * pixel_scale + 0.5).clamp(0.0, 1.0);
+            }
+            if coverage <= 0.0 {
                 continue;
             }
-            let edge = distance >= (radius - 1.5).max(0.0) && (x < 2 || y < 2 || x + 2 >= width || y + 2 >= height
-                || (px < radius && py < radius) || (px > width as f32 - radius && py < radius)
-                || (px < radius && py > height as f32 - radius) || (px > width as f32 - radius && py > height as f32 - radius));
+            let edge = x < 2 || y < 2 || x + 2 >= width || y + 2 >= height;
             let color = if edge { border_rgb } else { surface_rgb };
-            let coverage = outer_coverage * alpha * if edge { 0.58 } else { 1.0 };
-            let a = (coverage * 255.0).round() as u8;
+            let effective_alpha = alpha * coverage * if edge { 0.58 } else { 1.0 };
+            let a = (effective_alpha * 255.0).round() as u8;
             let offset = (y * width + x) * 4;
             pixels[offset..offset + 4].copy_from_slice(&[
                 (u16::from(color[0]) * u16::from(a) / 255) as u8,
