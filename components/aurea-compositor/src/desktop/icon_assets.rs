@@ -141,6 +141,21 @@ pub(crate) fn fluent_settings_symbol_asset(
     }
 }
 
+
+/// Resolves the low-relief Colosseum artwork for the Launcher surface.
+pub(crate) fn colosseum_launcher_relief_asset(
+    theme: DesktopTheme,
+) -> DesktopIconAssetDescriptor {
+    let (theme_name, asset_id) = match theme {
+        DesktopTheme::Light => ("light", "system:colosseum-launcher-relief:light"),
+        DesktopTheme::Dark => ("dark", "system:colosseum-launcher-relief:dark"),
+    };
+    DesktopIconAssetDescriptor {
+        key: DesktopIconTextureKey { asset_id, revision: 1, pixel_size: 256 },
+        relative_path: format!("illustrations/generated/colosseum-launcher/colosseum-relief-{theme_name}-256.rgba"),
+    }
+}
+
 /// Resolves the approved Trash artwork for the current appearance and contents.
 ///
 /// Other item kinds deliberately return no asset until their canonical artwork
