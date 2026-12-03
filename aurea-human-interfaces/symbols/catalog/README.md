@@ -20,6 +20,10 @@ Where a Fluent reference asset is used, record its exact upstream filename and s
 
 A missing source mapping must not be guessed. If the required symbol is absent, obtain the appropriate asset from Microsoft Fluent UI System Icons, preserve its license/provenance, or explicitly defer it.
 
+## Launcher power controls
+
+The Launcher uses the semantic names `system-shutdown`, `system-restart` and `system-suspend`. They map to the retained Microsoft Fluent Power, Arrow Clockwise and Power symbols respectively. The curated Fluent subset has no dedicated computer-suspend glyph, so the Standby control uses the generic Power symbol alongside its explicit label. The Fluent Sleep symbol is not suitable: its artwork represents sleep sounds/music.
+
 ## Application usage
 
 Desktop components and applications request semantic symbols through Human Interfaces, never by hard-coding Fluent source paths or copying SVG assets into their own modules. Human Interfaces owns the mapping, variant choice, fallback, packaging and eventual runtime loader.
