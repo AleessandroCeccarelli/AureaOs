@@ -1048,7 +1048,7 @@ The pre-handoff `DrmSurfaceManager` no longer performs KMS disable operations an
 
 - Dock a larghezza output, flottante, con mark Aurea sovradimensionato.
 - Launcher ampio, ancorato alla A e sovrapposto alla Dock; la A deve restare in primo piano.
-- Materiale condiviso: Light `#F7FAFF`, Dark `#0F161F`, opacità base 58%, bordo bianco.
+- Materiale condiviso: superfici neutre Light `#F3F3F3` e Dark `#202020`, opacità base 78%, bordo tenue adattato al tema.
 - Raggio angoli 22 logical px, uguale per Dock e Launcher. Ombra Launcher soltanto traslata, senza espandere il raggio.
 - Motion desiderata: breve, sobria, ispirata a macOS, emergenza dalla A con dissolvenza e minimo scale/translation; inversione senza salto, nessun bounce. È una decisione di design, non codice runtime completato.
 
