@@ -100,7 +100,7 @@ impl SymbolName {
     ///
     /// Mappings are checked against the repository's retained 24 px
     /// Regular/Filled SVG inventory. Missing concepts are not approximated.
-    pub const fn source(self, variant: SymbolVariant) -> SymbolSource {
+    pub fn source(self, variant: SymbolVariant) -> SymbolSource {
         let (directory, filename) = match self {
             Self::Accessibility => ("Accessibility", "accessibility"),
             Self::Add => ("Add", "add"),
