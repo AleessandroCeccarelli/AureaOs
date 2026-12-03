@@ -48,14 +48,20 @@ impl LocalePreferencesStore {
             Err(error) => return Err(error),
         };
         parse_locale(&content).map(Some).ok_or_else(|| {
-            io::Error::new(io::ErrorKind::InvalidData, "invalid AureaOS locale configuration")
+            io::Error::new(
+                io::ErrorKind::InvalidData,
+                "invalid AureaOS locale configuration",
+            )
         })
     }
 
     /// Persists an explicit language choice with a private, atomic file replacement.
     pub fn save(&self, locale: Locale) -> io::Result<()> {
         let parent = self.path.parent().ok_or_else(|| {
-            io::Error::new(io::ErrorKind::InvalidInput, "locale config path has no parent")
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "locale config path has no parent",
+            )
         })?;
         fs::create_dir_all(parent)?;
         let temporary = self
