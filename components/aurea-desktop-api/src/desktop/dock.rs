@@ -135,7 +135,7 @@ mod tests {
             surface_opacity: 0.78,
             border_rgb: [255, 255, 255],
             text_rgb: [26, 26, 26],
-            corner_radius: 22.0,
+            corner_radius: 12.0,
         }
     }
 
