@@ -73,6 +73,10 @@ fn run_with_shutdown_handler(
         dock_presentation.clone(),
     );
     let (event_bus, receiver) = EventBus::new();
+    match aurea_power_manager::transport::dbus::start_in_process() {
+        Ok((handle, power_receiver)) => runtime.attach_power_service(power_receiver, handle),
+        Err(error) => eprintln!("AureaOS: Power1 service unavailable; power actions remain disabled: {error}"),
+    }
     let (interaction_sender, interaction_receiver) = desktop_interaction_channel();
     runtime
         .desktop_state_mut()
