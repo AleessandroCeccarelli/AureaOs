@@ -50,6 +50,7 @@ pub struct RenderScene<'a> {
     desktop: DesktopSnapshot,
     desktop_items: DesktopItemsSnapshot,
     dock: Option<DockPresentation>,
+    launcher_open: bool,
     context_menu: Option<DesktopContextMenuLayout>,
     active_panel: Option<DesktopPanelKind>,
     workspace_osd: Option<u8>,
@@ -90,6 +91,7 @@ impl<'a> RenderScene<'a> {
             ),
             desktop_items: DesktopItemsSnapshot::default(),
             dock: None,
+            launcher_open: false,
             context_menu: None,
             active_panel: None,
             workspace_osd: None,
@@ -139,6 +141,17 @@ impl<'a> RenderScene<'a> {
     /// Returns the Dock presentation captured for this render frame.
     pub fn dock(&self) -> Option<DockPresentation> {
         self.dock
+    }
+
+    /// Adds the shell-owned Launcher visibility captured for this frame.
+    pub fn with_launcher_open(mut self, open: bool) -> Self {
+        self.launcher_open = open;
+        self
+    }
+
+    /// Returns whether the Launcher is open in this frame.
+    pub fn launcher_open(&self) -> bool {
+        self.launcher_open
     }
 
     /// Adds the compositor-owned desktop context-menu geometry for this frame.
