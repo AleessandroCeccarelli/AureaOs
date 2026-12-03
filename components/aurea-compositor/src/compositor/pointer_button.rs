@@ -141,11 +141,10 @@ impl AureaCompositor {
             // while the Dock's current transition says it is actually visible.
             // This prevents clicks on an invisible hit target and avoids
             // disabling the Launcher entirely when the Dock is revealed.
-            let dock_visible = self
+            let dock_motion = self
                 .dock_presentation
-                .dock_presentation(std::time::Instant::now())
-                .visible;
-            if dock_visible {
+                .dock_presentation(std::time::Instant::now());
+            if dock_motion.visible {
                 let launcher_hit = self
                     .output_manager
                     .registry()
@@ -161,9 +160,11 @@ impl AureaCompositor {
                         let size = bounds.size();
                         let presentation =
                             style.presentation((size.width as f32, size.height as f32), true)?;
+                        // Match the artwork's animated vertical offset so
+                        // the visible Launcher mark and its input target never drift.
                         let local_pointer = (
                             (location.x - origin.x as f64) as f32,
-                            (location.y - origin.y as f64) as f32,
+                            (location.y - origin.y as f64) as f32 - dock_motion.offset_y,
                         );
                         presentation
                             .launcher_mark
