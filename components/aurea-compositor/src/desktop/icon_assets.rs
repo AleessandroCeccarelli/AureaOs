@@ -141,7 +141,6 @@ pub(crate) fn fluent_settings_symbol_asset(
     }
 }
 
-
 /// Resolves the low-relief Colosseum artwork for the Launcher surface.
 pub(crate) fn colosseum_launcher_relief_asset(theme: DesktopTheme) -> DesktopIconAssetDescriptor {
     let (theme_name, asset_id) = match theme {
