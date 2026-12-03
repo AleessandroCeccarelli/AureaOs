@@ -20,7 +20,11 @@ pub struct LauncherMark {
 
 impl LauncherMark {
     pub const fn new(height: u16, overhang: u16) -> Self {
-        Self { height, overhang, focused: false }
+        Self {
+            height,
+            overhang,
+            focused: false,
+        }
     }
 
     pub const fn is_focused(&self) -> bool {
