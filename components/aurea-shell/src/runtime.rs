@@ -15,7 +15,7 @@ use aurea_desktop_api::desktop::{
     DockPresentationController, DockPresentationMode, DockPresentationStyle,
 };
 use aurea_desktop_api::desktop_interaction::{
-    DesktopInteraction, DesktopInteractionReceiver, DesktopSelectionController,
+    DesktopInteraction, DesktopInteractionReceiver, DesktopSelectionController, PowerAction,
 };
 use aurea_desktop_api::input::{
     DesktopPointerBehaviorController, DesktopPointerBehaviorSettings, InputDeviceId,
@@ -258,6 +258,12 @@ impl ShellRuntime {
             }
             DesktopInteraction::ToggleLauncher => {
                 self.desktop.toggle_launcher();
+            }
+            DesktopInteraction::PowerActionRequested { action } => {
+                self.desktop.dismiss_panels();
+                if let Err(error) = crate::power_actions::request(action) {
+                    eprintln!("AureaOS: unable to execute {:?}: {error}", action);
+                }
             }
             DesktopInteraction::DismissContextMenu => {
                 self.desktop.panels.close_context_menu();
