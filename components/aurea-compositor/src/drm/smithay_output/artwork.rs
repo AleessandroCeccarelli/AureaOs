@@ -577,6 +577,7 @@ impl SmithayDrmOutput {
             asset_id: match panel {
                 DesktopPanelKind::Overview => "system:overview-panel",
                 DesktopPanelKind::AppExpose => "system:app-expose-panel",
+                DesktopPanelKind::SystemSettings => "system:settings-panel",
                 DesktopPanelKind::ContextMenu => unreachable!(),
             },
             revision: 1,
@@ -595,15 +596,20 @@ impl SmithayDrmOutput {
             .prepare(renderer, panel_key, panel_snapshot.clone())
             .map_err(|error| error.to_string())?;
 
+        let (width_ratio, height_ratio, max_width) = if panel == DesktopPanelKind::SystemSettings {
+            (88_i32, 82_i32, 1280_i32)
+        } else {
+            (75_i32, 62_i32, 960_i32)
+        };
         let panel_width = output_size
             .0
-            .saturating_mul(3)
-            .saturating_div(4)
-            .min(960)
+            .saturating_mul(width_ratio)
+            .saturating_div(100)
+            .min(max_width)
             .max(1);
         let panel_height = panel_width
-            .saturating_mul(5)
-            .saturating_div(8)
+            .saturating_mul(height_ratio)
+            .saturating_div(width_ratio)
             .min(output_size.1.saturating_sub(32).max(1));
         let location = (
             f64::from((output_size.0 - panel_width) / 2),
@@ -1068,6 +1074,7 @@ fn overview_panel_snapshot(panel: DesktopPanelKind) -> Result<ShmBufferSnapshot,
     let background = match panel {
         DesktopPanelKind::Overview => [249, 249, 249, 248],
         DesktopPanelKind::AppExpose => [243, 243, 243, 248],
+        DesktopPanelKind::SystemSettings => [243, 243, 243, 250],
         DesktopPanelKind::ContextMenu => [249, 249, 249, 248],
     };
     let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
@@ -1076,6 +1083,18 @@ fn overview_panel_snapshot(panel: DesktopPanelKind) -> Result<ShmBufferSnapshot,
     }
     fill_panel_rect(&mut pixels, 12, 12, 244, 148, [220, 220, 220, 255]);
     fill_panel_rect(&mut pixels, 18, 18, 238, 142, background);
+    if panel == DesktopPanelKind::SystemSettings {
+        // Neutral native-window scaffold. Typography and Fluent SVG symbols
+        // are provided by the shared Human Interfaces asset runtime.
+        fill_panel_rect(&mut pixels, 19, 19, 82, 141, [247, 247, 247, 255]);
+        fill_panel_rect(&mut pixels, 82, 19, 84, 141, [220, 220, 220, 255]);
+        fill_panel_rect(&mut pixels, 92, 34, 158, 38, [0, 120, 212, 255]);
+        for top in [52, 70, 88, 106, 124] {
+            fill_panel_rect(&mut pixels, 92, top, 156, top + 2, [205, 205, 205, 255]);
+        }
+        fill_panel_rect(&mut pixels, 174, 34, 224, 38, [190, 190, 190, 255]);
+        fill_panel_rect(&mut pixels, 174, 52, 226, 108, [250, 250, 250, 255]);
+    }
     // The panel plate remains neutral; real application thumbnails are
     // composited above it by prepare_window_preview_artwork.
     ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
