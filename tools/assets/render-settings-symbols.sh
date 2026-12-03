@@ -10,7 +10,8 @@
 set -euo pipefail
 
 readonly SCRIPT_DIR="$(cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-readonly REPO_ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd)"
+REPO_ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd)"
+readonly REPO_ROOT
 readonly SOURCE_ROOT="${REPO_ROOT}/aurea-human-interfaces/symbols/source/fluent-ui/Settings/SVG"
 readonly OUTPUT_ROOT="${REPO_ROOT}/aurea-human-interfaces/symbols/generated/settings"
 readonly PYTHON="${PYTHON:-python3}"
