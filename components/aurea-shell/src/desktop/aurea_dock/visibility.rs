@@ -18,8 +18,6 @@ pub(super) fn is_visible(
     match mode {
         DockMode::AlwaysVisible => true,
         DockMode::Intelligent => !fullscreen_window,
-        DockMode::AutoHide => {
-            keyboard_revealed || pointer_at_screen_edge || pointer_over_dock
-        }
+        DockMode::AutoHide => keyboard_revealed || pointer_at_screen_edge || pointer_over_dock,
     }
 }
