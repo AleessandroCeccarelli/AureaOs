@@ -31,7 +31,7 @@ impl<B: PowerBackend> PowerDbusInterface<B> {
     ) -> (Self, super::ShellConfirmationHandle<B>) {
         let manager = Arc::new(Mutex::new(PowerManager::new(backend, config)));
         let shell_handle = super::ShellConfirmationHandle::new(manager.clone());
-        (Self { manager }, shell_handle)
+        (Self { manager, notifications: None }, shell_handle)
     }
 
     /// Creates a public adapter that forwards newly-created requests to the Shell inbox.
