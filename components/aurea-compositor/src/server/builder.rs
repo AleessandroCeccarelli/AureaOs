@@ -8,7 +8,7 @@
 use aurea_desktop_api::{
     desktop_interaction::DesktopInteractionSender,
     display::DisplayColorController,
-    desktop::dock::DockPresentationController,
+    desktop::DockPresentationController,
     input::{DesktopPointerBehaviorCommand, PointerSettingsCommand, TouchpadSettingsCommand},
 };
 use std::sync::mpsc::Receiver;
