@@ -23,8 +23,8 @@ impl LogindBackend {
     /// The caller must run this from a service/worker context, not from the
     /// compositor's event loop.
     pub fn connect_system_bus() -> Result<Self> {
-        let connection = Connection::system()
-            .map_err(|_| PowerManagerError::PlatformConnectionUnavailable)?;
+        let connection =
+            Connection::system().map_err(|_| PowerManagerError::PlatformConnectionUnavailable)?;
         Ok(Self { connection })
     }
 
