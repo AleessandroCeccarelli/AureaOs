@@ -357,6 +357,7 @@ impl WaylandServer {
 
                 #[cfg(feature = "drm")]
                 let animation_active = self.state.compositor.cursor_animation_active()
+                    || self.state.compositor.dock_animation_active()
                     || self.state.compositor.launcher_animation_active()
                     || self.state.compositor.workspace_osd_active()
                     || self
