@@ -3,7 +3,7 @@
 # AureaOS ISO Factory
 
 **Status:** Fedora 45 + KIWI NG implementation committed; first end-to-end attempts have failed; no accepted ISO or successful boot yet  
-**Last reviewed:** 2026-12-01  
+**Last reviewed:** 2026-12-03  
 **Repository:** `AleessandroCeccarelli/AureaOs`  
 **Primary branch:** `main`  
 **Target platform:** Fedora Linux 45, x86_64
@@ -129,7 +129,7 @@ Do not infer physical boot success from a successful KIWI build or ISO structura
 
 ## 9. Current status
 
-The Fedora 45 KIWI image description, Fedora root bootstrap, desktop integration hook, ISO coordinator and structural validator are committed. Previous ISO attempts have not produced an accepted bootable system. A direct Fedora Media Writer test on 2026-11-29 passed the initial bootloader stage but stalled with repeating boot messages; GRUB2 also appeared reduced rather than full-screen. An earlier Ventoy attempt showed a separate initramfs error involving `/scripts/live`. The current GRUB mode and physical-console changes are committed but have not yet been validated in a newly built ISO. A successful current KIWI prepare/create run, structural validation and direct physical boot on the target Lenovo remain required.
+The Fedora 45 KIWI image description, Fedora root bootstrap, desktop integration hook, ISO coordinator and structural validator are committed. Rust CI for the current code completed successfully on 2026-12-03 (run `47063220841`, all four jobs green); this does not build or validate an ISO. `.github/workflows/iso-build.yml` is manual and reserved for remote diagnostics. Production ISO creation remains native on the Fedora 45 workstation, with output under `~/Documenti`. No current KIWI run is recorded for the validated source: prepare, create and structural validation remain pending. A direct Fedora Media Writer test on 2026-11-29 passed the initial bootloader stage but stalled with repeating boot messages; GRUB2 also appeared reduced rather than full-screen. An earlier Ventoy attempt showed a separate initramfs error involving `/scripts/live`. The current GRUB mode and physical-console changes are committed but have not yet been validated in a newly built ISO. A successful current KIWI prepare/create run, structural validation and direct physical boot on the target Lenovo remain required.
 
 ### Fedora 45 compatibility shim
 
