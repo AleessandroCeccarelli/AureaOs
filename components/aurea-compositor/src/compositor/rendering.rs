@@ -241,9 +241,9 @@ impl AureaCompositor {
                 target.height() as f32 / scale,
             );
             let dock_style = self.dock_presentation.style();
-            let dock_visible = dock_style.mode
-                != aurea_desktop_api::desktop::DockPresentationMode::AutoHide;
-            self.dock_presentation.set_dock_visible(dock_visible);
+            if dock_style.mode != aurea_desktop_api::desktop::DockPresentationMode::AutoHide {
+                self.dock_presentation.set_dock_visible(true);
+            }
             let now = std::time::Instant::now();
             let dock_motion = self.dock_presentation.dock_presentation(now);
             let dock = dock_style.presentation(output_size, dock_motion.visible);
