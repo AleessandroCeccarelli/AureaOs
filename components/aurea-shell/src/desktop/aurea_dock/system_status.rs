@@ -15,7 +15,7 @@ pub enum NetworkStatus {
     Unavailable,
     Disconnected,
     Wired,
-        Wireless {
+    Wireless {
         signal_percent: u8,
     }
 }
@@ -79,7 +79,9 @@ mod tests {
     #[test]
     fn wireless_signal_is_clamped_to_a_valid_percentage() {
         let mut status = SystemStatus::default();
-        status.set_network(NetworkStatus::Wireless { signal_percent: 140 });
+        status.set_network(NetworkStatus::Wireless {
+            signal_percent: 140,
+        });
         assert_eq!(
             status.network(),
             NetworkStatus::Wireless {
