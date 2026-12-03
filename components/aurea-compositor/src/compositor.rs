@@ -12,7 +12,7 @@ use std::{
 
 use aurea_desktop_api::{
     desktop::DesktopManager as DesktopItemsManager,
-    desktop::dock::DockPresentationController,
+    desktop::DockPresentationController,
     desktop_interaction::DesktopInteractionSender,
     input::InputDeviceProvider,
 };
