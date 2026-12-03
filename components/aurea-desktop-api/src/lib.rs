@@ -18,6 +18,7 @@ pub mod input;
 pub mod keyboard;
 pub mod notes;
 pub mod notifications;
+pub mod power;
 pub mod time;
 
 use std::io;
