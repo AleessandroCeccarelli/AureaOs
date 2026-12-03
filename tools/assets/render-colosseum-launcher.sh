@@ -33,13 +33,12 @@ mkdir -p "${OUT}"
 
 for theme in light dark; do
   size=256
-  themed="${tmp}/${theme}.svg"
-  # Both themes use the exact same approved source image. Theme contrast is
-  # controlled by the compositor's material opacity, not by altering the art.
-  cp "${SOURCE}" "${themed}"
-
+  # Render the canonical SVG in place: its relative image reference must
+  # resolve against the Human Interfaces directory, not the temporary folder.
+  # Both themes use the exact same approved PNG; compositor opacity provides
+  # contrast without altering the source photograph.
   png="${tmp}/${theme}-${size}.png"
-  "${RENDERER}" --format=png --width="${size}" --height="${size}" "${themed}" --output="${png}"
+  "${RENDERER}" --format=png --width="${size}" --height="${size}" "${SOURCE}" --output="${png}"
   "${PYTHON}" "${SCRIPT_DIR}/png_to_rgba.py" "${png}" "${OUT}/colosseum-relief-${theme}-${size}.rgba"
 
   expected=$((size * size * 4))
