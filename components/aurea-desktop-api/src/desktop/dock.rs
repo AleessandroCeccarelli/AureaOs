@@ -267,6 +267,7 @@ impl DockPresentationStyle {
 #[derive(Clone, Debug, Default)]
 pub struct DockPresentationController {
     style: std::sync::Arc<std::sync::RwLock<DockPresentationStyle>>,
+    launcher_open: std::sync::Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl DockPresentationController {
@@ -284,5 +285,15 @@ impl DockPresentationController {
 
     pub fn style(&self) -> DockPresentationStyle {
         *self.style.read().unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// Publishes whether the shell-owned application Launcher is open.
+    pub fn set_launcher_open(&self, open: bool) {
+        self.launcher_open.store(open, std::sync::atomic::Ordering::Release);
+    }
+
+    /// Returns the latest Launcher visibility published by the shell.
+    pub fn launcher_open(&self) -> bool {
+        self.launcher_open.load(std::sync::atomic::Ordering::Acquire)
     }
 }
