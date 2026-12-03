@@ -17,7 +17,7 @@ use aurea_desktop_api::desktop::DesktopTrashState;
 
 use crate::{
     desktop::{
-        DesktopIconTextureKey, DesktopTheme, desktop_context_menu_asset, desktop_icon_asset,
+        DesktopIconTextureKey, DesktopTheme, aurea_launcher_mark_asset, desktop_context_menu_asset, desktop_icon_asset,
         desktop_item_geometries, load_desktop_icon_snapshot,
     },
     render::{RenderScene, shm_buffer::ShmBufferSnapshot},
@@ -123,6 +123,34 @@ impl SmithayDrmOutput {
             // the cursor is inserted later and remains the topmost element.
             elements.insert(0, element.into());
         }
+
+        let mark = aurea_launcher_mark_asset(scale);
+        if let Some(snapshot) = self
+            .desktop_artwork_snapshots
+            .get(&mark.key)
+            .and_then(Option::as_ref)
+        {
+            self.desktop_artwork_cache
+                .prepare(renderer, mark.key, snapshot.clone())
+                .map_err(|error| format!("AureaOS launcher mark upload failed: {error}"))?;
+            let mark_location = (
+                f64::from(dock.launcher_mark.x) * scale,
+                f64::from(dock.launcher_mark.y) * scale,
+            );
+            let mark_size = (
+                (f64::from(dock.launcher_mark.width) * scale).round() as i32,
+                (f64::from(dock.launcher_mark.height) * scale).round() as i32,
+            );
+            if let Some(element) = self.desktop_artwork_cache.render_element(
+                &mark.key,
+                mark_location,
+                mark_size,
+                scale,
+                smithay::backend::renderer::element::Kind::Unspecified,
+            ) {
+                elements.insert(0, element.into());
+            }
+        }
         Ok(())
     }
 
@@ -143,6 +171,11 @@ impl SmithayDrmOutput {
         }) else {
             return;
         };
+
+        for scale in [1.0, 1.5, 2.0, 3.0] {
+            let descriptor = aurea_launcher_mark_asset(scale);
+            self.preload_asset_snapshot(&root, &descriptor);
+        }
 
         for theme in [DesktopTheme::Light, DesktopTheme::Dark] {
             for state in [
