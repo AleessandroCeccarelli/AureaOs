@@ -979,7 +979,7 @@ fn dock_surface_snapshot(
         .map_err(|error| format!("AureaOS Dock surface is invalid: {error}"))
 }
 
-/// Builds a low-alpha blue-gray vertical sweep with soft transparent edges.
+/// Builds a low-alpha neutral-blue accent sweep with soft transparent edges.
 fn workspace_transition_snapshot() -> Result<ShmBufferSnapshot, String> {
     const WIDTH: usize = 256;
     const HEIGHT: usize = 256;
