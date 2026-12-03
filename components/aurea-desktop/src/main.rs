@@ -7,6 +7,7 @@
 
 mod compositor_factory;
 mod diagnostics;
+mod locale_preferences_store;
 mod wallpaper_preferences_store;
 
 use aurea_compositor::desktop::{WallpaperAsset, WallpaperFitMode};
@@ -14,6 +15,7 @@ use aurea_desktop_api::desktop::WallpaperScaleMode;
 use wallpaper_preferences_store::WallpaperPreferencesStore;
 
 use aurea_desktop::keyboard_layout_store::KeyboardLayoutStore;
+use aurea_desktop::locale_preferences_store::LocalePreferencesStore;
 use aurea_shell::{app, config::ShellConfig};
 
 fn main() {
@@ -29,7 +31,19 @@ fn main() {
         "INFO",
         "Initializing AureaOS native shell and Wayland compositor",
     );
-    let config = ShellConfig::default();
+    let mut config = ShellConfig::default();
+    if let Some(locale) = LocalePreferencesStore::new()
+        .and_then(|store| store.load())
+        .unwrap_or_else(|error| {
+            diagnostics::record(
+                "WARN",
+                &format!("Language preference unavailable; using host locale: {error}"),
+            );
+            None
+        })
+    {
+        config.locale = locale;
+    }
     let selected_layout = KeyboardLayoutStore::new()
         .and_then(|store| store.load())
         .unwrap_or_else(|error| {
