@@ -25,6 +25,17 @@ impl Locale {
         }
     }
 
+    /// Resolves the current process locale using standard POSIX environment
+    /// variables. LC_ALL takes precedence over LC_MESSAGES and LANG.
+    pub fn from_environment() -> Self {
+        ["LC_ALL", "LC_MESSAGES", "LANG"]
+            .into_iter()
+            .filter_map(|name| std::env::var(name).ok())
+            .find(|value| !value.is_empty())
+            .map(|tag| Self::from_language_tag(&tag))
+            .unwrap_or_default()
+    }
+
     /// Resolves a system language tag to one of the currently supported locales.
     ///
     /// Regional variants are accepted; unsupported languages use English until
