@@ -50,11 +50,21 @@ impl SettingsCategory {
 }
 
 /// Navigation state for the native System Settings surface.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SystemSettings {
     open: bool,
     category: SettingsCategory,
     locale: Locale,
+}
+
+impl Default for SystemSettings {
+    fn default() -> Self {
+        Self {
+            open: false,
+            category: SettingsCategory::General,
+            locale: Locale::from_environment(),
+        }
+    }
 }
 
 impl SystemSettings {
