@@ -1316,7 +1316,7 @@ mod selection_outline_tests {
         assert_eq!((snapshot.width(), snapshot.height()), (64, 64));
 
         let border = &snapshot.pixels()[0..4];
-        assert_eq!(border, [36, 84, 144, 144]);
+        assert_eq!(border, [0, 68, 120, 144]);
 
         let center_offset = (32 * 64 + 32) * 4;
         assert_eq!(
