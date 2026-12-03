@@ -107,3 +107,21 @@ I commit grafici più recenti sono `01a2388`, `bcdc24c`, `14a8cb9`, `f1f1cef`, `
 3. Completare le sezioni e le interazioni della Dock.
 4. Collegare Quick Settings e indicatori ai servizi Fedora reali.
 5. Eseguire una verifica raggruppata e poi una prova visiva sulla macchina target.
+
+
+## Rafforzamento dell'avvio della sessione grafica — 3 dicembre 2026
+
+Il lavoro immediato è concentrato sul raggiungimento affidabile della sessione grafica nativa, senza introdurre un desktop dimostrativo o un client Welcome.
+
+- `aurea-desktop.service` resta il punto d'ingresso della sessione su `tty1`: utente dedicato `aurea`, sessione PAM `aurea-desktop`, registrazione `pam_systemd`, backend libseat `logind` e variabili d'ambiente Wayland.
+- Il launcher Live attende fino a 60 secondi la comparsa di un dispositivo DRM prima di avviare `aurea-desktop`. In assenza del dispositivo, l'errore resta visibile sul terminale e nel journal.
+- Il servizio systemd riprova un avvio fallito con pausa di 3 secondi, per un massimo di tre tentativi nella finestra configurata. Non viene sostituito il compositor con una shell o una finestra dimostrativa.
+- Il validatore della ISO ispeziona il contenuto effettivo di SquashFS e controlla unità systemd, PAM/logind, launcher Live, attivazione del servizio e attesa DRM.
+- Corretti due test del contratto Dock: coordinate di presentazione coerenti con il bordo inferiore dell'output e tempo di transizione deterministico.
+- Applicata la formattazione Rust all'intero workspace.
+
+### Verifica CI
+
+Il run `47062565335` ha completato con successo compilazione del workspace Fedora 45, compilazione del compositor con DRM/GLES, test del workspace e test del compositor con DRM/GLES. Il controllo di formattazione di quel run apparteneva al commit precedente all'applicazione di rustfmt e non costituisce la verifica della versione formattata.
+
+Il run `47062976634`, sul commit successivo che include formattazione e hardening della sessione, è in corso. Non sono ancora dichiarati riusciti una nuova build KIWI, la validazione di una ISO aggiornata, il boot UEFI/QEMU o il boot su hardware reale. Il raggiungimento della schermata AureaOS sul monitor resta il criterio di accettazione: la compilazione e i test non lo sostituiscono.
