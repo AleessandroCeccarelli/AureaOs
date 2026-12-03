@@ -195,7 +195,7 @@ impl AureaCompositor {
                             let animated_width = panel_width * scale_factor;
                             let animated_height = panel_height * scale_factor;
                             let animated_y = panel_y + panel_height - animated_height;
-                            let button_size = 72.0_f32 * scale_factor;
+                            let button_size = 84.0_f32 * scale_factor;
                             let button_gap = 10.0_f32 * scale_factor;
                             let button_padding = 24.0_f32 * scale_factor;
                             let row_width = button_size * 3.0 + button_gap * 2.0;
