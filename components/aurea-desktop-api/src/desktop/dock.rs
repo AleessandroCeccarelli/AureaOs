@@ -244,7 +244,7 @@ impl DockPresentationStyle {
             corner_radius: self.corner_radius.min(self.surface_height.min(width) / 2.0),
         };
 
-        presentation.is_valid(output_size).then_some(presentation)
+        surface.is_valid(output_size).then_some(surface)
     }
 
     pub fn is_valid(self) -> bool {
