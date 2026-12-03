@@ -61,6 +61,28 @@ pub enum PowerRequestState {
 }
 
 impl PowerRequestState {
+    /// Returns whether a transition to `next` is valid.
+    ///
+    /// Terminal states cannot transition again. A request can only enter
+    /// processing after explicit confirmation while awaiting confirmation.
+    pub const fn can_transition_to(self, next: Self) -> bool {
+        use PowerRequestState::{
+            Accepted, AwaitingConfirmation, Cancelled, Denied, Expired, Failed, Processing,
+        };
+
+        matches!(
+            (self, next),
+            (AwaitingConfirmation, Processing)
+                | (AwaitingConfirmation, Cancelled)
+                | (AwaitingConfirmation, Denied)
+                | (AwaitingConfirmation, Failed)
+                | (AwaitingConfirmation, Expired)
+                | (Processing, Accepted)
+                | (Processing, Denied)
+                | (Processing, Failed)
+        )
+    }
+
     /// Returns the stable, language-neutral state identifier for IPC.
     pub const fn identifier(self) -> &'static str {
         match self {
@@ -100,6 +122,32 @@ mod tests {
         assert_eq!(PowerRequestState::Denied.identifier(), "denied");
         assert_eq!(PowerRequestState::Failed.identifier(), "failed");
         assert_eq!(PowerRequestState::Expired.identifier(), "expired");
+    }
+
+    #[test]
+    fn request_state_transitions_follow_the_lifecycle_contract() {
+        use PowerRequestState::{
+            Accepted, AwaitingConfirmation, Cancelled, Denied, Expired, Failed, Processing,
+        };
+
+        assert!(AwaitingConfirmation.can_transition_to(Processing));
+        assert!(AwaitingConfirmation.can_transition_to(Cancelled));
+        assert!(AwaitingConfirmation.can_transition_to(Denied));
+        assert!(AwaitingConfirmation.can_transition_to(Failed));
+        assert!(AwaitingConfirmation.can_transition_to(Expired));
+        assert!(Processing.can_transition_to(Accepted));
+        assert!(Processing.can_transition_to(Denied));
+        assert!(Processing.can_transition_to(Failed));
+
+        for terminal in [Accepted, Cancelled, Denied, Failed, Expired] {
+            assert!(!terminal.can_transition_to(Processing));
+            assert!(!terminal.can_transition_to(Accepted));
+            assert!(!terminal.can_transition_to(terminal));
+        }
+
+        assert!(!AwaitingConfirmation.can_transition_to(Accepted));
+        assert!(!Processing.can_transition_to(Cancelled));
+        assert!(!Processing.can_transition_to(Expired));
     }
 
     #[test]
