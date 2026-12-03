@@ -1,0 +1,138 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Human Interfaces
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Shared localization primitives for first-party AureaOS interfaces.
+//!
+//! UI code stores stable message identifiers and resolves them at presentation
+//! time. User-visible strings must not be used as program identifiers.
+
+/// Supported UI language.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum Locale {
+    Italian,
+    #[default]
+    English,
+}
+
+impl Locale {
+    /// Returns the canonical BCP 47 language tag.
+    pub const fn language_tag(self) -> &'static str {
+        match self {
+            Self::Italian => "it-IT",
+            Self::English => "en-US",
+        }
+    }
+
+    /// Resolves a system language tag to one of the currently supported locales.
+    ///
+    /// Regional variants are accepted; unsupported languages use English until
+    /// an explicit supported-language preference is selected.
+    pub fn from_language_tag(tag: &str) -> Self {
+        let language = tag
+            .split(['-', '_', '.'])
+            .next()
+            .unwrap_or_default()
+            .to_ascii_lowercase();
+
+        match language.as_str() {
+            "it" => Self::Italian,
+            "en" => Self::English,
+            _ => Self::default(),
+        }
+    }
+}
+
+/// Stable message identifiers used by the System Settings interface.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SettingsText {
+    WindowTitle,
+    SearchPlaceholder,
+    General,
+    Appearance,
+    DisplayVideo,
+    Network,
+    BluetoothDevices,
+    Sound,
+    Power,
+    KeyboardMouseTouchpad,
+    PrivacySecurity,
+    Accessibility,
+    About,
+    Language,
+    LanguageDescription,
+    Italian,
+    English,
+}
+
+impl SettingsText {
+    /// Returns the localized text for this stable message identifier.
+    pub const fn resolve(self, locale: Locale) -> &'static str {
+        match (locale, self) {
+            (Locale::Italian, Self::WindowTitle) => "Impostazioni",
+            (Locale::Italian, Self::SearchPlaceholder) => "Cerca nelle impostazioni",
+            (Locale::Italian, Self::General) => "Generali",
+            (Locale::Italian, Self::Appearance) => "Aspetto",
+            (Locale::Italian, Self::DisplayVideo) => "Schermo e video",
+            (Locale::Italian, Self::Network) => "Rete",
+            (Locale::Italian, Self::BluetoothDevices) => "Bluetooth e dispositivi",
+            (Locale::Italian, Self::Sound) => "Audio",
+            (Locale::Italian, Self::Power) => "Alimentazione",
+            (Locale::Italian, Self::KeyboardMouseTouchpad) => "Tastiera e touchpad",
+            (Locale::Italian, Self::PrivacySecurity) => "Privacy e sicurezza",
+            (Locale::Italian, Self::Accessibility) => "Accessibilità",
+            (Locale::Italian, Self::About) => "Informazioni",
+            (Locale::Italian, Self::Language) => "Lingua",
+            (Locale::Italian, Self::LanguageDescription) => "Lingua utilizzata nell'interfaccia di AureaOS",
+            (Locale::Italian, Self::Italian) => "Italiano",
+            (Locale::Italian, Self::English) => "Inglese",
+
+            (Locale::English, Self::WindowTitle) => "Settings",
+            (Locale::English, Self::SearchPlaceholder) => "Search settings",
+            (Locale::English, Self::General) => "General",
+            (Locale::English, Self::Appearance) => "Appearance",
+            (Locale::English, Self::DisplayVideo) => "Display & Video",
+            (Locale::English, Self::Network) => "Network",
+            (Locale::English, Self::BluetoothDevices) => "Bluetooth & Devices",
+            (Locale::English, Self::Sound) => "Sound",
+            (Locale::English, Self::Power) => "Power",
+            (Locale::English, Self::KeyboardMouseTouchpad) => "Keyboard & Touchpad",
+            (Locale::English, Self::PrivacySecurity) => "Privacy & Security",
+            (Locale::English, Self::Accessibility) => "Accessibility",
+            (Locale::English, Self::About) => "About",
+            (Locale::English, Self::Language) => "Language",
+            (Locale::English, Self::LanguageDescription) => "Language used by the AureaOS interface",
+            (Locale::English, Self::Italian) => "Italian",
+            (Locale::English, Self::English) => "English",
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Locale, SettingsText};
+
+    #[test]
+    fn regional_language_tags_resolve_to_supported_languages() {
+        assert_eq!(Locale::from_language_tag("it_IT.UTF-8"), Locale::Italian);
+        assert_eq!(Locale::from_language_tag("en-GB"), Locale::English);
+    }
+
+    #[test]
+    fn unsupported_languages_fall_back_to_english() {
+        assert_eq!(Locale::from_language_tag("fr-FR"), Locale::English);
+        assert_eq!(Locale::from_language_tag(""), Locale::English);
+    }
+
+    #[test]
+    fn settings_labels_are_available_in_both_initial_languages() {
+        assert_eq!(
+            SettingsText::WindowTitle.resolve(Locale::Italian),
+            "Impostazioni"
+        );
+        assert_eq!(SettingsText::WindowTitle.resolve(Locale::English), "Settings");
+        assert_eq!(SettingsText::Network.resolve(Locale::Italian), "Rete");
+        assert_eq!(SettingsText::Network.resolve(Locale::English), "Network");
+    }
+}
