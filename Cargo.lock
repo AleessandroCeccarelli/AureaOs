@@ -64,6 +64,7 @@ version = "0.1.0"
 dependencies = [
  "aurea-compositor",
  "aurea-desktop-api",
+ "aurea-human-interfaces",
  "aurea-shell",
 ]
 
