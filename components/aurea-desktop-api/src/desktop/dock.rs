@@ -94,6 +94,30 @@ impl DockPresentation {
 mod tests {
     use super::{DockPresentation, DockPresentationMode, DockPresentationRect};
 
+    #[test]
+    fn style_builds_geometry_for_each_output_size() {
+        let style = super::DockPresentationStyle::default();
+        let wide = style.presentation((1920.0, 1080.0), true).unwrap();
+        assert_eq!(wide.surface.width, 1920.0);
+        assert_eq!(wide.surface.y, 1000.0);
+        assert_eq!(wide.launcher_mark.y, 990.0);
+        assert!(wide.is_valid((1920.0, 1080.0)));
+
+        let compact = style.presentation((1280.0, 720.0), false).unwrap();
+        assert_eq!(compact.surface.width, 1280.0);
+        assert!(!compact.visible);
+        assert!(compact.is_valid((1280.0, 720.0)));
+    }
+
+    #[test]
+    fn style_rejects_outputs_that_cannot_fit_the_dock() {
+        let style = super::DockPresentationStyle::default();
+        assert!(style.presentation((80.0, 600.0), true).is_none());
+        assert!(style.presentation((1280.0, 80.0), true).is_none());
+    }
+
+    #[test]
+    
     fn presentation() -> DockPresentation {
         DockPresentation {
             visible: true,
