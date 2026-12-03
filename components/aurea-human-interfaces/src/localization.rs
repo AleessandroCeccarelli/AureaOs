@@ -115,7 +115,7 @@ impl SettingsText {
             (Locale::Italian, Self::ConfirmRestart) => "Vuoi riavviare AureaOS?",
             (Locale::Italian, Self::PowerUnavailable) => {
                 "Servizio di alimentazione non disponibile"
-            },
+            }
             (Locale::Italian, Self::PowerRequestPending) => "Richiesta di alimentazione in corso",
             (Locale::Italian, Self::PowerRequestCancelled) => "Operazione annullata",
 
