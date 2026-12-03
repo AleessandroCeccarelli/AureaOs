@@ -266,11 +266,15 @@ impl ShellRuntime {
                 self.desktop.panels.close_context_menu();
                 match command {
                     aurea_desktop_api::desktop::DesktopContextMenuCommand::OpenDisplaySettings => {
-                        self.desktop.settings.open_category(crate::desktop::SettingsCategory::DisplayVideo);
+                        self.desktop
+                            .settings
+                            .open_category(crate::desktop::SettingsCategory::DisplayVideo);
                         self.desktop.panels.show(DesktopPanel::SystemSettings);
                     }
                     aurea_desktop_api::desktop::DesktopContextMenuCommand::OpenPersonalization => {
-                        self.desktop.settings.open_category(crate::desktop::SettingsCategory::Appearance);
+                        self.desktop
+                            .settings
+                            .open_category(crate::desktop::SettingsCategory::Appearance);
                         self.desktop.panels.show(DesktopPanel::SystemSettings);
                     }
                     _ => {
