@@ -2,7 +2,7 @@
 
 # AureaOS Design System
 
-The evolving design-system specification for AureaOS visual tokens, shared component behavior, recurring interface patterns and keyboard conventions. **Aurea Palette** and **Aurea Form** are current working names for the color and geometry directions; neither freezes final values or design decisions. This is an early project direction, subject to revision through implementation, testing and design review.
+The evolving design-system specification for AureaOS visual tokens, shared component behavior, recurring interface patterns and keyboard conventions. The color direction follows Windows 11 continuity: neutral light/dark surfaces, graphite text and a familiar blue interactive accent. AureaOS retains its own brand, iconography and components; this is not a reproduction of Windows artwork or branding. **Aurea Form** remains the working name for shared geometry and surface language.
 
 ## Authority and boundaries
 
@@ -26,7 +26,7 @@ Collection-specific READMEs own asset provenance, format, licensing and packagin
 ## Product principles
 
 1. Familiar desktop behavior takes priority over novelty.
-2. Windows is the primary usability reference; KDE Plasma and macOS inform selected desktop and refinement decisions.
+2. Windows 11 is the primary usability and visual-continuity reference; KDE Plasma and macOS inform selected desktop and refinement decisions.
 3. AureaOS owns its visual identity and implementation; references are not templates to copy.
 4. Use semantic tokens, shared components and stable terminology.
 5. Keep the same command in the same menu and preserve familiar shortcut behavior.
