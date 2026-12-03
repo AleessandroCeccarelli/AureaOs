@@ -12,6 +12,7 @@
 pub mod controls;
 pub mod geometry;
 pub mod layout;
+pub mod localization;
 pub mod settings;
 pub mod symbols;
 
