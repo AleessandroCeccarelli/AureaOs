@@ -1,6 +1,6 @@
 # Diario di bordo AureaOS
 
-Ultimo aggiornamento: 29 novembre 2026  
+Ultimo aggiornamento: 3 dicembre 2026  
 Branch di lavoro: `main`  
 Base di sistema: Fedora Linux 45, x86_64  
 Image factory: KIWI NG
@@ -39,7 +39,7 @@ Bootloader: GRUB2. Live initramfs: dracut con modulo `dracut-kiwi-live`. Filesys
 - `tools/build/bootstrap-fedora.sh`: fase KIWI prepare.
 - `tools/iso/build-live-iso.sh`: snapshot Git immutabile, workspace persistente, prepare/create separati, ripresa controllata e pubblicazione artefatti.
 - `tools/iso/tests/validate-live-image.sh`: controlli strutturali ISO e payload desktop.
-- `.github/workflows/iso-build.yml`: build automatica Fedora 45 su GitHub Actions.
+- `.github/workflows/iso-build.yml`: workflow manuale di build diagnostica remota; la build di produzione resta nativa sulla workstation Fedora e deposita la ISO in `~/Documenti`.
 - Documentazione aggiornata in italiano e inglese.
 
 ## Stato delle verifiche
@@ -48,13 +48,15 @@ La prima esecuzione GitHub Actions del 29 novembre ha raggiunto il container Fed
 
 Correzione: aggiunto il passaggio `git config --global --add safe.directory "$GITHUB_WORKSPACE"` nel workflow.
 
-La nuova esecuzione è in corso o da verificare. Non sono ancora dichiarati riusciti:
-- KIWI prepare;
+La CI Rust sul commit `6b65c737ef4b20b97865becccba7ed7dae67bdac` è terminata con successo il 3 dicembre 2026: tutti e quattro i job (workspace Fedora 45, compatibilità media/desktop, rustfmt e audit dipendenze) sono verdi. Il commit successivo `5d1c20177345639160ce98e17dc0484d5d5781d3` aggiorna soltanto la documentazione e non modifica il codice validato. Non risulta una nuova esecuzione del workflow KIWI ISO per il codice corrente; non è quindi disponibile una nuova ISO o una nuova validazione strutturale.
+
+Restano da verificare:
+- KIWI prepare sul commit corrente;
 - compilazione del desktop nel root tree;
 - KIWI create;
 - validazione ISO;
 - boot QEMU/OVMF;
-- boot fisico Ventoy sul Lenovo.
+- boot fisico diretto sul Lenovo.
 
 ## Priorità successive
 
@@ -125,3 +127,21 @@ Il lavoro immediato è concentrato sul raggiungimento affidabile della sessione 
 Il run `47062565335` ha completato con successo compilazione del workspace Fedora 45, compilazione del compositor con DRM/GLES, test del workspace e test del compositor con DRM/GLES. Il controllo di formattazione di quel run apparteneva al commit precedente all'applicazione di rustfmt e non costituisce la verifica della versione formattata.
 
 Il run `47062976634` ha confermato il controllo rustfmt e la compatibilità media/Fedora, ma il job workspace si è fermato su ShellCheck `SC2016` nella nuova asserzione del timeout DRM. La quotatura è stata corretta nel commit `6b65c737`; il run `47063220841` sul commit corretto è in coda. Non sono ancora dichiarati riusciti una nuova build KIWI, la validazione di una ISO aggiornata, il boot UEFI/QEMU o il boot su hardware reale. Il raggiungimento della schermata AureaOS sul monitor resta il criterio di accettazione: la compilazione e i test non lo sostituiscono.
+
+
+## Verifica raggruppata completata — 3 dicembre 2026
+
+Il run GitHub Actions `47063220841`, sul commit sorgente `6b65c737ef4b20b97865becccba7ed7dae67bdac`, è concluso con esito positivo in tutti i quattro job:
+
+- Fedora 45 build and test workspace: success.
+- Fedora 45 native media and desktop compatibility: success.
+- Rust formatting: success.
+- Rust dependency security audit: success.
+
+Il branch `main` punta ora a `5d1c20177345639160ce98e17dc0484d5d5781d3`, un commit documentale discendente dal commit validato. Il codice non è cambiato dopo la CI verde.
+
+**La build KIWI non è stata eseguita da questo run:** `.github/workflows/iso-build.yml` è manuale e destinato a diagnostica remota; la produzione della ISO resta sulla workstation Fedora 45, con output predefinito `~/Documenti`. Non dichiarare una ISO generata o validata.
+
+### Prossimo gate operativo
+
+Sul laptop Fedora 45, aggiornare `main`, verificare il checkout pulito e lanciare `bash tools/iso/build-live-iso.sh`. Conservare integralmente workspace e log. Se prepare e create completano e il validatore passa, verificare checksum, poi provare la stessa ISO prima in QEMU/OVMF e successivamente con Fedora Media Writer sul Lenovo. La prima schermata accettata è wallpaper AureaOS visibile e puntatore fisicamente funzionante.
