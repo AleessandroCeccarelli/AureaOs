@@ -14,6 +14,7 @@ use std::{
 #[cfg(feature = "drm")]
 use aurea_desktop_api::{
     desktop_interaction::DesktopInteractionSender,
+    desktop::dock::DockPresentationController,
     input::{
         DesktopPointerBehaviorCommand, PointerSettingsCommand, TouchpadSettingsCommand,
         desktop_pointer_behavior_channel, pointer_settings_channel, touchpad_settings_channel,
@@ -21,6 +22,7 @@ use aurea_desktop_api::{
 };
 use aurea_desktop_api::{
     desktop_interaction::desktop_interaction_channel, display::DisplayColorController,
+    desktop::dock::DockPresentationController,
     keyboard::KeyboardLayoutId,
 };
 use smithay::reexports::calloop::EventLoop;
@@ -65,6 +67,7 @@ impl WaylandServer {
             None,
             None,
             display_color,
+            DockPresentationController::new(),
             interactions,
             touchpad_settings,
             pointer_settings,
@@ -100,6 +103,7 @@ impl WaylandServer {
             Some(drm_session),
             None,
             DisplayColorController::new(),
+            DockPresentationController::new(),
             interactions,
             touchpad_settings,
             pointer_settings,
@@ -113,6 +117,7 @@ impl WaylandServer {
         socket_name: &str,
         seat: &str,
         display_color: DisplayColorController,
+        dock_presentation: DockPresentationController,
         interactions: DesktopInteractionSender,
         touchpad_settings: Receiver<TouchpadSettingsCommand>,
         pointer_settings: Receiver<PointerSettingsCommand>,
@@ -217,6 +222,7 @@ impl WaylandServer {
             drm_session,
             drm_device,
             display_color,
+            dock_presentation,
             interactions,
             touchpad_settings,
             pointer_settings,
