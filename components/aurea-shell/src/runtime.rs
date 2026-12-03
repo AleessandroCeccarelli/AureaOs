@@ -278,7 +278,9 @@ impl ShellRuntime {
         let request_id = self
             .pending_power_request
             .as_ref()
-            .filter(|request| request.state == aurea_desktop_api::power::PowerRequestState::AwaitingConfirmation)
+            .filter(|request| {
+                request.state == aurea_desktop_api::power::PowerRequestState::AwaitingConfirmation
+            })
             .map(|request| request.id.clone())
             .ok_or_else(|| "There is no pending power request to confirm".to_string())?;
         let handle = self
@@ -312,7 +314,9 @@ impl ShellRuntime {
             .power_confirmation_handle
             .as_ref()
             .ok_or_else(|| "The trusted Shell power capability is unavailable".to_string())?;
-        let result = handle.cancel_request(&request_id).map_err(|error| error.to_string())?;
+        let result = handle
+            .cancel_request(&request_id)
+            .map_err(|error| error.to_string())?;
         self.pending_power_request = Some(result);
         self.desktop.panels.close();
         Ok(())
@@ -390,7 +394,7 @@ impl ShellRuntime {
                         Ok(request) => {
                             self.pending_power_request = Some(request);
                             self.desktop.panels.show(DesktopPanel::PowerConfirmation);
-                        },
+                        }
                         Err(error) => {
                             eprintln!("AureaOS: unable to create {:?} request: {error}", action);
                         }
