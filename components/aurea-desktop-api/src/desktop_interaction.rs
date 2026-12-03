@@ -26,7 +26,6 @@ pub struct DesktopPosition {
     pub y: i32,
 }
 
-
 /// A desktop-level intent resolved from a physical input gesture.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum DesktopInteraction {
@@ -45,7 +44,9 @@ pub enum DesktopInteraction {
     /// Toggles the application launcher from the Dock's Aurea mark.
     ToggleLauncher,
     /// Requests a system power action from a Launcher control.
-    PowerActionRequested { action: PowerAction },
+    PowerActionRequested {
+        action: PowerAction,
+    }
     /// Dismisses the desktop context menu without affecting other panels.
     DismissContextMenu,
     /// Activates a command selected from the desktop context menu.
