@@ -28,7 +28,7 @@ use std::sync::{
 
 use desktop_interaction::DesktopInteractionSender;
 use display::DisplayColorController;
-use desktop::dock::DockPresentationController;
+use desktop::DockPresentationController;
 
 /// Shared shutdown signal used to coordinate desktop components.
 #[derive(Clone, Default)]
