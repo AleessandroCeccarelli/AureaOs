@@ -158,11 +158,10 @@ impl AureaCompositor {
                 .dock_presentation
                 .dock_presentation(std::time::Instant::now());
             if dock_motion.visible {
-                let launcher_visible = self
+                let launcher_presentation = self
                     .dock_presentation
-                    .launcher_presentation(std::time::Instant::now())
-                    .visible;
-                if launcher_visible {
+                    .launcher_presentation(std::time::Instant::now());
+                if launcher_presentation.visible {
                     let power_action = self
                         .output_manager
                         .registry()
@@ -191,12 +190,17 @@ impl AureaCompositor {
                                 panel_width.min((logical_width - panel_x - 16.0).max(0.0));
                             let panel_height = panel_height
                                 .min((presentation.launcher_mark.y + 12.0 - panel_y).max(0.0));
-                            let button_size = 72.0_f32;
-                            let button_gap = 10.0_f32;
-                            let button_padding = 24.0_f32;
+                            let scale_factor =
+                                0.94 + 0.06 * launcher_presentation.progress.clamp(0.0, 1.0);
+                            let animated_width = panel_width * scale_factor;
+                            let animated_height = panel_height * scale_factor;
+                            let animated_y = panel_y + panel_height - animated_height;
+                            let button_size = 72.0_f32 * scale_factor;
+                            let button_gap = 10.0_f32 * scale_factor;
+                            let button_padding = 24.0_f32 * scale_factor;
                             let row_width = button_size * 3.0 + button_gap * 2.0;
-                            let row_x = panel_x + panel_width - row_width - button_padding;
-                            let button_y = panel_y + panel_height - button_size - button_padding;
+                            let row_x = panel_x + animated_width - row_width - button_padding;
+                            let button_y = animated_y + animated_height - button_size - button_padding;
                             let local_x = (location.x - origin.x as f64) as f32;
                             let local_y = (location.y - origin.y as f64) as f32;
                             if local_y < button_y
