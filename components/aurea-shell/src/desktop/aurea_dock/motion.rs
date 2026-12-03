@@ -84,7 +84,7 @@ impl DockMotion {
 
     /// Returns true while an animation is in progress.
     pub fn is_animating(&self, now: Instant) -> bool {
-        self.duration != Duration::ZERO && now.duration_since(self.started_at) < self.duration
+        self.duration != Duration::ZERO && now.saturating_duration_since(self.started_at) < self.duration
     }
 
     fn sample_progress(&self, now: Instant) -> f32 {
