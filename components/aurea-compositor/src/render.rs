@@ -22,7 +22,9 @@ use crate::render::shm_buffer::ShmBufferSnapshot;
 use surface_tree::{SurfaceTreeSnapshot, collect_surface_tree_ids, collect_surface_tree_snapshots};
 
 use aurea_desktop_api::{
-    desktop::{DesktopContextMenuLayout, DockMotionPresentation, DockPresentation, LauncherPresentation},
+    desktop::{
+        DesktopContextMenuLayout, DockMotionPresentation, DockPresentation, LauncherPresentation,
+    },
     desktop_interaction::DesktopPanelKind,
 };
 
@@ -92,8 +94,17 @@ impl<'a> RenderScene<'a> {
             ),
             desktop_items: DesktopItemsSnapshot::default(),
             dock: None,
-            dock_motion: DockMotionPresentation { progress: 1.0, offset_y: 0.0, active: false, visible: true },
-            launcher: LauncherPresentation { progress: 0.0, visible: false, active: false },
+            dock_motion: DockMotionPresentation {
+                progress: 1.0,
+                offset_y: 0.0,
+                active: false,
+                visible: true,
+            },
+            launcher: LauncherPresentation {
+                progress: 0.0,
+                visible: false,
+                active: false,
+            },
             context_menu: None,
             active_panel: None,
             workspace_osd: None,

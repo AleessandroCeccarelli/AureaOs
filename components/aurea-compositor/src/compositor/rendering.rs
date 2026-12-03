@@ -251,10 +251,7 @@ impl AureaCompositor {
                 .render_scene()
                 .with_dock(dock)
                 .with_dock_motion(dock_motion)
-                .with_launcher_presentation(
-                    self.dock_presentation
-                        .launcher_presentation(now),
-                );
+                .with_launcher_presentation(self.dock_presentation.launcher_presentation(now));
             backend.render_frame(&target, &scene)
         };
         self.complete_output_frame(token)

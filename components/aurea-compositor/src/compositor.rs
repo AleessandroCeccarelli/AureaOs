@@ -11,10 +11,8 @@ use std::{
 };
 
 use aurea_desktop_api::{
-    desktop::DesktopManager as DesktopItemsManager,
-    desktop::DockPresentationController,
-    desktop_interaction::DesktopInteractionSender,
-    input::InputDeviceProvider,
+    desktop::DesktopManager as DesktopItemsManager, desktop::DockPresentationController,
+    desktop_interaction::DesktopInteractionSender, input::InputDeviceProvider,
 };
 
 use smithay::{

@@ -102,8 +102,8 @@ impl DockAppearance {
 fn composite_rgb(surface: [u8; 3], wallpaper: [u8; 3], opacity: f32) -> [u8; 3] {
     let alpha = opacity.clamp(0.0, 1.0);
     std::array::from_fn(|index| {
-        (f32::from(surface[index]) * alpha + f32::from(wallpaper[index]) * (1.0 - alpha))
-            .round() as u8
+        (f32::from(surface[index]) * alpha + f32::from(wallpaper[index]) * (1.0 - alpha)).round()
+            as u8
     })
 }
 

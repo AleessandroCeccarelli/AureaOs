@@ -85,8 +85,7 @@ impl DockPresentation {
 
     /// Returns whether the Dock or its oversized launcher mark owns this point.
     pub fn contains_pointer(self, point: (f32, f32)) -> bool {
-        self.visible
-            && (self.surface.contains(point) || self.launcher_mark.contains(point))
+        self.visible && (self.surface.contains(point) || self.launcher_mark.contains(point))
     }
 }
 
@@ -170,7 +169,6 @@ mod tests {
         assert!(!dock.contains_pointer((24.0, 1030.0)));
     }
 }
-
 
 /// Theme-aware Dock material and sizing preferences published by the shell.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -354,7 +352,8 @@ impl DockTransition {
             1.0
         } else {
             (now.saturating_duration_since(self.started).as_secs_f32()
-                / self.duration.as_secs_f32()).clamp(0.0, 1.0)
+                / self.duration.as_secs_f32())
+            .clamp(0.0, 1.0)
         };
         let eased = if self.to >= self.from {
             1.0 - (1.0 - linear).powi(3)
@@ -375,7 +374,12 @@ impl DockTransition {
         let current = self.sample(now).progress;
         let target = if visible { 1.0 } else { 0.0 };
         if (current - target).abs() <= f32::EPSILON {
-            *self = Self { from: target, to: target, started: now, duration: std::time::Duration::ZERO };
+            *self = Self {
+                from: target,
+                to: target,
+                started: now,
+                duration: std::time::Duration::ZERO,
+            };
             return;
         }
         if (self.to - target).abs() <= f32::EPSILON && self.sample(now).active {
@@ -407,12 +411,18 @@ impl DockPresentationController {
         if !style.is_valid() {
             return false;
         }
-        *self.style.write().unwrap_or_else(std::sync::PoisonError::into_inner) = style;
+        *self
+            .style
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = style;
         true
     }
 
     pub fn style(&self) -> DockPresentationStyle {
-        *self.style.read().unwrap_or_else(std::sync::PoisonError::into_inner)
+        *self
+            .style
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
     /// Changes Dock visibility while preserving the sampled position on reversal.
@@ -445,9 +455,17 @@ impl DockPresentationController {
         let current = transition.sample(now).progress;
         let target = if open { 1.0 } else { 0.0 };
         if (current - target).abs() <= f32::EPSILON {
-            *transition = LauncherTransition { from: target, to: target, started: now };
+            *transition = LauncherTransition {
+                from: target,
+                to: target,
+                started: now,
+            };
         } else if (transition.to - target).abs() > f32::EPSILON {
-            *transition = LauncherTransition { from: current, to: target, started: now };
+            *transition = LauncherTransition {
+                from: current,
+                to: target,
+                started: now,
+            };
         }
     }
 
@@ -461,7 +479,8 @@ impl DockPresentationController {
 
     /// Returns whether the Launcher is currently visible or transitioning.
     pub fn launcher_open(&self) -> bool {
-        self.launcher_presentation(std::time::Instant::now()).visible
+        self.launcher_presentation(std::time::Instant::now())
+            .visible
     }
 }
 
@@ -481,8 +500,7 @@ mod launcher_transition_tests {
 
         let opening_start = start + Duration::from_millis(200);
         controller.set_dock_visible_at(true, opening_start);
-        let opening =
-            controller.dock_presentation(opening_start + Duration::from_millis(90));
+        let opening = controller.dock_presentation(opening_start + Duration::from_millis(90));
         assert!(opening.visible);
         assert!(opening.active);
         assert!(opening.progress > 0.0 && opening.progress < 1.0);
@@ -490,8 +508,7 @@ mod launcher_transition_tests {
 
         let closing_start = opening_start + Duration::from_millis(90);
         controller.set_dock_visible_at(false, closing_start);
-        let closing =
-            controller.dock_presentation(closing_start + Duration::from_millis(200));
+        let closing = controller.dock_presentation(closing_start + Duration::from_millis(200));
         assert!(!closing.active);
         assert_eq!(closing.progress, 0.0);
         assert!(!closing.visible);

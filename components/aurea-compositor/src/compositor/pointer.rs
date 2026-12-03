@@ -190,7 +190,11 @@ impl AureaCompositor {
                 .iter()
                 .filter(|output| output.is_enabled())
                 .filter_map(|output| {
-                    let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                    let bounds = self
+                        .output_manager
+                        .logical_bounds(output.id())
+                        .ok()
+                        .flatten()?;
                     let origin = bounds.origin();
                     let size = bounds.size();
                     let left = origin.x as f64;

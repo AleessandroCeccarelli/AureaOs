@@ -11,9 +11,9 @@ use std::thread::{self, JoinHandle};
 
 use aurea_desktop_api::{
     CompositorFactory, ShutdownSignal,
+    desktop::DockPresentationController,
     desktop_interaction::desktop_interaction_channel,
     display::DisplayColorController,
-    desktop::DockPresentationController,
     input::{
         desktop_pointer_behavior_channel, pointer_settings_channel, touchpad_settings_channel,
     },

@@ -26,9 +26,9 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 
+use desktop::DockPresentationController;
 use desktop_interaction::DesktopInteractionSender;
 use display::DisplayColorController;
-use desktop::DockPresentationController;
 
 /// Shared shutdown signal used to coordinate desktop components.
 #[derive(Clone, Default)]

@@ -98,7 +98,7 @@ impl DockLayout {
 #[cfg(test)]
 mod tests {
     use super::DockLayout;
-    use crate::desktop::{aurea_dock::DockAppearance, DesktopTheme};
+    use crate::desktop::{DesktopTheme, aurea_dock::DockAppearance};
 
     #[test]
     fn dock_spans_the_output_and_launcher_mark_protrudes() {

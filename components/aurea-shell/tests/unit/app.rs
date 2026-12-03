@@ -14,9 +14,9 @@ use std::thread::{self, JoinHandle, ThreadId};
 
 use aurea_desktop_api::{
     CompositorFactory, CompositorService, ShutdownSignal,
+    desktop::DockPresentationController,
     desktop_interaction::DesktopInteractionSender,
     display::DisplayColorController,
-    desktop::DockPresentationController,
     input::{DesktopPointerBehaviorCommand, PointerSettingsCommand, TouchpadSettingsCommand},
 };
 

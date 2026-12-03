@@ -94,7 +94,10 @@ mod tests {
             QuickLaunchApp::Browser.symbol(),
             aurea_human_interfaces::SymbolName::Globe
         );
-        assert_eq!(QuickLaunchApp::Mail.symbol(), aurea_human_interfaces::SymbolName::Mail);
+        assert_eq!(
+            QuickLaunchApp::Mail.symbol(),
+            aurea_human_interfaces::SymbolName::Mail
+        );
     }
 
     #[test]

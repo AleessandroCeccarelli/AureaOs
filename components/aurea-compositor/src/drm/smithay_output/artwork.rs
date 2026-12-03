@@ -17,8 +17,8 @@ use aurea_desktop_api::desktop::DesktopTrashState;
 
 use crate::{
     desktop::{
-        DesktopIconTextureKey, DesktopTheme, aurea_launcher_mark_asset, desktop_context_menu_asset, desktop_icon_asset,
-        desktop_item_geometries, load_desktop_icon_snapshot,
+        DesktopIconTextureKey, DesktopTheme, aurea_launcher_mark_asset, desktop_context_menu_asset,
+        desktop_icon_asset, desktop_item_geometries, load_desktop_icon_snapshot,
     },
     render::{RenderScene, shm_buffer::ShmBufferSnapshot},
     renderer::RenderTarget,
@@ -73,11 +73,9 @@ impl SmithayDrmOutput {
         // horizontal corner radius so the final logical radius stays circular.
         let texture_width = 256_u32;
         let texture_height = render_height.min(256).max(1);
-        let radius_x = (f64::from(dock.corner_radius) * scale
-            * f64::from(texture_width)
+        let radius_x = (f64::from(dock.corner_radius) * scale * f64::from(texture_width)
             / f64::from(render_width)) as f32;
-        let radius_y = (f64::from(dock.corner_radius) * scale
-            * f64::from(texture_height)
+        let radius_y = (f64::from(dock.corner_radius) * scale * f64::from(texture_height)
             / f64::from(render_height)) as f32;
         let key = DesktopIconTextureKey {
             asset_id: "system:aurea-dock-surface",
@@ -353,7 +351,8 @@ impl SmithayDrmOutput {
             self.desktop_artwork_snapshots
                 .insert(dim_key, Some(panel_dimmer_snapshot()?));
         }
-        let dim = self.desktop_artwork_snapshots
+        let dim = self
+            .desktop_artwork_snapshots
             .get(&dim_key)
             .and_then(Option::as_ref)
             .ok_or_else(|| "Launcher dimmer snapshot is unavailable".to_owned())?;
@@ -445,7 +444,8 @@ impl SmithayDrmOutput {
                 )?),
             );
         }
-        let snapshot = self.desktop_artwork_snapshots
+        let snapshot = self
+            .desktop_artwork_snapshots
             .get(&key)
             .and_then(Option::as_ref)
             .ok_or_else(|| "Launcher panel snapshot is unavailable".to_owned())?;
@@ -474,7 +474,8 @@ impl SmithayDrmOutput {
                 )?),
             );
         }
-        let shadow = self.desktop_artwork_snapshots
+        let shadow = self
+            .desktop_artwork_snapshots
             .get(&shadow_key)
             .and_then(Option::as_ref)
             .ok_or_else(|| "Launcher shadow snapshot is unavailable".to_owned())?;
@@ -890,7 +891,6 @@ impl SmithayDrmOutput {
     }
 }
 
-
 /// Produces a stable cache revision for the Dock's renderer-owned material.
 fn dock_surface_revision(
     surface: [u8; 3],
@@ -943,8 +943,16 @@ fn dock_surface_snapshot(
             let in_corner = (left || right) && (top || bottom);
             let mut coverage = 1.0_f32;
             if in_corner && radius_x > 0.0 && radius_y > 0.0 {
-                let cx = if left { radius_x } else { width as f32 - radius_x };
-                let cy = if top { radius_y } else { height as f32 - radius_y };
+                let cx = if left {
+                    radius_x
+                } else {
+                    width as f32 - radius_x
+                };
+                let cy = if top {
+                    radius_y
+                } else {
+                    height as f32 - radius_y
+                };
                 let dx = (px - cx) / radius_x;
                 let dy = (py - cy) / radius_y;
                 let distance = (dx * dx + dy * dy).sqrt();
@@ -970,7 +978,6 @@ fn dock_surface_snapshot(
     ShmBufferSnapshot::from_rgba8(width as u32, height as u32, pixels)
         .map_err(|error| format!("AureaOS Dock surface is invalid: {error}"))
 }
-
 
 /// Builds a low-alpha blue-gray vertical sweep with soft transparent edges.
 fn workspace_transition_snapshot() -> Result<ShmBufferSnapshot, String> {
@@ -1243,17 +1250,28 @@ mod selection_outline_tests {
     }
 }
 
-
 #[cfg(test)]
 mod dock_launcher_material_tests {
-    use aurea_desktop_api::desktop::{DockPresentation, DockPresentationMode, DockPresentationRect};
+    use aurea_desktop_api::desktop::{
+        DockPresentation, DockPresentationMode, DockPresentationRect,
+    };
 
     fn presentation(surface_rgb: [u8; 3]) -> DockPresentation {
         DockPresentation {
             visible: true,
             mode: DockPresentationMode::Intelligent,
-            surface: DockPresentationRect { x: 0.0, y: 1012.0, width: 1920.0, height: 68.0 },
-            launcher_mark: DockPresentationRect { x: 20.0, y: 1002.0, width: 88.0, height: 88.0 },
+            surface: DockPresentationRect {
+                x: 0.0,
+                y: 1012.0,
+                width: 1920.0,
+                height: 68.0,
+            },
+            launcher_mark: DockPresentationRect {
+                x: 20.0,
+                y: 1002.0,
+                width: 88.0,
+                height: 88.0,
+            },
             surface_rgb,
             surface_opacity: 0.58,
             border_rgb: [255, 255, 255],

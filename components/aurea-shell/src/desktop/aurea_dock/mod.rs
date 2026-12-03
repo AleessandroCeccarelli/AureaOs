@@ -10,10 +10,10 @@
 //! by compositor-side services.
 
 mod appearance;
-mod motion;
 mod launcher_mark;
 mod layout;
 mod manager;
+mod motion;
 mod quick_launch;
 mod quick_settings;
 mod running_apps;

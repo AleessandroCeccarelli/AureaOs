@@ -144,18 +144,23 @@ impl AureaCompositor {
                     .iter()
                     .filter(|output| output.is_enabled())
                     .find_map(|output| {
-                        let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                        let bounds = self
+                            .output_manager
+                            .logical_bounds(output.id())
+                            .ok()
+                            .flatten()?;
                         let origin = bounds.origin();
                         let size = bounds.size();
-                        let presentation = style.presentation(
-                            (size.width as f32, size.height as f32),
-                            true,
-                        )?;
+                        let presentation =
+                            style.presentation((size.width as f32, size.height as f32), true)?;
                         let local_pointer = (
                             (location.x - origin.x as f64) as f32,
                             (location.y - origin.y as f64) as f32,
                         );
-                        presentation.launcher_mark.contains(local_pointer).then_some(())
+                        presentation
+                            .launcher_mark
+                            .contains(local_pointer)
+                            .then_some(())
                     })
                     .is_some();
                 if launcher_hit {
@@ -164,7 +169,9 @@ impl AureaCompositor {
                         .send(DesktopInteraction::ToggleLauncher)
                         .is_err()
                     {
-                        tracing::debug!("Shell launcher interaction receiver is no longer available");
+                        tracing::debug!(
+                            "Shell launcher interaction receiver is no longer available"
+                        );
                     }
                     self.desktop_panel_consumed_buttons.insert((device, button));
                     self.request_all_output_frames();

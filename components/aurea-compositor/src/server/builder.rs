@@ -6,9 +6,9 @@
 //! Wayland server construction and backend initialization.
 
 use aurea_desktop_api::{
+    desktop::DockPresentationController,
     desktop_interaction::DesktopInteractionSender,
     display::DisplayColorController,
-    desktop::DockPresentationController,
     input::{DesktopPointerBehaviorCommand, PointerSettingsCommand, TouchpadSettingsCommand},
 };
 use std::sync::mpsc::Receiver;
@@ -56,11 +56,7 @@ pub(super) fn build(
 
     let display = Display::<AureaCompositor>::new().map_err(io::Error::other)?;
     let display_handle = display.handle();
-    let compositor = AureaCompositor::new(
-        &display_handle,
-        desktop_interactions,
-        dock_presentation,
-    );
+    let compositor = AureaCompositor::new(&display_handle, desktop_interactions, dock_presentation);
 
     #[cfg(feature = "drm")]
     let session_active = drm_session

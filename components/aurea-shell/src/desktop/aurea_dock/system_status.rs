@@ -17,7 +17,7 @@ pub enum NetworkStatus {
     Wired,
     Wireless {
         signal_percent: u8,
-    }
+    },
 }
 
 /// A connected peripheral exposed by the device service.

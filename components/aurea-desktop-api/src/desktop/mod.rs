@@ -17,12 +17,12 @@ mod trash_state;
 mod wallpaper_preferences;
 mod window_preview_layout;
 
-pub use dock::{
-    DockMotionPresentation, DockPresentation, DockPresentationController, DockPresentationMode, DockPresentationRect,
-    DockPresentationStyle, LauncherPresentation,
-};
 pub use context_menu::{
     DesktopContextMenuCommand, DesktopContextMenuItem, DesktopContextMenuLayout,
+};
+pub use dock::{
+    DockMotionPresentation, DockPresentation, DockPresentationController, DockPresentationMode,
+    DockPresentationRect, DockPresentationStyle, LauncherPresentation,
 };
 pub use item::{DesktopItem, DesktopItemId, DesktopItemKind, DesktopPosition};
 pub use layout::{DesktopHitTest, DesktopPoint, DesktopRect};

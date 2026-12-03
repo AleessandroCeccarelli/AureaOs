@@ -57,9 +57,7 @@ impl RunningApps {
 
     /// Marks exactly one known window as focused.
     pub fn set_focused(&mut self, window_id: Option<DockWindowId>) -> bool {
-        if window_id.is_some_and(|id| {
-            !self.windows.iter().any(|window| window.window_id == id)
-        }) {
+        if window_id.is_some_and(|id| !self.windows.iter().any(|window| window.window_id == id)) {
             return false;
         }
         for window in &mut self.windows {
