@@ -198,6 +198,23 @@ for theme in light dark; do
     done
 done
 
+# Export the Launcher shutdown, restart and standby controls from Microsoft Fluent SVGs.
+bash "$SOURCE/tools/assets/render-launcher-power-actions.sh"
+LAUNCHER_POWER_SOURCE="$SOURCE/aurea-human-interfaces/symbols/generated/launcher-power-actions"
+LAUNCHER_POWER_TARGET=/usr/share/aureaos/human-interfaces/symbols/generated/launcher-power-actions
+install -d -m 0755 "$LAUNCHER_POWER_TARGET"
+for theme in light dark; do
+    for action in shutdown restart suspend; do
+        for size in 96 144 192 288; do
+            asset="$LAUNCHER_POWER_SOURCE/launcher-power-$action-$theme-$size.rgba"
+            expected_bytes=$((size * size * 4))
+            [[ -s "$asset" ]] || fail "Launcher power artwork is missing: $action/$theme/$size"
+            [[ "$(stat -c '%s' "$asset")" == "$expected_bytes" ]] || fail "Launcher power artwork has an invalid byte length: $action/$theme/$size"
+            install -m 0644 "$asset" "$LAUNCHER_POWER_TARGET/"
+        done
+    done
+done
+
 # Generate the six approved Trash SVG variants as bounded RGBA8 runtime
 # textures. The SVG masters stay in Human Interfaces; librsvg and the PNG
 # conversion helper are build-only tools and are removed with SOURCE below.
