@@ -4,7 +4,7 @@
 use std::sync::{Arc, Mutex};
 
 use crate::{
-    PowerBackend, PowerManager, PowerManagerError, PowerRequestSnapshot, Result,
+    PowerAction, PowerBackend, PowerManager, PowerManagerError, PowerRequestSnapshot, Result,
 };
 
 /// Capability proving that the caller is the Shell instance wired by the
@@ -18,6 +18,15 @@ pub struct ShellConfirmationHandle<B> {
 impl<B: PowerBackend> ShellConfirmationHandle<B> {
     pub(super) fn new(manager: Arc<Mutex<PowerManager<B>>>) -> Self {
         Self { manager }
+    }
+
+    /// Creates a power request from the trusted in-process Shell itself.
+    pub fn request_action(&self, action: PowerAction) -> Result<PowerRequestSnapshot> {
+        let mut manager = self
+            .manager
+            .lock()
+            .map_err(|_| PowerManagerError::BackendUnavailable)?;
+        manager.request_action("org.aureaos.Shell", action)
     }
 
     /// Confirms a request using the unforgeable in-process Shell capability.
