@@ -10,6 +10,7 @@ use crate::{
 /// Capability proving that the caller is the Shell instance wired by the
 /// desktop composition root. The private fields prevent construction by
 /// external D-Bus clients; this value must never cross an IPC boundary.
+#[derive(Clone)]
 pub struct ShellConfirmationHandle<B> {
     manager: Arc<Mutex<PowerManager<B>>>,
 }
