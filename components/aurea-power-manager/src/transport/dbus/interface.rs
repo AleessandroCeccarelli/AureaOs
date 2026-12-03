@@ -2,7 +2,7 @@
 //! D-Bus method adapter. It derives caller identity from the message header;
 //! caller identity is never accepted as a method argument.
 
-use std::sync::{mpsc::Sender, Arc, Mutex};
+use std::sync::{Arc, Mutex, mpsc::Sender};
 
 use crate::{
     ConfirmationAuthority, PowerAction, PowerBackend, PowerManager, PowerManagerConfig,
@@ -31,7 +31,13 @@ impl<B: PowerBackend> PowerDbusInterface<B> {
     ) -> (Self, super::ShellConfirmationHandle<B>) {
         let manager = Arc::new(Mutex::new(PowerManager::new(backend, config)));
         let shell_handle = super::ShellConfirmationHandle::new(manager.clone());
-        (Self { manager, notifications: None }, shell_handle)
+        (
+            Self {
+                manager,
+                notifications: None,
+            },
+            shell_handle,
+        )
     }
 
     /// Creates a public adapter that forwards newly-created requests to the Shell inbox.
@@ -42,7 +48,13 @@ impl<B: PowerBackend> PowerDbusInterface<B> {
     ) -> (Self, super::ShellConfirmationHandle<B>) {
         let manager = Arc::new(Mutex::new(PowerManager::new(backend, config)));
         let shell_handle = super::ShellConfirmationHandle::new(manager.clone());
-        (Self { manager, notifications: Some(notifications) }, shell_handle)
+        (
+            Self {
+                manager,
+                notifications: Some(notifications),
+            },
+            shell_handle,
+        )
     }
 
     fn caller(header: &Header<'_>) -> fdo::Result<String> {
@@ -95,9 +107,9 @@ impl<B: PowerBackend + 'static> PowerDbusInterface<B> {
             .request_action(&caller, action)
             .map_err(Self::map_error)?;
         if let Some(notifications) = &self.notifications {
-            notifications.send(snapshot.clone()).map_err(|_| {
-                fdo::Error::Failed("Trusted Shell inbox is unavailable".into())
-            })?;
+            notifications
+                .send(snapshot.clone())
+                .map_err(|_| fdo::Error::Failed("Trusted Shell inbox is unavailable".into()))?;
         }
         Ok(snapshot.id)
     }
