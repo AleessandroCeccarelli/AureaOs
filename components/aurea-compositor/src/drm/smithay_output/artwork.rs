@@ -18,7 +18,7 @@ use aurea_desktop_api::desktop::DesktopTrashState;
 use crate::{
     desktop::{
         DesktopIconTextureKey, DesktopTheme, aurea_launcher_mark_asset, desktop_context_menu_asset,
-        desktop_icon_asset, desktop_item_geometries, load_desktop_icon_snapshot,
+        desktop_icon_asset, desktop_item_geometries, fluent_settings_symbol_asset,\n        load_desktop_icon_snapshot,
     },
     render::{RenderScene, shm_buffer::ShmBufferSnapshot},
     renderer::RenderTarget,
@@ -199,6 +199,11 @@ impl SmithayDrmOutput {
                         self.preload_asset_snapshot(&root, &descriptor);
                     }
                 }
+            }
+
+            for scale in [1.0, 1.5, 2.0, 3.0] {
+                let descriptor = fluent_settings_symbol_asset(theme, scale);
+                self.preload_asset_snapshot(&root, &descriptor);
             }
 
             let descriptor = desktop_context_menu_asset(theme);
