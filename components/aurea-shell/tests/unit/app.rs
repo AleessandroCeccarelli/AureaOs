@@ -16,6 +16,7 @@ use aurea_desktop_api::{
     CompositorFactory, CompositorService, ShutdownSignal,
     desktop_interaction::DesktopInteractionSender,
     display::DisplayColorController,
+    desktop::dock::DockPresentationController,
     input::{DesktopPointerBehaviorCommand, PointerSettingsCommand, TouchpadSettingsCommand},
 };
 
@@ -34,6 +35,7 @@ impl CompositorFactory for InitializationFailureFactory {
     fn create(
         &self,
         _display_color: DisplayColorController,
+        _dock_presentation: DockPresentationController,
         _interactions: DesktopInteractionSender,
         _touchpad_settings: std::sync::mpsc::Receiver<TouchpadSettingsCommand>,
         _pointer_settings: std::sync::mpsc::Receiver<PointerSettingsCommand>,
