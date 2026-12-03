@@ -114,10 +114,17 @@ impl AureaCompositor {
                 == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::PowerConfirmation)
         {
             let location = pointer.current_location();
-            let control = self.output_manager.registry().iter()
+            let control = self
+                .output_manager
+                .registry()
+                .iter()
                 .filter(|output| output.is_enabled())
                 .find_map(|output| {
-                    let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                    let bounds = self
+                        .output_manager
+                        .logical_bounds(output.id())
+                        .ok()
+                        .flatten()?;
                     let origin = bounds.origin();
                     let size = bounds.size();
                     let panel_width = (size.width as f32 * 0.75).min(960.0).max(1.0);
