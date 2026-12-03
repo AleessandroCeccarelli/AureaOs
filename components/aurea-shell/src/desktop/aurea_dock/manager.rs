@@ -6,9 +6,9 @@
 //! Public state manager for the AureaOS dock.
 
 use super::{
-    launcher_mark::LauncherMark, quick_launch::QuickLaunch,
-    quick_settings::QuickSettings, running_apps::RunningApps, system_status::SystemStatus,
-    visibility, window_previews::WindowPreviews,
+    launcher_mark::LauncherMark, quick_launch::QuickLaunch, quick_settings::QuickSettings,
+    running_apps::RunningApps, system_status::SystemStatus, visibility,
+    window_previews::WindowPreviews,
 };
 
 /// User-selected dock visibility behavior.
