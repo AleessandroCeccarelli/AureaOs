@@ -25,11 +25,9 @@ mkdir -p "${OUT}"
 for theme in light dark; do
   size=256
   themed="${tmp}/${theme}.svg"
-  if [[ "${theme}" == light ]]; then
-    sed 's/slope="0.42"/slope="1.0"/g' "${SOURCE}" > "${themed}"
-  else
-    cp "${SOURCE}" "${themed}"
-  fi
+  # Both themes use the exact same approved source image. Theme contrast is
+  # controlled by the compositor's material opacity, not by altering the art.
+  cp "${SOURCE}" "${themed}"
 
   png="${tmp}/${theme}-${size}.png"
   "${RENDERER}" --format=png --width="${size}" --height="${size}" "${themed}" --output="${png}"
@@ -43,4 +41,4 @@ for theme in light dark; do
   }
 done
 
-printf 'Generated image-derived Colosseum Launcher relief textures.\n'
+printf 'Generated approved-image Colosseum Launcher textures.\n'
