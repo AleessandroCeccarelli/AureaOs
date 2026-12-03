@@ -114,7 +114,10 @@ mod tests {
 
     #[test]
     fn request_states_have_stable_ipc_identifiers() {
-        assert_eq!(\n            PowerRequestState::AwaitingConfirmation.identifier(),\n            "awaiting-confirmation"\n        );
+        assert_eq!(
+            PowerRequestState::AwaitingConfirmation.identifier(),
+            "awaiting-confirmation"
+        );
         assert_eq!(PowerRequestState::Processing.identifier(), "processing");
         assert_eq!(PowerRequestState::Accepted.identifier(), "accepted");
         assert_eq!(PowerRequestState::Cancelled.identifier(), "cancelled");
