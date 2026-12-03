@@ -1282,10 +1282,10 @@ mod dock_launcher_material_tests {
 
     #[test]
     fn shell_snapshot_carries_light_and_dark_material_without_renderer_overrides() {
-        let light = presentation([247, 250, 255]);
-        let dark = presentation([15, 22, 31]);
-        assert_eq!(light.surface_rgb, [247, 250, 255]);
-        assert_eq!(dark.surface_rgb, [15, 22, 31]);
+        let light = presentation([243, 243, 243]);
+        let dark = presentation([32, 32, 32]);
+        assert_eq!(light.surface_rgb, [243, 243, 243]);
+        assert_eq!(dark.surface_rgb, [32, 32, 32]);
         assert_eq!(light.border_rgb, dark.border_rgb);
         assert_eq!(light.surface_opacity, dark.surface_opacity);
         assert_eq!(light.corner_radius, dark.corner_radius);
