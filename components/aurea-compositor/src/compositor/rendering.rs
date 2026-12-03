@@ -79,6 +79,13 @@ impl<E: Error + 'static> std::fmt::Display for CompositorRenderError<E> {
 impl<E: Error + 'static> Error for CompositorRenderError<E> {}
 
 impl AureaCompositor {
+    /// Returns whether the Launcher transition still needs animation frames.
+    pub fn launcher_animation_active(&self) -> bool {
+        self.dock_presentation
+            .launcher_presentation(std::time::Instant::now())
+            .active
+    }
+
     /// Polls the asynchronous wallpaper decoder and schedules a frame when its
     /// pixels become available. This keeps worker completion independent from
     /// unrelated input or client damage events.
@@ -233,7 +240,7 @@ impl AureaCompositor {
             let scene = self
                 .render_scene()
                 .with_dock(dock)
-                .with_launcher_open(self.dock_presentation.launcher_open());
+                .with_launcher_presentation(self.dock_presentation.launcher_presentation(std::time::Instant::now()));
             backend.render_frame(&target, &scene)
         };
         self.complete_output_frame(token)
