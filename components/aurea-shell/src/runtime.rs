@@ -15,7 +15,7 @@ use aurea_desktop_api::desktop::{
     DockPresentationController, DockPresentationMode, DockPresentationStyle,
 };
 use aurea_desktop_api::desktop_interaction::{
-    DesktopInteraction, DesktopInteractionReceiver, DesktopSelectionController, PowerAction,
+    DesktopInteraction, DesktopInteractionReceiver, DesktopSelectionController,
 };
 use aurea_desktop_api::input::{
     DesktopPointerBehaviorController, DesktopPointerBehaviorSettings, InputDeviceId,
