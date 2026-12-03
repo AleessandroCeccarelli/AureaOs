@@ -226,10 +226,10 @@ impl AureaCompositor {
                 target.width() as f32 / scale,
                 target.height() as f32 / scale,
             );
-            let dock = self
-                .dock_presentation
-                .style()
-                .presentation(output_size, true);
+            let dock_style = self.dock_presentation.style();
+            let dock_visible = dock_style.mode
+                != aurea_desktop_api::desktop::DockPresentationMode::AutoHide;
+            let dock = dock_style.presentation(output_size, dock_visible);
             let scene = self.render_scene().with_dock(dock);
             backend.render_frame(&target, &scene)
         };
