@@ -21,7 +21,7 @@ Use a familiar two-column settings layout:
 - **Window chrome:** standard AureaOS title bar and window controls. Do not invent a separate settings-only window frame.
 - **Responsive behavior:** on narrow windows, collapse the sidebar into a category navigation view with a clear back action. Never squeeze labels or controls until they become unreadable.
 
-The navigation sidebar should remain visually quiet. The selected category uses the Aurea accent treatment and a legible selected-state surface, not a copied macOS selection color or icon.
+The navigation sidebar should remain visually quiet. The selected category uses the shared Windows-inspired blue interactive accent and a legible neutral selected-state surface. Do not copy macOS selection colors, Windows icons or either platform's exact artwork.
 
 ## 3. Initial categories
 
@@ -48,12 +48,12 @@ Use semantic tokens from `design-system/tokens/index.css`:
 - Window and content surfaces: `--aurea-surface-window`, `--aurea-surface-elevated`.
 - Floating or grouped surfaces: `--aurea-surface-panel`, `--aurea-panel-bg`.
 - Text: `--aurea-text-primary`, `--aurea-text-secondary`, `--aurea-text-muted`.
-- Selection, links and focus: `--aurea-accent-primary`, `--aurea-accent-strong`, `--aurea-focus`.
+- Selection, links and focus: `--aurea-accent-primary`, `--aurea-accent-strong`, `--aurea-focus` (the shared Windows 11 continuity accent).
 - Borders and depth: `--aurea-border-subtle`, `--aurea-border-strong`, `--aurea-shadow-soft`.
 - Geometry: `--aurea-window-radius`, `--aurea-panel-radius`, `--aurea-control-radius`, and the shared spacing scale.
 - Typography: `--aurea-font-ui` and the approved AureaOS font resources.
 
-Light and Dark must preserve the same layout, information hierarchy, contrast and control states. Do not hardcode a separate palette inside Settings. Transparency and blur are restrained and never compromise readability. Respect reduced-transparency and reduced-motion preferences.
+Light and Dark use the neutral Windows 11 color direction and shared Fluent-inspired blue accent, while preserving the same layout, information hierarchy, contrast and control states. Do not hardcode a separate palette inside Settings. Use neutral layered surfaces; transparency and blur are restrained and never compromise readability. Respect reduced-transparency and reduced-motion preferences.
 
 ## 5. Interaction principles
 
