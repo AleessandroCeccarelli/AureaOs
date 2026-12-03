@@ -133,10 +133,11 @@ The new workspace crate is intentionally split by responsibility:
 - `transport/mod.rs`: external transport boundary.
 - `transport/dbus/interface.rs`: D-Bus contract adapter, sender extraction and owner-scoped operations.
 - `transport/dbus/server.rs`: session-bus connection, object registration and service-name lifecycle.
-- `main.rs`: service process entry point.
+- `transport/dbus/shell_handle.rs`: private in-process capability returned only to the trusted desktop composition root; it is never serialized or exposed as a D-Bus method.
+- `main.rs`: standalone service process entry point, currently retaining the deny-all confirmation policy.
 - `error.rs`: typed service failures.
 
-The domain core has no D-Bus or systemd dependency. The transport adapter obtains the caller's unique D-Bus sender from the message header; it never accepts a caller identity parameter from the client. A deny-all Shell authority is currently used, so ownership checks work but no D-Bus caller can confirm. Platform adapters implement the backend contract. The separation is deliberate so neither IPC nor Fedora-specific behavior leaks into application-facing domain logic.
+The domain core has no D-Bus or systemd dependency. The transport adapter obtains the caller's unique D-Bus sender from the message header; it never accepts a caller identity parameter from the client. The public D-Bus interface uses a deny-all Shell authority, so no remote caller can confirm. The adapter can additionally return a private `ShellConfirmationHandle` sharing the same manager state. Its private constructor and non-serializable value form an in-process capability for the desktop composition root; only code holding that value can confirm, read, or cancel on behalf of Shell. The standalone service entry point currently discards this capability and therefore remains fail-closed. Platform adapters implement the backend contract. The separation is deliberate so neither IPC nor Fedora-specific behavior leaks into application-facing domain logic.
 
 
 ### 9.2 Fedora logind adapter
