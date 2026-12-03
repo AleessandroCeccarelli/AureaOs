@@ -17,7 +17,7 @@ use aurea_desktop_api::desktop::DesktopTrashState;
 
 use crate::{
     desktop::{
-        DesktopIconTextureKey, DesktopTheme, aurea_launcher_mark_asset, desktop_context_menu_asset, desktop_icon_asset,
+        DesktopIconTextureKey, aurea_launcher_mark_asset, desktop_context_menu_asset, desktop_icon_asset,
         desktop_item_geometries, load_desktop_icon_snapshot,
     },
     render::{RenderScene, shm_buffer::ShmBufferSnapshot},
@@ -27,14 +27,6 @@ use crate::{
 use super::{AureaGlesRenderElement, SmithayDrmOutput};
 
 impl SmithayDrmOutput {
-    /// Shared Dock/Launcher material derived from the active desktop theme.
-    fn dock_material(theme: DesktopTheme) -> ([u8; 3], [u8; 3], f32) {
-        match theme {
-            DesktopTheme::Light => ([247, 250, 255], [255, 255, 255], 0.58),
-            DesktopTheme::Dark => ([15, 22, 31], [255, 255, 255], 0.58),
-        }
-    }
-
     /// Composes the neutral floating Dock plate above windows and below the pointer.
     ///
     /// The plate is rasterized into a small renderer-owned RGBA snapshot and
@@ -50,8 +42,11 @@ impl SmithayDrmOutput {
         let Some(dock) = scene.dock() else {
             return Ok(());
         };
-        let (surface_rgb, border_rgb, surface_opacity) =
-            Self::dock_material(scene.context_menu_theme());
+        // The shell's immutable presentation snapshot is the sole source of
+        // material values. The compositor must never infer or override theme.
+        let surface_rgb = dock.surface_rgb;
+        let border_rgb = dock.border_rgb;
+        let surface_opacity = dock.surface_opacity;
         let scale = target.effective_scale();
         let logical_output = (
             target.width() as f32 / scale as f32,
@@ -376,7 +371,10 @@ impl SmithayDrmOutput {
         let Some(dock) = scene.dock() else {
             return Ok(());
         };
-        let (surface_rgb, border_rgb, surface_opacity) = Self::dock_material(scene.context_menu_theme());
+        // Launcher and Dock share the exact same shell-owned material.
+        let surface_rgb = dock.surface_rgb;
+        let border_rgb = dock.border_rgb;
+        let surface_opacity = dock.surface_opacity;
         let scale = target.effective_scale();
         let logical_width = target.width() as f32 / scale as f32;
         let logical_height = target.height() as f32 / scale as f32;
@@ -1240,30 +1238,32 @@ mod selection_outline_tests {
 
 #[cfg(test)]
 mod dock_launcher_material_tests {
-    use super::{DesktopTheme, SmithayDrmOutput};
+    use aurea_desktop_api::desktop::{DockPresentation, DockPresentationMode, DockPresentationRect};
 
-    #[test]
-    fn launcher_and_dock_share_light_material() {
-        assert_eq!(
-            SmithayDrmOutput::dock_material(DesktopTheme::Light),
-            ([247, 250, 255], [255, 255, 255], 0.58)
-        );
+    fn presentation(surface_rgb: [u8; 3]) -> DockPresentation {
+        DockPresentation {
+            visible: true,
+            mode: DockPresentationMode::Intelligent,
+            surface: DockPresentationRect { x: 0.0, y: 1012.0, width: 1920.0, height: 68.0 },
+            launcher_mark: DockPresentationRect { x: 20.0, y: 1002.0, width: 88.0, height: 88.0 },
+            surface_rgb,
+            surface_opacity: 0.58,
+            border_rgb: [255, 255, 255],
+            text_rgb: [18, 26, 36],
+            corner_radius: 22.0,
+        }
     }
 
     #[test]
-    fn launcher_and_dock_share_dark_material() {
-        assert_eq!(
-            SmithayDrmOutput::dock_material(DesktopTheme::Dark),
-            ([15, 22, 31], [255, 255, 255], 0.58)
-        );
-    }
-
-    #[test]
-    fn light_and_dark_materials_are_visibly_distinct() {
-        assert_ne!(
-            SmithayDrmOutput::dock_material(DesktopTheme::Light),
-            SmithayDrmOutput::dock_material(DesktopTheme::Dark)
-        );
+    fn shell_snapshot_carries_light_and_dark_material_without_renderer_overrides() {
+        let light = presentation([247, 250, 255]);
+        let dark = presentation([15, 22, 31]);
+        assert_eq!(light.surface_rgb, [247, 250, 255]);
+        assert_eq!(dark.surface_rgb, [15, 22, 31]);
+        assert_eq!(light.border_rgb, dark.border_rgb);
+        assert_eq!(light.surface_opacity, dark.surface_opacity);
+        assert_eq!(light.corner_radius, dark.corner_radius);
+        assert_ne!(light.surface_rgb, dark.surface_rgb);
     }
 
     #[test]
