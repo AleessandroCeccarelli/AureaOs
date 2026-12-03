@@ -230,3 +230,15 @@ A visual control must never claim a capability that the corresponding runtime se
 ## 14. Final principle
 
 AureaOS should feel familiar before users notice its originality. Preserve the mental model they already know; improve the experience through integration, consistency, polish and reliability.
+
+
+## 15. Current implementation status — 3 December 2026
+
+This specification remains the design authority; this section records source progress and must not be read as a change to the intended experience.
+
+- **Dock artwork:** a compositor-owned GLES surface plate and oversized Aurea mark are present in the Smithay output artwork path. The plate spans the output and uses rounded corners; the current configured radius is 22 logical pixels.
+- **Launcher artwork:** Shell owns the open/closed state and publishes it through the shared Dock presentation controller to the compositor scene. The compositor draws a large translucent panel anchored over the Aurea mark and extending right. It uses the Dock's Light/Dark material and the same 22 logical-pixel corner radius. The shadow is offset but does not enlarge the corner curvature.
+- **Material:** current renderer values are Light `#F7FAFF` and Dark `#0F161F`, with 58% base opacity and a white edge. These are current implementation values, subject to future contrast and wallpaper review; the canonical design tokens remain the design-system source of truth.
+- **Not yet implemented:** Launcher search field and results, app grid/favorites, Quaero integration, keyboard focus/roving navigation, focus restoration, full dismissal behavior, visible Dock app/status sections, hover previews, service-backed Quick Settings, and complete Intelligent/Auto-hide behavior.
+- **Motion decision:** Launcher should emerge from the Aurea mark with a restrained, macOS-inspired opacity and subtle scale/translation transition; close symmetrically, reverse without jumps, and avoid bounce/overshoot. This is approved design direction, not yet a runtime feature. Animation controller, frame-clock integration and redraw scheduling remain pending.
+- **Verification:** the latest Dock/Launcher artwork commits have not yet received grouped rustfmt, Cargo build/tests, CI, ISO, or physical-display validation. Source presence is not proof of visible hardware behavior.
