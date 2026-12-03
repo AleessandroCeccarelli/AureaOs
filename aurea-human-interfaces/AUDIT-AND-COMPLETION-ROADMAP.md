@@ -142,7 +142,7 @@ A collection is ready for runtime integration only when its source, provenance, 
 
 ## Desktop shell progress — 3 December 2026
 
-The compositor contains initial Dock and Launcher artwork, not a finished shell UI. The shell-owned Dock presentation snapshot is now the source of truth for surface tint, opacity, border, foreground and radius; the compositor consumes those values for both Dock and Launcher rather than selecting a duplicate palette. Light is `#F7FAFF`, Dark is `#0F161F`, base opacity is 58%, and the shared radius is 22 logical pixels.
+The compositor contains initial Dock and Launcher artwork, not a finished shell UI. The shell-owned Dock presentation snapshot is now the source of truth for surface tint, opacity, border, foreground and radius; the compositor consumes those values for both Dock and Launcher rather than selecting a duplicate palette. Light uses neutral `#F3F3F3`, Dark uses neutral `#202020`, base opacity is 78%, and the shared radius is 22 logical pixels.
 
 The Dock motion path is now shared between Shell and compositor: a 180 ms reveal, 150 ms retract and 12 logical-pixel vertical travel use cubic easing and interruption-safe reversal. The GLES Dock plate and Aurea mark consume the sampled opacity and offset, and the event loop requests frames while the transition is active. Auto-hide pointer reveal is connected to each enabled output's lower edge and keeps the Dock visible while the pointer remains in its interaction band. Fullscreen-aware Intelligent visibility and keyboard reveal remain incomplete. The Launcher has a separate 220 ms shared transition, eased open/close, sampled reversal, GLES opacity/scale presentation and animation-driven output redraws.
 
