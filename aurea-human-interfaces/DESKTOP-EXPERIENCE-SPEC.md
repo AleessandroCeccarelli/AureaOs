@@ -113,6 +113,18 @@ The launcher integrates with Quaero; it must not create a competing search engin
 
 Search may include installed applications, files and folders, settings and supported system actions. Results must be labeled, keyboard navigable, permission-aware and clear about loading, empty, unavailable or restricted states.
 
+### 4.4 Power actions
+
+Place three compact, labeled power controls in a horizontal row at the bottom-right of the Launcher, visually separate from application entries:
+
+1. **Spegni** — request system power-off.
+2. **Riavvia** — request system restart.
+3. **Standby** — request suspend-to-RAM (system sleep), not hibernation.
+
+Use the retained Microsoft Fluent Power symbol for shutdown and Arrow Clockwise for restart. The curated Fluent subset has no dedicated computer-suspend symbol; Standby therefore uses the neutral Power glyph with its explicit text label. Do not repurpose the Fluent Sleep symbol, whose artwork represents sleep sounds/music.
+
+The compositor owns only drawing and pointer hit-testing. It sends a semantic power-action request to Aurea Shell; Shell invokes the systemd-logind operation through `systemctl --no-block`, without a shell command string. Never report success when the request is rejected. Keyboard access and an accessible focus/confirmation flow remain required before release.
+
 ## 5. Window behavior
 
 ### 5.1 Standard controls
