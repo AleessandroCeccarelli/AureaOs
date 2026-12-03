@@ -40,6 +40,7 @@ manifest="${OUTPUT_ROOT}/EXPORT-MANIFEST.txt"
     printf 'Source license: MIT (retained in symbols/source/fluent-ui)\n'
     printf 'Raster sizes: %s\n' "${SIZES[*]}"
     printf 'Variants: %s\n' "${VARIANTS[*]}"
+    printf 'Themes: %s\n' "${THEMES[*]}"
     printf 'Format: tightly packed premultiplied RGBA8\n'
     printf 'Runtime SVG/font dependency: none\n'
 } > "${manifest}"
