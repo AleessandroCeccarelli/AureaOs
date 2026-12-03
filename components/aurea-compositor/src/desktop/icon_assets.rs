@@ -114,6 +114,33 @@ pub(crate) fn aurea_launcher_mark_asset(output_scale: f64) -> DesktopIconAssetDe
     }
 }
 
+/// Resolves the Fluent System Settings symbol at the density required by an output.
+pub(crate) fn fluent_settings_symbol_asset(
+    theme: DesktopTheme,
+    output_scale: f64,
+) -> DesktopIconAssetDescriptor {
+    let (theme_name, asset_id) = match theme {
+        DesktopTheme::Light => ("light", "system:settings-symbol:light"),
+        DesktopTheme::Dark => ("dark", "system:settings-symbol:dark"),
+    };
+    let pixel_size = match output_scale {
+        scale if !scale.is_finite() || scale <= 1.0 => 24,
+        scale if scale <= 1.5 => 36,
+        scale if scale <= 2.0 => 48,
+        _ => 72,
+    };
+    DesktopIconAssetDescriptor {
+        key: DesktopIconTextureKey {
+            asset_id,
+            revision: 1,
+            pixel_size,
+        },
+        relative_path: format!(
+            "symbols/generated/settings/settings-regular-{theme_name}-{pixel_size}.rgba"
+        ),
+    }
+}
+
 /// Resolves the approved Trash artwork for the current appearance and contents.
 ///
 /// Other item kinds deliberately return no asset until their canonical artwork
