@@ -9,7 +9,7 @@ pub mod manager;
 pub mod request;
 pub mod request_store;
 pub use aurea_desktop_api::power::{PowerAction, PowerRequestState};
-pub use backend::{PowerBackend, UnavailableBackend};
+pub use backend::{LogindBackend, PowerBackend, UnavailableBackend};
 pub use confirmation::ConfirmationAuthority;
 pub use error::{PowerManagerError, Result};
 pub use manager::{PowerManager, PowerManagerConfig};
