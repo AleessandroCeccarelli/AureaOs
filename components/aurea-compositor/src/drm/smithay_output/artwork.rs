@@ -27,6 +27,73 @@ use crate::{
 use super::{AureaGlesRenderElement, SmithayDrmOutput};
 
 impl SmithayDrmOutput {
+    /// Composes the neutral floating Dock plate above windows and below the pointer.
+    ///
+    /// The plate is rasterized into a small renderer-owned RGBA snapshot and
+    /// uploaded through the existing GLES artwork cache. Its geometry remains
+    /// output-local and is scaled using the active output's effective scale.
+    pub(super) fn prepare_dock_artwork(
+        &mut self,
+        renderer: &mut GlesRenderer,
+        scene: &RenderScene<'_>,
+        target: &RenderTarget,
+        elements: &mut Vec<AureaGlesRenderElement>,
+    ) -> Result<(), String> {
+        let Some(dock) = scene.dock() else {
+            return Ok(());
+        };
+        if !dock.visible || !dock.is_valid((target.width() as f32 / target.effective_scale() as f32,
+            target.height() as f32 / target.effective_scale() as f32)) {
+            return Ok(());
+        }
+
+        let scale = target.effective_scale();
+        let width = (dock.surface.width * scale).round().clamp(1.0, 8192.0) as u32;
+        let height = (dock.surface.height * scale).round().clamp(1.0, 1024.0) as u32;
+        let key = DesktopIconTextureKey {
+            asset_id: "system:aurea-dock-surface",
+            revision: dock_surface_revision(dock.surface_rgb, dock.border_rgb,
+                dock.surface_opacity, dock.corner_radius, width, height),
+            pixel_size: width.max(height),
+        };
+        if !self.desktop_artwork_snapshots.contains_key(&key) {
+            self.desktop_artwork_snapshots.insert(
+                key,
+                Some(dock_surface_snapshot(
+                    width,
+                    height,
+                    dock.surface_rgb,
+                    dock.border_rgb,
+                    dock.surface_opacity,
+                    dock.corner_radius * scale,
+                )?),
+            );
+        }
+        let snapshot = self.desktop_artwork_snapshots.get(&key)
+            .and_then(Option::as_ref)
+            .ok_or_else(|| "AureaOS Dock surface snapshot is unavailable".to_owned())?;
+        self.desktop_artwork_cache.prepare(renderer, key, snapshot.clone())
+            .map_err(|error| format!("AureaOS Dock surface upload failed: {error}"))?;
+
+        let location = (
+            f64::from(dock.surface.x) * scale,
+            f64::from(dock.surface.y) * scale,
+        );
+        let size = (
+            i32::try_from(width).map_err(|_| "Dock surface width exceeds GLES bounds")?,
+            i32::try_from(height).map_err(|_| "Dock surface height exceeds GLES bounds")?,
+        );
+        if let Some(element) = self.desktop_artwork_cache.render_element(
+            &key, location, size, scale,
+            smithay::backend::renderer::element::Kind::Unspecified,
+        ) {
+            // Smithay consumes front-to-back elements. Insert before windows;
+            // the cursor is inserted later and remains the topmost element.
+            elements.insert(0, element.into());
+        }
+        Ok(())
+    }
+
     /// Reads all small, approved desktop icon variants before the first frame.
     ///
     /// GLES texture creation remains in the render thread, but filesystem access
@@ -547,6 +614,77 @@ impl SmithayDrmOutput {
         Ok(())
     }
 }
+
+
+/// Produces a stable cache revision for the Dock's renderer-owned material.
+fn dock_surface_revision(
+    surface: [u8; 3],
+    border: [u8; 3],
+    opacity: f32,
+    radius: f32,
+    width: u32,
+    height: u32,
+) -> u64 {
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    use std::hash::{Hash, Hasher};
+    surface.hash(&mut hasher);
+    border.hash(&mut hasher);
+    opacity.to_bits().hash(&mut hasher);
+    radius.to_bits().hash(&mut hasher);
+    width.hash(&mut hasher);
+    height.hash(&mut hasher);
+    hasher.finish()
+}
+
+/// Rasterizes a restrained rounded translucent Dock plate with a fine edge.
+fn dock_surface_snapshot(
+    width: u32,
+    height: u32,
+    surface_rgb: [u8; 3],
+    border_rgb: [u8; 3],
+    opacity: f32,
+    radius: f32,
+) -> Result<ShmBufferSnapshot, String> {
+    let width = usize::try_from(width).map_err(|_| "Dock width is not representable")?;
+    let height = usize::try_from(height).map_err(|_| "Dock height is not representable")?;
+    if width == 0 || height == 0 || width > 8192 || height > 1024 {
+        return Err("Dock surface dimensions are outside the supported range".to_owned());
+    }
+    let alpha = opacity.clamp(0.0, 1.0);
+    let radius = radius.clamp(0.0, (width.min(height) as f32) / 2.0);
+    let mut pixels = vec![0_u8; width * height * 4];
+    for y in 0..height {
+        for x in 0..width {
+            let px = x as f32 + 0.5;
+            let py = y as f32 + 0.5;
+            let cx = if px < radius { radius } else if px > width as f32 - radius { width as f32 - radius } else { px };
+            let cy = if py < radius { radius } else if py > height as f32 - radius { height as f32 - radius } else { py };
+            let dx = px - cx;
+            let dy = py - cy;
+            let distance = (dx * dx + dy * dy).sqrt();
+            let outer_coverage = (radius + 0.5 - distance).clamp(0.0, 1.0);
+            if outer_coverage <= 0.0 {
+                continue;
+            }
+            let edge = distance >= (radius - 1.5).max(0.0) && (x < 2 || y < 2 || x + 2 >= width || y + 2 >= height
+                || (px < radius && py < radius) || (px > width as f32 - radius && py < radius)
+                || (px < radius && py > height as f32 - radius) || (px > width as f32 - radius && py > height as f32 - radius));
+            let color = if edge { border_rgb } else { surface_rgb };
+            let coverage = outer_coverage * alpha * if edge { 0.58 } else { 1.0 };
+            let a = (coverage * 255.0).round() as u8;
+            let offset = (y * width + x) * 4;
+            pixels[offset..offset + 4].copy_from_slice(&[
+                (u16::from(color[0]) * u16::from(a) / 255) as u8,
+                (u16::from(color[1]) * u16::from(a) / 255) as u8,
+                (u16::from(color[2]) * u16::from(a) / 255) as u8,
+                a,
+            ]);
+        }
+    }
+    ShmBufferSnapshot::from_rgba8(width as u32, height as u32, pixels)
+        .map_err(|error| format!("AureaOS Dock surface is invalid: {error}"))
+}
+
 
 /// Builds a low-alpha blue-gray vertical sweep with soft transparent edges.
 fn workspace_transition_snapshot() -> Result<ShmBufferSnapshot, String> {
