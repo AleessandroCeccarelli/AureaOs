@@ -57,6 +57,7 @@ impl CompositorFactory for InitializationPanicFactory {
     fn create(
         &self,
         _display_color: DisplayColorController,
+        _dock_presentation: DockPresentationController,
         _interactions: DesktopInteractionSender,
         _touchpad_settings: std::sync::mpsc::Receiver<TouchpadSettingsCommand>,
         _pointer_settings: std::sync::mpsc::Receiver<PointerSettingsCommand>,
@@ -91,6 +92,7 @@ impl CompositorFactory for RuntimeFailureFactory {
     fn create(
         &self,
         _display_color: DisplayColorController,
+        _dock_presentation: DockPresentationController,
         _interactions: DesktopInteractionSender,
         _touchpad_settings: std::sync::mpsc::Receiver<TouchpadSettingsCommand>,
         _pointer_settings: std::sync::mpsc::Receiver<PointerSettingsCommand>,
@@ -118,6 +120,7 @@ impl CompositorFactory for RuntimePanicFactory {
     fn create(
         &self,
         _display_color: DisplayColorController,
+        _dock_presentation: DockPresentationController,
         _interactions: DesktopInteractionSender,
         _touchpad_settings: std::sync::mpsc::Receiver<TouchpadSettingsCommand>,
         _pointer_settings: std::sync::mpsc::Receiver<PointerSettingsCommand>,
@@ -148,6 +151,7 @@ impl CompositorFactory for SuccessfulFactory {
     fn create(
         &self,
         _display_color: DisplayColorController,
+        _dock_presentation: DockPresentationController,
         _interactions: DesktopInteractionSender,
         _touchpad_settings: std::sync::mpsc::Receiver<TouchpadSettingsCommand>,
         _pointer_settings: std::sync::mpsc::Receiver<PointerSettingsCommand>,
@@ -189,6 +193,7 @@ impl CompositorFactory for ShutdownAwareFactory {
     fn create(
         &self,
         _display_color: DisplayColorController,
+        _dock_presentation: DockPresentationController,
         _interactions: DesktopInteractionSender,
         _touchpad_settings: std::sync::mpsc::Receiver<TouchpadSettingsCommand>,
         _pointer_settings: std::sync::mpsc::Receiver<PointerSettingsCommand>,
