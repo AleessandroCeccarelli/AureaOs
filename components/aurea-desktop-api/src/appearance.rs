@@ -43,8 +43,6 @@ pub enum SemanticColorRole {
     PrimaryAccent,
     StrongAccent,
     SoftAccent,
-    WarmAccent,
-    SoftWarmAccent,
     SubtleBorder,
     StrongBorder,
     Focus,
@@ -68,8 +66,6 @@ impl SemanticColorRole {
             Self::PrimaryAccent => "--aurea-accent-primary",
             Self::StrongAccent => "--aurea-accent-strong",
             Self::SoftAccent => "--aurea-accent-soft",
-            Self::WarmAccent => "--aurea-accent-warm",
-            Self::SoftWarmAccent => "--aurea-accent-warm-soft",
             Self::SubtleBorder => "--aurea-border-subtle",
             Self::StrongBorder => "--aurea-border-strong",
             Self::Focus => "--aurea-focus",
@@ -83,7 +79,7 @@ impl SemanticColorRole {
 /// Identifier of a centrally managed AureaOS semantic palette.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum PaletteId {
-    /// The approved blue-gray AureaOS palette with blue and restrained warm accents.
+    /// Windows 11-inspired neutral surfaces with a blue interactive accent.
     #[default]
     Aurea,
 }
