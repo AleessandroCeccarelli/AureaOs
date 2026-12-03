@@ -455,6 +455,24 @@ fn compositor_desktop_item_selection_is_applied_to_shell_state() {
 }
 
 #[test]
+fn dock_launcher_interaction_toggles_launcher_and_retains_action() {
+    use aurea_desktop_api::desktop_interaction::DesktopInteraction;
+
+    let mut runtime = ShellRuntime::new();
+    assert!(!runtime.desktop_state().launcher.is_open());
+
+    runtime.handle_desktop_interaction(DesktopInteraction::ToggleLauncher);
+    assert!(runtime.desktop_state().launcher.is_open());
+    assert_eq!(
+        runtime.take_desktop_interaction(),
+        Some(DesktopInteraction::ToggleLauncher)
+    );
+
+    runtime.handle_desktop_interaction(DesktopInteraction::ToggleLauncher);
+    assert!(!runtime.desktop_state().launcher.is_open());
+}
+
+#[test]
 fn desktop_item_activation_is_retained_as_a_semantic_action() {
     use aurea_desktop_api::desktop_interaction::DesktopInteraction;
 
