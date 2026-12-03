@@ -721,7 +721,7 @@ impl SmithayDrmOutput {
             elements.insert(0, panel_element.into());
         }
 
-    if panel == DesktopPanelKind::SystemSettings {
+        if panel == DesktopPanelKind::SystemSettings {
             let descriptor =
                 fluent_settings_symbol_asset(scene.context_menu_theme(), target.effective_scale());
             let key = descriptor.key;
@@ -1212,6 +1212,15 @@ fn overview_panel_snapshot(panel: DesktopPanelKind) -> Result<ShmBufferSnapshot,
     }
     fill_panel_rect(&mut pixels, 12, 12, 244, 148, [220, 220, 220, 255]);
     fill_panel_rect(&mut pixels, 18, 18, 238, 142, background);
+    if panel == DesktopPanelKind::PowerConfirmation {
+        // Distinct visual regions align with the compositor-owned hit targets.
+        fill_panel_rect(&mut pixels, 38, 42, 218, 44, [0, 120, 212, 255]);
+        fill_panel_rect(&mut pixels, 48, 62, 208, 66, [190, 190, 190, 255]);
+        fill_panel_rect(&mut pixels, 48, 74, 190, 76, [210, 210, 210, 255]);
+        fill_panel_rect(&mut pixels, 48, 90, 208, 112, [232, 232, 232, 255]);
+        fill_panel_rect(&mut pixels, 48, 118, 144, 136, [0, 120, 212, 255]);
+        fill_panel_rect(&mut pixels, 152, 118, 208, 136, [218, 218, 218, 255]);
+    }
     if panel == DesktopPanelKind::PowerConfirmation {
         // Distinct visual regions align with the compositor-owned hit targets.
         fill_panel_rect(&mut pixels, 38, 42, 218, 44, [0, 120, 212, 255]);
