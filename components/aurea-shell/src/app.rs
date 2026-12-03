@@ -13,6 +13,7 @@ use aurea_desktop_api::{
     CompositorFactory, ShutdownSignal,
     desktop_interaction::desktop_interaction_channel,
     display::DisplayColorController,
+    desktop::dock::DockPresentationController,
     input::{
         desktop_pointer_behavior_channel, pointer_settings_channel, touchpad_settings_channel,
     },
@@ -59,15 +60,17 @@ fn run_with_shutdown_handler(
     register_shutdown_handler: impl FnOnce(Box<dyn FnMut() + Send + 'static>) -> bool,
 ) -> Result<(), ShellError> {
     let display_color = DisplayColorController::new();
+    let dock_presentation = DockPresentationController::new();
     let (touchpad_settings, touchpad_receiver) = touchpad_settings_channel();
     let (pointer_settings, pointer_receiver) = pointer_settings_channel();
     let (desktop_pointer_behavior, desktop_pointer_behavior_receiver) =
         desktop_pointer_behavior_channel();
-    let mut runtime = ShellRuntime::with_controllers(
+    let mut runtime = ShellRuntime::with_controllers_and_dock(
         display_color.clone(),
         touchpad_settings,
         pointer_settings,
         desktop_pointer_behavior,
+        dock_presentation.clone(),
     );
     let (event_bus, receiver) = EventBus::new();
     let (interaction_sender, interaction_receiver) = desktop_interaction_channel();
@@ -83,6 +86,7 @@ fn run_with_shutdown_handler(
         // Create the compositor inside its owning thread.
         let mut compositor = compositor_factory.create(
             display_color,
+            dock_presentation,
             interaction_sender,
             touchpad_receiver,
             pointer_receiver,
