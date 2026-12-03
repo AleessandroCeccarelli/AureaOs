@@ -14,7 +14,7 @@ mod trash_artwork;
 mod workspace;
 
 pub use aurea_dock::{
-    ConnectedDevice, DockAppearance, DockLayout, DockManager, DockMode, DockRect, DockSection,
+    ConnectedDevice, DockAppearance, DockLayout, DockManager, DockMode, DockMotion, DockMotionFrame, DockRect, DockSection,
     DockState, DockWindowId, LauncherMark, NetworkStatus, QuickLaunch, QuickLaunchApp, QuickSetting, QuickSettings,
     RunningApp, RunningApps, SystemStatus, WindowPreviewMode, WindowPreviewRequest, WindowPreviews,
 };
