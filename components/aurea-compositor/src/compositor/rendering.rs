@@ -221,7 +221,16 @@ impl AureaCompositor {
             .begin_output_frame(output_id)
             .ok_or(CompositorRenderError::FrameNotRequested(output_id))?;
         let render_result = {
-            let scene = self.render_scene();
+            let scale = target.effective_scale() as f32;
+            let output_size = (
+                target.width() as f32 / scale,
+                target.height() as f32 / scale,
+            );
+            let dock = self
+                .dock_presentation
+                .style()
+                .presentation(output_size, true);
+            let scene = self.render_scene().with_dock(dock);
             backend.render_frame(&target, &scene)
         };
         self.complete_output_frame(token)
