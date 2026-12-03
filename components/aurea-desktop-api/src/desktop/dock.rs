@@ -138,7 +138,7 @@ mod tests {
     fn pointer_target_includes_the_oversized_launcher_mark() {
         let dock = presentation();
         assert!(dock.contains_pointer((24.0, 1006.0)));
-        assert!(!dock.contains_pointer((24.0, 1006.0)) == false);
+        assert!(dock.contains_pointer((24.0, 1030.0)));
     }
 
     #[test]
