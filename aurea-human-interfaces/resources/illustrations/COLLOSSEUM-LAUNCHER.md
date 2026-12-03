@@ -10,8 +10,8 @@ The Launcher background uses the original PNG photograph supplied in
 - The SVG references the PNG directly; it does not redraw, trace, recolor or
   replace the photograph with generated artwork.
 - The compositor uses the rendered image as a full-panel Launcher background.
-  The source aspect ratio is preserved with a centered cover crop; no stretching
-  is applied to the photograph.
+  The photograph is center-cropped to the square runtime texture and then
+  fitted to the Launcher panel as a cover background.
 - Light and dark themes use the same approved photograph. A restrained
   compositor opacity keeps Launcher content legible above the image.
 - Runtime textures are generated as 256 × 256 RGBA8 and installed into
