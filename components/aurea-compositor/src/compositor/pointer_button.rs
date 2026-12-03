@@ -106,6 +106,48 @@ impl AureaCompositor {
                 .send(DesktopInteraction::DismissContextMenu);
         }
 
+        // The Power Confirmation panel owns its two explicit controls.
+        // Clicks elsewhere in the modal are consumed and cannot reach windows.
+        if state == ButtonState::Pressed
+            && is_desktop_context_button(button)
+            && self.desktop_interactions.active_panel()
+                == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::PowerConfirmation)
+        {
+            let location = pointer.current_location();
+            let control = self.output_manager.registry().iter()
+                .filter(|output| output.is_enabled())
+                .find_map(|output| {
+                    let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                    let origin = bounds.origin();
+                    let size = bounds.size();
+                    let panel_width = (size.width as f32 * 0.75).min(960.0).max(1.0);
+                    let panel_height = (panel_width * 62.0 / 75.0)
+                        .min((size.height as f32 - 32.0).max(1.0));
+                    let left = (size.width as f32 - panel_width) / 2.0;
+                    let top = (size.height as f32 - panel_height) / 2.0;
+                    let scale = panel_width / 256.0;
+                    let x = (location.x - origin.x as f64) as f32 - left;
+                    let y = (location.y - origin.y as f64) as f32 - top;
+                    let in_confirm = (48.0 * scale..144.0 * scale).contains(&x)
+                        && (118.0 * scale..136.0 * scale).contains(&y);
+                    let in_cancel = (152.0 * scale..208.0 * scale).contains(&x)
+                        && (118.0 * scale..136.0 * scale).contains(&y);
+                    if in_confirm { Some(DesktopInteraction::ConfirmPowerRequest) }
+                    else if in_cancel { Some(DesktopInteraction::CancelPowerRequest) }
+                    else { None }
+                });
+            if button == BTN_LEFT {
+                if let Some(interaction) = control {
+                    if self.desktop_interactions.send(interaction).is_err() {
+                        tracing::debug!("Shell power confirmation receiver is no longer available");
+                    }
+                }
+            }
+            self.desktop_panel_consumed_buttons.insert((device, button));
+            self.request_all_output_frames();
+            return;
+        }
+
         // System Settings is compositor-owned chrome rather than a Wayland
         // client surface. Until its per-control hit map is installed, keep
         // pointer presses inside the modal layer instead of leaking them to
