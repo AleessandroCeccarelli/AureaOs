@@ -1,40 +1,79 @@
 <!-- SPDX-License-Identifier: CC0-1.0 -->
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="768" viewBox="0 0 1024 768">
-  <title>Colosseo — fregio panoramico per il Launcher AureaOS</title>
-  <desc>Illustrazione vettoriale originale ispirata alla facciata esterna del Colosseo: tre ordini di arcate, resa monocromatica da bassorilievo.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1536" height="1024" viewBox="0 0 1536 1024">
+  <title>Colosseo — bassorilievo panoramico per il Launcher AureaOS</title>
+  <desc>Interpretazione vettoriale monocromatica della facciata curva del Colosseo. La struttura emerge dal margine inferiore e si estende da sinistra a destra, lasciando libera la parte superiore del Launcher.</desc>
   <defs>
     <linearGradient id="stone" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff" stop-opacity=".16"/>
-      <stop offset=".48" stop-color="#ffffff" stop-opacity=".075"/>
-      <stop offset="1" stop-color="#000000" stop-opacity=".12"/>
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".20"/>
+      <stop offset=".55" stop-color="#ffffff" stop-opacity=".09"/>
+      <stop offset="1" stop-color="#000000" stop-opacity=".10"/>
     </linearGradient>
-    <g id="arches">
-      <path d="M0 0V-68a36 36 0 0 1 72 0V0" fill="none" stroke="#ffffff" stroke-opacity=".22" stroke-width="8"/>
-      <path d="M8 0V-66a28 28 0 0 1 56 0V0" fill="none" stroke="#000000" stroke-opacity=".11" stroke-width="4"/>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset=".28" stop-color="#ffffff" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity=".88"/>
+    </linearGradient>
+    <g id="arch" fill="none">
+      <path d="M0 0V-116A54 54 0 0 1 108 -116V0" stroke="#ffffff" stroke-opacity=".42" stroke-width="13"/>
+      <path d="M8 0V-112A46 46 0 0 1 100 -112V0" stroke="#20252b" stroke-opacity=".13" stroke-width="5"/>
+      <path d="M-5 -116H113M-7 0H115" stroke="#ffffff" stroke-opacity=".30" stroke-width="9"/>
+      <path d="M-2 -111H110" stroke="#20252b" stroke-opacity=".10" stroke-width="3"/>
     </g>
+    <g id="small-arch" fill="none">
+      <path d="M0 0V-70A34 34 0 0 1 68 -70V0" stroke="#ffffff" stroke-opacity=".34" stroke-width="9"/>
+      <path d="M6 0V-68A28 28 0 0 1 62 -68V0" stroke="#20252b" stroke-opacity=".12" stroke-width="4"/>
+    </g>
+    <clipPath id="facade">
+      <path d="M-40 510 Q170 300 430 390 Q650 460 790 610 Q1020 570 1240 650 Q1430 700 1580 770V1080H-40Z"/>
+    </clipPath>
   </defs>
-  <g transform="translate(-8 0)">
-    <path d="M0 520 Q180 484 330 500 Q520 468 700 492 Q860 470 1032 500V768H0Z" fill="url(#stone)"/>
-    <path d="M0 520 Q180 484 330 500 Q520 468 700 492 Q860 470 1032 500" fill="none" stroke="#ffffff" stroke-opacity=".22" stroke-width="9"/>
-    <path d="M0 522 Q180 486 330 502 Q520 470 700 494 Q860 472 1032 502" fill="none" stroke="#000000" stroke-opacity=".12" stroke-width="4"/>
-    <path d="M0 330 Q180 296 330 310 Q520 280 700 302 Q860 280 1032 310V520 Q860 490 700 512 Q520 488 330 520 Q180 504 0 540Z" fill="url(#stone)" stroke="#ffffff" stroke-opacity=".12" stroke-width="5"/>
-    <path d="M0 332 Q180 298 330 312 Q520 282 700 304 Q860 282 1032 312" fill="none" stroke="#ffffff" stroke-opacity=".20" stroke-width="9"/>
-    <path d="M0 538 Q180 502 330 518 Q520 486 700 510 Q860 488 1032 518" fill="none" stroke="#000000" stroke-opacity=".12" stroke-width="5"/>
-    <path d="M0 184 Q180 154 330 166 Q520 140 700 160 Q860 142 1032 168V330 Q860 300 700 322 Q520 300 330 332 Q180 318 0 352Z" fill="url(#stone)" stroke="#ffffff" stroke-opacity=".12" stroke-width="5"/>
-    <path d="M0 186 Q180 156 330 168 Q520 142 700 162 Q860 144 1032 170" fill="none" stroke="#ffffff" stroke-opacity=".18" stroke-width="9"/>
-    <g fill="none" stroke="#000000" stroke-opacity=".14" stroke-width="5">
-      <path d="M0 350H1032M0 520H1032M0 184H1032"/>
-      <path d="M0 330H1032M0 500H1032"/>
+
+  <g clip-path="url(#facade)">
+    <path d="M-40 510 Q170 300 430 390 Q650 460 790 610 Q1020 570 1240 650 Q1430 700 1580 770V1080H-40Z" fill="url(#stone)"/>
+
+    <!-- Upper surviving wall and attic -->
+    <path d="M-20 505 Q170 315 430 402 Q610 465 770 615 Q1010 585 1240 665 Q1430 720 1560 790" fill="none" stroke="#ffffff" stroke-opacity=".36" stroke-width="15"/>
+    <path d="M-20 525 Q180 340 430 425 Q620 490 780 640 Q1020 610 1240 690 Q1430 745 1560 815" fill="none" stroke="#20252b" stroke-opacity=".13" stroke-width="7"/>
+    <path d="M30 470 Q190 315 430 378 Q600 425 760 590" fill="none" stroke="#ffffff" stroke-opacity=".25" stroke-width="30"/>
+    <path d="M35 458 Q200 300 430 365 Q610 415 760 575" fill="none" stroke="#ffffff" stroke-opacity=".24" stroke-width="5"/>
+
+    <!-- Irregular attic openings -->
+    <g fill="#20252b" fill-opacity=".09" stroke="#ffffff" stroke-opacity=".22" stroke-width="5">
+      <path d="M160 430v-52q0-12 12-17l24-10v67z"/>
+      <path d="M260 398v-55q0-11 12-14l22-6v66z"/>
+      <path d="M370 393v-50q0-10 12-9l24 7v57z"/>
+      <path d="M495 430v-48q0-10 12-7l23 10v54z"/>
+      <path d="M625 490v-43q0-10 12-7l22 11v48z"/>
+      <path d="M1010 640v-42q0-9 10-8l20 7v48z"/>
+      <path d="M1155 662v-38q0-9 10-7l20 8v42z"/>
+      <path d="M1300 710v-35q0-8 9-5l20 8v39z"/>
     </g>
-    <g transform="translate(0 350)" opacity=".85">
-      <use href="#arches" x="16"/><use href="#arches" x="108"/><use href="#arches" x="200"/><use href="#arches" x="292"/><use href="#arches" x="384"/><use href="#arches" x="476"/><use href="#arches" x="568"/><use href="#arches" x="660"/><use href="#arches" x="752"/><use href="#arches" x="844"/><use href="#arches" x="936"/>
+
+    <!-- Upper arcade -->
+    <path d="M-30 650 Q200 455 440 530 Q640 595 805 740 Q1040 700 1260 785 Q1430 850 1580 895" fill="none" stroke="#ffffff" stroke-opacity=".24" stroke-width="25"/>
+    <g transform="translate(-10 650) rotate(-17)">
+      <use href="#small-arch" x="0"/><use href="#small-arch" x="76"/><use href="#small-arch" x="152"/><use href="#small-arch" x="228"/><use href="#small-arch" x="304"/><use href="#small-arch" x="380"/><use href="#small-arch" x="456"/><use href="#small-arch" x="532"/>
     </g>
-    <g transform="translate(0 520) scale(1.0 1.15)" opacity=".9">
-      <use href="#arches" x="16"/><use href="#arches" x="108"/><use href="#arches" x="200"/><use href="#arches" x="292"/><use href="#arches" x="384"/><use href="#arches" x="476"/><use href="#arches" x="568"/><use href="#arches" x="660"/><use href="#arches" x="752"/><use href="#arches" x="844"/><use href="#arches" x="936"/>
+    <g transform="translate(740 745) rotate(7)">
+      <use href="#small-arch" x="0"/><use href="#small-arch" x="76"/><use href="#small-arch" x="152"/><use href="#small-arch" x="228"/><use href="#small-arch" x="304"/><use href="#small-arch" x="380"/><use href="#small-arch" x="456"/><use href="#small-arch" x="532"/><use href="#small-arch" x="608"/>
     </g>
-    <g fill="#000000" fill-opacity=".09">
-      <path d="M0 168L120 148 120 160 0 182ZM240 154L350 146 350 158 240 168ZM480 134L600 138 600 150 480 148ZM720 150L840 136 840 148 720 164Z"/>
+
+    <!-- Main lower arcade, with the recognizable rhythm of the façade -->
+    <path d="M-40 820 Q180 625 440 700 Q650 760 820 900 Q1050 850 1270 925 Q1440 980 1580 1010" fill="none" stroke="#ffffff" stroke-opacity=".34" stroke-width="34"/>
+    <g transform="translate(-50 930) rotate(-8)">
+      <use href="#arch" x="0"/><use href="#arch" x="112"/><use href="#arch" x="224"/><use href="#arch" x="336"/><use href="#arch" x="448"/><use href="#arch" x="560"/><use href="#arch" x="672"/><use href="#arch" x="784"/>
     </g>
-    <path d="M0 184Q180 154 330 166Q520 140 700 160Q860 142 1032 168" fill="none" stroke="#ffffff" stroke-opacity=".2" stroke-width="3"/>
+    <g transform="translate(825 1000) rotate(4)">
+      <use href="#arch" x="0"/><use href="#arch" x="112"/><use href="#arch" x="224"/><use href="#arch" x="336"/><use href="#arch" x="448"/><use href="#arch" x="560"/><use href="#arch" x="672"/>
+    </g>
+
+    <!-- Horizontal cornices and weathered stone courses -->
+    <path d="M-30 815 Q190 620 440 695 Q650 755 820 890 Q1050 845 1270 920 Q1440 970 1580 1000" fill="none" stroke="#ffffff" stroke-opacity=".34" stroke-width="9"/>
+    <path d="M-30 836 Q190 642 440 716 Q650 776 820 910 Q1050 865 1270 940 Q1440 990 1580 1020" fill="none" stroke="#20252b" stroke-opacity=".12" stroke-width="6"/>
+    <path d="M-20 650 Q200 455 440 530 Q640 595 805 740 Q1040 700 1260 785 Q1430 850 1580 895" fill="none" stroke="#ffffff" stroke-opacity=".30" stroke-width="8"/>
+    <path d="M-20 672 Q200 478 440 552 Q640 617 805 762 Q1040 722 1260 807 Q1430 872 1580 917" fill="none" stroke="#20252b" stroke-opacity=".10" stroke-width="5"/>
   </g>
+
+  <!-- Soft fade keeps the relief subordinate to launcher content -->
+  <path d="M0 450H1536V1024H0Z" fill="url(#fade)"/>
 </svg>
