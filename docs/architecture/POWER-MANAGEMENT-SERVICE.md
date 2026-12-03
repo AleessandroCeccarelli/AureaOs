@@ -1,0 +1,109 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# AureaOS Power Management Service
+
+**Status:** Architecture contract — planned, not yet implemented  
+**Initial backend:** Fedora systemd-logind  
+**Application transport:** D-Bus session bus
+
+## 1. Purpose
+
+Power management is a shared desktop capability, not a private implementation detail of the Launcher or Shell. AureaOS applications, including third-party applications, must request power transitions through a stable public interface. They must not execute `systemctl`, call systemd-logind directly, or depend on Shell internals.
+
+The first supported actions are:
+
+- `Shutdown` — request system power-off.
+- `Restart` — request system reboot.
+- `Suspend` — request system suspend.
+
+The public contract describes user intent. It must not expose Fedora commands, systemd unit names, process arguments, or backend-specific details.
+
+## 2. Component boundaries
+
+1. **Applications** call the documented AureaOS D-Bus interface. They are untrusted clients; all arguments and claimed metadata are validated.
+2. **AureaOS Power Management service** owns request lifecycle, caller identity, policy checks, duplicate suppression, result reporting and audit logging.
+3. **AureaOS Shell** owns the interactive confirmation and feedback experience for the active graphical session. The service never fabricates user consent.
+4. **Fedora backend** performs the approved transition through the systemd-logind D-Bus API. The service must not shell out to `systemctl`.
+5. **systemd-logind and Polkit** remain the system authority for session and system-level authorization. AureaOS must not bypass or weaken their policy.
+
+The first implementation should be a per-user session service, not a new root daemon. Do not introduce a privileged helper, setuid executable, or broad Polkit rule for these operations. If a future capability demonstrably requires a system service, it needs a separate threat model and narrowly scoped authorization design.
+
+## 3. Public D-Bus contract
+
+Initial well-known name: `org.aureaos.Power1`  
+Object path: `/org/aureaos/Power1`  
+Interface: `org.aureaos.Power1`
+
+The versioned interface will expose semantic operations rather than command execution:
+
+- `RequestAction(action: s) -> request_id: s`
+- `GetRequest(request_id: s) -> state: s, detail: s`
+- `CancelRequest(request_id: s) -> accepted: b`
+
+The initial action identifiers are the stable lowercase values `shutdown`, `restart`, and `suspend`. Unknown values must be rejected with a documented D-Bus error. The API must never accept an arbitrary executable, command line, systemd unit, or shell fragment.
+
+The service will emit a request-state signal so clients can observe transitions without polling. The final XML introspection contract and exact error names must be committed alongside the implementation and tested against the actual D-Bus binding.
+
+## 4. Request and confirmation policy
+
+- Every request is associated with the D-Bus sender and the active login session; caller-supplied identity is never trusted.
+- Requests from applications must pass through Shell-owned confirmation before execution. Shutdown and restart require explicit confirmation; suspend may use the same confirmation policy initially and can be relaxed only by a documented user setting.
+- A Launcher click is already an explicit user gesture, but it must still enter the same service request path and receive visible pending, accepted or failed feedback.
+- Confirmation is bound to the exact action and request, expires, and cannot be reused.
+- Cancellation and dismissal must leave the system unchanged.
+- Concurrent or repeated requests must be handled deterministically; the service must not queue multiple power transitions.
+- Authorization denial, unavailable logind, disconnected session, timeout and backend failure must be distinguishable to clients without leaking sensitive system details.
+
+The Shell is a confirmation UI, not the authority: the service validates the request and its origin, and systemd-logind/Polkit make the final system authorization decision.
+
+## 5. Backend and portability
+
+The initial Fedora adapter uses the documented systemd-logind D-Bus methods for power-off, reboot and suspend, with interactive authorization requested where appropriate. It must not invoke `systemctl` or construct shell commands.
+
+Keep backend operations behind an internal adapter so a future non-systemd platform can implement the same AureaOS semantic API without changing applications. The D-Bus public contract must remain independent of backend method names.
+
+## 6. Localization and user feedback
+
+Italian and English are the first supported interface languages. Stable action identifiers and D-Bus values remain language-neutral. Visible names, confirmation text, progress feedback and errors are resolved through the shared AureaOS localization layer.
+
+Initial visible labels:
+
+| Identifier | Italian | English |
+| --- | --- | --- |
+| `shutdown` | Spegni | Shut down |
+| `restart` | Riavvia | Restart |
+| `suspend` | Standby | Sleep |
+| `confirm_shutdown` | Vuoi spegnere AureaOS? | Shut down AureaOS? |
+| `confirm_restart` | Vuoi riavviare AureaOS? | Restart AureaOS? |
+| `power_unavailable` | Servizio di alimentazione non disponibile | Power service unavailable |
+
+Locale selection must use the existing AureaOS locale preference when available, with the established English fallback. Do not bake translated labels into icon artwork or machine identifiers.
+
+## 7. Security and lifecycle requirements
+
+- Run with the logged-in user's identity and a minimal D-Bus activation environment.
+- Do not use root privileges for the session service.
+- Do not add blanket Polkit rules or permanent privileged group membership.
+- Validate sender credentials and session association using trusted bus/system services.
+- Bound request lifetime and memory; clean up completed and expired requests.
+- Log request outcomes without recording unnecessary personal data.
+- Handle service restart, Shell disconnect and logind disconnect without silently executing stale requests.
+- Publish a documented interface version and preserve compatibility for third-party clients.
+
+## 8. Implementation sequence
+
+1. Add language-neutral Power Management API types to `aurea-desktop-api`, keeping compositor-to-shell interactions separate from the application-facing IPC contract.
+2. Define and test the D-Bus introspection XML and error vocabulary.
+3. Implement the per-user service and the systemd-logind adapter.
+4. Connect Shell confirmation, Launcher actions, accessibility and localized feedback to the same request lifecycle.
+5. Package the D-Bus service, activation metadata and policy-safe systemd user unit in the Fedora image.
+6. Add integration tests for accepted, denied, cancelled, expired, duplicated and backend-failure requests.
+7. Validate on a Fedora 45 session and in the built ISO before describing the feature as operational.
+
+## 9. Current implementation status
+
+The Launcher already emits `PowerActionRequested` for its three controls, and Shell currently executes the action by spawning `systemctl --no-block`. This is an internal prototype path only; it is not the public application API described here.
+
+The repository already includes D-Bus, Polkit and systemd packages in the Fedora image and documents reverse-DNS D-Bus naming. However, the Rust workspace currently has no D-Bus binding dependency, no AureaOS Power Management service, no AureaOS Polkit action/rule set and no dedicated AureaOS service unit. These gaps must be closed in the implementation sequence above.
+
+The existing localization module supports Italian and English for initial Settings labels. Power-action messages still need to be added to that shared catalog.
