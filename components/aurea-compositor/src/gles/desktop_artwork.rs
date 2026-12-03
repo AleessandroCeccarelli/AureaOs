@@ -167,6 +167,7 @@ impl GlesDesktopArtworkCache {
         Some(TextureRenderElement::from_texture_buffer(
             location,
             &artwork.buffer,
+            alpha.clamp(0.0, 1.0),
             None,
             Some(size),
             kind,
