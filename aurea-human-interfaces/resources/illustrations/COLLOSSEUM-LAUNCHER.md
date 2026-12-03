@@ -2,22 +2,18 @@
 
 # Colosseum Launcher artwork
 
-The Launcher uses the approved original Colosseum image as its artwork.
-The image is embedded directly in `colosseum-launcher-relief.svg`; it is not
-redrawn as vector arches or reconstructed from geometric shapes.
+The Launcher background uses the original PNG photograph supplied in
+`aurea-human-interfaces/external-resources/87126BA7-D698-4610-9AAC-00510AE16E32.png`.
 
-- Master visual: the original monochrome white-stone Colosseum relief
+- Canonical photograph: the original PNG in `external-resources/`
 - SVG wrapper: `colosseum-launcher-relief.svg`
-- The source image keeps its panoramic 1495:912 proportions and transparency.
-  It is placed in the lower portion of a square transparent SVG canvas so the
-  existing square RGBA snapshot loader can consume it without stretching the
-  monument itself.
-- The compositor draws the square canvas at a square destination size, keeps
-  the artwork centered, and anchors it to the bottom of the Launcher panel.
-  This preserves the image's proportions and leaves the upper Launcher area
-  available for search and application entries.
-- Light and dark themes use the same approved image. The compositor controls
-  its subtlety through the Launcher artwork opacity.
+- The SVG references the PNG directly; it does not redraw, trace, recolor or
+  replace the photograph with generated artwork.
+- The compositor uses the rendered image as a full-panel Launcher background.
+  The source aspect ratio is preserved with a centered cover crop; no stretching
+  is applied to the photograph.
+- Light and dark themes use the same approved photograph. A restrained
+  compositor opacity keeps Launcher content legible above the image.
 - Runtime textures are generated as 256 × 256 RGBA8 and installed into
   `/usr/share/aureaos/human-interfaces/illustrations/generated/colosseum-launcher`.
 
