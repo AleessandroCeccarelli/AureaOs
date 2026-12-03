@@ -147,31 +147,17 @@ impl AureaCompositor {
                         let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
                         let origin = bounds.origin();
                         let size = bounds.size();
-                        let local = aurea_desktop_api::desktop::DockPresentationRect {
-                            x: 0.0,
-                            y: 0.0,
-                            width: size.width as f32,
-                            height: size.height as f32,
-                        };
-                        let point = aurea_desktop_api::desktop::DockPresentationRect {
-                            x: (location.x - f64::from(origin.x)).round() as f32,
-                            y: (location.y - f64::from(origin.y)).round() as f32,
-                            width: 0.0,
-                            height: 0.0,
-                        };
-                        let _ = local;
                         let presentation = style.presentation(
                             (size.width as f32, size.height as f32),
                             true,
                         )?;
-                        let mark = presentation.launcher_mark;
-                        (point.x >= mark.x
-                            && point.y >= mark.y
-                            && point.x < mark.x + mark.width
-                            && point.y < mark.y + mark.height)
-                            .then_some(())
+                        let local_pointer = (
+                            (location.x - f64::from(origin.x)) as f32,
+                            (location.y - f64::from(origin.y)) as f32,
+                        );
+                        presentation.launcher_mark.contains(local_pointer).then_some(())
                     })
-                    .is_some();
+                    .is_some();         .is_some();
                 if launcher_hit {
                     if self
                         .desktop_interactions
