@@ -5,7 +5,7 @@
 
 //! Geometry and theme-aware material defaults for the floating dock.
 
-use super::DesktopTheme;
+use crate::desktop::DesktopTheme;
 
 /// Visual and geometric specification in logical pixels.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -45,12 +45,7 @@ impl DockAppearance {
     /// Resolves dock material and foreground colors from the global desktop theme.
     pub fn for_theme(theme: DesktopTheme) -> Self {
         let (surface_rgb, text_rgb, secondary_text_rgb, border_rgb) = match theme {
-            DesktopTheme::Light => (
-                [247, 250, 255],
-                [18, 26, 36],
-                [47, 61, 77],
-                [255, 255, 255],
-            ),
+            DesktopTheme::Light => ([247, 250, 255], [18, 26, 36], [47, 61, 77], [255, 255, 255]),
             DesktopTheme::Dark => (
                 [15, 22, 31],
                 [237, 243, 255],
@@ -107,8 +102,7 @@ impl DockAppearance {
 fn composite_rgb(surface: [u8; 3], wallpaper: [u8; 3], opacity: f32) -> [u8; 3] {
     let alpha = opacity.clamp(0.0, 1.0);
     std::array::from_fn(|index| {
-        (f32::from(surface[index]) * alpha
-            + f32::from(wallpaper[index]) * (1.0 - alpha))
+        (f32::from(surface[index]) * alpha + f32::from(wallpaper[index]) * (1.0 - alpha))
             .round() as u8
     })
 }
