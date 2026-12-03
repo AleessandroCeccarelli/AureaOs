@@ -6,6 +6,7 @@
 //! Technology-independent contracts for the user's desktop space.
 
 mod context_menu;
+mod dock;
 mod item;
 mod layout;
 mod manager;
@@ -16,6 +17,7 @@ mod trash_state;
 mod wallpaper_preferences;
 mod window_preview_layout;
 
+pub use dock::{DockPresentation, DockPresentationMode, DockPresentationRect};
 pub use context_menu::{
     DesktopContextMenuCommand, DesktopContextMenuItem, DesktopContextMenuLayout,
 };
