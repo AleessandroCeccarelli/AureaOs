@@ -40,9 +40,44 @@ impl PowerAction {
     }
 }
 
+
+/// Lifecycle state exposed for an accepted power request.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum PowerRequestState {
+    /// The request is awaiting an explicit user decision.
+    AwaitingConfirmation,
+    /// The user approved the request and the backend is processing it.
+    Processing,
+    /// The backend accepted the requested transition.
+    Accepted,
+    /// The user or originating client cancelled the request before execution.
+    Cancelled,
+    /// The request was rejected by policy or authorization.
+    Denied,
+    /// The request could not be completed because the service or backend failed.
+    Failed,
+    /// The request expired before it could be completed.
+    Expired,
+}
+
+impl PowerRequestState {
+    /// Returns the stable, language-neutral state identifier for IPC.
+    pub const fn identifier(self) -> &'static str {
+        match self {
+            Self::AwaitingConfirmation => "awaiting-confirmation",
+            Self::Processing => "processing",
+            Self::Accepted => "accepted",
+            Self::Cancelled => "cancelled",
+            Self::Denied => "denied",
+            Self::Failed => "failed",
+            Self::Expired => "expired",
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::PowerAction;
+    use super::{PowerAction, PowerRequestState};
 
     #[test]
     fn power_actions_have_stable_language_neutral_identifiers() {
@@ -54,6 +89,17 @@ mod tests {
             assert_eq!(action.identifier(), identifier);
             assert_eq!(PowerAction::from_identifier(identifier), Some(action));
         }
+    }
+
+    #[test]
+    fn request_states_have_stable_ipc_identifiers() {
+        assert_eq!(PowerRequestState::AwaitingConfirmation.identifier(), "awaiting-confirmation");
+        assert_eq!(PowerRequestState::Processing.identifier(), "processing");
+        assert_eq!(PowerRequestState::Accepted.identifier(), "accepted");
+        assert_eq!(PowerRequestState::Cancelled.identifier(), "cancelled");
+        assert_eq!(PowerRequestState::Denied.identifier(), "denied");
+        assert_eq!(PowerRequestState::Failed.identifier(), "failed");
+        assert_eq!(PowerRequestState::Expired.identifier(), "expired");
     }
 
     #[test]
