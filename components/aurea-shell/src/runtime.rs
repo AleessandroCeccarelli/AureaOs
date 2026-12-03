@@ -7,11 +7,11 @@
 
 use std::{
     collections::VecDeque,
-    sync::mpsc::{Receiver, RecvTimeoutError},
+    sync::mpsc::{self, Receiver, RecvTimeoutError},
     time::Duration,
 };
 
-use aurea_power_manager::{LogindBackend, PowerRequestSnapshot, ShellConfirmationHandle};
+use aurea_power_manager::{\n    LogindBackend, PowerManagerError, PowerRequestSnapshot, ShellConfirmationHandle,\n};
 
 use aurea_desktop_api::desktop::{
     DockPresentationController, DockPresentationMode, DockPresentationStyle,
@@ -51,7 +51,7 @@ pub struct ShellRuntime {
     desktop_selection: DesktopSelectionController,
     power_request_receiver: Option<Receiver<PowerRequestSnapshot>>,
     pending_power_request: Option<PowerRequestSnapshot>,
-    power_confirmation_handle: Option<ShellConfirmationHandle<LogindBackend>>,
+    power_confirmation_handle: Option<ShellConfirmationHandle<LogindBackend>>,\n    power_result_receiver: Option<Receiver<Result<PowerRequestSnapshot, PowerManagerError>>>,\n    last_power_result: Option<Result<PowerRequestSnapshot, PowerManagerError>>,\n    power_confirmation_in_progress: bool,
 }
 
 impl ShellRuntime {
@@ -112,7 +112,7 @@ impl ShellRuntime {
             desktop_selection: DesktopSelectionController::default(),
             power_request_receiver: None,
             pending_power_request: None,
-            power_confirmation_handle: None,
+            power_confirmation_handle: None,\n            power_result_receiver: None,\n            last_power_result: None,\n            power_confirmation_in_progress: false,
         }
     }
 
@@ -230,7 +230,7 @@ impl ShellRuntime {
                 Err(RecvTimeoutError::Disconnected) => self.stop()?,
             }
 
-            self.receive_power_requests();
+            self.receive_power_requests();\n            self.receive_power_result();
 
             while let Ok(interaction) = interactions.try_recv() {
                 self.handle_desktop_interaction(interaction);
@@ -253,6 +253,85 @@ impl ShellRuntime {
     /// Returns the next request waiting for an explicit Shell confirmation surface.
     pub fn take_pending_power_request(&mut self) -> Option<PowerRequestSnapshot> {
         self.pending_power_request.take()
+    }
+
+    /// Returns the request currently awaiting a visible Shell confirmation surface.
+    pub fn pending_power_request(&self) -> Option<&PowerRequestSnapshot> {
+        self.pending_power_request.as_ref()
+    }
+
+    /// Explicitly approves the pending request on a worker thread.
+    /// This method must only be called by a future user-confirmation control.
+    pub fn confirm_pending_power_request(&mut self) -> Result<(), String> {
+        if self.power_confirmation_in_progress {
+            return Err("A power transition is already being processed".into());
+        }
+        let request_id = self
+            .pending_power_request
+            .as_ref()
+            .filter(|request| request.state == aurea_desktop_api::power::PowerRequestState::AwaitingConfirmation)
+            .map(|request| request.id.clone())
+            .ok_or_else(|| "There is no pending power request to confirm".to_string())?;
+        let handle = self
+            .power_confirmation_handle
+            .as_ref()
+            .cloned()
+            .ok_or_else(|| "The trusted Shell power capability is unavailable".to_string())?;
+        let (sender, receiver) = mpsc::channel();
+        std::thread::Builder::new()
+            .name("aurea-power-confirm".into())
+            .spawn(move || {
+                let _ = sender.send(handle.confirm_request(&request_id));
+            })
+            .map_err(|error| format!("Unable to start power worker: {error}"))?;
+        self.power_result_receiver = Some(receiver);
+        self.power_confirmation_in_progress = true;
+        Ok(())
+    }
+
+    /// Cancels the pending request without invoking the platform backend.
+    pub fn cancel_pending_power_request(&mut self) -> Result<(), String> {
+        if self.power_confirmation_in_progress {
+            return Err("A confirmed power transition cannot be cancelled here".into());
+        }
+        let request_id = self
+            .pending_power_request
+            .as_ref()
+            .map(|request| request.id.clone())
+            .ok_or_else(|| "There is no pending power request to cancel".to_string())?;
+        let handle = self
+            .power_confirmation_handle
+            .as_ref()
+            .ok_or_else(|| "The trusted Shell power capability is unavailable".to_string())?;
+        let result = handle.cancel_request(&request_id).map_err(|error| error.to_string())?;
+        self.pending_power_request = Some(result);
+        Ok(())
+    }
+
+    /// Retrieves the last completed platform result for presentation by Shell UI.
+    pub fn take_power_result(&mut self) -> Option<Result<PowerRequestSnapshot, PowerManagerError>> {
+        self.last_power_result.take()
+    }
+
+    fn receive_power_result(&mut self) {
+        let Some(receiver) = &self.power_result_receiver else {
+            return;
+        };
+        match receiver.try_recv() {
+            Ok(result) => {
+                self.power_confirmation_in_progress = false;
+                if let Ok(snapshot) = &result {
+                    self.pending_power_request = Some(snapshot.clone());
+                }
+                self.last_power_result = Some(result);
+                self.power_result_receiver = None;
+            }
+            Err(mpsc::TryRecvError::Disconnected) => {
+                self.power_confirmation_in_progress = false;
+                self.power_result_receiver = None;
+            }
+            Err(mpsc::TryRecvError::Empty) => {}
+        }
     }
 
     fn receive_power_requests(&mut self) {
