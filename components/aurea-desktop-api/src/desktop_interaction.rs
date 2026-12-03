@@ -37,6 +37,8 @@ pub enum DesktopInteraction {
     },
     /// Dismisses whichever transient desktop panel is currently active.
     DismissActivePanel,
+    /// Toggles the application launcher from the Dock's Aurea mark.
+    ToggleLauncher,
     /// Dismisses the desktop context menu without affecting other panels.
     DismissContextMenu,
     /// Activates a command selected from the desktop context menu.
