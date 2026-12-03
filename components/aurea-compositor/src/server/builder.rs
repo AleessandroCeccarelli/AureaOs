@@ -8,6 +8,7 @@
 use aurea_desktop_api::{
     desktop_interaction::DesktopInteractionSender,
     display::DisplayColorController,
+    desktop::dock::DockPresentationController,
     input::{DesktopPointerBehaviorCommand, PointerSettingsCommand, TouchpadSettingsCommand},
 };
 use std::sync::mpsc::Receiver;
@@ -45,6 +46,7 @@ pub(super) fn build(
     #[cfg(feature = "drm")] drm_session: Option<DrmSession>,
     #[cfg(feature = "drm")] drm_device: Option<DrmDevice>,
     display_color: DisplayColorController,
+    dock_presentation: DockPresentationController,
     desktop_interactions: DesktopInteractionSender,
     touchpad_settings_receiver: Receiver<TouchpadSettingsCommand>,
     pointer_settings_receiver: Receiver<PointerSettingsCommand>,
@@ -54,7 +56,11 @@ pub(super) fn build(
 
     let display = Display::<AureaCompositor>::new().map_err(io::Error::other)?;
     let display_handle = display.handle();
-    let compositor = AureaCompositor::new(&display_handle, desktop_interactions);
+    let compositor = AureaCompositor::new(
+        &display_handle,
+        desktop_interactions,
+        dock_presentation,
+    );
 
     #[cfg(feature = "drm")]
     let session_active = drm_session
