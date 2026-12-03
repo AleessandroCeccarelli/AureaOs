@@ -387,6 +387,16 @@ impl ShellRuntime {
             DesktopInteraction::ToggleLauncher => {
                 self.desktop.toggle_launcher();
             }
+            DesktopInteraction::ConfirmPowerRequest => {
+                if let Err(error) = self.confirm_pending_power_request() {
+                    eprintln!("AureaOS: power confirmation failed: {error}");
+                }
+            }
+            DesktopInteraction::CancelPowerRequest => {
+                if let Err(error) = self.cancel_pending_power_request() {
+                    eprintln!("AureaOS: power cancellation failed: {error}");
+                }
+            }
             DesktopInteraction::PowerActionRequested { action } => {
                 self.desktop.dismiss_panels();
                 match self.power_confirmation_handle.as_ref() {
