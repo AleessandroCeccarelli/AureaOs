@@ -489,6 +489,20 @@ mod tests {
     }
 
     #[test]
+    fn system_settings_uses_the_retained_fluent_settings_symbol() {
+        let regular = SymbolName::PreferencesSystem.source(SymbolVariant::Regular);
+        let filled = SymbolName::PreferencesSystem.source(SymbolVariant::Filled);
+        assert_eq!(
+            regular.source_path,
+            "Settings/SVG/ic_fluent_settings_24_regular.svg"
+        );
+        assert_eq!(
+            filled.source_path,
+            "Settings/SVG/ic_fluent_settings_24_filled.svg"
+        );
+    }
+
+    #[test]
     fn variants_share_the_same_semantic_name() {
         let regular = SymbolName::Folder.source(SymbolVariant::Regular);
         let filled = SymbolName::Folder.source(SymbolVariant::Filled);
