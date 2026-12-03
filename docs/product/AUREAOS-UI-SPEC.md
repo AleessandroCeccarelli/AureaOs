@@ -29,11 +29,11 @@ The interface should avoid unnecessary complexity and decoration. Every visual e
 
 Familiar interaction patterns may be used where they improve usability, but AureaOS must not become a visual copy of another operating system.
 
-The desktop's visual identity should be unmistakably AureaOS: a clear blue light field, the Aurea mark treated as a source of soft light in the wallpaper, and a restrained warm gold drawn from the existing brand icon. The desktop begins as an uncluttered canvas without default file or application icons.
+The desktop's visual identity should be unmistakably AureaOS through its own wallpaper, brand mark, iconography and composition. The interface follows Windows 11 color continuity: neutral surfaces and graphite text, with blue reserved for interactive states. Brand artwork may retain its established identity colors. The desktop begins as an uncluttered canvas without default file or application icons.
 
 ## 3. Visual Language
 
-AureaOS uses a blue-gray visual foundation with a clear primary blue accent.
+AureaOS follows Windows 11 color continuity: neutral light and dark surfaces, graphite text, subtle neutral boundaries and a familiar blue accent for interactive states.
 
 The design system is the source of truth for colors, semantic roles and theme values.
 
@@ -49,7 +49,7 @@ The light theme should feel bright, calm and comfortable.
 
 Its visual direction includes:
 
-- Light blue-gray backgrounds.
+- Neutral light desktop backgrounds.
 - White or near-white surfaces.
 - Clear separation between windows, panels and the desktop.
 - Dark, readable text.
@@ -64,8 +64,8 @@ The dark theme should remain comfortable during extended use.
 
 Its visual direction includes:
 
-- Deep blue-gray backgrounds.
-- Dark slate surfaces.
+- Neutral charcoal desktop backgrounds.
+- Dark neutral window and panel surfaces.
 - Soft, readable foreground text.
 - Consistent blue primary accents.
 - Carefully balanced contrast.
@@ -75,13 +75,7 @@ The dark theme should not rely on pure black as its dominant background color.
 
 ### 3.3 Accent Colors
 
-Ivory, graphite, gold and other warm tones may be used as secondary accents where appropriate.
-
-They are not the primary palette of AureaOS.
-
-Accent colors must not replace semantic colors or reduce readability.
-
-The Aurea mark may use a warm luminous treatment in the wallpaper. Its glow should be soft and diffuse, with the blue desktop remaining the dominant color.
+Blue is the primary interactive accent and must be used through semantic tokens. Gold or other brand colors may appear in the AureaOS mark and approved brand artwork only; they are not general interface accents. Accent colors must not replace semantic status colors or reduce readability.
 
 ### 3.4 Transparency and Effects
 
@@ -97,7 +91,7 @@ These effects must remain restrained and must never compromise:
 
 The desktop must remain usable when transparency or visual effects are reduced or disabled.
 
-Glass surfaces should use blue-tinted translucency over the desktop. Keep text, icons, and controls legible against both the wallpaper and open windows.
+Floating glass surfaces should use restrained neutral translucency. Keep text, icons and controls legible against both the wallpaper and open windows; fall back to opaque neutral surfaces when contrast or performance requires it.
 
 ## 4. Windows and Surfaces
 
@@ -119,7 +113,7 @@ Applications should not introduce unrelated window styles without a clear functi
 
 ## 5. Desktop Shell and Dock
 
-The default desktop is an open, uncluttered canvas. Its main shell element is a full-width dock along the bottom edge, with a soft blue glass surface. The Aurea mark at the left end opens the application launcher. The dock has three clear zones: launcher and workspaces on the left, running applications in the center, and system status and controls on the right.
+The default desktop is an open, uncluttered canvas. Its main shell element is a full-width dock along the bottom edge, with a restrained neutral translucent surface. The Aurea mark at the left end opens the application launcher. The dock has three clear zones: launcher and workspaces on the left, running applications in the center, and system status and controls on the right.
 
 The dock should provide access to applications and essential system functions without occupying unnecessary screen space.
 
