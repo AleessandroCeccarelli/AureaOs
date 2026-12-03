@@ -469,9 +469,8 @@ mod launcher_transition_tests {
     #[test]
     fn dock_reveals_and_retracts_with_bounded_motion() {
         let controller = DockPresentationController::new();
-        let start = Instant::now();
         controller.set_dock_visible(false);
-        let hidden = controller.dock_presentation(start + Duration::from_millis(200));
+        let hidden = controller.dock_presentation(Instant::now() + Duration::from_millis(200));
         assert!(!hidden.visible);
         assert_eq!(hidden.progress, 0.0);
 
