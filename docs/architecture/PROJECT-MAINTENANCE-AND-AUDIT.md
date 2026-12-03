@@ -1032,3 +1032,28 @@ The pre-handoff `DrmSurfaceManager` no longer performs KMS disable operations an
 
 
 **CI verification (2026-11-30):** workflow `46513898787` on commit `9c8f93659d1efffe6ee678190873be4e73f111ae` passed all four jobs, including formatting, Fedora 45 workspace checks/tests, compositor DRM+GLES checks/tests, native media/desktop compatibility and the dependency security audit. Hardware scanout and ISO boot remain outside this CI result.
+
+
+## Stato operativo aggiornato — 3 dicembre 2026 — Dock e Launcher
+
+### Codice presente su main
+
+- `components/aurea-shell/src/desktop/aurea_dock/`: modello Dock suddiviso in moduli per aspetto, movimento, layout, gestione, sezioni, quick launch, running apps, stato sistema, Quick Settings e anteprime. Il modello non equivale a una UI completa.
+- `components/aurea-desktop-api/src/desktop/dock.rs`: contratto di presentazione Dock e controller condiviso Shell/compositor.
+- `components/aurea-shell/src/desktop/launcher.rs` e `runtime.rs`: stato open/close e aggiornamento del flag condiviso dopo le interazioni.
+- `components/aurea-compositor/src/render.rs`: snapshot scena con stato Launcher.
+- `components/aurea-compositor/src/drm/smithay_output/artwork.rs` e `smithay_output.rs`: artwork GLES per Dock, mark Aurea e pannello Launcher; il pannello è ancorato al mark e si estende verso destra.
+
+### Specifica visiva attuale
+
+- Dock a larghezza output, flottante, con mark Aurea sovradimensionato.
+- Launcher ampio, ancorato alla A e sovrapposto alla Dock; la A deve restare in primo piano.
+- Materiale condiviso: Light `#F7FAFF`, Dark `#0F161F`, opacità base 58%, bordo bianco.
+- Raggio angoli 22 logical px, uguale per Dock e Launcher. Ombra Launcher soltanto traslata, senza espandere il raggio.
+- Motion desiderata: breve, sobria, ispirata a macOS, emergenza dalla A con dissolvenza e minimo scale/translation; inversione senza salto, nessun bounce. È una decisione di design, non codice runtime completato.
+
+### Lacune e verifica
+
+Launcher: mancano contenuti, ricerca, Quaero, focus/keyboard navigation, focus restoration, hit testing completo e animazione temporizzata. Dock: mancano la UI completa delle tre zone, icone/azioni, app in esecuzione, preview, stato servizi e Quick Settings reali. Visibilità Intelligent/Auto-hide deve essere verificata end-to-end.
+
+Commit artwork di riferimento: `01a2388`, `bcdc24c`, `14a8cb9`, `f1f1cef`, `48380fa`, `3c6c65f`, `442f419`. Per questo blocco non risultano eseguiti rustfmt, Cargo build/test, nuova CI, build ISO o prova su monitor fisico. Prima di dichiarare completato il blocco occorre una verifica raggruppata e poi una prova reale sulla macchina target.
