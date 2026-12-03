@@ -95,7 +95,9 @@ impl SettingsText {
             (Locale::Italian, Self::Accessibility) => "Accessibilità",
             (Locale::Italian, Self::About) => "Informazioni",
             (Locale::Italian, Self::Language) => "Lingua",
-            (Locale::Italian, Self::LanguageDescription) => "Lingua utilizzata nell'interfaccia di AureaOS",
+            (Locale::Italian, Self::LanguageDescription) => {
+                "Lingua utilizzata nell'interfaccia di AureaOS"
+            }
             (Locale::Italian, Self::Italian) => "Italiano",
             (Locale::Italian, Self::English) => "Inglese",
 
@@ -113,7 +115,9 @@ impl SettingsText {
             (Locale::English, Self::Accessibility) => "Accessibility",
             (Locale::English, Self::About) => "About",
             (Locale::English, Self::Language) => "Language",
-            (Locale::English, Self::LanguageDescription) => "Language used by the AureaOS interface",
+            (Locale::English, Self::LanguageDescription) => {
+                "Language used by the AureaOS interface"
+            }
             (Locale::English, Self::Italian) => "Italian",
             (Locale::English, Self::English) => "English",
         }
@@ -142,7 +146,10 @@ mod tests {
             SettingsText::WindowTitle.resolve(Locale::Italian),
             "Impostazioni"
         );
-        assert_eq!(SettingsText::WindowTitle.resolve(Locale::English), "Settings");
+        assert_eq!(
+            SettingsText::WindowTitle.resolve(Locale::English),
+            "Settings"
+        );
         assert_eq!(SettingsText::Network.resolve(Locale::Italian), "Rete");
         assert_eq!(SettingsText::Network.resolve(Locale::English), "Network");
     }
