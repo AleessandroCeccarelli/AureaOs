@@ -10,6 +10,7 @@
 //! by compositor-side services.
 
 mod appearance;
+mod motion;
 mod launcher_mark;
 mod layout;
 mod manager;
@@ -25,6 +26,7 @@ pub use appearance::DockAppearance;
 pub use launcher_mark::LauncherMark;
 pub use layout::{DockLayout, DockRect};
 pub use manager::{DockManager, DockMode};
+pub use motion::{DockMotion, DockMotionFrame};
 pub use quick_launch::QuickLaunch;
 pub use quick_settings::{QuickSetting, QuickSettings};
 pub use running_apps::{DockWindowId, RunningApp, RunningApps};
