@@ -11,6 +11,8 @@ use std::{
     time::Duration,
 };
 
+use aurea_power_manager::{LogindBackend, PowerRequestSnapshot, ShellConfirmationHandle};
+
 use aurea_desktop_api::desktop::{
     DockPresentationController, DockPresentationMode, DockPresentationStyle,
 };
@@ -47,6 +49,9 @@ pub struct ShellRuntime {
     dock_presentation: DockPresentationController,
     pending_desktop_interactions: VecDeque<DesktopInteraction>,
     desktop_selection: DesktopSelectionController,
+    power_request_receiver: Option<Receiver<PowerRequestSnapshot>>,
+    pending_power_request: Option<PowerRequestSnapshot>,
+    power_confirmation_handle: Option<ShellConfirmationHandle<LogindBackend>>,
 }
 
 impl ShellRuntime {
@@ -105,6 +110,9 @@ impl ShellRuntime {
             dock_presentation,
             pending_desktop_interactions: VecDeque::new(),
             desktop_selection: DesktopSelectionController::default(),
+            power_request_receiver: None,
+            pending_power_request: None,
+            power_confirmation_handle: None,
         }
     }
 
@@ -222,12 +230,37 @@ impl ShellRuntime {
                 Err(RecvTimeoutError::Disconnected) => self.stop()?,
             }
 
+            self.receive_power_requests();
+
             while let Ok(interaction) = interactions.try_recv() {
                 self.handle_desktop_interaction(interaction);
             }
         }
 
         Ok(())
+    }
+
+    /// Attaches the in-process Power1 inbox and retains its private Shell capability.
+    pub fn attach_power_service(
+        &mut self,
+        receiver: Receiver<PowerRequestSnapshot>,
+        handle: ShellConfirmationHandle<LogindBackend>,
+    ) {
+        self.power_request_receiver = Some(receiver);
+        self.power_confirmation_handle = Some(handle);
+    }
+
+    /// Returns the next request waiting for an explicit Shell confirmation surface.
+    pub fn take_pending_power_request(&mut self) -> Option<PowerRequestSnapshot> {
+        self.pending_power_request.take()
+    }
+
+    fn receive_power_requests(&mut self) {
+        if let Some(receiver) = &self.power_request_receiver {
+            while let Ok(request) = receiver.try_recv() {
+                self.pending_power_request = Some(request);
+            }
+        }
     }
 
     /// Applies shell-owned state changes and retains presentation actions.
