@@ -16,7 +16,6 @@ The current naming proposal is:
 
 - **Aurea Appearance** — system appearance and accessibility preferences.
 - **Aurea Lumen** — environmental display color adaptation, distinct from Light/Dark theme selection.
-- **Aurea Palette** — the current proposed name for the semantic color system.
 - **Aurea Form** — the current proposed name for geometry and surface language.
 - **AureaOS Human Interfaces** — the evolving design-system project.
 
@@ -26,7 +25,7 @@ These names are working product terminology and may be renamed or reshaped.
 
 The current API direction covers Automatic/System, Light and Dark theme preferences, a resolved color scheme, semantic palette identity, form profile and accessibility preferences.
 
-The current `PaletteId::Aurea` and `FormProfile::Aurea` are provisional identifiers, not a freeze of colors or shapes. Applications should consume semantic roles and shared tokens rather than assume that present-day hex values or corner radii are permanent.
+The current `PaletteId::Aurea` and `FormProfile::Aurea` are provisional identifiers, not a promise of the retired blue-gray/warm-accent palette. The approved visual direction is Windows 11 color continuity: neutral light/dark surfaces, graphite text and a blue interactive accent. Applications should consume semantic roles and shared tokens rather than assume that present-day hex values or corner radii are permanent.
 
 The current token file is a working source of truth for the present design iteration. It may evolve or be reorganized as Human Interfaces matures.
 
