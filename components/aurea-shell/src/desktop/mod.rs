@@ -9,6 +9,7 @@ mod aurea_dock;
 mod launcher;
 mod night_light;
 mod panels;
+mod system_settings;
 mod trash;
 mod trash_artwork;
 mod workspace;
@@ -24,6 +25,7 @@ pub use night_light::{
     NightLightMode, NightLightSchedule, NightLightScheduleError, NightLightState,
 };
 pub use panels::{DesktopPanel, DesktopPanelState};
+pub use system_settings::{SettingsCategory, SystemSettings};
 pub use trash::TrashContentsState;
 pub use workspace::{WORKSPACE_COUNT, WorkspaceId, WorkspaceManager};
 
