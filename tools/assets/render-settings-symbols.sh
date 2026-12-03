@@ -17,6 +17,7 @@ readonly PYTHON="${PYTHON:-python3}"
 readonly RENDERER="${RSVG_CONVERT:-rsvg-convert}"
 readonly SIZES=(24 36 48 72)
 readonly VARIANTS=(regular filled)
+readonly THEMES=(light dark)
 
 if ! command -v "${RENDERER}" >/dev/null 2>&1; then
     printf 'Settings symbol export requires rsvg-convert.\n' >&2
@@ -43,27 +44,36 @@ manifest="${OUTPUT_ROOT}/EXPORT-MANIFEST.txt"
     printf 'Runtime SVG/font dependency: none\n'
 } > "${manifest}"
 
-for variant in "${VARIANTS[@]}"; do
-    source="${SOURCE_ROOT}/ic_fluent_settings_24_${variant}.svg"
-    if [[ ! -s "${source}" ]]; then
-        printf 'Missing Fluent Settings symbol: %s\n' "${source}" >&2
-        exit 1
-    fi
-
-    for size in "${SIZES[@]}"; do
-        png="${temporary_dir}/settings-${variant}-${size}.png"
-        rgba="${OUTPUT_ROOT}/settings-${variant}-${size}.rgba"
-        "${RENDERER}" --format=png --width="${size}" --height="${size}" \
-            "${source}" --output="${png}"
-        "${PYTHON}" "${SCRIPT_DIR}/png_to_rgba.py" "${png}" "${rgba}"
-
-        expected_bytes=$(( size * size * 4 ))
-        actual_bytes="$(stat -c '%s' "${rgba}")"
-        if [[ "${actual_bytes}" -ne "${expected_bytes}" ]]; then
-            printf 'Unexpected RGBA byte length for %s: %s (expected %s)\n' \
-                "${rgba}" "${actual_bytes}" "${expected_bytes}" >&2
+for theme in "${THEMES[@]}"; do
+    for variant in "${VARIANTS[@]}"; do
+        source="${SOURCE_ROOT}/ic_fluent_settings_24_${variant}.svg"
+        if [[ ! -s "${source}" ]]; then
+            printf 'Missing Fluent Settings symbol: %s\\n' "${source}" >&2
             exit 1
         fi
+
+        themed_source="${temporary_dir}/settings-${variant}-${theme}.svg"
+        if [[ "${theme}" == "dark" ]]; then
+            sed 's/#212121/#f5f5f5/g' "${source}" > "${themed_source}"
+        else
+            cp -- "${source}" "${themed_source}"
+        fi
+
+        for size in "${SIZES[@]}"; do
+            png="${temporary_dir}/settings-${variant}-${theme}-${size}.png"
+            rgba="${OUTPUT_ROOT}/settings-${variant}-${theme}-${size}.rgba"
+            "${RENDERER}" --format=png --width="${size}" --height="${size}" \\
+                "${themed_source}" --output="${png}"
+            "${PYTHON}" "${SCRIPT_DIR}/png_to_rgba.py" "${png}" "${rgba}"
+
+            expected_bytes=$(( size * size * 4 ))
+            actual_bytes="$(stat -c '%s' "${rgba}")"
+            if [[ "${actual_bytes}" -ne "${expected_bytes}" ]]; then
+                printf 'Unexpected RGBA byte length for %s: %s (expected %s)\\n' \\
+                    "${rgba}" "${actual_bytes}" "${expected_bytes}" >&2
+                exit 1
+            fi
+        done
     done
 done
 
