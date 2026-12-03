@@ -12,7 +12,7 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "${tmp}"' EXIT
 mkdir -p "${OUT}"
 for theme in light dark; do
-  for size in 256; do
+  size=256
     themed="${tmp}/${theme}.svg"
     if [[ "${theme}" == light ]]; then
       sed 's/#000000/#30343a/g' "${SOURCE}" > "${themed}"
@@ -24,6 +24,5 @@ for theme in light dark; do
     "${PYTHON}" "${SCRIPT_DIR}/png_to_rgba.py" "${png}" "${OUT}/colosseum-relief-${theme}-${size}.rgba"
     expected=$((size * size * 4))
     [[ "$(stat -c '%s' "${OUT}/colosseum-relief-${theme}-${size}.rgba")" -eq "${expected}" ]]
-  done
 done
 printf 'Generated Colosseum Launcher relief textures.\n'
