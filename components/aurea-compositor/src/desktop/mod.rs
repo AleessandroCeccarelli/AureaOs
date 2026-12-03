@@ -20,6 +20,7 @@ pub use background::DesktopBackground;
 pub(crate) use icon_asset_loader::load_desktop_icon_snapshot;
 pub(crate) use icon_assets::aurea_launcher_mark_asset;
 pub(crate) use icon_assets::colosseum_launcher_relief_asset;
+pub(crate) use icon_assets::launcher_power_action_asset;
 pub(crate) use icon_assets::desktop_context_menu_asset;
 pub(crate) use icon_assets::desktop_icon_asset;
 pub(crate) use icon_assets::fluent_settings_symbol_asset;
