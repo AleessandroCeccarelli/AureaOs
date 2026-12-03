@@ -2,7 +2,7 @@
 //! D-Bus method adapter. It derives caller identity from the message header;
 //! caller identity is never accepted as a method argument.
 
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use crate::{
     ConfirmationAuthority, PowerAction, PowerBackend, PowerManager, PowerManagerConfig,
@@ -12,14 +12,25 @@ use zbus::{fdo, interface, message::Header};
 
 /// D-Bus interface for a single Power Manager instance.
 pub struct PowerDbusInterface<B> {
-    manager: Mutex<PowerManager<B>>,
+    manager: Arc<Mutex<PowerManager<B>>>,
 }
 
 impl<B: PowerBackend> PowerDbusInterface<B> {
     pub fn new(backend: B, config: PowerManagerConfig) -> Self {
-        Self {
-            manager: Mutex::new(PowerManager::new(backend, config)),
-        }
+        Self::with_shell_handle(backend, config).0
+    }
+
+    /// Creates the public D-Bus adapter and a private in-process Shell capability.
+    ///
+    /// The returned handle is intended to be retained only by the active Shell
+    /// runtime. It is not serializable and is never exposed over D-Bus.
+    pub fn with_shell_handle(
+        backend: B,
+        config: PowerManagerConfig,
+    ) -> (Self, super::ShellConfirmationHandle<B>) {
+        let manager = Arc::new(Mutex::new(PowerManager::new(backend, config)));
+        let shell_handle = super::ShellConfirmationHandle::new(manager.clone());
+        (Self { manager }, shell_handle)
     }
 
     fn caller(header: &Header<'_>) -> fdo::Result<String> {
