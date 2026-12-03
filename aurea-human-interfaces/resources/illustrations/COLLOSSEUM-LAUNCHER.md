@@ -2,23 +2,20 @@
 
 # Colosseum Launcher relief
 
-The Launcher relief is derived directly from the approved Colosseum image. It
-is not reconstructed from hand-authored generic arches or repeated vector
-shapes.
+The Launcher artwork is currently a self-contained SVG vector illustration.
+It uses a panoramic 1024 × 768 viewBox, with three arcaded levels and a
+monochrome stone-relief treatment. The vector source is intentionally kept
+self-contained so it can be previewed by standard SVG viewers without
+external files or embedded raster payloads.
 
 - Master artwork: `colosseum-launcher-relief.svg`
-- The SVG is an image container: it embeds the approved image-derived RGB
-  artwork and its transparency mask. The monument's architectural detail is
-  preserved from the approved visual rather than redrawn as approximate paths.
-- Composition: the recognizable elliptical façade rises from the lower edge,
-  with the near curved wall at left, the receding outer wing at right, three
-  arcaded levels, and the damaged upper wall.
-- The upper Launcher area remains visually clear for search and application
-  entries.
-- The appearance is neutral monochrome relief. The renderer creates a pale
-  light-theme texture and a restrained darker neutral texture for dark theme.
-- Runtime textures are generated at 256 × 256 RGBA8 and composited by the
-  compositor's existing artwork path.
+- Composition: a wide façade spanning the Launcher, with the upper Launcher
+  area kept clear for search and application entries.
+- Appearance: neutral monochrome relief, suitable for both light and dark
+  themes.
+- Runtime textures are generated as 256 × 256 RGBA8 and installed into the
+  image under
+  `/usr/share/aureaos/human-interfaces/illustrations/generated/colosseum-launcher`.
 
 Regenerate the textures with:
 
@@ -26,5 +23,7 @@ Regenerate the textures with:
 bash tools/assets/render-colosseum-launcher.sh
 ```
 
-The generated textures are build artifacts and are installed into the image
-under `/usr/share/aureaos/human-interfaces/illustrations/generated/colosseum-launcher`.
+The embedded-raster experiment was removed because it produced an invalid
+preview in common SVG viewers. The current vector illustration is the known
+valid source; a photo-derived replacement should only be introduced after
+the exact approved source image can be embedded and validated end-to-end.
