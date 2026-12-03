@@ -3,46 +3,39 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Executes explicit desktop power actions through systemd-logind via systemctl.
+//! Temporary safety boundary until the public Power Management service exists.
 
 use std::io;
-use std::process::Command;
 
 use aurea_desktop_api::desktop_interaction::PowerAction;
 
-/// Requests a system power transition without blocking the shell event loop.
+/// Refuses power transitions until the authenticated AureaOS service is available.
 ///
-/// systemctl forwards the request to systemd-logind, which applies the active
-/// session's authorization policy. No shell is involved and no command string
-/// is interpolated.
-pub(crate) fn request(action: PowerAction) -> io::Result<()> {
-    let verb = match action {
-        PowerAction::Shutdown => "poweroff",
-        PowerAction::Restart => "reboot",
-        PowerAction::Suspend => "suspend",
-    };
-    let status = Command::new("systemctl")
-        .args(["--no-block", verb])
-        .status()?;
-
-    if status.success() {
-        Ok(())
-    } else {
-        Err(io::Error::other(format!(
-            "systemctl {} returned {status}",
-            verb
-        )))
-    }
+/// The Launcher must never bypass the confirmation flow or invoke systemd
+/// directly. Returning an explicit error keeps the prototype safe rather than
+/// powering off or restarting the machine without the agreed user confirmation.
+pub(crate) fn request(_action: PowerAction) -> io::Result<()> {
+    Err(io::Error::new(
+        io::ErrorKind::Unsupported,
+        "AureaOS Power Management service is not available; no power action was executed",
+    ))
 }
 
 #[cfg(test)]
 mod tests {
+    use super::request;
     use aurea_desktop_api::desktop_interaction::PowerAction;
 
     #[test]
-    fn power_actions_map_to_explicit_systemd_operations() {
-        assert_eq!(PowerAction::Shutdown.identifier(), "shutdown");
-        assert_eq!(PowerAction::Restart.identifier(), "restart");
-        assert_eq!(PowerAction::Suspend.identifier(), "suspend");
+    fn power_actions_are_not_executed_before_the_service_is_available() {
+        for action in [
+            PowerAction::Shutdown,
+            PowerAction::Restart,
+            PowerAction::Suspend,
+        ] {
+            let error = request(action).expect_err("power action must remain unavailable");
+            assert_eq!(error.kind(), std::io::ErrorKind::Unsupported);
+            assert!(error.to_string().contains("no power action was executed"));
+        }
     }
 }
