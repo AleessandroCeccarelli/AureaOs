@@ -6,8 +6,8 @@ struct AllowShell;
 impl ConfirmationAuthority for AllowShell {
     fn is_authorized_shell(&self, caller: &str) -> bool { caller == ":1.42" }
 }
-#[derive(Default)]
-struct RecordingBackend { calls: std::sync::Mutex<Vec<PowerAction>> }
+#[derive(Clone, Default)]
+struct RecordingBackend { calls: std::sync::Arc<std::sync::Mutex<Vec<PowerAction>>> }
 impl PowerBackend for RecordingBackend {
     fn execute(&self, action: PowerAction) -> Result<()> {
         self.calls.lock().unwrap().push(action);
@@ -40,6 +40,12 @@ fn owner_can_cancel_pending_request_and_it_cannot_be_confirmed() {
     let request = manager.request_action(":1.7", PowerAction::Suspend).unwrap();
     assert_eq!(manager.cancel_request(":1.7", &request.id, &AllowShell).unwrap().state, PowerRequestState::Cancelled);
     assert!(matches!(manager.confirm_request(":1.42", &request.id, &AllowShell), Err(PowerManagerError::RequestNotPending)));
+}
+#[test]
+fn concurrent_requests_are_rejected_until_the_first_is_resolved() {
+    let mut manager = PowerManager::new(RecordingBackend::default(), PowerManagerConfig::default());
+    manager.request_action(":1.7", PowerAction::Shutdown).unwrap();
+    assert!(matches!(manager.request_action(":1.8", PowerAction::Restart), Err(PowerManagerError::AnotherTransitionInProgress)));
 }
 #[test]
 fn expired_request_never_reaches_backend() {
