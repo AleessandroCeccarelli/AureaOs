@@ -11,7 +11,9 @@ use std::{
     time::Duration,
 };
 
-use aurea_power_manager::{\n    LogindBackend, PowerManagerError, PowerRequestSnapshot, ShellConfirmationHandle,\n};
+use aurea_power_manager::{
+    LogindBackend, PowerManagerError, PowerRequestSnapshot, ShellConfirmationHandle,
+};
 
 use aurea_desktop_api::desktop::{
     DockPresentationController, DockPresentationMode, DockPresentationStyle,
@@ -51,7 +53,10 @@ pub struct ShellRuntime {
     desktop_selection: DesktopSelectionController,
     power_request_receiver: Option<Receiver<PowerRequestSnapshot>>,
     pending_power_request: Option<PowerRequestSnapshot>,
-    power_confirmation_handle: Option<ShellConfirmationHandle<LogindBackend>>,\n    power_result_receiver: Option<Receiver<Result<PowerRequestSnapshot, PowerManagerError>>>,\n    last_power_result: Option<Result<PowerRequestSnapshot, PowerManagerError>>,\n    power_confirmation_in_progress: bool,
+    power_confirmation_handle: Option<ShellConfirmationHandle<LogindBackend>>,
+    power_result_receiver: Option<Receiver<Result<PowerRequestSnapshot, PowerManagerError>>>,
+    last_power_result: Option<Result<PowerRequestSnapshot, PowerManagerError>>,
+    power_confirmation_in_progress: bool,
 }
 
 impl ShellRuntime {
@@ -112,7 +117,10 @@ impl ShellRuntime {
             desktop_selection: DesktopSelectionController::default(),
             power_request_receiver: None,
             pending_power_request: None,
-            power_confirmation_handle: None,\n            power_result_receiver: None,\n            last_power_result: None,\n            power_confirmation_in_progress: false,
+            power_confirmation_handle: None,
+            power_result_receiver: None,
+            last_power_result: None,
+            power_confirmation_in_progress: false,
         }
     }
 
@@ -230,7 +238,8 @@ impl ShellRuntime {
                 Err(RecvTimeoutError::Disconnected) => self.stop()?,
             }
 
-            self.receive_power_requests();\n            self.receive_power_result();
+            self.receive_power_requests();
+            self.receive_power_result();
 
             while let Ok(interaction) = interactions.try_recv() {
                 self.handle_desktop_interaction(interaction);
