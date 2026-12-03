@@ -11,7 +11,7 @@ use std::{
     time::Duration,
 };
 
-use aurea_desktop_api::desktop::dock::{
+use aurea_desktop_api::desktop::{
     DockPresentationController, DockPresentationStyle,
 };
 use aurea_desktop_api::desktop_interaction::{
