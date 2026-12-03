@@ -78,6 +78,7 @@ impl WaylandServer {
         let parts = super::builder::build(
             socket_name,
             display_color,
+            DockPresentationController::new(),
             interactions,
             touchpad_settings,
             pointer_settings,
@@ -131,6 +132,7 @@ impl WaylandServer {
             Some(drm_session),
             Some(drm_device),
             display_color,
+            dock_presentation,
             interactions,
             touchpad_settings,
             pointer_settings,
@@ -212,6 +214,7 @@ impl WaylandServer {
         drm_session: Option<DrmSession>,
         drm_device: Option<DrmDevice>,
         display_color: DisplayColorController,
+        dock_presentation: DockPresentationController,
         interactions: DesktopInteractionSender,
         touchpad_settings: Receiver<TouchpadSettingsCommand>,
         pointer_settings: Receiver<PointerSettingsCommand>,
