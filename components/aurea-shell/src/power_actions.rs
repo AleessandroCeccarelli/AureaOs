@@ -16,8 +16,13 @@ use aurea_desktop_api::desktop_interaction::PowerAction;
 /// session's authorization policy. No shell is involved and no command string
 /// is interpolated.
 pub(crate) fn request(action: PowerAction) -> io::Result<()> {
+    let verb = match action {
+        PowerAction::Shutdown => "poweroff",
+        PowerAction::Restart => "reboot",
+        PowerAction::Suspend => "suspend",
+    };
     let status = Command::new("systemctl")
-        .args(["--no-block", action.systemctl_verb()])
+        .args(["--no-block", verb])
         .status()?;
 
     if status.success() {
@@ -25,7 +30,7 @@ pub(crate) fn request(action: PowerAction) -> io::Result<()> {
     } else {
         Err(io::Error::other(format!(
             "systemctl {} returned {status}",
-            action.systemctl_verb()
+            verb
         )))
     }
 }
@@ -36,8 +41,8 @@ mod tests {
 
     #[test]
     fn power_actions_map_to_explicit_systemd_operations() {
-        assert_eq!(PowerAction::Shutdown.systemctl_verb(), "poweroff");
-        assert_eq!(PowerAction::Restart.systemctl_verb(), "reboot");
-        assert_eq!(PowerAction::Suspend.systemctl_verb(), "suspend");
+        assert_eq!(PowerAction::Shutdown.identifier(), "shutdown");
+        assert_eq!(PowerAction::Restart.identifier(), "restart");
+        assert_eq!(PowerAction::Suspend.identifier(), "suspend");
     }
 }
