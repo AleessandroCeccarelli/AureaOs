@@ -263,11 +263,52 @@ impl DockPresentationStyle {
     }
 }
 
-/// Thread-safe shell-to-compositor channel for live Dock appearance preferences.
+/// Immutable progress sampled from the Launcher transition clock.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LauncherPresentation {
+    /// Eased visibility, from fully hidden (0) to fully visible (1).
+    pub progress: f32,
+    /// Whether artwork must remain in the scene, including during closing.
+    pub visible: bool,
+    /// Whether the event loop must continue requesting animation frames.
+    pub active: bool,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct LauncherTransition {
+    from: f32,
+    to: f32,
+    started: std::time::Instant,
+}
+
+impl Default for LauncherTransition {
+    fn default() -> Self {
+        Self { from: 0.0, to: 0.0, started: std::time::Instant::now() }
+    }
+}
+
+impl LauncherTransition {
+    const DURATION: std::time::Duration = std::time::Duration::from_millis(220);
+
+    fn sample(self, now: std::time::Instant) -> LauncherPresentation {
+        let elapsed = now.saturating_duration_since(self.started);
+        let linear = (elapsed.as_secs_f32() / Self::DURATION.as_secs_f32()).clamp(0.0, 1.0);
+        let eased = if self.to >= self.from {
+            1.0 - (1.0 - linear).powi(3)
+        } else {
+            linear.powi(3)
+        };
+        let progress = (self.from + (self.to - self.from) * eased).clamp(0.0, 1.0);
+        let active = linear < 1.0 && (self.to - self.from).abs() > f32::EPSILON;
+        LauncherPresentation { progress, visible: progress > 0.001 || self.to > 0.0, active }
+    }
+}
+
+/// Thread-safe shell-to-compositor channel for live Dock and Launcher presentation.
 #[derive(Clone, Debug, Default)]
 pub struct DockPresentationController {
     style: std::sync::Arc<std::sync::RwLock<DockPresentationStyle>>,
-    launcher_open: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    launcher: std::sync::Arc<std::sync::Mutex<LauncherTransition>>,
 }
 
 impl DockPresentationController {
@@ -287,13 +328,26 @@ impl DockPresentationController {
         *self.style.read().unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
-    /// Publishes whether the shell-owned application Launcher is open.
+    /// Changes Launcher visibility, preserving the sampled position on reversal.
     pub fn set_launcher_open(&self, open: bool) {
-        self.launcher_open.store(open, std::sync::atomic::Ordering::Release);
+        let mut transition = self.launcher.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let now = std::time::Instant::now();
+        let current = transition.sample(now).progress;
+        let target = if open { 1.0 } else { 0.0 };
+        if (current - target).abs() <= f32::EPSILON {
+            *transition = LauncherTransition { from: target, to: target, started: now };
+        } else if (transition.to - target).abs() > f32::EPSILON {
+            *transition = LauncherTransition { from: current, to: target, started: now };
+        }
     }
 
-    /// Returns the latest Launcher visibility published by the shell.
+    /// Returns a monotonic animation snapshot for the compositor render loop.
+    pub fn launcher_presentation(&self, now: std::time::Instant) -> LauncherPresentation {
+        self.launcher.lock().unwrap_or_else(std::sync::PoisonError::into_inner).sample(now)
+    }
+
+    /// Returns whether the Launcher is currently visible or transitioning.
     pub fn launcher_open(&self) -> bool {
-        self.launcher_open.load(std::sync::atomic::Ordering::Acquire)
+        self.launcher_presentation(std::time::Instant::now()).visible
     }
 }
