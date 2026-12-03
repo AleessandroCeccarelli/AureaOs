@@ -570,15 +570,16 @@ impl SmithayDrmOutput {
             PowerAction::Restart,
             PowerAction::Suspend,
         ];
-        let button_size = 72.0_f32;
-        let button_gap = 10.0_f32;
-        let button_padding = 24.0_f32;
+        let button_scale = scale_factor;
+        let button_size = 72.0_f32 * button_scale;
+        let button_gap = 10.0_f32 * button_scale;
+        let button_padding = 24.0_f32 * button_scale;
         let row_width = button_size * power_actions.len() as f32
             + button_gap * (power_actions.len().saturating_sub(1)) as f32;
-        let button_y = panel_y + panel_height - button_size - button_padding;
-        let row_x = panel_x + panel_width - row_width - button_padding;
+        let button_y = animated_y + animated_height - button_size - button_padding;
+        let row_x = animated_x + animated_width - row_width - button_padding;
         for (index, action) in power_actions.into_iter().enumerate() {
-            let descriptor = launcher_power_action_asset(action, scene.context_menu_theme(), scale as f64);
+            let descriptor = launcher_power_action_asset(action, scene.context_menu_theme(), scale);
             let key = descriptor.key;
             let Some(snapshot) = self.desktop_artwork_snapshots.get(&key).and_then(Option::as_ref)
             else {
