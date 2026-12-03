@@ -30,3 +30,16 @@ Host tools:
 - Python 3 is required; the converter has no third-party Python package dependency.
 
 This avoids a PNG decoder in the compositor runtime and reuses the SVG renderer already required by the cursor asset pipeline. Neither `rsvg-convert` nor librsvg is an AureaOS runtime dependency. The source-to-image build hook and compositor lookup path are integrated; visual validation on the final Live image is still pending.
+
+## AureaOS launcher mark RGBA8 export
+
+- Canonical source: `../source/system/aureaos-launcher-symbol.svg`.
+- Generator: `tools/assets/render-launcher-mark.sh`.
+- SVG renderer: host/build-only `rsvg-convert`.
+- PNG conversion: `tools/assets/png_to_rgba.py` (Python standard library only).
+- Runtime output: `launcher/aureaos-launcher-symbol-{96,128,192,256}.rgba`.
+- Runtime path: `/usr/share/aureaos/human-interfaces/icons/generated/launcher/`.
+- Raw format: tightly packed, premultiplied RGBA8; each file is validated against width × height × 4 bytes.
+- The Fedora KIWI configuration runs the export and installs the four density variants. No SVG renderer or PNG decoder is needed by the compositor at runtime.
+
+Run from any working directory with `bash tools/assets/render-launcher-mark.sh`. Fedora host build dependency: `sudo dnf install librsvg2-tools`; Python 3 is required.
