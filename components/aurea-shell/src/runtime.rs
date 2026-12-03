@@ -11,6 +11,9 @@ use std::{
     time::Duration,
 };
 
+use aurea_desktop_api::desktop::dock::{
+    DockPresentationController, DockPresentationStyle,
+};
 use aurea_desktop_api::desktop_interaction::{
     DesktopInteraction, DesktopInteractionReceiver, DesktopSelectionController,
 };
@@ -41,6 +44,7 @@ pub struct ShellRuntime {
     touchpad_settings: TouchpadSettingsController,
     pointer_settings: PointerSettingsController,
     desktop_pointer_behavior: DesktopPointerBehaviorController,
+    dock_presentation: DockPresentationController,
     pending_desktop_interactions: VecDeque<DesktopInteraction>,
     desktop_selection: DesktopSelectionController,
 }
@@ -72,6 +76,24 @@ impl ShellRuntime {
         pointer_settings: PointerSettingsController,
         desktop_pointer_behavior: DesktopPointerBehaviorController,
     ) -> Self {
+        Self::with_controllers_and_dock(
+            display_color,
+            touchpad_settings,
+            pointer_settings,
+            desktop_pointer_behavior,
+            DockPresentationController::new(),
+        )
+    }
+
+    /// Creates a runtime sharing the Dock presentation policy with the compositor.
+    pub fn with_controllers_and_dock(
+        display_color: DisplayColorController,
+        touchpad_settings: TouchpadSettingsController,
+        pointer_settings: PointerSettingsController,
+        desktop_pointer_behavior: DesktopPointerBehaviorController,
+        dock_presentation: DockPresentationController,
+    ) -> Self {
+        let _ = dock_presentation.set_style(DockPresentationStyle::default());
         Self {
             lifecycle: ShellLifecycle::new(),
             session: DesktopSession::new(),
@@ -80,9 +102,15 @@ impl ShellRuntime {
             touchpad_settings,
             pointer_settings,
             desktop_pointer_behavior,
+            dock_presentation,
             pending_desktop_interactions: VecDeque::new(),
             desktop_selection: DesktopSelectionController::default(),
         }
+    }
+
+    /// Publishes a validated Dock appearance and visibility policy.
+    pub fn set_dock_presentation_style(&self, style: DockPresentationStyle) -> bool {
+        self.dock_presentation.set_style(style)
     }
 
     /// Publishes the effective Night Light preference to the compositor.
