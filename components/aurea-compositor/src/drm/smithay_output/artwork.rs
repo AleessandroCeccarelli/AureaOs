@@ -1066,15 +1066,15 @@ fn overview_panel_snapshot(panel: DesktopPanelKind) -> Result<ShmBufferSnapshot,
     const WIDTH: usize = 256;
     const HEIGHT: usize = 160;
     let background = match panel {
-        DesktopPanelKind::Overview => [28, 38, 54, 248],
-        DesktopPanelKind::AppExpose => [35, 44, 62, 248],
-        DesktopPanelKind::ContextMenu => [28, 38, 54, 248],
+        DesktopPanelKind::Overview => [249, 249, 249, 248],
+        DesktopPanelKind::AppExpose => [243, 243, 243, 248],
+        DesktopPanelKind::ContextMenu => [249, 249, 249, 248],
     };
     let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
     for pixel in pixels.chunks_exact_mut(4) {
         pixel.copy_from_slice(&background);
     }
-    fill_panel_rect(&mut pixels, 12, 12, 244, 148, [62, 79, 104, 255]);
+    fill_panel_rect(&mut pixels, 12, 12, 244, 148, [220, 220, 220, 255]);
     fill_panel_rect(&mut pixels, 18, 18, 238, 142, background);
     // The panel plate remains neutral; real application thumbnails are
     // composited above it by prepare_window_preview_artwork.
@@ -1104,7 +1104,7 @@ fn selection_outline_snapshot() -> Result<ShmBufferSnapshot, String> {
     const BORDER: usize = 3;
     const ALPHA: u8 = 144;
     // Premultiplied RGBA: every color component is bounded by alpha.
-    const COLOR: [u8; 4] = [36, 84, 144, ALPHA];
+    const COLOR: [u8; 4] = [0, 68, 120, ALPHA];
 
     let mut pixels = vec![0_u8; SIZE * SIZE * 4];
     for y in 0..SIZE {
