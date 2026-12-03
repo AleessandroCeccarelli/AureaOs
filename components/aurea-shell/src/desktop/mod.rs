@@ -256,9 +256,14 @@ mod tests {
     fn system_settings_navigation_is_part_of_desktop_state() {
         let mut state = DesktopState::default();
         assert!(!state.settings.is_open());
-        state.settings.open_category(super::SettingsCategory::DisplayVideo);
+        state
+            .settings
+            .open_category(super::SettingsCategory::DisplayVideo);
         assert!(state.settings.is_open());
-        assert_eq!(state.settings.category(), super::SettingsCategory::DisplayVideo);
+        assert_eq!(
+            state.settings.category(),
+            super::SettingsCategory::DisplayVideo
+        );
     }
 
     #[test]
