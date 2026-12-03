@@ -14,6 +14,7 @@ pub enum DesktopPanel {
     AppExpose,
     ContextMenu,
     SystemSettings,
+    PowerConfirmation,
 }
 
 /// Tracks which transient desktop surface is currently requested.
