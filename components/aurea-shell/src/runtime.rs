@@ -12,7 +12,7 @@ use std::{
 };
 
 use aurea_desktop_api::desktop::{
-    DockPresentationController, DockPresentationStyle,
+    DockPresentationController, DockPresentationMode, DockPresentationStyle,
 };
 use aurea_desktop_api::desktop_interaction::{
     DesktopInteraction, DesktopInteractionReceiver, DesktopSelectionController,
@@ -25,7 +25,7 @@ use aurea_desktop_api::input::{
 
 use aurea_desktop_api::display::{DisplayColorAdjustment, DisplayColorController};
 
-use crate::desktop::{DesktopPanel, DesktopState, NightLightState};
+use crate::desktop::{DesktopPanel, DesktopState, DesktopTheme, DockMode, NightLightState};
 use crate::dispatcher::{self, RuntimeCommand};
 use crate::error::ShellError;
 use crate::event::ShellEvent;
@@ -111,6 +111,39 @@ impl ShellRuntime {
     /// Publishes a validated Dock appearance and visibility policy.
     pub fn set_dock_presentation_style(&self, style: DockPresentationStyle) -> bool {
         self.dock_presentation.set_style(style)
+    }
+
+    /// Changes the desktop theme and republishes the Dock's shared material.
+    pub fn set_desktop_theme(&mut self, theme: DesktopTheme) -> bool {
+        self.desktop.theme = theme;
+        self.publish_dock_style()
+    }
+
+    /// Changes the Dock visibility mode and republishes its presentation policy.
+    pub fn set_dock_mode(&mut self, mode: DockMode) -> bool {
+        self.desktop.dock.set_mode(mode);
+        self.publish_dock_style()
+    }
+
+    fn publish_dock_style(&self) -> bool {
+        let appearance = self.desktop.dock_appearance();
+        let mode = match self.desktop.dock.mode() {
+            DockMode::Intelligent => DockPresentationMode::Intelligent,
+            DockMode::AlwaysVisible => DockPresentationMode::AlwaysVisible,
+            DockMode::AutoHide => DockPresentationMode::AutoHide,
+        };
+        self.dock_presentation.set_style(DockPresentationStyle {
+            mode,
+            surface_rgb: appearance.surface_rgb,
+            surface_opacity: appearance.surface_opacity,
+            border_rgb: appearance.border_rgb,
+            text_rgb: appearance.text_rgb,
+            corner_radius: appearance.corner_radius,
+            surface_height: appearance.surface_height,
+            launcher_mark_size: appearance.launcher_mark_height,
+            launcher_mark_overhang: appearance.launcher_mark_overhang,
+            bottom_inset: appearance.bottom_inset,
+        })
     }
 
     /// Publishes the effective Night Light preference to the compositor.
