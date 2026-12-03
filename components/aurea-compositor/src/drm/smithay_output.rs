@@ -56,6 +56,7 @@ use crate::{
 render_elements! {
     AureaGlesRenderElement<=GlesRenderer>;
     Wallpaper=TextureRenderElement<GlesTexture>,
+    Dock=TextureRenderElement<GlesTexture>,
     Surface=WaylandSurfaceRenderElement<GlesRenderer>,
 }
 
@@ -166,6 +167,7 @@ impl SmithayDrmOutput {
             .collect::<Vec<AureaGlesRenderElement>>();
 
         self.prepare_desktop_artwork(renderer, scene, target, transition_offset, &mut elements)?;
+        self.prepare_dock_artwork(renderer, scene, target, &mut elements)?;
         self.prepare_context_menu_artwork(renderer, scene, target, &mut elements)?;
         self.prepare_active_panel_artwork(renderer, scene, target, &mut elements)?;
         self.prepare_workspace_transition(renderer, scene, target, &mut elements)?;
