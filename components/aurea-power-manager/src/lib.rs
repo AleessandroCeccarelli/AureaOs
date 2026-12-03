@@ -8,6 +8,7 @@ pub mod error;
 pub mod manager;
 pub mod request;
 pub mod request_store;
+pub mod transport;
 pub use aurea_desktop_api::power::{PowerAction, PowerRequestState};
 pub use backend::{LogindBackend, PowerBackend, UnavailableBackend};
 pub use confirmation::ConfirmationAuthority;
