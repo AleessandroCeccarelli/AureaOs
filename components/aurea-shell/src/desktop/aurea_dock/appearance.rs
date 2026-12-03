@@ -60,7 +60,7 @@ impl DockAppearance {
             text_rgb,
             secondary_text_rgb,
             border_rgb,
-            corner_radius: 22.0,
+            corner_radius: 12.0,
             surface_height: 68.0,
             launcher_mark_height: 88.0,
             launcher_mark_overhang: 10.0,
