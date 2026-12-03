@@ -571,7 +571,7 @@ impl SmithayDrmOutput {
             PowerAction::Suspend,
         ];
         let button_scale = scale_factor;
-        let button_size = 72.0_f32 * button_scale;
+        let button_size = 84.0_f32 * button_scale;
         let button_gap = 10.0_f32 * button_scale;
         let button_padding = 24.0_f32 * button_scale;
         let row_width = button_size * power_actions.len() as f32
