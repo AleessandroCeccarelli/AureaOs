@@ -323,7 +323,7 @@ Motion should be:
 - Short enough not to interrupt workflows.
 - Compatible with reduced-motion preferences.
 
-Virtual desktop switching uses a restrained horizontal motion cue in the direction of travel, with a soft blue-gray light sweep over the newly active desktop. The transition target is approximately 200 ms with eased timing; it must not use a large zoom, bounce, heavy blur or a long full-screen fade. The workspace number OSD remains visually above the transition.
+Virtual desktop switching uses a restrained horizontal motion cue in the direction of travel, with a restrained, low-alpha blue accent sweep over the newly active neutral desktop. The transition target is approximately 200 ms with eased timing; it must not use a large zoom, bounce, heavy blur or a long full-screen fade. The workspace number OSD remains visually above the transition.
 
 Transitions should not introduce unnecessary delays or make the desktop feel slower.
 
