@@ -121,8 +121,8 @@ impl AureaCompositor {
                     let origin = bounds.origin();
                     let size = bounds.size();
                     let panel_width = (size.width as f32 * 0.75).min(960.0).max(1.0);
-                    let panel_height = (panel_width * 62.0 / 75.0)
-                        .min((size.height as f32 - 32.0).max(1.0));
+                    let panel_height =
+                        (panel_width * 62.0 / 75.0).min((size.height as f32 - 32.0).max(1.0));
                     let left = (size.width as f32 - panel_width) / 2.0;
                     let top = (size.height as f32 - panel_height) / 2.0;
                     let scale = panel_width / 256.0;
@@ -132,9 +132,13 @@ impl AureaCompositor {
                         && (118.0 * scale..136.0 * scale).contains(&y);
                     let in_cancel = (152.0 * scale..208.0 * scale).contains(&x)
                         && (118.0 * scale..136.0 * scale).contains(&y);
-                    if in_confirm { Some(DesktopInteraction::ConfirmPowerRequest) }
-                    else if in_cancel { Some(DesktopInteraction::CancelPowerRequest) }
-                    else { None }
+                    if in_confirm {
+                        Some(DesktopInteraction::ConfirmPowerRequest)
+                    } else if in_cancel {
+                        Some(DesktopInteraction::CancelPowerRequest)
+                    } else {
+                        None
+                    }
                 });
             if button == BTN_LEFT {
                 if let Some(interaction) = control {
