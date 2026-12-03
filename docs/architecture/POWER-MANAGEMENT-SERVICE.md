@@ -118,3 +118,18 @@ The workspace now contains a standalone aurea-power-manager crate. Its domain mo
 This is the service core, not yet the complete D-Bus daemon. The Rust workspace still has no D-Bus binding dependency, no D-Bus transport adapter, no Fedora logind backend, no AureaOS Polkit action/rule set and no dedicated Power Management service unit. The unavailable backend deliberately performs no system action. These gaps must be closed in the implementation sequence above.
 
 The shared localization module now includes Italian and English power labels, shutdown/restart confirmation prompts, and initial unavailable/pending/cancelled feedback strings. The Shell still needs to consume these strings through the request lifecycle.
+
+
+### 9.1 Power Manager core module boundaries
+
+The new workspace crate is intentionally split by responsibility:
+
+- `manager.rs`: request orchestration and lifecycle coordination.
+- `request.rs`: one request's private state and immutable public snapshot.
+- `request_store.rs`: bounded in-memory request retention and expiry.
+- `confirmation.rs`: authenticated Shell authority contract.
+- `backend/mod.rs`: platform-neutral execution interface.
+- `backend/unavailable.rs`: fail-closed backend used until logind integration is installed.
+- `error.rs`: typed service failures.
+
+The core has no D-Bus or systemd dependency. Transport adapters must supply authenticated caller identities and a non-permissive confirmation authority; platform adapters must implement the backend contract. The separation is deliberate so neither IPC nor Fedora-specific behavior leaks into application-facing domain logic.
