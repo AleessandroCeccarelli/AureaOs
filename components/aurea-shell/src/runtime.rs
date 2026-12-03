@@ -122,6 +122,11 @@ impl ShellRuntime {
     /// Changes the Dock visibility mode and republishes its presentation policy.
     pub fn set_dock_mode(&mut self, mode: DockMode) -> bool {
         self.desktop.dock.set_mode(mode);
+        if mode == DockMode::AutoHide {
+            self.dock_presentation.set_dock_visible(false);
+        } else {
+            self.dock_presentation.set_dock_visible(true);
+        }
         self.publish_dock_style()
     }
 
