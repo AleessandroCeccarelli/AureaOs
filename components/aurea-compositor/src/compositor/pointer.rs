@@ -193,8 +193,8 @@ impl AureaCompositor {
                     let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
                     let origin = bounds.origin();
                     let size = bounds.size();
-                    let left = f64::from(origin.x);
-                    let top = f64::from(origin.y);
+                    let left = origin.x as f64;
+                    let top = origin.y as f64;
                     let right = left + f64::from(size.width);
                     let bottom = top + f64::from(size.height);
                     let inside = location.x >= left
