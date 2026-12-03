@@ -14,14 +14,6 @@ pub enum Locale {
     Italian,
     #[default]
     English,
-    PowerShutdown,
-    PowerRestart,
-    PowerSuspend,
-    ConfirmShutdown,
-    ConfirmRestart,
-    PowerUnavailable,
-    PowerRequestPending,
-    PowerRequestCancelled,
 }
 
 impl Locale {
@@ -83,6 +75,14 @@ pub enum SettingsText {
     LanguageDescription,
     Italian,
     English,
+    PowerShutdown,
+    PowerRestart,
+    PowerSuspend,
+    ConfirmShutdown,
+    ConfirmRestart,
+    PowerUnavailable,
+    PowerRequestPending,
+    PowerRequestCancelled,
 }
 
 impl SettingsText {
