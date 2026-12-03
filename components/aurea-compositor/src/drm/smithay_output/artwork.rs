@@ -50,7 +50,8 @@ impl SmithayDrmOutput {
         let Some(dock) = scene.dock() else {
             return Ok(());
         };
-        let (surface_rgb, border_rgb, surface_opacity) = Self::dock_material(scene.context_menu_theme());
+        let (surface_rgb, border_rgb, surface_opacity) =
+            Self::dock_material(scene.context_menu_theme());
         let scale = target.effective_scale();
         let logical_output = (
             target.width() as f32 / scale as f32,
@@ -387,8 +388,7 @@ impl SmithayDrmOutput {
         let panel_height = (logical_height * 0.70).min(720.0);
         let panel_x = (dock.launcher_mark.x + dock.launcher_mark.width * 0.68)
             .min((logical_width - 32.0).max(0.0));
-        let panel_y = (dock.launcher_mark.y + 12.0 - panel_height)
-            .max(16.0);
+        let panel_y = (dock.launcher_mark.y + 12.0 - panel_height).max(16.0);
         let panel_width = panel_width.min((logical_width - panel_x - 16.0).max(0.0));
         let panel_height = panel_height.min((dock.launcher_mark.y + 12.0 - panel_y).max(0.0));
         if panel_width < 1.0 || panel_height < 1.0 {
