@@ -333,9 +333,12 @@ impl SmithayDrmOutput {
         target: &RenderTarget,
         elements: &mut Vec<AureaGlesRenderElement>,
     ) -> Result<(), String> {
-        if !scene.launcher_open() {
+        let presentation = scene.launcher_presentation();
+        if !presentation.visible {
             return Ok(());
         }
+        let progress = presentation.progress.clamp(0.0, 1.0);
+        let opacity = progress;
 
         let dim_key = DesktopIconTextureKey {
             asset_id: "system:launcher-dimmer",
@@ -358,11 +361,12 @@ impl SmithayDrmOutput {
             i32::try_from(target.width()).map_err(|_| "Output width exceeds GLES bounds")?,
             i32::try_from(target.height()).map_err(|_| "Output height exceeds GLES bounds")?,
         );
-        if let Some(element) = self.desktop_artwork_cache.render_element(
+        if let Some(element) = self.desktop_artwork_cache.render_element_with_alpha(
             &dim_key,
             (0.0, 0.0),
             output_size,
             target.effective_scale(),
+            opacity,
             smithay::backend::renderer::element::Kind::Unspecified,
         ) {
             elements.insert(0, element.into());
@@ -391,12 +395,20 @@ impl SmithayDrmOutput {
             return Ok(());
         }
 
+        // The panel scales gently from the Aurea mark; the bottom edge stays
+        // visually attached to the Dock throughout the transition.
+        let scale_factor = 0.94 + 0.06 * progress;
+        let animated_width = panel_width * scale_factor;
+        let animated_height = panel_height * scale_factor;
+        let animated_x = panel_x + (panel_width - animated_width) * 0.5;
+        let animated_y = panel_y + panel_height - animated_height;
+
         let texture_width = 256_u32;
         let texture_height = 192_u32;
         let radius_x = (f64::from(dock.corner_radius) * f64::from(texture_width)
-            / f64::from(panel_width * scale)) as f32;
+            / f64::from(animated_width * scale)) as f32;
         let radius_y = (f64::from(dock.corner_radius) * f64::from(texture_height)
-            / f64::from(panel_height * scale)) as f32;
+            / f64::from(animated_height * scale)) as f32;
         let key = DesktopIconTextureKey {
             asset_id: "system:aurea-launcher-panel",
             revision: dock_surface_revision(
@@ -462,36 +474,38 @@ impl SmithayDrmOutput {
             .map_err(|error| format!("Launcher shadow upload failed: {error}"))?;
 
         let shadow_location = (
-            f64::from((panel_x - 6.0) * scale),
-            f64::from((panel_y + 7.0) * scale),
+            f64::from((animated_x - 6.0) * scale),
+            f64::from((animated_y + 7.0) * scale),
         );
         let shadow_size = (
-            (f64::from(panel_width + 12.0) * scale).round() as i32,
-            (f64::from(panel_height + 12.0) * scale).round() as i32,
+            (f64::from(animated_width + 12.0) * scale).round() as i32,
+            (f64::from(animated_height + 12.0) * scale).round() as i32,
         );
-        if let Some(element) = self.desktop_artwork_cache.render_element(
+        if let Some(element) = self.desktop_artwork_cache.render_element_with_alpha(
             &shadow_key,
             shadow_location,
             shadow_size,
             scale,
+            opacity,
             smithay::backend::renderer::element::Kind::Unspecified,
         ) {
             elements.insert(0, element.into());
         }
 
         let location = (
-            f64::from(panel_x * scale),
-            f64::from(panel_y * scale),
+            f64::from(animated_x * scale),
+            f64::from(animated_y * scale),
         );
         let size = (
-            (f64::from(panel_width) * scale).round() as i32,
-            (f64::from(panel_height) * scale).round() as i32,
+            (f64::from(animated_width) * scale).round() as i32,
+            (f64::from(animated_height) * scale).round() as i32,
         );
-        if let Some(element) = self.desktop_artwork_cache.render_element(
+        if let Some(element) = self.desktop_artwork_cache.render_element_with_alpha(
             &key,
             location,
             size,
             scale,
+            opacity,
             smithay::backend::renderer::element::Kind::Unspecified,
         ) {
             elements.insert(0, element.into());
