@@ -347,7 +347,7 @@ mod tests {
                 DesktopTheme::Dark,
                 3.0,
                 "launcher-power-suspend-dark-288.rgba",
-            )
+            ),
         ];
         for (action, theme, scale, filename) in cases {
             let asset = super::launcher_power_action_asset(action, theme, scale);
