@@ -324,10 +324,30 @@ mod tests {
     #[test]
     fn launcher_power_controls_resolve_theme_and_output_density() {
         let cases = [
-            (\n                PowerAction::Shutdown,\n                DesktopTheme::Light,\n                1.0,\n                "launcher-power-shutdown-light-96.rgba",\n            ),
-            (\n                PowerAction::Restart,\n                DesktopTheme::Dark,\n                1.5,\n                "launcher-power-restart-dark-144.rgba",\n            ),
-            (\n                PowerAction::Suspend,\n                DesktopTheme::Light,\n                2.0,\n                "launcher-power-suspend-light-192.rgba",\n            ),
-            (\n                PowerAction::Suspend,\n                DesktopTheme::Dark,\n                3.0,\n                "launcher-power-suspend-dark-288.rgba",\n            )
+            (
+                PowerAction::Shutdown,
+                DesktopTheme::Light,
+                1.0,
+                "launcher-power-shutdown-light-96.rgba",
+            ),
+            (
+                PowerAction::Restart,
+                DesktopTheme::Dark,
+                1.5,
+                "launcher-power-restart-dark-144.rgba",
+            ),
+            (
+                PowerAction::Suspend,
+                DesktopTheme::Light,
+                2.0,
+                "launcher-power-suspend-light-192.rgba",
+            ),
+            (
+                PowerAction::Suspend,
+                DesktopTheme::Dark,
+                3.0,
+                "launcher-power-suspend-dark-288.rgba",
+            )
         ];
         for (action, theme, scale, filename) in cases {
             let asset = super::launcher_power_action_asset(action, theme, scale);
