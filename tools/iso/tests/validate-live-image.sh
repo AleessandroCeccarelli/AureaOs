@@ -99,7 +99,7 @@ grep -Fq 'pam_systemd.so' "$PAM_SESSION" || fail "AureaOS PAM session does not r
 SESSION_LAUNCHER="$TEMP/rootfs/usr/libexec/aureaos/aurea-live-session"
 grep -Fq '/usr/bin/aurea-desktop' "$SESSION_LAUNCHER" || fail "Live session launcher does not start the native desktop binary"
 grep -Fq 'has_drm_card' "$SESSION_LAUNCHER" || fail "Live session launcher does not wait for a DRM device before starting the compositor"
-grep -Fq 'while [ "$waited" -lt 240 ]; do' "$SESSION_LAUNCHER" || fail "Live session launcher does not allow the bounded 60-second DRM startup window"
+grep -Fq "while [ \"\$waited\" -lt 240 ]; do" "$SESSION_LAUNCHER" || fail "Live session launcher does not allow the bounded 60-second DRM startup window"
 [[ -L "$TEMP/rootfs/etc/systemd/system/multi-user.target.wants/aurea-desktop.service" ]] || fail "AureaOS desktop session is not enabled for the default multi-user target"
 unit_link="$TEMP/rootfs/etc/systemd/system/multi-user.target.wants/aurea-desktop.service"
 unit_target="$(readlink "$unit_link")"
