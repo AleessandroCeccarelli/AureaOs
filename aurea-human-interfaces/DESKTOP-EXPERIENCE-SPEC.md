@@ -81,6 +81,8 @@ Provide predictable modes:
 
 Do not change dock position, grouping or interaction unexpectedly. Dock animations must be brief and must not delay access.
 
+The canonical Dock motion profile is deliberately restrained: reveal in 180 ms, retract in 150 ms, and travel no more than 12 logical pixels vertically. Use cubic ease-out when revealing and cubic ease-in when retracting. Reversing direction must continue from the currently sampled position without a jump. No bounce, elastic overshoot, streaks or decorative trails. The Launcher uses its own 220 ms eased transition while remaining visually attached to the Aurea mark.
+
 ## 4. Application launcher
 
 ### 4.1 Entry and dismissal
@@ -238,7 +240,11 @@ This specification remains the design authority; this section records source pro
 
 - **Dock artwork:** a compositor-owned GLES surface plate and oversized Aurea mark are present in the Smithay output artwork path. The plate spans the output and uses rounded corners; the current configured radius is 22 logical pixels.
 - **Launcher artwork:** Shell owns the open/closed state and publishes it through the shared Dock presentation controller to the compositor scene. The compositor draws a large translucent panel anchored over the Aurea mark and extending right. It uses the Dock's Light/Dark material and the same 22 logical-pixel corner radius. The shadow is offset but does not enlarge the corner curvature.
-- **Material:** current renderer values are Light `#F7FAFF` and Dark `#0F161F`, with 58% base opacity and a white edge. These are current implementation values, subject to future contrast and wallpaper review; the canonical design tokens remain the design-system source of truth.
+- **Material ownership:** the shell's `DockPresentation` snapshot is now the sole source of Dock/Launcher surface tint, opacity, border, foreground and corner radius. The compositor consumes those values and must not select a second theme palette. Light uses `#F7FAFF`, Dark uses `#0F161F`, base opacity is 58%, the edge is white, and the shared radius is 22 logical pixels. Contrast adaptation against wallpaper remains a follow-up integration task.
+- **Dock motion profile:** the shell's Dock motion model defines 180 ms reveal, 150 ms retract, 12 logical pixels of vertical travel, cubic easing and interruption-safe reversal. This profile exists in source but is not yet wired to compositor visibility and edge-reveal events; do not describe the Dock as animated end-to-end.
 - **Not yet implemented:** Launcher search field and results, app grid/favorites, Quaero integration, keyboard focus/roving navigation, focus restoration, full dismissal behavior, visible Dock app/status sections, hover previews, service-backed Quick Settings, and complete Intelligent/Auto-hide behavior.
-- **Motion implementation:** a shared monotonic Launcher transition controller now supplies eased visibility progress; the compositor keeps the panel drawable during closing, applies opacity and subtle scale from the Aurea mark, and reverses from the sampled in-flight progress. The event loop requests output frames while the transition is active. This is implemented in source, not yet validated by a grouped build, CI or physical display.
+- **Not yet implemented:** Launcher search field and results, app grid/favorites, Quaero integration, keyboard focus/roving navigation, focus restoration, full dismissal behavior, visible Dock app/status sections, hover previews, service-backed Quick Settings, and complete Intelligent/Auto-hide behavior.
+- **Launcher motion implementation:** a shared monotonic Launcher transition controller supplies eased visibility progress; the compositor keeps the panel drawable during closing, applies opacity and subtle scale from the Aurea mark, and reverses from the sampled in-flight progress. The event loop requests output frames while the transition is active.
+- **Dock motion status:** the shared design profile and shell-side `DockMotion` state machine define reveal/retract timing and reversal, but the compositor still does not consume its frame output. Auto-hide edge detection and fullscreen-aware Intelligent visibility are therefore not complete.
+- **Verification:** source changes are not proof of a successful grouped build, CI run, ISO, or physical display behavior.
 - **Verification:** the latest Dock/Launcher artwork commits have not yet received grouped rustfmt, Cargo build/tests, CI, ISO, or physical-display validation. Source presence is not proof of visible hardware behavior.
