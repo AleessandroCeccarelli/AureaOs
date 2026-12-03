@@ -38,7 +38,7 @@ impl RunningApps {
 
     /// Inserts or replaces a window using its compositor-owned identifier.
     pub fn upsert(&mut self, window: RunningApp) {
-                if let Some(existing) = self
+        if let Some(existing) = self
             .windows
             .iter_mut()
             .find(|item| item.window_id == window.window_id)
@@ -57,7 +57,9 @@ impl RunningApps {
 
     /// Marks exactly one known window as focused.
     pub fn set_focused(&mut self, window_id: Option<DockWindowId>) -> bool {
-        if window_id.is_some_and(|id| !self.windows.iter().any(|window| window.window_id == id)) {
+        if window_id.is_some_and(|id| {
+            !self.windows.iter().any(|window| window.window_id == id)
+        }) {
             return false;
         }
         for window in &mut self.windows {
