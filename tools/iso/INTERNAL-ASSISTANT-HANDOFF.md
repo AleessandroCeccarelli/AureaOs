@@ -1083,6 +1083,17 @@ The current desktop task is the visual and runtime completion of Aurea Dock and 
 - Current shared material: neutral Light `#F3F3F3`, neutral Dark `#202020`, 78% base opacity and a subtle theme-aware edge. Dock and Launcher corner radius is 12 logical pixels. Shadow is offset, not expanded.
 - The approved Colosseum photograph remains the Launcher background. Use the canonical PNG in `aurea-human-interfaces/external-resources/`; do not redraw, trace or replace it.
 
+### Launcher power controls added — 2026-12-03
+
+- Three labeled controls are rendered at the lower-right of the Launcher: Spegni, Riavvia, Standby.
+- Artwork source: retained Microsoft Fluent Power and Arrow Clockwise SVGs. The curated Fluent subset has no dedicated computer-suspend glyph; Standby intentionally uses the generic Power glyph with its explicit label. Do not substitute Fluent Sleep, which depicts sleep sounds/music.
+- Generator: `tools/assets/render-launcher-power-actions.sh`; RGBA assets are installed by `tools/iso/fedora/config.sh` under `/usr/share/aureaos/human-interfaces/symbols/generated/launcher-power-actions`.
+- Compositor: `artwork.rs` draws the three 72-logical-pixel controls in a horizontal lower-right row and scales them with the Launcher transition. `pointer_button.rs` hit-tests the same animated geometry and sends `PowerActionRequested`.
+- Shell: `power_actions.rs` maps Shutdown/Restart/Suspend to `systemctl --no-block poweroff/reboot/suspend`. This is a systemd-logind request, not a command executed by the compositor. Failures are logged; a successful process exit has not yet been verified on hardware.
+- The controls have pointer activation only. Keyboard focus/navigation, accessible focus feedback, confirmation policy, and full modal dismissal behavior remain outstanding.
+
+No grouped rustfmt, Cargo check/tests, CI, ISO build, QEMU run or physical hardware validation has yet been performed for this power-control block.
+
 ### Explicitly not complete
 
 - Launcher panel currently has no search field, app grid, Quaero results, focus/navigation implementation or complete dismissal/focus restoration behavior.
