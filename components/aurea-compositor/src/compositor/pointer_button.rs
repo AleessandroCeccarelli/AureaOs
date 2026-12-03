@@ -10,7 +10,7 @@ use aurea_desktop_api::{
         DesktopContextMenuLayout, DesktopPoint, DesktopRect, DesktopWindowPreviewInput,
         DesktopWindowPreviewLayout,
     },
-    desktop_interaction::{DesktopInteraction, DesktopPosition},
+    desktop_interaction::{DesktopInteraction, DesktopPosition, PowerAction},
     input::{InputDeviceId, InputDeviceProvider},
 };
 use smithay::{
@@ -158,6 +158,77 @@ impl AureaCompositor {
                 .dock_presentation
                 .dock_presentation(std::time::Instant::now());
             if dock_motion.visible {
+                let launcher_visible = self
+                    .dock_presentation
+                    .launcher_presentation(std::time::Instant::now())
+                    .visible;
+                if launcher_visible {
+                    let power_action = self
+                        .output_manager
+                        .registry()
+                        .iter()
+                        .filter(|output| output.is_enabled())
+                        .find_map(|output| {
+                            let bounds = self
+                                .output_manager
+                                .logical_bounds(output.id())
+                                .ok()
+                                .flatten()?;
+                            let origin = bounds.origin();
+                            let size = bounds.size();
+                            let presentation =
+                                style.presentation((size.width as f32, size.height as f32), true)?;
+                            let logical_width = size.width as f32;
+                            let logical_height = size.height as f32;
+                            let panel_width = (logical_width * 0.50).min(1280.0);
+                            let panel_height = (logical_height * 0.65).min(720.0);
+                            let panel_x = (presentation.launcher_mark.x
+                                + presentation.launcher_mark.width * 0.68)
+                                .min((logical_width - 32.0).max(0.0));
+                            let panel_y =
+                                (presentation.launcher_mark.y + 12.0 - panel_height).max(16.0);
+                            let panel_width =
+                                panel_width.min((logical_width - panel_x - 16.0).max(0.0));
+                            let panel_height = panel_height
+                                .min((presentation.launcher_mark.y + 12.0 - panel_y).max(0.0));
+                            let button_size = 72.0_f32;
+                            let button_gap = 10.0_f32;
+                            let button_padding = 24.0_f32;
+                            let row_width = button_size * 3.0 + button_gap * 2.0;
+                            let row_x = panel_x + panel_width - row_width - button_padding;
+                            let button_y = panel_y + panel_height - button_size - button_padding;
+                            let local_x = (location.x - origin.x as f64) as f32;
+                            let local_y = (location.y - origin.y as f64) as f32;
+                            if local_y < button_y
+                                || local_y >= button_y + button_size
+                                || local_x < row_x
+                                || local_x >= row_x + row_width
+                            {
+                                return None;
+                            }
+                            let index = ((local_x - row_x) / (button_size + button_gap)).floor();
+                            match index as u8 {
+                                0 if local_x < row_x + button_size => Some(PowerAction::Shutdown),
+                                1 if local_x < row_x + 2.0 * button_size + button_gap => {
+                                    Some(PowerAction::Restart)
+                                }
+                                2 => Some(PowerAction::Suspend),
+                                _ => None,
+                            }
+                        });
+                    if let Some(action) = power_action {
+                        if self
+                            .desktop_interactions
+                            .send(DesktopInteraction::PowerActionRequested { action })
+                            .is_err()
+                        {
+                            tracing::debug!("Shell power-action receiver is no longer available");
+                        }
+                        self.desktop_panel_consumed_buttons.insert((device, button));
+                        self.request_all_output_frames();
+                        return;
+                    }
+                }
                 let launcher_hit = self
                     .output_manager
                     .registry()
