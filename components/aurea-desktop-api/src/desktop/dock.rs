@@ -183,6 +183,48 @@ impl Default for DockPresentationStyle {
 }
 
 impl DockPresentationStyle {
+    /// Builds output-local logical geometry from this style.
+    ///
+    /// Visibility is supplied by the compositor, which owns fullscreen and
+    /// pointer state. The API deliberately does not infer those conditions.
+    pub fn presentation(self, output_size: (f32, f32), visible: bool) -> Option<DockPresentation> {
+        if !self.is_valid() {
+            return None;
+        }
+
+        let (width, height) = output_size;
+        if !width.is_finite() || !height.is_finite() || width <= 0.0 || height <= 0.0 {
+            return None;
+        }
+
+        let surface_y = height - self.bottom_inset - self.surface_height;
+        let mark_y = surface_y - self.launcher_mark_overhang;
+        let mark_x = 20.0_f32.min((width - self.launcher_mark_size).max(0.0));
+        let surface = DockPresentation {
+            visible,
+            mode: self.mode,
+            surface: DockPresentationRect {
+                x: 0.0,
+                y: surface_y,
+                width,
+                height: self.surface_height,
+            },
+            launcher_mark: DockPresentationRect {
+                x: mark_x,
+                y: mark_y,
+                width: self.launcher_mark_size,
+                height: self.launcher_mark_size,
+            },
+            surface_rgb: self.surface_rgb,
+            surface_opacity: self.surface_opacity,
+            border_rgb: self.border_rgb,
+            text_rgb: self.text_rgb,
+            corner_radius: self.corner_radius.min(self.surface_height.min(width) / 2.0),
+        };
+
+        presentation.is_valid(output_size).then_some(presentation)
+    }
+
     pub fn is_valid(self) -> bool {
         self.surface_opacity.is_finite()
             && (0.0..=1.0).contains(&self.surface_opacity)
