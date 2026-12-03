@@ -14,6 +14,14 @@ pub enum Locale {
     Italian,
     #[default]
     English,
+    PowerShutdown,
+    PowerRestart,
+    PowerSuspend,
+    ConfirmShutdown,
+    ConfirmRestart,
+    PowerUnavailable,
+    PowerRequestPending,
+    PowerRequestCancelled,
 }
 
 impl Locale {
@@ -100,6 +108,14 @@ impl SettingsText {
             }
             (Locale::Italian, Self::Italian) => "Italiano",
             (Locale::Italian, Self::English) => "Inglese",
+            (Locale::Italian, Self::PowerShutdown) => "Spegni",
+            (Locale::Italian, Self::PowerRestart) => "Riavvia",
+            (Locale::Italian, Self::PowerSuspend) => "Standby",
+            (Locale::Italian, Self::ConfirmShutdown) => "Vuoi spegnere AureaOS?",
+            (Locale::Italian, Self::ConfirmRestart) => "Vuoi riavviare AureaOS?",
+            (Locale::Italian, Self::PowerUnavailable) => "Servizio di alimentazione non disponibile",
+            (Locale::Italian, Self::PowerRequestPending) => "Richiesta di alimentazione in corso",
+            (Locale::Italian, Self::PowerRequestCancelled) => "Operazione annullata",
 
             (Locale::English, Self::WindowTitle) => "Settings",
             (Locale::English, Self::SearchPlaceholder) => "Search settings",
@@ -120,6 +136,14 @@ impl SettingsText {
             }
             (Locale::English, Self::Italian) => "Italian",
             (Locale::English, Self::English) => "English",
+            (Locale::English, Self::PowerShutdown) => "Shut down",
+            (Locale::English, Self::PowerRestart) => "Restart",
+            (Locale::English, Self::PowerSuspend) => "Sleep",
+            (Locale::English, Self::ConfirmShutdown) => "Shut down AureaOS?",
+            (Locale::English, Self::ConfirmRestart) => "Restart AureaOS?",
+            (Locale::English, Self::PowerUnavailable) => "Power service unavailable",
+            (Locale::English, Self::PowerRequestPending) => "Power request in progress",
+            (Locale::English, Self::PowerRequestCancelled) => "Operation cancelled",
         }
     }
 }
@@ -152,5 +176,9 @@ mod tests {
         );
         assert_eq!(SettingsText::Network.resolve(Locale::Italian), "Rete");
         assert_eq!(SettingsText::Network.resolve(Locale::English), "Network");
+        assert_eq!(SettingsText::PowerShutdown.resolve(Locale::Italian), "Spegni");
+        assert_eq!(SettingsText::PowerShutdown.resolve(Locale::English), "Shut down");
+        assert_eq!(SettingsText::PowerSuspend.resolve(Locale::Italian), "Standby");
+        assert_eq!(SettingsText::PowerSuspend.resolve(Locale::English), "Sleep");
     }
 }
