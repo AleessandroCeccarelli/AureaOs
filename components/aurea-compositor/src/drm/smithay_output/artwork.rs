@@ -1276,7 +1276,7 @@ mod dock_launcher_material_tests {
             surface_opacity: 0.78,
             border_rgb: [255, 255, 255],
             text_rgb: [26, 26, 26],
-            corner_radius: 22.0,
+            corner_radius: 12.0,
         }
     }
 
@@ -1296,7 +1296,7 @@ mod dock_launcher_material_tests {
     fn launcher_shadow_uses_the_same_corner_radius_as_its_panel() {
         // The shadow is offset, not expanded: its corner curvature must match
         // the Launcher plate and therefore the Dock's configured radius.
-        let dock_corner_radius = 22.0_f32;
+        let dock_corner_radius = 12.0_f32;
         let texture_width = 256.0_f32;
         let texture_height = 192.0_f32;
         let panel_width = 1040.0_f32;
