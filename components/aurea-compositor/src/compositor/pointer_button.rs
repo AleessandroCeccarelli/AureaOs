@@ -137,7 +137,15 @@ impl AureaCompositor {
         if state == ButtonState::Pressed && button == BTN_LEFT {
             let location = pointer.current_location();
             let style = self.dock_presentation.style();
-            if style.mode != aurea_desktop_api::desktop::DockPresentationMode::AutoHide {
+            // The Launcher mark remains interactive in AutoHide mode, but only
+            // while the Dock's current transition says it is actually visible.
+            // This prevents clicks on an invisible hit target and avoids
+            // disabling the Launcher entirely when the Dock is revealed.
+            let dock_visible = self
+                .dock_presentation
+                .dock_presentation(std::time::Instant::now())
+                .visible;
+            if dock_visible {
                 let launcher_hit = self
                     .output_manager
                     .registry()
