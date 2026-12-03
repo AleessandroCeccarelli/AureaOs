@@ -66,7 +66,8 @@ impl DockLayout {
             return None;
         }
 
-        let status_width = 176.0_f32.min(width);
+        let status_available_width = (width - mark_x - mark_size - 40.0).max(0.0);
+        let status_width = 176.0_f32.min(status_available_width);
         let status_inset = 20.0_f32.min((width - status_width).max(0.0));
 
         Some(Self {
@@ -134,8 +135,8 @@ mod tests {
         let status = layout.system_status();
         assert_eq!(status.y, surface.y);
         assert_eq!(status.height, surface.height);
-        assert!(status.x > mark.x + mark.width);
-        assert!(status.x + status.width < surface.width);
+        assert!(status.x >= mark.x + mark.width + 20.0);
+        assert!(status.x + status.width <= surface.width - 20.0);
     }
 
     #[test]
