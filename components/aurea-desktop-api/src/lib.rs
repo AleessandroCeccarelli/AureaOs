@@ -28,6 +28,7 @@ use std::sync::{
 
 use desktop_interaction::DesktopInteractionSender;
 use display::DisplayColorController;
+use desktop::dock::DockPresentationController;
 
 /// Shared shutdown signal used to coordinate desktop components.
 #[derive(Clone, Default)]
@@ -76,6 +77,7 @@ pub trait CompositorFactory: Send + Sync + 'static {
     fn create(
         &self,
         display_color: DisplayColorController,
+        dock_presentation: DockPresentationController,
         interactions: DesktopInteractionSender,
         touchpad_settings: std::sync::mpsc::Receiver<input::TouchpadSettingsCommand>,
         pointer_settings: std::sync::mpsc::Receiver<input::PointerSettingsCommand>,
