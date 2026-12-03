@@ -17,7 +17,8 @@ use aurea_desktop_api::desktop::DesktopTrashState;
 
 use crate::{
     desktop::{
-        DesktopIconTextureKey, DesktopTheme, aurea_launcher_mark_asset, colosseum_launcher_relief_asset, desktop_context_menu_asset,
+        DesktopIconTextureKey, DesktopTheme, aurea_launcher_mark_asset,
+        colosseum_launcher_relief_asset, desktop_context_menu_asset,
         desktop_icon_asset, desktop_item_geometries, fluent_settings_symbol_asset,
         load_desktop_icon_snapshot,
     },
@@ -537,7 +538,11 @@ impl SmithayDrmOutput {
             self.desktop_artwork_cache.prepare(renderer, relief.key, relief_snapshot.clone())
                 .map_err(|error| format!("Colosseum Launcher relief upload failed: {error}"))?;
             if let Some(element) = self.desktop_artwork_cache.render_element_with_alpha(
-                &relief.key, location, size, scale, opacity * 0.72,
+                &relief.key,
+                location,
+                size,
+                scale,
+                opacity * 0.72,
                 smithay::backend::renderer::element::Kind::Unspecified,
             ) {
                 elements.insert(0, element.into());
@@ -649,10 +654,8 @@ impl SmithayDrmOutput {
         }
 
         if panel == DesktopPanelKind::SystemSettings {
-            let descriptor = fluent_settings_symbol_asset(
-                scene.context_menu_theme(),
-                target.effective_scale(),
-            );
+            let descriptor =
+                fluent_settings_symbol_asset(scene.context_menu_theme(), target.effective_scale());
             let key = descriptor.key;
             if let Some(snapshot) = self
                 .desktop_artwork_snapshots
@@ -669,10 +672,7 @@ impl SmithayDrmOutput {
                     location.0 + f64::from(panel_width) * (24.0 / 256.0),
                     location.1 + f64::from(panel_height) * (22.0 / 160.0),
                 );
-                let symbol_size = (
-                    (24.0 * scale).round() as i32,
-                    (24.0 * scale).round() as i32,
-                );
+                let symbol_size = ((24.0 * scale).round() as i32, (24.0 * scale).round() as i32);
                 if let Some(symbol) = self.desktop_artwork_cache.render_element(
                     &key,
                     symbol_location,
