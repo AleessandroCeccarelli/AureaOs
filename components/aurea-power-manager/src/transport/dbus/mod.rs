@@ -4,5 +4,5 @@ mod interface;
 mod server;
 mod shell_handle;
 pub use interface::PowerDbusInterface;
-pub use server::run;
+pub use server::{run, start_in_process};
 pub use shell_handle::ShellConfirmationHandle;
