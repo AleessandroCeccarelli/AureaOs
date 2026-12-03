@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#edf4ff">
+  <meta name="theme-color" content="#f3f3f3">
   <title>Aurea Desktop · Roma concept 02</title>
   <link rel="stylesheet" href="../design-system/tokens/index.css">
   <style>
@@ -15,19 +15,19 @@
       --glass: var(--aurea-surface-panel);
       --blue: var(--aurea-accent-strong);
       --desktop-glow: rgba(255,255,255,.78);
-      --desktop-haze: rgba(129,183,255,.28);
+      --desktop-haze: rgba(0,120,212,.08);
       --window-shadow: 0 28px 72px rgba(31,64,106,.16), 0 4px 16px rgba(33,66,110,.08);
-      --sidebar: rgba(237,244,255,.62);
+      --sidebar: rgba(243,243,243,.76);
     }
     :root[data-theme="dark"] {
       color-scheme: dark;
       --desktop-glow: rgba(85,124,174,.18);
-      --desktop-haze: rgba(35,94,165,.28);
+      --desktop-haze: rgba(96,205,255,.08);
       --window-shadow: 0 28px 72px rgba(0,0,0,.35), 0 4px 16px rgba(0,0,0,.22);
-      --sidebar: rgba(10,20,33,.52);
+      --sidebar: rgba(32,32,32,.72);
     }
     * { box-sizing: border-box; }
-    body { margin: 0; background: #dceaff; color: var(--ink); font: 14px/1.45 var(--aurea-font-ui); }
+    body { margin: 0; background: #f3f3f3; color: var(--ink); font: 14px/1.45 var(--aurea-font-ui); }
     button, input { font: inherit; }
     button { color: inherit; }
     .desktop {
@@ -36,7 +36,7 @@
         radial-gradient(ellipse at 15% 9%, var(--desktop-glow) 0 10%, transparent 33%),
         radial-gradient(ellipse at 76% 19%, rgba(255,255,255,.68) 0 4%, transparent 26%),
         radial-gradient(ellipse at 85% 77%, var(--desktop-haze) 0 4%, transparent 34%),
-        linear-gradient(146deg, #d9eaff 0%, #bcd9fc 33%, #e8f3ff 58%, #8ebef4 100%);
+        linear-gradient(146deg, #fafafa 0%, #f3f3f3 42%, #e8e8e8 100%);
       transition: background .35s ease;
     }
     [data-theme="dark"] .desktop {
@@ -44,7 +44,7 @@
         radial-gradient(ellipse at 15% 9%, var(--desktop-glow) 0 10%, transparent 33%),
         radial-gradient(ellipse at 76% 19%, rgba(110,151,199,.14) 0 4%, transparent 26%),
         radial-gradient(ellipse at 85% 77%, var(--desktop-haze) 0 4%, transparent 34%),
-        linear-gradient(146deg, #15263b 0%, #1c3b5d 36%, #203c59 58%, #10263e 100%);
+        linear-gradient(146deg, #292929 0%, #202020 48%, #181818 100%);
     }
     .desktop::before, .desktop::after { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; }
     .desktop::before {
@@ -59,7 +59,7 @@
     .brand-name { font-size:14px; font-weight:750; letter-spacing:.025em; }
     .brand-edition { display:block; margin-top:-2px; color:var(--muted); font-size:10px; letter-spacing:.06em; }
     .hero-copy { position:absolute; left:clamp(24px,4vw,58px); top:clamp(100px,15vh,170px); max-width:350px; pointer-events:none; }
-    .eyebrow { color:var(--aurea-accent-warm); font-size:11px; font-weight:750; letter-spacing:.17em; text-transform:uppercase; }
+    .eyebrow { color:var(--aurea-accent-strong); font-size:11px; font-weight:750; letter-spacing:.17em; text-transform:uppercase; }
     .hero-copy h1 { margin:12px 0 8px; font-size:clamp(32px,4.2vw,55px); line-height:1.03; letter-spacing:-.055em; font-weight:650; }
     .hero-copy p { max-width:290px; margin:0; color:var(--aurea-text-secondary); font-size:14px; }
     .desktop-shortcuts { position:absolute; left:clamp(24px,4vw,58px); top:clamp(310px,47vh,440px); display:grid; gap:12px; }
@@ -154,7 +154,7 @@
     .dock-app { position:relative; width:46px; height:46px; display:grid; place-items:center; border:0; border-radius:14px; background:transparent; color:var(--ink); cursor:pointer; transition:transform .16s ease,background .16s ease; }
     .dock-app:hover { transform:translateY(-5px); background:rgba(255,255,255,.36); }
     .dock-app.active::after { content:""; position:absolute; bottom:-4px; width:4px; height:4px; border-radius:50%; background:var(--blue); }
-    .dock-app.launcher { color:var(--aurea-accent-warm); }
+    .dock-app.launcher { color:var(--aurea-accent-strong); }
     .dock-app .app-tile { width:36px; height:36px; display:grid; place-items:center; border-radius:11px; background:linear-gradient(155deg,rgba(255,255,255,.9),rgba(163,202,250,.75)); color:#337ec6; box-shadow:0 3px 9px rgba(28,75,128,.16),inset 0 1px rgba(255,255,255,.9); }
     .dock-app:nth-of-type(4) .app-tile { color:#5b78d5; }
     .dock-app:nth-of-type(5) .app-tile { color:#4a987d; }
