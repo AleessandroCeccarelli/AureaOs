@@ -69,6 +69,8 @@ pub enum SymbolName {
     Phone,
     MediaPlay,
     SystemShutdown,
+    SystemRestart,
+    SystemSuspend,
     Printer,
     HelpQuestion,
     DocumentSave,
@@ -152,6 +154,10 @@ impl SymbolName {
             Self::Phone => ("Phone", "phone"),
             Self::MediaPlay => ("Play", "play"),
             Self::SystemShutdown => ("Power", "power"),
+            Self::SystemRestart => ("Arrow Clockwise", "arrow_clockwise"),
+            // No dedicated suspend glyph exists in the retained Fluent subset.
+            // The action label distinguishes this use of the standard Power symbol.
+            Self::SystemSuspend => ("Power", "power"),
             Self::Printer => ("Print", "print"),
             Self::HelpQuestion => ("Question", "question"),
             Self::DocumentSave => ("Save", "save"),
@@ -170,6 +176,12 @@ impl SymbolName {
             Self::ZoomOut => ("Zoom Out", "zoom_out"),
         };
         let source_path = match (directory, filename, variant) {
+            ("Arrow Clockwise", "arrow_clockwise", SymbolVariant::Regular) => {
+                "Arrow Clockwise/SVG/ic_fluent_arrow_clockwise_24_regular.svg"
+            }
+            ("Arrow Clockwise", "arrow_clockwise", SymbolVariant::Filled) => {
+                "Arrow Clockwise/SVG/ic_fluent_arrow_clockwise_24_filled.svg"
+            }
             ("Accessibility", "accessibility", SymbolVariant::Regular) => {
                 "Accessibility/SVG/ic_fluent_accessibility_24_regular.svg"
             }
@@ -500,6 +512,16 @@ mod tests {
             filled.source_path,
             "Settings/SVG/ic_fluent_settings_24_filled.svg"
         );
+    }
+
+    #[test]
+    fn power_actions_resolve_to_retained_fluent_symbols() {
+        assert_eq!(SymbolName::SystemShutdown.source(SymbolVariant::Regular).source_path,
+            "Power/SVG/ic_fluent_power_24_regular.svg");
+        assert_eq!(SymbolName::SystemRestart.source(SymbolVariant::Regular).source_path,
+            "Arrow Clockwise/SVG/ic_fluent_arrow_clockwise_24_regular.svg");
+        assert_eq!(SymbolName::SystemSuspend.source(SymbolVariant::Regular).source_path,
+            "Power/SVG/ic_fluent_power_24_regular.svg");
     }
 
     #[test]
