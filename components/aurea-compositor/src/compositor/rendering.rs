@@ -86,6 +86,13 @@ impl AureaCompositor {
             .active
     }
 
+    /// Returns whether the Dock transition still needs animation frames.
+    pub fn dock_animation_active(&self) -> bool {
+        self.dock_presentation
+            .dock_presentation(std::time::Instant::now())
+            .active
+    }
+
     /// Polls the asynchronous wallpaper decoder and schedules a frame when its
     /// pixels become available. This keeps worker completion independent from
     /// unrelated input or client damage events.
@@ -236,13 +243,17 @@ impl AureaCompositor {
             let dock_style = self.dock_presentation.style();
             let dock_visible = dock_style.mode
                 != aurea_desktop_api::desktop::DockPresentationMode::AutoHide;
-            let dock = dock_style.presentation(output_size, dock_visible);
+            self.dock_presentation.set_dock_visible(dock_visible);
+            let now = std::time::Instant::now();
+            let dock_motion = self.dock_presentation.dock_presentation(now);
+            let dock = dock_style.presentation(output_size, dock_motion.visible);
             let scene = self
                 .render_scene()
                 .with_dock(dock)
+                .with_dock_motion(dock_motion)
                 .with_launcher_presentation(
                     self.dock_presentation
-                        .launcher_presentation(std::time::Instant::now()),
+                        .launcher_presentation(now),
                 );
             backend.render_frame(&target, &scene)
         };
