@@ -405,10 +405,13 @@ impl SmithayDrmOutput {
 
         let texture_width = 256_u32;
         let texture_height = 192_u32;
+        // Snapshot geometry is independent from the per-frame animated
+        // destination rectangle. Keeping the corner radii tied to the final
+        // panel size makes the cache key stable for the whole transition.
         let radius_x = (f64::from(dock.corner_radius) * f64::from(texture_width)
-            / f64::from(animated_width * scale)) as f32;
+            / f64::from(panel_width * scale)) as f32;
         let radius_y = (f64::from(dock.corner_radius) * f64::from(texture_height)
-            / f64::from(animated_height * scale)) as f32;
+            / f64::from(panel_height * scale)) as f32;
         let key = DesktopIconTextureKey {
             asset_id: "system:aurea-launcher-panel",
             revision: dock_surface_revision(
