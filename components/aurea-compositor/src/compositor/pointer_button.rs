@@ -132,13 +132,16 @@ impl AureaCompositor {
                         (panel_width * 62.0 / 75.0).min((size.height as f32 - 32.0).max(1.0));
                     let left = (size.width as f32 - panel_width) / 2.0;
                     let top = (size.height as f32 - panel_height) / 2.0;
-                    let scale = panel_width / 256.0;
+                    let horizontal_scale = panel_width / 256.0;
+                    let vertical_scale = panel_height / 160.0;
                     let x = (location.x - origin.x as f64) as f32 - left;
                     let y = (location.y - origin.y as f64) as f32 - top;
-                    let in_confirm = (48.0 * scale..144.0 * scale).contains(&x)
-                        && (118.0 * scale..136.0 * scale).contains(&y);
-                    let in_cancel = (152.0 * scale..208.0 * scale).contains(&x)
-                        && (118.0 * scale..136.0 * scale).contains(&y);
+                    let in_confirm = (48.0 * horizontal_scale..144.0 * horizontal_scale)
+                        .contains(&x)
+                        && (118.0 * vertical_scale..136.0 * vertical_scale).contains(&y);
+                    let in_cancel = (152.0 * horizontal_scale..208.0 * horizontal_scale)
+                        .contains(&x)
+                        && (118.0 * vertical_scale..136.0 * vertical_scale).contains(&y);
                     if in_confirm {
                         Some(DesktopInteraction::ConfirmPowerRequest)
                     } else if in_cancel {
