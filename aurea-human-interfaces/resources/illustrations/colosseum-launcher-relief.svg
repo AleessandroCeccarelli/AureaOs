@@ -8,9 +8,9 @@
     </mask>
     <filter id="tone" color-interpolation-filters="sRGB">
       <feComponentTransfer>
-        <feFuncR type="linear" slope="1.0"/>
-        <feFuncG type="linear" slope="1.0"/>
-        <feFuncB type="linear" slope="1.0"/>
+        <feFuncR type="linear" slope="0.42"/>
+        <feFuncG type="linear" slope="0.42"/>
+        <feFuncB type="linear" slope="0.42"/>
         <feFuncA type="identity"/>
       </feComponentTransfer>
     </filter>
