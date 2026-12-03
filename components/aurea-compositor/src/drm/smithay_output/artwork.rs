@@ -312,6 +312,109 @@ impl SmithayDrmOutput {
         Ok(())
     }
 
+    /// Presents the Launcher as a centered compositor-owned surface.
+    ///
+    /// The shell remains the source of truth for open/closed state. This layer
+    /// establishes the panel and modal backdrop; interactive search and entries
+    /// are supplied by their own semantic views.
+    pub(super) fn prepare_launcher_artwork(
+        &mut self,
+        renderer: &mut GlesRenderer,
+        scene: &RenderScene<'_>,
+        target: &RenderTarget,
+        elements: &mut Vec<AureaGlesRenderElement>,
+    ) -> Result<(), String> {
+        if !scene.launcher_open() {
+            return Ok(());
+        }
+
+        let dim_key = DesktopIconTextureKey {
+            asset_id: "system:launcher-dimmer",
+            revision: 1,
+            pixel_size: 256,
+        };
+        if !self.desktop_artwork_snapshots.contains_key(&dim_key) {
+            self.desktop_artwork_snapshots
+                .insert(dim_key, Some(panel_dimmer_snapshot()?));
+        }
+        let dim = self.desktop_artwork_snapshots
+            .get(&dim_key)
+            .and_then(Option::as_ref)
+            .ok_or_else(|| "Launcher dimmer snapshot is unavailable".to_owned())?;
+        self.desktop_artwork_cache
+            .prepare(renderer, dim_key, dim.clone())
+            .map_err(|error| format!("Launcher dimmer upload failed: {error}"))?;
+
+        let output_size = (
+            i32::try_from(target.width()).map_err(|_| "Output width exceeds GLES bounds")?,
+            i32::try_from(target.height()).map_err(|_| "Output height exceeds GLES bounds")?,
+        );
+        if let Some(element) = self.desktop_artwork_cache.render_element(
+            &dim_key,
+            (0.0, 0.0),
+            output_size,
+            target.effective_scale(),
+            smithay::backend::renderer::element::Kind::Unspecified,
+        ) {
+            elements.insert(0, element.into());
+        }
+
+        let scale = target.effective_scale();
+        let logical_width = target.width() as f32 / scale as f32;
+        let logical_height = target.height() as f32 / scale as f32;
+        let panel_width = (logical_width * 0.72).min(900.0).min(logical_width - 32.0);
+        let panel_height = (logical_height * 0.70).min(640.0).min(logical_height - 32.0);
+        if panel_width < 1.0 || panel_height < 1.0 {
+            return Ok(());
+        }
+
+        let key = DesktopIconTextureKey {
+            asset_id: "system:aurea-launcher-panel",
+            revision: 1,
+            pixel_size: 256,
+        };
+        if !self.desktop_artwork_snapshots.contains_key(&key) {
+            self.desktop_artwork_snapshots.insert(
+                key,
+                Some(dock_surface_snapshot(
+                    256,
+                    192,
+                    [242, 246, 252],
+                    [255, 255, 255],
+                    0.96,
+                    18.0,
+                    18.0,
+                )?),
+            );
+        }
+        let snapshot = self.desktop_artwork_snapshots
+            .get(&key)
+            .and_then(Option::as_ref)
+            .ok_or_else(|| "Launcher panel snapshot is unavailable".to_owned())?;
+        self.desktop_artwork_cache
+            .prepare(renderer, key, snapshot.clone())
+            .map_err(|error| format!("Launcher panel upload failed: {error}"))?;
+
+        let location = (
+            f64::from((logical_width - panel_width) * 0.5 * scale as f32),
+            f64::from((logical_height - panel_height) * 0.5 * scale as f32),
+        );
+        let size = (
+            (f64::from(panel_width) * scale).round() as i32,
+            (f64::from(panel_height) * scale).round() as i32,
+        );
+        if let Some(element) = self.desktop_artwork_cache.render_element(
+            &key,
+            location,
+            size,
+            scale,
+            smithay::backend::renderer::element::Kind::Unspecified,
+        ) {
+            elements.insert(0, element.into());
+        }
+        Ok(())
+    }
+
     /// Presents Overview and App Exposé as compositor-owned GLES surfaces.
     ///
     /// The dimmer is deliberately translucent and the panel is inserted above
