@@ -16,3 +16,4 @@ autobins = false
 ctrlc = "3"
 aurea-desktop-api = { path = "../aurea-desktop-api" }
 aurea-human-interfaces = { path = "../aurea-human-interfaces" }
+aurea-power-manager = { path = "../aurea-power-manager" }
