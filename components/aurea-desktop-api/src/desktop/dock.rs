@@ -189,10 +189,10 @@ impl Default for DockPresentationStyle {
     fn default() -> Self {
         Self {
             mode: DockPresentationMode::Intelligent,
-            surface_rgb: [247, 250, 255],
-            surface_opacity: 0.58,
+            surface_rgb: [243, 243, 243],
+            surface_opacity: 0.78,
             border_rgb: [255, 255, 255],
-            text_rgb: [18, 26, 36],
+            text_rgb: [26, 26, 26],
             corner_radius: 22.0,
             surface_height: 68.0,
             launcher_mark_size: 88.0,
