@@ -82,9 +82,18 @@ mod tests {
 
     #[test]
     fn launch_entries_use_shared_semantic_symbols() {
-        assert_eq!(QuickLaunchApp::Store.symbol(), aurea_human_interfaces::SymbolName::AppStore);
-        assert_eq!(QuickLaunchApp::FileManager.symbol(), aurea_human_interfaces::SymbolName::Folder);
-        assert_eq!(QuickLaunchApp::Browser.symbol(), aurea_human_interfaces::SymbolName::Globe);
+        assert_eq!(
+            QuickLaunchApp::Store.symbol(),
+            aurea_human_interfaces::SymbolName::AppStore
+        );
+        assert_eq!(
+            QuickLaunchApp::FileManager.symbol(),
+            aurea_human_interfaces::SymbolName::Folder
+        );
+        assert_eq!(
+            QuickLaunchApp::Browser.symbol(),
+            aurea_human_interfaces::SymbolName::Globe
+        );
         assert_eq!(QuickLaunchApp::Mail.symbol(), aurea_human_interfaces::SymbolName::Mail);
     }
 
