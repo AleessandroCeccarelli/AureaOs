@@ -314,6 +314,7 @@ impl ShellRuntime {
             .ok_or_else(|| "The trusted Shell power capability is unavailable".to_string())?;
         let result = handle.cancel_request(&request_id).map_err(|error| error.to_string())?;
         self.pending_power_request = Some(result);
+        self.desktop.panels.close();
         Ok(())
     }
 
@@ -332,6 +333,7 @@ impl ShellRuntime {
                 if let Ok(snapshot) = &result {
                     self.pending_power_request = Some(snapshot.clone());
                 }
+                self.desktop.panels.close();
                 self.last_power_result = Some(result);
                 self.power_result_receiver = None;
             }
@@ -347,6 +349,7 @@ impl ShellRuntime {
         if let Some(receiver) = &self.power_request_receiver {
             while let Ok(request) = receiver.try_recv() {
                 self.pending_power_request = Some(request);
+                self.desktop.panels.show(DesktopPanel::PowerConfirmation);
             }
         }
     }
@@ -384,7 +387,10 @@ impl ShellRuntime {
                 self.desktop.dismiss_panels();
                 match self.power_confirmation_handle.as_ref() {
                     Some(handle) => match handle.request_action(action) {
-                        Ok(request) => self.pending_power_request = Some(request),
+                        Ok(request) => {
+                            self.pending_power_request = Some(request);
+                            self.desktop.panels.show(DesktopPanel::PowerConfirmation);
+                        },
                         Err(error) => {
                             eprintln!("AureaOS: unable to create {:?} request: {error}", action);
                         }
