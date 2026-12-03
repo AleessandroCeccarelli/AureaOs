@@ -18,9 +18,8 @@ use aurea_desktop_api::desktop::DesktopTrashState;
 use crate::{
     desktop::{
         DesktopIconTextureKey, DesktopTheme, aurea_launcher_mark_asset,
-        colosseum_launcher_relief_asset, desktop_context_menu_asset,
-        desktop_icon_asset, desktop_item_geometries, fluent_settings_symbol_asset,
-        load_desktop_icon_snapshot,
+        colosseum_launcher_relief_asset, desktop_context_menu_asset, desktop_icon_asset,
+        desktop_item_geometries, fluent_settings_symbol_asset, load_desktop_icon_snapshot,
     },
     render::{RenderScene, shm_buffer::ShmBufferSnapshot},
     renderer::RenderTarget,
@@ -534,8 +533,13 @@ impl SmithayDrmOutput {
         // plate. The master is theme-aware, transparent, and remains behind
         // future search/app content while spanning the complete panel.
         let relief = colosseum_launcher_relief_asset(scene.context_menu_theme());
-        if let Some(relief_snapshot) = self.desktop_artwork_snapshots.get(&relief.key).and_then(Option::as_ref) {
-            self.desktop_artwork_cache.prepare(renderer, relief.key, relief_snapshot.clone())
+        if let Some(relief_snapshot) = self
+            .desktop_artwork_snapshots
+            .get(&relief.key)
+            .and_then(Option::as_ref)
+        {
+            self.desktop_artwork_cache
+                .prepare(renderer, relief.key, relief_snapshot.clone())
                 .map_err(|error| format!("Colosseum Launcher relief upload failed: {error}"))?;
             if let Some(element) = self.desktop_artwork_cache.render_element_with_alpha(
                 &relief.key,
