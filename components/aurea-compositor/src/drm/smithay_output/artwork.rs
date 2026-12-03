@@ -379,7 +379,7 @@ impl SmithayDrmOutput {
         // The Launcher grows out of the Aurea mark instead of appearing in the
         // center of the screen. Its lower edge visually meets the mark while
         // the broad panel expands to the right.
-        let panel_width = (logical_width * 0.72).min(1040.0);
+        let panel_width = (logical_width * 0.78).min(1280.0);
         let panel_height = (logical_height * 0.70).min(720.0);
         let panel_x = (dock.launcher_mark.x + dock.launcher_mark.width * 0.68)
             .min((logical_width - 32.0).max(0.0));
@@ -431,6 +431,53 @@ impl SmithayDrmOutput {
         self.desktop_artwork_cache
             .prepare(renderer, key, snapshot.clone())
             .map_err(|error| format!("Launcher panel upload failed: {error}"))?;
+
+        // A restrained offset shadow separates the large translucent surface
+        // from the wallpaper without introducing a second visual language.
+        let shadow_key = DesktopIconTextureKey {
+            asset_id: "system:aurea-launcher-shadow",
+            revision: 1,
+            pixel_size: texture_width,
+        };
+        if !self.desktop_artwork_snapshots.contains_key(&shadow_key) {
+            self.desktop_artwork_snapshots.insert(
+                shadow_key,
+                Some(dock_surface_snapshot(
+                    texture_width,
+                    texture_height,
+                    [0, 0, 0],
+                    [0, 0, 0],
+                    0.16,
+                    radius_x + 2.0,
+                    radius_y + 2.0,
+                )?),
+            );
+        }
+        let shadow = self.desktop_artwork_snapshots
+            .get(&shadow_key)
+            .and_then(Option::as_ref)
+            .ok_or_else(|| "Launcher shadow snapshot is unavailable".to_owned())?;
+        self.desktop_artwork_cache
+            .prepare(renderer, shadow_key, shadow.clone())
+            .map_err(|error| format!("Launcher shadow upload failed: {error}"))?;
+
+        let shadow_location = (
+            f64::from((panel_x - 6.0) * scale),
+            f64::from((panel_y + 7.0) * scale),
+        );
+        let shadow_size = (
+            (f64::from(panel_width + 12.0) * scale).round() as i32,
+            (f64::from(panel_height + 12.0) * scale).round() as i32,
+        );
+        if let Some(element) = self.desktop_artwork_cache.render_element(
+            &shadow_key,
+            shadow_location,
+            shadow_size,
+            scale,
+            smithay::backend::renderer::element::Kind::Unspecified,
+        ) {
+            elements.insert(0, element.into());
+        }
 
         let location = (
             f64::from(panel_x * scale),
