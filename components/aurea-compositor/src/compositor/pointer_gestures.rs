@@ -534,7 +534,7 @@ mod owner_tests {
         let display = Display::<super::AureaCompositor>::new()
             .expect("Wayland display should initialize for the gesture integration test");
         let (sender, receiver) = desktop_interaction_channel();
-        let mut compositor = super::AureaCompositor::new(&display.handle(), sender, aurea_desktop_api::desktop::dock::DockPresentationController::new());
+        let mut compositor = super::AureaCompositor::new(&display.handle(), sender, aurea_desktop_api::desktop::DockPresentationController::new());
         let device = InputDeviceId(42);
 
         compositor.handle_swipe_begin(device, 3, 10);
@@ -561,7 +561,7 @@ mod owner_tests {
         let display = Display::<super::AureaCompositor>::new()
             .expect("Wayland display should initialize for the cancelled gesture test");
         let (sender, receiver) = desktop_interaction_channel();
-        let mut compositor = super::AureaCompositor::new(&display.handle(), sender, aurea_desktop_api::desktop::dock::DockPresentationController::new());
+        let mut compositor = super::AureaCompositor::new(&display.handle(), sender, aurea_desktop_api::desktop::DockPresentationController::new());
         let device = InputDeviceId(43);
 
         compositor.handle_swipe_begin(device, 3, 20);
