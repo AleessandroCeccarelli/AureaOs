@@ -42,25 +42,43 @@ impl SmithayDrmOutput {
         let Some(dock) = scene.dock() else {
             return Ok(());
         };
-        if !dock.visible || !dock.is_valid((target.width() as f32 / target.effective_scale() as f32,
-            target.height() as f32 / target.effective_scale() as f32)) {
+        let scale = target.effective_scale();
+        let logical_output = (
+            target.width() as f32 / scale as f32,
+            target.height() as f32 / scale as f32,
+        );
+        if !dock.visible || !dock.is_valid(logical_output) {
             return Ok(());
         }
 
-        let scale = target.effective_scale();
-        let render_width = (dock.surface.width * scale).round().clamp(1.0, 8192.0) as u32;
-        let render_height = (dock.surface.height * scale).round().clamp(1.0, 1024.0) as u32;
+        let render_width = (f64::from(dock.surface.width) * scale)
+            .round()
+            .clamp(1.0, 8192.0) as u32;
+        let render_height = (f64::from(dock.surface.height) * scale)
+            .round()
+            .clamp(1.0, 1024.0) as u32;
         // The shared artwork cache is intentionally bounded to 256px assets.
         // Stretch a compact strip across the output while compensating its
         // horizontal corner radius so the final logical radius stays circular.
         let texture_width = 256_u32;
         let texture_height = render_height.min(256).max(1);
-        let radius_x = dock.corner_radius * scale * texture_width as f32 / render_width as f32;
-        let radius_y = dock.corner_radius * scale * texture_height as f32 / render_height as f32;
+        let radius_x = (f64::from(dock.corner_radius) * scale
+            * f64::from(texture_width)
+            / f64::from(render_width)) as f32;
+        let radius_y = (f64::from(dock.corner_radius) * scale
+            * f64::from(texture_height)
+            / f64::from(render_height)) as f32;
         let key = DesktopIconTextureKey {
             asset_id: "system:aurea-dock-surface",
-            revision: dock_surface_revision(dock.surface_rgb, dock.border_rgb,
-                dock.surface_opacity, radius_x, radius_y, texture_width, texture_height),
+            revision: dock_surface_revision(
+                dock.surface_rgb,
+                dock.border_rgb,
+                dock.surface_opacity,
+                radius_x,
+                radius_y,
+                texture_width,
+                texture_height,
+            ),
             pixel_size: texture_width.max(texture_height),
         };
         if !self.desktop_artwork_snapshots.contains_key(&key) {
@@ -77,10 +95,13 @@ impl SmithayDrmOutput {
                 )?),
             );
         }
-        let snapshot = self.desktop_artwork_snapshots.get(&key)
+        let snapshot = self
+            .desktop_artwork_snapshots
+            .get(&key)
             .and_then(Option::as_ref)
             .ok_or_else(|| "AureaOS Dock surface snapshot is unavailable".to_owned())?;
-        self.desktop_artwork_cache.prepare(renderer, key, snapshot.clone())
+        self.desktop_artwork_cache
+            .prepare(renderer, key, snapshot.clone())
             .map_err(|error| format!("AureaOS Dock surface upload failed: {error}"))?;
 
         let location = (
@@ -92,7 +113,10 @@ impl SmithayDrmOutput {
             i32::try_from(render_height).map_err(|_| "Dock surface height exceeds GLES bounds")?,
         );
         if let Some(element) = self.desktop_artwork_cache.render_element(
-            &key, location, size, scale,
+            &key,
+            location,
+            size,
+            scale,
             smithay::backend::renderer::element::Kind::Unspecified,
         ) {
             // Smithay consumes front-to-back elements. Insert before windows;
