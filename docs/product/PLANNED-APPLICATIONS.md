@@ -98,8 +98,8 @@ The repository already contains design resources, CSS theme tokens, and document
 - **Material Design as a reference:** use its strengths in hierarchy, reusable components, and interaction states without copying Android's identity.
 - **Shared typography:** use the system typography rules once the default font is selected. Aurea Sans remains a candidate, not an approved typeface.
 - **Consistent components:** common spacing, corner radii, buttons, fields, menus, icons, focus states, animations, and accessibility rules.
-- **Approved palette:** blue-gray surfaces and a soft blue primary accent form the visual foundation. Warm ivory, graphite, gold, and bronze may be used as restrained secondary accents where appropriate, not as the dominant palette.
-- **Coordinated dark theme:** dark neutral and blue-gray surfaces, readable light text, and controlled accents.
+- **Approved palette:** Windows 11 color continuity with neutral light/dark surfaces, graphite text, subtle neutral boundaries and a familiar blue accent reserved for interactive states. Brand colors remain confined to approved identity artwork.
+- **Coordinated dark theme:** neutral charcoal surfaces, readable light text and a coordinated light-blue interactive accent.
 - **Contextual translucency:** black translucent surfaces may be used for selected floating panels and media controls, not indiscriminately throughout every application.
 
 The canonical source of truth for visual tokens is:
