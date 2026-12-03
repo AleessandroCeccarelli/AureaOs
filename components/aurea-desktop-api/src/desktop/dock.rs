@@ -312,11 +312,90 @@ impl LauncherTransition {
     }
 }
 
+/// Sampled Dock motion state consumed by the compositor for one frame.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DockMotionPresentation {
+    /// Opacity multiplier from fully hidden (0) to fully visible (1).
+    pub progress: f32,
+    /// Vertical displacement in logical pixels; positive values move down.
+    pub offset_y: f32,
+    /// Keep requesting frames while the transition is active.
+    pub active: bool,
+    /// Whether the Dock still contributes artwork, including during closing.
+    pub visible: bool,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct DockTransition {
+    from: f32,
+    to: f32,
+    started: std::time::Instant,
+    duration: std::time::Duration,
+}
+
+impl Default for DockTransition {
+    fn default() -> Self {
+        Self {
+            from: 1.0,
+            to: 1.0,
+            started: std::time::Instant::now(),
+            duration: std::time::Duration::ZERO,
+        }
+    }
+}
+
+impl DockTransition {
+    const REVEAL: std::time::Duration = std::time::Duration::from_millis(180);
+    const RETRACT: std::time::Duration = std::time::Duration::from_millis(150);
+    const DISTANCE: f32 = 12.0;
+
+    fn sample(self, now: std::time::Instant) -> DockMotionPresentation {
+        let linear = if self.duration.is_zero() {
+            1.0
+        } else {
+            (now.saturating_duration_since(self.started).as_secs_f32()
+                / self.duration.as_secs_f32()).clamp(0.0, 1.0)
+        };
+        let eased = if self.to >= self.from {
+            1.0 - (1.0 - linear).powi(3)
+        } else {
+            linear.powi(3)
+        };
+        let progress = (self.from + (self.to - self.from) * eased).clamp(0.0, 1.0);
+        let active = !self.duration.is_zero() && linear < 1.0;
+        DockMotionPresentation {
+            progress,
+            offset_y: (1.0 - progress) * Self::DISTANCE,
+            active,
+            visible: progress > 0.001 || self.to > 0.0,
+        }
+    }
+
+    fn set_visible(&mut self, visible: bool, now: std::time::Instant) {
+        let current = self.sample(now).progress;
+        let target = if visible { 1.0 } else { 0.0 };
+        if (current - target).abs() <= f32::EPSILON {
+            *self = Self { from: target, to: target, started: now, duration: std::time::Duration::ZERO };
+            return;
+        }
+        if (self.to - target).abs() <= f32::EPSILON && self.sample(now).active {
+            return;
+        }
+        *self = Self {
+            from: current,
+            to: target,
+            started: now,
+            duration: if visible { Self::REVEAL } else { Self::RETRACT },
+        };
+    }
+}
+
 /// Thread-safe shell-to-compositor channel for live Dock and Launcher presentation.
 #[derive(Clone, Debug, Default)]
 pub struct DockPresentationController {
     style: std::sync::Arc<std::sync::RwLock<DockPresentationStyle>>,
     launcher: std::sync::Arc<std::sync::Mutex<LauncherTransition>>,
+    dock: std::sync::Arc<std::sync::Mutex<DockTransition>>,
 }
 
 impl DockPresentationController {
@@ -334,6 +413,22 @@ impl DockPresentationController {
 
     pub fn style(&self) -> DockPresentationStyle {
         *self.style.read().unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// Changes Dock visibility while preserving the sampled position on reversal.
+    pub fn set_dock_visible(&self, visible: bool) {
+        self.dock
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .set_visible(visible, std::time::Instant::now());
+    }
+
+    /// Returns the sampled Dock transition for one compositor frame.
+    pub fn dock_presentation(&self, now: std::time::Instant) -> DockMotionPresentation {
+        self.dock
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .sample(now)
     }
 
     /// Changes Launcher visibility, preserving the sampled position on reversal.
