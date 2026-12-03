@@ -382,8 +382,19 @@ impl ShellRuntime {
             }
             DesktopInteraction::PowerActionRequested { action } => {
                 self.desktop.dismiss_panels();
-                if let Err(error) = crate::power_actions::request(action) {
-                    eprintln!("AureaOS: unable to execute {:?}: {error}", action);
+                match self.power_confirmation_handle.as_ref() {
+                    Some(handle) => match handle.request_action(action) {
+                        Ok(request) => self.pending_power_request = Some(request),
+                        Err(error) => {
+                            eprintln!("AureaOS: unable to create {:?} request: {error}", action);
+                        }
+                    },
+                    None => {
+                        eprintln!(
+                            "AureaOS: Power1 is unavailable; {:?} was not executed",
+                            action
+                        );
+                    }
                 }
             }
             DesktopInteraction::DismissContextMenu => {
