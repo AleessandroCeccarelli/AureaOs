@@ -19,8 +19,8 @@ use crate::{
     desktop::{
         DesktopIconTextureKey, DesktopTheme, aurea_launcher_mark_asset,
         colosseum_launcher_relief_asset, desktop_context_menu_asset, desktop_icon_asset,
-        launcher_power_action_asset,
-        desktop_item_geometries, fluent_settings_symbol_asset, load_desktop_icon_snapshot,
+        desktop_item_geometries, fluent_settings_symbol_asset, launcher_power_action_asset,
+        load_desktop_icon_snapshot,
     },
     render::{RenderScene, shm_buffer::ShmBufferSnapshot},
     renderer::RenderTarget,
@@ -210,7 +210,11 @@ impl SmithayDrmOutput {
                 self.preload_asset_snapshot(&root, &descriptor);
             }
 
-            for action in [PowerAction::Shutdown, PowerAction::Restart, PowerAction::Suspend] {
+            for action in [
+                PowerAction::Shutdown,
+                PowerAction::Restart,
+                PowerAction::Suspend,
+            ] {
                 for scale in [1.0, 1.5, 2.0, 3.0] {
                     let descriptor = launcher_power_action_asset(action, theme, scale);
                     self.preload_asset_snapshot(&root, &descriptor);
@@ -581,7 +585,10 @@ impl SmithayDrmOutput {
         for (index, action) in power_actions.into_iter().enumerate() {
             let descriptor = launcher_power_action_asset(action, scene.context_menu_theme(), scale);
             let key = descriptor.key;
-            let Some(snapshot) = self.desktop_artwork_snapshots.get(&key).and_then(Option::as_ref)
+            let Some(snapshot) = self
+                .desktop_artwork_snapshots
+                .get(&key)
+                .and_then(Option::as_ref)
             else {
                 continue;
             };
