@@ -22,8 +22,6 @@
   --aurea-accent-primary: #0078d4;
   --aurea-accent-strong: #0067c0;
   --aurea-accent-soft: rgba(0, 120, 212, 0.12);
-  --aurea-accent-warm: #0078d4;
-  --aurea-accent-warm-soft: rgba(0, 120, 212, 0.12);
 
   --aurea-success: #107c10;
   --aurea-warning: #9d5d00;
@@ -102,8 +100,6 @@
   --aurea-accent-primary: #60cdff;
   --aurea-accent-strong: #4cc2ff;
   --aurea-accent-soft: rgba(96, 205, 255, 0.14);
-  --aurea-accent-warm: #60cdff;
-  --aurea-accent-warm-soft: rgba(96, 205, 255, 0.14);
 
   --aurea-success: #6ccb5f;
   --aurea-warning: #fce100;
