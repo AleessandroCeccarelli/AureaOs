@@ -15,7 +15,9 @@ pub enum NetworkStatus {
     Unavailable,
     Disconnected,
     Wired,
-    Wireless { signal_percent: u8 },
+        Wireless {
+        signal_percent: u8,
+    }
 }
 
 /// A connected peripheral exposed by the device service.
@@ -78,6 +80,11 @@ mod tests {
     fn wireless_signal_is_clamped_to_a_valid_percentage() {
         let mut status = SystemStatus::default();
         status.set_network(NetworkStatus::Wireless { signal_percent: 140 });
-        assert_eq!(status.network(), NetworkStatus::Wireless { signal_percent: 100 });
+        assert_eq!(
+            status.network(),
+            NetworkStatus::Wireless {
+                signal_percent: 100
+            }
+        );
     }
 }
