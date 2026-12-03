@@ -25,7 +25,7 @@ fn render_scene_captures_the_shared_desktop_selection() {
     let display = Display::<AureaCompositor>::new()
         .expect("Wayland display should initialize for the selection snapshot test");
     let (interactions, _receiver) = desktop_interaction_channel();
-    let compositor = AureaCompositor::new(&display.handle(), interactions.clone(, aurea_desktop_api::desktop::DockPresentationController::new()));
+    let compositor = AureaCompositor::new(&display.handle(), interactions.clone(), aurea_desktop_api::desktop::DockPresentationController::new());
 
     interactions
         .send(DesktopInteraction::DesktopItemSelected {
