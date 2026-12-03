@@ -31,6 +31,10 @@ impl RequestStore {
             PowerRequestState::AwaitingConfirmation | PowerRequestState::Processing
         ))
     }
+
+    pub(crate) fn has_processing_request(&self) -> bool {
+        self.requests.values().any(|request| request.state() == PowerRequestState::Processing)
+    }
     pub(crate) fn expire_pending(&mut self, now: std::time::Instant) {
         for request in self.requests.values_mut() {
             if request.state() == PowerRequestState::AwaitingConfirmation && request.is_expired_at(now) {
