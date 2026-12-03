@@ -193,6 +193,29 @@ mod tests {
     }
 
     #[test]
+    fn shell_builds_a_valid_output_local_dock_snapshot() {
+        let state = DesktopState::default();
+        let dock = state
+            .dock_presentation((1920.0, 1080.0), false, false, (960.0, 540.0))
+            .unwrap();
+
+        assert!(dock.visible);
+        assert!(dock.is_valid((1920.0, 1080.0)));
+        assert_eq!(dock.surface.y + dock.surface.height, 1068.0);
+    }
+
+    #[test]
+    fn intelligent_dock_snapshot_retracts_for_fullscreen_windows() {
+        let state = DesktopState::default();
+        let dock = state
+            .dock_presentation((1920.0, 1080.0), true, false, (960.0, 540.0))
+            .unwrap();
+
+        assert!(!dock.visible);
+        assert!(!dock.contains_pointer((30.0, 1040.0)));
+    }
+
+    #[test]
     fn theme_toggle_selects_the_matching_trash_artwork() {
         let mut state = DesktopState::default();
         let light = state.trash_artwork_svg();
