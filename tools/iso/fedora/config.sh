@@ -170,6 +170,22 @@ for size in 96 128 192 256; do
     install -m 0644 "$asset" "$LAUNCHER_ASSET_TARGET/"
 done
 
+# Export the Microsoft Fluent Settings symbol into bounded RGBA8 assets.
+# SVG parsing stays in the build environment; the compositor uses OpenGL ES textures.
+bash "$SOURCE/tools/assets/render-settings-symbols.sh"
+SETTINGS_SYMBOL_SOURCE="$SOURCE/aurea-human-interfaces/symbols/generated/settings"
+SETTINGS_SYMBOL_TARGET=/usr/share/aureaos/human-interfaces/symbols/generated/settings
+install -d -m 0755 "$SETTINGS_SYMBOL_TARGET"
+for theme in light dark; do
+    for size in 24 36 48 72; do
+        asset="$SETTINGS_SYMBOL_SOURCE/settings-regular-$theme-$size.rgba"
+        expected_bytes=$((size * size * 4))
+        [[ -s "$asset" ]] || fail "generated Fluent Settings symbol is missing: $theme/$size"
+        [[ "$(stat -c '%s' "$asset")" == "$expected_bytes" ]] || fail "Fluent Settings symbol has an invalid byte length: $theme/$size"
+        install -m 0644 "$asset" "$SETTINGS_SYMBOL_TARGET/"
+    done
+done
+
 # Generate the six approved Trash SVG variants as bounded RGBA8 runtime
 # textures. The SVG masters stay in Human Interfaces; librsvg and the PNG
 # conversion helper are build-only tools and are removed with SOURCE below.
