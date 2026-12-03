@@ -28,7 +28,7 @@ Visual effects must never compromise readability, responsiveness, or usability.
 
 ## 3. Visual Identity
 
-AureaOS uses a blue-gray visual foundation with a soft blue primary accent. A restrained warm gold/amber accent is reserved for selected identity highlights.
+AureaOS follows the neutral color direction of Windows 11: calm light and dark surfaces, graphite text, and a familiar blue accent for interactive states. AureaOS retains its own brand mark, iconography and components; the color reference exists to preserve user continuity, not to copy Windows artwork or branding.
 
 The visual language is based on:
 
@@ -50,23 +50,19 @@ The canonical semantic color tokens are maintained in `aurea-human-interfaces/de
 
 The light theme uses:
 
-- A soft blue-gray desktop background.
-- White or near-white window surfaces.
-- Dark, readable text.
-- Soft blue primary actions and focus states.
-- Restrained warm identity accents.
-- Subtle borders and shadows.
+- A neutral, light desktop canvas and white window surfaces.
+- Graphite text with clear secondary hierarchy.
+- Windows-inspired blue for primary actions, selection and focus.
+- Subtle neutral borders and shadows.
 
 ### 4.2 Dark Theme
 
 The dark theme uses:
 
-- Deep blue-gray desktop backgrounds.
-- Dark slate window surfaces.
-- Soft, readable foreground text.
-- Consistent blue primary accents.
-- Restrained warm identity highlights.
-- Carefully controlled contrast and transparency.
+- Neutral charcoal desktop and window surfaces.
+- Soft, readable light foreground text.
+- A coordinated light-blue interactive accent.
+- Subtle neutral boundaries and carefully controlled transparency.
 
 Pure black must not become the default background for every component.
 
@@ -74,7 +70,7 @@ Pure black must not become the default background for every component.
 
 Colors must be defined through shared semantic tokens rather than independently selected in each application.
 
-The design system distinguishes primary and secondary accents, surfaces, text, borders, focus, selection, and status states. The warm accent is not a replacement for semantic colors and must not be used as the dominant interface palette.
+The design system distinguishes interactive accent, surfaces, text, borders, focus, selection and status states. The blue accent is reserved for meaningful interactive emphasis; large surfaces remain neutral. Status colors retain their own semantic meanings.
 
 ## 5. Transparency and Glass Effects
 
