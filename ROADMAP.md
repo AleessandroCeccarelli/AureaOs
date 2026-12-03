@@ -37,6 +37,18 @@ Developing first-party replacements for these application categories may be cons
 
 ### Immediate desktop priorities
 
+**Current implementation checkpoint — 3 December 2026:** the Dock/Launcher work is now represented in the compositor's Smithay GLES2/EGL artwork path, but it is not a complete desktop shell. The Dock plate and Aurea mark render as compositor-owned artwork; Launcher open state is shared from Shell to compositor and a large translucent panel is drawn anchored to the mark. Light/Dark material and 22 px corner geometry are aligned. Launcher contents, focus, search, Quaero integration, Dock sections, status services, Quick Settings and complete visibility policy remain incomplete. The agreed macOS-inspired Launcher motion is not yet implemented: no transition clock/controller or animation-driven redraw scheduling has been connected. No build/test/CI or hardware validation has been run for this latest artwork block.
+
+The active development scope is the AureaOS desktop itself. First-party end-user applications, including Fides, are deferred until the core shell is usable.
+
+1. Implement interruptible Launcher open/close motion with short easing, subtle opacity and scale/translation from the Aurea mark, and frame scheduling until completion.
+2. Finish the Launcher visual composition, then add keyboard-first search, focus/dismissal and application content; Quaero remains the single global search service, not a second Launcher search engine.
+3. Complete the Dock's three zones (Aurea/launcher and workspaces, running applications, system status), pointer/keyboard interaction, previews and integration with window state.
+4. Connect Dock, Launcher and Quaero to compositor input, focus, window/workspace state and shell lifecycle. Render and hit-test surfaces through the existing Smithay GLES2/EGL scene path; do not put search or filesystem work in the compositor.
+5. Complete service-backed Quick Settings, overview/window switching, notifications, context menus and desktop item artwork.
+6. Perform one grouped Fedora Linux 45 verification and physical visual session after this desktop block; distinguish CI success from actual monitor presentation.
+
+
 The active development scope is the AureaOS desktop itself. First-party end-user applications, including Fides, are deferred until the core shell is usable.
 
 1. Implement the floating Dock as a real shell surface: three zones (Aurea/launcher and workspaces, running applications, system status), visual states, pointer and keyboard interaction, and integration with window state.
