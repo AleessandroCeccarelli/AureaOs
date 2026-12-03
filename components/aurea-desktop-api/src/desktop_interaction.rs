@@ -25,6 +25,25 @@ pub struct DesktopPosition {
     pub y: i32,
 }
 
+/// A system power action requested by an explicit user interaction.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum PowerAction {
+    Shutdown,
+    Restart,
+    Suspend,
+}
+
+impl PowerAction {
+    /// Maps the semantic action to the systemd-logind operation requested by systemctl.
+    pub const fn systemctl_verb(self) -> &'static str {
+        match self {
+            Self::Shutdown => "poweroff",
+            Self::Restart => "reboot",
+            Self::Suspend => "suspend",
+        }
+    }
+}
+
 /// A desktop-level intent resolved from a physical input gesture.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum DesktopInteraction {
@@ -42,6 +61,8 @@ pub enum DesktopInteraction {
     DismissActivePanel,
     /// Toggles the application launcher from the Dock's Aurea mark.
     ToggleLauncher,
+    /// Requests a system power action from a Launcher control.
+    PowerActionRequested { action: PowerAction },
     /// Dismisses the desktop context menu without affecting other panels.
     DismissContextMenu,
     /// Activates a command selected from the desktop context menu.
