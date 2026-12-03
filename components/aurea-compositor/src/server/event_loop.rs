@@ -14,7 +14,7 @@ use std::{
 #[cfg(feature = "drm")]
 use aurea_desktop_api::{
     desktop_interaction::DesktopInteractionSender,
-    desktop::dock::DockPresentationController,
+    desktop::DockPresentationController,
     input::{
         DesktopPointerBehaviorCommand, PointerSettingsCommand, TouchpadSettingsCommand,
         desktop_pointer_behavior_channel, pointer_settings_channel, touchpad_settings_channel,
@@ -22,7 +22,7 @@ use aurea_desktop_api::{
 };
 use aurea_desktop_api::{
     desktop_interaction::desktop_interaction_channel, display::DisplayColorController,
-    desktop::dock::DockPresentationController,
+    desktop::DockPresentationController,
     keyboard::KeyboardLayoutId,
 };
 use smithay::reexports::calloop::EventLoop;
