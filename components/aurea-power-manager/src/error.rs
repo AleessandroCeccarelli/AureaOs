@@ -10,6 +10,7 @@ pub enum PowerManagerError {
     ConfirmationDenied,
     AnotherTransitionInProgress,
     BackendUnavailable,
+    PlatformConnectionUnavailable,
     BackendRejected,
 }
 impl std::fmt::Display for PowerManagerError {
@@ -22,6 +23,7 @@ impl std::fmt::Display for PowerManagerError {
             Self::ConfirmationDenied => "Shell confirmation is not authorized",
             Self::AnotherTransitionInProgress => "another power transition is in progress",
             Self::BackendUnavailable => "power backend is unavailable",
+            Self::PlatformConnectionUnavailable => "system power service connection is unavailable",
             Self::BackendRejected => "power backend rejected the transition",
         };
         f.write_str(message)
