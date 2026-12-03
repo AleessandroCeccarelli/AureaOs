@@ -397,8 +397,8 @@ impl SmithayDrmOutput {
         // The Launcher grows out of the Aurea mark instead of appearing in the
         // center of the screen. Its lower edge visually meets the mark while
         // the broad panel expands to the right.
-        let panel_width = (logical_width * 0.78).min(1280.0);
-        let panel_height = (logical_height * 0.70).min(720.0);
+        let panel_width = (logical_width * 0.50).min(1280.0);
+        let panel_height = (logical_height * 0.65).min(720.0);
         let panel_x = (dock.launcher_mark.x + dock.launcher_mark.width * 0.68)
             .min((logical_width - 32.0).max(0.0));
         let panel_y = (dock.launcher_mark.y + 12.0 - panel_height).max(16.0);
