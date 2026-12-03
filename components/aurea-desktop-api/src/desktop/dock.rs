@@ -467,6 +467,29 @@ mod launcher_transition_tests {
     use std::time::{Duration, Instant};
 
     #[test]
+    fn dock_reveals_and_retracts_with_bounded_motion() {
+        let controller = DockPresentationController::new();
+        let start = Instant::now();
+        controller.set_dock_visible(false);
+        let hidden = controller.dock_presentation(start + Duration::from_millis(200));
+        assert!(!hidden.visible);
+        assert_eq!(hidden.progress, 0.0);
+
+        controller.set_dock_visible(true);
+        let opening = controller.dock_presentation(Instant::now() + Duration::from_millis(90));
+        assert!(opening.visible);
+        assert!(opening.active);
+        assert!(opening.progress > 0.0 && opening.progress < 1.0);
+        assert!(opening.offset_y > 0.0 && opening.offset_y < 12.0);
+
+        controller.set_dock_visible(false);
+        let closing = controller.dock_presentation(Instant::now() + Duration::from_millis(200));
+        assert!(!closing.active);
+        assert_eq!(closing.progress, 0.0);
+        assert!(!closing.visible);
+    }
+
+    #[test]
     fn launcher_opens_and_closes_with_a_bounded_transition() {
         let controller = DockPresentationController::new();
         let start = Instant::now();
