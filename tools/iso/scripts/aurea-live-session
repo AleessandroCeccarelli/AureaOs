@@ -20,14 +20,14 @@ has_drm_card() {
 }
 
 waited=0
-while [ "$waited" -lt 60 ]; do
+while [ "$waited" -lt 240 ]; do
     has_drm_card && break
     sleep 0.25
     waited=$((waited + 1))
 done
 
 if [ ! -d /dev/dri ]; then
-    message="No /dev/dri directory appeared within the 15-second startup window; the kernel has not exposed a DRM device."
+    message="No /dev/dri directory appeared within the 60-second startup window; the kernel has not exposed a DRM device."
 elif ! has_drm_card; then
     message="No DRM card node appeared within the 15-second startup window; inspect kernel driver binding and DRM initialization."
 else
