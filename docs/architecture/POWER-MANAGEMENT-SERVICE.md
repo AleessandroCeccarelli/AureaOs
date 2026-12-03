@@ -145,3 +145,9 @@ The domain core has no D-Bus or systemd dependency. The transport adapter obtain
 The `aurea-power-manager` crate now provides `LogindBackend` in its own module. It opens a system-bus connection and maps the stable AureaOS actions to the documented logind Manager methods: `shutdown` → `PowerOff`, `restart` → `Reboot`, and `suspend` → `Suspend`. Each method requests interactive authorization so logind/Polkit remain the final authority. Connection failures and rejected operations are returned as distinct typed service errors. The adapter contains no command execution path.
 
 The adapter is constructed by the new D-Bus service process, but public confirmation is still denied to every caller. It therefore cannot yet execute power actions through the public interface. Do not package or activate it in the Fedora image until trusted Shell confirmation and the remaining session integration are complete.
+
+### 9.3 In-process Shell transport integration
+
+The active Shell now starts the Power1 session-bus adapter on a dedicated background thread in the same desktop process. The startup path retains the private ShellConfirmationHandle in ShellRuntime, while the D-Bus adapter forwards accepted request snapshots through an in-process channel. The runtime drains that inbox from its normal loop and retains the latest pending request for a future confirmation surface. If the system bus or logind connection is unavailable, desktop startup continues and power actions remain disabled.
+
+This integration does not yet execute a transition: remote D-Bus confirmation remains deny-all, and the Shell has no confirmation dialog wired to the pending-request state. The handle is retained for that next UI step. Its synchronous confirmation method must be dispatched away from the Shell event loop because the logind backend is blocking. Do not treat receipt of a request as approval.
