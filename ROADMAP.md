@@ -32,12 +32,16 @@ Developing first-party replacements for these application categories may be cons
 
 ## Current Status
 
-**Latest verified desktop source CI (4 December 2026; commit `ac146624a1c86d6759c88bb310f95825689bf355`):** [Run 47324276950](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47324276950) passed all four jobs: Rust formatting, dependency security audit, Fedora 45 native media/desktop compatibility, and Fedora 45 workspace build/tests including DRM/GLES. It includes the power-confirmation keyboard controls. This validates source only; KIWI ISO creation, QEMU boot, and physical DRM/KMS output remain separate gates.
+**Latest verified source CI (4 December 2026):** [Run 47326881718](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47326881718) passed all four jobs on `888a42c58c87a70205a1c9d504b03b9f8634fb3f`, including the power-modal key-repeat guard, Rust formatting, dependency audit and Fedora 45 workspace/DRM+GLES checks. Follow-up run [47327314321](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47327314321) is checking the image metadata update. CI is not evidence of a built or booted ISO.
 
 **ISO pipeline hardening:** commit `af014085cf498ca2f665a0058fee3eec90015c5e` passed all four jobs in run [47321616679](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47321616679), including the main-only production-build guard. The subsequent structural-validator change in commit `1a1e3cf2a8a0a5240006d467f3073381a427ccc8` passed all four jobs in run [47321678952](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47321678952).
 
 
-### Immediate desktop priorities
+### Immediate release priorities — 4 December 2026
+
+**Deadline: 5 December 2026.** Freeze new desktop features and focus on producing a clean Fedora 45 KIWI Live ISO from `main`, passing structural validation, then booting that exact checksummed ISO directly on the Lenovo. Required visible scope is the implemented wallpaper, pointer, Dock, Launcher, context menu and power panel. Quaero, Fides, app search/grid and incomplete Dock services are deferred. The previous direct-written USB stalled after kernel startup; a separate Ventoy failure occurred in dracut Live-root discovery. Neither failure is considered fixed until a fresh ISO is booted and the result observed.
+
+### Immediate desktop priorities (deferred until ISO boot acceptance)
 
 **Current implementation checkpoint — 4 December 2026:** the Dock is rendered as one continuous full-output-width floating bar with a bottom inset; the Aurea mark sits at its left. The Launcher is rendered in the Smithay GLES2/EGL artwork path, starts at the Aurea mark and extends rightward, with source geometry of 50% of logical output width (maximum 1280 px) and 65% of logical output height (maximum 720 px). Its left edge remains anchored during the 220 ms transition. Light/Dark material, 12 px shared corner radius, offset shadow and the approved original Colosseum PNG artwork are in source. The Launcher now draws a static search field plus “Preferiti” and “Tutte le applicazioni” headings; it does not yet accept search input or display application entries. The lower-right power controls have source-level pointer-to-Shell integration. Quaero, Fides and other first-party applications are intentionally deferred and are not prerequisites for the initial demonstrable desktop. Dock application sections, status services, Quick Settings and complete visibility policy remain incomplete. CI run [47314904682](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47314904682) passed the four automated source jobs; no current ISO build, QEMU boot or physical Lenovo validation is claimed.
 
