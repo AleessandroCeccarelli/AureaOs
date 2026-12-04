@@ -108,7 +108,7 @@ The repository contains:
 - Structural UEFI/GRUB/LiveOS/AureaOS payload validator: `tools/iso/tests/validate-live-image.sh`.
 - Recovery console and diagnostic script.
 
-The latest completed source CI run is [47327314321](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47327314321), which passed Rust formatting, dependency audit, Fedora 45 media/desktop compatibility, and Fedora 45 build/test workspace including DRM/GLES checks.
+The latest completed source CI run is [47328768897](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47328768897), which passed Rust formatting, dependency audit, Fedora 45 media/desktop compatibility, and Fedora 45 build/test workspace including DRM/GLES checks. The additional tty2 getty enablement validation is under CI in [run 47344266304](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47344266304).
 
 That CI run did **not** execute the current KIWI prepare/create flow or boot an ISO. Validation remains separated into these gates:
 
