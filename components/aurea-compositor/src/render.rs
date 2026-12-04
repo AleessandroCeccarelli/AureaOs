@@ -12,6 +12,7 @@ pub mod hit_test;
 pub mod shm_buffer;
 pub mod shm_surface;
 pub mod surface_tree;
+pub mod text;
 
 #[cfg(feature = "drm")]
 use std::collections::HashMap;
