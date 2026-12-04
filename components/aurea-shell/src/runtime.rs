@@ -20,6 +20,7 @@ use aurea_desktop_api::desktop::{
 };
 use aurea_desktop_api::desktop_interaction::{
     DesktopInteraction, DesktopInteractionReceiver, DesktopSelectionController,
+    PowerConfirmationController, PowerConfirmationPresentation,
 };
 use aurea_desktop_api::input::{
     DesktopPointerBehaviorController, DesktopPointerBehaviorSettings, InputDeviceId,
@@ -51,6 +52,7 @@ pub struct ShellRuntime {
     dock_presentation: DockPresentationController,
     pending_desktop_interactions: VecDeque<DesktopInteraction>,
     desktop_selection: DesktopSelectionController,
+    power_confirmation: PowerConfirmationController,
     power_request_receiver: Option<Receiver<PowerRequestSnapshot>>,
     pending_power_request: Option<PowerRequestSnapshot>,
     power_confirmation_handle: Option<ShellConfirmationHandle<LogindBackend>>,
@@ -115,6 +117,7 @@ impl ShellRuntime {
             dock_presentation,
             pending_desktop_interactions: VecDeque::new(),
             desktop_selection: DesktopSelectionController::default(),
+            power_confirmation: PowerConfirmationController::default(),
             power_request_receiver: None,
             pending_power_request: None,
             power_confirmation_handle: None,
@@ -230,6 +233,7 @@ impl ShellRuntime {
         interactions: DesktopInteractionReceiver,
     ) -> Result<(), ShellError> {
         self.desktop_selection = interactions.selection_controller();
+        self.power_confirmation = interactions.power_confirmation_controller();
 
         while self.state() == ShellState::Running {
             match receiver.recv_timeout(Duration::from_millis(50)) {
@@ -240,6 +244,7 @@ impl ShellRuntime {
 
             self.receive_power_requests();
             self.receive_power_result();
+            self.publish_power_confirmation();
 
             while let Ok(interaction) = interactions.try_recv() {
                 self.handle_desktop_interaction(interaction);
@@ -247,6 +252,17 @@ impl ShellRuntime {
         }
 
         Ok(())
+    }
+
+    /// Publishes only the semantic power action and lifecycle state to the compositor.
+    fn publish_power_confirmation(&self) {
+        let presentation = self.pending_power_request.as_ref().map(|request| {
+            PowerConfirmationPresentation {
+                action: request.action,
+                state: request.state,
+            }
+        });
+        self.power_confirmation.set(presentation);
     }
 
     /// Attaches the in-process Power1 inbox and retains its private Shell capability.
