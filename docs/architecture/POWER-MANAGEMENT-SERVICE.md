@@ -2,7 +2,7 @@
 
 # AureaOS Power Management Service
 
-**Status:** Core, Fedora logind adapter, D-Bus session transport, trusted in-process Shell confirmation, compositor confirmation panel and pointer controls implemented; Fedora packaging and complete localization pending  
+**Status:** Core, Fedora logind adapter, D-Bus session transport, trusted in-process Shell confirmation, compositor confirmation panel, pointer controls and basic keyboard confirmation/cancellation implemented; Fedora packaging, complete keyboard accessibility and complete localization pending  
 **Initial backend:** Fedora systemd-logind  
 **Application transport:** D-Bus session bus
 
@@ -104,7 +104,7 @@ Locale selection must use the existing AureaOS locale preference when available,
 1. **Implemented:** language-neutral Power Management API types in `aurea-desktop-api`, separate from compositor-to-Shell interactions.
 2. **Implemented:** D-Bus introspection contract, sender-scoped request handling and fail-closed public confirmation.
 3. **Implemented:** request lifecycle core and Fedora systemd-logind adapter.
-4. **Implemented:** trusted in-process Shell confirmation, Launcher request routing, native confirmation panel and worker-thread backend execution. Full keyboard accessibility and locale-aware artwork remain pending.
+4. **Implemented:** trusted in-process Shell confirmation, Launcher request routing, native confirmation panel, pointer controls, basic keyboard confirmation/cancellation and worker-thread backend execution. Full keyboard accessibility and locale-aware artwork remain pending.
 5. **Current packaging model:** the active Shell starts the adapter in-process; package the native desktop binary and its runtime dependencies. Do not add a separate privileged daemon or systemd user unit for the adapter.
 6. **Implemented at source level:** lifecycle and compositor interaction tests run in the workspace CI. End-to-end system-bus/logind behavior still requires validation in the Live image.
 7. **Pending:** validate the complete flow in a booted Fedora 45 Live ISO before describing power transitions as operational on the target hardware.
@@ -154,11 +154,11 @@ The public D-Bus confirmation method remains deny-all for untrusted callers. Onl
 
 ### 9.4 Explicit approval and worker execution boundary
 
-ShellRuntime now exposes separate operations for inspecting, cancelling and explicitly approving the pending request. Approval starts a dedicated worker thread; the synchronous logind call therefore does not block the Wayland/Shell event loop. The runtime receives the resulting request snapshot asynchronously for later presentation. Cancellation is available only while the request is still awaiting confirmation. These operations are connected to the native compositor-owned confirmation panel. Approval is accepted only from the explicit Confirm control; cancellation is accepted only from the explicit Cancel control. The worker-thread boundary keeps synchronous logind calls off the Shell event loop. No request is approved merely because it arrived over D-Bus.
+ShellRuntime now exposes separate operations for inspecting, cancelling and explicitly approving the pending request. Approval starts a dedicated worker thread; the synchronous logind call therefore does not block the Wayland/Shell event loop. The runtime receives the resulting request snapshot asynchronously for later presentation. Cancellation is available only while the request is still awaiting confirmation. These operations are connected to the native compositor-owned confirmation panel. Approval is accepted only from an explicit Confirm control or the panel's Enter/Space keyboard confirmation; cancellation is accepted only from an explicit Cancel control or Escape while confirmation is pending. The worker-thread boundary keeps synchronous logind calls off the Shell event loop. No request is approved merely because it arrived over D-Bus.
 
 ### 9.5 Launcher request path and panel state
 
-Launcher power intents are routed into the trusted in-process Shell capability. Shell creates a normal Power Manager request, stores its immutable snapshot, and marks PowerConfirmation as the active desktop panel. Requests arriving over the public D-Bus adapter enter the same pending-request state. The Smithay GLES2/EGL compositor draws a native confirmation panel with an action-specific title, request-state feedback, and explicit Conferma/Annulla controls. Pointer hit-testing uses the same 75%-width/62%-height panel geometry as rendering, consumes clicks inside the modal, and sends semantic ConfirmPowerRequest or CancelPowerRequest interactions to Shell. Shell performs the approved logind operation on a worker thread. This is source and automated-CI validated; Fedora image packaging, full keyboard accessibility, localized English labels, and physical interaction validation remain outstanding.
+Launcher power intents are routed into the trusted in-process Shell capability. Shell creates a normal Power Manager request, stores its immutable snapshot, and marks PowerConfirmation as the active desktop panel. Requests arriving over the public D-Bus adapter enter the same pending-request state. The Smithay GLES2/EGL compositor draws a native confirmation panel with an action-specific title, request-state feedback, and explicit Conferma/Annulla controls. Pointer hit-testing uses the same 75%-width/62%-height panel geometry as rendering, consumes clicks inside the modal, and sends semantic ConfirmPowerRequest or CancelPowerRequest interactions to Shell. While the modal is active, the compositor also consumes keyboard input so it cannot reach the client surface behind the panel: Enter, keypad Enter or Space confirms; Escape cancels a pending request, or dismisses the panel after the request is no longer awaiting confirmation. Shell performs the approved logind operation on a worker thread. This is source and automated-CI validated; Fedora image packaging, complete keyboard accessibility (including focus presentation and navigation), localized English labels, and physical interaction validation remain outstanding.
 
 ### 9.6 Launcher power-control labels
 
