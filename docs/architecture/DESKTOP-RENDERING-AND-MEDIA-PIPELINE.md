@@ -4,7 +4,7 @@
 
 **Current source snapshot:** 4 December 2026  
 **Target:** AureaOS Roma 1.0, Fedora Linux 45 x86_64  
-**Validation status:** Rust/Fedora CI passed on the current desktop implementation; current KIWI ISO, QEMU boot and physical Lenovo presentation are not yet verified.
+**Validation status (4 December 2026):** latest desktop source commit `ac146624a1c86d6759c88bb310f95825689bf355` passed all four Rust/Fedora CI jobs in run [47324276950](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47324276950); current KIWI ISO creation, QEMU boot and physical Lenovo presentation are not yet verified.
 
 This document describes the current implementation on `main`. Older development notes previously accumulated in this file have been consolidated here so that removed renderers and superseded prototypes are not mistaken for active code.
 
@@ -108,7 +108,7 @@ The repository contains:
 - Structural UEFI/GRUB/LiveOS/AureaOS payload validator: `tools/iso/tests/validate-live-image.sh`.
 - Recovery console and diagnostic script.
 
-The latest verified source CI run is [47314904682](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47314904682), which passed Rust formatting, dependency audit, Fedora 45 media/desktop compatibility, and Fedora 45 build/test workspace including DRM/GLES checks.
+The latest verified source CI run is [47324276950](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47324276950), which passed Rust formatting, dependency audit, Fedora 45 media/desktop compatibility, and Fedora 45 build/test workspace including DRM/GLES checks.
 
 That CI run did **not** execute the current KIWI prepare/create flow or boot an ISO. Validation remains separated into these gates:
 
