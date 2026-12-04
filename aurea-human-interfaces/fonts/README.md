@@ -2,35 +2,39 @@
 
 # AureaOS Typography Resources
 
-Owns retained font sources, licensing records and current typography guidance. Font selection and rendering must remain consistent across the desktop and first-party applications.
+This directory is the source of truth for the font files selected and shipped by AureaOS. Fedora provides the font infrastructure (fontconfig and the system font-loading stack); AureaOS owns the selection, versions, installation paths, fallback policy and licensing records for its interface typography.
+
+## Managed font stack
+
+| Family | AureaOS role | Runtime source | License |
+|---|---|---|---|
+| Noto Sans Variable | Primary interface and display family | `source/google-fonts/noto-sans/` | SIL Open Font License 1.1 |
+| Source Code Pro | Monospaced and developer-facing family | `source/adobe/source-code-pro/` | SIL Open Font License 1.1 |
+| Noto Color Emoji | Color emoji fallback | `source/google-fonts/noto-color-emoji/` | SIL Open Font License 1.1 |
+| Noto Sans Symbols 2 | Supplementary Unicode symbols | `source/google-fonts/noto-sans-symbols-2/` | SIL Open Font License 1.1 |
+| Noto Sans Math | Mathematical glyph coverage | `source/google-fonts/noto-sans-math/` | SIL Open Font License 1.1 |
+
+The upstream font family names and notices are preserved. AureaOS does not rename third-party fonts or claim authorship of their designs.
+
+## Image integration
+
+The Fedora KIWI image configuration deliberately does not install Fedora's `google-noto-sans-fonts` package as the source of AureaOS typography.
+
+During image configuration, `tools/iso/fedora/config.sh` copies the retained repository font files into `/usr/share/fonts/aureaos/`, installs their upstream notices under `/usr/share/licenses/aureaos-fonts/`, registers AureaOS fontconfig preferences, and refreshes the font cache. The image therefore receives the exact font assets reviewed and retained in this repository.
+
+Fedora's `fontconfig` remains the system infrastructure used to discover and resolve fonts. It is not the authority that chooses or downloads AureaOS's interface families.
 
 ## Structure
 
 - `source/google-fonts/` — retained Noto families and upstream notices.
-- `source/adobe/` — retained Source Code Pro and its upstream notice.
-- `generated/` — reserved for validated subsets and runtime font packages.
+- `source/adobe/` — retained Source Code Pro files and upstream notice.
+- `generated/` — reserved for reproducible subsets or future generated runtime packages.
 
-## Current development support
+## Design and maintenance rules
 
-| Family | Role | License |
-|---|---|---|
-| Noto Sans | Temporary general UI fallback | SIL Open Font License 1.1 |
-| Noto Color Emoji | Temporary emoji coverage | SIL Open Font License 1.1 |
-| Noto Sans Symbols 2 | Supplementary Unicode coverage | SIL Open Font License 1.1 |
-| Noto Sans Math | Mathematical glyph coverage | SIL Open Font License 1.1 |
-| Source Code Pro | Temporary monospaced/developer fallback | SIL Open Font License 1.1 |
-
-Keep upstream notices beside each family. These are retained development resources, not a final AureaOS typography identity or a confirmed production font stack.
-
-## Current scope
-
-Aurea Sans is a possible future original type family. Its design and production are explicitly deferred; it is not a prerequisite for the current Human Interfaces consolidation and must not block desktop implementation.
-
-For the current phase:
-- Preserve the existing font files and their licenses unchanged.
-- Use the retained families only as development support where needed.
-- Keep font choice and fallback behavior explicit in consuming components.
-- Validate glyph coverage, readability and scaling before runtime packaging.
-- Do not rename or relicense third-party fonts as AureaOS artwork.
-
-Revisit an original AureaOS type family only when typography becomes an active product milestone.
+- Keep source font binaries and their upstream licenses together and unchanged.
+- Update the repository source assets and this documentation together when the selected stack changes.
+- Keep UI and display tokens aligned with Noto Sans and monospaced tokens aligned with Source Code Pro.
+- Preserve Noto Color Emoji, Symbols 2 and Math as explicit supplementary coverage.
+- Validate glyph coverage, readability and scaling before changing the stack.
+- A future original AureaOS type family may be considered separately; it is not a prerequisite for the current desktop.
