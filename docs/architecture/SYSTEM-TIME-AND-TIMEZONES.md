@@ -38,7 +38,7 @@ AureaOS must not implement daylight-saving rules by hard-coded country tables or
 
 The system should expose whether time is unknown, unsynchronized, synchronizing, synchronized or unavailable, along with the reported source and last successful synchronization when known.
 
-**Initial backend decision:** use Fedora's systemd-timesyncd for the first AureaOS profile. Fedora identifies it as the default time synchronization service; it is appropriate for ordinary client machines. The package is now included in `debian/packages/base.list` alongside `tzdata`. Do not install or start chrony/ntpsec in parallel. Re-evaluate chrony only if later requirements demand capabilities such as operating a time server or more advanced synchronization controls.
+**Initial backend decision:** use Fedora's systemd-timesyncd for the first AureaOS profile. Fedora identifies it as the default time synchronization service; it is appropriate for ordinary client machines. This is an architectural proposal, not a current image-package claim: `systemd-timesyncd` is not explicitly selected in the current KIWI package manifest. Confirm Fedora 45 package ownership and enablement before treating this backend as shipped. Do not install or start chrony/ntpsec in parallel. Re-evaluate chrony only if later requirements demand capabilities such as operating a time server or more advanced synchronization controls.
 
 Use systemd-timedated through its D-Bus interface for privileged changes to system time, time zone, RTC mode and synchronization enablement. Do not build privileged shell-command execution into the desktop UI. The systemd service is the authority; AureaOS should add a narrow Rust adapter and its own Settings experience.
 
