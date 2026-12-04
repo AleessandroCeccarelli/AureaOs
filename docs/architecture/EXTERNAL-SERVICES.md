@@ -26,10 +26,10 @@ Git is the underlying version-control client. `glab` complements Git with GitLab
 
 ## Integration rules
 
-- Prefer packages from the configured official Fedora repositories when they meet the requirement. For Flatpak applications, prefer the enabled Flathub remote over Fedora Flatpaks; this policy does not alter DNF/RPM repository priorities.
+- Prefer packages from the configured official Fedora repositories when they meet the requirement. The current Live image enables no third-party Flatpak remotes. A future Aurea Store may integrate Flathub and/or Fedora Flatpaks only after an explicit product/security decision; that future policy does not alter DNF/RPM repository priorities.
 - Do not add third-party dnf5 repositories or install remote bootstrap scripts without a separate security and maintenance review.
 - Keep optional hosting-service clients separate from the core Git client when their functionality is service-specific.
-- Installing a client does not create an account, configure credentials, add a remote, or enable a hosted service.
+- Installing a client does not create an account, configure credentials, add a remote, or enable a hosted service. Do not configure Flathub or any other external remote in the current Live image.
 - Update this register when a service is adopted, removed, replaced, or moves from planned to implemented.
 
 ## Current bootstrap scope
