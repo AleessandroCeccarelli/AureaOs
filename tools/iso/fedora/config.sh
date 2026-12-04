@@ -40,17 +40,15 @@ done
 # end-user applications.
 dnf5 makecache --refresh
 
-# Keep the interface typography owned by AureaOS, but use Fedora's maintained
-# Noto Color Emoji RPM instead of embedding a second copy of the large color
-# font in the image. Fedora's signed package supplies the COLRv1 font payload.
+# AureaOS owns and ships its complete selected typography stack. Fedora only
+# supplies the fontconfig/FreeType infrastructure used to load these assets.
 FONT_SOURCE="$SOURCE/aurea-human-interfaces/fonts/source"
 FONT_TARGET=/usr/share/fonts/aureaos
 FONT_LICENSE_TARGET=/usr/share/licenses/aureaos-fonts
-dnf5 install -y google-noto-color-emoji-fonts
-rpm -q google-noto-color-emoji-fonts >/dev/null 2>&1 || fail "Fedora Noto Color Emoji package is missing"
 for font_file in \
     "$FONT_SOURCE/google-fonts/noto-sans/NotoSans-Variable.ttf" \
     "$FONT_SOURCE/google-fonts/noto-sans/NotoSans-Italic-Variable.ttf" \
+    "$FONT_SOURCE/google-fonts/noto-color-emoji/NotoColorEmoji.ttf" \
     "$FONT_SOURCE/google-fonts/noto-sans-symbols-2/NotoSansSymbols2-Regular.ttf" \
     "$FONT_SOURCE/google-fonts/noto-sans-math/NotoSansMath-Regular.ttf" \
     "$FONT_SOURCE/adobe/source-code-pro/SourceCodePro-Regular.ttf" \
@@ -59,20 +57,24 @@ for font_file in \
 done
 install -d -m 0755 \
     "$FONT_TARGET/noto-sans" \
+    "$FONT_TARGET/noto-color-emoji" \
     "$FONT_TARGET/noto-sans-symbols-2" \
     "$FONT_TARGET/noto-sans-math" \
     "$FONT_TARGET/source-code-pro" \
     "$FONT_LICENSE_TARGET/noto-sans" \
+    "$FONT_LICENSE_TARGET/noto-color-emoji" \
     "$FONT_LICENSE_TARGET/noto-sans-symbols-2" \
     "$FONT_LICENSE_TARGET/noto-sans-math" \
     "$FONT_LICENSE_TARGET/source-code-pro"
 install -m 0644 "$FONT_SOURCE/google-fonts/noto-sans/NotoSans-Variable.ttf" "$FONT_TARGET/noto-sans/"
 install -m 0644 "$FONT_SOURCE/google-fonts/noto-sans/NotoSans-Italic-Variable.ttf" "$FONT_TARGET/noto-sans/"
+install -m 0644 "$FONT_SOURCE/google-fonts/noto-color-emoji/NotoColorEmoji.ttf" "$FONT_TARGET/noto-color-emoji/"
 install -m 0644 "$FONT_SOURCE/google-fonts/noto-sans-symbols-2/NotoSansSymbols2-Regular.ttf" "$FONT_TARGET/noto-sans-symbols-2/"
 install -m 0644 "$FONT_SOURCE/google-fonts/noto-sans-math/NotoSansMath-Regular.ttf" "$FONT_TARGET/noto-sans-math/"
 install -m 0644 "$FONT_SOURCE/adobe/source-code-pro/SourceCodePro-Regular.ttf" "$FONT_TARGET/source-code-pro/"
 install -m 0644 "$FONT_SOURCE/adobe/source-code-pro/SourceCodePro-Bold.ttf" "$FONT_TARGET/source-code-pro/"
 install -m 0644 "$FONT_SOURCE/google-fonts/noto-sans/OFL.txt" "$FONT_LICENSE_TARGET/noto-sans/"
+install -m 0644 "$FONT_SOURCE/google-fonts/noto-color-emoji/LICENSE" "$FONT_LICENSE_TARGET/noto-color-emoji/"
 install -m 0644 "$FONT_SOURCE/google-fonts/noto-sans-symbols-2/OFL.txt" "$FONT_LICENSE_TARGET/noto-sans-symbols-2/"
 install -m 0644 "$FONT_SOURCE/google-fonts/noto-sans-math/OFL.txt" "$FONT_LICENSE_TARGET/noto-sans-math/"
 install -m 0644 "$FONT_SOURCE/adobe/source-code-pro/LICENSE.md" "$FONT_LICENSE_TARGET/source-code-pro/"
@@ -103,9 +105,6 @@ cat > /etc/fonts/conf.d/60-aureaos-typography.conf <<'AUREAOS_FONTCONFIG'
   </alias>
 </fontconfig>
 AUREAOS_FONTCONFIG
-EMOJI_FONT=/usr/share/fonts/google-noto-color-emoji-fonts/Noto-COLRv1.ttf
-[[ -s "$EMOJI_FONT" ]] || fail "Fedora Noto Color Emoji font file is missing"
-fc-query --format='%{family}' "$EMOJI_FONT" | grep -Fq "Noto Color Emoji" || fail "Fedora Noto Color Emoji font metadata is invalid"
 fc-cache --force --really-force "$FONT_TARGET"
 
 # Verify the installed font files directly. fc-match may legitimately choose
@@ -115,6 +114,7 @@ fc-cache --force --really-force "$FONT_TARGET"
 for font_spec in \
     "Noto Sans:$FONT_TARGET/noto-sans/NotoSans-Variable.ttf" \
     "Noto Sans:$FONT_TARGET/noto-sans/NotoSans-Italic-Variable.ttf" \
+    "Noto Color Emoji:$FONT_TARGET/noto-color-emoji/NotoColorEmoji.ttf" \
     "Noto Sans Symbols 2:$FONT_TARGET/noto-sans-symbols-2/NotoSansSymbols2-Regular.ttf" \
     "Noto Sans Math:$FONT_TARGET/noto-sans-math/NotoSansMath-Regular.ttf" \
     "Source Code Pro:$FONT_TARGET/source-code-pro/SourceCodePro-Regular.ttf" \
