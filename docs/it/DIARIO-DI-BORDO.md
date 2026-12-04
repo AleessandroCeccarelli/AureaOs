@@ -5,6 +5,12 @@ Branch di lavoro: `main`
 Base di sistema: Fedora Linux 45, x86_64  
 Image factory: KIWI NG
 
+## Gate di rilascio immediato — 4 dicembre 2026
+
+La priorità fino al 5 dicembre è produrre una Live ISO Fedora 45 da `main`, superare il validatore e avviarla sul Lenovo. Non aggiungere nuove funzioni Launcher/Dock prima di questo risultato. Il run CI `47326881718` ha superato tutti e quattro i job sul commit `888a42c58c87a70205a1c9d504b03b9f8634fb3f`; il run `47327314321` verifica la successiva correzione dei metadati KIWI. Nessuna ISO attuale è stata ancora costruita e avviata con successo. La precedente prova USB diretta si è bloccata dopo l'avvio del kernel; l'errore Ventoy nel Live-root è un caso distinto. Non attribuire una causa senza log della nuova prova.
+
+La catena di accettazione è: `main` pulito → KIWI `system prepare` → compilazione nativa in `config.sh` → KIWI `system create` → `validate-live-image.sh` → SHA-256 → scrittura USB diretta → avvio UEFI Lenovo → desktop visibile. Conservare workspace e log. Output ISO: `~/Documenti`.
+
 ## Stato attuale
 
 AureaOS è una distribuzione Linux con livello desktop proprietario. Il sistema base fornisce kernel, firmware, servizi e pacchetti; l'esperienza desktop e le applicazioni di sistema sono sviluppate dal progetto.
