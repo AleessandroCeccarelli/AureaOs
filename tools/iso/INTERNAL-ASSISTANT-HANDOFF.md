@@ -9,7 +9,7 @@ Repository: `AleessandroCeccarelli/AureaOs`
 - AureaOS Roma 1.0 target: Fedora Linux 45, x86_64.
 - First-party desktop: Rust, Wayland-only, Smithay 0.7.
 - Approved graphics direction: Smithay GLES2 renderer through EGL, using GBM-backed DRM/KMS presentation, is the sole rendering path for Roma 1.0.
-- No Pixman, CPU, Vulkan or other renderer fallback is planned. Do not revive the removed OpenGL ES legacy renderer or introduce a second graphics API.
+- No Pixman, CPU, Vulkan or other renderer fallback is planned. Do not confuse the removed unregistered custom renderer with the active Smithay GLES2/EGL path; keep Smithay GLES2/EGL as the sole renderer.
 - No X11 server, XWayland, GNOME, KDE or Xfce desktop dependencies.
 - Native session is launched by `aurea-desktop.service` on tty1 and registered with systemd-logind through PAM.
 - GRUB2 is the selected UEFI bootloader for the Live ISO.
@@ -45,7 +45,7 @@ Wallpaper JPEG decoding and Xcursor parsing run in bounded workers; their decode
 
 The current code passed GitHub Rust CI on commit `6b65c737ef4b20b97865becccba7ed7dae67bdac`, run `47063220841`: Fedora 45 workspace build/tests, native media/desktop compatibility, rustfmt, and dependency audit all completed successfully. The current `main` HEAD `5d1c20177345639160ce98e17dc0484d5d5781d3` is a documentation-only descendant; no source code changed after the green run.
 
-No KIWI ISO run is recorded for this current source. The ISO workflow is manual-only and reserved for remote diagnostics; production ISO creation must remain native on the user's Fedora 45 workstation, with the result in `~/Documenti`. Do not claim a current ISO exists or is structurally validated.
+No KIWI ISO run is recorded for the current source. Production ISO creation must be performed natively on the user's Fedora 45 workstation, with the result in `~/Documenti`. The agreed delivery deadline is 5 December 2026. Do not claim a current ISO exists or is structurally validated until the actual build and validator complete.
 
 **Next action:** on the Fedora workstation, update the clean `main` checkout and run `bash tools/iso/build-live-iso.sh`. Preserve its workspace and all logs. Require successful KIWI prepare, desktop compilation, KIWI create, and the structural validator before checksum verification and QEMU/OVMF testing. Then test the same image directly on the Lenovo. The acceptance target remains the embedded AureaOS wallpaper plus a visible, physically moving pointer.
 
@@ -73,7 +73,7 @@ Historical sections below retain dated migration notes and may describe earlier 
 4. Keep the image definition declarative and modular. Do not recreate a custom EFI/UKI/boot-catalog generator.
 5. Preserve failed workspaces, logs and candidate images. Never clean them without explicit permission.
 6. Do not claim a build, test, validation or physical boot succeeded unless its output was actually observed.
-7. Preserve the approved product contract: Wayland only, Smithay GLES2/EGL primary rendering, Smithay GLES2/EGL only; no software-renderer fallback, and no GNOME/KDE/Xfce/X11/XWayland dependencies. OpenGL ES is not part of the target architecture and must be removed, not retained as migration debt.
+7. Preserve the approved product contract: Wayland only, Smithay GLES2/EGL primary rendering, Smithay GLES2/EGL is the sole renderer; no software-renderer fallback, and no GNOME/KDE/Xfce/X11/XWayland dependencies. GLES2/EGL validation is required for release.
 8. Update this handoff and both language-specific ISO procedures whenever the pipeline changes.
 
 ## Build command
@@ -110,8 +110,8 @@ Default workspace: `/var/tmp/aureaos-kiwi-build-<commit>`.
 - KIWI create completion.
 - Structural ISO validation: UEFI El Torito, Live SquashFS, AureaOS executable, session unit and cursor themes.
 - QEMU/OVMF UEFI boot.
-- Physical Ventoy boot on the target Lenovo.
-- Hardware validation: visible GLES/EGL desktop presentation, wallpaper and pointer/input, DRM/KMS, hotplug and session lifecycle. OpenGL ES validation is not a release requirement.
+- Direct UEFI USB boot of the exact checksum-verified ISO on the target Lenovo; Ventoy is an additional compatibility test, not the primary acceptance path.
+- Hardware validation: visible Smithay GLES2/EGL desktop presentation, wallpaper, pointer/input, DRM/KMS and session lifecycle. This is a release requirement.
 
 A successful ISO build and structural validator are not proof of a successful hardware boot. The first Fedora/KIWI end-to-end build and all boot tests remain pending until actual logs are supplied. The image hook now writes the AureaOS product identity (`ID=aureaos`, `ID_LIKE=fedora`) to `/usr/lib/os-release`, matching the structural validator; the GitHub ISO artifact upload paths now include the actual run-specific workspace suffix.
 
