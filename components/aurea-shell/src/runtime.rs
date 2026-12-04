@@ -287,7 +287,7 @@ impl ShellRuntime {
     }
 
     /// Explicitly approves the pending request on a worker thread.
-    /// This method must only be called by a future user-confirmation control.
+    /// This method is invoked only by the compositor's explicit confirmation control.
     pub fn confirm_pending_power_request(&mut self) -> Result<(), String> {
         if self.power_confirmation_in_progress {
             return Err("A power transition is already being processed".into());
