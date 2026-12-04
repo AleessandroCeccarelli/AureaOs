@@ -22,7 +22,7 @@ use crate::{
         desktop_item_geometries, fluent_settings_symbol_asset, launcher_power_action_asset,
         load_desktop_icon_snapshot,
     },
-    render::{RenderScene, shm_buffer::ShmBufferSnapshot},
+    render::{RenderScene, shm_buffer::ShmBufferSnapshot, text::draw_ui_text},
     renderer::RenderTarget,
 };
 
@@ -1220,6 +1220,24 @@ fn overview_panel_snapshot(panel: DesktopPanelKind) -> Result<ShmBufferSnapshot,
         fill_panel_rect(&mut pixels, 48, 90, 208, 112, [232, 232, 232, 255]);
         fill_panel_rect(&mut pixels, 48, 118, 144, 136, [0, 120, 212, 255]);
         fill_panel_rect(&mut pixels, 152, 118, 208, 136, [218, 218, 218, 255]);
+    }
+    match panel {
+        DesktopPanelKind::Overview => {
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Panoramica", 24, 38, 13.0, [38, 48, 62])?;
+        }
+        DesktopPanelKind::AppExpose => {
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Finestre aperte", 24, 38, 13.0, [38, 48, 62])?;
+        }
+        DesktopPanelKind::SystemSettings => {
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Impostazioni", 92, 40, 12.0, [38, 48, 62])?;
+        }
+        DesktopPanelKind::PowerConfirmation => {
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Conferma operazione", 42, 38, 12.0, [38, 48, 62])?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Vuoi procedere?", 48, 88, 10.0, [52, 52, 52])?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Conferma", 58, 131, 9.0, [255, 255, 255])?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Annulla", 164, 131, 9.0, [38, 48, 62])?;
+        }
+        DesktopPanelKind::ContextMenu => {}
     }
     if panel == DesktopPanelKind::SystemSettings {
         // Neutral native-window scaffold. Typography and Fluent SVG symbols
