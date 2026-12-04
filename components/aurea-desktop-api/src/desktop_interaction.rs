@@ -10,7 +10,30 @@ use std::sync::mpsc::{self, Receiver, SendError, Sender, TryRecvError};
 use crate::desktop::DesktopContextMenuCommand;
 pub use crate::power::{PowerAction, PowerRequestState};
 
-/// Immutable semantic content for the native power-confirmation surface.\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub struct PowerConfirmationPresentation {\n    pub action: PowerAction,\n    pub state: PowerRequestState,\n}\n\n/// Shared Shell-to-compositor projection of the current power request.\n#[derive(Debug, Clone, Default)]\npub struct PowerConfirmationController {\n    request: std::sync::Arc<std::sync::RwLock<Option<PowerConfirmationPresentation>>>,\n}\n\nimpl PowerConfirmationController {\n    /// Publishes the latest request state for immutable render-frame capture.\n    pub fn set(&self, request: Option<PowerConfirmationPresentation>) {\n        *self.request.write().unwrap_or_else(std::sync::PoisonError::into_inner) = request;\n    }\n\n    /// Returns the latest owned presentation snapshot.\n    pub fn snapshot(&self) -> Option<PowerConfirmationPresentation> {\n        *self.request.read().unwrap_or_else(std::sync::PoisonError::into_inner)\n    }\n}
+/// Immutable semantic content for the native power-confirmation surface.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PowerConfirmationPresentation {
+    pub action: PowerAction,
+    pub state: PowerRequestState,
+}
+
+/// Shared Shell-to-compositor projection of the current power request.
+#[derive(Debug, Clone, Default)]
+pub struct PowerConfirmationController {
+    request: std::sync::Arc<std::sync::RwLock<Option<PowerConfirmationPresentation>>>,
+}
+
+impl PowerConfirmationController {
+    /// Publishes the latest request state for immutable render-frame capture.
+    pub fn set(&self, request: Option<PowerConfirmationPresentation>) {
+        *self.request.write().unwrap_or_else(std::sync::PoisonError::into_inner) = request;
+    }
+
+    /// Returns the latest owned presentation snapshot.
+    pub fn snapshot(&self) -> Option<PowerConfirmationPresentation> {
+        *self.request.read().unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+}
 
 /// Identifies the transient desktop panel currently requested for presentation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
