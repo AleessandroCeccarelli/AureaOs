@@ -31,7 +31,7 @@ for package in "${REQUIRED_PACKAGES[@]}"; do
     missing_packages+=("$package")
 done
 if (("${#missing_packages[@]}" > 0)); then
-    printf 'Missing required Fedora RPMs: %s\\n' "${missing_packages[*]}" >&2
+    printf 'Missing required Fedora RPMs: %s\n' "${missing_packages[*]}" >&2
     fail "one or more required Fedora boot/graphics runtime RPMs are missing"
 fi
 
