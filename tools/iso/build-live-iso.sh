@@ -57,7 +57,7 @@ fi
 # Install the complete, explicit host toolchain when any required executable
 # or KIWI entry point is missing. Checking only kiwi-ng was insufficient:
 # an existing partial KIWI installation could lack xorriso or unsquashfs.
-HOST_TOOLS=(git tar realpath flock sha256sum xorriso python3 find install stat awk date strings unsquashfs kiwi-ng mdir lsinitrd)
+HOST_TOOLS=(git tar realpath flock sha256sum xorriso python3 find install stat awk date strings unsquashfs kiwi-ng mdir lsinitrd rpm lddtree systemd-analyze)
 HOST_TOOLS_MISSING=0
 for tool in "${HOST_TOOLS[@]}"; do
     if ! command -v "$tool" >/dev/null 2>&1; then
@@ -69,7 +69,7 @@ if ((HOST_TOOLS_MISSING)); then
     echo "Installing the complete Fedora KIWI NG host toolchain..."
     sudo dnf install -y git tar coreutils util-linux findutils gawk python3 binutils \
         kiwi-cli kiwi-systemdeps kiwi-systemdeps-iso-media \
-        kiwi-systemdeps-bootloaders distribution-gpg-keys xorriso squashfs-tools mtools dracut
+        kiwi-systemdeps-bootloaders distribution-gpg-keys xorriso squashfs-tools mtools dracut rpm pax-utils systemd
 fi
 
 for tool in "${HOST_TOOLS[@]}"; do
@@ -224,7 +224,7 @@ if (("${#ISO_FILES[@]}" != 1)); then
 fi
 ISO_PATH="${ISO_FILES[0]}"
 
-bash "$SCRIPT_DIR/tests/validate-live-image.sh" "$ISO_PATH"
+AUREAOS_AUDIT_DIR="$RESULT_DIR/validation" bash "$SCRIPT_DIR/tests/validate-live-image.sh" "$ISO_PATH"
 
 BUILD_ID="$(date -u +%Y%m%dT%H%M%SZ)-$SOURCE_SHORT"
 CANDIDATE_NAME="AureaOS-$BUILD_ID.iso"

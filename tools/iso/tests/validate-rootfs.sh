@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Audit the complete extracted Fedora root filesystem inside an AureaOS Live ISO.
+set -Eeuo pipefail
+fail() { echo "AureaOS rootfs audit: $*" >&2; exit 1; }
+[[ $# == 2 ]] || { echo "Usage: $0 ROOTFS REPORT_DIR" >&2; exit 2; }
+ROOTFS="$(realpath -- "$1")"
+REPORT_DIR="$(realpath -m -- "$2")"
+[[ -d "$ROOTFS/etc" && -d "$ROOTFS/usr" ]] || fail "root filesystem is incomplete: $ROOTFS"
+for tool in rpm lddtree systemd-analyze sort wc; do
+    command -v "$tool" >/dev/null 2>&1 || fail "required audit tool not found: $tool"
+done
+mkdir -p "$REPORT_DIR"
+rpm --root "$ROOTFS" --verifydb >"$REPORT_DIR/rpmdb-verify.log" 2>&1 || fail "target RPM database verification failed"
+rpm --root "$ROOTFS" -qa --qf '%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}\n' |
+    sort >"$REPORT_DIR/rpm-inventory.txt"
+[[ -s "$REPORT_DIR/rpm-inventory.txt" ]] || fail "target RPM inventory is empty"
+
+# Minimum Fedora 45 package closure for live boot, logind and Smithay DRM/GBM/EGL/GLES.
+REQUIRED_PACKAGES=(
+    systemd systemd-pam systemd-udev kernel dracut dracut-kiwi-live
+    libdrm mesa-libgbm mesa-libEGL libglvnd-egl libglvnd-gles mesa-dri-drivers
+    libinput libseat
+)
+rpm --root "$ROOTFS" -q "${REQUIRED_PACKAGES[@]}" >"$REPORT_DIR/required-rpms.txt" 2>&1 ||
+    fail "one or more required Fedora boot/graphics runtime RPMs are missing"
+
+# lddtree parses ELF metadata without executing the target binary or resolving
+# dependencies against the build host.
+lddtree --root "$ROOTFS" /usr/bin/aurea-desktop >"$REPORT_DIR/aurea-desktop-elf-dependencies.txt" 2>&1 ||
+    fail "AureaOS compositor has an unresolved ELF interpreter or shared-library dependency"
+
+# Verify real systemd unit definitions and dependencies in the extracted image.
+systemd-analyze --root="$ROOTFS" verify \
+    aurea-desktop.service getty@tty2.service NetworkManager.service \
+    >"$REPORT_DIR/systemd-unit-verify.log" 2>&1 ||
+    fail "systemd unit verification failed; see systemd-unit-verify.log"
+
+printf 'RPM packages audited: %s\n' "$(wc -l <"$REPORT_DIR/rpm-inventory.txt")"
+printf 'ELF dependency report: %s\n' "$REPORT_DIR/aurea-desktop-elf-dependencies.txt"
+printf 'systemd unit report: %s\n' "$REPORT_DIR/systemd-unit-verify.log"
+printf 'Complete rootfs audit passed: %s\n' "$ROOTFS"

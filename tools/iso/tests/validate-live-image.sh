@@ -2,12 +2,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Validate the KIWI Fedora UEFI Live ISO boot chain and AureaOS payload.
 set -Eeuo pipefail
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 usage() { echo "Usage: $0 ISO_PATH" >&2; exit 2; }
 fail() { echo "AureaOS Live ISO validation: $*" >&2; exit 1; }
 [[ $# == 1 ]] || usage
 ISO="$(realpath -- "$1")"
 [[ -s "$ISO" ]] || fail "ISO is missing or empty: $ISO"
-for tool in xorriso unsquashfs mktemp grep find mdir lsinitrd stat; do
+for tool in xorriso unsquashfs mktemp grep find mdir lsinitrd stat rpm lddtree systemd-analyze; do
     command -v "$tool" >/dev/null 2>&1 || fail "required validation tool not found: $tool"
 done
 TEMP="$(mktemp -d "${TMPDIR:-/tmp}/aureaos-iso-validation.XXXXXX")"
@@ -59,25 +60,7 @@ grep -Eiq 'Volume Id.*CDROM' <<<"$PVD_INFO" || fail "ISO volume ID does not matc
 xorriso -osirrox on -indev "$ISO" -extract /LiveOS/squashfs.img "$TEMP/squashfs.img" >/dev/null 2>&1 || fail "KIWI LiveOS/squashfs.img is missing"
 [[ -s "$TEMP/squashfs.img" ]] || fail "LiveOS/squashfs.img is empty"
 mkdir "$TEMP/rootfs"
-unsquashfs -no-progress -no-xattrs -d "$TEMP/rootfs" "$TEMP/squashfs.img" \
-    usr/lib/os-release usr/bin/aurea-desktop usr/libexec/aureaos/aurea-live-session \
-    usr/bin/aurea-diagnose usr/lib/systemd/system/aurea-desktop.service \
-    etc/pam.d/aurea-desktop etc/os-release etc/systemd/system/multi-user.target.wants/aurea-desktop.service \
-    etc/systemd/system/getty@tty1.service \
-    etc/systemd/system/getty@tty2.service.d/override.conf \
-    etc/systemd/system/default.target \
-    etc/sudoers.d/aurea-recovery etc/passwd etc/group \
-    etc/profile.d/aurea-recovery.sh \
-    usr/share/icons/AureaOS-Light/index.theme \
-    usr/share/icons/AureaOS-Light/cursors \
-    usr/share/icons/AureaOS-Dark/index.theme \
-    usr/share/icons/AureaOS-Dark/cursors \
-    usr/share/aureaos/human-interfaces/icons/generated/context-menu \
-    usr/share/aureaos/human-interfaces/icons/generated/trash \
-    usr/share/aureaos/human-interfaces/icons/generated/launcher \
-    usr/share/aureaos/human-interfaces/symbols/generated/settings \
-    usr/share/aureaos/human-interfaces/symbols/generated/launcher-power-actions \
-    usr/share/aureaos/human-interfaces/illustrations/generated/colosseum-launcher >/dev/null || fail "cannot extract required AureaOS files"
+unsquashfs -no-progress -no-xattrs -d "$TEMP/rootfs" "$TEMP/squashfs.img" >/dev/null || fail "cannot extract the complete Live root filesystem"
 for size in 96 128 192 256; do
     launcher_asset="$TEMP/rootfs/usr/share/aureaos/human-interfaces/icons/generated/launcher/aureaos-launcher-symbol-$size.rgba"
     expected_bytes=$((size * size * 4))
@@ -202,4 +185,7 @@ done
 [[ "$trash_asset_count" == 24 ]] || fail "expected 24 generated Trash assets, found $trash_asset_count"
 grep -Fxq 'ID=aureaos' "$TEMP/rootfs/usr/lib/os-release" || fail "AureaOS product identity is missing"
 grep -Fxq 'ID_LIKE=fedora' "$TEMP/rootfs/usr/lib/os-release" || fail "Fedora compatibility identity is missing"
-echo "AureaOS Fedora UEFI Live ISO boot-chain, initramfs and payload validation passed: $ISO"
+AUDIT_DIR="${AUREAOS_AUDIT_DIR:-$TEMP/audit}"
+mkdir -p "$AUDIT_DIR"
+bash "$SCRIPT_DIR/validate-rootfs.sh" "$TEMP/rootfs" "$AUDIT_DIR"
+echo "AureaOS Fedora UEFI Live ISO boot-chain, complete rootfs, RPM, ELF and systemd validation passed: $ISO"

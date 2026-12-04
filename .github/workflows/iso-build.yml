@@ -27,7 +27,7 @@ jobs:
           dnf -y install \
             sudo git tar findutils coreutils util-linux binutils xorriso squashfs-tools \
             kiwi-cli kiwi-systemdeps kiwi-systemdeps-iso-media \
-            kiwi-systemdeps-bootloaders distribution-gpg-keys mtools dracut
+            kiwi-systemdeps-bootloaders distribution-gpg-keys mtools dracut rpm pax-utils systemd
       - name: Check out AureaOS source
         uses: actions/checkout@v6
         with:
@@ -53,3 +53,4 @@ jobs:
             /var/tmp/aureaos-kiwi-build-${{ github.sha }}-${{ github.run_id }}/build-provenance.txt
             /var/tmp/aureaos-kiwi-build-${{ github.sha }}-${{ github.run_id }}/prepare.log
             /var/tmp/aureaos-kiwi-build-${{ github.sha }}-${{ github.run_id }}/create-*.log
+            /var/tmp/aureaos-kiwi-build-${{ github.sha }}-${{ github.run_id }}/result-*/validation/
