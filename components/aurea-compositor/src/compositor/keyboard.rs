@@ -75,6 +75,44 @@ impl AureaCompositor {
                 }
 
                 if state == KeyState::Pressed
+                    && compositor.desktop_interactions.active_panel()
+                        == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::PowerConfirmation)
+                {
+                    use aurea_desktop_api::{
+                        desktop_interaction::DesktopInteraction,
+                        power::PowerRequestState,
+                    };
+
+                    let request = compositor.desktop_interactions.power_confirmation();
+                    let awaiting_confirmation = request.is_some_and(|request| {
+                        request.state == PowerRequestState::AwaitingConfirmation
+                    });
+                    let keysym = key.modified_sym().raw();
+                    let interaction = if awaiting_confirmation && keysym == 0xff1b {
+                        Some(DesktopInteraction::CancelPowerRequest)
+                    } else if awaiting_confirmation
+                        && matches!(keysym, 0xff0d | 0xff8d | 0x20)
+                    {
+                        Some(DesktopInteraction::ConfirmPowerRequest)
+                    } else if !awaiting_confirmation && keysym == 0xff1b {
+                        Some(DesktopInteraction::DismissActivePanel)
+                    } else {
+                        None
+                    };
+
+                    // A compositor-owned modal must never leak keyboard input
+                    // to the application surface behind it. Enter/Space confirms,
+                    // Escape cancels, and every other key remains consumed.
+                    if let Some(interaction) = interaction {
+                        if compositor.desktop_interactions.send(interaction).is_err() {
+                            tracing::debug!("Shell power confirmation receiver is no longer available");
+                        }
+                    }
+                    compositor.consumed_shortcut_keys.insert(keycode);
+                    return FilterResult::Intercept(());
+                }
+
+                if state == KeyState::Pressed
                     && key.modified_sym().raw() == 0xff1b
                     && compositor.desktop_interactions.context_menu_is_open()
                 {
