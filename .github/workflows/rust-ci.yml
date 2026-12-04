@@ -137,6 +137,7 @@ jobs:
           bash -n tools/build/bootstrap-fedora.sh
           bash -n tools/iso/fedora/config.sh
           bash -n tools/iso/tests/validate-live-image.sh
+          python3 -c 'import xml.etree.ElementTree as ET; ET.parse("tools/iso/fedora/config.xml")'
           sh -n tools/iso/scripts/aurea-live-session
           bash -n tools/security/audit-rootfs-permissions.sh
           bash -n tools/security/tests/test-audit-rootfs-permissions.sh
