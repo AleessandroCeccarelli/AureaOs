@@ -78,6 +78,13 @@ impl AureaCompositor {
                     && compositor.desktop_interactions.active_panel()
                         == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::PowerConfirmation)
                 {
+                    // A held confirmation key can generate repeated press events.
+                    // Consume those repeats without dispatching the same semantic
+                    // power action more than once for a single physical key press.
+                    if compositor.consumed_shortcut_keys.contains(&keycode) {
+                        return FilterResult::Intercept(());
+                    }
+
                     use aurea_desktop_api::{
                         desktop_interaction::DesktopInteraction,
                         power::PowerRequestState,
