@@ -6,7 +6,7 @@ Questa roadmap registra lo stato attuale dell’implementazione e le priorità d
 
 AureaOS Roma 1.0 è destinato a Fedora Linux 45, architettura `amd64` (x86-64).
 
-Fedora fornisce kernel, driver, firmware, Mesa/EGL/OpenGL ES, servizi e repository. Ambiente desktop Rust, toolkit UI, controlli, funzioni, applicazioni fondamentali e identità del prodotto sono sviluppati e mantenuti da AureaOS. Non sono ammesse dipendenze da GNOME, KDE Plasma, Xfce o altri ambienti desktop.
+Fedora fornisce kernel, driver, firmware, Mesa ed EGL; il percorso grafico AureaOS usa Smithay GLES2 tramite EGL con GBM/DRM/KMS. Ambiente desktop Rust, toolkit UI, controlli, funzioni, applicazioni fondamentali e identità del prodotto sono sviluppati e mantenuti da AureaOS. Non sono ammesse dipendenze da GNOME, KDE Plasma, Xfce o altri ambienti desktop.
 
 ## Direzione del prodotto
 
@@ -29,11 +29,15 @@ L'immagine attuale utilizza la base software fornita da Fedora e non abilita sor
 
 ## Stato attuale
 
-**Ultima esecuzione GitHub Actions completamente verde verificata il 18 novembre 2026:** commit `12cddaa8fe35dff6d8b5e1eece5c5f70ce267424`, esecuzione [44290834407](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/44290834407). Formattazione Rust, compilazione e test del workspace e job di audit delle dipendenze sono terminati con successo.
+**Ultima CI completa verificata il 4 dicembre 2026:** commit `888a42c58c87a70205a1c9d504b03b9f8634fb3f`, run [47326881718](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47326881718), tutti e quattro i job superati: formattazione, audit dipendenze, compatibilità Fedora 45 media/desktop e compilazione/test workspace con DRM+GLES. Il run [47327314321](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47327314321) sta verificando la successiva modifica ai metadati immagine. Nessuno di questi risultati dimostra una ISO costruita o avviata.
 
 Questa esecuzione verifica i controlli configurati nella CI. Non dimostra il funzionamento dell’uscita DRM/KMS su hardware fisico, un desktop grafico completo o un’immagine di installazione avviabile. L’audit di sicurezza del progetto documenta inoltre rischi e attività ancora aperte, compreso l’avviso relativo alla dipendenza transitiva `cgmath 0.18.0`: il successo del job non deve essere interpretato come un rapporto dipendenze privo di avvisi.
 
-### Priorità architetturali immediate
+### Priorità immediate di rilascio — scadenza 5 dicembre 2026
+
+Congelare nuove funzioni desktop. Priorità assoluta: eseguire KIWI prepare/create da `main`, superare il validatore strutturale e avviare sul Lenovo la stessa ISO verificata con checksum. Obiettivo visibile: wallpaper AureaOS, puntatore, Dock, Launcher, menu contestuale e pannello di alimentazione già implementati. Quaero, Fides, ricerca/griglia applicazioni e servizi Dock incompleti sono rinviati. Il precedente avvio USB diretto si è bloccato dopo il kernel; il tentativo Ventoy ha avuto un errore distinto nel percorso Live di dracut. Nessuna delle due anomalie è considerata risolta senza una nuova prova reale.
+
+### Priorità architetturali (dopo l'accettazione dell'avvio ISO)
 
 1. Completare l'audit e semplificare il codice GPU/DRM/GBM personalizzato riutilizzando Fedora e Smithay.
 2. Mantenere l'immagine iniziale sui soli repository ufficiali Fedora 45; non abilitare RPM Fusion, COPR o sorgenti applicative esterne senza una decisione esplicita.
@@ -75,7 +79,7 @@ Vedi [Architettura della piattaforma desktop](ARCHITETTURA-PIATTAFORMA-DESKTOP-A
 
 Questi componenti costituiscono una base iniziale per desktop e dispositivi grafici. Non sono ancora un desktop grafico utilizzabile né una pipeline grafica completa.
 
-Il profilo di bootstrap Fedora richiede ancora la validazione della risoluzione dei pacchetti e non produce un’immagine di installazione avviabile.
+Il profilo Fedora/KIWI e il validatore sono presenti, ma non è ancora stata dimostrata una build KIWI completa né un avvio Live valido. La ISO non è dichiarata avviabile fino alla prova fisica.
 
 ### In sviluppo e validazione
 
