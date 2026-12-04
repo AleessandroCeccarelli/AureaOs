@@ -26,7 +26,7 @@ use aurea_desktop_api::{
     desktop::{
         DesktopContextMenuLayout, DockMotionPresentation, DockPresentation, LauncherPresentation,
     },
-    desktop_interaction::DesktopPanelKind,
+    desktop_interaction::{DesktopPanelKind, PowerConfirmationPresentation},
 };
 
 use crate::desktop::{DesktopItemsSnapshot, DesktopSnapshot, DesktopTheme};
@@ -57,6 +57,7 @@ pub struct RenderScene<'a> {
     launcher: LauncherPresentation,
     context_menu: Option<DesktopContextMenuLayout>,
     active_panel: Option<DesktopPanelKind>,
+    power_confirmation: Option<PowerConfirmationPresentation>,
     workspace_osd: Option<u8>,
     workspace_transition: Option<(f64, i8)>,
     context_menu_theme: DesktopTheme,
@@ -108,6 +109,7 @@ impl<'a> RenderScene<'a> {
             },
             context_menu: None,
             active_panel: None,
+            power_confirmation: None,
             workspace_osd: None,
             workspace_transition: None,
             context_menu_theme: DesktopTheme::Light,
@@ -204,6 +206,20 @@ impl<'a> RenderScene<'a> {
     /// Returns the active semantic panel captured for this frame, if any.
     pub fn active_panel(&self) -> Option<DesktopPanelKind> {
         self.active_panel
+    }
+
+    /// Adds the immutable power-confirmation content captured for this frame.
+    pub fn with_power_confirmation(
+        mut self,
+        presentation: Option<PowerConfirmationPresentation>,
+    ) -> Self {
+        self.power_confirmation = presentation;
+        self
+    }
+
+    /// Returns the power request presentation captured for this frame.
+    pub fn power_confirmation(&self) -> Option<PowerConfirmationPresentation> {
+        self.power_confirmation
     }
 
     /// Adds the one-based workspace number while its transient OSD is visible.
