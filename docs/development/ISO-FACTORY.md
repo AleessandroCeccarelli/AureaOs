@@ -2,7 +2,7 @@
 
 # AureaOS ISO Factory
 
-**Status:** Fedora 45 + KIWI NG implementation committed; desktop source CI passed on commit `a5c54d6`; ISO-script/validator hardening in commit `1a1e3cf` passed all four jobs in run `47321678952`; current KIWI prepare/create and physical Lenovo boot are still unverified  
+**Status (4 December 2026):** Fedora 45 + KIWI NG implementation and structural validator are committed on `main`. Latest desktop source commit `ac146624a1c86d6759c88bb310f95825689bf355` passed all four CI jobs in run `47324276950`. The current main source has not yet passed a full KIWI prepare/create, structural ISO validation, QEMU boot or physical Lenovo boot.  
 **Last reviewed:** 2026-12-04  
 **Repository:** `AleessandroCeccarelli/AureaOs`  
 **Primary branch:** `main`  
