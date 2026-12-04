@@ -42,8 +42,6 @@ jobs:
         run: |
           bash tools/iso/build-live-iso.sh
           (cd /tmp/aureaos-iso && sha256sum --check AureaOS.iso.sha256)
-          AUREAOS_OPENQA_WORKDIR=/var/tmp/aureaos-openqa-${{ github.run_id }} \
-            bash tools/iso/tests/run-openqa-smoke.sh /tmp/aureaos-iso/AureaOS.iso
       - name: Upload ISO, checksum, manifest and build logs
         if: always()
         uses: actions/upload-artifact@v6
@@ -57,4 +55,5 @@ jobs:
             /var/tmp/aureaos-kiwi-build-${{ github.sha }}-${{ github.run_id }}/prepare.log
             /var/tmp/aureaos-kiwi-build-${{ github.sha }}-${{ github.run_id }}/create-*.log
             /var/tmp/aureaos-kiwi-build-${{ github.sha }}-${{ github.run_id }}/result-*/validation/
+            /var/tmp/aureaos-kiwi-build-${{ github.sha }}-${{ github.run_id }}/result-*/openqa/
             /var/tmp/aureaos-openqa-${{ github.run_id }}/

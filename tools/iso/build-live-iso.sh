@@ -57,7 +57,7 @@ fi
 # Install the complete, explicit host toolchain when any required executable
 # or KIWI entry point is missing. Checking only kiwi-ng was insufficient:
 # an existing partial KIWI installation could lack xorriso or unsquashfs.
-HOST_TOOLS=(git tar realpath flock sha256sum xorriso python3 find install stat awk date strings unsquashfs kiwi-ng mdir lsinitrd rpm lddtree systemd-analyze)
+HOST_TOOLS=(git tar realpath flock sha256sum xorriso python3 find install stat awk date strings unsquashfs kiwi-ng mdir lsinitrd rpm lddtree systemd-analyze isotovideo qemu-system-x86_64 qemu-img)
 HOST_TOOLS_MISSING=0
 for tool in "${HOST_TOOLS[@]}"; do
     if ! command -v "$tool" >/dev/null 2>&1; then
@@ -69,7 +69,7 @@ if ((HOST_TOOLS_MISSING)); then
     echo "Installing the complete Fedora KIWI NG host toolchain..."
     sudo dnf install -y git tar coreutils util-linux findutils gawk python3 binutils \
         kiwi-cli kiwi-systemdeps kiwi-systemdeps-iso-media \
-        kiwi-systemdeps-bootloaders distribution-gpg-keys xorriso squashfs-tools mtools dracut rpm pax-utils systemd
+        kiwi-systemdeps-bootloaders distribution-gpg-keys xorriso squashfs-tools mtools dracut rpm pax-utils systemd os-autoinst qemu-system-x86-core qemu-img edk2-ovmf
 fi
 
 for tool in "${HOST_TOOLS[@]}"; do
@@ -225,6 +225,7 @@ fi
 ISO_PATH="${ISO_FILES[0]}"
 
 AUREAOS_AUDIT_DIR="$RESULT_DIR/validation" bash "$SCRIPT_DIR/tests/validate-live-image.sh" "$ISO_PATH"
+AUREAOS_OPENQA_WORKDIR="$RESULT_DIR/openqa" bash "$SCRIPT_DIR/tests/run-openqa-smoke.sh" "$ISO_PATH"
 
 BUILD_ID="$(date -u +%Y%m%dT%H%M%SZ)-$SOURCE_SHORT"
 CANDIDATE_NAME="AureaOS-$BUILD_ID.iso"
@@ -255,6 +256,12 @@ manifest = {
         "uefi_el_torito": True,
         "legacy_bios": "not_targeted",
         "aureaos_payload": True,
+        "rootfs_rpm_inventory": True,
+        "elf_dependencies": True,
+        "systemd_units": True,
+        "openqa_uefi_boot": True,
+        "desktop_session_liveness": True,
+        "desktop_visual_needles": "pending",
         "hardware_boot": "pending"
     },
     "size_bytes": int(os.environ["ISO_BYTES"]),

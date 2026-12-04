@@ -13,9 +13,9 @@ KIWI NG remains the image builder. Fedora's RPM, systemd and ELF inspection tool
 3. **Complete root filesystem** — extract the complete SquashFS, query and verify its RPM database, save a sorted RPM inventory, and require the Fedora boot, logind and DRM/GBM/EGL/GLES runtime packages.
 4. **ELF dependency closure** — run `lddtree` against the extracted image root, so the compositor's interpreter and shared libraries are resolved from the image rather than the build host.
 5. **systemd unit verification** — run `systemd-analyze verify` against the extracted image root for the AureaOS desktop session, recovery getty and NetworkManager units.
-6. **UEFI boot and session smoke test** — run the ISO through os-autoinst's QEMU backend with OVMF UEFI and a virtio-vga device, using TCG rather than requiring host KVM.
+6. **UEFI boot and session smoke test** — the native ISO build automatically runs os-autoinst's QEMU backend with OVMF UEFI and a virtio-vga device, using TCG rather than requiring host KVM.
 
-The root filesystem reports are written under the KIWI result directory's `validation/` folder. They include the RPM database result, full RPM inventory, required package query, compositor ELF dependency tree and systemd unit verification output.
+The root filesystem reports are written under the KIWI result directory's `validation/` folder. openQA screenshots, serial output and test results are retained in the same result directory under `openqa/`. They include the RPM database result, full RPM inventory, required package query, compositor ELF dependency tree and systemd unit verification output.
 
 ## Local Fedora 45 use
 
@@ -35,7 +35,7 @@ git pull --ff-only origin main
 bash tools/iso/build-live-iso.sh
 ```
 
-Then run the openQA/os-autoinst smoke test against the exact generated artifact:
+The build automatically runs the openQA/os-autoinst smoke test against the exact candidate ISO before publishing it. To repeat that test independently against an existing image, run:
 
 ```bash
 bash tools/iso/tests/run-openqa-smoke.sh ~/Documenti/AureaOS.iso
