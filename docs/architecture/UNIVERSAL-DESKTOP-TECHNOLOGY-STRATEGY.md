@@ -109,7 +109,7 @@ This is a direction and evaluation map, not a claim that the components are inte
 
 | Domain | Recommended foundation | AureaOS responsibility | Maturity / decision |
 |---|---|---|---|
-| Base OS | Fedora Linux 45 stable, kernel and packaged drivers; RPM Fusion Free and Nonfree enabled in the target image | Product integration, package policy and supported hardware matrix | Foundation; install individual third-party packages only after license/security/hardware review |
+| Base OS | Fedora Linux 45 stable, kernel and packaged drivers; official Fedora 45 and updates repositories only in the current Live image | Product integration, package policy and supported hardware matrix | Foundation; no RPM Fusion, COPR or other third-party repositories are enabled in the current image |
 | Session and services | systemd, D-Bus, logind/session mechanisms already selected | Aurea session lifecycle, service policy and user-facing controls | Foundation |
 | Wayland compositor | Smithay, Wayland protocols, Calloop, libseat; Fedora DRM/KMS, udev and libinput interfaces | Aurea compositor, shell, scene composition, input policy and window behavior | Foundation; reuse upstream backends, avoid parallel platform managers |
 | Rendering | Smithay GLES2 through EGL only | Aurea scene composition, output policy and presentation integration | GLES path active in source; physical hardware validation still required; no alternate renderer is planned |
@@ -117,7 +117,7 @@ This is a direction and evaluation map, not a claim that the components are inte
 | Audio/video routing | PipeWire + WirePlumber | Aurea controls, device UX, privacy indicators and routing UI | Foundation/product integration |
 | Media pipelines | GStreamer 1.x | Aurea Media API, supported-format policy, capture/playback workflows | Product integration; Fedora Linux 45 packages GStreamer 1.26.x |
 | Still-image decoding | System libjpeg-turbo/TurboJPEG initially; evaluate other maintained decoders by format | aurea-media API, validation, limits, errors, scheduling and backend isolation | Conditional; ABI probe on Fedora and Fedora required |
-| Sandboxed apps | Flatpak + Flathub | Aurea Store, curated catalogue, permissions and app lifecycle UX | Product integration |
+| Sandboxed apps | Fedora Flatpak package; no remotes configured in the current Live image | Future Aurea Store integration, curated catalogue, permissions and app lifecycle UX | Deferred product integration; source and remote policy require explicit approval |
 | App/system interoperability | XDG Desktop Portal + AureaOS portal backend | Native file chooser, screenshot, screencast, settings, open URI and permission UX | Product integration; implement only supported interfaces |
 | Accessibility | AT-SPI2, Orca ecosystem; evaluate AccessKit for Rust-native UI | Accessible widget contracts, semantics, testing and settings | Required product capability; toolkit integration to prove |
 | Text and typography | Approved AureaOS fonts; evaluate Parley or cosmic-text for Rust text layout | Shared text API, spelling, substitutions and typography | Candidate libraries; prototype before commitment |
