@@ -126,7 +126,7 @@ jobs:
 
       - name: Validate Fedora KIWI image scripts
         run: |
-          shellcheck tools/assets/render-settings-symbols.sh tools/assets/render-colosseum-launcher.sh tools/run-aurea-native-test.sh tools/collect-previous-boot.sh tools/iso/build-live-iso.sh tools/build/bootstrap-fedora.sh tools/iso/fedora/config.sh tools/iso/tests/validate-live-image.sh
+          shellcheck tools/assets/render-settings-symbols.sh tools/assets/render-colosseum-launcher.sh tools/run-aurea-native-test.sh tools/collect-previous-boot.sh tools/iso/build-live-iso.sh tools/build/bootstrap-fedora.sh tools/iso/fedora/config.sh tools/iso/tests/validate-live-image.sh tools/iso/tests/validate-rootfs.sh
           bash -n tools/assets/render-settings-symbols.sh
           bash tools/assets/render-settings-symbols.sh
           bash -n tools/assets/render-colosseum-launcher.sh
@@ -137,6 +137,7 @@ jobs:
           bash -n tools/build/bootstrap-fedora.sh
           bash -n tools/iso/fedora/config.sh
           bash -n tools/iso/tests/validate-live-image.sh
+          bash -n tools/iso/tests/validate-rootfs.sh
           python3 -c 'import xml.etree.ElementTree as ET; ET.parse("tools/iso/fedora/config.xml")'
           sh -n tools/iso/scripts/aurea-live-session
           bash -n tools/security/audit-rootfs-permissions.sh
