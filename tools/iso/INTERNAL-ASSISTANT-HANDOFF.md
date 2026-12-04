@@ -8,7 +8,7 @@ Repository: `AleessandroCeccarelli/AureaOs`
 
 **Immediate priority: deliver and physically boot a Fedora 45 Live ISO by 5 December 2026. Do not divert into Launcher feature work until this acceptance gate is passed.**
 
-The exact current source HEAD is the source of truth. CI run `47328768897` passed all four source jobs on commit `9c71839c4fd82d2fac84e8f2348053c8d2be449b`: Rust formatting, dependency audit, Fedora 45 media/desktop compatibility and Fedora 45 workspace/DRM+GLES checks. A follow-up validator change for the enabled tty2 recovery getty is being checked in run `47344064964`. This confirms source checks only, not KIWI build or physical boot.
+The exact current source HEAD is the source of truth. CI run `47328768897` passed all four source jobs on commit `9c71839c4fd82d2fac84e8f2348053c8d2be449b`: Rust formatting, dependency audit, Fedora 45 media/desktop compatibility and Fedora 45 workspace/DRM+GLES checks. A follow-up validator change for the enabled tty2 recovery getty exposed a ShellCheck quoting warning in run `47344064964`; the quoting was corrected in commit `1dfb8c700addd4fecfef518c03973146d32f5c8f`, with full CI in run `47344433370`. This confirms source checks only, not KIWI build or physical boot.
 
 The current image build path is `tools/iso/fedora/config.xml` → `tools/build/bootstrap-fedora.sh` / KIWI `system prepare` → `config.sh` native desktop build and systemd/PAM integration → KIWI `system create` → `tools/iso/tests/validate-live-image.sh` → checksum/manifest publication to `~/Documenti`.
 
@@ -57,7 +57,7 @@ Wallpaper JPEG decoding and Xcursor parsing run in bounded workers; their decode
 
 ## Grouped CI and ISO gate — 2026-12-04
 
-The desktop implementation commit `a5c54d68c0e82b8638fbceae7dadb4297a9f6742` passed all four jobs in run `47314904682`. ISO coordinator main-branch enforcement passed all four jobs in run `47321616679`; the structural validator checks passed in run `47321678952`; the latest complete source validation is run `47328768897` (4/4). The tty2 getty-link validator addition is being checked in run `47344064964`.
+The desktop implementation commit `a5c54d68c0e82b8638fbceae7dadb4297a9f6742` passed all four jobs in run `47314904682`. ISO coordinator main-branch enforcement passed all four jobs in run `47321616679`; the structural validator checks passed in run `47321678952`; the latest complete source validation is run `47328768897` (4/4). The tty2 getty-link validator addition and its ShellCheck correction are in commit `1dfb8c700addd4fecfef518c03973146d32f5c8f`, with full CI in run `47344433370`.
 
 No KIWI ISO run is recorded for the current source. Production ISO creation must be performed natively on the user's Fedora 45 workstation, with the result in `~/Documenti`. The agreed delivery deadline is 5 December 2026. Do not claim a current ISO exists or is structurally validated until the actual build and validator complete.
 
