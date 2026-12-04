@@ -1,7 +1,7 @@
 # AureaOS Roma 1.0 — ISO Build Strategy
 
 Date: 2026-11-29  
-Status: Fedora 45 + KIWI NG implementation committed; current source CI passed; KIWI prepare/create and Lenovo boot validation pending.
+Status: Fedora 45 + KIWI NG implementation committed; desktop source CI passed on `a5c54d6`; latest ISO-script/validator changes are awaiting CI; KIWI prepare/create and Lenovo boot validation remain pending.
 
 ## 1. Distribution and image factory
 
@@ -108,4 +108,4 @@ The next Fedora 45 KIWI run must prove that package resolution and the prepare p
 
 ## Latest build evidence
 
-The current `main` source includes the Fedora 45 KIWI profile, native desktop build, session/PAM integration, asset generation, structural ISO validator and recovery console. Commit `a5c54d68c0e82b8638fbceae7dadb4297a9f6742` passed all four automated CI jobs in run `47314904682`, including Fedora 45 desktop compilation and DRM/GLES checks. That CI run did not execute KIWI `system prepare`/`system create`, structural ISO validation, QEMU boot or Lenovo boot. No accepted ISO or successful physical boot is recorded yet.
+The current `main` source includes the Fedora 45 KIWI profile, native desktop build, session/PAM integration, asset generation, structural ISO validator and recovery console. Desktop commit `a5c54d68c0e82b8638fbceae7dadb4297a9f6742` passed all four automated CI jobs in run `47314904682`, including Fedora 45 desktop compilation and DRM/GLES checks. Subsequent hardening of the ISO coordinator and structural validator is in commit `1a1e3cf2a8a0a5240006d467f3073381a427ccc8`; its CI run is pending. Neither CI run executes KIWI `system prepare`/`system create`, structural ISO validation against a built ISO, QEMU boot or Lenovo boot. No accepted ISO or successful physical boot is recorded yet.
