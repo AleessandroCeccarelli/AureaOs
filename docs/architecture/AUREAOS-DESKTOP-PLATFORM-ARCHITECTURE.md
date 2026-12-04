@@ -9,8 +9,8 @@
 - Desktop protocols: Wayland only.
 - Compositor framework: Smithay.
 - AureaOS renderer API: OpenGL ES 2 through EGL, using Smithay's maintained GL renderer.
-- Software compatibility renderer: Smithay/Pixman, subject to performance validation.
-- OpenGL ES: excluded from the desktop architecture; no OpenGL ES renderer, loader, shader compiler or runtime capability is required.
+- Renderer: Smithay GLES2 through EGL, using Fedora/Mesa; this is the only supported compositor renderer for Roma 1.0.
+- Software rendering fallback: not implemented and not part of the target architecture.
 - Prohibited desktop dependencies: GNOME, KDE Plasma, Xfce, and other desktop-environment frameworks or session components.
 - Prohibited display compatibility layers: X11 and XWayland.
 - Prohibited desktop dependencies: any other desktop environment's compositor, shell, toolkit or session services.
@@ -34,23 +34,11 @@ This does not mean the compositor can avoid rendering. The AureaOS compositor mu
 
 Fedora is the maintained base distribution and remains responsible for the kernel, kernel modules, firmware, system services, package management, security updates and supported hardware drivers.
 
-The AureaOS image enables:
+ The AureaOS image enables:
 
-1. Fedora official repositories (base and updates).
-2. RPM Fusion Free.
-3. RPM Fusion Nonfree.
+1. Fedora 45 official repositories (base and updates) only.
 
-RPM Fusion is an additional package source, not a replacement for Fedora. Free and Nonfree are enabled so that the project can evaluate and install software that Fedora does not distribute in its official repositories, including selected multimedia packages and proprietary hardware drivers.
-
-Repository enablement does not mean every available package is installed. In particular:
-
-- Proprietary GPU drivers are hardware-specific and must be selected only for the detected/targeted hardware and a supported kernel/driver combination.
-- Codec packages are selected according to actual media requirements, licensing, patent and redistribution constraints.
-- RPM Fusion packages retain their own licenses and provenance.
-- Testing, development, COPR and arbitrary third-party repositories are not enabled by default in the stable image.
-- Fedora and RPM Fusion package signature verification remains enabled. Repository signing keys are installed through the official RPM Fusion release packages; keys must not be bypassed or imported from unverified sources.
-
-The ISO build hook enables the RPM Fusion Free and Nonfree release packages in the target root and refreshes repository metadata. This is a build-time image configuration step; it does not change the developer workstation's repositories.
+No RPM Fusion, COPR, Flathub or other third-party repository is enabled in the current Live image. Fedora RPM package signature verification remains enabled. Flatpak is included as Fedora-provided infrastructure, but no external Flatpak remotes are configured. This keeps the initial image's package provenance simple while the AureaOS desktop and first-party application infrastructure are being completed.
 
 ## 3. Native AureaOS implementation
 
@@ -143,7 +131,7 @@ The selected baseline renderer for the AureaOS compositor is **OpenGL ES 2 throu
 
 **GLES2/EGL through Smithay is the sole compositor renderer and presentation path.** AureaOS does not plan a Pixman or other software-renderer fallback. Hardware without a working GLES2/EGL + DRM/KMS path is unsupported for Roma 1.0; the system must report the missing capability rather than silently switching rendering APIs.
 
-OpenGL ES 2 through EGL via Smithay is the sole selected hardware renderer. OpenGL ES through EGL is the active rendering path. Remove it in controlled changes while preserving the active GLES, DRM/KMS, GBM and DMA-BUF paths.
+OpenGL ES 2 through EGL via Smithay is the active and sole selected hardware renderer. Do not remove or replace this path; preserve its DRM/KMS, GBM and DMA-BUF integration.
 
 Prefer Smithay's EGL/GL, DRM/KMS, GBM, input and session abstractions wherever the pinned API supports the required path. Fedora/Mesa owns GPU drivers and userspace implementation. AureaOS must not build a second GPU driver stack or duplicate device/session management.
 
@@ -155,7 +143,7 @@ The compositor may:
 - Report unsupported hardware or missing required EGL/GBM capabilities clearly.
 
 The compositor must not:
-- Require a usable DRM/KMS device and validate EGL/GLES context creation, GBM allocation and presentation during compositor startup.
+- Start the compositor without a usable DRM/KMS device or silently continue after required EGL/GLES context creation, GBM allocation or presentation fails.
 - Implement a parallel GPU inventory, driver loader, DRM manager, GBM allocator or session manager when Fedora/Smithay already provides the abstraction.
 - Make multi-GPU rendering, direct scanout, HDR, DMA-BUF modifiers or explicit synchronization prerequisites for the first visible desktop.
 - Silently switch to X11, XWayland or another desktop compositor.
@@ -172,10 +160,9 @@ Support depends on CPU architecture, RAM, Fedora kernel, firmware, maintained Me
 
 - **Hardware accelerated:** EGL/GLES initializes on the selected DRM device, required formats are supported and real presentation is validated.
 - **Legacy accelerated:** an older maintained GLES implementation works with a reduced feature set and is physically validated.
-- **Software rendering:** Smithay/Pixman can present a usable desktop with acceptable measured performance. This is not guaranteed on every CPU.
-- **Unsupported:** no usable GLES or software presentation path, unsupported CPU/platform requirements, or insufficient resources for a usable session.
+- **Unsupported:** no usable GLES2/EGL + DRM/KMS presentation path, unsupported CPU/platform requirements, or insufficient resources for a usable session.
 
-The installer preflight requires AMD64 and a DRM/KMS device. It treats 8 GiB RAM as a recommendation, not a hard gate, and does not attempt to certify graphics capability. The compositor performs authoritative EGL/GLES and presentation checks at runtime.
+The current Live session requires x86_64 and a usable DRM/KMS + GLES2/EGL path. There is no completed installer or hardware certification workflow yet. The compositor performs authoritative EGL/GLES and presentation checks at runtime; only physical boot can establish compatibility on a specific machine.
 
 ### Graceful visual adaptation
 
@@ -196,9 +183,9 @@ If the platform does not expose a control or capability, AureaOS must explain it
 
 ## 8. Package and application model
 
-- Fedora and RPM Fusion provide signed RPM packages for the base operating system, drivers, codecs, runtime libraries and selected system tools.
-- RPM Fusion Free and Nonfree are enabled in the target image; package selection remains explicit and license-aware.
-- Flatpak and Flathub are the primary distribution path for third-party graphical applications.
+- Fedora's official repositories provide the signed RPM packages for the base operating system, drivers, codecs, runtime libraries and selected system tools.
+- No RPM Fusion or other third-party RPM repositories are enabled in the current image.
+- Flatpak is included as platform infrastructure, but no Flathub or other third-party Flatpak remote is configured in the current image.
 - AureaOS first-party applications and shell components are built and maintained by the project.
 - Third-party application compatibility is evaluated individually. A Wayland-only session without XWayland will not run every Linux application unchanged.
 
