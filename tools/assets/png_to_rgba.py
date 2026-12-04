@@ -10,7 +10,8 @@ import zlib
 from pathlib import Path
 
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
-MAX_DIMENSION = 256
+# Fluent Launcher power artwork is exported at 288 px; keep a bounded 512 px ceiling.
+MAX_DIMENSION = 512
 MAX_OUTPUT_BYTES = MAX_DIMENSION * MAX_DIMENSION * 4
 
 
