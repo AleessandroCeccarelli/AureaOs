@@ -1,7 +1,7 @@
 # AureaOS Roma 1.0 — ISO Build Strategy
 
-Date: 2026-11-29  
-Status: Fedora 45 + KIWI NG implementation committed; desktop source CI passed on `a5c54d6`; ISO-script/validator changes in commit `1a1e3cf` passed all four jobs in run `47321678952`; KIWI prepare/create and Lenovo boot validation remain pending.
+Date: 2026-12-04  
+Status: Fedora 45 + KIWI NG implementation and structural validator committed on `main`; source CI run `47328768897` passed all four jobs for commit `9c71839c4fd82d2fac84e8f2348053c8d2be449b`; tty2 getty-link validator hardening is in run `47344064964`; KIWI prepare/create, structural validation of a generated ISO and Lenovo boot remain pending.
 
 ## 1. Distribution and image factory
 
@@ -90,7 +90,7 @@ The first KIWI prepare attempts exposed concrete Fedora package-manager mismatch
 - KIWI NG's DNF5 backend appends `--disable-plugin=priorities,versionlock`. Those legacy plugin names are not present in Fedora 45 DNF5 (versionlock is a built-in command), and DNF5 returns a non-zero result for unmatched plugin names. `tools/iso/kiwi-compat/sitecustomize.py` applies a process-local compatibility shim that removes only this obsolete argument. It does not modify the installed KIWI package and becomes a no-op if upstream removes the argument.
 - Fedora metalink endpoints do not publish signed `repomd.xml.asc` metadata. Repository metadata signature verification is therefore not enabled; RPM package signature verification remains enabled using Fedora's primary key.
 
-The next Fedora 45 KIWI run must prove that package resolution and the prepare phase proceed. No successful ISO build or boot is claimed yet.
+The next Fedora 45 KIWI run must prove package resolution, `system prepare`, native desktop compilation, `system create` and structural validation. No successful ISO build or boot is claimed yet.
 
 ## References
 
