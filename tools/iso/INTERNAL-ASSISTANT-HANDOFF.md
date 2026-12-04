@@ -1,6 +1,6 @@
 # AureaOS ISO Factory — Internal Assistant Handoff
 
-Last updated: 2026-12-03  
+Last updated: 2026-12-04  
 Branch: `main`  
 Repository: `AleessandroCeccarelli/AureaOs`
 
@@ -18,7 +18,7 @@ Repository: `AleessandroCeccarelli/AureaOs`
 - Secure Boot is outside the first Roma 1.0 validation target.
 - Do not relax the graphics/input architecture to make the ISO build easier. The compositor must use Smithay GLES2/EGL through GBM/DRM/KMS. Hardware without this working path is unsupported; report the missing capability.
 
-## Current rendering-block status — 2026-12-02
+## Current rendering-block status — 2026-12-04
 
 **Status: implementation is connected at source level, but the first real desktop frame is not yet demonstrated. Do not mark the rendering/video block complete.**
 
@@ -28,26 +28,26 @@ The active path is Smithay GLES2/EGL on the same DRM node as GBM allocation and 
 
 Wallpaper JPEG decoding and Xcursor parsing run in bounded workers; their decoded pixels are imported into renderer-local Smithay textures on the render thread with `TextureBuffer::from_memory`. This is not a separate asynchronous GPU-fence upload queue. The cursor has a built-in arrow fallback while its Xcursor asset is decoded.
 
-**Immediate release target:** a booted Fedora 45 Live ISO that reaches the AureaOS graphical session and displays the embedded `aureaos-blue-flow` wallpaper plus a visible, physically moving pointer on the Lenovo. Keep panels, Dock, launcher, display-color polish and video playback out of the critical path until this first screen is proven.
+**Immediate release target:** by 5 December 2026, produce a current Fedora 45 Live ISO that boots on the Lenovo and visibly demonstrates the AureaOS desktop: built-in wallpaper, physically moving pointer, Dock and Launcher. The Launcher search, Quaero, Fides and application grid are intentionally deferred; do not fabricate them or treat them as blockers. The existing Launcher power controls and context menu should be checked if the session reaches the desktop.
 
 **Known evidence and unresolved boot issue:** the prior direct Fedora Media Writer test reached kernel/Live boot and stalled on repeating logs; Ctrl+Alt+F3 did not yield a usable console. A separate Ventoy attempt showed a `root=live:/dev/ventoy` dracut lookup error, but that does not explain the direct-written USB failure. GRUB2's reduced display mode and the post-kernel stall are separate investigations. The current handoff records the GRUB EFI mode selection and console-argument cleanup, but neither is proven to fix the observed boot failure. A new exact ISO must be built, checksum-verified, written directly with Fedora Media Writer, and its final dracut/systemd failure captured before changing boot configuration by guesswork.
 
 **Remaining work, in priority order:**
-1. **Boot path:** reproduce and identify the direct-written ISO's post-kernel stall from the exact current source. Capture the full final boot messages and, if dracut recovery is available, `/run/initramfs/rdsosreport.txt`, `/run/initramfs/init.log`, `/run/initramfs/log/boot.kiwi`, `journalctl -b`, `dmesg` and `/proc/cmdline`. Keep GRUB GOP sizing separate from the Live-root/systemd stall.
-2. **First visible frame:** build the current Fedora 45 ISO, verify its structural contents and checksum, then boot it on the target Lenovo. Confirm EGL context creation, GBM allocation, compatible DRM/KMS mode/plane selection, successful frame queue plus matching VBlank, wallpaper scanout and physical pointer movement. Source inspection alone is not proof.
-3. **Runtime recovery:** exercise VT pause/resume, transient EGL/GLES initialization failure and retry, DRM device loss, connector hotplug/unplug, modeset rollback and multi-output VBlank completion. Confirm failed KMS disable retains every buffer/device dependency.
-4. **Grouped verification:** after this implementation block, run the grouped Fedora 45 formatting/build/tests and inspect the complete GitHub Actions run for the exact HEAD. Do not add more test-only scaffolding; prioritize runtime fixes.
-5. **Video playback:** only after the first desktop is physically visible, define and implement a real client/video presentation path if it is still in the product scope. The current Smithay scene compositor is not evidence that a complete media playback pipeline exists.
+1. **ISO production:** on the Fedora 45 laptop, update the clean `main` checkout and run `bash tools/iso/build-live-iso.sh`. Keep the KIWI workspace and logs. Require successful `system prepare`, native desktop build, `system create`, structural validation and SHA-256 generation. The ISO must land in `~/Documenti`.
+2. **Lenovo boot acceptance:** write that exact checksum-verified ISO to USB and boot directly in UEFI mode. Confirm that the graphical session starts, wallpaper is visible, the physical pointer moves, and Dock/Launcher render. Test Launcher power controls/context menu where possible. Record the first failing boot stage if it does not reach the desktop.
+3. **Runtime recovery:** once the first desktop is visible, exercise VT pause/resume, DRM device loss, connector hotplug/unplug, modeset rollback and multi-output VBlank completion.
+4. **Grouped verification:** inspect the complete GitHub Actions run for the exact source commit. Do not add test-only scaffolding; prioritize runtime fixes.
+5. **Deferred product work:** only after the base desktop is demonstrated, resume Launcher input/focus, Quaero search, Fides, application activation and the remaining Dock/Quick Settings services.
 
 **Evidence boundary:** this source review confirms connected code paths and the recovery retry change; it does not prove current compilation, green CI, successful KIWI ISO creation, KMS scanout or physical display behavior. Never claim any of those without observing the corresponding result.
 
-## Grouped CI and ISO gate — 2026-12-03
+## Grouped CI and ISO gate — 2026-12-04
 
-The current code passed GitHub Rust CI on commit `6b65c737ef4b20b97865becccba7ed7dae67bdac`, run `47063220841`: Fedora 45 workspace build/tests, native media/desktop compatibility, rustfmt, and dependency audit all completed successfully. The current `main` HEAD `5d1c20177345639160ce98e17dc0484d5d5781d3` is a documentation-only descendant; no source code changed after the green run.
+The desktop implementation commit `a5c54d68c0e82b8638fbceae7dadb4297a9f6742` passed all four jobs in run `47314904682`: Fedora 45 workspace build/tests, native media/desktop compatibility, rustfmt and dependency audit. ISO coordinator main-branch enforcement passed all four jobs in run `47321616679` (commit `af014085cf498ca2f665a0058fee3eec90015c5e`). The structural validator's new default-target check is being validated in run `47321678952` for commit `1a1e3cf2a8a0a5240006d467f3073381a427ccc8`; do not mark it green until that run completes.
 
 No KIWI ISO run is recorded for the current source. Production ISO creation must be performed natively on the user's Fedora 45 workstation, with the result in `~/Documenti`. The agreed delivery deadline is 5 December 2026. Do not claim a current ISO exists or is structurally validated until the actual build and validator complete.
 
-**Next action:** on the Fedora workstation, update the clean `main` checkout and run `bash tools/iso/build-live-iso.sh`. Preserve its workspace and all logs. Require successful KIWI prepare, desktop compilation, KIWI create, and the structural validator before checksum verification and QEMU/OVMF testing. Then test the same image directly on the Lenovo. The acceptance target remains the embedded AureaOS wallpaper plus a visible, physically moving pointer.
+**Next action:** complete the pending CI run, then have the Fedora workstation pull the latest `main` and run `bash tools/iso/build-live-iso.sh`. Preserve the workspace and logs. The production ISO is built natively and saved to `~/Documenti`; it is not published to GitHub. Require successful KIWI prepare, desktop compilation, KIWI create, and structural validation before checksum verification and direct UEFI USB boot on the Lenovo.
 
 Historical sections below retain dated migration notes and may describe earlier OpenGL ES/legacy states. The current status above and the active source files take precedence.
 
