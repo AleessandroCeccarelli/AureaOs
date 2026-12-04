@@ -63,8 +63,21 @@ grep -Eiq 'Volume Id.*CDROM' <<<"$PVD_INFO" || fail "ISO volume ID does not matc
 # Validate the actual compressed root and the product payload.
 xorriso -osirrox on -indev "$ISO" -extract /LiveOS/squashfs.img "$TEMP/squashfs.img" >/dev/null 2>&1 || fail "KIWI LiveOS/squashfs.img is missing"
 [[ -s "$TEMP/squashfs.img" ]] || fail "LiveOS/squashfs.img is empty"
+SQUASHFS_INFO="$(unsquashfs -s "$TEMP/squashfs.img" 2>&1)" || fail "cannot read Live SquashFS superblock"
+grep -Eiq 'Compression[[:space:]]+zstd' <<<"$SQUASHFS_INFO" || fail "Live root filesystem is not using the configured Zstandard compression"
 mkdir "$TEMP/rootfs"
 unsquashfs -no-progress -no-xattrs -d "$TEMP/rootfs" "$TEMP/squashfs.img" >/dev/null || fail "cannot extract the complete Live root filesystem"
+AUREAOS_FONT_ROOT="$TEMP/rootfs/usr/share/fonts/aureaos"
+for font_file in \
+    "$AUREAOS_FONT_ROOT/noto-sans/NotoSans-Variable.ttf" \
+    "$AUREAOS_FONT_ROOT/noto-sans/NotoSans-Italic-Variable.ttf" \
+    "$AUREAOS_FONT_ROOT/noto-color-emoji/NotoColorEmoji.ttf" \
+    "$AUREAOS_FONT_ROOT/noto-sans-symbols-2/NotoSansSymbols2-Regular.ttf" \
+    "$AUREAOS_FONT_ROOT/noto-sans-math/NotoSansMath-Regular.ttf" \
+    "$AUREAOS_FONT_ROOT/source-code-pro/SourceCodePro-Regular.ttf" \
+    "$AUREAOS_FONT_ROOT/source-code-pro/SourceCodePro-Bold.ttf"; do
+    [[ -s "$font_file" ]] || fail "AureaOS-managed font is missing from the Live image: $font_file"
+done
 for size in 96 128 192 256; do
     launcher_asset="$TEMP/rootfs/usr/share/aureaos/human-interfaces/icons/generated/launcher/aureaos-launcher-symbol-$size.rgba"
     expected_bytes=$((size * size * 4))
