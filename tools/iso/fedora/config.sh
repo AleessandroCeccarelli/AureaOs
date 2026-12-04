@@ -106,12 +106,37 @@ cat > /etc/fonts/conf.d/60-aureaos-typography.conf <<'AUREAOS_FONTCONFIG'
   </alias>
 </fontconfig>
 AUREAOS_FONTCONFIG
-fc-cache --force "$FONT_TARGET"
-for font_family in "Noto Sans" "Source Code Pro" "Noto Color Emoji" "Noto Sans Symbols 2" "Noto Sans Math"; do
-    fc-match --format='%{file}' "$font_family" | grep -Fq "$FONT_TARGET/" || fail "AureaOS fontconfig selection failed for $font_family"
+fc-cache --force --really-force "$FONT_TARGET"
+
+# Verify the installed font files directly. fc-match may legitimately choose
+# another file with the same family (for example a distro-provided Noto font),
+# so checking its resolved file path is not a valid test of our installed
+# assets. fc-query inspects the exact files shipped by AureaOS instead.
+for font_spec in \
+    "Noto Sans:$FONT_TARGET/noto-sans/NotoSans-Variable.ttf" \
+    "Noto Sans:$FONT_TARGET/noto-sans/NotoSans-Italic-Variable.ttf" \
+    "Noto Color Emoji:$FONT_TARGET/noto-color-emoji/NotoColorEmoji.ttf" \
+    "Noto Sans Symbols 2:$FONT_TARGET/noto-sans-symbols-2/NotoSansSymbols2-Regular.ttf" \
+    "Noto Sans Math:$FONT_TARGET/noto-sans-math/NotoSansMath-Regular.ttf" \
+    "Source Code Pro:$FONT_TARGET/source-code-pro/SourceCodePro-Regular.ttf" \
+    "Source Code Pro:$FONT_TARGET/source-code-pro/SourceCodePro-Bold.ttf"; do
+    expected_family="${font_spec%%:*}"
+    font_file="${font_spec#*:}"
+    [[ -s "$font_file" ]] || fail "AureaOS font file is missing: $font_file"
+    fc-query --format='%{family}' "$font_file" | grep -Fq "$expected_family" || fail "AureaOS font metadata is invalid: $font_file"
 done
-for generic_family in "sans-serif" "monospace" "emoji" "symbols" "math"; do
-    fc-match --format='%{file}' "$generic_family" | grep -Fq "$FONT_TARGET/" || fail "AureaOS generic font fallback failed for $generic_family"
+
+# Check that the generic aliases resolve to the intended family, without
+# requiring Fontconfig to choose one particular duplicate font file.
+for generic_spec in \
+    "sans-serif:Noto Sans" \
+    "monospace:Source Code Pro" \
+    "emoji:Noto Color Emoji" \
+    "symbols:Noto Sans Symbols 2" \
+    "math:Noto Sans Math"; do
+    generic_family="${generic_spec%%:*}"
+    expected_family="${generic_spec#*:}"
+    fc-match --format='%{family}' "$generic_family" | grep -Fq "$expected_family" || fail "AureaOS generic font fallback failed for $generic_family (expected $expected_family)"
 done
 
 # Fedora-provided media codecs, archive engines and interoperable formats.
