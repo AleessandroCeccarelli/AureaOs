@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Run the AureaOS UEFI Live image through the openQA/os-autoinst QEMU backend.
+set -Eeuo pipefail
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+ISO="${1:-}"
+[[ -n "$ISO" ]] || { echo "Usage: $0 ISO_PATH" >&2; exit 2; }
+ISO="$(realpath -- "$ISO")"
+[[ -s "$ISO" ]] || { echo "ISO is missing or empty: $ISO" >&2; exit 1; }
+
+for tool in isotovideo qemu-system-x86_64 qemu-img; do
+    command -v "$tool" >/dev/null 2>&1 || {
+        echo "Required openQA/QEMU command not found: $tool" >&2
+        echo "On Fedora 45 install: sudo dnf install os-autoinst qemu-system-x86-core edk2-ovmf" >&2
+        exit 1
+    }
+done
+
+WORKDIR="${AUREAOS_OPENQA_WORKDIR:-${TMPDIR:-/var/tmp}/aureaos-openqa-$(date -u +%Y%m%dT%H%M%SZ)}"
+mkdir -p "$WORKDIR"
+WORKDIR="$(realpath -- "$WORKDIR")"
+
+echo "AureaOS ISO: $ISO"
+echo "openQA work directory: $WORKDIR"
+echo "Backend: QEMU + OVMF UEFI + virtio-vga (TCG, no KVM)"
+echo "The test adds a serial console only to the GRUB command line inside this VM."
+
+isotovideo --exit-status-from-test-results --workdir="$WORKDIR" \
+    casedir="$SCRIPT_DIR/openqa" \
+    productdir="$SCRIPT_DIR/openqa" \
+    distri=aureaos version=Roma-1.0 flavor=Live build="$(basename "$ISO")" \
+    arch=x86_64 backend=qemu iso="$ISO" \
+    uefi=1 uefi_secure_boot=0 qemu_no_kvm=1 \
+    qemu_video_device=virtio-vga qemuram=4096 qemucpus=2 vnc=91 novideo=1
+
+echo "AureaOS openQA UEFI boot and desktop-session smoke test passed."
+echo "Screenshots and test logs: $WORKDIR"
