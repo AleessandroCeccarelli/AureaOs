@@ -73,13 +73,41 @@ unsquashfs -no-progress -no-xattrs -d "$TEMP/rootfs" "$TEMP/squashfs.img" \
     usr/share/icons/AureaOS-Dark/cursors \
     usr/share/aureaos/human-interfaces/icons/generated/context-menu \
     usr/share/aureaos/human-interfaces/icons/generated/trash \
-    usr/share/aureaos/human-interfaces/icons/generated/launcher >/dev/null || fail "cannot extract required AureaOS files"
+    usr/share/aureaos/human-interfaces/icons/generated/launcher \
+    usr/share/aureaos/human-interfaces/symbols/generated/settings \
+    usr/share/aureaos/human-interfaces/symbols/generated/launcher-power-actions \
+    usr/share/aureaos/human-interfaces/illustrations/generated/colosseum-launcher >/dev/null || fail "cannot extract required AureaOS files"
 for size in 96 128 192 256; do
     launcher_asset="$TEMP/rootfs/usr/share/aureaos/human-interfaces/icons/generated/launcher/aureaos-launcher-symbol-$size.rgba"
     expected_bytes=$((size * size * 4))
     [[ -s "$launcher_asset" ]] || fail "AureaOS launcher mark asset is missing: $size"
     [[ "$(stat -c '%s' "$launcher_asset")" == "$expected_bytes" ]] || fail "AureaOS launcher mark asset has an invalid byte length: $size"
 done
+
+# Validate every generated runtime artwork family consumed by the current
+# Launcher and Settings surfaces, not only the launcher mark and desktop icons.
+SYMBOL_ROOT="$TEMP/rootfs/usr/share/aureaos/human-interfaces/symbols/generated"
+ILLUSTRATION_ROOT="$TEMP/rootfs/usr/share/aureaos/human-interfaces/illustrations/generated/colosseum-launcher"
+for theme in light dark; do
+    for size in 24 36 48 72; do
+        asset="$SYMBOL_ROOT/settings/settings-regular-$theme-$size.rgba"
+        expected_bytes=$((size * size * 4))
+        [[ -s "$asset" ]] || fail "generated Settings symbol is missing from the Live image: $theme/$size"
+        [[ "$(stat -c '%s' "$asset")" == "$expected_bytes" ]] || fail "Settings symbol has an invalid byte length in the Live image: $theme/$size"
+    done
+    for action in shutdown restart suspend; do
+        for size in 96 144 192 288; do
+            asset="$SYMBOL_ROOT/launcher-power-actions/launcher-power-$action-$theme-$size.rgba"
+            expected_bytes=$((size * size * 4))
+            [[ -s "$asset" ]] || fail "Launcher power artwork is missing from the Live image: $action/$theme/$size"
+            [[ "$(stat -c '%s' "$asset")" == "$expected_bytes" ]] || fail "Launcher power artwork has an invalid byte length in the Live image: $action/$theme/$size"
+        done
+    done
+    relief="$ILLUSTRATION_ROOT/colosseum-relief-$theme-256.rgba"
+    [[ -s "$relief" ]] || fail "Colosseum Launcher artwork is missing from the Live image: $theme"
+    [[ "$(stat -c '%s' "$relief")" == 262144 ]] || fail "Colosseum Launcher artwork has an invalid byte length in the Live image: $theme"
+done
+
 [[ -x "$TEMP/rootfs/usr/bin/aurea-desktop" ]] || fail "AureaOS desktop binary is missing"
 [[ -x "$TEMP/rootfs/usr/libexec/aureaos/aurea-live-session" ]] || fail "AureaOS session launcher is missing"
 [[ -L "$TEMP/rootfs/etc/os-release" ]] || fail "etc/os-release is not linked to product release metadata"

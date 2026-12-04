@@ -716,7 +716,7 @@ L'input non è più soltanto un puntatore dimostrativo: nel compositor esistono 
 - La selezione è propagata al modello Shell; il doppio clic genera un intento di attivazione.
 - Il percorso OpenGL ES non disegna ancora le icone native desktop e non consuma il flag visuale di selezione: niente icone visibili o highlight può essere dichiarato completato.
 - Il servizio Cestino legge lo stato iniziale e lo passa al compositor; watcher, aggiornamenti live, conferme e UI non sono collegati alla composition root.
-- Non esistono ancora crate/applicazioni indipendenti Fides o Quaero nel workspace; l'avvio file/applicazioni dal desktop resta mancante.
+- Non esistono ancora crate/applicazioni indipendenti Fides o Quaero nel workspace; sono funzionalità pianificate e intenzionalmente differite. Il Launcher mostra ora una superficie di ricerca statica, ma non accetta input e non produce risultati; l'avvio file/applicazioni dal desktop resta mancante.
 
 ### 22.6 Registro audit — Shell e desktop
 
@@ -1054,6 +1054,6 @@ The pre-handoff `DrmSurfaceManager` no longer performs KMS disable operations an
 
 ### Lacune e verifica
 
-Launcher: mancano contenuti, ricerca, Quaero, focus/keyboard navigation, focus restoration, hit testing completo e animazione temporizzata. Dock: mancano la UI completa delle tre zone, icone/azioni, app in esecuzione, preview, stato servizi e Quick Settings reali. Visibilità Intelligent/Auto-hide deve essere verificata end-to-end.
+Launcher: è presente una superficie grafica statica per la ricerca e le intestazioni delle sezioni, ma non sono presenti input, risultati, griglia applicazioni, Quaero, focus/keyboard navigation, focus restoration o hit testing completo per i contenuti. Quaero e Fides restano applicazioni pianificate, non sviluppate. Dock: mancano la UI completa delle tre zone, icone/azioni, app in esecuzione, preview, stato servizi e Quick Settings reali. Visibilità Intelligent/Auto-hide deve essere verificata end-to-end.
 
 Commit artwork di riferimento: `01a2388`, `bcdc24c`, `14a8cb9`, `f1f1cef`, `48380fa`, `3c6c65f`, `442f419`. Per questo blocco non risultano eseguiti rustfmt, Cargo build/test, nuova CI, build ISO o prova su monitor fisico. Prima di dichiarare completato il blocco occorre una verifica raggruppata e poi una prova reale sulla macchina target.
