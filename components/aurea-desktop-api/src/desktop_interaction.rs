@@ -26,12 +26,18 @@ pub struct PowerConfirmationController {
 impl PowerConfirmationController {
     /// Publishes the latest request state for immutable render-frame capture.
     pub fn set(&self, request: Option<PowerConfirmationPresentation>) {
-        *self.request.write().unwrap_or_else(std::sync::PoisonError::into_inner) = request;
+        *self
+            .request
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = request;
     }
 
     /// Returns the latest owned presentation snapshot.
     pub fn snapshot(&self) -> Option<PowerConfirmationPresentation> {
-        *self.request.read().unwrap_or_else(std::sync::PoisonError::into_inner)
+        *self
+            .request
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 }
 
