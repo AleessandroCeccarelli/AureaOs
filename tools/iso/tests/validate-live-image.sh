@@ -8,7 +8,7 @@ fail() { echo "AureaOS Live ISO validation: $*" >&2; exit 1; }
 [[ $# == 1 ]] || usage
 ISO="$(realpath -- "$1")"
 [[ -s "$ISO" ]] || fail "ISO is missing or empty: $ISO"
-for tool in xorriso unsquashfs mktemp grep find mdir lsinitrd stat rpm lddtree systemd-analyze; do
+for tool in xorriso unsquashfs mktemp grep find mdir mcopy file lsinitrd stat rpm lddtree systemd-analyze; do
     command -v "$tool" >/dev/null 2>&1 || fail "required validation tool not found: $tool"
 done
 TEMP="$(mktemp -d "${TMPDIR:-/tmp}/aureaos-iso-validation.XXXXXX")"
@@ -29,8 +29,12 @@ xorriso -osirrox on -indev "$ISO" -extract_boot_images "$TEMP/boot-images" >/dev
 mapfile -t EFI_IMAGES < <(find "$TEMP/boot-images" -maxdepth 1 -type f -name 'eltorito_img*_uefi.img' -size +0c -print)
 (("${#EFI_IMAGES[@]}" == 1)) || fail "expected exactly one non-empty UEFI El Torito FAT image; found ${#EFI_IMAGES[@]}"
 EFI_IMAGE="${EFI_IMAGES[0]}"
-mdir -i "$EFI_IMAGE" ::/EFI/BOOT > "$TEMP/efi-boot-directory.txt" 2>&1 || fail "UEFI FAT image has no readable EFI/BOOT directory"
-grep -Eiq 'BOOTX64\.EFI' "$TEMP/efi-boot-directory.txt" || fail "UEFI FAT image does not contain BOOTX64.EFI"
+# mdir hides files carrying the FAT hidden/system attributes unless -a is
+# supplied. Inspect the canonical removable-media loader by extracting it
+# directly instead of parsing a directory listing that may omit that entry.
+mcopy -i "$EFI_IMAGE" ::/EFI/BOOT/bootx64.efi "$TEMP/BOOTX64.EFI" >/dev/null 2>&1 || fail "UEFI FAT image does not contain EFI/BOOT/BOOTX64.EFI"
+[[ -s "$TEMP/BOOTX64.EFI" ]] || fail "UEFI BOOTX64.EFI loader is empty"
+file "$TEMP/BOOTX64.EFI" | grep -Eiq 'PE32\+.*(EFI|application)' || fail "UEFI BOOTX64.EFI is not a valid PE32+ executable"
 # KIWI keeps earlyboot.cfg in the ISO filesystem under /boot/grub2;
 # the embedded EFI FAT image contains the EFI executable, not this config.
 xorriso -osirrox on -indev "$ISO" -extract /boot/grub2/earlyboot.cfg "$TEMP/earlyboot.cfg" >/dev/null 2>&1 || fail "KIWI /boot/grub2/earlyboot.cfg is missing"
