@@ -22,8 +22,18 @@ REQUIRED_PACKAGES=(
     libdrm mesa-libgbm mesa-libEGL libglvnd-egl libglvnd-gles mesa-dri-drivers
     libinput libseat
 )
-rpm --root "$ROOTFS" -q "${REQUIRED_PACKAGES[@]}" >"$REPORT_DIR/required-rpms.txt" 2>&1 ||
+missing_packages=()
+: >"$REPORT_DIR/required-rpms.txt"
+for package in "${REQUIRED_PACKAGES[@]}"; do
+    if rpm --root "$ROOTFS" -q "$package" >>"$REPORT_DIR/required-rpms.txt" 2>&1; then
+        continue
+    fi
+    missing_packages+=("$package")
+done
+if (("${#missing_packages[@]}" > 0)); then
+    printf 'Missing required Fedora RPMs: %s\\n' "${missing_packages[*]}" >&2
     fail "one or more required Fedora boot/graphics runtime RPMs are missing"
+fi
 
 # Confirm the complete AureaOS-managed typography stack is present in the extracted image.
 AUREAOS_FONT_ROOT="$ROOTFS/usr/share/fonts/aureaos"
