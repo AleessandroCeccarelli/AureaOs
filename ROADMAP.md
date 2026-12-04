@@ -99,7 +99,7 @@ See [Desktop Platform Architecture](docs/architecture/AUREAOS-DESKTOP-PLATFORM-A
 
 These components establish an initial desktop and graphics-device foundation. They do not yet constitute a usable graphical desktop or a complete graphics pipeline.
 
-The Fedora KIWI bootstrap profile still needs package-resolution validation and does not produce a bootable installation image.
+The Fedora KIWI profile, native desktop hook and structural validator are now committed. A complete current KIWI prepare/create and a successful Live boot are still unverified; the ISO remains unaccepted until the Lenovo boot gate passes.
 
 ### In Development / Validation
 
@@ -283,9 +283,9 @@ The mechanisms for the AureaOS system update channel and the complete store inte
 10. Honest reporting of implementation status, limitations, and licensing.
 
 
-## Operational update — 2026-11-22
+## Historical operational update — 2026-11-22 (superseded 4 December 2026)
 
-The immediate agreed priority is AureaOS desktop development. ISO generation work is paused until the Fedora investigation session planned for Friday, 27 November 2026. Do not start new ISO builds or modify ISO scripts during desktop sessions unless explicitly requested.
+At that time the immediate priority was desktop development and ISO generation was paused pending a Fedora investigation. This instruction is historical and is superseded by the release-critical Fedora 45 Live ISO deadline of 5 December 2026 recorded in Current Status above.
 
 The first Fedora Linux 45 Live image was generated and structurally inspected, but it is not an accepted Roma 1.0 artifact: the first real Ventoy boot on the Lenovo laptop stopped in initramfs. The current boot contract is UEFI-only; any earlier BIOS/UEFI hybrid description is obsolete. The failure was:
 `can't open '/scripts/live': No such file or directory`, followed by an init kernel panic. The image is therefore not currently considered a bootable Live system.
