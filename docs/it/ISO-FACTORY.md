@@ -88,7 +88,7 @@ Il validatore controlla:
 - `/boot/grub2/grub.cfg`, terminale grafico e modalità video configurate.
 - La riga di comando del kernel, inclusi console fisica e parametri KIWI Live.
 - L'etichetta ISO rispetto a `root=live:CDLABEL=CDROM`.
-- I file kernel/initramfs reali, incluso il modulo dracut `kiwi-live`.
+- I file kernel/initramfs reali, incluso il modulo dracut `kiwi-live`, il suo hook `55kiwi-live/kiwi-live-root.sh` e il parser `55kiwi-live/parse-kiwi-live.sh`.
 - Entry El Torito per UEFI.
 - Payload SquashFS Live generato da KIWI.
 - Eseguibile desktop e launcher di sessione AureaOS.
@@ -129,7 +129,7 @@ Una build KIWI riuscita o un report strutturale positivo non dimostrano il boot 
 
 ## 9. Stato attuale
 
-La descrizione KIWI Fedora 45, il bootstrap del root tree, l'hook di integrazione desktop, il coordinatore ISO e il validatore strutturale sono pubblicati. La CI Rust sul codice corrente è verde (run `47063220841`, quattro job su quattro), ma non equivale a una build ISO. Il workflow `.github/workflows/iso-build.yml` è manuale e riservato a build diagnostiche remote; la produzione della ISO resta nativa sulla workstation Fedora 45 e salva gli artefatti in `~/Documenti`. Non risulta ancora una nuova esecuzione KIWI sul codice corrente: prepare, create e validazione strutturale restano da eseguire. Una prova diretta con Fedora Media Writer del 29 novembre 2026 aveva superato la fase iniziale del bootloader, ma si era bloccata con messaggi di avvio ripetuti; inoltre GRUB2 appariva ridotto e non a schermo intero. Un precedente tentativo con Ventoy aveva mostrato un errore initramfs distinto relativo a `/scripts/live`. Le modifiche attuali alla modalità video di GRUB e alla console fisica non sono ancora state verificate con una nuova ISO. Restano obbligatori una build KIWI riuscita, la validazione strutturale e l'avvio fisico diretto sul Lenovo.
+La descrizione KIWI Fedora 45, il bootstrap del root tree, l'hook di integrazione desktop, il coordinatore ISO e il validatore strutturale sono pubblicati. La CI Rust sul codice corrente è verde: il run `47327640207` ha superato tutti e quattro i job sul commit `4116a7e1ff339fc83f1f94fa15b20f7bb65bd8cd`. Il successivo controllo di integrità dell'initramfs e parsing XML è in esecuzione nel run `47328524626`. Nessuno dei due risultati equivale a una build ISO. Il workflow `.github/workflows/iso-build.yml` è manuale e riservato a build diagnostiche remote; la produzione della ISO resta nativa sulla workstation Fedora 45 e salva gli artefatti in `~/Documenti`. Non risulta ancora una nuova esecuzione KIWI sul codice corrente: prepare, create e validazione strutturale restano da eseguire. Una prova diretta con Fedora Media Writer del 29 novembre 2026 aveva superato la fase iniziale del bootloader, ma si era bloccata con messaggi di avvio ripetuti; inoltre GRUB2 appariva ridotto e non a schermo intero. Un precedente tentativo con Ventoy aveva mostrato un errore initramfs distinto relativo a `/scripts/live`. Le modifiche attuali alla modalità video di GRUB e alla console fisica non sono ancora state verificate con una nuova ISO. Restano obbligatori una build KIWI riuscita, la validazione strutturale e l'avvio fisico diretto sul Lenovo.
 
 ### Compatibilità Fedora 45
 
