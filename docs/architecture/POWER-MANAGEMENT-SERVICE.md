@@ -2,7 +2,7 @@
 
 # AureaOS Power Management Service
 
-**Status:** Core, Fedora logind adapter and fail-closed D-Bus session service implemented; trusted Shell confirmation, Shell UI integration and Fedora packaging pending  
+**Status:** Core, Fedora logind adapter, D-Bus session transport, trusted in-process Shell confirmation, compositor confirmation panel and pointer controls implemented; Fedora packaging and complete localization pending  
 **Initial backend:** Fedora systemd-logind  
 **Application transport:** D-Bus session bus
 
