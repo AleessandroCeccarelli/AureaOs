@@ -112,9 +112,13 @@ impl AureaCompositor {
             && is_desktop_context_button(button)
             && self.desktop_interactions.active_panel()
                 == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::PowerConfirmation)
-            && self.desktop_interactions.power_confirmation().is_some_and(|request| {
-                request.state == aurea_desktop_api::power::PowerRequestState::AwaitingConfirmation
-            })
+            && self
+                .desktop_interactions
+                .power_confirmation()
+                .is_some_and(|request| {
+                    request.state
+                        == aurea_desktop_api::power::PowerRequestState::AwaitingConfirmation
+                })
         {
             let location = pointer.current_location();
             let control = self
