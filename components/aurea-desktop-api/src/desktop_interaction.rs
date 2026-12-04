@@ -129,6 +129,7 @@ pub struct DesktopInteractionSender {
     context_menu_open: std::sync::Arc<std::sync::atomic::AtomicBool>,
     context_menu_position: std::sync::Arc<std::sync::RwLock<Option<DesktopPosition>>>,
     active_panel: std::sync::Arc<std::sync::RwLock<Option<DesktopPanelKind>>>,
+    power_confirmation: PowerConfirmationController,
 }
 
 impl DesktopInteractionSender {
@@ -141,6 +142,16 @@ impl DesktopInteractionSender {
     pub fn context_menu_is_open(&self) -> bool {
         self.context_menu_open
             .load(std::sync::atomic::Ordering::Acquire)
+    }
+
+    /// Returns the shared power-confirmation projection.
+    pub fn power_confirmation_controller(&self) -> PowerConfirmationController {
+        self.power_confirmation.clone()
+    }
+
+    /// Returns the latest power-confirmation snapshot.
+    pub fn power_confirmation(&self) -> Option<PowerConfirmationPresentation> {
+        self.power_confirmation.snapshot()
     }
 
     /// Returns the active panel kind as an owned frame-safe snapshot.
@@ -254,12 +265,18 @@ impl DesktopInteractionSender {
 pub struct DesktopInteractionReceiver {
     receiver: Receiver<DesktopInteraction>,
     selection: DesktopSelectionController,
+    power_confirmation: PowerConfirmationController,
 }
 
 impl DesktopInteractionReceiver {
     /// Returns the shared desktop selection projection.
     pub fn selection_controller(&self) -> DesktopSelectionController {
         self.selection.clone()
+    }
+
+    /// Returns the shared Shell-to-compositor power projection.
+    pub fn power_confirmation_controller(&self) -> PowerConfirmationController {
+        self.power_confirmation.clone()
     }
 
     /// Receives the next interaction without blocking.
@@ -274,7 +291,8 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
     let selection = DesktopSelectionController::default();
     let context_menu_open = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let context_menu_position = std::sync::Arc::new(std::sync::RwLock::new(None));
-    let active_panel = std::sync::Arc::new(std::sync::RwLock::new(None));\n    let power_confirmation = PowerConfirmationController::default();
+    let active_panel = std::sync::Arc::new(std::sync::RwLock::new(None));
+    let power_confirmation = PowerConfirmationController::default();
     (
         DesktopInteractionSender {
             sender,
@@ -282,10 +300,12 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             context_menu_open: context_menu_open.clone(),
             context_menu_position: context_menu_position.clone(),
             active_panel: active_panel.clone(),
+            power_confirmation: power_confirmation.clone(),
         },
         DesktopInteractionReceiver {
             receiver,
             selection,
+            power_confirmation,
         },
     )
 }
