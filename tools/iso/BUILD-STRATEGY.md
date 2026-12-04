@@ -1,7 +1,7 @@
 # AureaOS Roma 1.0 — ISO Build Strategy
 
 Date: 2026-11-29  
-Status: Fedora 45 + KIWI NG implementation committed; desktop source CI passed on `a5c54d6`; latest ISO-script/validator changes are awaiting CI; KIWI prepare/create and Lenovo boot validation remain pending.
+Status: Fedora 45 + KIWI NG implementation committed; desktop source CI passed on `a5c54d6`; ISO-script/validator changes in commit `1a1e3cf` passed all four jobs in run `47321678952`; KIWI prepare/create and Lenovo boot validation remain pending.
 
 ## 1. Distribution and image factory
 
