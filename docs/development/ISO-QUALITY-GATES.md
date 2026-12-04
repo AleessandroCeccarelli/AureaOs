@@ -23,7 +23,7 @@ Install the validation and virtual-machine tools:
 
 ```bash
 sudo dnf install xorriso squashfs-tools mtools dracut rpm pax-utils systemd \
-  os-autoinst qemu-system-x86-core edk2-ovmf
+  os-autoinst qemu-system-x86-core qemu-img edk2-ovmf
 ```
 
 Build the ISO natively from the clean `main` checkout as usual:
