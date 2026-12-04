@@ -32,7 +32,7 @@ Developing first-party replacements for these application categories may be cons
 
 ## Current Status
 
-**Latest verified GitHub Actions run (4 December 2026; commit `a5c54d68c0e82b8638fbceae7dadb4297a9f6742`):** [Run 47314904682](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47314904682) passed all four jobs: Rust formatting, Rust dependency security audit, Fedora 45 native media and desktop compatibility, and Fedora 45 build/test workspace. This validates source and automated checks on that commit; it is not physical hardware certification. KIWI ISO creation, QEMU boot, and physical DRM/KMS output remain separate validation gates.
+**Latest verified desktop source CI (4 December 2026; commit `ac146624a1c86d6759c88bb310f95825689bf355`):** [Run 47324276950](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47324276950) passed all four jobs: Rust formatting, dependency security audit, Fedora 45 native media/desktop compatibility, and Fedora 45 workspace build/tests including DRM/GLES. It includes the power-confirmation keyboard controls. This validates source only; KIWI ISO creation, QEMU boot, and physical DRM/KMS output remain separate gates.
 
 **ISO pipeline hardening:** commit `af014085cf498ca2f665a0058fee3eec90015c5e` passed all four jobs in run [47321616679](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47321616679), including the main-only production-build guard. The subsequent structural-validator change in commit `1a1e3cf2a8a0a5240006d467f3073381a427ccc8` passed all four jobs in run [47321678952](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47321678952).
 
