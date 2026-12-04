@@ -27,8 +27,8 @@ echo "Backend: QEMU + OVMF UEFI + virtio-vga (TCG, no KVM)"
 echo "The test adds a serial console only to the GRUB command line inside this VM."
 
 isotovideo --exit-status-from-test-results --workdir="$WORKDIR" \
-    casedir="$SCRIPT_DIR/openqa" \
-    productdir="$SCRIPT_DIR/openqa" \
+    casedir="$SCRIPT_DIR/../openqa" \
+    productdir="$SCRIPT_DIR/../openqa" \
     distri=aureaos version=Roma-1.0 flavor=Live build="$(basename "$ISO")" \
     arch=x86_64 backend=qemu iso="$ISO" \
     uefi=1 uefi_secure_boot=0 qemu_no_kvm=1 \
