@@ -147,7 +147,7 @@ fi
 grep -Fq 'sudo aurea-diagnose' "$TEMP/rootfs/etc/profile.d/aurea-recovery.sh" || fail "tty2 recovery instructions do not identify the diagnostic command"
 [[ -s "$TEMP/rootfs/etc/systemd/system/getty@tty2.service.d/override.conf" ]] || fail "tty2 recovery getty override is missing"
 grep -Fq -- '--autologin aurea-recovery' "$TEMP/rootfs/etc/systemd/system/getty@tty2.service.d/override.conf" || fail "tty2 is not configured for the dedicated recovery account"
-grep -Fq 'ExecStart=-/sbin/agetty --autologin aurea-recovery --noclear %I $TERM' "$TEMP/rootfs/etc/systemd/system/getty@tty2.service.d/override.conf" || fail "tty2 recovery getty does not launch the expected autologin console"
+grep -Fq "ExecStart=-/sbin/agetty --autologin aurea-recovery --noclear %I \$TERM" "$TEMP/rootfs/etc/systemd/system/getty@tty2.service.d/override.conf" || fail "tty2 recovery getty does not launch the expected autologin console"
 TTY2_ENABLEMENT="$TEMP/rootfs/etc/systemd/system/getty.target.wants/getty@tty2.service"
 [[ -L "$TTY2_ENABLEMENT" ]] || fail "tty2 getty is not enabled for the systemd getty target"
 tty2_unit_target="$(readlink "$TTY2_ENABLEMENT")"
