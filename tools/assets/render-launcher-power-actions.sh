@@ -82,18 +82,19 @@ SVG
 }
 
 for theme in light dark; do
-    render_button shutdown "Arresta" "${power_path}" "${theme}"
+    render_button shutdown "Spegni" "${power_path}" "${theme}"
     render_button restart "Riavvia" "${restart_path}" "${theme}"
     # The curated Fluent set has no dedicated suspend glyph. Reuse the neutral
-    # Power symbol and disambiguate it with the explicit Sospendi label.
-    render_button suspend "Sospendi" "${power_path}" "${theme}"
+    # Power symbol and disambiguate it with the explicit Standby label.
+    render_button suspend "Standby" "${power_path}" "${theme}"
 done
 
 {
     printf 'AureaOS Launcher power controls\n'
     printf 'Source: Microsoft Fluent UI System Icons (MIT)\n'
     printf 'Actions: shutdown, restart, suspend\n'
-    printf 'Suspend symbol: shared Power glyph; Sospendi label disambiguates the action\n'
+    printf 'Suspend symbol: shared Power glyph; Standby label disambiguates the action\n'
+printf 'Locale: Italian default labels; runtime locale-aware artwork remains future work\n'
     printf 'Sizes: %s\n' "${SIZES[*]}"
     printf 'Format: tightly packed RGBA8\n'
 } > "${OUTPUT_ROOT}/EXPORT-MANIFEST.txt"
