@@ -20,13 +20,13 @@ This document records the implementation state and boundaries for the first usab
 
 The approved target architecture is Smithay GLES2/EGL as the sole renderer and presentation path. No Pixman or other software-renderer fallback is planned. Historical OpenGL ES implementation notes below are retained only as an inventory of removed legacy behavior and must not be read as current implementation guidance.
 
-The current GLES path includes a per-DRM-node Smithay GLES renderer and a `SmithayDrmOutput` adapter based on Smithay 0.7 `DrmCompositor`, `GbmAllocator` and `GbmFramebufferExporter`. It takes the fallback desktop color from the immutable `RenderScene` snapshot and renders mapped Wayland toplevel/popup surface trees, decoded wallpaper, the native context menu, desktop selection outline and native cursor as Smithay GLES render elements. Desktop icon artwork and remaining shell layers still require a separate source audit; do not infer completion from the selection outline alone.
+The current GLES path includes a per-DRM-node Smithay GLES renderer and a `SmithayDrmOutput` adapter based on Smithay 0.7 `DrmCompositor`, `GbmAllocator` and `GbmFramebufferExporter`. It renders mapped Wayland toplevel/popup surface trees, decoded wallpaper, native context menu, desktop selection, Trash artwork, native cursor, Dock and Launcher artwork, Launcher search/section scaffolding and power controls. This is source-level integration; it is not proof of successful physical presentation.
 
 **The source-level live dispatch path is now connected, but is not hardware-validated.** Published outputs are handed from the legacy surface manager to per-output `SmithayDrmOutput` presenters; the server renderer routes pending scenes through the matching GLES backend; and DRM VBlank events are routed to the presenter owning the matching CRTC. The registry rejects duplicate output/CRTC ownership. On VT pause, every Smithay presenter now calls Smithay `DrmCompositor::clear()` while libseat still grants DRM access; presenter/GBM resources are dropped only after all KMS planes report successful disable. If any disable fails, the registry retains every presenter and the graphics resources are deliberately retained rather than risking buffers still being scanned out. Native connector timings are retained by each presenter. Before rendering a requested logical mode, the presenter resolves it to exactly one native DRM timing and calls Smithay `use_mode`; ambiguous or missing mappings fail explicitly. A new frame is not rendered while the previous Smithay frame is awaiting its CRTC VBlank.
 
-This remains an incomplete desktop renderer and must not be described as validated on a physical display. The active source dispatcher is Smithay GLES. Wallpaper, mapped Wayland surfaces, context menu, selection outline and native cursor are connected to the GLES output adapter; desktop icon artwork and display-color processing remain outstanding or require verification. The unregistered OpenGL ES source tree, shaders and tests have now been removed. The custom CPU/GBM presentation lifecycle has also been removed; the Smithay presenter owns presentation and the DRM surface manager retains only pre-handoff discovery/ownership/recovery/cleanup. KMS teardown/drop semantics, logical/physical mode-change transaction, hotplug and VT pause/resume still require grouped CI and hardware validation.
+This remains an incomplete desktop renderer and must not be described as validated on a physical display. The active source dispatcher is Smithay GLES. The Trash icon, its generated RGBA artwork, context menu, Dock, Launcher, Colosseum Launcher artwork, Settings symbol and power-control symbols have source/build/runtime integration. File, Folder and Application icon mapping, the complete shell surfaces, advanced display-color behavior and physical presentation remain incomplete or unverified. The unregistered legacy renderer tree and custom CPU/GBM presentation lifecycle have been removed; Smithay owns the active presentation path. KMS teardown/drop semantics, logical/physical mode-change transaction, hotplug and VT pause/resume still require hardware validation.
 
-## Current first-desktop video/rendering status — 2 December 2026
+## Current first-desktop video/rendering status — 4 December 2026
 
 The active source path is Smithay GLES2/EGL → per-output Smithay `DrmCompositor` → GBM swapchain/framebuffer export → DRM/KMS queue → matching CRTC VBlank completion. Startup, Udev output reconciliation and libseat resume construct the per-output presenters after logical Wayland outputs are published. The dispatcher refuses enabled outputs without a presenter; the notifier completes only the presenter matching the DRM node and CRTC. Shutdown and VT pause disable KMS planes before releasing presenter, GLES and GBM ownership.
 
@@ -34,9 +34,9 @@ The active Smithay scene adapter currently submits mapped Wayland surface trees,
 
 **What is proven by source inspection:** the frame dispatcher, output presenter ownership, scene element composition, initial redraw scheduling, matching-VBlank completion and safe teardown are connected in source.
 
-**What is not yet proven:** successful Fedora 45 compilation of the current tree, a successful current CI run, a bootable current ISO, a real KMS frame on the Lenovo, visible wallpaper, visible/moving cursor, and VT/hotplug recovery on physical hardware. Do not mark the block complete until the actual ISO is booted and both wallpaper and physical pointer are observed on the target display.
+**Automated validation:** current source commit `a5c54d68c0e82b8638fbceae7dadb4297a9f6742` passed all four jobs in CI run `47314904682`, including Fedora 45 compilation, DRM/GLES checks and workspace tests. **Still unproven:** a current KIWI ISO, a bootable UEFI image, a real KMS frame on the Lenovo, visible wallpaper, visible/moving cursor, and VT/hotplug recovery on physical hardware. Do not mark the block complete until the exact ISO is booted and wallpaper and physical pointer are observed on the target display.
 
-The release target remains deliberately narrow: first obtain a stable wallpaper frame and a visible, moving pointer. Desktop icons, shell panels, display color effects, Pixman and unrelated media playback are not prerequisites for that first-screen milestone.
+The immediate demonstration target is a stable wallpaper frame, a visible and moving native pointer, and the current Dock/Launcher artwork on the target Lenovo. Quaero, Fides and other first-party applications are deliberately deferred and are not prerequisites for this boot milestone.
 
 ## Current implementation
 
@@ -86,7 +86,7 @@ The native OpenGL ES composition path does **not** yet draw desktop item icons. 
 
 Approved SVG artwork remains the canonical editable source. The compositor does not contain a runtime SVG renderer, and librsvg is not approved as a core runtime dependency because of its wider Cairo/GLib/Pango dependency footprint.
 
-The generated icon directory currently contains its README but no generated raster icon set. A deterministic SVG-to-RGBA8 host pipeline is now committed: existing rsvg-convert produces temporary PNGs and a bounded Python standard-library converter validates and strips them to tightly packed raw RGBA8. It creates 64, 96, 128 and 192 pixel variants for a 64-logical-pixel icon. The pipeline has not yet been executed or visually validated.
+The canonical SVG sources remain in the repository. The Fedora image hook now runs the deterministic SVG-to-RGBA8 export during image preparation, installs the 24 Trash textures under `/usr/share/aureaos/human-interfaces/icons/generated/trash`, and fails on missing or incorrectly sized output. The compositor resolves these assets from the explicit Human Interfaces root and draws the Trash item through the Smithay GLES artwork path. Generated assets are build outputs, not checked-in source files; visual appearance on the Lenovo remains unverified.
 
 A dedicated compositor-side OpenGL ES texture cache has now been added for native desktop artwork. Its identity is independent from Wayland `ObjectId` values and includes an approved asset identifier, revision and raster pixel size. It enforces a 32-texture / 16 MiB resident budget and a two-batch / 8 MiB in-flight upload budget, validates square dimensions up to 256 pixels, and retains pending resources until upload fences complete. This is cache infrastructure only: no generated icon bytes are available yet, and the cache is not connected to the frame renderer or desktop item geometry.
 
@@ -149,7 +149,7 @@ The visual state is now a technology-independent `DesktopTrashState` in `aurea-d
 
 File, Folder and Application entries deliberately return no icon descriptor because their canonical AureaOS artwork and MIME/application lookup are not yet approved or integrated.
 
-This is metadata and validation infrastructure only. The 24 raw RGBA8 files have not been generated, loaded or visually inspected. No icon is drawn yet. The shared texture key lives in the desktop module so the model/asset contract remains available when the optional OpenGL ES feature is disabled.
+The current image hook generates and installs all 24 raw RGBA8 Trash variants, and the Smithay GLES artwork path loads and draws the selected variant from the installed Human Interfaces root. The ISO validator checks their presence and byte lengths in the actual SquashFS payload. File, Folder and Application icons remain intentionally outside the current desktop implementation.
 
 ## Rendering order
 
@@ -233,18 +233,15 @@ The renderer receives a resolved asset key and immutable pixel snapshot. It does
 
 ### Current implementation boundary and next sequence
 
-The shared API defines all four item kinds, but the compositor snapshot and geometry are preparatory. The icon resolver currently resolves Trash only; File, Folder and Application have no approved asset mapping. The dedicated OpenGL ES icon cache is not fed by generated assets and is not connected to the draw pass. Selection and double-click intent reach Shell, but there is no visible icon or selection highlight yet, and no file/application launch implementation.
+The shared API defines all four item kinds. Trash has a generated asset descriptor, installed RGBA payload and Smithay GLES draw path; File, Folder and Application have no runtime asset mapping or launch implementation. Selection and double-click intents reach Shell, but a general file/application activation service is not implemented.
 
-Repository-relative Trash asset paths are suitable for source export, not a finalized installed runtime lookup contract. Before frame integration, define one explicit asset-root/packaging contract and pass it into an asset loader. Do not rely on process working directory or perform filesystem reads inside render_frame.
+The installed runtime lookup contract is `/usr/share/aureaos/human-interfaces`, with `AUREA_HUMAN_INTERFACES_ROOT` available for development. The image hook owns generation and installation; the compositor performs asset loading outside the frame-critical draw path. Do not regress this explicit root or introduce working-directory assumptions.
 
-1. Finalize the installed asset-root contract and generate/visually inspect the 24 Trash RGBA8 variants on Fedora; do not add unverified binaries.
-2. Add a small asset loader that reads validated raw RGBA8 data outside the render loop and reports missing/corrupt assets without aborting the desktop session.
-3. Complete item-to-asset mapping for Trash, Folder, File and Application using MIME/application metadata supplied by services.
-4. Prepare per-output geometry and texture requests from the immutable snapshot, then connect the dedicated bounded OpenGL ES icon cache.
-5. Extract icon drawing and selection treatment into focused modules; keep surface_compositor.rs an orchestrator. Draw wallpaper, desktop items/selection, Wayland surfaces, pointer, then display color.
-6. Add live item discovery and Trash-state updates through service/API notifications. Keep filesystem watchers and policy outside the compositor.
-7. Connect activation to Shell/Files operations. The compositor emits semantic intents only.
-8. Run one grouped Fedora verification/visual session after this implementation block; do not build, test or run rustfmt after every small edit.
+1. Keep the existing Trash asset generation, installed-root loader and Smithay GLES draw path aligned with the Fedora image definition and structural validator.
+2. Add approved File, Folder and Application artwork only when the corresponding filesystem/application services provide authoritative metadata.
+3. Implement live item discovery and Trash-state refresh through service/API notifications; filesystem watchers and policy remain outside the compositor.
+4. Connect activation to real Shell/Files services only when those services exist; do not create placeholder application launch behavior.
+5. Validate both themes and output scales on the Lenovo after the current ISO boot milestone.
 
 
 ## First usable desktop milestone — 24 November 2026
@@ -293,8 +290,8 @@ The desktop context menu now follows the compositor-owned native artwork path ra
 - `OpenGL ESSurfacePipelineCache` loads the selected RGBA8 asset lazily on first use from `AUREA_HUMAN_INTERFACES_ROOT` (default `/usr/share/aureaos/human-interfaces`). The file is validated by the existing explicit-root asset loader, retained as a CPU snapshot, and uploaded through the bounded desktop-artwork OpenGL ES cache. Frame rendering does not read the filesystem.
 - The existing premultiplied-alpha textured pipeline is reused. The overlay is drawn after mapped Wayland surfaces and before the cursor, with output-local physical coordinates derived from each target's logical origin and effective scale. The scissor clips the 256px artwork canvas to the current output.
 - Development checkouts must set `AUREA_HUMAN_INTERFACES_ROOT` to the repository's `aurea-human-interfaces` directory. Installed packages use `/usr/share/aureaos/human-interfaces`.
-- The menu is still conditional on the generated light/dark RGBA files. Run `tools/assets/render-context-menu.sh` before launching the compositor. Missing artwork is reported once and leaves the menu artwork undisplayed; it does not abort compositor startup.
-- Source-level geometry tests cover 1x, 2x and unrelated-monitor clipping. No Cargo build, rustfmt, check, tests or visual validation have been run. The next grouped Fedora session must generate the RGBA assets, run the agreed verification suite, and inspect both themes at mixed output scales.
+- The menu remains conditional on the generated light/dark RGBA files. The Fedora image hook runs `tools/assets/render-context-menu.sh`, installs both generated payloads and fails if either is missing or malformed. Missing artwork at runtime is reported and leaves the menu artwork undisplayed; it does not abort compositor startup.
+- Source geometry and asset paths are covered by repository checks; the latest CI run passed the current Fedora 45 build/test jobs. Both themes, mixed output scales and actual physical rendering still require visual validation on the target Lenovo.
 - The shared PNG exporter converts PNG's straight alpha to premultiplied RGBA8 to match the existing OpenGL ES blend state (`ONE`, `ONE_MINUS_SRC_ALPHA`). This applies consistently to compositor-owned icon artwork, not only the context menu.
 
 

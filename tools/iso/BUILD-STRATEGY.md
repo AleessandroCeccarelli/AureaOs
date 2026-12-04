@@ -1,7 +1,7 @@
 # AureaOS Roma 1.0 — ISO Build Strategy
 
 Date: 2026-11-29  
-Status: Fedora 45 + KIWI NG implementation committed; end-to-end build and boot validation pending.
+Status: Fedora 45 + KIWI NG implementation committed; current source CI passed; KIWI prepare/create and Lenovo boot validation pending.
 
 ## 1. Distribution and image factory
 
@@ -111,4 +111,4 @@ The next Fedora 45 KIWI run must prove that package resolution and the prepare p
 
 ## Latest build evidence
 
-The latest Fedora 45 run passed repository/package resolution and progressed through target-root installation into the native desktop compilation hook. It stopped on a Rust compile error caused by an obsolete `_format` identifier in the AVIF decoder branch; that identifier has been corrected. KIWI prepare/create and ISO validation remain unverified until the next workflow run completes.
+The previous Fedora 45 diagnostic attempt reached target-root installation and exposed an obsolete `_format` identifier in the AVIF decoder branch; that source issue was corrected. The current source commit `a5c54d68c0e82b8638fbceae7dadb4297a9f6742` now passes all four automated CI jobs in run `47314904682`, including Fedora 45 desktop compilation and DRM/GLES checks. This is not a KIWI ISO build. No current `system prepare`, `system create`, structural ISO validation, QEMU boot or Lenovo boot result is recorded.
