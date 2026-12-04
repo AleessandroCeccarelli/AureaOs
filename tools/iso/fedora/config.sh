@@ -15,6 +15,10 @@ fail() {
     exit 1
 }
 
+# Preserve the exact failing command in KIWI logs; config.sh runs under KIWI
+# and its final status alone otherwise hides the originating shell command.
+trap 'rc=$?; printf "AureaOS config.sh failed at line %s (status %s): %s\\n" "$LINENO" "$rc" "$BASH_COMMAND" >&2; exit "$rc"' ERR
+
 [[ -s "$SOURCE/Cargo.toml" && -s "$SOURCE/Cargo.lock" ]] || fail "repository source snapshot is missing"
 # Fedora's derivative/remix guidance requires replacing branded release and logo
 # packages in independently branded downstream images.
