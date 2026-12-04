@@ -6,7 +6,7 @@
 
 **Fedora Linux 45, x86_64, is the target system platform and package compatibility authority for AureaOS Roma 1.0.** The Fedora workstation is also the intended image-build host. The first-party desktop remains Rust, Wayland-only and Smithay-based, with Smithay GLES2/EGL as the sole compositor renderer and no software-renderer fallback. no X11 server, XWayland, GNOME, KDE or Xfce desktop is part of the target.
 
-This register distinguishes an architectural selection from a package that has been verified, compiled, installed or tested. Fedora official repositories and RPM Fusion Free/Nonfree are the intended target-image package sources. Unknown values are explicitly marked **Not verified**.
+This register distinguishes an architectural selection from a package that has been verified, compiled, installed or tested. Fedora official Fedora 45 and updates repositories are the only configured target-image package sources. Third-party repositories and Flatpak remotes are not enabled in the current image. Unknown values are explicitly marked **Not verified**.
 
 ## Product identity and Fedora trademark boundary
 
@@ -19,25 +19,14 @@ This register distinguishes an architectural selection from a package that has b
 
 AureaOS uses its own product name, artwork and release identity. It is not represented as an official Fedora Spin or Fedora Remix. See the Fedora [Remix guidance](https://fedoraproject.org/wiki/Remix) and [secondary trademark guidelines](https://fedoraproject.org/wiki/Legal:Secondary_trademark_usage_guidelines).
 
-## RPM Fusion repositories
-
-| Repository | Release package | Scope | Policy |
-|---|---|---|---|
-| RPM Fusion Free | `rpmfusion-free-release` | Additional free/open-source packages excluded from Fedora for policy or packaging reasons | Enabled in the Fedora 45 target image by `tools/iso/fedora/config.sh` |
-| RPM Fusion Nonfree | `rpmfusion-nonfree-release` | Additional packages with nonfree licensing, including selected proprietary drivers | Enabled in the Fedora 45 target image; package installation remains explicit and hardware/license-aware |
-
-The ISO hook installs the official Fedora-45 release RPMs from `mirrors.rpmfusion.org`, refreshes DNF5 metadata and checks that both repositories are enabled. It does not enable testing repositories and does not install every available package. RPM package signature verification remains required. Exact repository package versions and key fingerprints must be captured from a successful Fedora 45 image build.
-
-## Flatpak application sources
+## Flatpak availability
 
 | Purpose | Fedora 45 package / remote | Policy |
 |---|---|---|
-| Flatpak client and runtime integration | `flatpak` | Included in the final Live image |
-| Preferred application source | Flathub remote `flathub` | Enabled system-wide from the official Flathub repository, priority 100 |
-| Secondary application source | Fedora Flatpaks remote `fedora` | Enabled system-wide from `oci+https://registry.fedoraproject.org`, priority 10 |
-| Application-source selection | Flatpak remote priority | Higher priority selects Flathub ahead of Fedora Flatpaks in clients that honor remote priorities; this does not change DNF/RPM repository ordering |
+| Flatpak client and runtime integration | `flatpak` | Included as Fedora-provided infrastructure |
+| Third-party application catalogs | Flathub / external remotes | Not configured in the current Live image |
 
-The image hook explicitly adds or enables both remotes and reapplies their priorities, so a pre-existing Fedora remote cannot silently retain a higher priority. RPM Fusion Free and Nonfree remain enabled independently.
+The current image deliberately avoids external application catalogs while the AureaOS desktop and first-party application infrastructure are being developed. Do not treat Flatpak package presence as an enabled app store.
 
 ## Image factory dependencies
 
@@ -89,5 +78,5 @@ The selected native library is Fedora's `turbojpeg` runtime package with `turboj
 - Record exact NEVRA package versions in the build manifest after a real build.
 - Verify runtime shared libraries with `ldd` inside the prepared image root.
 - Do not install an X server or desktop environment to satisfy cursor asset generation. `xcursorgen` is a build-time asset generator; Xcursor is a data format.
-- Resolve packages against Fedora official repositories and the explicitly approved RPM Fusion Free/Nonfree repositories. Do not silently add COPR, testing or arbitrary third-party sources.
+- Resolve packages against Fedora's official Fedora 45 and updates repositories only. Do not add RPM Fusion, COPR, Flathub, testing or arbitrary third-party sources without an explicit product decision and corresponding image/documentation change.
 - Proprietary GPU drivers and codecs require per-hardware, license, security and redistribution review before inclusion.
