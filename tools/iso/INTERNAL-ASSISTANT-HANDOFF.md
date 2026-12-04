@@ -1067,7 +1067,7 @@ The Fedora image hook now writes real newline escapes in /etc/profile.d/aurea-re
 
 ## Current desktop failure/recovery behavior — 2026-12-02
 
-The current aurea-live-session wrapper runs aurea-desktop once, prints the exit status to tty1, and returns the compositor's status to systemd. It does not open an interactive shell and does not keep the service alive after compositor exit. The separate physical recovery login is provided by getty@tty2.service and the aurea-recovery account. Older development-log entries describing a tty1 recovery shell are historical and are superseded by the current wrapper behavior.
+The current aurea-live-session wrapper waits up to 60 seconds for a DRM card, runs aurea-desktop once, prints the exit status to tty1, and returns the compositor's status to systemd. The unit now explicitly uses `Restart=no`: a failed compositor is not automatically relaunched into a visible restart loop. The separate physical recovery login is provided by getty@tty2.service and the aurea-recovery account. Older development-log entries describing a tty1 recovery shell are historical and are superseded by the current wrapper behavior.
 ## Virtual workspace desktop state — 2 December 2026
 
 - Four compositor virtual workspaces each own an independent `WallpaperManager`.
