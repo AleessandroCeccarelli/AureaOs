@@ -73,7 +73,7 @@ Historical sections below retain dated migration notes and may describe earlier 
 4. Keep the image definition declarative and modular. Do not recreate a custom EFI/UKI/boot-catalog generator.
 5. Preserve failed workspaces, logs and candidate images. Never clean them without explicit permission.
 6. Do not claim a build, test, validation or physical boot succeeded unless its output was actually observed.
-7. Preserve the approved product contract: Wayland only, Smithay GLES2/EGL primary rendering, Smithay GLES2/EGL is the sole renderer; no software-renderer fallback, and no GNOME/KDE/Xfce/X11/XWayland dependencies. GLES2/EGL validation is required for release.
+7. Preserve the approved product contract: Wayland only; Smithay GLES2/EGL is the sole renderer; no software-renderer fallback; no GNOME/KDE/Xfce/X11/XWayland dependencies. GLES2/EGL validation is required for release.
 8. Update this handoff and both language-specific ISO procedures whenever the pipeline changes.
 
 ## Build command
