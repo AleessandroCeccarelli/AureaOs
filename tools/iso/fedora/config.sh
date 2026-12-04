@@ -40,6 +40,69 @@ done
 # end-user applications.
 dnf5 makecache --refresh
 
+# Install the AureaOS-managed typography resources from the repository snapshot.
+# Fedora supplies fontconfig/FreeType infrastructure; it does not select or
+# download the fonts that define the AureaOS interface.
+FONT_SOURCE="$SOURCE/aurea-human-interfaces/fonts/source"
+FONT_TARGET=/usr/share/fonts/aureaos
+FONT_LICENSE_TARGET=/usr/share/licenses/aureaos-fonts
+for font_file in \
+    "$FONT_SOURCE/google-fonts/noto-sans/NotoSans-Variable.ttf" \
+    "$FONT_SOURCE/google-fonts/noto-sans/NotoSans-Italic-Variable.ttf" \
+    "$FONT_SOURCE/google-fonts/noto-color-emoji/NotoColorEmoji.ttf" \
+    "$FONT_SOURCE/google-fonts/noto-sans-symbols-2/NotoSansSymbols2-Regular.ttf" \
+    "$FONT_SOURCE/google-fonts/noto-sans-math/NotoSansMath-Regular.ttf" \
+    "$FONT_SOURCE/adobe/source-code-pro/SourceCodePro-Regular.ttf" \
+    "$FONT_SOURCE/adobe/source-code-pro/SourceCodePro-Bold.ttf"; do
+    [[ -s "$font_file" ]] || fail "AureaOS-managed font source is missing: $font_file"
+done
+install -d -m 0755 \
+    "$FONT_TARGET/noto-sans" \
+    "$FONT_TARGET/noto-color-emoji" \
+    "$FONT_TARGET/noto-sans-symbols-2" \
+    "$FONT_TARGET/noto-sans-math" \
+    "$FONT_TARGET/source-code-pro" \
+    "$FONT_LICENSE_TARGET/noto-sans" \
+    "$FONT_LICENSE_TARGET/noto-color-emoji" \
+    "$FONT_LICENSE_TARGET/noto-sans-symbols-2" \
+    "$FONT_LICENSE_TARGET/noto-sans-math" \
+    "$FONT_LICENSE_TARGET/source-code-pro"
+install -m 0644 "$FONT_SOURCE/google-fonts/noto-sans/NotoSans-Variable.ttf" "$FONT_TARGET/noto-sans/"
+install -m 0644 "$FONT_SOURCE/google-fonts/noto-sans/NotoSans-Italic-Variable.ttf" "$FONT_TARGET/noto-sans/"
+install -m 0644 "$FONT_SOURCE/google-fonts/noto-color-emoji/NotoColorEmoji.ttf" "$FONT_TARGET/noto-color-emoji/"
+install -m 0644 "$FONT_SOURCE/google-fonts/noto-sans-symbols-2/NotoSansSymbols2-Regular.ttf" "$FONT_TARGET/noto-sans-symbols-2/"
+install -m 0644 "$FONT_SOURCE/google-fonts/noto-sans-math/NotoSansMath-Regular.ttf" "$FONT_TARGET/noto-sans-math/"
+install -m 0644 "$FONT_SOURCE/adobe/source-code-pro/SourceCodePro-Regular.ttf" "$FONT_TARGET/source-code-pro/"
+install -m 0644 "$FONT_SOURCE/adobe/source-code-pro/SourceCodePro-Bold.ttf" "$FONT_TARGET/source-code-pro/"
+install -m 0644 "$FONT_SOURCE/google-fonts/noto-sans/OFL.txt" "$FONT_LICENSE_TARGET/noto-sans/"
+install -m 0644 "$FONT_SOURCE/google-fonts/noto-color-emoji/LICENSE" "$FONT_LICENSE_TARGET/noto-color-emoji/"
+install -m 0644 "$FONT_SOURCE/google-fonts/noto-sans-symbols-2/OFL.txt" "$FONT_LICENSE_TARGET/noto-sans-symbols-2/"
+install -m 0644 "$FONT_SOURCE/google-fonts/noto-sans-math/OFL.txt" "$FONT_LICENSE_TARGET/noto-sans-math/"
+install -m 0644 "$FONT_SOURCE/adobe/source-code-pro/LICENSE.md" "$FONT_LICENSE_TARGET/source-code-pro/"
+cat > /etc/fonts/conf.d/60-aureaos-typography.conf <<'AUREAOS_FONTCONFIG'
+<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+<fontconfig>
+  <dir>/usr/share/fonts/aureaos</dir>
+  <alias>
+    <family>sans-serif</family>
+    <prefer><family>Noto Sans</family></prefer>
+  </alias>
+  <alias>
+    <family>monospace</family>
+    <prefer><family>Source Code Pro</family></prefer>
+  </alias>
+  <alias>
+    <family>emoji</family>
+    <prefer><family>Noto Color Emoji</family></prefer>
+  </alias>
+</fontconfig>
+AUREAOS_FONTCONFIG
+fc-cache --force "$FONT_TARGET"
+for font_family in "Noto Sans" "Source Code Pro" "Noto Color Emoji"; do
+    fc-match "$font_family" | grep -Fq "$FONT_TARGET/" || fail "AureaOS fontconfig selection failed for $font_family"
+done
+
 # Fedora-provided media codecs, archive engines and interoperable formats.
 dnf5 install -y \
     ffmpeg-free \
