@@ -64,7 +64,10 @@ grep -Eiq 'Volume Id.*CDROM' <<<"$PVD_INFO" || fail "ISO volume ID does not matc
 xorriso -osirrox on -indev "$ISO" -extract /LiveOS/squashfs.img "$TEMP/squashfs.img" >/dev/null 2>&1 || fail "KIWI LiveOS/squashfs.img is missing"
 [[ -s "$TEMP/squashfs.img" ]] || fail "LiveOS/squashfs.img is empty"
 SQUASHFS_INFO="$(unsquashfs -s "$TEMP/squashfs.img" 2>&1)" || fail "cannot read Live SquashFS superblock"
-grep -Eiq 'Compression[[:space:]]+zstd' <<<"$SQUASHFS_INFO" || fail "Live root filesystem is not using the configured Zstandard compression"
+# Use the broadly supported gzip SquashFS codec. The previous Zstandard
+# stream failed integrity decoding in the Fedora 45 CI toolchain even though
+# mksquashfs returned success; extraction below verifies every compressed block.
+grep -Eiq 'Compression[[:space:]]+gzip' <<<"$SQUASHFS_INFO" || fail "Live root filesystem is not using the configured gzip compression"
 mkdir "$TEMP/rootfs"
 unsquashfs -no-progress -no-xattrs -d "$TEMP/rootfs" "$TEMP/squashfs.img" >/dev/null || fail "cannot extract the complete Live root filesystem"
 AUREAOS_FONT_ROOT="$TEMP/rootfs/usr/share/fonts/aureaos"
