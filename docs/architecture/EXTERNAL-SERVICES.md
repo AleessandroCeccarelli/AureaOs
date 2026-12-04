@@ -20,8 +20,8 @@ Git is the underlying version-control client. `glab` complements Git with GitLab
 | Service / project | Role in AureaOS | Integration | Status |
 |---|---|---|---|
 | [Fedora](https://fedoraproject.org/) | Base operating system packages and security updates | dnf5 repositories for Fedora Linux 45, updates and security | Used by bootstrap |
-| [Flathub](https://flathub.org/) | Preferred third-party desktop application source | Enabled system-wide as the `flathub` Flatpak remote with priority 100; full upstream repository | Configured in the Fedora 45 image |
-| [Flatpak](https://flatpak.org/) | Application installation, runtime isolation, sandboxing and updates | Fedora `flatpak` package; system-wide `flathub` (priority 100) and `fedora` (priority 10) remotes | Included and configured by the Fedora 45 image hook |
+| [Flathub](https://flathub.org/) | Potential future Aurea Store application source | No remote configured in the current Live image | Deferred; requires explicit product/security approval |
+| [Flatpak](https://flatpak.org/) | Application installation, runtime isolation, sandboxing and updates | Fedora `flatpak` package; no system-wide remotes configured | Package included as Fedora infrastructure; app catalog deferred |
 | [crates.io](https://crates.io/) | Rust package registry used by Cargo for Rust dependencies | Cargo registry configuration and dependency resolution | Used by Rust development; target-system role depends on build packaging |
 
 ## Integration rules
@@ -34,4 +34,4 @@ Git is the underlying version-control client. `glab` complements Git with GitLab
 
 ## Current bootstrap scope
 
-The `version-control.list` package manifest installs `git` and `glab` in the Fedora target root filesystem through the bootstrap's shared dnf5 download and offline installation flow. It does not install any Git hosting server. The KIWI Fedora image hook separately installs Flatpak and enables Flathub ahead of Fedora Flatpaks.
+The `version-control.list` package manifest installs `git` and `glab` in the Fedora target root filesystem through the bootstrap's shared dnf5 download and offline installation flow. It does not install any Git hosting server. The KIWI Fedora image hook installs Fedora's `flatpak` package but deliberately configures no Flathub, Fedora Flatpaks or other third-party remotes in the current Live image.
