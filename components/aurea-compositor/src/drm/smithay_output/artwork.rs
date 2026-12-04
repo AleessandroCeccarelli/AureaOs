@@ -567,6 +567,41 @@ impl SmithayDrmOutput {
             }
         }
 
+        // Render the Launcher structure above the approved Colosseum photograph.
+        // This is intentionally presentation-only until Shell input and Quaero are wired.
+        let content_key = DesktopIconTextureKey {
+            asset_id: "system:aurea-launcher-content",
+            revision: match scene.context_menu_theme() {
+                DesktopTheme::Light => 1,
+                DesktopTheme::Dark => 2,
+            },
+            pixel_size: 256,
+        };
+        if !self.desktop_artwork_snapshots.contains_key(&content_key) {
+            self.desktop_artwork_snapshots.insert(
+                content_key,
+                Some(launcher_content_snapshot(scene.context_menu_theme())?),
+            );
+        }
+        let content_snapshot = self
+            .desktop_artwork_snapshots
+            .get(&content_key)
+            .and_then(Option::as_ref)
+            .ok_or_else(|| "Launcher content snapshot is unavailable".to_owned())?;
+        self.desktop_artwork_cache
+            .prepare(renderer, content_key, content_snapshot.clone())
+            .map_err(|error| format!("Launcher content upload failed: {error}"))?;
+        if let Some(element) = self.desktop_artwork_cache.render_element_with_alpha(
+            &content_key,
+            location,
+            size,
+            scale,
+            opacity,
+            smithay::backend::renderer::element::Kind::Unspecified,
+        ) {
+            elements.insert(0, element.into());
+        }
+
         // The power controls are a compact, labeled row in the Launcher's
         // lower-right corner. Their semantic order is stable across themes.
         let power_actions = [
@@ -1373,6 +1408,70 @@ fn overview_panel_snapshot(
     // composited above it by prepare_window_preview_artwork.
     ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
         .map_err(|error| format!("AureaOS overview panel is invalid: {error}"))
+}
+
+/// Builds the first real Launcher content layer without inventing app entries.
+/// Search and section labels are visual scaffolding until Shell input and Quaero
+/// provide live state; no result or favorite is fabricated here.
+fn launcher_content_snapshot(theme: DesktopTheme) -> Result<ShmBufferSnapshot, String> {
+    const WIDTH: usize = 256;
+    const HEIGHT: usize = 192;
+    let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
+    let (field, border, foreground, secondary) = match theme {
+        DesktopTheme::Light => (
+            [255, 255, 255, 232],
+            [205, 205, 205, 220],
+            [38, 48, 62],
+            [82, 88, 98],
+        ),
+        DesktopTheme::Dark => (
+            [42, 42, 42, 232],
+            [86, 86, 86, 220],
+            [244, 244, 244],
+            [190, 190, 190],
+        ),
+    };
+
+    // A restrained search surface spans the content width and remains legible
+    // over the Colosseum photograph in both approved desktop themes.
+    fill_panel_rect(&mut pixels, 18, 18, 238, 50, border);
+    fill_panel_rect(&mut pixels, 19, 19, 237, 49, field);
+    draw_ui_text(
+        &mut pixels,
+        WIDTH,
+        HEIGHT,
+        "Cerca applicazioni e impostazioni",
+        29,
+        39,
+        8.0,
+        secondary,
+    )?;
+
+    draw_ui_text(
+        &mut pixels,
+        WIDTH,
+        HEIGHT,
+        "Preferiti",
+        20,
+        76,
+        10.0,
+        foreground,
+    )?;
+    fill_panel_rect(&mut pixels, 20, 84, 236, 85, border);
+    draw_ui_text(
+        &mut pixels,
+        WIDTH,
+        HEIGHT,
+        "Tutte le applicazioni",
+        20,
+        108,
+        10.0,
+        foreground,
+    )?;
+    fill_panel_rect(&mut pixels, 20, 116, 236, 117, border);
+
+    ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
+        .map_err(|error| format!("AureaOS Launcher content snapshot is invalid: {error}"))
 }
 
 fn fill_panel_rect(
