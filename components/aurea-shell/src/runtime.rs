@@ -256,12 +256,13 @@ impl ShellRuntime {
 
     /// Publishes only the semantic power action and lifecycle state to the compositor.
     fn publish_power_confirmation(&self) {
-        let presentation = self.pending_power_request.as_ref().map(|request| {
-            PowerConfirmationPresentation {
-                action: request.action,
-                state: request.state,
-            }
-        });
+        let presentation =
+            self.pending_power_request
+                .as_ref()
+                .map(|request| PowerConfirmationPresentation {
+                    action: request.action,
+                    state: request.state,
+                });
         self.power_confirmation.set(presentation);
     }
 
