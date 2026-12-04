@@ -2,7 +2,7 @@
 
 # AureaOS ISO Factory
 
-**Stato (4 dicembre 2026):** profilo Fedora 45 + KIWI NG, hook desktop e validatore strutturale pubblicati su `main`. La CI desktop più recente è il run `47324276950` (quattro job superati sul commit `ac146624a1c86d6759c88bb310f95825689bf355`); anche il run `47327314321` ha superato tutti e quattro i job per l'allineamento dei metadati Fedora. La politica di errore senza riavvio automatico e il validatore aggiornato sono in verifica nel run `47327640207`. Nessuna ISO attuale è ancora stata costruita, validata strutturalmente o avviata sul Lenovo.
+**Stato (4 dicembre 2026):** profilo Fedora 45 + KIWI NG, hook desktop e validatore strutturale pubblicati su `main`. La CI desktop più recente è il run `47324276950` (quattro job superati sul commit `ac146624a1c86d6759c88bb310f95825689bf355`); anche il run `47327314321` ha superato tutti e quattro i job per l'allineamento dei metadati Fedora. La politica di errore senza riavvio automatico e il validatore aggiornato sono stati verificati con esito positivo in tutti e quattro i job del run `47327640207` sul commit `4116a7e1ff339fc83f1f94fa15b20f7bb65bd8cd`. Nessuna ISO attuale è ancora stata costruita, validata strutturalmente o avviata sul Lenovo.
 **Ultima revisione:** 4 dicembre 2026  
 **Repository:** `AleessandroCeccarelli/AureaOs`  
 **Branch principale:** `main`  
