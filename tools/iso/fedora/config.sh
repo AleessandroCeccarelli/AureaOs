@@ -96,11 +96,22 @@ cat > /etc/fonts/conf.d/60-aureaos-typography.conf <<'AUREAOS_FONTCONFIG'
     <family>emoji</family>
     <prefer><family>Noto Color Emoji</family></prefer>
   </alias>
+  <alias>
+    <family>symbols</family>
+    <prefer><family>Noto Sans Symbols 2</family></prefer>
+  </alias>
+  <alias>
+    <family>math</family>
+    <prefer><family>Noto Sans Math</family></prefer>
+  </alias>
 </fontconfig>
 AUREAOS_FONTCONFIG
 fc-cache --force "$FONT_TARGET"
-for font_family in "Noto Sans" "Source Code Pro" "Noto Color Emoji"; do
+for font_family in "Noto Sans" "Source Code Pro" "Noto Color Emoji" "Noto Sans Symbols 2" "Noto Sans Math"; do
     fc-match "$font_family" | grep -Fq "$FONT_TARGET/" || fail "AureaOS fontconfig selection failed for $font_family"
+done
+for generic_family in "sans-serif" "monospace" "emoji" "symbols" "math"; do
+    fc-match "$generic_family" | grep -Fq "$FONT_TARGET/" || fail "AureaOS generic font fallback failed for $generic_family"
 done
 
 # Fedora-provided media codecs, archive engines and interoperable formats.
