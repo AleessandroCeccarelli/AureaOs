@@ -16,7 +16,7 @@ The technology-independent display API foundation exists in `components/aurea-de
 
 - AureaOS, not the Fedora base distribution, owns display policy and user-facing decisions.
 - Linux kernel drivers and DRM/KMS provide the hardware interfaces used to discover capabilities and apply supported configurations.
-- OpenGL ES through EGL, using Smithay's GLES renderer, is the selected and exclusive accelerated graphics backend. Vulkan is not part of the AureaOS graphics path. Any software fallback must remain explicit and separately validated; it must not silently introduce a second accelerated backend.
+- Smithay GLES2 through EGL is the sole graphics backend. Vulkan, Pixman and every other software-renderer fallback are outside the AureaOS graphics path. Hardware without a working GLES2/EGL + DRM/KMS path is unsupported for Roma 1.0; report the missing capability rather than silently switching renderers.
 - The monitor and graphics driver define the actual limits. AureaOS must never request unsupported resolutions, refresh rates, or VRR ranges.
 - Automatic management is the default experience; manual configuration remains available.
 - Each connected display is discovered and managed independently.
