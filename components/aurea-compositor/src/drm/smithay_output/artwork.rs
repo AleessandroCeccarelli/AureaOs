@@ -668,6 +668,28 @@ impl SmithayDrmOutput {
             elements.insert(0, dimmer.into());
         }
 
+        let power_confirmation = scene.power_confirmation();
+        let panel_revision = if panel == DesktopPanelKind::PowerConfirmation {
+            power_confirmation.map_or(1, |request| {
+                let action = match request.action {
+                    PowerAction::Shutdown => 1_u64,
+                    PowerAction::Restart => 2,
+                    PowerAction::Suspend => 3,
+                };
+                let state = match request.state {
+                    aurea_desktop_api::power::PowerRequestState::AwaitingConfirmation => 1_u64,
+                    aurea_desktop_api::power::PowerRequestState::Processing => 2,
+                    aurea_desktop_api::power::PowerRequestState::Accepted => 3,
+                    aurea_desktop_api::power::PowerRequestState::Cancelled => 4,
+                    aurea_desktop_api::power::PowerRequestState::Denied => 5,
+                    aurea_desktop_api::power::PowerRequestState::Failed => 6,
+                    aurea_desktop_api::power::PowerRequestState::Expired => 7,
+                };
+                action * 16 + state
+            })
+        } else {
+            1
+        };
         let panel_key = DesktopIconTextureKey {
             asset_id: match panel {
                 DesktopPanelKind::Overview => "system:overview-panel",
@@ -676,12 +698,14 @@ impl SmithayDrmOutput {
                 DesktopPanelKind::PowerConfirmation => "system:power-confirmation-panel",
                 DesktopPanelKind::ContextMenu => unreachable!(),
             },
-            revision: 1,
+            revision: panel_revision,
             pixel_size: 256,
         };
         if !self.desktop_artwork_snapshots.contains_key(&panel_key) {
-            self.desktop_artwork_snapshots
-                .insert(panel_key, Some(overview_panel_snapshot(panel)?));
+            self.desktop_artwork_snapshots.insert(
+                panel_key,
+                Some(overview_panel_snapshot(panel, power_confirmation)?),
+            );
         }
         let panel_snapshot = self
             .desktop_artwork_snapshots
@@ -1196,7 +1220,10 @@ fn panel_dimmer_snapshot() -> Result<ShmBufferSnapshot, String> {
 
 /// Builds a neutral panel plate. Real application thumbnails are supplied
 /// separately from committed Wayland SHM snapshots.
-fn overview_panel_snapshot(panel: DesktopPanelKind) -> Result<ShmBufferSnapshot, String> {
+fn overview_panel_snapshot(
+    panel: DesktopPanelKind,
+    power_confirmation: Option<aurea_desktop_api::desktop_interaction::PowerConfirmationPresentation>,
+) -> Result<ShmBufferSnapshot, String> {
     const WIDTH: usize = 256;
     const HEIGHT: usize = 160;
     let background = match panel {
@@ -1272,46 +1299,35 @@ fn overview_panel_snapshot(panel: DesktopPanelKind) -> Result<ShmBufferSnapshot,
             )?;
         }
         DesktopPanelKind::PowerConfirmation => {
-            draw_ui_text(
-                &mut pixels,
-                WIDTH,
-                HEIGHT,
-                "Conferma operazione",
-                42,
-                38,
-                12.0,
-                [38, 48, 62],
-            )?;
-            draw_ui_text(
-                &mut pixels,
-                WIDTH,
-                HEIGHT,
-                "Vuoi procedere?",
-                48,
-                88,
-                10.0,
-                [52, 52, 52],
-            )?;
-            draw_ui_text(
-                &mut pixels,
-                WIDTH,
-                HEIGHT,
-                "Conferma",
-                58,
-                131,
-                9.0,
-                [255, 255, 255],
-            )?;
-            draw_ui_text(
-                &mut pixels,
-                WIDTH,
-                HEIGHT,
-                "Annulla",
-                164,
-                131,
-                9.0,
-                [38, 48, 62],
-            )?;
+            let (title, question) = match power_confirmation {
+                Some(request) => {
+                    use aurea_desktop_api::power::{PowerAction, PowerRequestState};
+                    let title = match request.action {
+                        PowerAction::Shutdown => "Spegni AureaOS",
+                        PowerAction::Restart => "Riavvia AureaOS",
+                        PowerAction::Suspend => "Sospendi AureaOS",
+                    };
+                    let question = match request.state {
+                        PowerRequestState::AwaitingConfirmation => "Vuoi procedere?",
+                        PowerRequestState::Processing => "Operazione in corso...",
+                        PowerRequestState::Accepted => "Operazione accettata",
+                        PowerRequestState::Cancelled => "Operazione annullata",
+                        PowerRequestState::Denied => "Operazione non autorizzata",
+                        PowerRequestState::Failed => "Operazione non riuscita",
+                        PowerRequestState::Expired => "Richiesta scaduta",
+                    };
+                    (title, question)
+                }
+                None => ("Gestione alimentazione", "Richiesta non disponibile"),
+            };
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, title, 42, 38, 12.0, [38, 48, 62])?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, question, 48, 88, 10.0, [52, 52, 52])?;
+            if power_confirmation.is_some_and(|request| {
+                request.state == aurea_desktop_api::power::PowerRequestState::AwaitingConfirmation
+            }) {
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Conferma", 58, 131, 9.0, [255, 255, 255])?;
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Annulla", 164, 131, 9.0, [38, 48, 62])?;
+            }
         }
         DesktopPanelKind::ContextMenu => {}
     }
