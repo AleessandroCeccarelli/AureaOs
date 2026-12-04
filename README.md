@@ -18,7 +18,7 @@ AureaOS is an independently branded Fedora-derived distribution. It is not an of
 
 ## Project Status
 
-**Latest verified desktop source CI (4 December 2026):** [Run 47324276950](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47324276950) passed all four jobs on desktop source commit `ac146624a1c86d6759c88bb310f95825689bf355`: Rust formatting, dependency security audit, Fedora 45 native media/desktop compatibility, and Fedora 45 workspace build/tests including DRM/GLES. The run includes the power-confirmation keyboard change. This confirms automated source checks only, not KIWI ISO creation, QEMU boot, or Lenovo hardware operation.
+**Latest verified source CI (4 December 2026):** [Run 47326881718](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47326881718) passed all four jobs on commit `888a42c58c87a70205a1c9d504b03b9f8634fb3f`, including Rust formatting, dependency audit, Fedora 45 native media/desktop compatibility and Fedora 45 workspace/DRM+GLES checks. A follow-up run [47327314321](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47327314321) is validating the Fedora image metadata alignment. CI success does not prove KIWI ISO creation, structural validation, QEMU boot or Lenovo hardware operation.
 
 AureaOS is in an early prototype stage. The repository includes a Fedora 45 KIWI Live image profile, a native desktop build hook, ISO validation scripts, design resources, and the Rust components for the desktop session. The first end-to-end ISO attempt did not produce an accepted bootable system: a previous Ventoy test stopped in initramfs because the expected live script was missing. KIWI build, structural validation, UEFI virtual boot and physical boot remain release gates.
 
@@ -49,7 +49,7 @@ AureaOS is not yet a usable graphical desktop. Several essential capabilities re
 - A finished graphical shell and integrated system applications.
 - A complete, bootable AureaOS installation image.
 
-The Fedora KIWI image pipeline is implemented in the repository, but its first end-to-end build and boot tests are still pending.
+The immediate delivery priority is a clean Fedora 45 KIWI Live ISO that reaches the AureaOS desktop on the target Lenovo by 5 December 2026. KIWI prepare/create, structural validation and physical boot remain unverified; do not treat the green Rust CI as an ISO or boot result.
 
 Visual tokens, themes, icons, illustrations, and wallpapers are present as design assets. Their presence does not mean a working desktop or shared application library exists.
 
