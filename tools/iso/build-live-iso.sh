@@ -87,6 +87,10 @@ fi
 SOURCE_COMMIT="$(git -C "$REPO_ROOT" rev-parse HEAD)"
 SOURCE_SHORT="${SOURCE_COMMIT:0:12}"
 SOURCE_BRANCH="$(git -C "$REPO_ROOT" branch --show-current)"
+if [[ "$SOURCE_BRANCH" != "main" ]]; then
+    echo "AureaOS ISO builds must use the main branch; detected: ${SOURCE_BRANCH:-detached HEAD}." >&2
+    exit 1
+fi
 SOURCE_REMOTE="$(git -C "$REPO_ROOT" remote get-url origin 2>/dev/null || true)"
 
 
@@ -274,4 +278,4 @@ echo "  Manifest:  $OUTPUT_DIR/AureaOS-$BUILD_ID.manifest.json"
 echo "  Size:      $ISO_BYTES bytes"
 echo "  SHA-256:   $ISO_SHA256"
 echo "  Workspace: $BUILD_ROOT"
-echo "Physical boot on Ventoy remains a separate required test."
+echo "Direct UEFI USB boot on the target Lenovo remains the required acceptance test; Ventoy is an additional compatibility check."
