@@ -70,7 +70,7 @@ Resolution alone does not determine performance. CPU scheduling, GPU throughput,
 
 ## Driver and vendor policy
 
-Fedora supplies kernel drivers, firmware and Mesa. RPM Fusion repositories may provide additional driver packages; enabling a repository does not mean every driver is installed or suitable.
+Fedora supplies the kernel drivers, firmware and Mesa stack selected for the current Live image. The image enables only official Fedora repositories; RPM Fusion and other third-party repositories are not configured. Any future vendor-driver source must be reviewed and explicitly approved before it becomes part of the image.
 
 - **AMD:** use Fedora's supported kernel driver and Mesa EGL/GLES stack where available.
 - **Intel:** use Fedora's supported kernel driver and Mesa EGL/GLES stack where available.
