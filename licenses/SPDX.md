@@ -19,7 +19,7 @@ This document summarizes the licensing status of original AureaOS work and revie
 ## Bundled third-party content
 
 - Microsoft Fluent UI System Icons — MIT; curated reference subset at `aurea-human-interfaces/symbols/source/fluent-ui`.
-- Google Noto Sans, Noto Color Emoji, Noto Sans Symbols 2, and Noto Sans Math — OFL-1.1; temporary font and glyph-coverage sources under `aurea-human-interfaces/fonts/source/google-fonts`.
+- Google Noto Sans, Noto Sans Symbols 2, and Noto Sans Math — OFL-1.1; retained font sources under `aurea-human-interfaces/fonts/source/google-fonts`. Noto Color Emoji — OFL-1.1; supplied at runtime by Fedora RPM `google-noto-color-emoji-fonts`.
 - Adobe Source Code Pro — OFL-1.1; temporary monospaced fallback at `aurea-human-interfaces/fonts/source/adobe/source-code-pro`.
 - Fedora packages — licenses vary by package; review through package metadata and release records.
 
