@@ -4,7 +4,7 @@
 
 **Current source snapshot:** 4 December 2026  
 **Target:** AureaOS Roma 1.0, Fedora Linux 45 x86_64  
-**Validation status (4 December 2026):** latest desktop source commit `ac146624a1c86d6759c88bb310f95825689bf355` passed all four Rust/Fedora CI jobs in run [47324276950](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47324276950); current KIWI ISO creation, QEMU boot and physical Lenovo presentation are not yet verified.
+**Validation status (4 December 2026):** source commit `82f355f9e873e6091586e6bd0ac12f2da7587c40` passed all four Rust/Fedora CI jobs in run [47327314321](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47327314321); the subsequent `Restart=no` session policy and validator update are under CI in run [47327640207](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47327640207). Current KIWI ISO creation, QEMU boot and physical Lenovo presentation are not yet verified.
 
 This document describes the current implementation on `main`. Older development notes previously accumulated in this file have been consolidated here so that removed renderers and superseded prototypes are not mistaken for active code.
 
@@ -30,7 +30,7 @@ The configured startup chain is:
 5. `aurea-live-session` waits up to 60 seconds for a DRM card node, then starts `/usr/bin/aurea-desktop`.
 6. The desktop composition root creates Aurea Shell and the native Wayland compositor.
 
-A separate tty2 recovery console and `aurea-diagnose` command are installed for physical-console diagnosis. The service restarts on failure with a bounded restart limit. These are source/configuration facts; they do not prove that the target Lenovo successfully reaches the desktop.
+A separate tty2 recovery console and `aurea-diagnose` command are installed for physical-console diagnosis. The service uses `Restart=no`: a compositor failure is left visible on tty1/journald and is not automatically relaunched into a restart loop. The independent tty2 recovery console remains available. These are source/configuration facts; they do not prove that the target Lenovo successfully reaches the desktop.
 
 ## 3. Active graphics and presentation path
 
@@ -108,7 +108,7 @@ The repository contains:
 - Structural UEFI/GRUB/LiveOS/AureaOS payload validator: `tools/iso/tests/validate-live-image.sh`.
 - Recovery console and diagnostic script.
 
-The latest verified source CI run is [47324276950](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47324276950), which passed Rust formatting, dependency audit, Fedora 45 media/desktop compatibility, and Fedora 45 build/test workspace including DRM/GLES checks.
+The latest completed source CI run is [47327314321](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47327314321), which passed Rust formatting, dependency audit, Fedora 45 media/desktop compatibility, and Fedora 45 build/test workspace including DRM/GLES checks.
 
 That CI run did **not** execute the current KIWI prepare/create flow or boot an ISO. Validation remains separated into these gates:
 
