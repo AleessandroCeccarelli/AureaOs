@@ -4,7 +4,7 @@
 
 **Current source snapshot:** 4 December 2026  
 **Target:** AureaOS Roma 1.0, Fedora Linux 45 x86_64  
-**Validation status (4 December 2026):** source commit `82f355f9e873e6091586e6bd0ac12f2da7587c40` passed all four Rust/Fedora CI jobs in run [47327314321](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47327314321); the subsequent `Restart=no` session policy and validator update are under CI in run [47327640207](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47327640207). Current KIWI ISO creation, QEMU boot and physical Lenovo presentation are not yet verified.
+**Validation status (4 December 2026):** source commit `82f355f9e873e6091586e6bd0ac12f2da7587c40` passed all four Rust/Fedora CI jobs in run [47327314321](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47327314321); the subsequent `Restart=no` session policy and validator update passed all four jobs in run [47327640207](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47327640207). Current KIWI ISO creation, QEMU boot and physical Lenovo presentation are not yet verified.
 
 This document describes the current implementation on `main`. Older development notes previously accumulated in this file have been consolidated here so that removed renderers and superseded prototypes are not mistaken for active code.
 
