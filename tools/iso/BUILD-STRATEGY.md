@@ -25,14 +25,11 @@ KIWI NG supports GRUB2 as a first-class UEFI bootloader for Live ISO images. Thi
 
 The initial target is standard UEFI x86_64 with Secure Boot disabled. Legacy BIOS/CSM is not a Roma 1.0 acceptance target. Secure Boot is a separate future gate and must not be claimed until its signed chain is tested.
 
-## Flatpak application sources
+## Application source policy
 
-The final Fedora 45 Live image includes the Fedora `flatpak` package and configures two system-wide remotes:
+The current Live image includes Fedora's `flatpak` package as platform infrastructure, but configures no Flathub, Fedora Flatpak or other third-party application remotes. Quaero, Fides, Aurea Store and global application search are planned product work and are not prerequisites for the first demonstrable desktop ISO. Do not imply that an application catalog or first-party app launcher is functional until those components are implemented.
 
-- Flathub: `flathub`, official `https://dl.flathub.org/repo/flathub.flatpakrepo`, priority 100.
-- Fedora Flatpaks: `fedora`, `oci+https://registry.fedoraproject.org`, priority 10.
-
-Flathub is the preferred Flatpak application source. Fedora Flatpaks remain enabled as a secondary source. The explicit remote priorities are intended for graphical software-center selection and Flatpak runtime lookup; they do not change DNF repository priorities or Fedora RPM package selection. RPM Fusion Free and Nonfree remain enabled separately.
+The KIWI image currently uses Fedora's official Fedora 45 and updates repositories only. RPM Fusion, COPR and other third-party package repositories are not enabled.
 
 ## 3. Wayland and X11 policy
 
@@ -111,4 +108,4 @@ The next Fedora 45 KIWI run must prove that package resolution and the prepare p
 
 ## Latest build evidence
 
-The previous Fedora 45 diagnostic attempt reached target-root installation and exposed an obsolete `_format` identifier in the AVIF decoder branch; that source issue was corrected. The current source commit `a5c54d68c0e82b8638fbceae7dadb4297a9f6742` now passes all four automated CI jobs in run `47314904682`, including Fedora 45 desktop compilation and DRM/GLES checks. This is not a KIWI ISO build. No current `system prepare`, `system create`, structural ISO validation, QEMU boot or Lenovo boot result is recorded.
+The current `main` source includes the Fedora 45 KIWI profile, native desktop build, session/PAM integration, asset generation, structural ISO validator and recovery console. Commit `a5c54d68c0e82b8638fbceae7dadb4297a9f6742` passed all four automated CI jobs in run `47314904682`, including Fedora 45 desktop compilation and DRM/GLES checks. That CI run did not execute KIWI `system prepare`/`system create`, structural ISO validation, QEMU boot or Lenovo boot. No accepted ISO or successful physical boot is recorded yet.
