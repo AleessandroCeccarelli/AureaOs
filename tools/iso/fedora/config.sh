@@ -103,6 +103,9 @@ cat > /etc/fonts/conf.d/60-aureaos-typography.conf <<'AUREAOS_FONTCONFIG'
   </alias>
 </fontconfig>
 AUREAOS_FONTCONFIG
+EMOJI_FONT=/usr/share/fonts/google-noto-color-emoji-fonts/Noto-COLRv1.ttf
+[[ -s "$EMOJI_FONT" ]] || fail "Fedora Noto Color Emoji font file is missing"
+fc-query --format='%{family}' "$EMOJI_FONT" | grep -Fq "Noto Color Emoji" || fail "Fedora Noto Color Emoji font metadata is invalid"
 fc-cache --force --really-force "$FONT_TARGET"
 
 # Verify the installed font files directly. fc-match may legitimately choose
@@ -127,6 +130,7 @@ done
 for generic_spec in \
     "sans-serif:Noto Sans" \
     "monospace:Source Code Pro" \
+    "emoji:Noto Color Emoji" \
     "symbols:Noto Sans Symbols 2" \
     "math:Noto Sans Math"; do
     generic_family="${generic_spec%%:*}"
