@@ -12,7 +12,7 @@ ISO="$(realpath -- "$ISO")"
 for tool in isotovideo qemu-system-x86_64 qemu-img; do
     command -v "$tool" >/dev/null 2>&1 || {
         echo "Required openQA/QEMU command not found: $tool" >&2
-        echo "On Fedora 45 install: sudo dnf install os-autoinst qemu-system-x86-core edk2-ovmf" >&2
+        echo "On Fedora 45 install: sudo dnf install os-autoinst qemu-system-x86-core qemu-img edk2-ovmf" >&2
         exit 1
     }
 done
