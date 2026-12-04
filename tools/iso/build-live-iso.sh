@@ -190,13 +190,20 @@ EOF
     touch "$PREPARED_MARKER"
 fi
 
-# KIWI's kiwi-live dracut module requests veritysetup for dm-verity
-# support. Fedora ships it as a separate package; ensure it is present even
-# when resuming a root tree prepared before this dependency was added.
-if [[ ! -x "$ROOT_TREE/usr/bin/veritysetup" ]]; then
-    echo "Installing Fedora's veritysetup runtime into the prepared image..."
-    sudo dnf --installroot="$ROOT_TREE" --releasever=45 install -y veritysetup
-fi
+# KIWI removes build-only development packages after config.sh. DNF5 can
+# consequently autoremove libinput, even though it is also a required runtime
+# dependency for Smithay input handling. Restore the runtime closure after
+# KIWI prepare so it survives into the final Live root. veritysetup is needed
+# by the kiwi-live dracut module for dm-verity support.
+RUNTIME_PACKAGES=(veritysetup libinput)
+echo "Ensuring Fedora Live boot and input runtime packages are present..."
+sudo dnf --installroot="$ROOT_TREE" --releasever=45 install -y "${RUNTIME_PACKAGES[@]}"
+for package in "${RUNTIME_PACKAGES[@]}"; do
+    sudo rpm --root "$ROOT_TREE" -q "$package" >/dev/null || {
+        echo "Required Fedora runtime package is missing after installation: $package" >&2
+        exit 1
+    }
+done
 [[ -x "$ROOT_TREE/usr/bin/veritysetup" ]] || {
     echo "Fedora veritysetup package did not provide /usr/bin/veritysetup." >&2
     exit 1
