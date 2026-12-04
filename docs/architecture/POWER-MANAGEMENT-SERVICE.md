@@ -101,13 +101,13 @@ Locale selection must use the existing AureaOS locale preference when available,
 
 ## 8. Implementation sequence
 
-1. Add language-neutral Power Management API types to `aurea-desktop-api`, keeping compositor-to-shell interactions separate from the application-facing IPC contract.
-2. Define and test the D-Bus introspection XML and error vocabulary.
-3. Implement the per-user service and the systemd-logind adapter.
-4. Connect Shell confirmation, Launcher actions, accessibility and localized feedback to the same request lifecycle.
-5. Package the D-Bus service, activation metadata and policy-safe systemd user unit in the Fedora image.
-6. Add integration tests for accepted, denied, cancelled, expired, duplicated and backend-failure requests.
-7. Validate on a Fedora 45 session and in the built ISO before describing the feature as operational.
+1. **Implemented:** language-neutral Power Management API types in `aurea-desktop-api`, separate from compositor-to-Shell interactions.
+2. **Implemented:** D-Bus introspection contract, sender-scoped request handling and fail-closed public confirmation.
+3. **Implemented:** request lifecycle core and Fedora systemd-logind adapter.
+4. **Implemented:** trusted in-process Shell confirmation, Launcher request routing, native confirmation panel and worker-thread backend execution. Full keyboard accessibility and locale-aware artwork remain pending.
+5. **Current packaging model:** the active Shell starts the adapter in-process; package the native desktop binary and its runtime dependencies. Do not add a separate privileged daemon or systemd user unit for the adapter.
+6. **Implemented at source level:** lifecycle and compositor interaction tests run in the workspace CI. End-to-end system-bus/logind behavior still requires validation in the Live image.
+7. **Pending:** validate the complete flow in a booted Fedora 45 Live ISO before describing power transitions as operational on the target hardware.
 
 ## 9. Current implementation status
 

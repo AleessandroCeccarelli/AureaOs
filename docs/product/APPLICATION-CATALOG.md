@@ -10,7 +10,7 @@ It records product direction, technical foundations, and implementation status. 
 
 AureaOS Roma 1.0 targets Fedora Linux 45, `amd64` (x86-64).
 
-AureaOS is GUI-first and targets a Wayland-only desktop session, with no X11 or XWayland compatibility layer planned. The repository contains an early Fedora root filesystem bootstrap, package manifests, visual design resources, and an eight-crate Rust workspace under `components/`: `aurea-desktop`, `aurea-shell`, `aurea-desktop-api`, `aurea-compositor`, `aurea-capture`, `aurea-media`, `aurea-color`, and `aurea-human-interfaces`.
+AureaOS is GUI-first and targets a Wayland-only desktop session, with no X11 or XWayland compatibility layer planned. The repository contains a Fedora 45 KIWI Live image profile, a native desktop build hook, package manifests, visual design resources, and a nine-crate Rust workspace under `components/`: `aurea-desktop`, `aurea-shell`, `aurea-desktop-api`, `aurea-compositor`, `aurea-capture`, `aurea-media`, `aurea-color`, `aurea-power-manager`, and `aurea-human-interfaces`. The image is not yet certified bootable on physical hardware.
 
 AureaOS product requirements are universal: one desktop for children, older adults, first-time users, students, creative and office professionals, administrators and developers. Accessibility, multimedia and productivity are foundational requirements. See [Universal Desktop and Technology Strategy](../architecture/UNIVERSAL-DESKTOP-TECHNOLOGY-STRATEGY.md). This is product direction, not a statement that these capabilities are complete.
 
