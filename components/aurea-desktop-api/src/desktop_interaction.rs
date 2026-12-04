@@ -8,7 +8,9 @@
 use std::sync::mpsc::{self, Receiver, SendError, Sender, TryRecvError};
 
 use crate::desktop::DesktopContextMenuCommand;
-pub use crate::power::PowerAction;
+pub use crate::power::{PowerAction, PowerRequestState};
+
+/// Immutable semantic content for the native power-confirmation surface.\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub struct PowerConfirmationPresentation {\n    pub action: PowerAction,\n    pub state: PowerRequestState,\n}\n\n/// Shared Shell-to-compositor projection of the current power request.\n#[derive(Debug, Clone, Default)]\npub struct PowerConfirmationController {\n    request: std::sync::Arc<std::sync::RwLock<Option<PowerConfirmationPresentation>>>,\n}\n\nimpl PowerConfirmationController {\n    /// Publishes the latest request state for immutable render-frame capture.\n    pub fn set(&self, request: Option<PowerConfirmationPresentation>) {\n        *self.request.write().unwrap_or_else(std::sync::PoisonError::into_inner) = request;\n    }\n\n    /// Returns the latest owned presentation snapshot.\n    pub fn snapshot(&self) -> Option<PowerConfirmationPresentation> {\n        *self.request.read().unwrap_or_else(std::sync::PoisonError::into_inner)\n    }\n}
 
 /// Identifies the transient desktop panel currently requested for presentation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -249,7 +251,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
     let selection = DesktopSelectionController::default();
     let context_menu_open = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let context_menu_position = std::sync::Arc::new(std::sync::RwLock::new(None));
-    let active_panel = std::sync::Arc::new(std::sync::RwLock::new(None));
+    let active_panel = std::sync::Arc::new(std::sync::RwLock::new(None));\n    let power_confirmation = PowerConfirmationController::default();
     (
         DesktopInteractionSender {
             sender,
