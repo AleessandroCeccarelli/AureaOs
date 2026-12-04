@@ -36,7 +36,7 @@ Questa esecuzione verifica i controlli configurati nella CI. Non dimostra il fun
 ### Priorità architetturali immediate
 
 1. Completare l'audit e semplificare il codice GPU/DRM/GBM personalizzato riutilizzando Fedora e Smithay.
-2. Abilitare RPM Fusion Free e Nonfree nell'immagine Fedora; selezionare i singoli pacchetti dopo verifica hardware, licenze e sicurezza.
+2. Mantenere l'immagine iniziale sui soli repository ufficiali Fedora 45; non abilitare RPM Fusion, COPR o sorgenti applicative esterne senza una decisione esplicita.
 3. Realizzare le fondamenta del toolkit nativo Rust Aurea Human Interfaces.
 4. Ottenere il primo desktop visibile: sfondo, puntatore, input, dock e launcher.
 5. Completare il blocco puntatore/input prima di passare alla configurazione monitor e agli effetti opzionali.
