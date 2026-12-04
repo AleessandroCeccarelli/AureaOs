@@ -43,7 +43,7 @@ Wallpaper JPEG decoding and Xcursor parsing run in bounded workers; their decode
 
 ## Grouped CI and ISO gate — 2026-12-04
 
-The desktop implementation commit `a5c54d68c0e82b8638fbceae7dadb4297a9f6742` passed all four jobs in run `47314904682`: Fedora 45 workspace build/tests, native media/desktop compatibility, rustfmt and dependency audit. ISO coordinator main-branch enforcement passed all four jobs in run `47321616679` (commit `af014085cf498ca2f665a0058fee3eec90015c5e`). The structural validator's new default-target check is being validated in run `47321678952` for commit `1a1e3cf2a8a0a5240006d467f3073381a427ccc8`; do not mark it green until that run completes.
+The desktop implementation commit `a5c54d68c0e82b8638fbceae7dadb4297a9f6742` passed all four jobs in run `47314904682`: Fedora 45 workspace build/tests, native media/desktop compatibility, rustfmt and dependency audit. ISO coordinator main-branch enforcement passed all four jobs in run `47321616679` (commit `af014085cf498ca2f665a0058fee3eec90015c5e`). The structural validator's new dedicated-account and default-target checks passed all four jobs in run `47321678952` for commit `1a1e3cf2a8a0a5240006d467f3073381a427ccc8`.
 
 No KIWI ISO run is recorded for the current source. Production ISO creation must be performed natively on the user's Fedora 45 workstation, with the result in `~/Documenti`. The agreed delivery deadline is 5 December 2026. Do not claim a current ISO exists or is structurally validated until the actual build and validator complete.
 
