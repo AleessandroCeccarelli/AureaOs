@@ -104,7 +104,6 @@
     <package name="glibc-langpack-it"/>
     <package name="glibc-langpack-en"/>
     <package name="fontconfig"/>
-    <package name="google-noto-sans-fonts"/>
     <package name="cargo"/>
     <package name="rust"/>
     <package name="gcc"/>
