@@ -56,7 +56,6 @@ dependencies = [
  "fontdue",
  "aurea-desktop-api",
  "aurea-media",
- "input 0.10.0",
  "libc",
  "serde",
  "sha2 0.11.1",
@@ -659,17 +658,6 @@ checksum = "cc4e190f5d26ca7051642629da2c52fc03bde85a03197c99408dcd291734c855"
 dependencies = [
  "equivalent",
  "hashbrown",
-]
-
-[[package]]
-name = "input"
-version = "0.10.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f9793345a65d71317763a33066b5d8351f8760dde8d4930fe9e39b5f14a7959d"
-dependencies = [
- "bitflags",
- "input-sys",
- "libc",
 ]
 
 [[package]]

@@ -3,7 +3,7 @@
 # AureaOS — Input Event Coverage Audit
 
 **Status:** source/API audit, not runtime validation  
-**Backend baseline:** Smithay 0.7.0 / input 0.10.0 / libinput 1.21 API minimum  
+**Backend baseline:** Smithay 0.7.0 / Smithay-reexported input 0.9.1 / libinput 1.21 API minimum  
 **Last reviewed:** 4 December 2026
 
 ## Purpose
@@ -46,8 +46,8 @@ Smithay 0.7 `backend::input::InputEvent` includes:
 ## Native input dependency policy — 2026-11-25
 
 - Smithay is an ordinary crates.io Rust dependency, pinned to `=0.7.0`; Cargo fetches it and records the exact resolved crate graph in `Cargo.lock`. AureaOS does not copy Smithay source into its repository.
-- The compositor activates Smithay's `backend_libinput` only for the native DRM backend. Its optional direct dependency is pinned to `input 0.10.0` and enables the `libinput_1_21` feature under the same backend feature. Cargo unifies that feature with Smithay's re-exported input dependency; AureaOS does not fork Smithay.
-- Fedora Linux 45's packaged libinput version is checked by the native compatibility CI job. The minimum enabled API feature remains `libinput_1_21`; older libinput versions need a separate compatibility build strategy.
+- The compositor activates Smithay's `backend_libinput` only for the native DRM backend and uses Smithay's re-exported `input 0.9.1` types. A redundant direct `input 0.10.0` dependency previously created a second crate instance and did not unify features with Smithay; it has been removed from the workspace manifest and lockfile.
+- Fedora Linux 45's packaged libinput version is checked by the native compatibility CI job. The compositor must use only APIs exposed by the pinned Smithay 0.7.0 dependency; do not infer availability from newer standalone `input` crate versions.
 
 ## Source changes in this audit
 
@@ -64,7 +64,7 @@ Smithay 0.7 `backend::input::InputEvent` includes:
 
 ## Verification
 
-Current automated validation: CI run `47314904682` passed Fedora 45 compilation, DRM/GLES feature checks, workspace tests, formatting and dependency audit. This does not certify physical input delivery. Keyboard, pointer, touch, gesture, tablet and multi-output behavior still require a grouped session on the target Lenovo; tablet-pad controls remain unavailable through Smithay 0.7's `InputEvent` API.
+Current automated validation: CI run `47317532112` passed Fedora 45 compilation, DRM/GLES feature checks, workspace tests, formatting and dependency audit for the source state before the final dependency cleanup. The dependency cleanup is being revalidated by the current CI run. This does not certify physical input delivery. Keyboard, pointer, touch, gesture, tablet and multi-output behavior still require a grouped session on the target Lenovo; tablet-pad controls remain unavailable through Smithay 0.7's `InputEvent` API.
 
 
 ## Device inventory distinction — 2026-11-24
