@@ -8,7 +8,7 @@ Repository: `AleessandroCeccarelli/AureaOs`
 
 **Immediate priority: deliver and physically boot a Fedora 45 Live ISO by 5 December 2026. Do not divert into Launcher feature work until this acceptance gate is passed.**
 
-The exact current source HEAD is the source of truth. The latest completed source CI is run `47327314321` on commit `82f355f9e873e6091586e6bd0ac12f2da7587c40`; all four jobs passed, including Rust formatting, dependency audit, Fedora 45 media/desktop compatibility and Fedora 45 workspace/DRM+GLES checks. The follow-up change that sets `Restart=no` for the desktop service and updates the ISO validator is under CI in run `47327640207`; inspect its final result before treating that change as validated.
+The exact current source HEAD is the source of truth. The latest completed source CI is run `47327314321` on commit `82f355f9e873e6091586e6bd0ac12f2da7587c40`; all four jobs passed, including Rust formatting, dependency audit, Fedora 45 media/desktop compatibility and Fedora 45 workspace/DRM+GLES checks. The follow-up change that sets `Restart=no` for the desktop service and updates the ISO validator passed all four jobs in run `47327640207` on commit `4116a7e1ff339fc83f1f94fa15b20f7bb65bd8cd`. This confirms source checks only, not KIWI build or physical boot.
 
 The current image build path is `tools/iso/fedora/config.xml` → `tools/build/bootstrap-fedora.sh` / KIWI `system prepare` → `config.sh` native desktop build and systemd/PAM integration → KIWI `system create` → `tools/iso/tests/validate-live-image.sh` → checksum/manifest publication to `~/Documenti`.
 
