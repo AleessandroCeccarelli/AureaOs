@@ -159,7 +159,7 @@ fi
 [[ "$tty2_unit_target" == "$TEMP/rootfs/usr/lib/systemd/system/getty@.service" ]] || fail "tty2 getty enablement does not resolve to Fedora's getty template"
 grep -Eq '^aurea-recovery:[^:]*:[0-9]+:' "$TEMP/rootfs/etc/passwd" || fail "dedicated recovery account is missing"
 grep -Eq '^aurea-recovery:[^:]*:[0-9]+:' "$TEMP/rootfs/etc/group" || fail "dedicated recovery group is missing"
-grep -Eq '^wheel:[^:]*:[0-9]+:[^,]*aurea-recovery([,]|$)' "$TEMP/rootfs/etc/group" || fail "recovery account is not a member of the Fedora wheel group"
+grep -Eq '^wheel:[^:]*:[0-9]+:([^,]*,)*aurea-recovery([,]|$)' "$TEMP/rootfs/etc/group" || fail "recovery account is not a member of the Fedora wheel group"
 grep -Fq 'aurea-recovery ALL=(ALL) NOPASSWD: ALL' "$TEMP/rootfs/etc/sudoers.d/aurea-recovery" || fail "recovery sudo policy is missing"
 [[ -s "$TEMP/rootfs/usr/share/icons/AureaOS-Light/index.theme" ]] || fail "light cursor theme is missing"
 [[ -s "$TEMP/rootfs/usr/share/icons/AureaOS-Dark/index.theme" ]] || fail "dark cursor theme is missing"
