@@ -18,7 +18,7 @@ AureaOS is an independently branded Fedora-derived distribution. It is not an of
 
 ## Project Status
 
-**Latest verified source CI (4 December 2026):** [Run 47314904682](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47314904682) passed all four jobs on desktop source commit `a5c54d68c0e82b8638fbceae7dadb4297a9f6742`: Rust formatting, Rust dependency security audit, Fedora 45 native media and desktop compatibility, and Fedora 45 build/test workspace including DRM/GLES checks. This confirms automated source checks only, not KIWI ISO creation, QEMU boot, or Lenovo hardware operation. Documentation commits since that source commit do not change the compiled desktop. See [GitHub Actions](https://github.com/AleessandroCeccarelli/AureaOs/actions), the [security audit](docs/security/SECURITY-AUDIT-2026-11-13.md), and [Desktop rendering and media pipeline](docs/architecture/DESKTOP-RENDERING-AND-MEDIA-PIPELINE.md).
+**Latest verified desktop source CI (4 December 2026):** [Run 47324276950](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47324276950) passed all four jobs on desktop source commit `ac146624a1c86d6759c88bb310f95825689bf355`: Rust formatting, dependency security audit, Fedora 45 native media/desktop compatibility, and Fedora 45 workspace build/tests including DRM/GLES. The run includes the power-confirmation keyboard change. This confirms automated source checks only, not KIWI ISO creation, QEMU boot, or Lenovo hardware operation.
 
 AureaOS is in an early prototype stage. The repository includes a Fedora 45 KIWI Live image profile, a native desktop build hook, ISO validation scripts, design resources, and the Rust components for the desktop session. The first end-to-end ISO attempt did not produce an accepted bootable system: a previous Ventoy test stopped in initramfs because the expected live script was missing. KIWI build, structural validation, UEFI virtual boot and physical boot remain release gates.
 
@@ -44,7 +44,7 @@ AureaOS is not yet a usable graphical desktop. Several essential capabilities re
 
 - Physical DRM/KMS validation of the Smithay GLES2/EGL scene-composition and scanout path remains outstanding.
 - Complete DRM/KMS display configuration, robust output recovery, and full session validation.
-- Complete keyboard, pointer, touch, and gesture input handling.
+- Complete keyboard navigation/focus, pointer, touch, and gesture input handling.
 - Full window management and desktop interaction.
 - A finished graphical shell and integrated system applications.
 - A complete, bootable AureaOS installation image.
@@ -188,7 +188,7 @@ AureaOS Roma 1.0 is a Fedora Linux 45-based native Wayland desktop prototype. Th
 
 The source-level boot chain is configured as KIWI UEFI Live → GRUB2/dracut-kiwi-live → systemd `aurea-desktop.service` on tty1 → dedicated `aurea` PAM/logind session → `aurea-live-session` → `aurea-desktop`. The current graphics path is Smithay GLES2/EGL with GBM/DRM/KMS; no X11, XWayland, Vulkan or software-renderer fallback is part of the target.
 
-The latest verified compiled desktop source commit is `a5c54d68c0e82b8638fbceae7dadb4297a9f6742`, which passed all four jobs in CI run [47314904682](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47314904682). That run validates Rust formatting, dependency audit, Fedora 45 native media/desktop compatibility, workspace build/tests and DRM/GLES checks. It did not build an ISO or boot hardware.
+The latest verified compiled desktop source commit is `ac146624a1c86d6759c88bb310f95825689bf355`, which passed all four jobs in CI run [47324276950](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47324276950). That run validates Rust formatting, dependency audit, Fedora 45 native media/desktop compatibility, workspace build/tests and DRM/GLES checks. It did not build an ISO or boot hardware.
 
 The production ISO coordinator's main-only guard passed all four CI jobs in run [47321616679](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47321616679). The subsequent validator hardening (checking the dedicated desktop account and `multi-user.target`) passed all four jobs in [run 47321678952](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47321678952).
 
