@@ -158,7 +158,7 @@ ShellRuntime now exposes separate operations for inspecting, cancelling and expl
 
 ### 9.5 Launcher request path and panel state
 
-Launcher power intents are now routed into the trusted in-process Shell capability. Shell creates a normal Power Manager request, stores its immutable snapshot, and marks PowerConfirmation as the active desktop panel. Requests arriving over the public D-Bus adapter are routed into the same pending-request state. The panel enum is currently presentation state only: the compositor does not yet draw a confirmation dialog, and no input controls are wired to approve or cancel it. The explicit runtime approval/cancellation methods remain the only path to a transition.
+Launcher power intents are routed into the trusted in-process Shell capability. Shell creates a normal Power Manager request, stores its immutable snapshot, and marks PowerConfirmation as the active desktop panel. Requests arriving over the public D-Bus adapter enter the same pending-request state. The Smithay GLES2/EGL compositor draws a native confirmation panel with an action-specific title, request-state feedback, and explicit Conferma/Annulla controls. Pointer hit-testing uses the same 75%-width/62%-height panel geometry as rendering, consumes clicks inside the modal, and sends semantic ConfirmPowerRequest or CancelPowerRequest interactions to Shell. Shell performs the approved logind operation on a worker thread. This is source and automated-CI validated; Fedora image packaging, full keyboard accessibility, localized English labels, and physical interaction validation remain outstanding.
 
 ### 9.6 Launcher power-control labels
 
