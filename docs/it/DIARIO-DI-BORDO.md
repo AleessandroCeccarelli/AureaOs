@@ -56,7 +56,7 @@ La prima esecuzione GitHub Actions del 29 novembre ha raggiunto il container Fed
 
 Correzione: aggiunto il passaggio `git config --global --add safe.directory "$GITHUB_WORKSPACE"` nel workflow.
 
-La CI Rust sul commit `888a42c58c87a70205a1c9d504b03b9f8634fb3f` è terminata con successo il 4 dicembre 2026: tutti e quattro i job (workspace Fedora 45, compatibilità media/desktop, rustfmt e audit dipendenze) sono verdi nel run `47326881718`. Il successivo run `47327314321` verifica i metadati dell'immagine e la modifica più recente alla politica di riavvio del servizio desktop è in validazione nel run `47327640207`. Questi risultati non equivalgono a una build KIWI o a una ISO avviata. Non risulta ancora una nuova ISO strutturalmente validata o verificata sul Lenovo.
+La CI Rust sul commit `888a42c58c87a70205a1c9d504b03b9f8634fb3f` è terminata con successo il 4 dicembre 2026: tutti e quattro i job (workspace Fedora 45, compatibilità media/desktop, rustfmt e audit dipendenze) sono verdi nel run `47326881718`. Il successivo run `47327314321` verifica i metadati dell'immagine e la modifica più recente alla politica di riavvio del servizio desktop è stata validata con tutti e quattro i job verdi nel run `47327640207` sul commit `4116a7e1ff339fc83f1f94fa15b20f7bb65bd8cd`. Questi risultati non equivalgono a una build KIWI o a una ISO avviata. Non risulta ancora una nuova ISO strutturalmente validata o verificata sul Lenovo.
 
 Restano da verificare:
 - KIWI prepare sul commit corrente;
