@@ -190,6 +190,8 @@ The source-level boot chain is configured as KIWI UEFI Live → GRUB2/dracut-kiw
 
 The latest verified compiled desktop source commit is `a5c54d68c0e82b8638fbceae7dadb4297a9f6742`, which passed all four jobs in CI run [47314904682](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47314904682). That run validates Rust formatting, dependency audit, Fedora 45 native media/desktop compatibility, workspace build/tests and DRM/GLES checks. It did not build an ISO or boot hardware.
 
+The production ISO coordinator's main-only guard passed all four CI jobs in run [47321616679](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47321616679). The subsequent validator hardening (checking the dedicated desktop account and `multi-user.target`) is under CI in [run 47321678952](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47321678952); its final result is still pending.
+
 **No current KIWI ISO has yet been accepted, and no successful QEMU or physical Lenovo boot is recorded.** Earlier failed candidates are historical and must not be mistaken for the current source. The next acceptance gates are a clean native build on the Fedora 45 laptop, structural validation, direct UEFI USB boot of that exact checksum-verified ISO on the Lenovo, and visual/input checks for desktop wallpaper, cursor, Dock and Launcher. The production ISO remains intended for the laptop's `~/Documenti` folder, not GitHub.
 
 ## Engineering rule — one file, one responsibility
