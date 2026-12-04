@@ -2,7 +2,7 @@
 
 # AureaOS Power Management Service
 
-**Status:** Core, Fedora logind adapter, D-Bus session transport, trusted in-process Shell confirmation, compositor confirmation panel, pointer controls and basic keyboard confirmation/cancellation implemented; Fedora packaging, complete keyboard accessibility and complete localization pending  
+**Status:** Core, Fedora logind adapter, D-Bus session transport, trusted in-process Shell confirmation, compositor confirmation panel, pointer controls and basic keyboard confirmation/cancellation implemented in the KIWI Live-image hook; standalone RPM packaging, complete keyboard accessibility and complete localization pending  
 **Initial backend:** Fedora systemd-logind  
 **Application transport:** D-Bus session bus
 
