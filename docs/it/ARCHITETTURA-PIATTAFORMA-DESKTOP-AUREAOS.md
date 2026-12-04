@@ -9,7 +9,7 @@
 - Framework compositor: Smithay.
 - Rendering nativo: OpenGL ES 2 tramite EGL, con il renderer GL mantenuto da Smithay.
 - Rendering: Smithay GLES2/EGL come unico percorso grafico e di presentazione. Non è previsto un fallback Pixman o un altro renderer software; l'hardware senza un percorso GLES2/EGL + DRM/KMS funzionante non è supportato da Roma 1.0.
-- OpenGL ES: non è un requisito del desktop; l'implementazione OpenGL ES esistente è transitoria e sarà ritirata dopo l'integrazione GLES.
+- GLES2/EGL tramite Smithay è il percorso grafico attivo e unico. Il vecchio backend renderer personalizzato non registrato è stato rimosso; non va confuso con il renderer GLES2/EGL attivo di Smithay.
 - Nessuna dipendenza da GNOME, KDE Plasma, Xfce o altri ambienti desktop.
 - Nessun X11 o XWayland.
 - Nessuna dipendenza da compositor, shell, toolkit o servizi di sessione appartenenti ad altri ambienti desktop.
@@ -26,11 +26,7 @@ L'analogia del decoder è il criterio guida: il desktop deve adattare la propria
 
 ## 2. Fedora e repository
 
-L'immagine AureaOS abilita i repository ufficiali Fedora e RPM Fusion Free e Nonfree. RPM Fusion amplia la disponibilità di pacchetti, ma non comporta l'installazione automatica di tutto il catalogo.
-
-I driver proprietari e i codec vengono selezionati singolarmente in base all'hardware, alla compatibilità con kernel e driver, alle licenze, alla sicurezza e alle condizioni di ridistribuzione. I repository testing, COPR e fonti arbitrarie non vengono abilitati per impostazione predefinita.
-
-Lo script tools/iso/fedora/config.sh abilita RPM Fusion nel root dell'immagine, aggiorna i metadati DNF5 e verifica che entrambi i repository siano attivi. Non modifica i repository del computer di sviluppo.
+L'immagine AureaOS usa esclusivamente i repository ufficiali Fedora 45 e updates. RPM Fusion, COPR, Flathub e altri repository/remoti di terze parti non sono abilitati nell'immagine Live corrente. Driver proprietari e codec non vengono aggiunti implicitamente: ogni eventuale fonte futura richiede una decisione esplicita su hardware, licenze, sicurezza e ridistribuzione. Lo script `tools/iso/fedora/config.sh` aggiorna i metadati dei repository Fedora e verifica i pacchetti runtime richiesti.
 
 ## 3. Implementazione AureaOS
 
@@ -64,7 +60,7 @@ La shell possiede desktop, dock, launcher, pannelli, Quick Settings, notifiche, 
 
 Il renderer principale del compositor AureaOS sarà OpenGL ES 2 tramite EGL, usando l'integrazione `renderer_gl` di Smithay e l'implementazione fornita da Fedora/Mesa. È la scelta di base per ridurre complessità e ampliare la compatibilità grafica. Il desktop resta esclusivamente Wayland: OpenGL ES non comporta X11 o XWayland.
 
-Il renderer Pixman di Smithay è l'unico percorso software previsto. Sarà utilizzato soltanto se l'integrazione DRM/presentazione è disponibile e le prestazioni permettono un desktop realmente utilizzabile. Non costituisce una garanzia di prestazioni su ogni computer datato.
+Non è previsto alcun renderer software Pixman o fallback CPU. Se manca un percorso funzionante GLES2/EGL + GBM + DRM/KMS, il sistema deve segnalare l'errore e non cambiare renderer.
 
 OpenGL ES non è un requisito per installare o avviare AureaOS. Il codice OpenGL ES esistente è transitorio: non aggiungere nuove funzionalità. Prima si integra e valida GLES fino alla presentazione reale; successivamente si rimuovono in modo controllato codice OpenGL ES, dipendenze, shader, feature Cargo e riferimenti documentali obsoleti.
 
