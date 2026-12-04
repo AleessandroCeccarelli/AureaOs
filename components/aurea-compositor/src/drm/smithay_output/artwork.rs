@@ -1222,8 +1222,9 @@ fn overview_panel_snapshot(panel: DesktopPanelKind) -> Result<ShmBufferSnapshot,
         fill_panel_rect(&mut pixels, 152, 118, 208, 136, [218, 218, 218, 255]);
     }
     if panel == DesktopPanelKind::SystemSettings {
-        // Neutral native-window scaffold. Typography and Fluent SVG symbols
-        // are provided by the shared Human Interfaces asset runtime.
+        // Neutral native-window scaffold. The panel title is rasterized
+        // from the AureaOS-managed Noto Sans font above; Fluent symbols remain
+        // separate Human Interfaces artwork assets.
         fill_panel_rect(&mut pixels, 19, 19, 82, 141, [247, 247, 247, 255]);
         fill_panel_rect(&mut pixels, 82, 19, 84, 141, [220, 220, 220, 255]);
         fill_panel_rect(&mut pixels, 92, 34, 158, 38, [0, 120, 212, 255]);
