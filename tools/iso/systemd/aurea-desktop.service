@@ -10,8 +10,6 @@ After=systemd-logind.service systemd-user-sessions.service
 Wants=systemd-logind.service
 Conflicts=getty@tty1.service
 Before=getty@tty1.service
-StartLimitIntervalSec=300s
-StartLimitBurst=3
 ConditionFileIsExecutable=/usr/libexec/aureaos/aurea-live-session
 
 [Service]
@@ -39,8 +37,7 @@ Environment=XDG_SEAT=seat0
 Environment=XDG_VTNR=1
 ExecStart=/usr/libexec/aureaos/aurea-live-session
 KillMode=control-group
-Restart=on-failure
-RestartSec=3s
+Restart=no
 TimeoutStopSec=10
 
 [Install]
