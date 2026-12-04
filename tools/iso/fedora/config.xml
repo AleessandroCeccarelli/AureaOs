@@ -4,7 +4,7 @@
   <description type="system">
     <author>AureaOS Project</author>
     <contact>https://github.com/AleessandroCeccarelli/AureaOs</contact>
-    <specification>AureaOS native Wayland and OpenGL ES desktop Live image for x86_64.</specification>
+    <specification>AureaOS native Wayland desktop Live image for x86_64, using Smithay GLES2 through EGL with GBM-backed DRM/KMS presentation.</specification>
   </description>
 
   <preferences>
