@@ -31,6 +31,8 @@ Il dispatcher attivo usa `SmithayDrmOutput` e il renderer GLES2/EGL per-device; 
 
 La connessione sorgente non equivale a verifica operativa. La CI sorgente del commit desktop `a5c54d68c0e82b8638fbceae7dadb4297a9f6742` è verde (run `47314904682`, quattro job). Non è ancora registrato un build KIWI corrente accettato, un boot QEMU o un avvio fisico riuscito sul Lenovo. Il blocco si chiude solo dopo l'avvio della ISO effettiva sul Lenovo e la conferma visiva di wallpaper, puntatore e interazioni di base. Nessuna certificazione hardware è attualmente dichiarata.
 
+> **Nota sulla validità delle sezioni:** il riepilogo di stato aggiornato al 4 dicembre è la fotografia corrente. Le sezioni di inventario, audit e log successive che riportano date/commit del 25 novembre o precedenti sono registrazioni storiche di quel momento; non descrivono automaticamente il codice attuale. Per lo stato operativo usare `ROADMAP.md`, `docs/development/ISO-FACTORY.md` e `docs/architecture/DESKTOP-RENDERING-AND-MEDIA-PIPELINE.md`.
+
 ## 2. Visione e decisioni di prodotto consolidate
 
 AureaOS Roma 1.0 è una distribuzione Fedora con un livello desktop progettato e mantenuto dal progetto. La direzione è una GUI coerente, familiare a chi proviene da Windows/macOS, con strumenti grafici per le attività ordinarie.
