@@ -1,6 +1,6 @@
 # Diario di bordo AureaOS
 
-Ultimo aggiornamento: 3 dicembre 2026  
+Ultimo aggiornamento: 4 dicembre 2026  
 Branch di lavoro: `main`  
 Base di sistema: Fedora Linux 45, x86_64  
 Image factory: KIWI NG
