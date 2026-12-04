@@ -6,6 +6,7 @@ on:
   push:
     branches: [main]
     paths:
+      - '.github/workflows/iso-build.yml'
       - '.github/workflows/**'
       - 'Cargo.toml'
       - 'Cargo.lock'
