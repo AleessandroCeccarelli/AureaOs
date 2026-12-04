@@ -2,7 +2,7 @@
 
 # AureaOS ISO Factory
 
-**Status (4 December 2026):** Fedora 45 + KIWI NG implementation and structural validator are committed on `main`. Latest source CI run `47327314321` passed all four jobs on commit `82f355f9e873e6091586e6bd0ac12f2da7587c40`, including the Fedora image metadata alignment. The follow-up no-restart session policy and validator change is under CI in run `47327640207`. The current main source has not yet passed a full KIWI prepare/create, structural ISO validation, QEMU boot or physical Lenovo boot.  
+**Status (4 December 2026):** Fedora 45 + KIWI NG implementation and structural validator are committed on `main`. Source CI run `47328768897` passed all four jobs on commit `9c71839c4fd82d2fac84e8f2348053c8d2be449b`. The follow-up validator hardening for the enabled tty2 recovery getty is being checked in run `47344064964`. No current source has yet completed a full KIWI prepare/create, structural ISO validation, QEMU boot or physical Lenovo boot.  
 **Last reviewed:** 2026-12-04  
 **Repository:** `AleessandroCeccarelli/AureaOs`  
 **Primary branch:** `main`  
@@ -88,7 +88,7 @@ The validator checks:
 - The generated `/boot/grub2/grub.cfg`, graphical terminal and configured video modes.
 - The kernel command line, including physical console and KIWI Live root parameters.
 - The ISO volume ID against `root=live:CDLABEL=CDROM`.
-- The actual kernel and initramfs files, including the `kiwi-live` dracut module, `55kiwi-live/kiwi-live-root.sh` and `55kiwi-live/parse-kiwi-live.sh`.
+- The actual kernel and initramfs files, including the presence of the `kiwi-live` dracut module. The validator deliberately does not assert exact internal script paths that have not been verified against Fedora 45's generated initramfs.
 - UEFI El Torito boot entry.
 - KIWI Live SquashFS payload.
 - AureaOS desktop executable and session launcher.
@@ -129,7 +129,7 @@ Do not infer physical boot success from a successful KIWI build or ISO structura
 
 ## 9. Current status
 
-The Fedora 45 KIWI image description, Fedora root bootstrap, desktop integration hook, ISO coordinator and structural validator are committed. The source commit `4116a7e1ff339fc83f1f94fa15b20f7bb65bd8cd` passed all four Rust/Fedora CI jobs in run `47327640207`; the follow-up initramfs-hook and XML validation hardening is under CI in run `47328524626`. These runs do not build or validate an ISO. `.github/workflows/iso-build.yml` remains manual and is reserved for remote diagnostic builds. The production ISO is intended to be built natively on the Fedora 45 workstation, with output under `~/Documenti`. No KIWI prepare/create result for the current source is recorded: ISO generation, structural validation, QEMU boot and direct Lenovo boot remain pending. Earlier physical attempts stalled before reaching the desktop, including a Ventoy initramfs failure and a separate Fedora Media Writer attempt with boot messages and reduced GRUB display. Those historical failures must not be presented as the state of a newly built image. The immediate delivery target is a structurally validated current ISO and a direct UEFI USB boot on the target Lenovo by 5 December 2026; this is a target, not a result or guarantee. Quaero, Fides and other first-party applications are intentionally outside this initial bootable-desktop milestone.
+The Fedora 45 KIWI image description, Fedora root bootstrap, desktop integration hook, ISO coordinator and structural validator are committed. The current source commit `9c71839c4fd82d2fac84e8f2348053c8d2be449b` passed all four source CI jobs in run `47328768897`. The additional tty2 getty enablement validation is in run `47344064964`. These source CI runs do not build or validate an ISO. `.github/workflows/iso-build.yml` remains manual and is reserved for remote diagnostic builds. The production ISO is intended to be built natively on the Fedora 45 workstation, with output under `~/Documenti`. No KIWI prepare/create result for the current source is recorded: ISO generation, structural validation, QEMU boot and direct Lenovo boot remain pending. Earlier physical attempts stalled before reaching the desktop, including a Ventoy initramfs failure and a separate Fedora Media Writer attempt with boot messages and reduced GRUB display. Those historical failures must not be presented as the state of a newly built image. The immediate delivery target is a structurally validated current ISO and a direct UEFI USB boot on the target Lenovo by 5 December 2026; this is a target, not a result or guarantee. Quaero, Fides and other first-party applications are intentionally outside this initial bootable-desktop milestone.
 
 ### Fedora 45 compatibility shim
 
