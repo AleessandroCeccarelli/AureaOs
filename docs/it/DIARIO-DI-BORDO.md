@@ -13,6 +13,8 @@ La catena di accettazione è: `main` pulito → KIWI `system prepare` → compil
 
 ## Stato attuale
 
+La sessione grafica è avviata da `aurea-desktop.service` su tty1. Il wrapper `aurea-live-session` attende fino a 60 secondi la comparsa di un dispositivo DRM, quindi avvia il compositor. Il servizio usa `Restart=no`: un compositor che fallisce non viene rilanciato in un ciclo automatico; l'errore resta visibile su tty1/journald e la console indipendente tty2 resta disponibile per diagnosi.
+
 AureaOS è una distribuzione Linux con livello desktop proprietario. Il sistema base fornisce kernel, firmware, servizi e pacchetti; l'esperienza desktop e le applicazioni di sistema sono sviluppate dal progetto.
 
 Vincoli tecnici:
