@@ -10,7 +10,7 @@ This file records third-party code, assets, fonts, icons, and other components i
 | --- | --- | --- | --- | --- | --- |
 | Microsoft Fluent UI System Icons | Microsoft | https://github.com/microsoft/fluentui-system-icons | MIT | `aurea-human-interfaces/symbols/source/fluent-ui/` | Curated 24 px Regular/Filled reference symbols |
 | Noto Sans | Google Fonts | https://github.com/notofonts/latin-greek-cyrillic | SIL Open Font License 1.1 | `aurea-human-interfaces/fonts/source/google-fonts/noto-sans/` | Temporary sans-serif fallback |
-| Noto Color Emoji | Google Fonts | https://github.com/googlefonts/noto-emoji | SIL Open Font License 1.1 | `aurea-human-interfaces/fonts/source/google-fonts/noto-color-emoji/` | Temporary emoji glyph coverage |
+| Noto Color Emoji | Fedora Project package of Google Fonts | https://packages.fedoraproject.org/pkgs/google-noto-emoji-fonts/google-noto-color-emoji-fonts/ | SIL Open Font License 1.1 | Fedora RPM `google-noto-color-emoji-fonts` | Color emoji fallback supplied by the Fedora 45 base repositories |
 | Noto Sans Symbols 2 | Google Fonts | https://github.com/notofonts/symbols | SIL Open Font License 1.1 | `aurea-human-interfaces/fonts/source/google-fonts/noto-sans-symbols-2/` | Supplementary Unicode symbols |
 | Noto Sans Math | Google Fonts | https://github.com/notofonts/math | SIL Open Font License 1.1 | `aurea-human-interfaces/fonts/source/google-fonts/noto-sans-math/` | Mathematical glyph coverage |
 | Source Code Pro | Adobe | https://github.com/adobe-fonts/source-code-pro | SIL Open Font License 1.1 | `aurea-human-interfaces/fonts/source/adobe/source-code-pro/` | Temporary monospaced developer fallback |
