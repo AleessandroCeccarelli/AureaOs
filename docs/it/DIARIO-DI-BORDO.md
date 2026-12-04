@@ -134,7 +134,7 @@ Il lavoro immediato è concentrato sul raggiungimento affidabile della sessione 
 
 Il run `47062565335` ha completato con successo compilazione del workspace Fedora 45, compilazione del compositor con DRM/GLES, test del workspace e test del compositor con DRM/GLES. Il controllo di formattazione di quel run apparteneva al commit precedente all'applicazione di rustfmt e non costituisce la verifica della versione formattata.
 
-Il run `47062976634` ha confermato il controllo rustfmt e la compatibilità media/Fedora, ma il job workspace si è fermato su ShellCheck `SC2016` nella nuova asserzione del timeout DRM. La quotatura è stata corretta nel commit `6b65c737`; il run `47063220841` sul commit corretto è in coda. Non sono ancora dichiarati riusciti una nuova build KIWI, la validazione di una ISO aggiornata, il boot UEFI/QEMU o il boot su hardware reale. Il raggiungimento della schermata AureaOS sul monitor resta il criterio di accettazione: la compilazione e i test non lo sostituiscono.
+Nota storica del 3 dicembre: il run `47062976634` aveva evidenziato ShellCheck `SC2016`, poi corretto nel commit `6b65c737`; il run `47063220841` risultò successivamente verde. Questa sequenza è superata dalle verifiche del 4 dicembre riportate nel checkpoint di rilascio all'inizio del documento. Il raggiungimento della schermata AureaOS sul monitor resta il criterio di accettazione: la compilazione e i test non lo sostituiscono.
 
 
 ## Verifica raggruppata completata — 3 dicembre 2026
