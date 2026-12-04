@@ -20,10 +20,14 @@ rpm --root "$ROOTFS" -qa --qf '%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}\n' |
 REQUIRED_PACKAGES=(
     systemd systemd-pam systemd-udev kernel dracut dracut-kiwi-live
     libdrm mesa-libgbm mesa-libEGL libglvnd-egl libglvnd-gles mesa-dri-drivers
-    libinput libseat
+    libinput libseat google-noto-color-emoji-fonts
 )
 rpm --root "$ROOTFS" -q "${REQUIRED_PACKAGES[@]}" >"$REPORT_DIR/required-rpms.txt" 2>&1 ||
     fail "one or more required Fedora boot/graphics runtime RPMs are missing"
+
+# Confirm the Fedora-provided color emoji font is present in the extracted image.
+[[ -s "$ROOTFS/usr/share/fonts/google-noto-color-emoji-fonts/Noto-COLRv1.ttf" ]] ||
+    fail "Fedora Noto Color Emoji font payload is missing"
 
 # lddtree parses ELF metadata without executing the target binary or resolving
 # dependencies against the build host.
