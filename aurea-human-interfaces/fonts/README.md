@@ -20,7 +20,7 @@ The upstream font family names and notices are preserved. AureaOS does not renam
 
 The Fedora KIWI image configuration deliberately does not install Fedora's `google-noto-sans-fonts` package as the source of AureaOS typography.
 
-During image configuration, `tools/iso/fedora/config.sh` copies the retained repository font files into `/usr/share/fonts/aureaos/`, installs their upstream notices under `/usr/share/licenses/aureaos-fonts/`, registers AureaOS fontconfig preferences, and refreshes the font cache. The image therefore receives the exact font assets reviewed and retained in this repository.
+During image configuration, `tools/iso/fedora/config.sh` copies the retained repository font files into `/usr/share/fonts/aureaos/`, installs their upstream notices under `/usr/share/licenses/aureaos-fonts/`, registers AureaOS fontconfig preferences, and refreshes the font cache. The image therefore receives the exact font assets reviewed and retained in this repository. The `sans-serif`, `monospace`, `emoji`, `symbols` and `math` generic families are explicitly resolved against the AureaOS-managed families, and the image configuration checks that each resolution points back to `/usr/share/fonts/aureaos/`.
 
 Fedora's `fontconfig` remains the system infrastructure used to discover and resolve fonts. It is not the authority that chooses or downloads AureaOS's interface families.
 
