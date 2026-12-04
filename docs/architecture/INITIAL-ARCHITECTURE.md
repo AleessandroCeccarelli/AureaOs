@@ -52,7 +52,7 @@ The system is divided into distinct layers.
 
 ### 4.1 Fedora Base
 
-The target base is Fedora Linux 45, `x86_64`, with Fedora official repositories and RPM Fusion Free and Nonfree enabled in the target image, and Btrfs selected as the default installed filesystem. Fedora supplies the kernel, drivers, firmware, Mesa/OpenGL ES, device infrastructure and system services. AureaOS does not replace these platform components.
+The target base is Fedora Linux 45, `x86_64`, using only the official Fedora 45 and updates repositories in the current Live image. RPM Fusion, COPR and other third-party repositories are not enabled. Btrfs remains the selected default installed filesystem. Fedora supplies the kernel, drivers, firmware, Mesa/OpenGL ES, device infrastructure and system services. AureaOS does not replace these platform components.
 
 The repository contains a Fedora 45 KIWI NG Live image profile that builds the native AureaOS desktop into the Live root.
 
@@ -237,7 +237,7 @@ These applications and components define the intended first-party product experi
 
 For Roma 1.0, established third-party applications will cover common needs such as web browsing, email, office and productivity work, and other everyday desktop tasks.
 
-Aurea Store will integrate with Flathub as an application source and Flatpak for installation, execution, sandboxing, and updates.
+Aurea Store is a future first-party application. Flatpak is present as Fedora-provided infrastructure, but the current Live image has no Flathub or other third-party remotes configured; any future application-source integration requires an explicit product and security decision.
 
 Third-party applications remain distinct from AureaOS first-party products.
 
@@ -294,8 +294,6 @@ AureaOs/
 │   ├── aurea-shell/
 │   ├── aurea-compositor/
 │   └── aurea-desktop/
-├── debian/
-│   └── packages/
 ├── docs/
 │   ├── architecture/
 │   ├── human-interfaces/
