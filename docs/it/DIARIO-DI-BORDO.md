@@ -15,7 +15,7 @@ Vincoli tecnici:
 - OpenGL ES tramite EGL come percorso grafico esclusivo.
 - Smithay come base del compositor.
 - Nessun server X11, XWayland, backend OpenGL, GNOME, KDE o Xfce.
-- Flatpak e Flathub per le applicazioni di terze parti.
+- Flatpak è incluso come infrastruttura Fedora; nell'immagine Live attuale non sono configurati Flathub né altri remoti di terze parti.
 - Architettura modulare e responsabilità separate.
 
 ## Cambio della strategia ISO — 29 novembre 2026
@@ -138,7 +138,7 @@ Il run GitHub Actions `47063220841`, sul commit sorgente `6b65c737ef4b20b97865be
 - Rust formatting: success.
 - Rust dependency security audit: success.
 
-Il branch `main` punta ora a `5d1c20177345639160ce98e17dc0484d5d5781d3`, un commit documentale discendente dal commit validato. Il codice non è cambiato dopo la CI verde.
+Lo stato aggiornato al 4 dicembre 2026 è documentato nel README e nella Roadmap: il commit desktop `ac146624a1c86d6759c88bb310f95825689bf355` ha superato tutti e quattro i job CI nel run `47324276950`. La build KIWI e il boot fisico restano da eseguire.
 
 **La build KIWI non è stata eseguita da questo run:** `.github/workflows/iso-build.yml` è manuale e destinato a diagnostica remota; la produzione della ISO resta sulla workstation Fedora 45, con output predefinito `~/Documenti`. Non dichiarare una ISO generata o validata.
 
