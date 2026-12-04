@@ -1222,7 +1222,9 @@ fn panel_dimmer_snapshot() -> Result<ShmBufferSnapshot, String> {
 /// separately from committed Wayland SHM snapshots.
 fn overview_panel_snapshot(
     panel: DesktopPanelKind,
-    power_confirmation: Option<aurea_desktop_api::desktop_interaction::PowerConfirmationPresentation>,
+    power_confirmation: Option<
+        aurea_desktop_api::desktop_interaction::PowerConfirmationPresentation,
+    >,
 ) -> Result<ShmBufferSnapshot, String> {
     const WIDTH: usize = 256;
     const HEIGHT: usize = 160;
@@ -1320,13 +1322,49 @@ fn overview_panel_snapshot(
                 }
                 None => ("Gestione alimentazione", "Richiesta non disponibile"),
             };
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, title, 42, 38, 12.0, [38, 48, 62])?;
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, question, 48, 88, 10.0, [52, 52, 52])?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                title,
+                42,
+                38,
+                12.0,
+                [38, 48, 62],
+            )?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                question,
+                48,
+                88,
+                10.0,
+                [52, 52, 52],
+            )?;
             if power_confirmation.is_some_and(|request| {
                 request.state == aurea_desktop_api::power::PowerRequestState::AwaitingConfirmation
             }) {
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Conferma", 58, 131, 9.0, [255, 255, 255])?;
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Annulla", 164, 131, 9.0, [38, 48, 62])?;
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    "Conferma",
+                    58,
+                    131,
+                    9.0,
+                    [255, 255, 255],
+                )?;
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    "Annulla",
+                    164,
+                    131,
+                    9.0,
+                    [38, 48, 62],
+                )?;
             }
         }
         DesktopPanelKind::ContextMenu => {}
