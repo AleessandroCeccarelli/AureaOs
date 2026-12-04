@@ -1236,19 +1236,82 @@ fn overview_panel_snapshot(panel: DesktopPanelKind) -> Result<ShmBufferSnapshot,
     }
     match panel {
         DesktopPanelKind::Overview => {
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Panoramica", 24, 38, 13.0, [38, 48, 62])?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                "Panoramica",
+                24,
+                38,
+                13.0,
+                [38, 48, 62],
+            )?;
         }
         DesktopPanelKind::AppExpose => {
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Finestre aperte", 24, 38, 13.0, [38, 48, 62])?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                "Finestre aperte",
+                24,
+                38,
+                13.0,
+                [38, 48, 62],
+            )?;
         }
         DesktopPanelKind::SystemSettings => {
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Impostazioni", 92, 40, 12.0, [38, 48, 62])?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                "Impostazioni",
+                92,
+                40,
+                12.0,
+                [38, 48, 62],
+            )?;
         }
         DesktopPanelKind::PowerConfirmation => {
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Conferma operazione", 42, 38, 12.0, [38, 48, 62])?;
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Vuoi procedere?", 48, 88, 10.0, [52, 52, 52])?;
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Conferma", 58, 131, 9.0, [255, 255, 255])?;
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Annulla", 164, 131, 9.0, [38, 48, 62])?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                "Conferma operazione",
+                42,
+                38,
+                12.0,
+                [38, 48, 62],
+            )?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                "Vuoi procedere?",
+                48,
+                88,
+                10.0,
+                [52, 52, 52],
+            )?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                "Conferma",
+                58,
+                131,
+                9.0,
+                [255, 255, 255],
+            )?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                "Annulla",
+                164,
+                131,
+                9.0,
+                [38, 48, 62],
+            )?;
         }
         DesktopPanelKind::ContextMenu => {}
     }
