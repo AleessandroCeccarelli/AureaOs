@@ -27,7 +27,7 @@ jobs:
           dnf -y install \
             sudo git tar findutils coreutils util-linux binutils xorriso squashfs-tools \
             kiwi-cli kiwi-systemdeps kiwi-systemdeps-iso-media \
-            kiwi-systemdeps-bootloaders distribution-gpg-keys mtools dracut rpm pax-utils systemd \\
+            kiwi-systemdeps-bootloaders distribution-gpg-keys mtools dracut rpm pax-utils systemd \
             os-autoinst qemu-system-x86-core edk2-ovmf
       - name: Check out AureaOS source
         uses: actions/checkout@v6
@@ -42,7 +42,7 @@ jobs:
         run: |
           bash tools/iso/build-live-iso.sh
           (cd /tmp/aureaos-iso && sha256sum --check AureaOS.iso.sha256)
-          AUREAOS_OPENQA_WORKDIR=/var/tmp/aureaos-openqa-${{ github.run_id }} \\
+          AUREAOS_OPENQA_WORKDIR=/var/tmp/aureaos-openqa-${{ github.run_id }} \
             bash tools/iso/tests/run-openqa-smoke.sh /tmp/aureaos-iso/AureaOS.iso
       - name: Upload ISO, checksum, manifest and build logs
         if: always()
