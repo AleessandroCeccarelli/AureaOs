@@ -20,16 +20,16 @@
 4. Un modulo presente non equivale a una funzione completa. Tracciare sempre il percorso: configurazione → avvio → API → servizio → evento → UI → persistenza → test.
 5. **Modularità:** un file deve avere una responsabilità chiara. Evitare file monolitici; obiettivo ordinario sotto 400 righe. I file più grandi richiedono motivazione e piano di suddivisione.
 6. Non eseguire build locali, `cargo fmt` o test sul Fedora dell'utente a ogni modifica. Accumulare modifiche e fare una verifica raggruppata quando l'utente torna al computer. CI GitHub può essere usata per verifiche mirate.
-7. Non generare ISO durante la fase di costruzione e audit del desktop. L'ISO si riprende solo quando concordato.
+7. La build ISO è ora la priorità di consegna concordata. Non dichiarare una ISO valida senza completare build KIWI, validazione strutturale e boot reale sul Lenovo.
 8. Non dichiarare verificato hardware, DRM/KMS fisico, sessione grafica completa o boot solo perché una build CI è verde.
 9. Non copiare codice MAME. Il codice AureaOS deve rimanere originale e rispettare GPL-3.0-or-later e le licenze delle dipendenze.
 10. Mantenere `main` come unico ramo di sviluppo. Non creare o utilizzare rami di lavoro paralleli.
 
-## Stato corrente del blocco rendering — 2 dicembre 2026
+## Stato corrente del blocco rendering — 4 dicembre 2026
 
 Il dispatcher attivo usa `SmithayDrmOutput` e il renderer GLES2/EGL per-device; il presenter Smithay possiede swapchain e submission KMS. Il completamento del frame è associato al VBlank del CRTC corretto. La scena GLES comprende wallpaper decodificato, superfici Wayland e puntatore nativo; la decodifica CPU di wallpaper e Xcursor è fuori dal render thread, mentre l'import delle texture Smithay avviene sul thread renderer.
 
-La connessione sorgente non equivale a verifica operativa. Restano da eseguire le verifiche raggruppate su Fedora 45, controllare CI e costruire la ISO; il blocco si chiude solo dopo l'avvio della ISO effettiva sul Lenovo e la conferma visiva di wallpaper e puntatore fisico funzionante. Nessuna certificazione hardware è attualmente dichiarata.
+La connessione sorgente non equivale a verifica operativa. La CI sorgente del commit desktop `a5c54d68c0e82b8638fbceae7dadb4297a9f6742` è verde (run `47314904682`, quattro job). Non è ancora registrato un build KIWI corrente accettato, un boot QEMU o un avvio fisico riuscito sul Lenovo. Il blocco si chiude solo dopo l'avvio della ISO effettiva sul Lenovo e la conferma visiva di wallpaper, puntatore e interazioni di base. Nessuna certificazione hardware è attualmente dichiarata.
 
 ## 2. Visione e decisioni di prodotto consolidate
 
@@ -46,7 +46,7 @@ AureaOS Roma 1.0 è una distribuzione Fedora con un livello desktop progettato e
 ### 2.2 Stack desktop
 - Rust, Smithay, Wayland, Calloop, libseat, DRM/KMS, Udev, GBM, GLES2/EGL come unico renderer e percorso di presentazione; nessun fallback software pianificato.
 - PipeWire per multimedia, NetworkManager per rete, systemd per servizi.
-- Flatpak e Flathub per applicazioni di terze parti.
+- Flatpak è incluso come infrastruttura Fedora; nessun remote Flathub o altro catalogo di terze parti è configurato nell'immagine Live corrente. Un'integrazione futura di Aurea Store resta roadmap.
 - La compatibilità con applicazioni X11/OpenGL non è garantita dal solo supporto Flatpak: valutazione applicazione per applicazione.
 
 ### 2.3 Esperienza desktop richiesta
@@ -953,7 +953,7 @@ L'input non è più soltanto un puntatore dimostrativo: nel compositor esistono 
 
 The approved product boundary is recorded in [AureaOS Desktop Platform Architecture](AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md). Fedora/Linux owns kernel drivers, firmware, hardware discovery, Mesa/EGL/GLES, input/session infrastructure and system services. Smithay is the Wayland/Linux compositor integration layer. AureaOS owns the Rust desktop, shell, controls, user-facing functions, window/input policy and scene composition.
 
-The previous OpenGL ES-first paragraphs in this audit are historical implementation notes, not the current product contract. The approved and sole renderer is Smithay GLES2 through EGL with GBM/DRM/KMS presentation. No Pixman or other software-renderer fallback is planned. The retired OpenGL ES renderer is not a platform requirement and is no longer part of the active source path.
+Le note sulle vecchie implementazioni di rendering in questo audit sono storiche. Il renderer attivo e approvato è Smithay GLES2 tramite EGL con presentazione GBM/DRM/KMS. Non è previsto un fallback Pixman o software. È stato rimosso il vecchio percorso renderer personalizzato non registrato; questo non significa che GLES2/EGL sia stato ritirato: Smithay GLES2/EGL è il percorso grafico attivo.
 
 #### GLES migration source work committed to main
 
@@ -980,9 +980,9 @@ No build, cargo check, rustfmt, tests, ISO generation or physical hardware valid
 
 ## Correzione architetturale grafica — 30 novembre 2026
 
-Questa sezione aggiorna le precedenti descrizioni OpenGL ES-only presenti nelle sezioni storiche del libro. La fonte autorevole è ora `docs/architecture/AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md`: Smithay GLES2 tramite EGL, GBM e DRM/KMS è l'unico percorso grafico previsto. Non è previsto un fallback software Pixman. Il renderer OpenGL ES legacy è stato ritirato e non deve essere reintrodotto.
+Questa sezione corregge le descrizioni storiche non più valide. La fonte autorevole è `docs/architecture/AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md`: Smithay GLES2 tramite EGL, GBM e DRM/KMS è il percorso grafico attivo e unico. Non è previsto un fallback software Pixman. È stato rimosso soltanto il vecchio backend renderer personalizzato non registrato, non il percorso Smithay GLES2/EGL.
 
-Stato effettivo del codice su `main`: renderer GLES per DRM inizializzato e adattatore `SmithayDrmOutput` presente; l'adattatore usa il colore del desktop dal frame snapshot e converte le superfici Wayland in render elements Smithay. Non è ancora il presenter attivo. Il dispatcher `server/rendering.rs`, i pool in `ManagedDrmSurface`, la gestione DMA-BUF e la composizione di wallpaper/icone/pannelli/menu restano legati al percorso OpenGL ES. Nessuna rimozione OpenGL ES è stata completata. La migrazione e la validazione CI/hardware restano aperte.
+Stato effettivo del codice su `main`: il dispatcher attivo invia le scene a `SmithayDrmOutput`; il presenter Smithay possiede `DrmCompositor`, allocator GBM ed esportatore framebuffer, con completamento del frame associato al VBlank del CRTC corrispondente. La scena GLES include superfici Wayland, wallpaper, puntatore nativo, menu contestuale, selezione desktop e artwork del Dock/Launcher. La CI Fedora 45 e DRM/GLES è verde sul commit desktop indicato, ma la presentazione fisica e il boot ISO restano da verificare.
 
 Le sezioni precedenti che descrivono OpenGL ES, CPU readback o direct scanout vanno lette come inventario storico del codice esistente, non come decisioni di architettura approvate. Non cancellare dettagli d'inventario finché il percorso sostitutivo non è stato integrato e verificato.
 
