@@ -139,6 +139,7 @@ impl AureaCompositor {
             .and_then(|anchor| self.context_menu_layout(anchor));
         RenderScene::from_window_manager(&self.window_manager)
             .with_active_panel(self.desktop_interactions.active_panel())
+            .with_power_confirmation(self.desktop_interactions.power_confirmation())
             .with_context_menu(context_menu, self.desktop_manager.theme())
             .with_desktop({
                 let desktop = self.desktop_manager.snapshot();
