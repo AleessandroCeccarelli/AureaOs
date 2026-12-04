@@ -29,7 +29,7 @@ L'immagine attuale utilizza la base software fornita da Fedora e non abilita sor
 
 ## Stato attuale
 
-**Ultima CI completa verificata il 4 dicembre 2026:** commit `888a42c58c87a70205a1c9d504b03b9f8634fb3f`, run [47326881718](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47326881718), tutti e quattro i job superati: formattazione, audit dipendenze, compatibilità Fedora 45 media/desktop e compilazione/test workspace con DRM+GLES. Il run [47327314321](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47327314321) sta verificando la successiva modifica ai metadati immagine. Nessuno di questi risultati dimostra una ISO costruita o avviata.
+**Ultima CI completa verificata il 4 dicembre 2026:** commit `4116a7e1ff339fc83f1f94fa15b20f7bb65bd8cd`, run [47327640207](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47327640207), tutti e quattro i job superati: formattazione, audit dipendenze, compatibilità Fedora 45 media/desktop e compilazione/test workspace con DRM+GLES. Include la politica `Restart=no` e il relativo controllo del validatore. Nessuno di questi risultati dimostra una ISO costruita o avviata.
 
 Questa esecuzione verifica i controlli configurati nella CI. Non dimostra il funzionamento dell’uscita DRM/KMS su hardware fisico, un desktop grafico completo o un’immagine di installazione avviabile. L’audit di sicurezza del progetto documenta inoltre rischi e attività ancora aperte, compreso l’avviso relativo alla dipendenza transitiva `cgmath 0.18.0`: il successo del job non deve essere interpretato come un rapporto dipendenze privo di avvisi.
 
