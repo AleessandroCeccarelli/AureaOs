@@ -110,7 +110,7 @@ Its current technical direction includes:
 - Separate update domains for Fedora base packages and AureaOS system components.
 - No external application sources or third-party Flatpak remotes are enabled in the current image; future application distribution policy remains undecided.
 
-AureaOS also owns its typography resources. The selected Noto Sans, Source Code Pro, Noto Color Emoji, Noto Sans Symbols 2 and Noto Sans Math files are retained in `aurea-human-interfaces/fonts/source/` with their upstream licenses. The Fedora image installs these repository-controlled files and fontconfig preferences directly from the source snapshot; Fedora supplies font discovery and rendering infrastructure, not the authority for AureaOS font selection or versions. See [AureaOS Typography Resources](aurea-human-interfaces/fonts/README.md).
+AureaOS also owns its typography resources. The selected Noto Sans, Source Code Pro, Noto Sans Symbols 2 and Noto Sans Math sources are retained in `aurea-human-interfaces/fonts/source/` with their upstream licenses. Color emoji comes from Fedora's maintained `google-noto-color-emoji-fonts` RPM; the image validates its installed font and Fontconfig fallback rather than embedding a duplicate font binary. See [AureaOS Typography Resources](aurea-human-interfaces/fonts/README.md).
 
 The selected technologies do not imply that their complete integration is already implemented.
 
