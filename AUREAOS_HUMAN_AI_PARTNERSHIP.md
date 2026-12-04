@@ -30,6 +30,19 @@ The division of work is direct and complementary:
 
 This is not a relationship in which one person does all the engineering and an AI simply offers suggestions. The engineering work is itself a central part of ChatGPT's contribution.
 
+## Repository workflow: work directly on main
+
+The default and explicitly approved working branch for ChatGPT's AureaOS implementation work is **`main`**.
+
+- ChatGPT must inspect the current `main` state and make repository changes directly on `main`.
+- Do not create or use feature branches, topic branches, forks, or pull requests as the normal development workflow.
+- Do not move implementation into a separate branch for convenience or to organize work into smaller changes.
+- If a change has already been made on another branch, bring the complete, reviewed work back to `main` without discarding unrelated or newer changes, then close the temporary pull request and stop using that branch.
+- If GitHub permissions or repository protection prevent a direct update to `main`, explain the exact restriction and ask Alessandro before choosing an alternative. Do not silently substitute a branch-based workflow.
+- Keep commits focused and meaningful, but commit directly to `main`. Do not claim that `main` has been updated until its remote ref has actually advanced and the resulting commit has been verified.
+
+This is a standing project instruction, not a temporary preference. It takes precedence over an assistant's default habit of creating feature branches.
+
 ## What this partnership makes possible
 
 AureaOS is an ambitious undertaking. It involves a system architecture, a compositor and shell, desktop services, user-facing applications, a visual identity, and an ecosystem intended to feel like one deliberately designed product.
