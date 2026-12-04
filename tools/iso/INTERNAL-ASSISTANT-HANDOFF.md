@@ -8,7 +8,7 @@ Repository: `AleessandroCeccarelli/AureaOs`
 
 **Immediate priority: deliver and physically boot a Fedora 45 Live ISO by 5 December 2026. Do not divert into Launcher feature work until this acceptance gate is passed.**
 
-The exact current source HEAD is the source of truth. The latest completed source CI is run `47327314321` on commit `82f355f9e873e6091586e6bd0ac12f2da7587c40`; all four jobs passed, including Rust formatting, dependency audit, Fedora 45 media/desktop compatibility and Fedora 45 workspace/DRM+GLES checks. The follow-up change that sets `Restart=no` for the desktop service and updates the ISO validator passed all four jobs in run `47327640207` on commit `4116a7e1ff339fc83f1f94fa15b20f7bb65bd8cd`. This confirms source checks only, not KIWI build or physical boot.
+The exact current source HEAD is the source of truth. CI run `47328768897` passed all four source jobs on commit `9c71839c4fd82d2fac84e8f2348053c8d2be449b`: Rust formatting, dependency audit, Fedora 45 media/desktop compatibility and Fedora 45 workspace/DRM+GLES checks. A follow-up validator change for the enabled tty2 recovery getty is being checked in run `47344064964`. This confirms source checks only, not KIWI build or physical boot.
 
 The current image build path is `tools/iso/fedora/config.xml` → `tools/build/bootstrap-fedora.sh` / KIWI `system prepare` → `config.sh` native desktop build and systemd/PAM integration → KIWI `system create` → `tools/iso/tests/validate-live-image.sh` → checksum/manifest publication to `~/Documenti`.
 
@@ -25,7 +25,7 @@ The current image build path is `tools/iso/fedora/config.xml` → `tools/build/b
 - Approved graphics direction: Smithay GLES2 renderer through EGL, using GBM-backed DRM/KMS presentation, is the sole rendering path for Roma 1.0.
 - No Pixman, CPU, Vulkan or other renderer fallback is planned. Do not confuse the removed unregistered custom renderer with the active Smithay GLES2/EGL path; keep Smithay GLES2/EGL as the sole renderer.
 - No X11 server, XWayland, GNOME, KDE or Xfce desktop dependencies.
-- Native session is launched by `aurea-desktop.service` on tty1 and registered with systemd-logind through PAM.
+- Native session is launched by `aurea-desktop.service` on tty1 and registered with systemd-logind through PAM. An independent `getty@tty2.service` is enabled with automatic local login as `aurea-recovery`; the account is in `wheel` and has passwordless sudo for this isolated, offline Live recovery console. `Ctrl+Alt+F2` is the intended VT switch, pending physical boot verification.
 - GRUB2 is the selected UEFI bootloader for the Live ISO.
 - KIWI NG builds the root tree and Live ISO; dracut with `dracut-kiwi-live` provides the Live root discovery/mount path.
 - KIWI Live mode is `flags="overlay"` with a SquashFS root.
@@ -57,7 +57,7 @@ Wallpaper JPEG decoding and Xcursor parsing run in bounded workers; their decode
 
 ## Grouped CI and ISO gate — 2026-12-04
 
-The desktop implementation commit `a5c54d68c0e82b8638fbceae7dadb4297a9f6742` passed all four jobs in run `47314904682`: Fedora 45 workspace build/tests, native media/desktop compatibility, rustfmt and dependency audit. ISO coordinator main-branch enforcement passed all four jobs in run `47321616679` (commit `af014085cf498ca2f665a0058fee3eec90015c5e`). The structural validator's new dedicated-account and default-target checks passed all four jobs in run `47321678952` for commit `1a1e3cf2a8a0a5240006d467f3073381a427ccc8`.
+The desktop implementation commit `a5c54d68c0e82b8638fbceae7dadb4297a9f6742` passed all four jobs in run `47314904682`. ISO coordinator main-branch enforcement passed all four jobs in run `47321616679`; the structural validator checks passed in run `47321678952`; the latest complete source validation is run `47328768897` (4/4). The tty2 getty-link validator addition is being checked in run `47344064964`.
 
 No KIWI ISO run is recorded for the current source. Production ISO creation must be performed natively on the user's Fedora 45 workstation, with the result in `~/Documenti`. The agreed delivery deadline is 5 December 2026. Do not claim a current ISO exists or is structurally validated until the actual build and validator complete.
 
@@ -72,7 +72,7 @@ Historical sections below retain dated migration notes and may describe earlier 
 - `tools/iso/kiwi-compat/sitecustomize.py`: process-local KIWI DNF5 compatibility shim for Fedora 45.
 - `tools/build/bootstrap-fedora.sh`: KIWI `system prepare` wrapper.
 - `tools/iso/build-live-iso.sh`: clean source snapshot, persistent workspace, prepare/create orchestration, resume guard, validation and artifact publication.
-- `tools/iso/tests/validate-live-image.sh`: UEFI El Torito, Live SquashFS and AureaOS payload validation.
+- `tools/iso/tests/validate-live-image.sh`: UEFI El Torito, Live SquashFS, AureaOS payload, and tty2 recovery getty enablement/account linkage validation.
 - `docs/architecture/FEDORA-BASE.md`: base distribution and image composition.
 - `docs/architecture/GRUB2-AND-DRACUT-BOOT.md`: UEFI boot architecture.
 - `docs/development/ISO-FACTORY.md`: English operating procedure.
