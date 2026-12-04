@@ -1,8 +1,22 @@
 # AureaOS ISO Factory — Internal Assistant Handoff
 
 Last updated: 2026-12-04  
-Branch: `main`  
+Branch: `main` only — never create or switch to another development branch  
 Repository: `AleessandroCeccarelli/AureaOs`
+
+## Release-critical checkpoint — 2026-12-04
+
+**Immediate priority: deliver and physically boot a Fedora 45 Live ISO by 5 December 2026. Do not divert into Launcher feature work until this acceptance gate is passed.**
+
+The exact current source HEAD is the source of truth. The last fully green desktop CI baseline is commit `ac146624a1c86d6759c88bb310f95825689bf355`, run `47324276950` (four jobs passed). The current post-audit source has a newer CI run in progress; inspect its final result before treating it as validated.
+
+The current image build path is `tools/iso/fedora/config.xml` → `tools/build/bootstrap-fedora.sh` / KIWI `system prepare` → `config.sh` native desktop build and systemd/PAM integration → KIWI `system create` → `tools/iso/tests/validate-live-image.sh` → checksum/manifest publication to `~/Documenti`.
+
+**Known critical uncertainty:** there is no verified current KIWI ISO, no current structural validation report, and no physical Lenovo boot. A previous direct-written USB stalled after kernel startup; a separate Ventoy attempt failed during dracut Live-root discovery. Do not assume either historical failure is fixed by later GRUB/console edits. Build a fresh ISO from the exact clean `main` HEAD, retain workspace/logs, then diagnose the first failing stage from captured output rather than guessing.
+
+**Acceptance scope:** the features actually implemented now — AureaOS wallpaper, Smithay desktop presentation, native pointer, Dock/Launcher artwork, context menu, and power confirmation — only if the physical boot reaches them. Quaero, Fides, app search/grid and unimplemented application services are explicitly deferred.
+
+**No false success claims:** CI green is not an ISO; KIWI create success is not a boot; structural validation is not physical hardware validation. Report each gate separately.
 
 ## Product and platform contract
 
@@ -1069,7 +1083,7 @@ The current aurea-live-session wrapper runs aurea-desktop once, prints the exit 
 
 ## Dock and Launcher continuation checkpoint — 2026-12-03
 
-The current desktop task is the visual and runtime completion of Aurea Dock and its Launcher. Do not divert into ISO work unless the user explicitly changes priority.
+The current release task is the Fedora 45 Live ISO boot and visible AureaOS desktop acceptance described in the release-critical checkpoint above. Launcher feature expansion is deferred until the boot gate passes.
 
 ### Source state on main
 
