@@ -17,6 +17,12 @@ for tool in isotovideo qemu-system-x86_64 qemu-img; do
     }
 done
 
+OPENQA_DIR="$(realpath -- "$SCRIPT_DIR/../openqa")"
+[[ -s "$OPENQA_DIR/main.pm" && -s "$OPENQA_DIR/tests/boot_to_desktop.pm" ]] || {
+    echo "AureaOS openQA distribution is incomplete: $OPENQA_DIR" >&2
+    exit 1
+}
+
 WORKDIR="${AUREAOS_OPENQA_WORKDIR:-${TMPDIR:-/var/tmp}/aureaos-openqa-$(date -u +%Y%m%dT%H%M%SZ)}"
 mkdir -p "$WORKDIR"
 WORKDIR="$(realpath -- "$WORKDIR")"
@@ -27,8 +33,8 @@ echo "Backend: QEMU + OVMF UEFI + virtio-vga (TCG, no KVM)"
 echo "The test adds a serial console only to the GRUB command line inside this VM."
 
 isotovideo --exit-status-from-test-results --workdir="$WORKDIR" \
-    casedir="$SCRIPT_DIR/../openqa" \
-    productdir="$SCRIPT_DIR/../openqa" \
+    casedir="$OPENQA_DIR" \
+    productdir="$OPENQA_DIR" \
     distri=aureaos version=Roma-1.0 flavor=Live build="$(basename "$ISO")" \
     arch=x86_64 backend=qemu iso="$ISO" \
     uefi=1 uefi_secure_boot=0 qemu_no_kvm=1 \
