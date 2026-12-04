@@ -2,7 +2,7 @@
 
 # AureaOS Typography Resources
 
-This directory retains the AureaOS-selected source fonts and their upstream notices. Fedora provides the font infrastructure and the maintained Noto Color Emoji runtime package; AureaOS owns the interface typography policy and validates the selected families in the Live image.
+This directory contains the complete AureaOS-selected source font stack and its upstream notices. Fedora provides fontconfig/FreeType infrastructure only; AureaOS owns, packages and validates every selected runtime font.
 
 ## Managed font stack
 
@@ -10,7 +10,7 @@ This directory retains the AureaOS-selected source fonts and their upstream noti
 |---|---|---|---|
 | Noto Sans Variable | Primary interface and display family | `source/google-fonts/noto-sans/` | SIL Open Font License 1.1 |
 | Source Code Pro | Monospaced and developer-facing family | `source/adobe/source-code-pro/` | SIL Open Font License 1.1 |
-| Noto Color Emoji | Color emoji fallback | Fedora RPM `google-noto-color-emoji-fonts` | SIL Open Font License 1.1 |
+| Noto Color Emoji | Color emoji fallback | `source/google-fonts/noto-color-emoji/` | SIL Open Font License 1.1 |
 | Noto Sans Symbols 2 | Supplementary Unicode symbols | `source/google-fonts/noto-sans-symbols-2/` | SIL Open Font License 1.1 |
 | Noto Sans Math | Mathematical glyph coverage | `source/google-fonts/noto-sans-math/` | SIL Open Font License 1.1 |
 
@@ -18,9 +18,7 @@ The upstream font family names and notices are preserved. AureaOS does not renam
 
 ## Image integration
 
-The Fedora KIWI image configuration uses Fedora's signed `google-noto-color-emoji-fonts` package for color emoji. AureaOS no longer copies its retained `NotoColorEmoji.ttf` source file into the Live image. Fedora's package supplies the maintained COLRv1 font at `/usr/share/fonts/google-noto-color-emoji-fonts/Noto-COLRv1.ttf`; the image configuration checks the RPM, font metadata and `emoji` Fontconfig fallback.
-
-The other selected families (Noto Sans, Noto Sans Symbols 2, Noto Sans Math and Source Code Pro) remain retained in Human Interfaces with their upstream notices. `tools/iso/fedora/config.sh` installs those project-selected files, registers AureaOS fontconfig preferences and refreshes the font cache. Fedora remains the source of the color emoji runtime font, while AureaOS retains its own interface typography policy.
+`tools/iso/fedora/config.sh` installs all seven selected font files from this repository into `/usr/share/fonts/aureaos`, installs their upstream notices, registers AureaOS Fontconfig preferences and refreshes the font cache. Fedora supplies only the font loading infrastructure, not the font payloads.
 
 ## Structure
 
@@ -33,6 +31,6 @@ The other selected families (Noto Sans, Noto Sans Symbols 2, Noto Sans Math and 
 - Keep source font binaries and their upstream licenses together and unchanged.
 - Update the repository source assets and this documentation together when the selected stack changes.
 - Keep UI and display tokens aligned with Noto Sans and monospaced tokens aligned with Source Code Pro.
-- Use Fedora's maintained Noto Color Emoji RPM for color emoji; preserve Symbols 2 and Math as explicit supplementary coverage.
+- Ship Noto Color Emoji from the repository source tree; do not delegate selected runtime fonts to Fedora packages.
 - Validate glyph coverage, readability and scaling before changing the stack.
 - A future original AureaOS type family may be considered separately; it is not a prerequisite for the current desktop.
