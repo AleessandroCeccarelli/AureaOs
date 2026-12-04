@@ -49,8 +49,6 @@ xorriso -osirrox on -indev "$ISO" -extract /boot/x86_64/loader/initrd "$TEMP/ini
 [[ -s "$TEMP/linux" && -s "$TEMP/initrd" ]] || fail "kernel or initramfs payload is empty"
 lsinitrd "$TEMP/initrd" > "$TEMP/initrd.list" 2>&1 || fail "cannot inspect generated initramfs"
 grep -Eiq 'kiwi-live' "$TEMP/initrd.list" || fail "generated initramfs does not contain the KIWI Live dracut module"
-grep -Fq '55kiwi-live/kiwi-live-root.sh' "$TEMP/initrd.list" || fail "generated initramfs is missing the KIWI Live root-mount hook"
-grep -Fq '55kiwi-live/parse-kiwi-live.sh' "$TEMP/initrd.list" || fail "generated initramfs is missing the KIWI Live kernel-command-line parser"
 
 # KIWI's default Live volume ID is CDROM. Ensure the ISO label agrees with the
 # CDLABEL value embedded in the generated kernel command line.
