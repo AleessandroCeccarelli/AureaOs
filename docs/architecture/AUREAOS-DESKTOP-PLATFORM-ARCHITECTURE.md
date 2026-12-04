@@ -8,12 +8,9 @@
 - Native implementation: Rust.
 - Desktop protocols: Wayland only.
 - Compositor framework: Smithay.
-- AureaOS renderer API: OpenGL ES 2 through EGL, using Smithay's maintained GL renderer.
-- Renderer: Smithay GLES2 through EGL, using Fedora/Mesa; this is the only supported compositor renderer for Roma 1.0.
+- Renderer API: Smithay GLES2 through EGL, using Fedora/Mesa; this is the only supported compositor renderer for Roma 1.0.
 - Software rendering fallback: not implemented and not part of the target architecture.
-- Prohibited desktop dependencies: GNOME, KDE Plasma, Xfce, and other desktop-environment frameworks or session components.
-- Prohibited display compatibility layers: X11 and XWayland.
-- Prohibited desktop dependencies: any other desktop environment's compositor, shell, toolkit or session services.
+- Prohibited desktop dependencies: GNOME, KDE Plasma, Xfce, and other desktop-environment frameworks, compositors, shells, toolkits or session services.
 - Prohibited display compatibility layers: X11 and XWayland.
 
 ## 1. Product boundary: Fedora is the platform, AureaOS is the desktop
