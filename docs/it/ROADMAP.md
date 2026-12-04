@@ -236,13 +236,12 @@ Il canale di aggiornamento del sistema AureaOS e l’integrazione completa del n
 10. Comunicazione onesta di stato, limitazioni e licenze.
 
 
-## Aggiornamento operativo — 22 novembre 2026
+## Aggiornamento operativo — 4 dicembre 2026
 
-La priorità immediata concordata è la costruzione del desktop AureaOS. Il lavoro sulla generazione ISO è sospeso fino alla sessione di verifica su Fedora prevista per venerdì 27 novembre 2026. Non avviare nuove build ISO né modificare gli script ISO durante le sessioni desktop, salvo richiesta esplicita.
+La priorità di consegna concordata è ottenere una ISO Live Fedora 45 avviabile e dimostrabile sul Lenovo entro il 5 dicembre 2026. La build di produzione va eseguita nativamente sul portatile Fedora 45 e l'ISO finale va salvata in `~/Documenti`. Le applicazioni Quaero e Fides e la ricerca globale sono lavoro futuro e non sono prerequisiti della prima ISO dimostrabile.
 
-La prima immagine Live Fedora Linux 45 è stata generata e ispezionata strutturalmente, ma non è un artefatto accettato per Roma 1.0: il primo avvio reale tramite Ventoy sul portatile Lenovo si è fermato nell'initramfs. Il contratto di avvio attuale è esclusivamente UEFI; ogni precedente descrizione BIOS/UEFI ibrida è superata. Il problema riscontrato è:
-`can't open '/scripts/live': No such file or directory`, seguito da kernel panic di init. Pertanto l'immagine non è attualmente considerata avviabile come sistema Live.
+Le prime immagini storiche non sono artefatti Roma 1.0 accettati: un precedente avvio tramite Ventoy si è fermato nell'initramfs. La pipeline KIWI corrente include `dracut-kiwi-live`, sessione systemd/PAM e un validatore strutturale, ma non è ancora registrato un build KIWI corrente accettato, un boot QEMU o un avvio Lenovo riuscito. L'accettazione richiede build pulita su `main`, validazione dell'immagine, checksum e avvio UEFI diretto da USB sul Lenovo. Ventoy può essere provato in aggiunta, non sostituisce il test primario.
 
-Venerdì la verifica ripartirà dall'ispezione read-only dell'initramfs della ISO già esistente. Solo dopo aver individuato la causa si interverrà sulla pipeline. La correzione dovrà anche preservare workspace e cache dopo una build riuscita e introdurre controlli sul contenuto dell'initramfs, non soltanto sull'esistenza del file ISO.
+Non dichiarare il progetto consegnato finché non è stata osservata la schermata desktop sulla macchina reale. Non confondere CI verde, ISO creata, ISO strutturalmente valida e boot fisico: sono risultati distinti.
 
 Il dettaglio cronologico e i riferimenti Git sono nel [Diario di bordo](docs/it/DIARIO-DI-BORDO.md).
