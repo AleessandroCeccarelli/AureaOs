@@ -1221,6 +1221,18 @@ fn overview_panel_snapshot(panel: DesktopPanelKind) -> Result<ShmBufferSnapshot,
         fill_panel_rect(&mut pixels, 48, 118, 144, 136, [0, 120, 212, 255]);
         fill_panel_rect(&mut pixels, 152, 118, 208, 136, [218, 218, 218, 255]);
     }
+    if panel == DesktopPanelKind::SystemSettings {
+        // Neutral native-window scaffold. Typography and Fluent SVG symbols
+        // are provided by the shared Human Interfaces asset runtime.
+        fill_panel_rect(&mut pixels, 19, 19, 82, 141, [247, 247, 247, 255]);
+        fill_panel_rect(&mut pixels, 82, 19, 84, 141, [220, 220, 220, 255]);
+        fill_panel_rect(&mut pixels, 92, 34, 158, 38, [0, 120, 212, 255]);
+        for top in [52, 70, 88, 106, 124] {
+            fill_panel_rect(&mut pixels, 92, top, 156, top + 2, [205, 205, 205, 255]);
+        }
+        fill_panel_rect(&mut pixels, 174, 34, 224, 38, [190, 190, 190, 255]);
+        fill_panel_rect(&mut pixels, 174, 52, 226, 108, [250, 250, 250, 255]);
+    }
     match panel {
         DesktopPanelKind::Overview => {
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Panoramica", 24, 38, 13.0, [38, 48, 62])?;
@@ -1238,18 +1250,6 @@ fn overview_panel_snapshot(panel: DesktopPanelKind) -> Result<ShmBufferSnapshot,
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Annulla", 164, 131, 9.0, [38, 48, 62])?;
         }
         DesktopPanelKind::ContextMenu => {}
-    }
-    if panel == DesktopPanelKind::SystemSettings {
-        // Neutral native-window scaffold. Typography and Fluent SVG symbols
-        // are provided by the shared Human Interfaces asset runtime.
-        fill_panel_rect(&mut pixels, 19, 19, 82, 141, [247, 247, 247, 255]);
-        fill_panel_rect(&mut pixels, 82, 19, 84, 141, [220, 220, 220, 255]);
-        fill_panel_rect(&mut pixels, 92, 34, 158, 38, [0, 120, 212, 255]);
-        for top in [52, 70, 88, 106, 124] {
-            fill_panel_rect(&mut pixels, 92, top, 156, top + 2, [205, 205, 205, 255]);
-        }
-        fill_panel_rect(&mut pixels, 174, 34, 224, 38, [190, 190, 190, 255]);
-        fill_panel_rect(&mut pixels, 174, 52, 226, 108, [250, 250, 250, 255]);
     }
     // The panel plate remains neutral; real application thumbnails are
     // composited above it by prepare_window_preview_artwork.
