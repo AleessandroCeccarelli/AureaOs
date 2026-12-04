@@ -20,14 +20,23 @@ rpm --root "$ROOTFS" -qa --qf '%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}\n' |
 REQUIRED_PACKAGES=(
     systemd systemd-pam systemd-udev kernel dracut dracut-kiwi-live
     libdrm mesa-libgbm mesa-libEGL libglvnd-egl libglvnd-gles mesa-dri-drivers
-    libinput libseat google-noto-color-emoji-fonts
+    libinput libseat
 )
 rpm --root "$ROOTFS" -q "${REQUIRED_PACKAGES[@]}" >"$REPORT_DIR/required-rpms.txt" 2>&1 ||
     fail "one or more required Fedora boot/graphics runtime RPMs are missing"
 
-# Confirm the Fedora-provided color emoji font is present in the extracted image.
-[[ -s "$ROOTFS/usr/share/fonts/google-noto-color-emoji-fonts/Noto-COLRv1.ttf" ]] ||
-    fail "Fedora Noto Color Emoji font payload is missing"
+# Confirm the complete AureaOS-managed typography stack is present in the extracted image.
+AUREAOS_FONT_ROOT="$ROOTFS/usr/share/fonts/aureaos"
+for font_file in \
+    "$AUREAOS_FONT_ROOT/noto-sans/NotoSans-Variable.ttf" \
+    "$AUREAOS_FONT_ROOT/noto-sans/NotoSans-Italic-Variable.ttf" \
+    "$AUREAOS_FONT_ROOT/noto-color-emoji/NotoColorEmoji.ttf" \
+    "$AUREAOS_FONT_ROOT/noto-sans-symbols-2/NotoSansSymbols2-Regular.ttf" \
+    "$AUREAOS_FONT_ROOT/noto-sans-math/NotoSansMath-Regular.ttf" \
+    "$AUREAOS_FONT_ROOT/source-code-pro/SourceCodePro-Regular.ttf" \
+    "$AUREAOS_FONT_ROOT/source-code-pro/SourceCodePro-Bold.ttf"; do
+    [[ -s "$font_file" ]] || fail "AureaOS-managed font is missing from the extracted image: $font_file"
+done
 
 # lddtree parses ELF metadata without executing the target binary or resolving
 # dependencies against the build host.
