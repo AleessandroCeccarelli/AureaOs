@@ -25,7 +25,7 @@ L’architettura è suddivisa in due livelli principali:
 - **Fondazione Fedora:** fornisce kernel Linux, driver, firmware, Mesa/OpenGL ES, servizi, gestione dispositivi, pacchetti e aggiornamenti.
 - **Livello prodotto AureaOS:** fornisce ambiente desktop Rust, toolkit UI, controlli, funzioni, integrazione di sistema, esperienza utente e applicazioni sviluppate specificamente per AureaOS.
 
-L'immagine abilita i repository ufficiali Fedora e RPM Fusion Free/Nonfree. I pacchetti proprietari e i codec vengono selezionati singolarmente, con verifica hardware, licenze e sicurezza. Vedi [Architettura della piattaforma desktop AureaOS](ARCHITETTURA-PIATTAFORMA-DESKTOP-AUREAOS.md).
+L'immagine Live corrente usa soltanto i repository ufficiali Fedora 45 e updates. RPM Fusion, COPR e remoti Flathub/Flatpak di terze parti non sono abilitati. Qualsiasi fonte aggiuntiva richiede una decisione esplicita con verifica hardware, licenze e sicurezza. Vedi [Architettura della piattaforma desktop AureaOS](ARCHITETTURA-PIATTAFORMA-DESKTOP-AUREAOS.md).
 
 Fedora è la fondazione tecnica, non l’identità dell’esperienza desktop.
 
@@ -147,7 +147,7 @@ AureaOS intende riutilizzare infrastrutture consolidate per le funzioni che non 
 - NetworkManager per la gestione della rete.
 - systemd per avvio, servizi e gestione del sistema.
 - DRM/KMS e Udev per le interfacce hardware grafiche.
-- Flatpak e Flathub per applicazioni di terze parti.
+- Flatpak come infrastruttura Fedora; eventuale integrazione Flathub futura tramite Aurea Store, non attiva nell'immagine corrente.
 
 L’integrazione deve rispettare standard Linux documentati e mantenere confini di sicurezza chiari. Non si devono inventare sostituti privati quando uno standard esistente offre interoperabilità e manutenzione migliori.
 
