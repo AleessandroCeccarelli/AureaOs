@@ -26,6 +26,14 @@ OPENQA_DIR="$(realpath -- "$SCRIPT_DIR/../openqa")"
 WORKDIR="${AUREAOS_OPENQA_WORKDIR:-${TMPDIR:-/var/tmp}/aureaos-openqa-$(date -u +%Y%m%dT%H%M%SZ)}"
 mkdir -p "$WORKDIR"
 WORKDIR="$(realpath -- "$WORKDIR")"
+UEFI_CODE=/usr/share/edk2/ovmf/OVMF_CODE.fd
+UEFI_VARS_TEMPLATE=/usr/share/edk2/ovmf/OVMF_VARS.fd
+UEFI_VARS="$WORKDIR/OVMF_VARS.fd"
+[[ -s "$UEFI_CODE" && -s "$UEFI_VARS_TEMPLATE" ]] || {
+    echo "Fedora OVMF firmware files are missing; install edk2-ovmf." >&2
+    exit 1
+}
+install -m 0644 "$UEFI_VARS_TEMPLATE" "$UEFI_VARS"
 
 echo "AureaOS ISO: $ISO"
 echo "openQA work directory: $WORKDIR"
@@ -37,7 +45,8 @@ isotovideo --exit-status-from-test-results --workdir="$WORKDIR" \
     productdir="$OPENQA_DIR" \
     distri=aureaos version=Roma-1.0 flavor=Live build="$(basename "$ISO")" \
     arch=x86_64 backend=qemu iso="$ISO" \
-    uefi=1 uefi_secure_boot=0 qemu_no_kvm=1 \
+    uefi=1 uefi_secure_boot=0 \
+    uefi_pflash_code="$UEFI_CODE" uefi_pflash_vars="$UEFI_VARS" qemu_no_kvm=1 \
     qemu_video_device=virtio-vga qemuram=4096 qemucpus=2 vnc=91 novideo=1
 
 echo "AureaOS openQA UEFI boot and desktop-session smoke test passed."
