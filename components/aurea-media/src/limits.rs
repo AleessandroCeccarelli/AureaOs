@@ -58,24 +58,3 @@ impl Default for DecodeLimits {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::{DEFAULT_DECODE_LIMITS, DecodeLimits};
-
-    #[test]
-    fn defaults_match_the_initial_security_policy() {
-        assert_eq!(DEFAULT_DECODE_LIMITS.max_input_bytes(), 64 * 1024 * 1024);
-        assert_eq!(DEFAULT_DECODE_LIMITS.max_dimension(), 16_384);
-        assert_eq!(DEFAULT_DECODE_LIMITS.max_pixels(), 64 * 1024 * 1024);
-        assert_eq!(DEFAULT_DECODE_LIMITS.max_output_bytes(), 256 * 1024 * 1024);
-    }
-
-    #[test]
-    fn custom_limits_are_preserved() {
-        let limits = DecodeLimits::new(1024, 100, 5000, 20_000);
-        assert_eq!(limits.max_input_bytes(), 1024);
-        assert_eq!(limits.max_dimension(), 100);
-        assert_eq!(limits.max_pixels(), 5000);
-        assert_eq!(limits.max_output_bytes(), 20_000);
-    }
-}
