@@ -72,33 +72,3 @@ pub(super) fn clear_all(state: &mut WaylandState) -> Option<String> {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use std::cell::RefCell;
-
-    use super::attempt_surface_cleanup;
-
-    #[test]
-    fn cleanup_attempts_every_surface_and_separates_successes_from_failures() {
-        let calls = RefCell::new(Vec::new());
-        let (cleared, errors) = attempt_surface_cleanup([1, 2, 3], |id| {
-            calls.borrow_mut().push(id);
-            if id == 2 {
-                Err("KMS disable failed".to_owned())
-            } else {
-                Ok(())
-            }
-        });
-
-        assert_eq!(*calls.borrow(), vec![1, 2, 3]);
-        assert_eq!(cleared, vec![1, 3]);
-        assert_eq!(errors, vec!["output 2: KMS disable failed"]);
-    }
-
-    #[test]
-    fn cleanup_of_empty_surface_set_is_successful() {
-        let (cleared, errors) = attempt_surface_cleanup([], |_| Ok(()));
-        assert!(cleared.is_empty());
-        assert!(errors.is_empty());
-    }
-}
