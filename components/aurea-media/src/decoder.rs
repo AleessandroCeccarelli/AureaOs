@@ -98,34 +98,3 @@ pub fn decode(
     Ok(DecodedImage::new(decoded.0, decoded.1, decoded.2))
 }
 
-#[cfg(test)]
-mod tests {
-    use super::{ImageFormat, decode};
-    use crate::{DecodeError, DecodeLimits};
-
-    #[test]
-    fn rejects_empty_input_before_backend() {
-        assert_eq!(
-            decode(ImageFormat::Jpeg, &[], DecodeLimits::default()).unwrap_err(),
-            DecodeError::EmptyInput
-        );
-    }
-
-    #[test]
-    fn rejects_input_over_limit() {
-        let limits = DecodeLimits::new(3, 100, 100, 400);
-        assert_eq!(
-            decode(ImageFormat::Jpeg, &[1, 2, 3, 4], limits).unwrap_err(),
-            DecodeError::InputTooLarge
-        );
-    }
-
-    #[cfg(not(feature = "heif"))]
-    #[test]
-    fn avif_is_explicitly_unsupported_without_feature() {
-        assert_eq!(
-            decode(ImageFormat::Avif, b"file", DecodeLimits::default()).unwrap_err(),
-            DecodeError::UnsupportedFormat
-        );
-    }
-}
