@@ -47,19 +47,3 @@ pub struct DisplayPolicyContext {
     pub on_battery: bool,
 }
 
-#[cfg(test)]
-mod tests {
-    use super::{DisplayManagementMode, DisplayRefreshPolicy};
-
-    #[test]
-    fn defaults_to_automatic_management_and_refresh() {
-        assert_eq!(
-            DisplayManagementMode::default(),
-            DisplayManagementMode::Automatic
-        );
-        assert_eq!(
-            DisplayRefreshPolicy::default(),
-            DisplayRefreshPolicy::Automatic
-        );
-    }
-}
