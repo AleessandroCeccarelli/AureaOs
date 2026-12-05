@@ -885,7 +885,6 @@ The final threat model must be reviewed and expanded before the Wallet is consid
 
 Security must be validated independently from ordinary functional testing.
 
-The project should establish a dedicated test strategy covering:
 
 - Vault encryption and decryption.
 - Key lifecycle and access control.
@@ -903,7 +902,6 @@ The project should establish a dedicated test strategy covering:
 
 The project should also evaluate independent security review and penetration testing before the Roma 1.0 release.
 
-A successful build or passing unit tests must not be treated as proof of security.
 
 Security-sensitive components require documented review, integration testing, and validation against the threat model.
 
@@ -994,7 +992,6 @@ No credential storage implementation should begin before the security architectu
 - Implement key-management foundations.
 - Establish secure service boundaries.
 - Implement locking and unlocking.
-- Add security-focused automated tests.
 
 ### Stage 3 — Core Wallet
 
@@ -1020,7 +1017,6 @@ No credential storage implementation should begin before the security architectu
 - Integrate payment-card suggestions and autofill.
 - Integrate passkey authentication.
 - Validate origin verification.
-- Test supported third-party browsers and their sandbox configurations.
 
 ### Stage 6 — Backup, Recovery and Security Validation
 
