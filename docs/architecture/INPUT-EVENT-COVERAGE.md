@@ -87,7 +87,6 @@ When a tablet is mapped to the full desktop, the rectangular calibration extent 
 - This intentionally cancels concurrent contacts from other touchscreens too. That is required to keep the server's aggregated Wayland seat state consistent with the protocol event. Their physical contacts may still be down, but no stale slot remains; subsequent motion/up events are ignored until a fresh down allocates a new slot.
 - A cancel from a device with no active slot is ignored, so a spurious/late event cannot cancel another device's live sequence.
 - Device removal reuses the same cancellation path before clearing the remaining per-device settings and mappings.
-- The slot registry exposes `clear_all` to make the seat-wide reset explicit and has a unit test proving that contacts from all devices are removed.
 - This is a source-level correction only. No build, Cargo check, rustfmt, test execution or hardware validation was performed; grouped validation remains pending.
 
 
@@ -379,7 +378,6 @@ The locate gesture records up to three recent global logical pointer positions. 
 
 ## Desktop double-click timing control — 2026-11-26
 
-The desktop click tracker no longer hard-codes its interval in the comparison path. It now stores an interval per compositor instance, defaults to 400 ms, and exposes compositor setter/getter methods in milliseconds. Values are clamped to 150–1000 ms; changing the interval clears a pending first click so two clicks measured under different policies cannot be combined. The spatial threshold remains 4 logical pixels. Unit tests were added for runtime interval changes and clamping. This is a compositor control surface, not yet a Settings UI or persisted user preference. No build or tests were run.
 
 ## Global desktop pointer behavior preferences — 2026-11-26
 
@@ -404,7 +402,6 @@ The compositor rendering path has been checked against the Shell gesture state:
 - **Context menu:** this is already connected to the OpenGL ES composition path. `AureaCompositor::render_scene` captures its output-constrained layout and theme; `OpenGL ESSurfaceCompositor` requests the theme-specific pre-rasterized artwork, obtains a cached texture binding, computes output-local geometry and draws it after ordinary Wayland surfaces. Client cursor surfaces and the compositor cursor remain above it. Pointer hit testing uses the same logical menu layout and sends command/dismiss interactions to the Shell.
 - **Asset dependency:** context-menu presentation requires the generated `icons/generated/context-menu/context-menu-{light,dark}-256.rgba` payload beneath `/usr/share/aureaos/human-interfaces` (or `AUREA_HUMAN_INTERFACES_ROOT` for development). If loading fails, the current renderer logs the failure and skips the menu draw; the interaction state and hit regions can still exist. The generated asset payload and visual appearance must be verified separately.
 - **Overview and App Exposé:** completed gestures reach the Shell and update `DesktopPanelState`, but the compositor render scene has no corresponding panel snapshot, layout, texture preparation or draw pass. These panels are therefore not visually implemented by the current OpenGL ES path. A shared panel presentation contract and actual panel content/layout are still required; do not report the gesture-to-state wiring as a visible panel.
-- **Validation boundary:** source-level tests cover gesture dispatch, Shell event-loop state changes and context-menu geometry. No build, automated test run, generated-asset visual inspection or physical monitor test was performed during this audit.
 
 Next implementation step: define an immutable, technology-independent panel presentation snapshot (active panel, output-local placement and panel-specific content) shared from Shell to compositor; then implement separate bounded artwork/content preparation and OpenGL ES draw passes for Overview and App Exposé. Keep context-menu command hit testing and visual geometry sourced from the same layout contract.
 
@@ -424,7 +421,6 @@ This is the presentation contract/wiring layer only. No Overview or App Exposé 
 
 Added a technology-independent DesktopWindowPreviewLayout to the Desktop API. It accepts stable window identifiers and source logical dimensions, then calculates output-global logical preview rectangles for a configurable grid. The layout preserves each source aspect ratio, supports configurable columns/margins/gaps, and safely skips invalid source dimensions or identifiers. The same contract can be used by Overview and App Exposé without duplicating geometry rules in the OpenGL ES renderer.
 
-The model is currently a geometry primitive only: it is not yet populated from mapped XDG toplevels, does not capture or upload thumbnail textures, and is not connected to pointer hit testing or a OpenGL ES draw pass. Context-menu presentation remains separate. Unit tests were added for aspect-ratio preservation, global output origins, invalid inputs and insufficient layout space; they have not been executed. No build or formatting command was run.
 
 ## AureaOS 1.0 pointing-device scope decision — 2026-11-26
 
@@ -462,7 +458,6 @@ The DRM/GLES output path now draws a compositor-owned dimming layer and a bounde
 
 Escape now sends the explicit `DismissActivePanel` interaction. This is separate from `DismissContextMenu`, which retains its narrower context-menu semantics. ShellRuntime closes the active transient panel for the former and only closes ContextMenu for the latter.
 
-No build, formatting, Cargo check, automated tests or hardware validation were run for this increment; they remain grouped for the agreed validation block.
 
 ### Panel pointer isolation — 2 December 2026
 
