@@ -17,7 +17,6 @@ The image description selects `firmware="efi"` (standard UEFI without Secure Boo
 
 The GRUB2 configuration explicitly selects `gfxterm`, keyboard input and a comma-separated video-mode list beginning with `auto` (the firmware-preferred mode), followed by common UEFI resolution fallbacks. KIWI passes `video_mode` to GRUB's `gfxmode`; the firmware must expose the requested mode for it to be usable. The actual list must be inspected with GRUB's `videoinfo` command on the target Lenovo.
 
-The production kernel command line uses `console=tty0` only. Do not put `console=ttyS0` in the physical Live ISO: systemd's getty generator may start `serial-getty@ttyS0` even when the machine has no usable UART, causing agetty to exit and systemd to restart it repeatedly. The QEMU/openQA smoke test adds `console=ttyS0,115200n8` interactively to that VM's GRUB kernel line, keeping diagnostic serial output test-only. AureaOS's graphical session runs independently on tty1 and its recovery console remains on tty2.
 
 ## Why this replaces the custom boot generator
 
