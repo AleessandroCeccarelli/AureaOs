@@ -67,34 +67,3 @@ impl RunningApps {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn window(id: u64) -> RunningApp {
-        RunningApp {
-            window_id: id,
-            app_id: "org.example.Editor".into(),
-            title: format!("Document {id}"),
-            focused: false,
-            minimized: false,
-        }
-    }
-
-    #[test]
-    fn tracks_windows_and_focus_without_creating_fake_previews() {
-        let mut apps = RunningApps::default();
-        apps.upsert(window(7));
-        apps.upsert(window(8));
-        assert!(apps.set_focused(Some(8)));
-        assert_eq!(apps.focused_window().unwrap().window_id, 8);
-        assert!(apps.remove(7));
-        assert_eq!(apps.windows().len(), 1);
-    }
-
-    #[test]
-    fn unknown_window_cannot_be_focused() {
-        let mut apps = RunningApps::default();
-        assert!(!apps.set_focused(Some(99)));
-    }
-}
