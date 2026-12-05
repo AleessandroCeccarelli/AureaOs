@@ -19,7 +19,7 @@ Questo documento descrive la procedura operativa per trasformare uno snapshot pu
 - dracut con `dracut-kiwi-live` e percorso Live KIWI `flags="overlay"`.
 - SquashFS per il filesystem Live in sola lettura.
 - GRUB2 generato da KIWI nel layout UEFI standard (`firmware="efi"`; Secure Boot disabilitato per Roma 1.0), con `gfxterm`, modalità video preferita dal firmware e risoluzioni di ripiego.
-- L'output kernel resta sul terminale virtuale fisico (`console=tty0`) ed è duplicato sulla console seriale `ttyS0` per i log di avvio in QEMU/openQA; la sessione desktop usa tty1 e la console di ripristino tty2.
+- L'output kernel resta sul terminale virtuale fisico (`console=tty0`). La console seriale `ttyS0` viene aggiunta soltanto al volo dal test QEMU/openQA, non all'ISO fisica: su macchine senza UART utilizzabile, systemd può avviare un `serial-getty@ttyS0` che termina e viene riavviato continuamente. La sessione desktop usa tty1 e la console di ripristino tty2.
 - Nessuna UKI personalizzata, nessuna EFI image dimensionata manualmente, nessun catalogo El Torito scritto a mano e nessuna fase separata di mastering ISO.
 
 L'ambiente di build e la destinazione sono entrambi Fedora Linux 45 x86_64. Il coordinatore ISO rifiuta un host con una release differente. Nell'immagine destinazione non viene installato un desktop environment: la sessione grafica è AureaOS.
@@ -84,9 +84,9 @@ La ripresa controlla il commit esatto e il marker di prepare riuscito. Ogni tent
 Il validatore controlla:
 
 - L'immagine FAT UEFI estratta dal catalogo El Torito e `EFI/BOOT/BOOTX64.EFI`.
-- La catena EFI `earlyboot.cfg` verso il menu GRUB generato.
+- La catena EFI `/EFI/BOOT/grub.cfg` verso il menu GRUB generato.
 - `/boot/grub2/grub.cfg`, terminale grafico e modalità video configurate.
-- La riga di comando del kernel, inclusi console fisica e parametri KIWI Live.
+- La riga di comando del kernel, inclusa la console fisica `tty0` e i parametri KIWI Live.
 - L'etichetta ISO rispetto a `root=live:CDLABEL=CDROM`.
 - I file kernel/initramfs reali, inclusa la presenza del modulo dracut `kiwi-live`. Il validatore non presume percorsi interni esatti degli script che non siano stati verificati nell'initramfs generato da Fedora 45.
 - Entry El Torito per UEFI.
