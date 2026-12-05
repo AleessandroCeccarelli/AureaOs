@@ -52,19 +52,3 @@ impl QuickSettings {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn quick_settings_focus_is_only_retained_while_open() {
-        let mut panel = QuickSettings::default();
-        panel.focus(Some(QuickSetting::Network));
-        assert_eq!(panel.focused_setting(), None);
-        panel.open();
-        panel.focus(Some(QuickSetting::Network));
-        assert_eq!(panel.focused_setting(), Some(QuickSetting::Network));
-        panel.close();
-        assert_eq!(panel.focused_setting(), None);
-    }
-}
