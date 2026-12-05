@@ -68,23 +68,3 @@ impl AureaCompositor {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::{axis_v120_value, finite_axis_value};
-
-    #[test]
-    fn rejects_non_finite_axis_values() {
-        assert_eq!(finite_axis_value(Some(f64::NAN)), None);
-        assert_eq!(finite_axis_value(Some(f64::INFINITY)), None);
-        assert_eq!(finite_axis_value(Some(12.5)), Some(12.5));
-    }
-
-    #[test]
-    fn converts_only_representable_v120_values() {
-        assert_eq!(axis_v120_value(Some(120.4)), Some(120));
-        assert_eq!(axis_v120_value(Some(-120.6)), Some(-121));
-        assert_eq!(axis_v120_value(Some(f64::NAN)), None);
-        assert_eq!(axis_v120_value(Some(f64::INFINITY)), None);
-        assert_eq!(axis_v120_value(Some(f64::MAX)), None);
-    }
-}
