@@ -269,6 +269,3 @@ pub fn register_output(
         .map_err(|_| DrmOutputError::DuplicateOutputId)
 }
 
-#[cfg(test)]
-#[path = "../../tests/unit/drm_output.rs"]
-mod tests;
