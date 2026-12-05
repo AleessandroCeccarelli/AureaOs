@@ -93,7 +93,7 @@ The source masters for Quaero and Fides exist, but their application/runtime int
 
 ## 6. Media and interoperability
 
-The image includes Fedora-provided media and archive infrastructure selected in the KIWI package profile, including FFmpeg-free/GStreamer components, libheif, TurboJPEG, 7zip, unar, libarchive, zip and unzip. The image hook validates required runtime packages and native library availability.
+The image includes Fedora-provided GStreamer Base, Good and Ugly Free plugin packages, PipeWire/WirePlumber audio services, and archive infrastructure selected in the KIWI package profile, along with libheif and TurboJPEG. FFmpeg is not selected or installed. The image hook validates required runtime packages and native library availability.
 
 This is platform capability, not a claim that AureaOS has completed a graphical media browser, archive manager or codec UI. First-party applications and user workflows remain separate implementation work.
 

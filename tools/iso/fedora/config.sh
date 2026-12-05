@@ -138,9 +138,8 @@ for generic_spec in \
     fc-match --format='%{family}' "$generic_family" | grep -Fq "$expected_family" || fail "AureaOS generic font fallback failed for $generic_family (expected $expected_family)"
 done
 
-# Fedora-provided media codecs, archive engines and interoperable formats.
+# Fedora-provided GStreamer media and archive packages.
 dnf5 install -y \
-    ffmpeg-free \
     gstreamer1-plugins-base \
     gstreamer1-plugins-good \
     gstreamer1-plugins-ugly-free \
@@ -150,7 +149,7 @@ dnf5 install -y \
     zip \
     unzip
 
-for runtime_package in ffmpeg-free gstreamer1-plugins-base gstreamer1-plugins-good gstreamer1-plugins-ugly-free 7zip unar libarchive zip unzip; do
+for runtime_package in gstreamer1-plugins-base gstreamer1-plugins-good gstreamer1-plugins-ugly-free 7zip unar libarchive zip unzip; do
     rpm -q "$runtime_package" >/dev/null 2>&1 || fail "required Fedora media/archive package is missing: $runtime_package"
 done
 

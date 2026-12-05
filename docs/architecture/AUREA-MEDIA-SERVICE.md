@@ -10,15 +10,15 @@ AureaOS must provide a strong first-party multimedia foundation for common media
 
 AureaOS starts exclusively with packages shipped by Fedora's official repositories. It develops its own integration, capability discovery, stable APIs and user experience on top of maintained Linux libraries rather than adding third-party repositories or creating a parallel codec stack:
 
-- **GStreamer** is the shared application-facing media pipeline for playback, capture, processing, synchronization, demuxing, decoding, encoding and muxing.
-- **FFmpeg** supplies broad format and codec coverage, including command-line conversion and GStreamer libav integration where suitable.
-- **PipeWire/WirePlumber** provide system audio routing and the future shared audio/video session integration.
+- **GStreamer** is the selected multimedia framework. The current image selects its Base, Good and Ugly Free plugin packages; application-facing playback, capture, processing, synchronization, demuxing, decoding, encoding and muxing integrations remain future work.
+- **PipeWire/WirePlumber** provide system audio routing in the current image. Shared audio/video session integration remains future work.
+- **FFmpeg is neither selected nor installed in the current image.** It is not available as an image runtime or as a promised source of codecs, command-line conversion or GStreamer libav integration.
 - **VA-API or vendor-supported Linux video acceleration** may be used when the GPU and driver expose a compatible interface. Hardware decode/encode is an optional runtime capability, not a requirement for the OpenGL ES compositor.
 - The compositor remains exclusively OpenGL ES 2 through EGL. Video decode acceleration and desktop composition are separate subsystems; Vulkan is not part of the compositor graphics path.
 
-## Compatibility goals (not a promise that every codec is installed)
+## Future compatibility goals (not installed-image capabilities)
 
-The lists below are interoperability targets. Fedora's official codec builds intentionally omit some formats; AureaOS must report the capabilities actually present and must not silently add external repositories to fill gaps.
+The lists below are future interoperability targets, not a statement that the current image can read or write these formats. The current image selects GStreamer Base, Good and Ugly Free plus PipeWire/WirePlumber, but no FFmpeg package. Fedora's official codec builds intentionally omit some formats; AureaOS must report the capabilities actually present and must not silently add external repositories to fill gaps.
 
 ## Compatibility tiers
 
@@ -82,22 +82,21 @@ The platform format stack should support common ingest and delivery workflows, n
 - **Editing intermediates:** ProRes, DNxHR, image sequences, PCM/WAV and lossless intermediates where suitable encoders exist.
 - **Delivery:** H.264/AAC MP4 as a broad compatibility target; H.265/HEVC, AV1, VP9 and WebM as additional targets when encoders and licensing permit.
 - **Audio post-production:** PCM/WAV, FLAC, AIFF, AAC, MP3 and Opus; multichannel layouts and sample-rate conversion through the media pipeline.
-- **Capture/streaming:** PipeWire capture and GStreamer/FFmpeg pipelines; OBS-class applications remain application choices, not part of the codec service itself.
+- **Capture/streaming:** future PipeWire capture and GStreamer pipelines; OBS-class applications remain application choices, not part of the codec service itself.
 
 Visio is the planned default video player. It must use the installed shared media stack, show available tracks/subtitles, support seeking and playlists, integrate with desktop media controls, and share AureaOS Human Interfaces themes, typography, icons and accessibility. It is not yet implemented.
 
 ## Fedora 45 image package policy
 
-AureaOS uses Fedora's official repositories only. No RPM Fusion, third-party codec repository or external end-user application is added. The image explicitly selects:
-- `ffmpeg-free`;
+AureaOS uses Fedora's official repositories only. No RPM Fusion, third-party codec repository or external end-user application is added. FFmpeg is not selected or installed in the current image. The image explicitly selects:
 - `gstreamer1-plugins-base`, `gstreamer1-plugins-good` and `gstreamer1-plugins-ugly-free`;
 - `7zip`, `unar`, `libarchive`, `zip` and `unzip` for archive interoperability.
 
-The `gstreamer1-plugins-bad-free` family is deliberately excluded: Fedora's `bad-free-libs` subpackage bundles GStreamer Vulkan and CUDA runtime interfaces and introduces Vulkan loader dependencies. This is incompatible with AureaOS's strict graphics policy. The selected Base, Good and Ugly Free plugin families remain; codec availability must be measured from the resulting image rather than assumed.
+The `gstreamer1-plugins-bad-free` family remains deliberately excluded: Fedora's `bad-free-libs` subpackage bundles GStreamer Vulkan and CUDA runtime interfaces and introduces Vulkan loader dependencies. This is incompatible with AureaOS's strict OpenGL ES/EGL graphics policy. The selected Base, Good and Ugly Free plugin families remain; codec availability must be measured from the resulting image rather than assumed. Do not infer codec support from FFmpeg or promise any codec that has not been verified in the image.
 
 These package names are present in Fedora 45 package metadata. The exact transaction must still succeed in the Fedora 45 KIWI build. Fedora's codec builds intentionally omit some proprietary or patent-encumbered formats; the installed runtime's actual capabilities must be queried rather than inferred from a broad format wish list.
 
-The plugin families expose demuxers, parsers, decoders, encoders, muxers, filters and sinks according to Fedora's build configuration. AureaOS must use only the capabilities actually provided by those Fedora packages, and must not silently add an external repository to fill gaps.
+The selected plugin families can provide demuxers, parsers, decoders, encoders, muxers, filters and sinks according to Fedora's build configuration. Applications must query the installed GStreamer registry and use only capabilities actually present; AureaOS must not silently add an external repository to fill gaps.
 
 ## Licensing and distribution
 
@@ -130,11 +129,11 @@ AureaOS should preserve filenames, Unicode paths, permissions where meaningful, 
 ## Implementation status
 
 - Static-image decode foundation: present in the repository; final Fedora image/runtime verification remains required.
-- Fedora-only media and archive package selection: recorded in `tools/iso/fedora/config.sh` and `config.xml`; actual KIWI resolution and build validation remain pending.
+- Fedora-only GStreamer and archive package selection: recorded in `tools/iso/fedora/config.sh` and `config.xml`; FFmpeg is not installed. Actual KIWI resolution and build validation remain pending.
 - Third-party office suite: explicitly excluded from the current image. Native AureaOS document/productivity applications are future product work.
 - Visio: confirmed product direction and default-player role; application implementation remains pending.
 - Professional editing/capture: media stack foundation only; no complete first-party editor is claimed.
-- Codec-by-codec verification: must be performed against the built image and actual GStreamer/FFmpeg runtime capabilities before declaring a format certified.
+- Codec-by-codec verification: must be performed against the built image and actual GStreamer runtime capabilities before declaring a format certified.
 
 ## References
 
