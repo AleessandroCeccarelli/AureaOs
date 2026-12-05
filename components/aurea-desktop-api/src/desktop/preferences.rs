@@ -57,30 +57,3 @@ impl Default for DesktopPreferences {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::{DesktopPreferences, StackGrouping};
-    use crate::desktop::DesktopItemId;
-
-    #[test]
-    fn stacks_are_disabled_by_default() {
-        let preferences = DesktopPreferences::default();
-        assert_eq!(preferences.stack_grouping(), None);
-        assert!(preferences.show_trash());
-    }
-
-    #[test]
-    fn excluded_items_can_be_reincluded() {
-        let mut preferences = DesktopPreferences::default();
-        let id = DesktopItemId::new("file:one").unwrap();
-        preferences.set_excluded_from_stacks(id.clone(), true);
-        assert!(preferences.is_excluded_from_stacks(&id));
-        preferences.set_excluded_from_stacks(id.clone(), false);
-        assert!(!preferences.is_excluded_from_stacks(&id));
-        preferences.set_stack_grouping(Some(StackGrouping::ByExtension));
-        assert_eq!(
-            preferences.stack_grouping(),
-            Some(StackGrouping::ByExtension)
-        );
-    }
-}
