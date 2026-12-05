@@ -35,11 +35,13 @@ EFI_IMAGE="${EFI_IMAGES[0]}"
 mcopy -i "$EFI_IMAGE" ::/EFI/BOOT/bootx64.efi "$TEMP/BOOTX64.EFI" >/dev/null 2>&1 || fail "UEFI FAT image does not contain EFI/BOOT/BOOTX64.EFI"
 [[ -s "$TEMP/BOOTX64.EFI" ]] || fail "UEFI BOOTX64.EFI loader is empty"
 file "$TEMP/BOOTX64.EFI" | grep -Eiq 'PE32\+.*(EFI|application)' || fail "UEFI BOOTX64.EFI is not a valid PE32+ executable"
-# KIWI keeps earlyboot.cfg in the ISO filesystem under /boot/grub2;
-# the embedded EFI FAT image contains the EFI executable, not this config.
-xorriso -osirrox on -indev "$ISO" -extract /boot/grub2/earlyboot.cfg "$TEMP/earlyboot.cfg" >/dev/null 2>&1 || fail "KIWI /boot/grub2/earlyboot.cfg is missing"
-grep -Fq 'search --file --set=root /boot/' "$TEMP/earlyboot.cfg" || fail "UEFI earlyboot.cfg does not search for the KIWI boot identifier"
-grep -Fq '/boot/grub2/grub.cfg' "$TEMP/earlyboot.cfg" || fail "UEFI earlyboot.cfg does not chain to the generated GRUB menu"
+# KIWI NG places the EFI entry-point configuration beside BOOTX64.EFI
+# on the ISO filesystem at /EFI/BOOT/grub.cfg. It does not create an
+# /boot/grub2/earlyboot.cfg file for this Fedora GRUB2-UEFI layout.
+xorriso -osirrox on -indev "$ISO" -extract /EFI/BOOT/grub.cfg "$TEMP/efi-grub.cfg" >/dev/null 2>&1 || fail "KIWI EFI entry-point /EFI/BOOT/grub.cfg is missing"
+grep -Fq 'search --file --set=root /boot/' "$TEMP/efi-grub.cfg" || fail "EFI GRUB configuration does not search for the KIWI boot identifier"
+grep -Fq 'rd.live.image' "$TEMP/efi-grub.cfg" || fail "EFI GRUB configuration is missing the KIWI Live boot option"
+grep -Fq 'root=live:CDLABEL=CDROM' "$TEMP/efi-grub.cfg" || fail "EFI GRUB configuration does not target KIWI's CDROM Live volume"
 
 # Inspect the generated GRUB menu and the exact kernel/initramfs payload it
 # references. These checks catch a broken EFI-to-GRUB handoff before hardware.
