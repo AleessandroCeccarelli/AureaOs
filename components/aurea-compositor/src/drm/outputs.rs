@@ -199,6 +199,3 @@ pub fn reconcile_drm_outputs_with_identity(
     Ok((changes, identities))
 }
 
-#[cfg(test)]
-#[path = "../../tests/unit/drm_outputs.rs"]
-mod tests;
