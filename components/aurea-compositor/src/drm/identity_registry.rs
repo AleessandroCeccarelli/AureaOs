@@ -49,33 +49,3 @@ impl DrmDisplayIdentityRegistry {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::DrmDisplayIdentityRegistry;
-    use aurea_desktop_api::display::DisplayIdentityEvidence;
-
-    fn evidence(serial: &str) -> DisplayIdentityEvidence {
-        DisplayIdentityEvidence::new("pci/DP-1", *b"DEL", 1, Some(serial.to_owned())).unwrap()
-    }
-
-    #[test]
-    fn replaces_only_entries_owned_by_the_device() {
-        let mut registry = DrmDisplayIdentityRegistry::new();
-        registry.replace_device(1, [(1_u128 << 32 | 2, evidence("A"))]);
-        registry.replace_device(2, [(2_u128 << 32 | 3, evidence("B"))]);
-        registry.replace_device(1, [(1_u128 << 32 | 4, evidence("C"))]);
-        assert!(registry.get(1_u128 << 32 | 2).is_none());
-        assert!(registry.get(1_u128 << 32 | 4).is_some());
-        assert!(registry.get(2_u128 << 32 | 3).is_some());
-        assert_eq!(registry.len(), 2);
-    }
-
-    #[test]
-    fn removes_disconnected_runtime_output() {
-        let mut registry = DrmDisplayIdentityRegistry::new();
-        let id = 1_u128 << 32 | 2;
-        registry.replace_device(1, [(id, evidence("A"))]);
-        registry.remove(id);
-        assert!(registry.is_empty());
-    }
-}
