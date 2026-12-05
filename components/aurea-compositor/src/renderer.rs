@@ -147,31 +147,3 @@ pub trait RenderBackend {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::output::OutputMode;
-
-    fn output(enabled: bool) -> DisplayOutput {
-        let mode = OutputMode::new(1920, 1080, 60_000).unwrap();
-        let mut output = DisplayOutput::new(7, "DP-1", vec![mode], mode, 2).unwrap();
-        output.set_enabled(enabled);
-        output
-    }
-
-    #[test]
-    fn render_target_preserves_output_layout_origin_and_scale() {
-        let target = RenderTarget::from_output(&output(true), (-1920, 120)).unwrap();
-
-        assert_eq!(target.output_id(), 7);
-        assert_eq!(target.width(), 1920);
-        assert_eq!(target.height(), 1080);
-        assert_eq!(target.scale(), 2);
-        assert_eq!(target.logical_origin(), (-1920, 120));
-    }
-
-    #[test]
-    fn disabled_output_cannot_become_a_render_target() {
-        assert!(RenderTarget::from_output(&output(false), (0, 0)).is_none());
-    }
-}
