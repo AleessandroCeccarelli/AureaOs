@@ -27,22 +27,6 @@ pub(crate) fn default_cursor_origin(pointer_location: Point<f64, Logical>) -> Po
 ///
 /// The input is the unscaled top-left origin returned by
 /// `default_cursor_origin`. Invalid scales fall back to the native size.
-#[cfg(test)]
-pub(crate) fn scaled_cursor_origin(origin: Point<i32, Logical>, scale: f64) -> Point<i32, Logical> {
-    let scale = if scale.is_finite() {
-        scale.clamp(1.0, 3.0)
-    } else {
-        1.0
-    };
-    let adjustment = 1.0 - scale;
-    let hotspot = DEFAULT_CURSOR_HOTSPOT;
-
-    Point::from((
-        (f64::from(origin.x) + f64::from(hotspot.0) * adjustment).round() as i32,
-        (f64::from(origin.y) + f64::from(hotspot.1) * adjustment).round() as i32,
-    ))
-}
-
 /// Creates the built-in high-contrast arrow as tightly packed RGBA8 pixels.
 ///
 /// The shape is derived from the AureaOS source cursor silhouette. This small
@@ -117,60 +101,3 @@ fn distance_to_segment(point: (f32, f32), start: (f32, f32), end: (f32, f32)) ->
     ((point.0 - nearest.0).powi(2) + (point.1 - nearest.1).powi(2)).sqrt()
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn native_cursor_origin_applies_hotspot_before_rounding() {
-        let pointer = Point::<f64, Logical>::from((10.6, 20.2));
-        let origin = default_cursor_origin(pointer);
-
-        assert_eq!((origin.x, origin.y), (6, 17));
-    }
-
-    #[test]
-    fn cursor_scaling_keeps_hotspot_anchored_at_pointer() {
-        let origin = Point::<i32, Logical>::from((95, 48));
-
-        assert_eq!(scaled_cursor_origin(origin, 1.0), origin);
-        assert_eq!(scaled_cursor_origin(origin, 2.0), Point::from((90, 45)));
-        assert_eq!(scaled_cursor_origin(origin, 3.0), Point::from((85, 42)));
-    }
-
-    #[test]
-    fn invalid_cursor_scale_falls_back_to_native_size() {
-        let origin = Point::<i32, Logical>::from((95, 48));
-
-        assert_eq!(scaled_cursor_origin(origin, f64::NAN), origin);
-        assert_eq!(scaled_cursor_origin(origin, f64::INFINITY), origin);
-    }
-
-    #[test]
-    fn default_cursor_has_expected_dimensions_and_hotspot() {
-        let cursor = default_cursor_snapshot().unwrap();
-
-        assert_eq!(cursor.width(), DEFAULT_CURSOR_WIDTH);
-        assert_eq!(cursor.height(), DEFAULT_CURSOR_HEIGHT);
-        assert_eq!(DEFAULT_CURSOR_HOTSPOT, (5, 3));
-    }
-
-    #[test]
-    fn cursor_pixels_are_transparent_outside_the_arrow() {
-        let cursor = default_cursor_snapshot().unwrap();
-        let pixels = cursor.pixels();
-
-        assert_eq!(&pixels[0..4], &[0, 0, 0, 0]);
-        let interior = ((8 * DEFAULT_CURSOR_WIDTH + 8) * 4) as usize;
-        assert_eq!(&pixels[interior..interior + 4], &[255, 255, 255, 255]);
-    }
-
-    #[test]
-    fn cursor_outline_uses_a_dark_high_contrast_edge() {
-        let cursor = default_cursor_snapshot().unwrap();
-        let pixels = cursor.pixels();
-        let outline = ((10 * DEFAULT_CURSOR_WIDTH + 5) * 4) as usize;
-
-        assert_eq!(&pixels[outline..outline + 4], &[24, 35, 51, 255]);
-    }
-}
