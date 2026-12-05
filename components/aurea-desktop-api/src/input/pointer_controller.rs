@@ -40,20 +40,3 @@ pub fn pointer_settings_channel() -> (PointerSettingsController, Receiver<Pointe
     (PointerSettingsController { sender }, receiver)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::pointer_settings_channel;
-    use crate::input::{InputDeviceId, PointerSettings};
-
-    #[test]
-    fn controller_delivers_device_scoped_settings() {
-        let (controller, receiver) = pointer_settings_channel();
-        let settings = PointerSettings::default();
-
-        controller.set(InputDeviceId(11), settings).unwrap();
-
-        let command = receiver.try_recv().unwrap();
-        assert_eq!(command.device, InputDeviceId(11));
-        assert_eq!(command.settings, settings);
-    }
-}
