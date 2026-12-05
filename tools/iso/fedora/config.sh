@@ -2,6 +2,17 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 set -Eeuo pipefail
 
+# Report the exact failing command in KIWI's captured config.sh output.
+# This keeps failures actionable even when the image builder truncates logs.
+report_config_error() {
+    local status=$?
+    local line="${BASH_LINENO[0]:-${LINENO}}"
+    printf 'AureaOS config.sh: command failed (exit %s) at line %s: %s\n' \
+        "$status" "$line" "$BASH_COMMAND" >&2
+    exit "$status"
+}
+trap report_config_error ERR
+
 # shellcheck disable=SC1091
 [[ ! -f /.kconfig ]] || . /.kconfig
 
