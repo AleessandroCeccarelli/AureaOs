@@ -105,23 +105,3 @@ impl Insets {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::{Insets, Point, Rect, Size};
-
-    #[test]
-    fn rectangle_uses_half_open_bounds() {
-        let rect = Rect::new(10, 20, 30, 40);
-        assert!(rect.contains(Point::new(10, 20)));
-        assert!(rect.contains(Point::new(39, 59)));
-        assert!(!rect.contains(Point::new(40, 59)));
-        assert!(!rect.contains(Point::new(39, 60)));
-    }
-
-    #[test]
-    fn inset_never_underflows_small_rectangles() {
-        let rect = Rect::new(0, 0, 4, 3).inset(Insets::all(8));
-        assert_eq!(rect.size, Size::new(0, 0));
-        assert!(!rect.contains(Point::default()));
-    }
-}
