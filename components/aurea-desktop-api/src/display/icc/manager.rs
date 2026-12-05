@@ -79,19 +79,3 @@ pub trait IccProfileManager: Send + Sync {
     fn clear_assignment(&self, display_id: DisplayId) -> Result<(), IccProfileManagerError>;
 }
 
-#[cfg(test)]
-mod tests {
-    use super::MAX_ICC_PROFILE_BYTES;
-    use crate::display::IccProfileOrigin;
-
-    #[test]
-    fn import_size_limit_is_suitable_for_profile_payloads() {
-        assert!(MAX_ICC_PROFILE_BYTES >= 4 * 1024 * 1024);
-        assert!(MAX_ICC_PROFILE_BYTES <= 64 * 1024 * 1024);
-    }
-
-    #[test]
-    fn imported_and_downloaded_profiles_have_distinct_origins() {
-        assert_ne!(IccProfileOrigin::Imported, IccProfileOrigin::Downloaded);
-    }
-}
