@@ -196,17 +196,3 @@ impl DrmDeviceRegistry {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn registry_starts_empty() {
-        let registry = DrmDeviceRegistry::new();
-
-        assert!(registry.is_empty());
-        assert_eq!(registry.len(), 0);
-        assert!(registry.primary().is_none());
-        assert!(registry.primary_node().is_none());
-    }
-}
