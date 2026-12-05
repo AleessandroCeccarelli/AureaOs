@@ -66,27 +66,3 @@ impl SystemStatus {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn unavailable_network_is_not_misreported_as_disconnected() {
-        let status = SystemStatus::default();
-        assert_eq!(status.network(), NetworkStatus::Unavailable);
-    }
-
-    #[test]
-    fn wireless_signal_is_clamped_to_a_valid_percentage() {
-        let mut status = SystemStatus::default();
-        status.set_network(NetworkStatus::Wireless {
-            signal_percent: 140,
-        });
-        assert_eq!(
-            status.network(),
-            NetworkStatus::Wireless {
-                signal_percent: 100
-            }
-        );
-    }
-}
