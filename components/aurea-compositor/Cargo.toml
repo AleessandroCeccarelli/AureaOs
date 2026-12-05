@@ -39,7 +39,7 @@ aurea-media = { path = "../aurea-media" }
 fontdue = { version = "=0.9.3", default-features = false, features = ["std", "simd"] }
 tracing = "0.1"
 sha2 = "0.11"
-toml = "0.8"
+toml = "1.2"
 serde = { version = "1", features = ["derive"] }
 udev = { version = "0.9", optional = true }
 libc = { version = "0.2", optional = true }
