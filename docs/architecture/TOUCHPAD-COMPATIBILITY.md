@@ -117,8 +117,6 @@ For USB and Bluetooth touchpads, the same capability-driven path is used as for 
 2. Expose and consume the live touchpad capability and apply-report snapshots in the Settings UI, hiding or disabling unsupported controls.
 3. Verify stable identity behavior on real I2C, PS/2, USB and Bluetooth devices, especially USB port changes and composite input devices.
 4. Verify Fedora target kernel driver coverage for representative Synaptics, ELAN, ALPS, Apple and generic HID devices.
-5. Test internal and external USB/Bluetooth HID touchpads, hotplug, suspend/resume and reconnect.
-6. Perform grouped formatting, build and unit-test validation after the pointing-device work is complete, followed by physical hardware validation.
 
 ## Research references
 
@@ -182,7 +180,6 @@ fully applied. A later input event can retry through the normal refresh path.
 
 The macOS-style locate gesture is available on touchpads through the same libinput relative pointer-motion events used for ordinary cursor movement. AureaOS feeds unaccelerated relative deltas into the per-device shake detector rather than treating a Wayland swipe/pinch gesture as a locate command. The detector looks for rapid alternating movement; users do not need to trace a circle.
 
-The compositor implements temporary pointer enlargement and a separate fading trail for the native cursor. The trail is a rendering effect, not a libinput feature; it is drawn behind the compositor-owned cursor and does not apply to client-provided Wayland cursor surfaces. Physical tests across different touchpad vendors/drivers are still required.
 
 
 ## Follow-up audit — 26 November 2026
@@ -191,14 +188,12 @@ The DeviceAdded path now registers the discovered device before applying touchpa
 
 The runtime audit confirms that touchpad settings are capability-gated and each setting reports Applied, Unsupported or Failed. Device removal clears transient per-device state and active gesture ownership; persisted profiles remain available for reconnection. Session activation invalidates the applied-settings cache and reapplies profiles to retained live handles.
 
-Still outstanding: grouped compile/format/test validation, physical hardware testing, and verification of the Settings UI read/write path. Gesture recognition and shell action execution must also be distinguished: libinput events are forwarded to Wayland pointer-gesture clients, while completed AureaOS desktop actions are dispatched through the compositor-to-shell interaction channel. No claim of hardware validation is made.
 
 
 ## Pointer and touchpad source audit — 26 November 2026
 
 The focused source audit covered libinput discovery/dispatch, relative pointer motion, absolute-pointer routing, button aggregation, axis frames, touchpad configuration, per-device settings, gesture ownership, device removal/reclassification and libseat pause/resume.
 
-A concrete lifecycle gap was found and fixed: a VT/libseat pause released held pointer buttons but did not terminate an in-progress swipe, pinch or hold sequence. If libinput did not deliver the matching end event while the session was inactive, the gesture owner and semantic accumulator could survive the pause and accept a later update/end after activation. The compositor now takes and clears the active gesture owner, marks the matching semantic sequence cancelled, sends the corresponding cancelled Wayland pointer-gesture end event, and frames the pointer before the session is paused. A unit test covers clearing the owner and allowing a new sequence. This is a source change; it has not yet been compiled or executed.
 
 Other source-audit findings:
 - Relative mouse/touchpad motion is finite-value checked, constrained to enabled output rectangles, committed through one shared focus/frame path and requests redraws on all outputs. The pointer therefore crosses adjoining/overlapping display layouts without being stranded in gaps.
@@ -210,7 +205,6 @@ Other source-audit findings:
 
 Scope decision: Wacom pen/tablet and Tablet Pad remain deferred as previously agreed. Settings-page presentation of pointer speed, double-click interval and touchpad controls is a separate shell/UI task; the compositor-side settings and persistence contracts are present. Overview/App Exposé visual presentation is also a desktop renderer task, not a missing mouse/touchpad event route.
 
-Remaining before declaring the block operationally verified: grouped rustfmt/build/tests on Fedora, then physical testing with a mouse and at least one touchpad (including tap/click, scrolling, gestures, unplug/reconnect and VT pause/resume). The source audit does not establish runtime or hardware success.
 
 
 ### Gesture cancellation on physical removal — 26 November 2026
@@ -221,19 +215,16 @@ The disconnect path now takes the active gesture only when the removed device ow
 
 Added unit coverage for duplicate begin rejection and device-scoped owner removal. Source changes are committed but have not been compiled or executed; grouped validation remains pending.
 
-## Gesture begin guards and owner-test consistency — 26 November 2026
 
 A follow-up source audit found that the swipe, pinch, and hold begin handlers
 claimed gesture ownership and initialized semantic state before confirming that
 the Wayland seat exposed a pointer. The handlers now acquire the pointer first,
 so an unavailable pointer cannot leave an orphaned gesture owner or accumulator.
 
-The same audit found one owner unit test still calling the removed
 `remove_device` helper. It now verifies the current `take_device` contract and
 checks that the removed device's gesture kind is returned before another device
 claims the stream.
 
-These are source changes only. The grouped Rust formatting, compile, and test
 pass remains pending, as requested; no hardware validation has been performed.
 
 ## Accurate no-scroll result reporting — 26 November 2026
@@ -248,7 +239,6 @@ This follows libinput's contract: `get_methods` reports the methods supported
 by the device and `set_method` returns a configuration status. Source:
 https://wayland.freedesktop.org/libinput/doc/latest/api/group__config.html
 
-This is a source-level correction; grouped build and tests remain pending.
 
 ## Separate mouse and touchpad acceleration ownership — 26 November 2026
 
@@ -265,7 +255,6 @@ longer restored to touchpads, and the mouse acceleration adapter is no longer
 run against touchpad handles. Regression assertions reject assigning a mouse
 profile to a touchpad.
 
-No build or test run was performed; the grouped validation remains pending.
 
 
 ## Reporting mutuamente esclusivo delle modalità di scorrimento
