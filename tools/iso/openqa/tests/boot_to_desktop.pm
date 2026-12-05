@@ -10,9 +10,11 @@ sub run {
     sleep 4;
     send_key 'e';
     sleep 2;
-    # In KIWI's generated menu, set gfxpayload and the status echo precede
-    # the linux command in GRUB's editor.
-    send_key 'down' for 2;
+    # KIWI's generated menu editor starts on the setparams line. Its
+    # load_video, gfxpayload and status-echo lines follow before the linux
+    # kernel command. Move to that fourth line before appending kernel args;
+    # appending on an earlier line makes GRUB execute ttyS0 as a command.
+    send_key 'down' for 4;
     send_key 'end';
     type_string ' console=ttyS0,115200n8 systemd.log_target=console systemd.log_level=info';
     sleep 1;
