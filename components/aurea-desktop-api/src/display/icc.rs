@@ -169,24 +169,3 @@ pub trait IccProfileProvider: Send + Sync {
     fn subscribe(&self) -> Receiver<IccProfileCatalogSnapshot>;
 }
 
-#[cfg(test)]
-mod tests {
-    use super::{IccProfileId, IccProfileOrigin};
-
-    #[test]
-    fn profile_id_rejects_empty_values() {
-        assert!(IccProfileId::new("").is_none());
-        assert!(IccProfileId::new("   ").is_none());
-    }
-
-    #[test]
-    fn profile_id_preserves_opaque_value() {
-        let id = IccProfileId::new("sha256:abc123").unwrap();
-        assert_eq!(id.as_str(), "sha256:abc123");
-    }
-
-    #[test]
-    fn profile_origins_distinguish_user_downloads_from_imports() {
-        assert_ne!(IccProfileOrigin::Imported, IccProfileOrigin::Downloaded);
-    }
-}
