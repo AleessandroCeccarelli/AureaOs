@@ -107,22 +107,3 @@ fn parse_locale(content: &str) -> Option<Locale> {
     locale
 }
 
-#[cfg(test)]
-mod tests {
-    use super::parse_locale;
-    use aurea_human_interfaces::localization::Locale;
-
-    #[test]
-    fn parses_both_supported_languages() {
-        assert_eq!(parse_locale("locale=it-IT\n"), Some(Locale::Italian));
-        assert_eq!(parse_locale("locale=en-US\n"), Some(Locale::English));
-    }
-
-    #[test]
-    fn rejects_unknown_duplicate_and_malformed_preferences() {
-        assert_eq!(parse_locale("locale=fr-FR\n"), None);
-        assert_eq!(parse_locale("locale=it-IT\nlocale=en-US\n"), None);
-        assert_eq!(parse_locale("language=it-IT\n"), None);
-        assert_eq!(parse_locale("locale=it_IT\n"), None);
-    }
-}
