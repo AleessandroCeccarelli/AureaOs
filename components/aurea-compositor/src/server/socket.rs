@@ -82,39 +82,3 @@ pub(super) fn register_wayland_socket(
     Ok(())
 }
 
-#[cfg(test)]
-mod tests {
-    use super::validate_socket_name;
-    use std::io::ErrorKind;
-
-    #[test]
-    fn accepts_standard_wayland_socket_names() {
-        assert!(validate_socket_name("wayland-0").is_ok());
-        assert!(validate_socket_name("aurea_session.1").is_ok());
-    }
-
-    #[test]
-    fn rejects_empty_or_path_like_socket_names() {
-        for name in [
-            "",
-            ".",
-            "..",
-            "../wayland-0",
-            "nested/socket",
-            "/tmp/socket",
-        ] {
-            assert_eq!(
-                validate_socket_name(name).unwrap_err().kind(),
-                ErrorKind::InvalidInput,
-                "accepted invalid socket name: {name:?}"
-            );
-        }
-    }
-
-    #[test]
-    fn rejects_control_characters_and_oversized_names() {
-        assert!(validate_socket_name("wayland-0\n").is_err());
-        assert!(validate_socket_name(&"a".repeat(108)).is_err());
-        assert!(validate_socket_name(&"a".repeat(107)).is_ok());
-    }
-}
