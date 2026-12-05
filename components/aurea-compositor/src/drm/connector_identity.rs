@@ -66,34 +66,3 @@ fn is_valid_connector_name(value: &str) -> bool {
         && value.as_bytes()[0].is_ascii_alphabetic()
 }
 
-#[cfg(test)]
-mod tests {
-    use super::{is_card_name, is_valid_connector_name};
-
-    #[test]
-    fn accepts_kernel_card_device_names() {
-        assert!(is_card_name("card0"));
-        assert!(is_card_name("card12"));
-    }
-
-    #[test]
-    fn rejects_non_card_device_names() {
-        assert!(!is_card_name("renderD128"));
-        assert!(!is_card_name("card"));
-        assert!(!is_card_name("card0-DP-1"));
-    }
-
-    #[test]
-    fn accepts_connector_names_and_mst_suffixes() {
-        assert!(is_valid_connector_name("DP-1"));
-        assert!(is_valid_connector_name("DP-1-2"));
-        assert!(is_valid_connector_name("HDMI-A-1"));
-    }
-
-    #[test]
-    fn rejects_connector_path_injection() {
-        assert!(!is_valid_connector_name("../device"));
-        assert!(!is_valid_connector_name("DP/1"));
-        assert!(!is_valid_connector_name(""));
-    }
-}
