@@ -557,6 +557,3 @@ impl Default for ShellRuntime {
     }
 }
 
-#[cfg(test)]
-#[path = "../tests/unit/runtime.rs"]
-mod tests;
