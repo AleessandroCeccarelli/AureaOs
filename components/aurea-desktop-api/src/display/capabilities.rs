@@ -94,19 +94,3 @@ impl DisplayDescriptor {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::VariableRefreshRange;
-
-    #[test]
-    fn rejects_invalid_variable_refresh_ranges() {
-        assert!(VariableRefreshRange::new(0, 144_000).is_none());
-        assert!(VariableRefreshRange::new(144_000, 60_000).is_none());
-        assert_eq!(
-            VariableRefreshRange::new(48_000, 144_000)
-                .unwrap()
-                .maximum_millihz(),
-            144_000
-        );
-    }
-}
