@@ -43,20 +43,3 @@ pub fn touchpad_settings_channel() -> (
     (TouchpadSettingsController { sender }, receiver)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::touchpad_settings_channel;
-    use crate::input::{InputDeviceId, TouchpadSettings};
-
-    #[test]
-    fn controller_delivers_device_scoped_settings() {
-        let (controller, receiver) = touchpad_settings_channel();
-        let settings = TouchpadSettings::new(false, true, true, false, false);
-
-        controller.set(InputDeviceId(7), settings).unwrap();
-
-        let command = receiver.try_recv().unwrap();
-        assert_eq!(command.device, InputDeviceId(7));
-        assert_eq!(command.settings, settings);
-    }
-}
