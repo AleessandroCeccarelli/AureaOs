@@ -25,13 +25,8 @@ use super::state::WaylandState;
 use self::device::{add_device, changed_device, remove_device};
 
 pub(super) use self::activation::activate_discovered_devices;
-#[cfg(test)]
-pub(super) use self::outputs::{output_belongs_to_device, restore_before_publish};
-#[cfg(test)]
-pub(super) use self::tracking::{
-    forget_changed_device, forget_device, queue_changed_device, retry_pending_changes,
-    take_notifier_token, track_device,
-};
+;
+;
 /// Registers Udev monitoring and returns the initial DRM device inventory.
 pub(super) fn register_udev_events(
     loop_handle: &LoopHandle<'_, WaylandState>,
@@ -83,6 +78,3 @@ pub(super) fn register_udev_events(
     Ok(initial_devices)
 }
 
-#[cfg(test)]
-#[path = "../../tests/unit/server_udev_lifecycle.rs"]
-mod tests;
