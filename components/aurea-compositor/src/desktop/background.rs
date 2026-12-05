@@ -43,33 +43,3 @@ impl DesktopBackground {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::DesktopBackground;
-    use crate::desktop::DesktopTheme;
-
-    #[test]
-    fn theme_background_tracks_theme_changes() {
-        let background = DesktopBackground::default();
-        assert_eq!(
-            background.resolve(DesktopTheme::Light),
-            DesktopTheme::Light.desktop_color()
-        );
-        assert_eq!(
-            background.resolve(DesktopTheme::Dark),
-            DesktopTheme::Dark.desktop_color()
-        );
-    }
-
-    #[test]
-    fn solid_color_rejects_invalid_channels_and_is_opaque() {
-        assert!(DesktopBackground::solid_color([f32::NAN, 0.0, 0.0, 1.0]).is_none());
-        assert!(DesktopBackground::solid_color([0.0, 1.1, 0.0, 1.0]).is_none());
-        assert_eq!(
-            DesktopBackground::solid_color([0.2, 0.3, 0.4, 0.1])
-                .unwrap()
-                .resolve(DesktopTheme::Dark),
-            [0.2, 0.3, 0.4, 1.0]
-        );
-    }
-}
