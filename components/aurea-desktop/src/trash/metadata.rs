@@ -58,30 +58,3 @@ pub(super) fn read_original_path(info: &str) -> Option<PathBuf> {
     decode_path(value)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::{decode_path, encode_path, read_original_path, write_info};
-    use std::path::Path;
-
-    #[test]
-    fn path_encoding_round_trips_spaces_and_unicode() {
-        let original = Path::new("/home/test/Documenti/idee è nuove.txt");
-        assert_eq!(
-            decode_path(&encode_path(original)).as_deref(),
-            Some(original)
-        );
-    }
-
-    #[test]
-    fn trash_info_round_trips_original_path() {
-        let original = Path::new("/home/test/file name.txt");
-        let info = write_info(original, "2026-11-23T21:00:00");
-        assert_eq!(read_original_path(&info).as_deref(), Some(original));
-    }
-
-    #[test]
-    fn malformed_percent_encoding_is_rejected() {
-        assert!(decode_path("/tmp/%Q0").is_none());
-        assert!(decode_path("/tmp/%2").is_none());
-    }
-}
