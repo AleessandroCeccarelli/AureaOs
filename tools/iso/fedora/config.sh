@@ -143,7 +143,6 @@ dnf5 install -y \
     ffmpeg-free \
     gstreamer1-plugins-base \
     gstreamer1-plugins-good \
-    gstreamer1-plugins-bad-free \
     gstreamer1-plugins-ugly-free \
     7zip \
     unar \
@@ -151,7 +150,7 @@ dnf5 install -y \
     zip \
     unzip
 
-for runtime_package in ffmpeg-free gstreamer1-plugins-base gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-plugins-ugly-free 7zip unar libarchive zip unzip; do
+for runtime_package in ffmpeg-free gstreamer1-plugins-base gstreamer1-plugins-good gstreamer1-plugins-ugly-free 7zip unar libarchive zip unzip; do
     rpm -q "$runtime_package" >/dev/null 2>&1 || fail "required Fedora media/archive package is missing: $runtime_package"
 done
 

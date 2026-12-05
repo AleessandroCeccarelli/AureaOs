@@ -90,8 +90,10 @@ Visio is the planned default video player. It must use the installed shared medi
 
 AureaOS uses Fedora's official repositories only. No RPM Fusion, third-party codec repository or external end-user application is added. The image explicitly selects:
 - `ffmpeg-free`;
-- `gstreamer1-plugins-base`, `gstreamer1-plugins-good`, `gstreamer1-plugins-bad-free` and `gstreamer1-plugins-ugly-free`;
+- `gstreamer1-plugins-base`, `gstreamer1-plugins-good` and `gstreamer1-plugins-ugly-free`;
 - `7zip`, `unar`, `libarchive`, `zip` and `unzip` for archive interoperability.
+
+The `gstreamer1-plugins-bad-free` family is deliberately excluded: Fedora's `bad-free-libs` subpackage bundles GStreamer Vulkan and CUDA runtime interfaces and introduces Vulkan loader dependencies. This is incompatible with AureaOS's strict graphics policy. The selected Base, Good and Ugly Free plugin families remain; codec availability must be measured from the resulting image rather than assumed.
 
 These package names are present in Fedora 45 package metadata. The exact transaction must still succeed in the Fedora 45 KIWI build. Fedora's codec builds intentionally omit some proprietary or patent-encumbered formats; the installed runtime's actual capabilities must be queried rather than inferred from a broad format wish list.
 

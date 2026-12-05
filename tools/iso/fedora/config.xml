@@ -126,7 +126,6 @@
     <package name="ffmpeg-free"/>
     <package name="gstreamer1-plugins-base"/>
     <package name="gstreamer1-plugins-good"/>
-    <package name="gstreamer1-plugins-bad-free"/>
     <package name="gstreamer1-plugins-ugly-free"/>
     <package name="7zip"/>
     <package name="unar"/>
