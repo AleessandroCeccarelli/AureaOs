@@ -32,7 +32,6 @@ Developing first-party replacements for these application categories may be cons
 
 ## Current Status
 
-**Latest verified source CI (4 December 2026):** [Run 47328768897](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47328768897) passed all four jobs on `9c71839c4fd82d2fac84e8f2348053c8d2be449b`, including Rust formatting, dependency audit, Fedora 45 workspace build/tests and native media/desktop compatibility. The tty2 recovery getty enablement validator exposed a ShellCheck quoting warning in its first run; the correction is in commit `1dfb8c700addd4fecfef518c03973146d32f5c8f` and is being verified in [run 47344433370](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47344433370). CI is not evidence of a built or booted ISO.
 
 **ISO pipeline hardening:** the main-only production-build guard passed in run [47321616679](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47321616679); structural validator changes passed in [run 47321678952](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47321678952). The current validator also checks the enabled tty2 recovery getty and its target link; this follow-up is under CI in run [47344064964](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47344064964).
 
@@ -45,7 +44,6 @@ Developing first-party replacements for these application categories may be cons
 
 **Current implementation checkpoint — 4 December 2026:** the Dock is rendered as one continuous full-output-width floating bar with a bottom inset; the Aurea mark sits at its left. The Launcher is rendered in the Smithay GLES2/EGL artwork path, starts at the Aurea mark and extends rightward, with source geometry of 50% of logical output width (maximum 1280 px) and 65% of logical output height (maximum 720 px). Its left edge remains anchored during the 220 ms transition. Light/Dark material, 12 px shared corner radius, offset shadow and the approved original Colosseum PNG artwork are in source. The Launcher now draws a static search field plus “Preferiti” and “Tutte le applicazioni” headings; it does not yet accept search input or display application entries. The lower-right power controls have source-level pointer-to-Shell integration. Quaero, Fides and other first-party applications are intentionally deferred and are not prerequisites for the initial demonstrable desktop. Dock application sections, status services, Quick Settings and complete visibility policy remain incomplete. CI run [47314904682](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47314904682) passed the four automated source jobs; no current ISO build, QEMU boot or physical Lenovo validation is claimed.
 
-**Launcher power controls — source implementation added 3 December 2026:** a labeled three-button row (Spegni, Riavvia, Standby) is drawn in the lower-right of the Launcher. Pointer hit-testing uses the same animated panel geometry and sends semantic actions to Shell. Shell invokes the Fedora systemd-logind D-Bus adapter on a worker thread for power-off, reboot or suspend; the compositor never runs system commands. Microsoft Fluent Power and Arrow Clockwise artwork is used; Standby carries the Power glyph with an explicit label because the curated Fluent set has no dedicated computer-suspend glyph. The generated RGBA artwork is packaged by the Fedora image definition. This source integration passed the grouped Fedora 45 build/test workspace, native media/desktop compatibility, Rust formatting and dependency audit in CI run [47306404352](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47306404352). No ISO, QEMU or physical interaction validation is claimed. Search, application grid, keyboard focus/navigation and focus restoration remain outstanding.
 
 The active delivery scope is the existing base desktop and a demonstrable Fedora Live ISO. First-party applications and global search are planned, intentionally deferred capabilities; they are not blockers for the current desktop milestone.
 
@@ -61,7 +59,6 @@ The active development scope is the AureaOS desktop itself. First-party end-user
 1. Implement the floating Dock as a real shell surface: three zones (Aurea/launcher and workspaces, running applications, system status), visual states, pointer and keyboard interaction, and integration with window state.
 2. Implement the Launcher as a real, keyboard-first shell surface. The Aurea Dock control and the Super key must open the same Launcher; focus, dismissal and focus restoration must be reliable.
 3. Implement Quaero as the single global search service used by the Launcher. Start with installed applications and system settings; add file/folder results through Aurea File Intelligence when that service is ready. Do not build a competing search engine inside the Launcher.
-4. Connect Dock, Launcher and Quaero to compositor input, focus, window/workspace state and shell lifecycle. Render and hit-test surfaces through the existing Smithay GLES2/EGL scene path; do not put search or filesystem work in the compositor.
 5. Complete the remaining desktop surfaces and interactions: overview/window switching, Quick Settings, notifications, context menus and desktop item artwork.
 6. Perform one grouped Fedora Linux 45 verification and physical visual session after this desktop block; distinguish CI success from actual monitor presentation.
 
@@ -93,7 +90,6 @@ See [Desktop Platform Architecture](docs/architecture/AUREAOS-DESKTOP-PLATFORM-A
 - Output registration, removal, configuration, and logical layout management.
 - Output reconciliation when discovered display configurations change.
 - Publication and removal of registered outputs as Wayland output globals.
-- Initial Night Light preference and local schedule model in the shell, with validation and unit tests.
 - Shared lock-free display color controller connected from the shell runtime through the desktop API into Wayland server state.
 - Initial display color policy and shell-to-compositor contracts are present. The GLES output color-processing path, ambient-sensor and solar scheduling providers, automatic policy coordination, persistence, capability reporting and visible controls remain pending validation or implementation. Aurea Lumen ambient-sensor and solar scheduling providers, automatic policy coordination, persistence, capability reporting and visible controls also remain pending.
 
@@ -103,7 +99,6 @@ The Fedora KIWI profile, native desktop hook and structural validator are now co
 
 ### In Development / Validation
 
-- Keep the compositor warning-free as well as buildable; continue validating the complete shell and compositor workspace through compilation and automated tests.
 - Continue hardware-independent testing of output management and DRM lifecycle behavior.
 - Validate DRM device acquisition, output discovery, hotplug, and session handling on representative physical hardware.
 - Define and validate system identity, service defaults, storage layout, boot configuration, and security policy.
@@ -123,7 +118,6 @@ The planned desktop-services architecture is **local-first**: native services an
 - Integrate compositor rendering, presentation, and output lifecycle responsibilities.
 - Validate the graphics pipeline on representative hardware.
 
-OpenGL ES through EGL using Smithay is the exclusive accelerated graphics path. The source includes the GLES2/EGL presenter and transactional DRM/KMS fixed-mode path. Fedora 45 CI validates the current source build and tests, but representative physical SHM composition and monitor output still require hardware validation.
 
 ### 2. Display Intelligence
 
@@ -203,7 +197,6 @@ Third-party applications are not AureaOS first-party products. Their use allows 
 ### 8. Final Release Preparation
 
 - Validate the complete desktop session on representative physical hardware.
-- Test installation, first boot, user session, system updates, and recovery workflows.
 - Validate Aurea Store and third-party Flatpak application workflows.
 - Review security, permissions, accessibility, and localization.
 - Complete documentation and release criteria.
@@ -214,7 +207,6 @@ Third-party applications are not AureaOS first-party products. Their use allows 
 - [x] Define the first technology-independent Desktop API contracts for Unix wall time, IANA-style zone identifiers, instant-specific UTC offsets, synchronization health and clock display preferences.
 - [x] Select systemd-timesyncd as the initial Fedora synchronization backend and add it to the base package manifest; do not run competing NTP daemons.
 - [ ] Implement the system provider adapter and privileged, authorized time/time-zone configuration path.
-- [ ] Integrate the updateable IANA tz database and test daylight-saving transitions.
 - [ ] Add shell clock/date presentation and Settings controls for time zone, synchronization and 12/24-hour format.
 - [ ] Validate offline boot, RTC policy, suspend/resume and clock correction behavior.
 
@@ -224,7 +216,6 @@ See [System Time and Time Zones](docs/architecture/SYSTEM-TIME-AND-TIMEZONES.md)
 
 The following order describes the current engineering priorities. Some workstreams may progress in parallel when their dependencies allow it.
 
-1. Continue validating the shell and compositor workspace, including automated tests.
 2. Complete the Smithay GLES2/EGL renderer integration and establish reliable physical DRM/KMS frame presentation.
 3. Complete physical DRM/KMS mode setting and display configuration.
 4. Implement input handling and advance the compositor's window and surface lifecycle.
@@ -232,7 +223,6 @@ The following order describes the current engineering priorities. Some workstrea
 6. Develop Aurea Display Intelligence on top of a reliable display pipeline, including the Night Light output stage and its safe capability fallback.
 7. Complete and validate the minimal Fedora Linux 45 `amd64` foundation.
 8. Define image, boot, installation, security, storage, and update boundaries.
-9. Build and test a bootable development image.
 10. Develop the shared GUI foundation and AureaOS desktop experience, including Settings and Quick Settings integration.
 11. Implement Aurea Capture incrementally, beginning with screenshot capture and then video/audio recording.
 12. Develop and integrate the Roma 1.0 first-party applications.
