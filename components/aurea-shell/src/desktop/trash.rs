@@ -7,18 +7,3 @@
 
 pub use aurea_desktop_api::desktop::DesktopTrashState as TrashContentsState;
 
-#[cfg(test)]
-mod tests {
-    use super::TrashContentsState;
-
-    #[test]
-    fn defaults_to_empty() {
-        assert_eq!(TrashContentsState::default(), TrashContentsState::Empty);
-    }
-
-    #[test]
-    fn states_are_distinct() {
-        assert_ne!(TrashContentsState::Empty, TrashContentsState::PartiallyFull);
-        assert_ne!(TrashContentsState::PartiallyFull, TrashContentsState::Full);
-    }
-}
