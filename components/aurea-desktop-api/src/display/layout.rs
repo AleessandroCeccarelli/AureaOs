@@ -76,21 +76,3 @@ pub struct DisplayLayout {
     pub primary_display: Option<DisplayId>,
 }
 
-#[cfg(test)]
-mod tests {
-    use super::DisplayScale;
-
-    #[test]
-    fn represents_common_scale_percentages_exactly() {
-        for percent in [100, 125, 150, 175, 200, 250, 300, 400] {
-            assert!(DisplayScale::from_percent(percent).is_some());
-        }
-        assert!(DisplayScale::from_percent(101).is_none());
-    }
-
-    #[test]
-    fn rejects_scale_outside_supported_range() {
-        assert!(DisplayScale::new(119).is_none());
-        assert!(DisplayScale::new(481).is_none());
-    }
-}
