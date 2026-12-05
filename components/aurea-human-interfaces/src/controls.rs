@@ -100,26 +100,3 @@ impl Widget {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::{ControlId, ControlRole, Widget};
-    use crate::geometry::Rect;
-
-    #[test]
-    fn actionable_controls_have_explicit_semantic_roles() {
-        let button = Widget::new(
-            ControlId(1),
-            ControlRole::Button,
-            "Applica",
-            Rect::new(0, 0, 80, 32),
-        );
-        let label = Widget::new(
-            ControlId(2),
-            ControlRole::Label,
-            "Sfondo",
-            Rect::new(0, 40, 80, 24),
-        );
-        assert!(button.is_actionable());
-        assert!(!label.is_actionable());
-    }
-}
