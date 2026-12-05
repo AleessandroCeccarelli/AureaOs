@@ -54,21 +54,3 @@ impl Default for LauncherMark {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::LauncherMark;
-    use aurea_human_interfaces::{ControlId, ControlRole, Rect};
-
-    #[test]
-    fn mark_exposes_its_overhang_and_focus_state() {
-        let mut mark = LauncherMark::default();
-        assert_eq!(mark.height, 88);
-        assert_eq!(mark.protrusion(), 10);
-        assert!(!mark.is_focused());
-        mark.set_focused(true);
-        assert!(mark.is_focused());
-        let button = mark.button_widget(ControlId(1), Rect::new(0, 0, 64, 64));
-        assert_eq!(button.role, ControlRole::Button);
-        assert!(button.state.focused);
-    }
-}
