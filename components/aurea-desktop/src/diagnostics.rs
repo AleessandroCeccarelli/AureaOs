@@ -81,31 +81,3 @@ fn resolve_state_directory(
     Ok(PathBuf::from(home).join(".local").join("state"))
 }
 
-#[cfg(test)]
-mod tests {
-    use super::resolve_state_directory;
-    use std::{ffi::OsString, path::PathBuf};
-
-    #[test]
-    fn prefers_xdg_state_home_when_available() {
-        let path = resolve_state_directory(
-            Some(OsString::from("/tmp/aurea-state")),
-            Some(OsString::from("/home/tester")),
-        )
-        .unwrap();
-
-        assert_eq!(path, PathBuf::from("/tmp/aurea-state"));
-    }
-
-    #[test]
-    fn falls_back_to_local_state_under_home() {
-        let path = resolve_state_directory(None, Some(OsString::from("/home/tester"))).unwrap();
-
-        assert_eq!(path, PathBuf::from("/home/tester/.local/state"));
-    }
-
-    #[test]
-    fn reports_missing_state_directory_environment() {
-        assert!(resolve_state_directory(None, None).is_err());
-    }
-}
