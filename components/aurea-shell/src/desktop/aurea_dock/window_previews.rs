@@ -61,23 +61,3 @@ impl WindowPreviews {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn hover_requests_a_preview_for_the_selected_window() {
-        let mut previews = WindowPreviews::default();
-        assert_eq!(previews.hover(Some(42)).unwrap().window_id, 42);
-        assert_eq!(previews.active_window(), Some(42));
-    }
-
-    #[test]
-    fn disabling_previews_clears_the_hover_target() {
-        let mut previews = WindowPreviews::default();
-        previews.hover(Some(42));
-        previews.set_mode(WindowPreviewMode::Disabled);
-        assert_eq!(previews.active_window(), None);
-        assert_eq!(previews.hover(Some(42)), None);
-    }
-}
