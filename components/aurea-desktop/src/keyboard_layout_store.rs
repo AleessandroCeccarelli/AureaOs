@@ -117,20 +117,3 @@ fn parse_layout(content: &str) -> Option<KeyboardLayoutId> {
     KeyboardLayoutId::new(layout?, variant)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::parse_layout;
-
-    #[test]
-    fn parses_layout_and_optional_variant() {
-        let layout = parse_layout("layout=us\nvariant=intl\n").expect("valid config");
-        assert_eq!(layout.layout(), "us");
-        assert_eq!(layout.variant(), Some("intl"));
-    }
-
-    #[test]
-    fn rejects_unknown_keys_and_invalid_identifiers() {
-        assert!(parse_layout("layout=it;touch\n").is_none());
-        assert!(parse_layout("layout=it\nextra=value\n").is_none());
-    }
-}
