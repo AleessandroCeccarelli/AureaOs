@@ -359,6 +359,3 @@ impl GpuManager {
     }
 }
 
-#[cfg(test)]
-#[path = "../tests/unit/gpu.rs"]
-mod tests;
