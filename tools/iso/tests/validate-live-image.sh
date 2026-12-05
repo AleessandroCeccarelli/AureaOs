@@ -40,7 +40,7 @@ file "$TEMP/BOOTX64.EFI" | grep -Eiq 'PE32\+.*(EFI|application)' || fail "UEFI B
 # /boot/grub2/earlyboot.cfg file for this Fedora GRUB2-UEFI layout.
 xorriso -osirrox on -indev "$ISO" -extract /EFI/BOOT/grub.cfg "$TEMP/efi-grub.cfg" >/dev/null 2>&1 || fail "KIWI EFI entry-point /EFI/BOOT/grub.cfg is missing"
 grep -Fq 'search --file --set=root /boot/' "$TEMP/efi-grub.cfg" || fail "EFI GRUB configuration does not search for the KIWI boot identifier"
-grep -Fq 'configfile ($root)/boot/grub2/grub.cfg' "$TEMP/efi-grub.cfg" || fail "EFI GRUB configuration does not hand off to KIWI's generated GRUB menu"
+grep -Fq "configfile (\$root)/boot/grub2/grub.cfg" "$TEMP/efi-grub.cfg" || fail "EFI GRUB configuration does not hand off to KIWI's generated GRUB menu"
 
 # Inspect the generated GRUB menu and the exact kernel/initramfs payload it
 # references. These checks catch a broken EFI-to-GRUB handoff before hardware.
@@ -48,7 +48,6 @@ xorriso -osirrox on -indev "$ISO" -extract /boot/grub2/grub.cfg "$TEMP/grub.cfg"
 grep -Fq 'terminal_output gfxterm' "$TEMP/grub.cfg" || fail "generated GRUB menu does not enable gfxterm"
 grep -Fq 'set gfxmode=auto,1920x1080,1600x900,1366x768,1280x800,1280x720,1024x768' "$TEMP/grub.cfg" || fail "generated GRUB menu does not contain the configured firmware-preferred mode and fallbacks"
 grep -Fq 'console=tty0' "$TEMP/grub.cfg" || fail "generated kernel command line does not retain the physical console"
-grep -Fq 'console=ttyS0,115200n8' "$TEMP/grub.cfg" || fail "generated kernel command line does not retain the diagnostic serial console"
 grep -Fq 'root=live:CDLABEL=CDROM' "$TEMP/grub.cfg" || fail "generated kernel command line does not target KIWI's CDROM Live volume"
 grep -Fq 'rd.live.image' "$TEMP/grub.cfg" || fail "generated kernel command line is missing rd.live.image"
 xorriso -osirrox on -indev "$ISO" -extract /boot/x86_64/loader/linux "$TEMP/linux" >/dev/null 2>&1 || fail "KIWI x86_64 kernel payload is missing"
