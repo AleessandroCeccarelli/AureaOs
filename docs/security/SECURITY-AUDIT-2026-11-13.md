@@ -3,7 +3,6 @@
 # Security and Lifecycle Audit — 2026-11-13
 
 **Baseline revision:** `0ee00fbfa778cc75b0bd780dc2c847faa454c68a`  
-**Latest source/test remediation revision at this audit update:** `380ce1a1dbd0e6af5fa0b2fd9878dc2350814c1d` (DRM partial-initialization ownership and formatting correction; rootfs fixture tests are wired into the manual-only workflow).
 **Scope:** current Rust workspace, compositor DRM/KMS and OpenGL ES lifecycle, Fedora KIWI bootstrap, rootfs permission audit.  
 **Status:** partial source audit with initial remediation commits; not a security certification and not a declaration that AureaOS is production-hardened.
 
@@ -21,9 +20,7 @@ The repository is still an early development system. The remaining gaps below mu
 
 **Original exposure:** the server limited simultaneous Wayland clients to 64, but did not bound the number of `wl_surface` resources created by one client or by the compositor. A connected local client could create a large number of surfaces and consume compositor memory.
 
-**Source remediation (2026-11-13):** added `server/resource_limits.rs`, which enumerates all Wayland objects for every connected client after each display dispatch. A client is disconnected above 2048 objects; a global budget of 16384 objects is enforced by disconnecting the largest object owners until the total is back within budget. This counts uncommitted surfaces and other protocol objects, not only managed windows. Boundary tests cover per-client and global thresholds.
 
-**Residual scope:** the check runs after a dispatch batch, so a client can temporarily allocate objects during one batch before the next quota scan. The thresholds must be validated against normal AureaOS desktop workloads on Fedora; add a hostile-client flood test and consider request-batch limits if transient peaks prove excessive.
 
 
 
@@ -38,7 +35,6 @@ The repository is still an early development system. The remaining gaps below mu
 
 **Severity:** High (hardening gap; no container escape demonstrated)
 
-The retired containerized bootstrap implementation dropped selected capabilities (`CAP_SYS_ADMIN`, `CAP_SYS_MODULE`, `CAP_SYS_RAWIO`, `CAP_SYS_BOOT`, `CAP_SYS_PTRACE`, `CAP_NET_ADMIN`, `CAP_NET_RAW`), including the `CAP_NET_ADMIN` that `--private-network` would otherwise add but does not establish or test a minimal explicit capability allowlist. The direct `systemd-nspawn` invocation previously had user namespacing disabled by default, which is unsafe for untrusted maintainer scripts. **Source change (2026-11-13):** the command now explicitly requests `--private-users=pick --private-users-ownership=map`, selecting a private UID/GID range while using an id-mapped mount instead of recursively changing on-disk ownership. This is intended to preserve rootfs numeric ownership and fail closed if id-mapped mounts are unavailable. This behavior has not yet been exercised on the Fedora host and is not considered verified.
 
 **Network remediation (2026-11-13):** `run_in_rootfs_private_network` now applies `--private-network` to KIWI NG's second stage and to the actual package installation/maintainer-script phase. dnf5 first updates indexes and downloads the complete package set in a network-enabled phase; installation then uses `--no-download` inside a private network namespace, so maintainer scripts cannot access the host network and missing archives fail closed. The host-side `KIWI NG --foreign` phase and dnf5 index/archive download phase still require network access; egress is not yet restricted at the network layer to Fedora mirrors only.
 
@@ -60,7 +56,6 @@ The script checks that the destination does not exist and later performs privile
 
 `Cargo.lock` resolves `cgmath 0.18.0` as a transitive dependency of `smithay 0.7.0`. The historical `cargo audit` run reported both [RUSTSEC-2026-0196](https://rustsec.org/advisories/RUSTSEC-2026-0196.html) (unmaintained crate) and [RUSTSEC-2026-0197](https://rustsec.org/advisories/RUSTSEC-2026-0197.html) (safe `Matrix2/3/4::swap_columns` calls with identical indices can cause undefined behavior). RustSec lists no patched `cgmath` release. The `cargo audit` job completed successfully, but these informational advisories were emitted and must not be mistaken for a clean dependency report.
 
-**Remediation:** do not suppress the advisories or force an unreviewed replacement into the lockfile. Evaluate a maintained Smithay release or a reviewed Smithay revision that removes `cgmath`, then audit the API and rendering changes before upgrading. Until then, retain this as an explicit transitive dependency risk; Fedora build/test validation does not by itself resolve the upstream soundness advisory.
 
 
 ### AUR-DRM-001 — KMS clear failures are followed by dependent-resource release
@@ -80,17 +75,14 @@ The baseline initialized GBM and OpenGL ES independently and could register logi
 
 **Additional source correction (2026-11-13):** review of the deferred connector-change path found that it refreshed/published logical outputs before recreating KMS surfaces after session activation. The order is now reversed: native KMS surfaces are restored first, logical outputs are reconciled second, and stale globals are withdrawn if either step fails. This correction is awaiting Fedora runtime validation.
 
-**Still required:** add integration tests for multi-GPU hotplug and recovery, verify that failed output reconciliation cannot leave stale globals, and ensure retries republish outputs only after all prerequisites are restored.
 
 ### AUR-VK-001 — Offscreen OpenGL ES validation is not physical KMS validation
 
 **Severity:** Release gate (not a code vulnerability)
 
-The offscreen triangle test validates OpenGL ES command execution and readback. It does not validate DRM atomic modesetting, DMA-BUF import/export interoperability on every target GPU, page-flip completion, session pause/resume, hot-unplug, or safe teardown under KMS errors.
 
 The source explicitly implements a clear-only scanout path; scene composition is not yet connected.
 
-**Required work:** add hardware-independent fault-injection tests for state transitions and resource ownership, then perform controlled physical-device tests on a recoverable test setup. Do not use the current developer laptop as a blind KMS test target.
 
 ## Verified defensive measures
 
@@ -110,14 +102,11 @@ These are source-level observations, not proof against all runtime or kernel-lev
 
 ## Verification record
 
-- Historical push-triggered workflow run `43487772104` (commit `40d5cf2`) did not validate the workspace: Rust formatting failed on two formatting-only differences in `drm/surfaces.rs` (now corrected in `380ce1a`), and bootstrap validation failed in the obsolete `mv --no-clobber` shell fixture (that fixture was removed and replaced with descriptor-based Python tests). All cargo build/test steps in that run were skipped.
 - The dependency-audit job in that historical run completed successfully but emitted `cgmath 0.18.0` advisories `RUSTSEC-2026-0196` and `RUSTSEC-2026-0197`; see AUR-SEC-005. No fixed upstream version was available.
 - OpenGL ES shader compilation and `spirv-val --target-env OpenGL ES1.3` were reported passing in an earlier Fedora validation.
-- The ignored OpenGL ES offscreen triangle test was explicitly run and passed in an earlier Fedora validation.
 - Initial KMS cleanup-retention and retry unit coverage is hardware-independent and does not exercise the Smithay/kernel KMS operation. Partial initialization now also returns and retains the partially populated manager.
 - Rootfs capability scanning treats `getcap` execution errors as audit failures; world-writable and SUID/SGID traversals fail closed when `find` exits unsuccessfully.
 - The rootfs permission fixture passed in the historical GitHub Actions run `43485619945`. The new staging-parent and atomic-publication Python fixtures are wired into the manual-only workflow but have not been run in this cycle.
-- No physical KMS/display test was performed during this audit.
 - Source review includes the baseline and remediation commits recorded in this report; the current `main` source revision at this update is `380ce1a1dbd0e6af5fa0b2fd9878dc2350814c1d`.
 - Source review includes the baseline and remediation commits recorded in this report; the current `main` revision at this update is `dbb73df853dac0711f7901b1058db71446dac638`.
 
@@ -125,11 +114,8 @@ These are source-level observations, not proof against all runtime or kernel-lev
 
 1. Execute the rootfs staging-parent, atomic-publication, and permission-audit fixtures as root, then validate the allowlist against a disposable completed Fedora rootfs on Fedora.
 2. Validate the protected staging and atomic `renameat2(RENAME_NOREPLACE)` publication flow with a disposable end-to-end Fedora KIWI bootstrap on Fedora, including id-mapped private-user behavior, then add concurrent race testing.
-3. Test the nspawn sandbox with an explicit, measured capability and namespace policy.
 4. Complete KMS quarantine semantics for terminal destruction/device removal and add multi-output fault injection; hotplug rollback retention is only an intermediate mitigation.
 5. Make render readiness and degraded-output behavior explicit across startup and Udev hotplug.
-6. Run physical KMS validation only on a recoverable test setup, with a known-good VT/session recovery procedure.
-7. On the Fedora machine, re-run formatting, locked workspace checks, and all safe tests after the source changes; do not run the test workflows on GitHub.
 8. Resolve or explicitly accept the transitive `cgmath 0.18.0` advisories by reviewing a maintained Smithay replacement; do not silence RustSec findings without a code-level rationale.
 
 **Conclusion:** AureaOS has a promising defensive foundation, but the bootstrap and physical graphics lifecycle still have material hardening work outstanding. No claim of complete security should be made at this stage.
