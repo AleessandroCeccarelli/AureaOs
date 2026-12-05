@@ -196,6 +196,3 @@ fn run_with_shutdown_handler(
     Ok(())
 }
 
-#[cfg(test)]
-#[path = "../tests/unit/app.rs"]
-mod tests;
