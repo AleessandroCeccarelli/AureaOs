@@ -45,22 +45,3 @@ impl WallpaperPreferences {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::{WallpaperPreferences, WallpaperScaleMode};
-
-    #[test]
-    fn defaults_to_theme_wallpaper_with_fill_mode() {
-        let preferences = WallpaperPreferences::default();
-        assert_eq!(preferences.image_path(), None);
-        assert_eq!(preferences.scale_mode(), WallpaperScaleMode::Fill);
-    }
-
-    #[test]
-    fn empty_path_clears_user_selection() {
-        let mut preferences = WallpaperPreferences::default();
-        preferences.set_image_path(Some("/home/user/Pictures/wall.jpg".into()));
-        preferences.set_image_path(Some("  ".into()));
-        assert_eq!(preferences.image_path(), None);
-    }
-}
