@@ -8,7 +8,7 @@ fail() { echo "AureaOS Live ISO validation: $*" >&2; exit 1; }
 [[ $# == 1 ]] || usage
 ISO="$(realpath -- "$1")"
 [[ -s "$ISO" ]] || fail "ISO is missing or empty: $ISO"
-for tool in xorriso unsquashfs mktemp grep find mdir mcopy file lsinitrd stat rpm lddtree systemd-analyze; do
+for tool in xorriso unsquashfs mktemp grep find mdir mcopy file lsinitrd stat rpm lddtree systemd-analyze sha256sum; do
     command -v "$tool" >/dev/null 2>&1 || fail "required validation tool not found: $tool"
 done
 TEMP="$(mktemp -d "${TMPDIR:-/tmp}/aureaos-iso-validation.XXXXXX")"
@@ -63,13 +63,28 @@ grep -Eiq 'Volume Id.*CDROM' <<<"$PVD_INFO" || fail "ISO volume ID does not matc
 # Validate the actual compressed root and the product payload.
 xorriso -osirrox on -indev "$ISO" -extract /LiveOS/squashfs.img "$TEMP/squashfs.img" >/dev/null 2>&1 || fail "KIWI LiveOS/squashfs.img is missing"
 [[ -s "$TEMP/squashfs.img" ]] || fail "LiveOS/squashfs.img is empty"
-SQUASHFS_INFO="$(unsquashfs -s "$TEMP/squashfs.img" 2>&1)" || fail "cannot read Live SquashFS superblock"
-# Use the broadly supported gzip SquashFS codec. The previous Zstandard
-# stream failed integrity decoding in the Fedora 45 CI toolchain even though
-# mksquashfs returned success; extraction below verifies every compressed block.
+sha256sum "$ISO" >"$TEMP/iso.sha256"
+sha256sum "$TEMP/squashfs.img" >"$TEMP/squashfs.sha256"
+SQUASHFS_INFO="$(unsquashfs -s "$TEMP/squashfs.img" 2>&1)" || {
+    printf '%s\n' "$SQUASHFS_INFO" >&2
+    fail "unsquashfs could not read the superblock of the ISO-extracted Live filesystem"
+}
 grep -Eiq 'Compression[[:space:]]+gzip' <<<"$SQUASHFS_INFO" || fail "Live root filesystem is not using the configured gzip compression"
+unsquashfs -version >"$TEMP/unsquashfs-version.txt" 2>&1 || true
+xorriso -version >"$TEMP/xorriso-version.txt" 2>&1 || true
 mkdir "$TEMP/rootfs"
-unsquashfs -no-progress -no-xattrs -d "$TEMP/rootfs" "$TEMP/squashfs.img" >/dev/null || fail "cannot extract the complete Live root filesystem"
+if ! unsquashfs -no-progress -no-xattrs -d "$TEMP/rootfs" "$TEMP/squashfs.img" >"$TEMP/unsquashfs-extract.log" 2>&1; then
+    printf '%s\n' "SquashFS extracted from ISO: $TEMP/squashfs.img" \
+        "SHA-256: $(awk '{print $1}' "$TEMP/squashfs.sha256")" \
+        "unsquashfs: $(head -n 1 "$TEMP/unsquashfs-version.txt")" \
+        "xorriso: $(head -n 1 "$TEMP/xorriso-version.txt")" \
+        "ISO SHA-256: $(awk '{print $1}' "$TEMP/iso.sha256")" >&2
+    cat "$SQUASHFS_INFO" >&2
+    cat "$TEMP/unsquashfs-extract.log" >&2
+    fail "full SquashFS extraction failed; diagnostics are shown above"
+fi
+AUREAOS_ISO_SHA256_AFTER="$(sha256sum "$ISO" | awk '{print $1}')"
+[[ "$(awk '{print $1}' "$TEMP/iso.sha256")" == "$AUREAOS_ISO_SHA256_AFTER" ]] || fail "ISO changed while its SquashFS payload was being validated"
 AUREAOS_FONT_ROOT="$TEMP/rootfs/usr/share/fonts/aureaos"
 for font_file in \
     "$AUREAOS_FONT_ROOT/noto-sans/NotoSans-Variable.ttf" \
