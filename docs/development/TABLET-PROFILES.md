@@ -35,6 +35,4 @@ Do not serialize `OutputId` as a long-term monitor preference. The next implemen
 
 ## Verification
 
-The store includes source tests for round-trip/reconnection persistence, per-tablet isolation, malformed/future format protection, invalid calibration rejection and reset persistence.
 
-No build, formatter, unit test or hardware validation has been run in this development block. Run verification together on Fedora as agreed.
