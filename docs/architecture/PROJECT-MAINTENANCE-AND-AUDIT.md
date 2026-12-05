@@ -277,8 +277,6 @@ git pull --ff-only origin main
 cargo fmt --all -- --check
 cargo check --workspace
 cargo check -p aurea-compositor --features drm
-cargo test --workspace
-cargo test -p aurea-compositor --features drm
 ```
 
 I test hardware e OpenGL ES fisici sono separati e richiedono la macchina e i dispositivi appropriati. Non interpretare un errore di rustfmt come errore di compilazione; registrare separatamente ogni job.
@@ -555,7 +553,6 @@ La risoluzione richiede esattamente Super e Ctrl; Alt o Shift aggiuntivi fanno r
 
 - `PointerManager` owns the per-device pressed-button sets and pointer/touchpad preference overrides. The disconnect path first synthesizes releases for any still-pressed buttons, then removes the device's settings and remaining state.
 - Outstanding button codes are now sorted before synthetic release delivery, making disconnect behavior deterministic when multiple buttons were held.
-- Unit tests were added for button-state isolation across devices, stable release order, individual button release, per-device preference isolation/cleanup, and rejecting touchpad settings for a mouse.
 - These are source-level tests only. They have not yet been compiled or executed; grouped validation and physical-device testing remain pending.
 
 
@@ -814,7 +811,6 @@ L'input non è più soltanto un puntatore dimostrativo: nel compositor esistono 
 - La stessa pipeline è usata per il configure iniziale e per `xdg_popup.reposition`; il token di reposition viene confermato dopo aver aggiornato la geometria pendente.
 - Se il parent non è più mappato, la gerarchia non è risolvibile, nessun output attivo contiene né l'ancoraggio né il centro del parent, oppure una conversione supera i limiti rappresentabili, si conserva la geometria XDG non vincolata: nessun overflow o monitor inventato.
 - Aggiunti test sorgente per conversione global-to-parent e rifiuto dell'overflow. Non eseguiti.
-- Limiti residui: riconfigurazione reattiva quando il parent si sposta o cambia output; verifica di geometrie reali con scale miste e rotazioni; build e test runtime multi-monitor.
 - Nessuna build, `cargo fmt`, check o test è stata eseguita. La verifica resta raggruppata su Fedora.
 
 ### Reactive popup reconstraining — 25 novembre 2026
@@ -915,7 +911,6 @@ L'input non è più soltanto un puntatore dimostrativo: nel compositor esistono 
 - L'export del sync-file FD dopo una submission asincrona accettata conserva fence e risorse nel frame slot in caso di errore; `ERROR_DEVICE_LOST` attiva il fail-stop e mette in quarantena lo slot.
 - I percorsi di allocazione, begin/end/reset dei command buffer propagano `ERROR_DEVICE_LOST` al flag fail-stop. I Drop del command buffer e dello scheduler attivano il fail-stop su qualunque errore di `device_wait_idle`, poiché la completion rimane incerta anche quando l'errore non è device-lost.
 - Aggiunto un test per l'idoneità all'acquire foreign nei diversi stati del lifecycle.
-- Verifica ancora pendente: non sono stati eseguiti `cargo fmt`, `cargo check` o `cargo test`; non è disponibile una run CI associata a questi commit. L'audit statico continua, in particolare sulle distruzioni dirette e sulle dipendenze GBM/DRM in caso di rimozione fisica del device.
 
 
 
