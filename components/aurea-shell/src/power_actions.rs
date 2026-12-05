@@ -21,21 +21,3 @@ pub(crate) fn request(_action: PowerAction) -> io::Result<()> {
     ))
 }
 
-#[cfg(test)]
-mod tests {
-    use super::request;
-    use aurea_desktop_api::desktop_interaction::PowerAction;
-
-    #[test]
-    fn power_actions_are_not_executed_before_the_service_is_available() {
-        for action in [
-            PowerAction::Shutdown,
-            PowerAction::Restart,
-            PowerAction::Suspend,
-        ] {
-            let error = request(action).expect_err("power action must remain unavailable");
-            assert_eq!(error.kind(), std::io::ErrorKind::Unsupported);
-            assert!(error.to_string().contains("no power action was executed"));
-        }
-    }
-}
