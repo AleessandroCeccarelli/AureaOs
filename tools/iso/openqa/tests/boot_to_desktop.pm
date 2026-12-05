@@ -9,12 +9,17 @@ sub run {
     # kernel line so os-autoinst can observe early boot without changing the ISO.
     sleep 4;
     send_key 'e';
-    sleep 1;
-    send_key 'down' for 1 .. 2;
+    sleep 2;
+    # KIWI's Live menu entry starts with `set gfxpayload`, then the kernel
+    # command is the third editable line after the menuentry header.
+    send_key 'down' for 1 .. 3;
     send_key 'end';
     type_string ' console=ttyS0,115200n8 systemd.log_target=console systemd.log_level=info';
+    sleep 1;
     send_key 'ctrl-x';
 
+    # Keep evidence even when boot fails before systemd reaches the session.
+    save_screenshot;
     wait_serial(qr/Started AureaOS Native Desktop Session/, timeout => 240)
         or die 'UEFI Live boot did not start the AureaOS graphical session';
 
