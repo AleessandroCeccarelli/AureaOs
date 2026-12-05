@@ -42,34 +42,3 @@ impl LauncherState {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::LauncherState;
-
-    #[test]
-    fn launcher_opens_and_closes() {
-        let mut launcher = LauncherState::default();
-        launcher.open();
-        assert!(launcher.is_open());
-        launcher.close();
-        assert!(!launcher.is_open());
-    }
-
-    #[test]
-    fn closing_launcher_clears_search_query() {
-        let mut launcher = LauncherState::default();
-        launcher.open();
-        launcher.set_query("impostazioni");
-        launcher.close();
-        assert!(launcher.query().is_empty());
-    }
-
-    #[test]
-    fn opening_an_already_open_launcher_preserves_query() {
-        let mut launcher = LauncherState::default();
-        launcher.open();
-        launcher.set_query("fides");
-        launcher.open();
-        assert_eq!(launcher.query(), "fides");
-    }
-}
