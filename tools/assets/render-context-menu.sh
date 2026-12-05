@@ -36,7 +36,16 @@ if [[ ! -s "${FONT_FILE}" ]]; then
     exit 1
 fi
 
-renderer_version="$("${RENDERER}" --version 2>&1 | head -n 1)"
+# Capture the complete output before selecting the first line. Piping this
+# Rust-based renderer to `head` closes stdout early; with pipefail enabled,
+# librsvg panics on the broken pipe and exits 101 even though --version worked.
+renderer_version_output="$("${RENDERER}" --version 2>&1)" || {
+    renderer_status=$?
+    printf 'Failed to query context-menu renderer version (exit %s):\n%s\n' \
+        "$renderer_status" "$renderer_version_output" >&2
+    exit "$renderer_status"
+}
+renderer_version="${renderer_version_output%%$'\n'*}"
 temporary_dir="$(mktemp -d)"
 trap 'rm -rf -- "${temporary_dir}"' EXIT
 mkdir -p -- "${OUTPUT_ROOT}" "${temporary_dir}/font-cache"
