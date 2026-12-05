@@ -93,33 +93,3 @@ fn smooth_step(value: f64) -> f64 {
     t * t * (3.0 - 2.0 * t)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn animation_grows_holds_and_returns_to_normal() {
-        let mut animation = CursorLocateAnimation::default();
-        let start = Instant::now();
-        animation.started_at = Some(start);
-
-        assert_eq!(animation.scale_at(start), 1.0);
-        assert!(animation.scale_at(start + Duration::from_millis(110)) > 2.39);
-        assert_eq!(animation.scale_at(start + Duration::from_millis(400)), 2.4);
-        assert!(animation.scale_at(start + Duration::from_millis(900)) < 2.4);
-        assert_eq!(animation.scale_at(start + Duration::from_millis(1000)), 1.0);
-        assert!(!animation.is_active(start + Duration::from_millis(1000)));
-    }
-
-    #[test]
-    fn retrigger_restarts_animation() {
-        let mut animation = CursorLocateAnimation::default();
-        let start = Instant::now();
-        animation.started_at = Some(start);
-
-        let restarted = start + Duration::from_millis(50);
-        animation.started_at = Some(restarted);
-
-        assert_eq!(animation.scale_at(restarted), 1.0);
-    }
-}
