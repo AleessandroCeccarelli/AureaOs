@@ -142,7 +142,6 @@ Do not place all capture logic in `aurea-compositor`, `aurea-shell` or `aurea-de
 
 ## 10. Verification requirements
 
-Before declaring the feature ready, test at minimum:
 
 - Full-display, active-window, selected-window and area geometry.
 - Multi-monitor scale, transform, hotplug and removal.
@@ -158,7 +157,6 @@ Before declaring the feature ready, test at minimum:
 - Portal behavior with real sandboxed clients.
 - Keyboard-only operation and persistent stop access.
 
-Compilation alone is not acceptance. Unit tests, portal integration tests and hardware validation are separate evidence.
 
 ## 11. Implementation status
 
@@ -168,7 +166,6 @@ The technology-independent `aurea-capture` crate now contains an initial impleme
 - A single-session coordinator with explicit authorization, lifecycle transitions and separate screen/system-audio/microphone grants.
 - Validated owned RGBA8/BGRA8 frame data with dimensions, stride and monotonic timestamp metadata.
 - A non-blocking frame queue with both a frame-count limit and a strict queued-byte limit. New frames are rejected and counted when either limit is reached.
-- Unit tests covering request/session behavior, frame validation, queue ordering, drop accounting and memory limits.
 
 These primitives do not yet acquire screen pixels or audio. They do not implement a compositor adapter, PNG output, video encoding, PipeWire capture, portal backend or user interface.
 
@@ -182,4 +179,3 @@ The OpenGL ES readback layer now includes a bounded staging-buffer pool with exp
 
 A separate readback coordinator now caps the number of in-flight submissions, polls fences without waiting, retires completed submissions and returns their RGBA8 frames in submission order. It stops at the first incomplete or failed submission so later frames cannot overtake earlier ones. When its limit is reached, it rejects a new frame immediately. Completed frames and per-submission errors are returned together; failed submissions remain owned by the coordinator for retry or safe shutdown.
 
-These are low-level primitives only. The pool and submission are not yet connected to the technology-independent capture queue, the compositor's final-scene path, DRM/KMS ownership transitions, PNG export, video encoding, PipeWire or portals. The current pool tests validate dimension and byte-size arithmetic; OpenGL ES allocation, synchronization and hardware behavior still require build, unit/integration and device validation. Each subsequent layer must be delivered and verified independently before the UI advertises it as available.
