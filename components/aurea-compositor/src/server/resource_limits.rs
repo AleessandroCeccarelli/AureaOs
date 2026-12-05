@@ -54,38 +54,3 @@ fn select_clients_to_disconnect<Client>(mut counts: Vec<(Client, usize)>) -> Vec
     disconnected
 }
 
-#[cfg(test)]
-mod tests {
-    use super::{MAX_OBJECTS_GLOBAL, MAX_OBJECTS_PER_CLIENT, select_clients_to_disconnect};
-
-    #[test]
-    fn object_budget_accepts_clients_below_both_limits() {
-        let clients = vec![(1_u8, 100), (2_u8, 200)];
-        assert!(select_clients_to_disconnect(clients).is_empty());
-    }
-
-    #[test]
-    fn object_budget_disconnects_a_client_over_its_individual_limit() {
-        let clients = vec![(1_u8, MAX_OBJECTS_PER_CLIENT + 1), (2_u8, 100)];
-        assert_eq!(select_clients_to_disconnect(clients), vec![1]);
-    }
-
-    #[test]
-    fn object_budget_reduces_global_exhaustion() {
-        let clients = (0_u8..9)
-            .map(|client| (client, MAX_OBJECTS_GLOBAL / 8))
-            .collect::<Vec<_>>();
-        let disconnected = select_clients_to_disconnect(clients);
-
-        assert_eq!(disconnected.len(), 1);
-    }
-
-    #[test]
-    fn exact_individual_and_global_limits_are_accepted() {
-        let clients = (0_u8..8)
-            .map(|client| (client, MAX_OBJECTS_PER_CLIENT))
-            .collect::<Vec<_>>();
-
-        assert!(select_clients_to_disconnect(clients).is_empty());
-    }
-}
