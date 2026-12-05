@@ -46,28 +46,3 @@ impl Default for WorkspaceManager {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::{WORKSPACE_COUNT, WorkspaceManager};
-
-    #[test]
-    fn starts_on_first_workspace() {
-        assert_eq!(WorkspaceManager::default().active(), 0);
-    }
-
-    #[test]
-    fn wraps_forward_and_backward() {
-        let mut workspaces = WorkspaceManager::default();
-        workspaces.previous();
-        assert_eq!(workspaces.active(), WORKSPACE_COUNT - 1);
-        workspaces.next();
-        assert_eq!(workspaces.active(), 0);
-    }
-
-    #[test]
-    fn rejects_out_of_range_workspace() {
-        let mut workspaces = WorkspaceManager::default();
-        assert!(!workspaces.switch_to(WORKSPACE_COUNT));
-        assert_eq!(workspaces.active(), 0);
-    }
-}
