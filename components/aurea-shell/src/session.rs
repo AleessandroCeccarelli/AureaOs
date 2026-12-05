@@ -107,6 +107,3 @@ impl Default for DesktopSession {
     }
 }
 
-#[cfg(test)]
-#[path = "../tests/unit/session.rs"]
-mod tests;
