@@ -10,9 +10,9 @@ sub run {
     sleep 4;
     send_key 'e';
     sleep 2;
-    # KIWI's Live menu entry starts with `set gfxpayload`, then the kernel
-    # command is the third editable line after the menuentry header.
-    send_key 'down' for 1 .. 3;
+    # GRUB's editor omits the menuentry declaration: set gfxpayload is first,
+    # echo Loading kernel is second, and the linux command is third.
+    send_key 'down' for 1 .. 2;
     send_key 'end';
     type_string ' console=ttyS0,115200n8 systemd.log_target=console systemd.log_level=info';
     sleep 1;
@@ -20,8 +20,10 @@ sub run {
 
     # Keep evidence even when boot fails before systemd reaches the session.
     save_screenshot;
-    wait_serial(qr/Started AureaOS Native Desktop Session/, timeout => 240)
-        or die 'UEFI Live boot did not start the AureaOS graphical session';
+    unless (wait_serial(qr/Started .*AureaOS Native Desktop Session/, timeout => 240)) {
+        save_screenshot;
+        die 'UEFI Live boot did not start the AureaOS graphical session';
+    }
 
     # The Live session waits up to 60 seconds for DRM. Keep the VM running
     # beyond that bound so a missing DRM device or an early compositor exit
