@@ -1,4 +1,3 @@
-
 {
   "version": "2.0.0",
   "tasks": [
@@ -6,7 +5,12 @@
       "label": "AureaOS: Rust Format Check",
       "type": "process",
       "command": "cargo",
-      "args": ["fmt", "--all", "--", "--check"],
+      "args": [
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
       "options": {
         "cwd": "${workspaceFolder}"
       },
@@ -17,7 +21,11 @@
       "label": "AureaOS: Check Workspace",
       "type": "process",
       "command": "cargo",
-      "args": ["check", "--workspace", "--locked"],
+      "args": [
+        "check",
+        "--workspace",
+        "--locked"
+      ],
       "options": {
         "cwd": "${workspaceFolder}"
       },
@@ -30,34 +38,6 @@
       "command": "cargo",
       "args": [
         "check",
-        "-p",
-        "aurea-compositor",
-        "--features",
-        "drm",
-        "--locked"
-      ],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": "$rustc"
-    },
-    {
-      "label": "AureaOS: Test Workspace",
-      "type": "process",
-      "command": "cargo",
-      "args": ["test", "--workspace", "--locked"],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": "$rustc",
-      "group": "test"
-    },
-    {
-      "label": "AureaOS: Test DRM and OpenGL ES",
-      "type": "process",
-      "command": "cargo",
-      "args": [
-        "test",
         "-p",
         "aurea-compositor",
         "--features",

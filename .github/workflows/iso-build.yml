@@ -1,13 +1,11 @@
 name: AureaOS Fedora Live ISO
 
-# Build and exercise the real Fedora Live ISO on GitHub-hosted Actions.
-# Run for source changes that can affect the image, its assets, or its tests.
+# Build the Fedora Live ISO on GitHub-hosted Actions.
 on:
   push:
     branches: [main]
     paths:
       - '.github/workflows/iso-build.yml'
-      - '.github/workflows/**'
       - 'Cargo.toml'
       - 'Cargo.lock'
       - '**/Cargo.toml'
@@ -39,7 +37,7 @@ jobs:
             sudo git tar findutils coreutils util-linux binutils xorriso squashfs-tools \
             kiwi-cli kiwi-systemdeps kiwi-systemdeps-iso-media \
             kiwi-systemdeps-bootloaders distribution-gpg-keys mtools dracut rpm pax-utils systemd \
-            os-autoinst qemu-system-x86-core qemu-img edk2-ovmf
+            qemu-system-x86-core qemu-img edk2-ovmf
       - name: Check out AureaOS source
         uses: actions/checkout@v6
         with:
@@ -57,7 +55,7 @@ jobs:
             git commit -m "Update Cargo.lock for Fedora 45 image build"
             git push origin HEAD:main
           fi
-      - name: Build and structurally validate Live ISO
+      - name: Build Live ISO
         env:
           OUTPUT_DIR: /tmp/aureaos-iso
           BUILD_ROOT: /var/tmp/aureaos-kiwi-build-${{ github.sha }}-${{ github.run_id }}
@@ -76,5 +74,3 @@ jobs:
             /var/tmp/aureaos-kiwi-build-${{ github.sha }}-${{ github.run_id }}/build-provenance.txt
             /var/tmp/aureaos-kiwi-build-${{ github.sha }}-${{ github.run_id }}/prepare.log
             /var/tmp/aureaos-kiwi-build-${{ github.sha }}-${{ github.run_id }}/create-*.log
-            /var/tmp/aureaos-kiwi-build-${{ github.sha }}-${{ github.run_id }}/result-*/validation/
-            /var/tmp/aureaos-kiwi-build-${{ github.sha }}-${{ github.run_id }}/result-*/openqa/

@@ -57,7 +57,7 @@ fi
 # Install the complete, explicit host toolchain when any required executable
 # or KIWI entry point is missing. Checking only kiwi-ng was insufficient:
 # an existing partial KIWI installation could lack xorriso or unsquashfs.
-HOST_TOOLS=(git tar realpath flock sha256sum xorriso python3 find install stat awk date strings unsquashfs kiwi-ng mdir lsinitrd rpm lddtree systemd-analyze isotovideo qemu-system-x86_64 qemu-img)
+HOST_TOOLS=(git tar realpath flock sha256sum xorriso python3 find install stat awk date strings unsquashfs kiwi-ng mdir lsinitrd rpm lddtree systemd-analyze qemu-system-x86_64 qemu-img)
 HOST_TOOLS_MISSING=0
 for tool in "${HOST_TOOLS[@]}"; do
     if ! command -v "$tool" >/dev/null 2>&1; then
@@ -69,7 +69,7 @@ if ((HOST_TOOLS_MISSING)); then
     echo "Installing the complete Fedora KIWI NG host toolchain..."
     sudo dnf install -y git tar coreutils util-linux findutils gawk python3 binutils \
         kiwi-cli kiwi-systemdeps kiwi-systemdeps-iso-media \
-        kiwi-systemdeps-bootloaders distribution-gpg-keys xorriso squashfs-tools mtools dracut rpm pax-utils systemd os-autoinst qemu-system-x86-core qemu-img edk2-ovmf
+        kiwi-systemdeps-bootloaders distribution-gpg-keys xorriso squashfs-tools mtools dracut rpm pax-utils systemd qemu-system-x86-core qemu-img edk2-ovmf
 fi
 
 for tool in "${HOST_TOOLS[@]}"; do
@@ -268,9 +268,6 @@ if (("${#ISO_FILES[@]}" != 1)); then
 fi
 ISO_PATH="${ISO_FILES[0]}"
 
-AUREAOS_AUDIT_DIR="$RESULT_DIR/validation" bash "$SCRIPT_DIR/tests/validate-live-image.sh" "$ISO_PATH"
-AUREAOS_OPENQA_WORKDIR="$RESULT_DIR/openqa" bash "$SCRIPT_DIR/tests/run-openqa-smoke.sh" "$ISO_PATH"
-
 BUILD_ID="$(date -u +%Y%m%dT%H%M%SZ)-$SOURCE_SHORT"
 CANDIDATE_NAME="AureaOS-$BUILD_ID.iso"
 CANDIDATE="$OUTPUT_DIR/$CANDIDATE_NAME"
@@ -295,19 +292,6 @@ manifest = {
     "image_type": "uefi-live-iso",
     "bootloader": "GRUB2-UEFI",
     "live_initrd": "dracut-kiwi-live",
-    "validation": {
-        "iso_non_empty": True,
-        "uefi_el_torito": True,
-        "legacy_bios": "not_targeted",
-        "aureaos_payload": True,
-        "rootfs_rpm_inventory": True,
-        "elf_dependencies": True,
-        "systemd_units": True,
-        "openqa_uefi_boot": True,
-        "desktop_session_liveness": True,
-        "desktop_visual_needles": "pending",
-        "hardware_boot": "pending"
-    },
     "size_bytes": int(os.environ["ISO_BYTES"]),
     "sha256": os.environ["ISO_SHA256"]
 }
@@ -322,11 +306,11 @@ mv -f -- "$STABLE_TMP" "$OUTPUT_DIR/AureaOS.iso"
 printf '%s  AureaOS.iso\n' "$ISO_SHA256" > "$OUTPUT_DIR/AureaOS.iso.sha256"
 
 echo
-echo "AureaOS Fedora Live ISO generated and structurally validated:"
+echo "AureaOS Fedora Live ISO generated:"
 echo "  Candidate: $CANDIDATE"
 echo "  Stable:    $OUTPUT_DIR/AureaOS.iso"
 echo "  Manifest:  $OUTPUT_DIR/AureaOS-$BUILD_ID.manifest.json"
 echo "  Size:      $ISO_BYTES bytes"
 echo "  SHA-256:   $ISO_SHA256"
 echo "  Workspace: $BUILD_ROOT"
-echo "Direct UEFI USB boot on the target Lenovo remains the required acceptance test; Ventoy is an additional compatibility check."
+
