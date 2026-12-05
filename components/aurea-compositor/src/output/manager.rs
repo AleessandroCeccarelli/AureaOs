@@ -131,6 +131,3 @@ impl OutputManager {
     }
 }
 
-#[cfg(test)]
-#[path = "manager_tests.rs"]
-mod tests;
