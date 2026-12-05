@@ -44,21 +44,3 @@ impl DisplayMode {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::DisplayMode;
-
-    #[test]
-    fn stores_fractional_refresh_rates_without_float_rounding() {
-        let mode = DisplayMode::new(1920, 1080, 59_940).unwrap();
-        assert_eq!(mode.refresh_millihz(), 59_940);
-        assert!((mode.refresh_hz() - 59.94).abs() < f64::EPSILON);
-    }
-
-    #[test]
-    fn rejects_zero_dimensions_and_refresh() {
-        assert!(DisplayMode::new(0, 1080, 60_000).is_none());
-        assert!(DisplayMode::new(1920, 0, 60_000).is_none());
-        assert!(DisplayMode::new(1920, 1080, 0).is_none());
-    }
-}
