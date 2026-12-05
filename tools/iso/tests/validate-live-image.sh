@@ -40,8 +40,7 @@ file "$TEMP/BOOTX64.EFI" | grep -Eiq 'PE32\+.*(EFI|application)' || fail "UEFI B
 # /boot/grub2/earlyboot.cfg file for this Fedora GRUB2-UEFI layout.
 xorriso -osirrox on -indev "$ISO" -extract /EFI/BOOT/grub.cfg "$TEMP/efi-grub.cfg" >/dev/null 2>&1 || fail "KIWI EFI entry-point /EFI/BOOT/grub.cfg is missing"
 grep -Fq 'search --file --set=root /boot/' "$TEMP/efi-grub.cfg" || fail "EFI GRUB configuration does not search for the KIWI boot identifier"
-grep -Fq 'rd.live.image' "$TEMP/efi-grub.cfg" || fail "EFI GRUB configuration is missing the KIWI Live boot option"
-grep -Fq 'root=live:CDLABEL=CDROM' "$TEMP/efi-grub.cfg" || fail "EFI GRUB configuration does not target KIWI's CDROM Live volume"
+grep -Fq 'configfile ($root)/boot/grub2/grub.cfg' "$TEMP/efi-grub.cfg" || fail "EFI GRUB configuration does not hand off to KIWI's generated GRUB menu"
 
 # Inspect the generated GRUB menu and the exact kernel/initramfs payload it
 # references. These checks catch a broken EFI-to-GRUB handoff before hardware.

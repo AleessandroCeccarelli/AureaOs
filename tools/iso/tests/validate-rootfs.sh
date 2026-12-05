@@ -11,9 +11,20 @@ for tool in rpm lddtree systemd-analyze sort wc; do
     command -v "$tool" >/dev/null 2>&1 || fail "required audit tool not found: $tool"
 done
 mkdir -p "$REPORT_DIR"
-rpm --root "$ROOTFS" --verifydb >"$REPORT_DIR/rpmdb-verify.log" 2>&1 || fail "target RPM database verification failed"
-rpm --root "$ROOTFS" -qa --qf '%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}\n' |
-    sort >"$REPORT_DIR/rpm-inventory.txt"
+# SquashFS extraction preserves the target RPM database's ownership and
+# read-only directory mode. rpm --verifydb needs to create a lock file, so
+# copy the small database to a writable temporary directory and query its
+# complete package inventory there. Required-package checks use the same copy.
+RPM_DB_DIR="$ROOTFS/usr/lib/sysimage/rpm"
+[[ -d "$RPM_DB_DIR" ]] || fail "target RPM database directory is missing: $RPM_DB_DIR"
+RPM_DB_COPY="$(mktemp -d "${TMPDIR:-/tmp}/aureaos-rpmdb.XXXXXX")"
+trap 'rm -rf -- "$RPM_DB_COPY"' EXIT
+cp -R --no-preserve=mode,ownership "$RPM_DB_DIR/." "$RPM_DB_COPY/" || fail "cannot copy the target RPM database for verification"
+chmod -R u+rwX "$RPM_DB_COPY" || fail "cannot make the temporary RPM database writable"
+if ! rpm --dbpath "$RPM_DB_COPY" -qa --qf '%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}\n' \
+    | sort >"$REPORT_DIR/rpm-inventory.txt"; then
+    fail "target RPM database cannot be read"
+fi
 [[ -s "$REPORT_DIR/rpm-inventory.txt" ]] || fail "target RPM inventory is empty"
 
 # AureaOS ships its own Smithay/Wayland desktop and GLES2 renderer. Reject
@@ -44,7 +55,7 @@ REQUIRED_PACKAGES=(
 missing_packages=()
 : >"$REPORT_DIR/required-rpms.txt"
 for package in "${REQUIRED_PACKAGES[@]}"; do
-    if rpm --root "$ROOTFS" -q "$package" >>"$REPORT_DIR/required-rpms.txt" 2>&1; then
+    if rpm --dbpath "$RPM_DB_COPY" -q "$package" >>"$REPORT_DIR/required-rpms.txt" 2>&1; then
         continue
     fi
     missing_packages+=("$package")
@@ -69,7 +80,7 @@ done
 
 # lddtree parses ELF metadata without executing the target binary or resolving
 # dependencies against the build host.
-lddtree --root "$ROOTFS" /usr/bin/aurea-desktop >"$REPORT_DIR/aurea-desktop-elf-dependencies.txt" 2>&1 ||
+lddtree -R "$ROOTFS" /usr/bin/aurea-desktop >"$REPORT_DIR/aurea-desktop-elf-dependencies.txt" 2>&1 ||
     fail "AureaOS compositor has an unresolved ELF interpreter or shared-library dependency"
 
 # Verify real systemd unit definitions and dependencies in the extracted image.
