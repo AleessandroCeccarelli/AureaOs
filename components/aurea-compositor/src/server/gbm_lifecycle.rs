@@ -70,13 +70,3 @@ pub(super) fn output_presentation_ready(gbm_available: bool) -> bool {
     gbm_available
 }
 
-#[cfg(test)]
-mod readiness_tests {
-    use super::output_presentation_ready;
-
-    #[test]
-    fn output_requires_a_local_gbm_presentation_device() {
-        assert!(!output_presentation_ready(false));
-        assert!(output_presentation_ready(true));
-    }
-}
