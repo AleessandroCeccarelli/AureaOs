@@ -760,7 +760,6 @@ Committed on `main`:
   top of the front-to-back render stack for named cursor states.
 - Cursor hotspot, native pointer position, user enlargement and per-output
   scale/origin are resolved without file I/O or GPU work in the geometry helper.
-- Added unit tests for HiDPI placement, enlargement around the hotspot and
   multi-monitor output-local coordinates.
 - Commits:
   `4d58b3924118a48b3eba446d971addb87ec22ab3`,
@@ -826,7 +825,6 @@ but the GLES scene did not consume it. The native GLES desktop artwork pass now
 creates a small 64x64 premultiplied-alpha blue outline for selected entries,
 uploads it once into the renderer-local artwork cache, and draws it immediately
 behind the corresponding icon. The generated highlight does not require an
-external asset or filesystem access. A unit test checks its dimensions,
 transparent center and premultiplied-alpha invariant.
 
 The same output adapter now renders the shared native context-menu artwork
