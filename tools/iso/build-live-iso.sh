@@ -150,6 +150,40 @@ if [[ "$RESUME" == "1" ]]; then
         echo "Cannot resume: KIWI description or prepared root metadata is missing." >&2
         exit 1
     }
+    # KIWI system create reads the normalized config stored inside the
+    # prepared root, not only description/config.xml. When resuming after a
+    # GRUB profile fix, synchronize the current bootloader attributes so the
+    # generated ISO does not silently retain stale terminal/input settings.
+    sudo python3 - "$PROFILE_SOURCE/config.xml" "$ROOT_TREE/image/config.xml" <<'PY'
+import os
+import sys
+import tempfile
+import xml.etree.ElementTree as ET
+
+profile_path, prepared_path = sys.argv[1:]
+profile = ET.parse(profile_path).getroot()
+prepared_tree = ET.parse(prepared_path)
+prepared = prepared_tree.getroot()
+profile_bootloader = profile.find("./preferences/type/bootloader")
+prepared_bootloader = prepared.find("./preferences/type/bootloader")
+if profile_bootloader is None or prepared_bootloader is None:
+    raise SystemExit("AureaOS ISO resume: GRUB bootloader element is missing")
+prepared_bootloader.attrib.clear()
+prepared_bootloader.attrib.update(profile_bootloader.attrib)
+directory = os.path.dirname(prepared_path)
+fd, temporary_path = tempfile.mkstemp(prefix=".config.xml.", dir=directory)
+try:
+    with os.fdopen(fd, "wb") as stream:
+        prepared_tree.write(stream, encoding="utf-8", xml_declaration=True)
+    os.replace(temporary_path, prepared_path)
+except BaseException:
+    try:
+        os.unlink(temporary_path)
+    except FileNotFoundError:
+        pass
+    raise
+print("Synchronized prepared KIWI GRUB settings:", " ".join(f"{key}={value}" for key, value in profile_bootloader.attrib.items()))
+PY
 else
     if [[ -e "$BUILD_ROOT" || -L "$BUILD_ROOT" ]]; then
         echo "Build workspace already exists: $BUILD_ROOT" >&2
