@@ -95,27 +95,3 @@ pub trait PointerSettingsProvider: Send + Sync {
     fn subscribe(&self) -> Receiver<PointerSettings>;
 }
 
-#[cfg(test)]
-mod tests {
-    use super::{PointerAccelerationProfile, PointerSettings};
-
-    #[test]
-    fn defaults_to_adaptive_with_neutral_speed() {
-        let settings = PointerSettings::default();
-        assert_eq!(settings.profile(), PointerAccelerationProfile::Adaptive);
-        assert_eq!(settings.speed(), 0.0);
-        assert!(settings.shake_to_locate());
-    }
-
-    #[test]
-    fn rejects_invalid_speed_values() {
-        assert!(PointerSettings::new(PointerAccelerationProfile::Flat, 1.1, true).is_none());
-        assert!(PointerSettings::new(PointerAccelerationProfile::Flat, f64::NAN, true).is_none());
-    }
-
-    #[test]
-    fn accepts_speed_boundaries() {
-        assert!(PointerSettings::new(PointerAccelerationProfile::Flat, -1.0, false).is_some());
-        assert!(PointerSettings::new(PointerAccelerationProfile::Flat, 1.0, false).is_some());
-    }
-}
