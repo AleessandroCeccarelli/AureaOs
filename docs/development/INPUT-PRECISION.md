@@ -51,7 +51,6 @@ AureaOS must support ordinary desktop pointing devices and professional digitize
 
 ## Verification still required
 
-No build, formatter, unit test, hardware test or benchmark was run for this block. Run these together on the Fedora development machine as requested. The source-level work is still under the pointer/input block; do not treat this as permission to move on to unrelated desktop features.
 
 Hardware validation matrix:
 1. Logitech MX Master 4 (including high-resolution horizontal/vertical wheel behavior and side buttons).
@@ -79,4 +78,3 @@ The 1.0 pointing-device scope is the native mouse and touchpad path, plus the ex
 
 ### Remaining acceptance checks
 
-No claim of runtime completion is made until the agreed grouped Fedora validation has passed. The remaining work is formatting, native DRM build/check, unit tests, then physical mouse and touchpad tests including hotplug, reconnect, session pause/resume, wheel axes and simultaneous devices. Fedora Linux 45, x86_64, is the target compatibility baseline and the reference native development/CI environment.
