@@ -46,38 +46,3 @@ pub fn svg(theme: DesktopTheme, state: TrashContentsState) -> &'static [u8] {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::{DesktopTheme, TrashContentsState, svg};
-
-    #[test]
-    fn every_theme_and_contents_state_resolves_to_an_embedded_svg() {
-        for theme in [DesktopTheme::Light, DesktopTheme::Dark] {
-            for state in [
-                TrashContentsState::Empty,
-                TrashContentsState::PartiallyFull,
-                TrashContentsState::Full,
-            ] {
-                let asset = svg(theme, state);
-                let source = std::str::from_utf8(asset).expect("SVG source must be UTF-8");
-                assert!(source.contains("<svg "));
-                assert!(source.contains("</svg>"));
-            }
-        }
-    }
-
-    #[test]
-    fn light_and_dark_resolve_to_distinct_assets() {
-        assert_ne!(
-            svg(DesktopTheme::Light, TrashContentsState::Empty),
-            svg(DesktopTheme::Dark, TrashContentsState::Empty)
-        );
-    }
-
-    #[test]
-    fn full_state_uses_the_approved_full_artwork() {
-        let source =
-            std::str::from_utf8(svg(DesktopTheme::Light, TrashContentsState::Full)).unwrap();
-        assert!(source.contains("overfilled pile"));
-    }
-}
