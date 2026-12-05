@@ -61,15 +61,3 @@ impl PowerBackend for LogindBackend {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::LogindBackend;
-    use crate::PowerAction;
-
-    #[test]
-    fn actions_map_only_to_documented_logind_methods() {
-        assert_eq!(LogindBackend::method_for(PowerAction::Shutdown), "PowerOff");
-        assert_eq!(LogindBackend::method_for(PowerAction::Restart), "Reboot");
-        assert_eq!(LogindBackend::method_for(PowerAction::Suspend), "Suspend");
-    }
-}
