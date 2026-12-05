@@ -5,7 +5,6 @@ set -Eeuo pipefail
 # Coarse installer preflight. The compositor performs authoritative EGL/GLES
 # and DRM/KMS presentation checks when the graphical session starts.
 readonly RECOMMENDED_MEMORY_KIB=$((8 * 1024 * 1024))
-CPUINFO_PATH="${AUREAOS_CPUINFO_PATH:-/proc/cpuinfo}"
 MEMINFO_PATH="${AUREAOS_MEMINFO_PATH:-/proc/meminfo}"
 
 failures=0

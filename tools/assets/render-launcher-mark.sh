@@ -8,8 +8,10 @@
 
 set -euo pipefail
 
-readonly SCRIPT_DIR="$(cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-readonly REPO_ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd)"
+SCRIPT_DIR="$(cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly SCRIPT_DIR
+REPO_ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd)"
+readonly REPO_ROOT
 readonly SOURCE="${REPO_ROOT}/aurea-human-interfaces/icons/source/system/aureaos-launcher-symbol.svg"
 readonly OUTPUT_ROOT="${REPO_ROOT}/aurea-human-interfaces/icons/generated/launcher"
 readonly SIZES=(96 128 192 256)

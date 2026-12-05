@@ -9,8 +9,10 @@
 
 set -euo pipefail
 
-readonly SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-readonly REPO_ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd)"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+readonly SCRIPT_DIR
+REPO_ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd)"
+readonly REPO_ROOT
 readonly SOURCE_ROOT="${REPO_ROOT}/aurea-human-interfaces/icons/source/system/trash"
 readonly OUTPUT_ROOT="${REPO_ROOT}/aurea-human-interfaces/icons/generated/trash"
 readonly SIZES=(64 96 128 192)
