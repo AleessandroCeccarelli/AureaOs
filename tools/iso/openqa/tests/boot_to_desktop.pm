@@ -4,19 +4,9 @@ use Mojo::Base 'basetest';
 use testapi;
 
 sub run {
-    # The release ISO deliberately targets the physical display console only.
-    # For this isolated VM run, append a serial console to the existing GRUB
-    # kernel line so os-autoinst can observe early boot without changing the ISO.
-    sleep 4;
-    send_key 'e';
-    sleep 2;
-    # GRUB's editor omits the menuentry declaration: set gfxpayload is first,
-    # echo Loading kernel is second, and the linux command is third.
-    send_key 'down' for 1 .. 2;
-    send_key 'end';
-    type_string ' console=ttyS0,115200n8 systemd.log_target=console systemd.log_level=info';
-    sleep 1;
-    send_key 'ctrl-x';
+    # Let GRUB's normal countdown boot the default entry. The ISO includes a
+    # serial diagnostic console, so the test never edits GRUB interactively.
+    sleep 20;
 
     # Keep evidence even when boot fails before systemd reaches the session.
     save_screenshot;

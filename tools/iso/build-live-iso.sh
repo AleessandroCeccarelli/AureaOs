@@ -152,8 +152,8 @@ if [[ "$RESUME" == "1" ]]; then
     }
     # KIWI system create reads the normalized config stored inside the
     # prepared root, not only description/config.xml. When resuming after a
-    # GRUB profile fix, synchronize the current bootloader attributes so the
-    # generated ISO does not silently retain stale terminal/input settings.
+    # boot profile fix, synchronize bootloader and kernel command-line settings
+    # so the generated ISO does not silently retain stale values.
     sudo python3 - "$PROFILE_SOURCE/config.xml" "$ROOT_TREE/image/config.xml" <<'PY'
 import os
 import sys
@@ -164,10 +164,13 @@ profile_path, prepared_path = sys.argv[1:]
 profile = ET.parse(profile_path).getroot()
 prepared_tree = ET.parse(prepared_path)
 prepared = prepared_tree.getroot()
+profile_type = profile.find("./preferences/type")
+prepared_type = prepared.find("./preferences/type")
 profile_bootloader = profile.find("./preferences/type/bootloader")
 prepared_bootloader = prepared.find("./preferences/type/bootloader")
-if profile_bootloader is None or prepared_bootloader is None:
+if any(node is None for node in (profile_type, prepared_type, profile_bootloader, prepared_bootloader)):
     raise SystemExit("AureaOS ISO resume: GRUB bootloader element is missing")
+prepared_type.set("kernelcmdline", profile_type.get("kernelcmdline", ""))
 prepared_bootloader.attrib.clear()
 prepared_bootloader.attrib.update(profile_bootloader.attrib)
 directory = os.path.dirname(prepared_path)
@@ -182,7 +185,7 @@ except BaseException:
     except FileNotFoundError:
         pass
     raise
-print("Synchronized prepared KIWI GRUB settings:", " ".join(f"{key}={value}" for key, value in profile_bootloader.attrib.items()))
+print("Synchronized prepared KIWI boot settings:", f"kernelcmdline={profile_type.get('kernelcmdline', '')}", " ".join(f"{key}={value}" for key, value in profile_bootloader.attrib.items()))
 PY
 else
     if [[ -e "$BUILD_ROOT" || -L "$BUILD_ROOT" ]]; then

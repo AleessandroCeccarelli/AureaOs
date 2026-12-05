@@ -19,7 +19,7 @@ Questo documento descrive la procedura operativa per trasformare uno snapshot pu
 - dracut con `dracut-kiwi-live` e percorso Live KIWI `flags="overlay"`.
 - SquashFS per il filesystem Live in sola lettura.
 - GRUB2 generato da KIWI nel layout UEFI standard (`firmware="efi"`; Secure Boot disabilitato per Roma 1.0), con `gfxterm`, modalità video preferita dal firmware e risoluzioni di ripiego.
-- La console di ripristino del kernel resta sul terminale virtuale fisico (`console=tty0`); non aggiungere una console seriale senza un vero terminale seriale configurato.
+- L'output kernel resta sul terminale virtuale fisico (`console=tty0`) ed è duplicato sulla console seriale `ttyS0` per i log di avvio in QEMU/openQA; la sessione desktop usa tty1 e la console di ripristino tty2.
 - Nessuna UKI personalizzata, nessuna EFI image dimensionata manualmente, nessun catalogo El Torito scritto a mano e nessuna fase separata di mastering ISO.
 
 L'ambiente di build e la destinazione sono entrambi Fedora Linux 45 x86_64. Il coordinatore ISO rifiuta un host con una release differente. Nell'immagine destinazione non viene installato un desktop environment: la sessione grafica è AureaOS.

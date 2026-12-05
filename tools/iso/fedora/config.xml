@@ -15,7 +15,7 @@
     <timezone>Europe/Rome</timezone>
     <locale>it_IT</locale>
     <keytable>it</keytable>
-    <type image="iso" primary="true" firmware="efi" eficsm="false" flags="overlay" filesystem="squashfs" squashfscompression="gzip" fscreateoptions="-processors 1 -b 1M" kernelcmdline="console=tty0">
+    <type image="iso" primary="true" firmware="efi" eficsm="false" flags="overlay" filesystem="squashfs" squashfscompression="gzip" fscreateoptions="-processors 1 -b 1M" kernelcmdline="console=tty0 console=ttyS0,115200n8">
       <bootloader name="grub2" output_console="gfxterm" input_console="at_keyboard" video_mode="auto,1920x1080,1600x900,1366x768,1280x800,1280x720,1024x768" timeout_style="menu"/>
     </type>
   </preferences>

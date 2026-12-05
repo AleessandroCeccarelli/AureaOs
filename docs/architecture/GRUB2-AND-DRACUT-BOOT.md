@@ -17,7 +17,7 @@ The image description selects `firmware="efi"` (standard UEFI without Secure Boo
 
 The GRUB2 configuration explicitly selects `gfxterm`, keyboard input and a comma-separated video-mode list beginning with `auto` (the firmware-preferred mode), followed by common UEFI resolution fallbacks. KIWI passes `video_mode` to GRUB's `gfxmode`; the firmware must expose the requested mode for it to be usable. The actual list must be inspected with GRUB's `videoinfo` command on the target Lenovo.
 
-The kernel command line uses `console=tty0` so dracut's recovery console remains on the physical virtual terminal. Do not append `console=ttyS0` unless a serial console is deliberately configured and available. When multiple kernel consoles are specified, Linux sends output to all of them and normally associates `/dev/console` with the last registered device; if that device is unavailable, the kernel may associate it with the first registered device. The image intentionally avoids requesting an unused serial console.
+The kernel command line uses both `console=tty0` and `console=ttyS0,115200n8`. Kernel output remains visible on the physical virtual terminal, while the serial console provides boot diagnostics to QEMU/openQA. If a target has no serial device, Linux falls back to the available console; AureaOS's graphical session runs independently on tty1 and its recovery console remains on tty2.
 
 ## Why this replaces the custom boot generator
 
