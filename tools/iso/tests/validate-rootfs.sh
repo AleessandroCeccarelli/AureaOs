@@ -16,6 +16,25 @@ rpm --root "$ROOTFS" -qa --qf '%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}\n' |
     sort >"$REPORT_DIR/rpm-inventory.txt"
 [[ -s "$REPORT_DIR/rpm-inventory.txt" ]] || fail "target RPM inventory is empty"
 
+# AureaOS ships its own Smithay/Wayland desktop and GLES2 renderer. Reject
+# desktop environments and Vulkan runtime packages even if they arrive through
+# a transitive dependency rather than the explicit KIWI package list.
+FORBIDDEN_RPM_PATTERNS=(
+    '^(gnome|gnome-shell|gnome-session|gnome-control-center|gnome-software)(-|$)'
+    '^(kde(-|$)|plasma(-|$)|kwin(-|$)|sddm(-|$)|kf[0-9]+-)'
+    '^(vulkan|vulkan-loader|vulkan-tools|vulkan-validation-layers|libvulkan|mesa-vulkan)(-|$)'
+)
+: >"$REPORT_DIR/forbidden-rpms.txt"
+for pattern in "${FORBIDDEN_RPM_PATTERNS[@]}"; do
+    if grep -Ei "$pattern" "$REPORT_DIR/rpm-inventory.txt" >>"$REPORT_DIR/forbidden-rpms.txt"; then
+        continue
+    fi
+done
+if [[ -s "$REPORT_DIR/forbidden-rpms.txt" ]]; then
+    cat "$REPORT_DIR/forbidden-rpms.txt" >&2
+    fail "GNOME, KDE/Plasma, or Vulkan packages are present in the AureaOS image"
+fi
+
 # Minimum Fedora 45 package closure for live boot, logind and Smithay DRM/GBM/EGL/GLES.
 REQUIRED_PACKAGES=(
     systemd systemd-pam systemd-udev kernel dracut dracut-kiwi-live
