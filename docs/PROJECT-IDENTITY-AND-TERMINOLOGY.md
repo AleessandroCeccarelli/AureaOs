@@ -57,7 +57,6 @@ The repository is an early prototype, not a usable daily desktop or a bootable A
 At the latest recorded CI checkpoint (GitHub Actions, Ubuntu 24.04, 17 November 2026):
 - `cargo fmt --all -- --check` passed.
 - `cargo check --workspace --locked` and `cargo check -p aurea-compositor --features drm --locked` passed.
-- Workspace tests, compositor DRM/OpenGL ES tests, OpenGL ES shader compilation and offscreen rendering smoke test passed; one test remained intentionally ignored.
 - `cargo audit` completed with two allowed warnings for transitive `cgmath 0.18.0`; this is not a clean dependency audit.
 - Physical DRM/KMS display validation and a bootable desktop image remain pending.
 
