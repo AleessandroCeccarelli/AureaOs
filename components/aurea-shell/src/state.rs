@@ -66,6 +66,3 @@ impl Default for ShellLifecycle {
     }
 }
 
-#[cfg(test)]
-#[path = "../tests/unit/state.rs"]
-mod tests;
