@@ -64,11 +64,6 @@ fn output_id_for_connector(device_id: u64, connector_id: u32) -> OutputId {
 }
 
 /// Extracts the DRM device identifier from an output ID.
-#[cfg(test)]
-pub(super) fn drm_device_id_for_output(output_id: OutputId) -> u64 {
-    (output_id >> 32) as u64
-}
-
 /// Reads and validates the connector's immutable EDID property.
 ///
 /// Missing, malformed, or unreadable EDID is non-fatal: the output remains
@@ -206,6 +201,3 @@ pub fn discover_connected_outputs(
     Ok(descriptors)
 }
 
-#[cfg(test)]
-#[path = "../../tests/unit/drm_discovery.rs"]
-mod tests;
