@@ -80,7 +80,7 @@ if ! unsquashfs -no-progress -no-xattrs -d "$TEMP/rootfs" "$TEMP/squashfs.img" >
         "unsquashfs: $(head -n 1 "$TEMP/unsquashfs-version.txt")" \
         "xorriso: $(head -n 1 "$TEMP/xorriso-version.txt")" \
         "ISO SHA-256: $(awk '{print $1}' "$TEMP/iso.sha256")" >&2
-    cat "$SQUASHFS_INFO" >&2
+    printf '%s\n' "$SQUASHFS_INFO" >&2
     cat "$TEMP/unsquashfs-extract.log" >&2
     fail "full SquashFS extraction failed; diagnostics are shown above"
 fi
