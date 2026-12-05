@@ -125,7 +125,6 @@ The Wayland compositor supplies trusted presentation and output lifecycle inform
 
 The current compositor provides output lifecycle management, publishes registered outputs as Wayland output globals, and routes first post-modeset frames through Smithay presenters before committing the logical configuration.
 
-The source contains the Smithay GLES2/EGL frame presenter and transactional physical mode-setting path. The display-manager bridge submits validated requests to this owner. Integrated Fedora builds, automated tests, and representative physical-display validation are required before this block can be called complete.
 
 The compositor should not contain the entire adaptive policy engine.
 
@@ -184,7 +183,6 @@ The work is delivered incrementally. Current implementation status and remaining
 7. **VRR capability detection — planned.** Detect effective support across the complete display pipeline.
 8. **Controlled VRR enablement — planned.** Add VRR only where the complete pipeline supports it and safe transitions can be guaranteed.
 9. **Display policy — planned.** Implement context-aware policy, safeguards, and per-display settings.
-10. **Validation — required.** Test different drivers, monitors, hotplug, suspend/resume, and multi-monitor configurations.
 
 No specific minimum or maximum refresh rate is guaranteed by AureaOS.
 
@@ -196,7 +194,6 @@ The compositor now contains an initial, independently testable mathematical foun
 
 - `output/scale.rs` represents scale factors as an exact numerator over 120, matching the Wayland fractional-scale convention. It provides checked logical/physical coordinate conversions and extent conversion.
 - `output/coordinates.rs` separates global logical coordinates from output-local physical pixels. It defines half-open logical output bounds so adjacent monitor edges have deterministic ownership.
-- The foundation includes unit tests for common scale factors, negative coordinates, overflow rejection, and mixed-scale output boundaries.
 
 The rational scale is now also carried as an optional per-output setting in `DisplayOutput`. The output manager can configure it, automatic output placement uses the resulting logical width, pointer bounds use the effective scale, render targets retain the rational value, and Smithay receives a `Scale::Custom` value with a legacy integer advertisement.
 
@@ -312,7 +309,6 @@ caller commit the candidate and publish the replacement Wayland output.
 
 The existing `configure_output` convenience method still performs an
 immediate logical-only change. It must not be used as the physical modeset
-entry point. The staged API and its isolation test are in place, but the
 end-to-end request queue from display settings through KMS completion to the
 Wayland commit is not yet connected. Until that integration is complete,
 physical mode changes must not be advertised as fully transactional.
@@ -417,5 +413,3 @@ replacement monitor before disabling the monitor it replaces). Duplicate IDs,
 unknown outputs, unsupported modes, invalid scales, and invalid final bounds
 still reject the entire candidate without mutating live state.
 
-A regression test covers replacement at the active-output limit. This remains
-a logical staging test; it does not exercise KMS or Wayland publication.
