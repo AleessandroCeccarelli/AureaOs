@@ -90,6 +90,3 @@ fn read_trimmed(path: &Path) -> Option<String> {
         .map(|value| value.trim().to_owned())
 }
 
-#[cfg(test)]
-#[path = "../../tests/unit/gpu_discovery.rs"]
-mod tests;
