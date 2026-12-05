@@ -4,9 +4,19 @@ use Mojo::Base 'basetest';
 use testapi;
 
 sub run {
-    # Let GRUB's normal countdown boot the default entry. The ISO includes a
-    # serial diagnostic console, so the test never edits GRUB interactively.
-    sleep 20;
+    # Add a serial console only to this QEMU boot. The production ISO keeps
+    # console=tty0 so physical machines without a UART do not spawn a
+    # repeatedly failing serial-getty@ttyS0 service.
+    sleep 4;
+    send_key 'e';
+    sleep 2;
+    # In KIWI's generated menu, set gfxpayload and the status echo precede
+    # the linux command in GRUB's editor.
+    send_key 'down' for 2;
+    send_key 'end';
+    type_string ' console=ttyS0,115200n8 systemd.log_target=console systemd.log_level=info';
+    sleep 1;
+    send_key 'ctrl-x';
 
     # Keep evidence even when boot fails before systemd reaches the session.
     save_screenshot;
