@@ -81,6 +81,8 @@ Resume checks the exact source commit and the successful-prepare marker before r
 
 ## 5. Automatic validation
 
+The production validator is `tools/iso/validate-live-image.sh`; the ISO coordinator invokes it after KIWI `system create` and before publishing the candidate or stable alias. It is an image-integrity utility, not a source test suite.
+
 The validator checks:
 
 - The extracted El Torito UEFI FAT image and `EFI/BOOT/BOOTX64.EFI`.
