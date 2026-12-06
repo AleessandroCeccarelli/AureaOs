@@ -39,7 +39,28 @@ done
 # Require Fedora's full in-tree kernel module package and the firmware subpackages
 # split out of linux-firmware. Do not select or install a driver for one specific
 # machine: kernel/udev bind the appropriate in-tree driver at boot.
-for hardware_package in kernel-modules amd-gpu-firmware intel-gpu-firmware nvidia-gpu-firmware; do
+for hardware_package in \
+    kernel-modules \
+    amd-gpu-firmware \
+    intel-gpu-firmware \
+    nvidia-gpu-firmware \
+    amd-ucode-firmware \
+    atheros-firmware \
+    brcmfmac-firmware \
+    cirrus-audio-firmware \
+    intel-audio-firmware \
+    iwlbluetooth-firmware \
+    iwlegacy-firmware \
+    iwlwifi-dvm-firmware \
+    iwlwifi-mld-firmware \
+    iwlwifi-mvm-firmware \
+    libertas-firmware \
+    mediatek-firmware \
+    mt7xxx-firmware \
+    nxpwireless-firmware \
+    qcom-firmware \
+    realtek-firmware \
+    tiwilink-firmware; do
     rpm -q "$hardware_package" >/dev/null 2>&1 || fail "universal hardware support package is missing: $hardware_package"
 done
 
