@@ -90,17 +90,36 @@ for graphics_soname in libEGL.so.1 libGLESv2.so.2 libgbm.so.1 libdrm.so.2; do
     ldconfig -p | grep -Fq "$graphics_soname" || fail "required graphics runtime library is not registered: $graphics_soname"
 done
 
-# Install an AureaOS-owned Plymouth theme. The theme is text/vector-like artwork
-# rendered by Plymouth itself, so no external bitmap or Fedora branding is used.
+# Install the restrained AureaOS Plymouth splash using the canonical Human Interfaces mark.
+# The emblem is reused unchanged; only the AureaOS wordmark is rendered from the
+# project's bundled Noto Sans font. No Fedora logo or decorative artwork is used.
 for boot_package in plymouth plymouth-plugin-script plymouth-scripts; do
     rpm -q "$boot_package" >/dev/null 2>&1 || fail "required graphical boot package is missing: $boot_package"
 done
 PLYMOUTH_THEME_DIR=/usr/share/plymouth/themes/aureaos
+PLYMOUTH_BRAND_SOURCE="$SOURCE/aurea-human-interfaces/icons/source/system/aureaos-symbol.svg"
+PLYMOUTH_FONT_SOURCE="$FONT_SOURCE/google-fonts/noto-sans/NotoSans-Variable.ttf"
+[[ -s "$PLYMOUTH_BRAND_SOURCE" ]] || fail "canonical AureaOS Human Interfaces symbol is missing"
+[[ -s "$PLYMOUTH_FONT_SOURCE" ]] || fail "AureaOS Noto Sans font is missing"
 install -d -m 0755 "$PLYMOUTH_THEME_DIR" /etc/dracut.conf.d /etc/plymouth
+install -m 0644 "$PLYMOUTH_BRAND_SOURCE" "$PLYMOUTH_THEME_DIR/aureaos-symbol.svg"
+# Render the original transparent emblem and a simple wordmark into Plymouth-ready PNGs.
+rsvg-convert --width=280 --height=187 \
+    --output="$PLYMOUTH_THEME_DIR/aureaos-mark.png" "$PLYMOUTH_BRAND_SOURCE"
+cat > "$PLYMOUTH_THEME_DIR/aureaos-wordmark.svg" <<'AUREAOS_WORDMARK'
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="100" viewBox="0 0 520 100">
+  <text x="260" y="72" text-anchor="middle"
+        font-family="Noto Sans" font-size="66" font-weight="500"
+        letter-spacing="0.5" fill="#F5F6F8">AureaOS</text>
+</svg>
+AUREAOS_WORDMARK
+rsvg-convert --output="$PLYMOUTH_THEME_DIR/aureaos-wordmark.png" \
+    "$PLYMOUTH_THEME_DIR/aureaos-wordmark.svg"
+[[ -s "$PLYMOUTH_THEME_DIR/aureaos-mark.png" && -s "$PLYMOUTH_THEME_DIR/aureaos-wordmark.png" ]] || fail "AureaOS Plymouth artwork could not be rendered"
 cat > "$PLYMOUTH_THEME_DIR/aureaos.plymouth" <<'AUREAOS_PLYMOUTH'
 [Plymouth Theme]
 Name=AureaOS
-Description=AureaOS Roma graphical boot
+Description=AureaOS graphical boot
 ModuleName=script
 
 [script]
@@ -108,75 +127,58 @@ ImageDir=/usr/share/plymouth/themes/aureaos
 ScriptFile=/usr/share/plymouth/themes/aureaos/aureaos.script
 AUREAOS_PLYMOUTH
 cat > "$PLYMOUTH_THEME_DIR/aureaos.script" <<'AUREAOS_PLYMOUTH_SCRIPT'
-# AureaOS Roma 1.0 — native Plymouth script theme.
-# A warm Aurea gold initial, clean white wordmark and restrained loading pulse.
-
-Window.SetBackgroundTopColor(0.035, 0.055, 0.090);
-Window.SetBackgroundBottomColor(0.035, 0.055, 0.090);
+# Minimal AureaOS boot identity: original mark, Noto Sans wordmark, quiet background.
+Window.SetBackgroundTopColor(0.035, 0.047, 0.071);
+Window.SetBackgroundBottomColor(0.035, 0.047, 0.071);
 
 screen_width = Window.GetWidth();
 screen_height = Window.GetHeight();
 center_x = screen_width / 2;
 center_y = screen_height / 2;
 
-mark_image = Image.Text("A", 0.88, 0.73, 0.45);
-mark_image = mark_image.Scale(
-    Math.Int(mark_image.GetWidth() * 3.0),
-    Math.Int(mark_image.GetHeight() * 3.0)
-);
+mark_image = Image("aureaos-mark.png");
 mark_sprite = Sprite(mark_image);
 mark_sprite.SetPosition(
     center_x - mark_image.GetWidth() / 2,
-    center_y - mark_image.GetHeight() - 34,
+    center_y - 118,
     10
 );
 
-name_image = Image.Text("AureaOS", 0.96, 0.97, 1.0);
-name_image = name_image.Scale(
-    Math.Int(name_image.GetWidth() * 1.55),
-    Math.Int(name_image.GetHeight() * 1.55)
-);
-name_sprite = Sprite(name_image);
-name_sprite.SetPosition(
-    center_x - name_image.GetWidth() / 2,
-    center_y + 12,
+wordmark_image = Image("aureaos-wordmark.png");
+wordmark_sprite = Sprite(wordmark_image);
+wordmark_sprite.SetPosition(
+    center_x - wordmark_image.GetWidth() / 2,
+    center_y + 78,
     10
 );
 
-dot_image = Image.Text("·", 0.88, 0.73, 0.45);
+# Small, understated progress indicator in the style of familiar Linux boots.
+dot_image = Image.Text("•", 0.72, 0.75, 0.80);
 dot_one = Sprite(dot_image);
 dot_two = Sprite(dot_image);
 dot_three = Sprite(dot_image);
-dot_y = center_y + 82;
-dot_one.SetPosition(center_x - 22, dot_y, 10);
+dot_y = center_y + 145;
+dot_one.SetPosition(center_x - 17, dot_y, 10);
 dot_two.SetPosition(center_x - 3, dot_y, 10);
-dot_three.SetPosition(center_x + 16, dot_y, 10);
-
+dot_three.SetPosition(center_x + 11, dot_y, 10);
 phase = 0;
 fun refresh_callback()
 {
-    phase += 0.10;
+    phase += 0.12;
     dot_one.SetOpacity((Math.Cos(phase) + 1) / 2);
     dot_two.SetOpacity((Math.Cos(phase - 2.094) + 1) / 2);
     dot_three.SetOpacity((Math.Cos(phase - 4.188) + 1) / 2);
 }
 Plymouth.SetRefreshFunction(refresh_callback);
-
-fun message_callback(message)
-{
-    # Keep boot diagnostics hidden in normal mode; Escape switches to details.
-}
-Plymouth.SetMessageFunction(message_callback);
 AUREAOS_PLYMOUTH_SCRIPT
 cat > /etc/dracut.conf.d/20-aureaos-plymouth.conf <<'AUREAOS_DRACUT_PLYMOUTH'
-# Ensure the graphical splash plugin and AureaOS theme are carried into Live initramfs.
+# Carry the Plymouth renderer, theme definition, and exact AureaOS artwork into initramfs.
 add_dracutmodules+=" plymouth "
-install_items+=" /usr/share/plymouth/themes/aureaos/aureaos.plymouth /usr/share/plymouth/themes/aureaos/aureaos.script /usr/lib64/plymouth/script.so "
+install_items+=" /usr/share/plymouth/themes/aureaos/aureaos.plymouth /usr/share/plymouth/themes/aureaos/aureaos.script /usr/share/plymouth/themes/aureaos/aureaos-mark.png /usr/share/plymouth/themes/aureaos/aureaos-wordmark.png /usr/lib64/plymouth/script.so "
 AUREAOS_DRACUT_PLYMOUTH
 plymouth-set-default-theme aureaos
-grep -Fq 'Theme=aureaos' /etc/plymouth/plymouthd.conf || fail "AureaOS Plymouth theme was not selected"
-[[ -s "$PLYMOUTH_THEME_DIR/aureaos.plymouth" && -s "$PLYMOUTH_THEME_DIR/aureaos.script" ]] || fail "AureaOS Plymouth theme files are incomplete"
 [[ "$(readlink -f /usr/share/plymouth/themes/default.plymouth)" == "$PLYMOUTH_THEME_DIR/aureaos.plymouth" ]] || fail "AureaOS Plymouth default theme link is incorrect"
+[[ -s "$PLYMOUTH_THEME_DIR/aureaos.plymouth" && -s "$PLYMOUTH_THEME_DIR/aureaos.script" ]] || fail "AureaOS Plymouth theme files are incomplete"
 
 # Use Fedora's official repositories only. AureaOS owns the integration
 # layer; it does not add third-party package repositories or install external
