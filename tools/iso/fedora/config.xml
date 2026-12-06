@@ -52,6 +52,8 @@
     <package name="bash"/>
     <package name="dnf5"/>
     <package name="flatpak"/>
+    <!-- Generic logo provider satisfies Fedora system-logos dependencies without Fedora trademarks. -->
+    <package name="generic-logos"/>
     <package name="generic-release"/>
     <package name="fedora-gpg-keys"/>
     <package name="ca-certificates"/>
