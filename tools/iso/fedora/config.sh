@@ -140,7 +140,7 @@ mark_image = Image("aureaos-mark.png");
 mark_sprite = Sprite(mark_image);
 mark_sprite.SetPosition(
     center_x - mark_image.GetWidth() / 2,
-    center_y - 118,
+    center_y - 169,
     10
 );
 
@@ -148,7 +148,7 @@ wordmark_image = Image("aureaos-wordmark.png");
 wordmark_sprite = Sprite(wordmark_image);
 wordmark_sprite.SetPosition(
     center_x - wordmark_image.GetWidth() / 2,
-    center_y + 78,
+    center_y + 32,
     10
 );
 
@@ -157,7 +157,7 @@ dot_image = Image.Text("•", 0.72, 0.75, 0.80);
 dot_one = Sprite(dot_image);
 dot_two = Sprite(dot_image);
 dot_three = Sprite(dot_image);
-dot_y = center_y + 145;
+dot_y = center_y + 150;
 dot_one.SetPosition(center_x - 17, dot_y, 10);
 dot_two.SetPosition(center_x - 3, dot_y, 10);
 dot_three.SetPosition(center_x + 11, dot_y, 10);
