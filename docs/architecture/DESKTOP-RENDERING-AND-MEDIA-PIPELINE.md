@@ -105,7 +105,7 @@ The repository contains:
 - systemd/PAM/logind session integration.
 - Runtime asset generation and installation.
 - Runtime shared-library checks.
-- Structural UEFI/GRUB/LiveOS/AureaOS payload validator: `tools/iso/tests/validate-live-image.sh`.
+- Structural UEFI/GRUB/LiveOS/AureaOS payload validator: `tools/iso/validate-live-image.sh`.
 - Recovery console and diagnostic script.
 
 The latest completed source CI run is [47328768897](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47328768897), which passed Rust formatting, dependency audit, Fedora 45 media/desktop compatibility, and Fedora 45 build/test workspace including DRM/GLES checks. The additional tty2 getty enablement validation, including a ShellCheck quoting correction from the first attempt, is under CI in [run 47344433370](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47344433370).
