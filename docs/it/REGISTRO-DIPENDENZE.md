@@ -14,7 +14,7 @@ Il registro distingue una scelta architetturale da un pacchetto effettivamente r
 
 | Scopo | Pacchetto Fedora 45 | Stato / regola |
 |---|---|---|
-| Base dei file di release | `generic-release` | Selezionato nel bootstrap e nel profilo KIWI come alternativa rispettosa dei marchi a `fedora-release`; l'hook applica poi l'identità AureaOS |
+| Base dei file di release | `generic-release` | Selezionato nel bootstrap e nel profilo KIWI come alternativa rispettosa dei marchi a `fedora-release`; l'hook applica poi l'identità AureaOS |\n| Provider dei loghi generici | `generic-logos` | Selezionato esplicitamente nel profilo immagine per soddisfare le dipendenze generiche `system-logos` senza installare il provider con marchio Fedora; il tema Plymouth AureaOS fornisce la grafica di avvio visibile |
 | Pacchetto release con marchio Fedora | `fedora-release` | Non deve essere installato nell'immagine AureaOS con marchio proprio |
 | Loghi e note di rilascio Fedora | `fedora-logos`, `fedora-release-notes` | Non devono essere installati o ridistribuiti nell'immagine AureaOS; si usano risorse e documentazione proprietarie |
 | Repository e chiavi Fedora | `fedora-repos`, `fedora-gpg-keys` | Mantenuti solo per scaricare pacchetti Fedora e verificarne le firme; nessun branding grafico Fedora |
