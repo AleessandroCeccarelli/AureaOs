@@ -232,7 +232,7 @@ fi
 # dependency for Smithay input handling. Restore the runtime closure after
 # KIWI prepare so it survives into the final Live root. veritysetup is needed
 # by the kiwi-live dracut module for dm-verity support.
-RUNTIME_PACKAGES=(veritysetup libinput)
+RUNTIME_PACKAGES=(veritysetup libinput pam)
 echo "Ensuring Fedora Live boot and input runtime packages are present..."
 sudo dnf --installroot="$ROOT_TREE" --releasever=45 install -y "${RUNTIME_PACKAGES[@]}"
 for package in "${RUNTIME_PACKAGES[@]}"; do

@@ -64,6 +64,7 @@
     <package name="util-linux"/>
     <package name="systemd"/>
     <package name="systemd-pam"/>
+    <package name="pam"/>
     <package name="systemd-udev"/>
     <package name="dbus-broker"/>
     <package name="dbus-daemon"/>
