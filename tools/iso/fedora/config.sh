@@ -171,11 +171,12 @@ AUREAOS_PLYMOUTH_SCRIPT
 cat > /etc/dracut.conf.d/20-aureaos-plymouth.conf <<'AUREAOS_DRACUT_PLYMOUTH'
 # Ensure the graphical splash plugin and AureaOS theme are carried into Live initramfs.
 add_dracutmodules+=" plymouth "
-install_items+=" /usr/share/plymouth/themes/aureaos/aureaos.plymouth /usr/share/plymouth/themes/aureaos/aureaos.script "
+install_items+=" /usr/share/plymouth/themes/aureaos/aureaos.plymouth /usr/share/plymouth/themes/aureaos/aureaos.script /usr/lib64/plymouth/script.so "
 AUREAOS_DRACUT_PLYMOUTH
 plymouth-set-default-theme aureaos
 grep -Fq 'Theme=aureaos' /etc/plymouth/plymouthd.conf || fail "AureaOS Plymouth theme was not selected"
 [[ -s "$PLYMOUTH_THEME_DIR/aureaos.plymouth" && -s "$PLYMOUTH_THEME_DIR/aureaos.script" ]] || fail "AureaOS Plymouth theme files are incomplete"
+[[ "$(readlink -f /usr/share/plymouth/themes/default.plymouth)" == "$PLYMOUTH_THEME_DIR/aureaos.plymouth" ]] || fail "AureaOS Plymouth default theme link is incorrect"
 
 # Use Fedora's official repositories only. AureaOS owns the integration
 # layer; it does not add third-party package repositories or install external
