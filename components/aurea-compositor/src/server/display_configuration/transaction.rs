@@ -159,6 +159,17 @@ mod tests {
     }
 
     #[test]
+    fn multi_output_completion_can_arrive_in_reverse_order() {
+        let mut transaction =
+            PendingDisplayConfiguration::new(candidate(), vec![11, 12], vec![11, 12]).unwrap();
+
+        assert!(transaction.on_vblank(12));
+        assert!(!transaction.is_ready());
+        assert!(transaction.on_vblank(11));
+        assert!(transaction.is_ready());
+    }
+
+    #[test]
     fn invalidation_prevents_commit_even_after_all_vblanks() {
         let mut transaction =
             PendingDisplayConfiguration::new(candidate(), vec![11], vec![11]).unwrap();

@@ -15,6 +15,23 @@ use smithay::reexports::drm::control::crtc;
 
 use crate::{drm::smithay_output::SmithayDrmOutput, output::OutputId};
 
+fn disable_presenters<'a, P: 'a>(
+    presenters: impl Iterator<Item = (OutputId, &'a mut P)>,
+    mut disable: impl FnMut(&mut P) -> Result<(), String>,
+) -> Result<(), String> {
+    let mut errors = Vec::new();
+    for (output_id, presenter) in presenters {
+        if let Err(error) = disable(presenter) {
+            errors.push(format!("output {output_id}: {error}"));
+        }
+    }
+    if errors.is_empty() {
+        Ok(())
+    } else {
+        Err(errors.join("; "))
+    }
+}
+
 /// Errors returned when the Smithay output ownership registry is inconsistent.
 #[derive(Debug)]
 pub(crate) enum SmithayOutputRegistryError {
@@ -44,10 +61,6 @@ impl std::error::Error for SmithayOutputRegistryError {}
 #[derive(Default)]
 pub(crate) struct SmithayOutputRegistry {
     outputs: HashMap<OutputId, SmithayDrmOutput>,
-    /// Page-flip events invalidated by a successful KMS disable. These remain
-    /// device-scoped because a session pause may recreate presenters before
-    /// the already queued DRM event is dispatched.
-    retired_page_flip_events: RetiredPageFlipEvents,
     /// Outputs whose first post-modeset frame must all complete before commit.
     staged_mode_batch: Option<HashSet<OutputId>>,
     /// Members still waiting for their first post-modeset VBlank.
@@ -56,36 +69,6 @@ pub(crate) struct SmithayOutputRegistry {
     first_presented_outputs: HashSet<OutputId>,
     /// True when a participant disappeared and surviving staged modes must roll back.
     invalidated_mode_batch: bool,
-}
-
-#[derive(Default)]
-struct RetiredPageFlipEvents {
-    pending: HashMap<(u64, u32), usize>,
-}
-
-impl RetiredPageFlipEvents {
-    fn record(&mut self, device_id: u64, crtc_id: u32) {
-        let count = self.pending.entry((device_id, crtc_id)).or_default();
-        *count = count.saturating_add(1);
-    }
-
-    fn consume(&mut self, device_id: u64, crtc_id: u32) -> bool {
-        let key = (device_id, crtc_id);
-        let Some(count) = self.pending.get_mut(&key) else {
-            return false;
-        };
-        if *count > 1 {
-            *count -= 1;
-        } else {
-            self.pending.remove(&key);
-        }
-        true
-    }
-
-    fn forget_device(&mut self, device_id: u64) {
-        self.pending
-            .retain(|(pending_device_id, _), _| *pending_device_id != device_id);
-    }
 }
 
 impl SmithayOutputRegistry {
@@ -116,6 +99,13 @@ impl SmithayOutputRegistry {
                     .then_some(*output_id)
             })
             .collect()
+    }
+
+    /// Returns whether any presenter on a device still owns a submitted frame.
+    pub(crate) fn device_has_pending_frames(&self, device_id: u64) -> bool {
+        self.outputs.iter().any(|(output_id, presenter)| {
+            ((*output_id >> 32) as u64) == device_id && presenter.has_pending_frame()
+        })
     }
 
     /// Whether any active presenter has asynchronous cursor work to display.
@@ -423,16 +413,6 @@ impl SmithayOutputRegistry {
         crtc: crtc::Handle,
     ) -> Result<Option<OutputId>, String> {
         let device_id = node.dev_id() as u64;
-        // A successful clear can invalidate Smithay's pending-frame state
-        // while its already queued DRM event is still waiting in Calloop.
-        // Consume that event before looking up a newly created presenter on
-        // the same device/CRTC, or it could complete the wrong frame.
-        if self
-            .retired_page_flip_events
-            .consume(device_id, u32::from(crtc))
-        {
-            return Ok(None);
-        }
         let Some(output_id) = self.outputs.iter().find_map(|(output_id, output)| {
             (((*output_id >> 32) as u64) == device_id && output.crtc() == crtc)
                 .then_some(*output_id)
@@ -550,12 +530,6 @@ impl SmithayOutputRegistry {
             .retain(|output_id, _| (*output_id >> 32) as u64 != device_id);
     }
 
-    /// Drops stale-event guards only after the DRM device and its notifier
-    /// have been removed, so no event from their file descriptor can recur.
-    pub(crate) fn forget_retired_page_flips_for_device(&mut self, device_id: u64) {
-        self.retired_page_flip_events.forget_device(device_id);
-    }
-
     /// Disables one presenter before recovering a failed frame completion.
     ///
     /// A failed VBlank completion leaves the submitted buffer ownership
@@ -565,15 +539,9 @@ impl SmithayOutputRegistry {
         let presenter = self.outputs.get_mut(&output_id).ok_or_else(|| {
             format!("cannot disable missing Smithay presenter for output {output_id}")
         })?;
-        let had_pending_frame = presenter.has_pending_frame();
-        let device_id = (output_id >> 32) as u64;
-        let crtc_id = u32::from(presenter.crtc());
         presenter
             .disable()
             .map_err(|error| format!("output {output_id}: {error}"))?;
-        if had_pending_frame {
-            self.retired_page_flip_events.record(device_id, crtc_id);
-        }
         Ok(())
     }
 
@@ -582,28 +550,13 @@ impl SmithayOutputRegistry {
     /// Presenters remain registered if any disable operation fails. Callers
     /// must not release their GBM/GLES/DRM dependencies until this succeeds.
     pub(crate) fn disable_device(&mut self, device_id: u64) -> Result<(), String> {
-        let mut errors = Vec::new();
-        let mut retired_events = Vec::new();
-        for (output_id, presenter) in self.outputs.iter_mut() {
-            if ((*output_id >> 32) as u64) != device_id {
-                continue;
-            }
-            let had_pending_frame = presenter.has_pending_frame();
-            let crtc_id = u32::from(presenter.crtc());
-            match presenter.disable() {
-                Ok(()) if had_pending_frame => retired_events.push((device_id, crtc_id)),
-                Ok(()) => {}
-                Err(error) => errors.push(format!("output {output_id}: {error}")),
-            }
-        }
-        for (device_id, crtc_id) in retired_events {
-            self.retired_page_flip_events.record(device_id, crtc_id);
-        }
-        if errors.is_empty() {
-            Ok(())
-        } else {
-            Err(errors.join("; "))
-        }
+        disable_presenters(
+            self.outputs
+                .iter_mut()
+                .filter(|(output_id, _)| ((*output_id >> 32) as u64) == device_id)
+                .map(|(output_id, presenter)| (*output_id, presenter)),
+            SmithayDrmOutput::disable,
+        )
     }
 
     /// Disables every active KMS output before releasing any presenter resources.
@@ -611,26 +564,12 @@ impl SmithayOutputRegistry {
     /// All presenters remain owned by the registry if any disable operation
     /// fails, so their GBM buffers cannot be dropped while scanout may use them.
     pub(crate) fn disable_all(&mut self) -> Result<(), String> {
-        let mut errors = Vec::new();
-        let mut retired_events = Vec::new();
-        for (output_id, presenter) in self.outputs.iter_mut() {
-            let had_pending_frame = presenter.has_pending_frame();
-            let device_id = (*output_id >> 32) as u64;
-            let crtc_id = u32::from(presenter.crtc());
-            match presenter.disable() {
-                Ok(()) if had_pending_frame => retired_events.push((device_id, crtc_id)),
-                Ok(()) => {}
-                Err(error) => errors.push(format!("output {output_id}: {error}")),
-            }
-        }
-        for (device_id, crtc_id) in retired_events {
-            self.retired_page_flip_events.record(device_id, crtc_id);
-        }
-        if errors.is_empty() {
-            Ok(())
-        } else {
-            Err(errors.join("; "))
-        }
+        disable_presenters(
+            self.outputs
+                .iter_mut()
+                .map(|(output_id, presenter)| (*output_id, presenter)),
+            SmithayDrmOutput::disable,
+        )
     }
 
     pub(crate) fn clear(&mut self) {
@@ -643,47 +582,50 @@ impl SmithayOutputRegistry {
 
 #[cfg(test)]
 mod tests {
-    use super::RetiredPageFlipEvents;
+    use super::disable_presenters;
 
-    #[test]
-    fn stale_page_flip_debt_is_consumed_before_a_reused_crtc() {
-        let mut events = RetiredPageFlipEvents::default();
-        events.record(7, 3);
-
-        assert!(events.consume(7, 3));
-        assert!(!events.consume(7, 3));
+    #[derive(Debug)]
+    struct MockPresenter {
+        disabled: bool,
+        fail_disable: bool,
     }
 
     #[test]
-    fn stale_page_flip_debt_is_scoped_to_device_and_crtc() {
-        let mut events = RetiredPageFlipEvents::default();
-        events.record(7, 3);
+    fn disable_failure_is_reported_without_releasing_any_presenter_owner() {
+        let mut presenters = [
+            (
+                1,
+                MockPresenter {
+                    disabled: false,
+                    fail_disable: false,
+                },
+            ),
+            (
+                2,
+                MockPresenter {
+                    disabled: false,
+                    fail_disable: true,
+                },
+            ),
+        ];
 
-        assert!(!events.consume(8, 3));
-        assert!(!events.consume(7, 4));
-        assert!(events.consume(7, 3));
-    }
+        let result = disable_presenters(
+            presenters
+                .iter_mut()
+                .map(|(output_id, presenter)| (*output_id, presenter)),
+            |presenter| {
+                if presenter.fail_disable {
+                    Err("injected KMS disable failure".into())
+                } else {
+                    presenter.disabled = true;
+                    Ok(())
+                }
+            },
+        );
 
-    #[test]
-    fn multiple_disabled_frames_keep_independent_event_debt() {
-        let mut events = RetiredPageFlipEvents::default();
-        events.record(7, 3);
-        events.record(7, 3);
-
-        assert!(events.consume(7, 3));
-        assert!(events.consume(7, 3));
-        assert!(!events.consume(7, 3));
-    }
-
-    #[test]
-    fn physical_device_removal_clears_only_its_retired_events() {
-        let mut events = RetiredPageFlipEvents::default();
-        events.record(7, 3);
-        events.record(8, 3);
-
-        events.forget_device(7);
-
-        assert!(!events.consume(7, 3));
-        assert!(events.consume(8, 3));
+        assert_eq!(result, Err("output 2: injected KMS disable failure".into()));
+        assert_eq!(presenters.len(), 2);
+        assert!(presenters[0].1.disabled);
+        assert!(!presenters[1].1.disabled);
     }
 }

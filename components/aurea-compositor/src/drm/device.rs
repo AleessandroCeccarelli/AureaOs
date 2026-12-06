@@ -47,6 +47,9 @@ pub enum DrmDeviceError {
     /// The DRM device could not be activated.
     ActivationFailed(String),
 
+    /// The DRM device could not be closed through its owning session.
+    CloseFailed(String),
+
     /// The DRM notifier was already transferred.
     NotifierAlreadyTransferred,
 }
@@ -72,6 +75,12 @@ impl fmt::Display for DrmDeviceError {
             }
             Self::ActivationFailed(message) => {
                 write!(formatter, "Failed to activate DRM device: {message}")
+            }
+            Self::CloseFailed(message) => {
+                write!(
+                    formatter,
+                    "Failed to close DRM device through libseat: {message}"
+                )
             }
             Self::NotifierAlreadyTransferred => {
                 formatter.write_str("The DRM device notifier was already transferred")
@@ -203,6 +212,23 @@ impl DrmDevice {
         self.device
             .activate(true)
             .map_err(|error| DrmDeviceError::ActivationFailed(error.to_string()))
+    }
+
+    /// Closes this libseat-owned DRM descriptor through the session API.
+    ///
+    /// The notifier, surfaces, GBM allocators, and EGL renderer must already
+    /// have been dropped so this is the final strong reference to the FD.
+    pub(crate) fn close(self, session: &mut impl Session) -> Result<(), DrmDeviceError> {
+        let fd = self.device.device_fd().device_fd();
+        drop(self);
+        let fd = fd.try_into().map_err(|_| {
+            DrmDeviceError::CloseFailed(
+                "DRM descriptor still has live Smithay/GBM/EGL references".into(),
+            )
+        })?;
+        session
+            .close(fd)
+            .map_err(|error| DrmDeviceError::CloseFailed(format!("{error:?}")))
     }
 
     /// Returns whether the DRM device is active.

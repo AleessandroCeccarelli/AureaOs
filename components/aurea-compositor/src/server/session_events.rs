@@ -6,16 +6,66 @@
 //! Native session event registration and handling.
 
 #[cfg(feature = "drm")]
-use std::io;
+use std::{collections::HashMap, hash::Hash, io};
 
 #[cfg(feature = "drm")]
-use smithay::{backend::session::Event as SessionEvent, reexports::calloop::LoopHandle};
+use smithay::{
+    backend::session::Event as SessionEvent,
+    reexports::calloop::{LoopHandle, RegistrationToken},
+};
 
 #[cfg(feature = "drm")]
 use crate::drm::{DrmSession, device::DrmDeviceError, device_manager::ManagedDrmDevice};
 
 #[cfg(feature = "drm")]
 use super::state::WaylandState;
+
+/// Unregisters and drops notifier sources before their DRM file contexts close.
+fn remove_notifier_sources<K: Eq + Hash, T: 'static>(
+    notifiers: &mut HashMap<K, RegistrationToken>,
+    handle: &LoopHandle<'_, T>,
+) {
+    for (_, token) in std::mem::take(notifiers) {
+        handle.remove(token);
+    }
+}
+
+/// Closes every DRM event domain after its KMS and graphics resources are idle.
+///
+/// Removing the Calloop sources first drops Smithay's notifier references.
+/// Closing each descriptor through `Session::close` then lets libseat retire
+/// that DRM file context, including any queued or pending DRM events. Resume
+/// opens fresh descriptors through `open_and_integrate`.
+#[cfg(feature = "drm")]
+fn close_session_drm_devices(state: &mut WaylandState) -> Result<(), String> {
+    let handle = state.loop_handle.as_ref().cloned().ok_or_else(|| {
+        "Calloop handle is unavailable while closing paused DRM devices".to_owned()
+    })?;
+    if state.drm_session.is_none() {
+        return Err("libseat session is unavailable while closing paused DRM devices".into());
+    }
+
+    remove_notifier_sources(&mut state.drm_notifiers, &handle);
+
+    let devices = state.drm_devices.drain();
+    let session = state
+        .drm_session
+        .as_mut()
+        .expect("session presence was checked before DRM descriptor closure")
+        .session();
+    let mut errors = Vec::new();
+    for (node, device) in devices {
+        if let Err(error) = device.close(session) {
+            errors.push(format!("{node}: {error}"));
+        }
+    }
+
+    if errors.is_empty() {
+        Ok(())
+    } else {
+        Err(errors.join("; "))
+    }
+}
 
 /// Applies a session event to the compositor and DRM device state.
 #[cfg(feature = "drm")]
@@ -99,6 +149,10 @@ pub(super) fn register_session_events(
                         // Clear untransferred native surfaces through the server lifecycle before releasing allocators.
                         match super::drm_surface_lifecycle::clear_all(state) {
                             None => {
+                                // All native KMS surfaces have cleared
+                                // successfully. Drop their now-empty owners
+                                // before closing the session-managed DRM FDs.
+                                state.drm_surfaces.clear();
                                 // GLES renderers retain the GBM device and EGL
                                 // context they were created from. Drop them only
                                 // after every KMS surface/presenter is disabled,
@@ -106,7 +160,7 @@ pub(super) fn register_session_events(
                                 state.gles_backends.clear();
                                 super::gbm_lifecycle::clear_gbm_devices(state);
                                 super::gles_lifecycle::refresh_gles_dmabuf_feedback(state);
-                                None
+                                close_session_drm_devices(state).err()
                             }
                             error => error,
                         }

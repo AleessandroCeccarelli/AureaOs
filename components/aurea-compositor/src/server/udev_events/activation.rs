@@ -21,7 +21,9 @@ pub(in crate::server) fn activate_discovered_devices(state: &mut WaylandState) {
         return;
     }
 
-    // Restore GBM for devices that remained registered across session pause.
+    // Initialize GBM for devices already open in this active session. A clean
+    // pause closes its DRM file contexts, so the common resume path reopens
+    // discovered devices in the integration loop below.
     super::super::gbm_lifecycle::initialize_gbm_devices(state);
 
     // Recreate renderer contexts only after the session and GBM devices

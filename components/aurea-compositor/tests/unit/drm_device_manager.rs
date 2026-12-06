@@ -102,6 +102,22 @@ fn removal_only_removes_the_requested_device() {
 }
 
 #[test]
+fn draining_manager_transfers_every_device_for_ordered_session_close() {
+    let mut manager = DrmDeviceManager::<FakeDevice, u32>::new();
+    manager.register(device(1)).unwrap();
+    manager.register(device(2)).unwrap();
+
+    let mut drained = manager.drain();
+    drained.sort_by_key(|(node, _)| *node);
+
+    assert!(manager.is_empty());
+    assert_eq!(
+        drained.iter().map(|(node, _)| *node).collect::<Vec<_>>(),
+        [1, 2]
+    );
+}
+
+#[test]
 fn iteration_visits_and_mutates_every_device() {
     let mut manager = DrmDeviceManager::<FakeDevice, u32>::new();
     manager.register(device(1)).unwrap();

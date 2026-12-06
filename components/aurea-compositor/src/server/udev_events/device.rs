@@ -382,7 +382,7 @@ pub(super) fn open_and_integrate(state: &mut WaylandState, node: DrmNode) -> io:
         #[cfg(feature = "gles")]
         super::super::gles_lifecycle::remove_gles_backend(state, node);
         super::super::gbm_lifecycle::remove_gbm_device(state, node);
-        state.drm_devices.remove(node);
+        close_managed_drm_device(state, node).map_err(io::Error::other)?;
         // Refresh after all resources for the failed integration have been
         // removed, so the active renderer set cannot include this device.
         #[cfg(feature = "gles")]
@@ -392,6 +392,24 @@ pub(super) fn open_and_integrate(state: &mut WaylandState, node: DrmNode) -> io:
     }
 
     Ok(())
+}
+
+/// Closes a managed DRM FD through libseat after every dependent owner and
+/// notifier has been removed. This is required before reopening the same node.
+pub(super) fn close_managed_drm_device(
+    state: &mut WaylandState,
+    node: DrmNode,
+) -> Result<(), String> {
+    let session = state
+        .drm_session
+        .as_mut()
+        .ok_or_else(|| format!("libseat session is unavailable while closing {node}"))?;
+    let Some(device) = state.drm_devices.remove(node) else {
+        return Ok(());
+    };
+    device
+        .close(session.session())
+        .map_err(|error| format!("{node}: {error}"))
 }
 
 pub(super) fn initialize_drm_surfaces(state: &mut WaylandState, node: DrmNode) -> io::Result<()> {
@@ -405,6 +423,14 @@ pub(super) fn initialize_drm_surfaces(state: &mut WaylandState, node: DrmNode) -
     {
         return Err(io::Error::other(format!(
             "cannot refresh DRM surfaces for {node} while a display configuration or KMS mode batch is still active"
+        )));
+    }
+    if state
+        .smithay_outputs
+        .device_has_pending_frames(node.dev_id() as u64)
+    {
+        return Err(io::Error::other(format!(
+            "cannot refresh DRM surfaces for {node} while a page flip still owns its submitted buffer"
         )));
     }
 
@@ -521,7 +547,7 @@ pub(in crate::server) fn register_device_notifier(
     Ok(())
 }
 
-fn remove_device_notifier(state: &mut WaylandState, node: DrmNode) {
+pub(super) fn remove_device_notifier(state: &mut WaylandState, node: DrmNode) {
     if let (Some(token), Some(handle)) = (
         take_notifier_token(&mut state.drm_notifiers, &node),
         state.loop_handle.as_ref(),
@@ -621,9 +647,6 @@ pub(super) fn remove_device(state: &mut WaylandState, node: DrmNode) -> io::Resu
     // not issue further KMS ioctls against the unplugged device. Release
     // userspace scanout references first, then their GBM/GLES/DRM owners.
     remove_device_notifier(state, node);
-    state
-        .smithay_outputs
-        .forget_retired_page_flips_for_device(node.dev_id() as u64);
     if let Some(surfaces) = state.drm_surfaces.get_mut(&node) {
         surfaces.release_after_device_removal();
     }
@@ -634,7 +657,7 @@ pub(super) fn remove_device(state: &mut WaylandState, node: DrmNode) -> io::Resu
     super::super::gles_lifecycle::remove_gles_backend(state, node);
     super::super::gbm_lifecycle::remove_gbm_device(state, node);
 
-    state.drm_devices.remove(node);
+    let close_error = close_managed_drm_device(state, node).err();
     state.drm_device_registry.remove(node);
 
     forget_changed_device(&mut state.udev_changed_devices, node);
@@ -656,8 +679,12 @@ pub(super) fn remove_device(state: &mut WaylandState, node: DrmNode) -> io::Resu
     #[cfg(feature = "gles")]
     super::super::gles_lifecycle::refresh_gles_dmabuf_feedback(state);
 
-    if let Some(error) = recovery_error {
-        return Err(error);
+    if recovery_error.is_some() || close_error.is_some() {
+        let errors = [recovery_error.map(|error| error.to_string()), close_error]
+            .into_iter()
+            .flatten()
+            .collect::<Vec<_>>();
+        return Err(io::Error::other(errors.join("; ")));
     }
 
     Ok(())

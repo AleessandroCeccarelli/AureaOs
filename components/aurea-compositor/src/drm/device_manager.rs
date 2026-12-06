@@ -131,6 +131,14 @@ where
         self.devices.remove(&node)
     }
 
+    /// Removes every managed device, returning ownership to the session owner.
+    ///
+    /// Callers must first unregister event notifiers and release all surfaces,
+    /// renderers, and allocators that hold clones of a device FD.
+    pub fn drain(&mut self) -> Vec<(K, D)> {
+        std::mem::take(&mut self.devices).into_iter().collect()
+    }
+
     /// Returns whether a DRM device is currently open.
     pub fn contains(&self, node: K) -> bool {
         self.devices.contains_key(&node)
