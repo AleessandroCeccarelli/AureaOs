@@ -1,21 +1,12 @@
 name: AureaOS Fedora Live ISO
 
-# Build the Fedora Live ISO on GitHub-hosted Actions.
+# Manual remote diagnostic build only. Production ISOs are built natively
+# on the Fedora 45 workstation and saved to ~/Documenti.
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/iso-build.yml'
-      - 'Cargo.toml'
-      - 'Cargo.lock'
-      - '**/Cargo.toml'
-      - '**/*.rs'
-      - 'aurea-human-interfaces/**'
-      - 'tools/**'
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: aureaos-fedora-live-iso-${{ github.ref }}
@@ -23,7 +14,7 @@ concurrency:
 
 jobs:
   build-live-iso:
-    name: Fedora 45 KIWI NG Live ISO
+    name: Fedora 45 KIWI NG Live ISO (diagnostic)
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     container:
@@ -44,18 +35,7 @@ jobs:
           fetch-depth: 1
       - name: Mark checkout safe for the privileged Fedora container
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
-      - name: Resolve and commit the Fedora 45 Cargo lockfile
-        run: |
-          dnf -y install cargo
-          cargo generate-lockfile --manifest-path Cargo.toml
-          if ! git diff --quiet -- Cargo.lock; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add Cargo.lock
-            git commit -m "Update Cargo.lock for Fedora 45 image build"
-            git push origin HEAD:main
-          fi
-      - name: Build Live ISO
+      - name: Build diagnostic Live ISO
         env:
           OUTPUT_DIR: /tmp/aureaos-iso
           BUILD_ROOT: /var/tmp/aureaos-kiwi-build-${{ github.sha }}-${{ github.run_id }}
@@ -66,7 +46,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: aureaos-fedora45-live-iso-${{ github.sha }}
+          name: aureaos-fedora45-live-iso-diagnostic-${{ github.sha }}
           if-no-files-found: warn
           retention-days: 14
           path: |
