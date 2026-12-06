@@ -64,6 +64,22 @@ for hardware_package in \
     rpm -q "$hardware_package" >/dev/null 2>&1 || fail "universal hardware support package is missing: $hardware_package"
 done
 
+# Verify that each selected firmware split actually contributes firmware files
+# to the target root; package presence alone is not sufficient for a Live image.
+for hardware_package in \
+    amd-gpu-firmware intel-gpu-firmware nvidia-gpu-firmware \
+    amd-ucode-firmware atheros-firmware brcmfmac-firmware cirrus-audio-firmware \
+    intel-audio-firmware iwlbluetooth-firmware iwlegacy-firmware \
+    iwlwifi-dvm-firmware iwlwifi-mld-firmware iwlwifi-mvm-firmware \
+    libertas-firmware mediatek-firmware mt7xxx-firmware nxpwireless-firmware \
+    qcom-firmware realtek-firmware tiwilink-firmware; do
+    firmware_paths="$(rpm -ql "$hardware_package" | grep '^/usr/lib/firmware/' || true)"
+    [[ -n "$firmware_paths" ]] || fail "Fedora firmware package contains no firmware payload: $hardware_package"
+    while IFS= read -r firmware_path; do
+        [[ -e "$firmware_path" || -L "$firmware_path" ]] || fail "Fedora firmware payload is missing: $hardware_package: $firmware_path"
+    done <<< "$firmware_paths"
+done
+
 # Fail early if the Fedora target root does not contain the complete native
 # DRM/GBM/EGL/GLES runtime. These are runtime libraries and drivers, not an X11
 # desktop stack; libX11 may remain as a transitive Mesa EGL library dependency.
