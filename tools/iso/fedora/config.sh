@@ -310,6 +310,7 @@ done
 # current first-party-only AureaOS image.
 [[ -s "$SYSTEMD_SOURCE" && -s "$PAM_SOURCE" && -s "$SESSION_SOURCE" ]] || fail "desktop session integration files are missing"
 [[ -s /usr/lib64/security/pam_systemd.so ]] || fail "Fedora systemd-pam module is missing"
+[[ -s /usr/lib64/security/pam_permit.so ]] || fail "Fedora PAM permit module is missing"
 
 export CARGO_HOME=/var/cache/aureaos-cargo
 export CARGO_NET_RETRY=3
