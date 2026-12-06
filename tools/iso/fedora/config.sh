@@ -36,6 +36,13 @@ for branded_package in fedora-release fedora-logos fedora-release-notes; do
     fi
 done
 
+# Require Fedora's full in-tree kernel module package and the firmware subpackages
+# split out of linux-firmware. Do not select or install a driver for one specific
+# machine: kernel/udev bind the appropriate in-tree driver at boot.
+for hardware_package in kernel-modules amd-gpu-firmware intel-gpu-firmware nvidia-gpu-firmware; do
+    rpm -q "$hardware_package" >/dev/null 2>&1 || fail "universal hardware support package is missing: $hardware_package"
+done
+
 # Fail early if the Fedora target root does not contain the complete native
 # DRM/GBM/EGL/GLES runtime. These are runtime libraries and drivers, not an X11
 # desktop stack; libX11 may remain as a transitive Mesa EGL library dependency.
