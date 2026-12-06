@@ -10,7 +10,7 @@ Repository: `AleessandroCeccarelli/AureaOs`
 
 The exact current source HEAD is the source of truth. CI run `47328768897` passed all four source jobs on commit `9c71839c4fd82d2fac84e8f2348053c8d2be449b`: Rust formatting, dependency audit, Fedora 45 media/desktop compatibility and Fedora 45 workspace/DRM+GLES checks. A follow-up validator change for the enabled tty2 recovery getty exposed a ShellCheck quoting warning in run `47344064964`; the quoting was corrected in commit `1dfb8c700addd4fecfef518c03973146d32f5c8f`, with full CI in run `47344433370`. This confirms source checks only, not KIWI build or physical boot.
 
-The current image build path is `tools/iso/fedora/config.xml` → `tools/build/bootstrap-fedora.sh` / KIWI `system prepare` → `config.sh` native desktop build and systemd/PAM integration → KIWI `system create` → `tools/iso/tests/validate-live-image.sh` → checksum/manifest publication to `~/Documenti`.
+The current image build path is `tools/iso/fedora/config.xml` → `tools/build/bootstrap-fedora.sh` / KIWI `system prepare` → `config.sh` native desktop build and systemd/PAM integration → KIWI `system create` → `tools/iso/validate-live-image.sh` → checksum/manifest publication to `~/Documenti`. The coordinator now calls the structural validator before any ISO publication.
 
 **Known critical uncertainty:** there is no verified current KIWI ISO, no current structural validation report, and no physical Lenovo boot. A previous direct-written USB stalled after kernel startup; a separate Ventoy attempt failed during dracut Live-root discovery. Do not assume either historical failure is fixed by later GRUB/console edits. Build a fresh ISO from the exact clean `main` HEAD, retain workspace/logs, then diagnose the first failing stage from captured output rather than guessing.
 
@@ -72,7 +72,7 @@ Historical sections below retain dated migration notes and may describe earlier 
 - `tools/iso/kiwi-compat/sitecustomize.py`: process-local KIWI DNF5 compatibility shim for Fedora 45.
 - `tools/build/bootstrap-fedora.sh`: KIWI `system prepare` wrapper.
 - `tools/iso/build-live-iso.sh`: clean source snapshot, persistent workspace, prepare/create orchestration, resume guard, validation and artifact publication.
-- `tools/iso/tests/validate-live-image.sh`: UEFI El Torito, Live SquashFS, AureaOS payload, and tty2 recovery getty enablement/account linkage validation.
+- `tools/iso/validate-live-image.sh`: UEFI El Torito, Live SquashFS, AureaOS payload, and tty2 recovery getty enablement/account linkage validation.
 - `docs/architecture/FEDORA-BASE.md`: base distribution and image composition.
 - `docs/architecture/GRUB2-AND-DRACUT-BOOT.md`: UEFI boot architecture.
 - `docs/development/ISO-FACTORY.md`: English operating procedure.
