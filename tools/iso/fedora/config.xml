@@ -63,6 +63,8 @@
     <package name="dbus-daemon"/>
     <package name="polkit"/>
     <package name="kernel"/>
+    <!-- Ship the complete in-tree driver module set, not a laptop-specific subset. -->
+    <package name="kernel-modules"/>
     <package name="dracut"/>
     <package name="veritysetup"/>
     <package name="grub2-efi-x64"/>
@@ -72,6 +74,10 @@
     <package name="NetworkManager-wifi"/>
     <package name="wpa_supplicant"/>
     <package name="linux-firmware"/>
+    <!-- Fedora splits GPU firmware out of linux-firmware; include all major vendors. -->
+    <package name="amd-gpu-firmware"/>
+    <package name="intel-gpu-firmware"/>
+    <package name="nvidia-gpu-firmware"/>
     <package name="libdrm"/>
     <package name="mesa-libgbm"/>
     <package name="mesa-libEGL"/>
