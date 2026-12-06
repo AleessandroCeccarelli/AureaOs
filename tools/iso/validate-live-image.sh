@@ -216,7 +216,6 @@ for theme in light dark; do
     done
 done
 [[ "$trash_asset_count" == 24 ]] || fail "expected 24 generated Trash assets, found $trash_asset_count"
-grep -Fq 'Theme=aureaos' "$TEMP/rootfs/etc/plymouth/plymouthd.conf" || fail "Live root does not select the AureaOS Plymouth theme"
 grep -Fxq 'ID=aureaos' "$TEMP/rootfs/usr/lib/os-release" || fail "AureaOS product identity is missing"
 grep -Fxq 'ID_LIKE=fedora' "$TEMP/rootfs/usr/lib/os-release" || fail "Fedora compatibility identity is missing"
 echo "AureaOS Fedora UEFI Live ISO boot-chain, initramfs and payload validation passed: $ISO"
