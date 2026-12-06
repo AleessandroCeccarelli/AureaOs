@@ -44,11 +44,18 @@ grep -Fq 'set gfxmode=auto,1920x1080,1600x900,1366x768,1280x800,1280x720,1024x76
 grep -Fq 'console=tty0' "$TEMP/grub.cfg" || fail "generated kernel command line does not retain the physical console"
 grep -Fq 'root=live:CDLABEL=CDROM' "$TEMP/grub.cfg" || fail "generated kernel command line does not target KIWI's CDROM Live volume"
 grep -Fq 'rd.live.image' "$TEMP/grub.cfg" || fail "generated kernel command line is missing rd.live.image"
+grep -Fq 'rhgb' "$TEMP/grub.cfg" || fail "generated kernel command line does not enable the graphical boot splash"
+grep -Fq 'quiet' "$TEMP/grub.cfg" || fail "generated kernel command line does not enable quiet graphical boot"
+grep -Fq 'splash' "$TEMP/grub.cfg" || fail "generated kernel command line does not request a graphical splash"
+grep -Fq 'rd_plytheme=aureaos' "$TEMP/grub.cfg" || fail "generated kernel command line does not select the AureaOS Plymouth theme"
 xorriso -osirrox on -indev "$ISO" -extract /boot/x86_64/loader/linux "$TEMP/linux" >/dev/null 2>&1 || fail "KIWI x86_64 kernel payload is missing"
 xorriso -osirrox on -indev "$ISO" -extract /boot/x86_64/loader/initrd "$TEMP/initrd" >/dev/null 2>&1 || fail "KIWI x86_64 initramfs payload is missing"
 [[ -s "$TEMP/linux" && -s "$TEMP/initrd" ]] || fail "kernel or initramfs payload is empty"
 lsinitrd "$TEMP/initrd" > "$TEMP/initrd.list" 2>&1 || fail "cannot inspect generated initramfs"
 grep -Eiq 'kiwi-live' "$TEMP/initrd.list" || fail "generated initramfs does not contain the KIWI Live dracut module"
+grep -Fq 'usr/share/plymouth/themes/aureaos/aureaos.plymouth' "$TEMP/initrd.list" || fail "generated initramfs does not contain the AureaOS Plymouth theme descriptor"
+grep -Fq 'usr/share/plymouth/themes/aureaos/aureaos.script' "$TEMP/initrd.list" || fail "generated initramfs does not contain the AureaOS Plymouth theme script"
+grep -Fq 'usr/lib64/plymouth/script.so' "$TEMP/initrd.list" || fail "generated initramfs does not contain the Plymouth script renderer"
 
 # KIWI's default Live volume ID is CDROM. Ensure the ISO label agrees with the
 # CDLABEL value embedded in the generated kernel command line.
@@ -68,6 +75,10 @@ unsquashfs -no-progress -no-xattrs -d "$TEMP/rootfs" "$TEMP/squashfs.img" \
     etc/systemd/system/default.target \
     etc/sudoers.d/aurea-recovery etc/passwd etc/group \
     etc/profile.d/aurea-recovery.sh \
+    etc/plymouth/plymouthd.conf \
+    usr/share/plymouth/themes/aureaos/aureaos.plymouth \
+    usr/share/plymouth/themes/aureaos/aureaos.script \
+    usr/share/plymouth/themes/default.plymouth \
     usr/share/icons/AureaOS-Light/index.theme \
     usr/share/icons/AureaOS-Light/cursors \
     usr/share/icons/AureaOS-Dark/index.theme \
@@ -109,6 +120,12 @@ for theme in light dark; do
     [[ "$(stat -c '%s' "$relief")" == 262144 ]] || fail "Colosseum Launcher artwork has an invalid byte length in the Live image: $theme"
 done
 
+[[ -s "$TEMP/rootfs/etc/plymouth/plymouthd.conf" ]] || fail "Plymouth daemon configuration is missing"
+grep -Fq 'Theme=aureaos' "$TEMP/rootfs/etc/plymouth/plymouthd.conf" || fail "Plymouth default theme is not AureaOS"
+[[ -s "$TEMP/rootfs/usr/share/plymouth/themes/aureaos/aureaos.plymouth" ]] || fail "AureaOS Plymouth theme descriptor is missing from SquashFS"
+[[ -s "$TEMP/rootfs/usr/share/plymouth/themes/aureaos/aureaos.script" ]] || fail "AureaOS Plymouth theme script is missing from SquashFS"
+[[ -L "$TEMP/rootfs/usr/share/plymouth/themes/default.plymouth" ]] || fail "Plymouth default theme link is missing"
+[[ "$(readlink "$TEMP/rootfs/usr/share/plymouth/themes/default.plymouth")" == *"aureaos/aureaos.plymouth" ]] || fail "Plymouth default theme link does not select AureaOS"
 [[ -x "$TEMP/rootfs/usr/bin/aurea-desktop" ]] || fail "AureaOS desktop binary is missing"
 [[ -x "$TEMP/rootfs/usr/libexec/aureaos/aurea-live-session" ]] || fail "AureaOS session launcher is missing"
 [[ -L "$TEMP/rootfs/etc/os-release" ]] || fail "etc/os-release is not linked to product release metadata"
