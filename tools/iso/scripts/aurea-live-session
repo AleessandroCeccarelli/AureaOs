@@ -34,6 +34,25 @@ else
     message=""
 fi
 
+# Device-node creation can precede completion of udev property assignment.
+# Smithay's primary_gpu(seat0) discovery depends on the completed udev view,
+# so wait for the queue before creating the libseat/DRM session.
+if [ -z "$message" ]; then
+    if ! command -v udevadm >/dev/null 2>&1; then
+        message="udevadm is unavailable; cannot confirm DRM device discovery is complete."
+    elif ! udevadm settle --timeout=15; then
+        message="udev did not finish processing device events within 15 seconds; refusing to start the compositor with an incomplete device inventory."
+    fi
+fi
+
+if [ -z "$message" ]; then
+    for node in /dev/dri/card*; do
+        [ -c "$node" ] || continue
+        properties="$(udevadm info --query=property --name="$node" 2>/dev/null | grep -E '^(ID_SEAT|ID_PATH|ID_FOR_SEAT)=' | tr '\n' ' ' || true)"
+        logger --tag aurea-live-session -- "DRM device $node udev properties: ${properties:-none reported}" || true
+    done
+fi
+
 # AureaOS currently requires a physical DRM/KMS device. Do not start the
 # compositor without one: it cannot create a GLES presenter, and doing so
 # only obscures the original boot failure with a secondary initialization error.
