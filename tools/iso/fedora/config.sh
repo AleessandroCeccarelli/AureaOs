@@ -90,6 +90,93 @@ for graphics_soname in libEGL.so.1 libGLESv2.so.2 libgbm.so.1 libdrm.so.2; do
     ldconfig -p | grep -Fq "$graphics_soname" || fail "required graphics runtime library is not registered: $graphics_soname"
 done
 
+# Install an AureaOS-owned Plymouth theme. The theme is text/vector-like artwork
+# rendered by Plymouth itself, so no external bitmap or Fedora branding is used.
+for boot_package in plymouth plymouth-plugin-script plymouth-scripts; do
+    rpm -q "$boot_package" >/dev/null 2>&1 || fail "required graphical boot package is missing: $boot_package"
+done
+PLYMOUTH_THEME_DIR=/usr/share/plymouth/themes/aureaos
+install -d -m 0755 "$PLYMOUTH_THEME_DIR" /etc/dracut.conf.d /etc/plymouth
+cat > "$PLYMOUTH_THEME_DIR/aureaos.plymouth" <<'AUREAOS_PLYMOUTH'
+[Plymouth Theme]
+Name=AureaOS
+Description=AureaOS Roma graphical boot
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/aureaos
+ScriptFile=/usr/share/plymouth/themes/aureaos/aureaos.script
+AUREAOS_PLYMOUTH
+cat > "$PLYMOUTH_THEME_DIR/aureaos.script" <<'AUREAOS_PLYMOUTH_SCRIPT'
+# AureaOS Roma 1.0 — native Plymouth script theme.
+# A warm Aurea gold initial, clean white wordmark and restrained loading pulse.
+
+Window.SetBackgroundTopColor(0.035, 0.055, 0.090);
+Window.SetBackgroundBottomColor(0.035, 0.055, 0.090);
+
+screen_width = Window.GetWidth();
+screen_height = Window.GetHeight();
+center_x = screen_width / 2;
+center_y = screen_height / 2;
+
+mark_image = Image.Text("A", 0.88, 0.73, 0.45);
+mark_image = mark_image.Scale(
+    Math.Int(mark_image.GetWidth() * 3.0),
+    Math.Int(mark_image.GetHeight() * 3.0)
+);
+mark_sprite = Sprite(mark_image);
+mark_sprite.SetPosition(
+    center_x - mark_image.GetWidth() / 2,
+    center_y - mark_image.GetHeight() - 34,
+    10
+);
+
+name_image = Image.Text("AureaOS", 0.96, 0.97, 1.0);
+name_image = name_image.Scale(
+    Math.Int(name_image.GetWidth() * 1.55),
+    Math.Int(name_image.GetHeight() * 1.55)
+);
+name_sprite = Sprite(name_image);
+name_sprite.SetPosition(
+    center_x - name_image.GetWidth() / 2,
+    center_y + 12,
+    10
+);
+
+dot_image = Image.Text("·", 0.88, 0.73, 0.45);
+dot_one = Sprite(dot_image);
+dot_two = Sprite(dot_image);
+dot_three = Sprite(dot_image);
+dot_y = center_y + 82;
+dot_one.SetPosition(center_x - 22, dot_y, 10);
+dot_two.SetPosition(center_x - 3, dot_y, 10);
+dot_three.SetPosition(center_x + 16, dot_y, 10);
+
+phase = 0;
+fun refresh_callback()
+{
+    phase += 0.10;
+    dot_one.SetOpacity((Math.Cos(phase) + 1) / 2);
+    dot_two.SetOpacity((Math.Cos(phase - 2.094) + 1) / 2);
+    dot_three.SetOpacity((Math.Cos(phase - 4.188) + 1) / 2);
+}
+Plymouth.SetRefreshFunction(refresh_callback);
+
+fun message_callback(message)
+{
+    # Keep boot diagnostics hidden in normal mode; Escape switches to details.
+}
+Plymouth.SetMessageFunction(message_callback);
+AUREAOS_PLYMOUTH_SCRIPT
+cat > /etc/dracut.conf.d/20-aureaos-plymouth.conf <<'AUREAOS_DRACUT_PLYMOUTH'
+# Ensure the graphical splash plugin and AureaOS theme are carried into Live initramfs.
+add_dracutmodules+=" plymouth "
+install_items+=" /usr/share/plymouth/themes/aureaos/aureaos.plymouth /usr/share/plymouth/themes/aureaos/aureaos.script "
+AUREAOS_DRACUT_PLYMOUTH
+plymouth-set-default-theme aureaos
+grep -Fq 'Theme=aureaos' /etc/plymouth/plymouthd.conf || fail "AureaOS Plymouth theme was not selected"
+[[ -s "$PLYMOUTH_THEME_DIR/aureaos.plymouth" && -s "$PLYMOUTH_THEME_DIR/aureaos.script" ]] || fail "AureaOS Plymouth theme files are incomplete"
+
 # Use Fedora's official repositories only. AureaOS owns the integration
 # layer; it does not add third-party package repositories or install external
 # end-user applications.
