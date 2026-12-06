@@ -11,6 +11,7 @@ Repository: `AleessandroCeccarelli/AureaOs`
 - The structural image validator was restored as `tools/iso/validate-live-image.sh`, outside a test directory. `tools/iso/build-live-iso.sh` now runs it against KIWI's generated ISO before copying or publishing any candidate. The JSON manifest records `structural_validation: passed` only after that command succeeds.
 - `.github/workflows/iso-build.yml` is manual-only and read-only. It is reserved for remote diagnostics; the production ISO must be built natively on Fedora 45 and saved to `~/Documenti`. The workflow no longer regenerates and pushes `Cargo.lock` automatically.
 - No test suite, KIWI build, validator execution, QEMU boot, or physical boot was run as part of these source edits.
+- A source scan found two stray module-scope semicolons in `components/aurea-compositor/src/server/udev_events.rs`; they were removed in commit `cef4ab13b09802a55d61203ea47870be5ddc29be`. No Rust build was run afterward, so the workspace compile status is still unknown.
 
 **Unresolved runtime evidence:** the earlier QEMU logs are incomplete. One run showed the desktop service starting while the session wrapper waited for DRM; another reached the AureaOS banner/kernel login stage but timed out waiting for the service-start message. The exact `/dev/dri` inventory, udev properties, logind seat state, libseat error and first EGL/GLES error are not available. Do not infer the final cause from the source alone.
 
