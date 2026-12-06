@@ -55,7 +55,7 @@ section() {
         [[ -L "$node/device/driver" ]] && printf 'driver: %s\n' "$(basename "$(readlink -f "$node/device/driver")")"
     done
     command -v lspci >/dev/null 2>&1 && lspci -nnk || true
-    lsmod | grep -E '^(amdgpu|i915|xe|nouveau|nvidia|nvidia_drm|drm|drm_kms_helper|simpledrm)' || true
+    lsmod | grep -E '^(amdgpu|radeon|i915|xe|nouveau|nvidia|nvidia_drm|drm|drm_kms_helper|simpledrm)' || true
 
     section "SEAT AND LOGIND"
     loginctl seat-status seat0 --no-pager || true
@@ -69,7 +69,7 @@ section() {
     rpm -q libdrm mesa-libgbm mesa-libEGL libglvnd-egl libglvnd-gles mesa-dri-drivers 2>&1 || true
 
     section "KERNEL GRAPHICS AND BOOT MESSAGES"
-    journalctl -b -k --no-pager -o short-monotonic | grep -Ei 'drm|kms|gpu|firmware|amdgpu|i915|xe|nouveau|nvidia|simpledrm|fbcon|efi|error|fail' || true
+    journalctl -b -k --no-pager -o short-monotonic | grep -Ei 'drm|kms|gpu|firmware|amdgpu|radeon|i915|xe|nouveau|nvidia|simpledrm|fbcon|efi|error|fail' || true
     dmesg --color=never 2>&1 | grep -Ei 'drm|kms|gpu|firmware|amdgpu|i915|xe|nouveau|nvidia|simpledrm|fbcon|error|fail' || true
 
     section "RECENT SYSTEM ERRORS"
