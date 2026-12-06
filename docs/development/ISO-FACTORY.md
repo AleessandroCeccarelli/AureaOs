@@ -112,7 +112,7 @@ Structural validation is only the first gate. Before calling the ISO bootable:
 2. Write that exact ISO directly to a USB stick with Fedora Media Writer.
 3. Boot it on the target Lenovo in UEFI mode; do not use Ventoy for the primary acceptance test.
 4. At the GRUB menu, press `c`, run `videoinfo`, and record the modes exposed by the firmware. Confirm that the menu uses the best available full-screen mode.
-5. If the normal entry stalls, first try KIWI's failsafe menu entry. KIWI's generated failsafe entry adds `nomodeset` and runlevel `3`, helping distinguish a graphics/KMS transition problem from an earlier Live-root problem.
+5. If the normal entry stalls, try KIWI's generated failsafe entry only as a diagnostic console boot. KIWI appends `nomodeset` and runlevel `3`; this disables normal kernel mode-setting and boots to text mode. It is **not** equivalent to Fedora's graphical “basic graphics” mode and does not prove that the AureaOS desktop can run without the native DRM/GBM/EGL path. Record whether the kernel and Live root reach the recovery console.
 6. If the Live boot still stalls, edit the kernel line for one diagnostic boot and append `rd.shell rd.debug rd.kiwi.debug=1 log_buf_len=1M`. Capture `/run/initramfs/rdsosreport.txt`, `/run/initramfs/init.log`, `/run/initramfs/log/boot.kiwi`, `journalctl -b`, `dmesg` and `/proc/cmdline`.
 7. Confirm the AureaOS desktop appears and record the complete boot result.
 8. Continue with pointer/input, DRM/KMS, EGL/GLES and hardware validation.
