@@ -4,6 +4,12 @@ Last updated: 2026-12-06
 Branch: `main` only — never create or switch to another development branch  
 Repository: `AleessandroCeccarelli/AureaOs`
 
+## Universal graphics hardware policy — 6 December 2026
+
+The Fedora 45 KIWI image now explicitly installs `kernel-modules` and the split Fedora GPU firmware packages `amd-gpu-firmware`, `intel-gpu-firmware` and `nvidia-gpu-firmware`, in addition to `linux-firmware`. `tools/iso/fedora/config.sh` fails image preparation if these packages are missing. This is a universal package policy, not a driver selection for the development laptop: kernel/udev must bind the matching in-tree driver at runtime. Fedora's AMD firmware package covers both `amdgpu` and legacy `radeon`; the recovery diagnostic now reports both. The package-set change is source-reviewed only and remains unverified until KIWI build, ISO inspection and boot on more than one GPU family.
+
+The red AMD driver `FAILED` message observed on the Lenovo is not enough to identify a root cause. The exact kernel log line and GPU PCI ID are still required. A non-fatal failure from one GPU subcomponent must not be conflated with failure to create a DRM card, initialize GBM/EGL/GLES, or present a Smithay output.
+
 ## 6 December 2026 — boot-chain and ISO publication hardening
 
 - aurea-desktop.service now orders after systemd-udev-trigger.service.
