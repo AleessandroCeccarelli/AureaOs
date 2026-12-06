@@ -50,38 +50,3 @@ impl From<io::Error> for ShellError {
         Self::Compositor(error)
     }
 }
-
-impl fmt::Display for ShellError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::InvalidLifecycleTransition(message) => {
-                write!(formatter, "Invalid lifecycle transition: {message}")
-            }
-            Self::InitializationFailed(message) => {
-                write!(formatter, "Shell initialization failed: {message}")
-            }
-            Self::Compositor(error) => {
-                write!(formatter, "Wayland compositor error: {error}")
-            }
-            Self::CompositorThreadPanicked => {
-                write!(formatter, "Wayland compositor thread panicked")
-            }
-        }
-    }
-}
-
-impl std::error::Error for ShellError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match self {
-            Self::Compositor(error) => Some(error),
-            _ => None,
-        }
-    }
-}
-
-impl From<io::Error> for ShellError {
-    fn from(error: io::Error) -> Self {
-        Self::Compositor(error)
-    }
-}
-
