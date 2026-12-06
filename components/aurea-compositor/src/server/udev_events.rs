@@ -25,8 +25,6 @@ use super::state::WaylandState;
 use self::device::{add_device, changed_device, remove_device};
 
 pub(super) use self::activation::activate_discovered_devices;
-;
-;
 /// Registers Udev monitoring and returns the initial DRM device inventory.
 pub(super) fn register_udev_events(
     loop_handle: &LoopHandle<'_, WaylandState>,
