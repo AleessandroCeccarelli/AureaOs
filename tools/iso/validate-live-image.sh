@@ -47,7 +47,6 @@ grep -Fq 'rd.live.image' "$TEMP/grub.cfg" || fail "generated kernel command line
 grep -Fq 'rhgb' "$TEMP/grub.cfg" || fail "generated kernel command line does not enable the graphical boot splash"
 grep -Fq 'quiet' "$TEMP/grub.cfg" || fail "generated kernel command line does not enable quiet graphical boot"
 grep -Fq 'splash' "$TEMP/grub.cfg" || fail "generated kernel command line does not request a graphical splash"
-grep -Fq 'rd_plytheme=aureaos' "$TEMP/grub.cfg" || fail "generated kernel command line does not select the AureaOS Plymouth theme"
 xorriso -osirrox on -indev "$ISO" -extract /boot/x86_64/loader/linux "$TEMP/linux" >/dev/null 2>&1 || fail "KIWI x86_64 kernel payload is missing"
 xorriso -osirrox on -indev "$ISO" -extract /boot/x86_64/loader/initrd "$TEMP/initrd" >/dev/null 2>&1 || fail "KIWI x86_64 initramfs payload is missing"
 [[ -s "$TEMP/linux" && -s "$TEMP/initrd" ]] || fail "kernel or initramfs payload is empty"
@@ -217,6 +216,7 @@ for theme in light dark; do
     done
 done
 [[ "$trash_asset_count" == 24 ]] || fail "expected 24 generated Trash assets, found $trash_asset_count"
+grep -Fq 'Theme=aureaos' "$TEMP/rootfs/etc/plymouth/plymouthd.conf" || fail "Live root does not select the AureaOS Plymouth theme"
 grep -Fxq 'ID=aureaos' "$TEMP/rootfs/usr/lib/os-release" || fail "AureaOS product identity is missing"
 grep -Fxq 'ID_LIKE=fedora' "$TEMP/rootfs/usr/lib/os-release" || fail "Fedora compatibility identity is missing"
 echo "AureaOS Fedora UEFI Live ISO boot-chain, initramfs and payload validation passed: $ISO"
