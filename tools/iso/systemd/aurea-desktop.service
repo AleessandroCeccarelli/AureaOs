@@ -6,7 +6,7 @@
 [Unit]
 Description=AureaOS Native Desktop Session
 Documentation=https://github.com/AleessandroCeccarelli/AureaOs
-After=systemd-logind.service systemd-user-sessions.service
+After=systemd-logind.service systemd-user-sessions.service systemd-udev-trigger.service
 Wants=systemd-logind.service
 Conflicts=getty@tty1.service
 Before=getty@tty1.service
