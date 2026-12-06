@@ -194,6 +194,19 @@ The production ISO coordinator's main-only guard passed all four CI jobs in run 
 
 **No current KIWI ISO has yet been accepted, and no successful QEMU or physical Lenovo boot is recorded.** Earlier failed candidates are historical and must not be mistaken for the current source. The next acceptance gates are a clean native build on the Fedora 45 laptop, structural validation, direct UEFI USB boot of that exact checksum-verified ISO on the Lenovo, and visual/input checks for desktop wallpaper, cursor, Dock and Launcher. The production ISO remains intended for the laptop's `~/Documenti` folder, not GitHub.
 
+## Engineering checkpoint — 6 December 2026
+
+The current release investigation has made the boot-session path more explicit:
+
+- `aurea-desktop.service` is ordered after `systemd-udev-trigger.service` as well as systemd-logind.
+- `aurea-live-session` waits up to 60 seconds for a DRM card, then waits for the udev event queue to settle before starting the desktop. It records the udev properties of discovered DRM cards in the journal. This addresses a possible device-discovery race; it does not prove that the target GPU, logind session or EGL/GLES presentation succeeds.
+- `tools/iso/validate-live-image.sh` is the production structural validator. `tools/iso/build-live-iso.sh` now invokes it after KIWI image creation and before publishing the candidate, checksum, manifest or stable `AureaOS.iso` alias. The validator is outside any test directory and is an image-integrity gate, not a source test suite.
+- `.github/workflows/iso-build.yml` is manual-only for remote diagnostics, read-only, and no longer pushes a regenerated Cargo.lock to `main`. The production ISO remains a native Fedora 45 build saved to `~/Documenti`.
+
+The available QEMU evidence is not sufficient to identify the final runtime failure. One earlier log showed `aurea-desktop.service` starting while the live-session wrapper waited for DRM; another openQA run reached the AureaOS release banner and kernel login stage but timed out waiting for the desktop-service start message. No complete boot journal, udev properties, libseat error or DRM/EGL failure trace is available from those runs. A source-level service start is not proof of a visible desktop.
+
+**Current acceptance status:** no current KIWI build, structural validation result, successful QEMU desktop session or physical Lenovo desktop boot has been observed in this checkpoint. The new udev ordering and structural validation gate are committed on `main`, but their runtime effect remains unverified. Do not claim the ISO or desktop is ready until the exact generated image reaches the visible AureaOS desktop with a working pointer.
+
 ## Engineering rule — one file, one responsibility
 
 AureaOS follows a strict single-responsibility source-file rule: **one file must have one clear reason to change**. A file may contain the cohesive types and operations required for that responsibility, but it must not become a general-purpose container for unrelated lifecycle, policy, rendering, protocol, device-management, or resource-cleanup work.
