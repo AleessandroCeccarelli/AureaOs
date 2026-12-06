@@ -194,6 +194,9 @@ The production ISO coordinator's main-only guard passed all four CI jobs in run 
 
 **No current KIWI ISO has yet been accepted, and no successful QEMU or physical Lenovo boot is recorded.** Earlier failed candidates are historical and must not be mistaken for the current source. The next acceptance gates are a clean native build on the Fedora 45 laptop, structural validation, direct UEFI USB boot of that exact checksum-verified ISO on the Lenovo, and visual/input checks for desktop wallpaper, cursor, Dock and Launcher. The production ISO remains intended for the laptop's `~/Documenti` folder, not GitHub.
 
+
+**Universal graphics hardware policy:** the Fedora 45 Live image explicitly includes `kernel-modules` and Fedora's split `amd-gpu-firmware`, `intel-gpu-firmware` and `nvidia-gpu-firmware` packages. The image must not select a GPU driver based on the development laptop; Fedora's kernel/udev bind the available in-tree driver (including legacy `radeon`) at runtime. The boot diagnostic reports `amdgpu`, `radeon`, `i915`, `xe` and `nouveau`. This package-set change is source-reviewed but has not yet been built or boot-verified.
+
 ## Engineering checkpoint — 6 December 2026
 
 The current release investigation has made the boot-session path more explicit:
