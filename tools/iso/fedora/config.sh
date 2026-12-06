@@ -30,6 +30,7 @@ fail() {
 # Fedora's derivative/remix guidance requires replacing branded release and logo
 # packages in independently branded downstream images.
 rpm -q generic-release >/dev/null 2>&1 || fail "Fedora generic-release replacement package is missing"
+rpm -q generic-logos >/dev/null 2>&1 || fail "Fedora generic-logos replacement package is missing"
 for branded_package in fedora-release fedora-logos fedora-release-notes; do
     if rpm -q "$branded_package" >/dev/null 2>&1; then
         fail "Fedora-branded package must not be shipped in AureaOS: $branded_package"
