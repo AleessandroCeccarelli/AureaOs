@@ -268,6 +268,14 @@ if (("${#ISO_FILES[@]}" != 1)); then
 fi
 ISO_PATH="${ISO_FILES[0]}"
 
+# Validate the actual generated UEFI Live image before publishing any artifact.
+# This is a production integrity gate, not a test suite.
+VALIDATOR="$SCRIPT_DIR/validate-live-image.sh"
+[[ -s "$VALIDATOR" ]] || { echo "Structural ISO validator is missing: $VALIDATOR" >&2; exit 1; }
+echo "Validating the generated Fedora UEFI Live ISO and AureaOS payload..."
+bash "$VALIDATOR" "$ISO_PATH"
+echo "Structural ISO validation completed successfully."
+
 BUILD_ID="$(date -u +%Y%m%dT%H%M%SZ)-$SOURCE_SHORT"
 CANDIDATE_NAME="AureaOS-$BUILD_ID.iso"
 CANDIDATE="$OUTPUT_DIR/$CANDIDATE_NAME"
@@ -293,7 +301,8 @@ manifest = {
     "bootloader": "GRUB2-UEFI",
     "live_initrd": "dracut-kiwi-live",
     "size_bytes": int(os.environ["ISO_BYTES"]),
-    "sha256": os.environ["ISO_SHA256"]
+    "sha256": os.environ["ISO_SHA256"],
+    "structural_validation": "passed"
 }
 with open(sys.argv[1], "w", encoding="utf-8") as stream:
     json.dump(manifest, stream, indent=2, sort_keys=True)
