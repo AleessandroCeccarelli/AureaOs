@@ -273,7 +273,7 @@ ISO_PATH="${ISO_FILES[0]}"
 VALIDATOR="$SCRIPT_DIR/validate-live-image.sh"
 [[ -s "$VALIDATOR" ]] || { echo "Structural ISO validator is missing: $VALIDATOR" >&2; exit 1; }
 echo "Validating the generated Fedora UEFI Live ISO and AureaOS payload..."
-bash "$VALIDATOR" "$ISO_PATH"
+TMPDIR="$BUILD_ROOT" bash "$VALIDATOR" "$ISO_PATH"
 echo "Structural ISO validation completed successfully."
 
 BUILD_ID="$(date -u +%Y%m%dT%H%M%SZ)-$SOURCE_SHORT"
