@@ -46,7 +46,7 @@ Bootloader: GRUB2. Live initramfs: dracut con modulo `dracut-kiwi-live`. Filesys
 - `tools/iso/fedora/config.sh`: compilazione desktop, HEIF, asset cursore/menu, sessione systemd/PAM, controllo librerie e rimozione degli strumenti di build.
 - `tools/build/bootstrap-fedora.sh`: fase KIWI prepare.
 - `tools/iso/build-live-iso.sh`: snapshot Git immutabile, workspace persistente, prepare/create separati, ripresa controllata e pubblicazione artefatti.
-- `tools/iso/tests/validate-live-image.sh`: controlli strutturali ISO e payload desktop.
+- `tools/iso/validate-live-image.sh`: controlli strutturali ISO e payload desktop.
 - `.github/workflows/iso-build.yml`: workflow manuale di build diagnostica remota; la build di produzione resta nativa sulla workstation Fedora e deposita la ISO in `~/Documenti`.
 - Documentazione aggiornata in italiano e inglese.
 
