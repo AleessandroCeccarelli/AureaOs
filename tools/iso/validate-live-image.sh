@@ -29,7 +29,8 @@ mapfile -t EFI_IMAGES < <(find "$TEMP/boot-images" -maxdepth 1 -type f -name 'el
 (("${#EFI_IMAGES[@]}" == 1)) || fail "expected exactly one non-empty UEFI El Torito FAT image; found ${#EFI_IMAGES[@]}"
 EFI_IMAGE="${EFI_IMAGES[0]}"
 mdir -i "$EFI_IMAGE" ::/EFI/BOOT > "$TEMP/efi-boot-directory.txt" 2>&1 || fail "UEFI FAT image has no readable EFI/BOOT directory"
-grep -Eiq 'BOOTX64\.EFI' "$TEMP/efi-boot-directory.txt" || fail "UEFI FAT image does not contain BOOTX64.EFI"
+# mdir prints FAT 8.3 names as separate basename and extension columns (BOOTX64 EFI).
+grep -Eiq 'BOOTX64[[:space:]]+EFI' "$TEMP/efi-boot-directory.txt" || fail "UEFI FAT image does not contain BOOTX64.EFI"
 # KIWI keeps earlyboot.cfg in the ISO filesystem under /boot/grub2;
 # the embedded EFI FAT image contains the EFI executable, not this config.
 xorriso -osirrox on -indev "$ISO" -extract /boot/grub2/earlyboot.cfg "$TEMP/earlyboot.cfg" >/dev/null 2>&1 || fail "KIWI /boot/grub2/earlyboot.cfg is missing"
