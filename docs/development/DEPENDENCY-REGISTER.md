@@ -12,7 +12,8 @@ This register distinguishes an architectural selection from a package that has b
 
 | Purpose | Fedora 45 package | Status / policy |
 |---|---|---|
-| Release-file baseline | `generic-release` | Selected in the KIWI bootstrap and image package sets as the trademark-safe alternative to `fedora-release`; AureaOS identity is applied by the image hook |\n| Generic logo provider | `generic-logos` | Explicitly selected in the image package set to satisfy generic `system-logos` dependencies without installing the Fedora-branded provider; the AureaOS Plymouth theme supplies the visible boot artwork |
+| Release-file baseline | `generic-release` | Selected in the KIWI bootstrap and image package sets as the trademark-safe alternative to `fedora-release`; AureaOS identity is applied by the image hook |
+| Generic logo provider | `generic-logos` | Explicitly selected in the image package set to satisfy generic `system-logos` dependencies without installing the Fedora-branded provider; the AureaOS Plymouth theme supplies the visible boot artwork |
 | Fedora branded release package | `fedora-release` | Must not be installed in the AureaOS branded image |
 | Fedora logos and release notes | `fedora-logos`, `fedora-release-notes` | Must not be installed or redistributed in the AureaOS branded image; use AureaOS-owned assets and documentation |
 | Fedora base repositories and signing keys | `fedora-repos`, `fedora-gpg-keys` | Retained only for Fedora package sourcing and RPM signature verification; no Fedora visual branding is included |
