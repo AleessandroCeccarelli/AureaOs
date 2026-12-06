@@ -17,7 +17,6 @@ pub mod text;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-#[cfg(feature = "drm")]
 use crate::render::shm_buffer::ShmBufferSnapshot;
 use surface_tree::{SurfaceTreeSnapshot, collect_surface_tree_ids, collect_surface_tree_snapshots};
 

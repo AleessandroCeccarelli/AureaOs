@@ -621,6 +621,9 @@ pub(super) fn remove_device(state: &mut WaylandState, node: DrmNode) -> io::Resu
     // not issue further KMS ioctls against the unplugged device. Release
     // userspace scanout references first, then their GBM/GLES/DRM owners.
     remove_device_notifier(state, node);
+    state
+        .smithay_outputs
+        .forget_retired_page_flips_for_device(node.dev_id() as u64);
     if let Some(surfaces) = state.drm_surfaces.get_mut(&node) {
         surfaces.release_after_device_removal();
     }

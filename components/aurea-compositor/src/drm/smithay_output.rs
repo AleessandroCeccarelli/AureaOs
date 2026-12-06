@@ -244,12 +244,16 @@ impl SmithayDrmOutput {
                 );
                 self.first_empty_frame_logged = true;
             }
-            if self.mode_transition.has_staged_mode() {
-                return Err(self.rollback_error(
-                    "Smithay produced an empty frame after a staged KMS mode change; no page flip can complete the display transaction".to_owned(),
-                ));
+            match self.mode_transition.empty_frame_action() {
+                modeset::EmptyFrameAction::Rollback => {
+                    return Err(self.rollback_error(
+                        "Smithay produced an empty frame before the staged KMS mode reached scanout; no page flip can complete the display transaction".to_owned(),
+                    ));
+                }
+                modeset::EmptyFrameAction::NoModeChange | modeset::EmptyFrameAction::KeepStaged => {
+                    return Ok(false);
+                }
             }
-            return Ok(false);
         }
 
         // Smithay explicitly requires the primary swapchain render fence to be
@@ -270,6 +274,9 @@ impl SmithayDrmOutput {
             );
         }
 
+        // queue_frame succeeded, but this is not a completed modeset. The
+        // matching DRM VBlank records completion in frame_submitted().
+        self.mode_transition.frame_queued();
         self.frame_pending = true;
         self.frame_pending_since = Some(Instant::now());
         if !self.first_frame_queued_logged {
