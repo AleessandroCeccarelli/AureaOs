@@ -80,6 +80,8 @@ La ripresa controlla il commit esatto e il marker di prepare riuscito. Ogni tent
 
 ## 5. Validazione automatica
 
+Il validatore di produzione è `tools/iso/validate-live-image.sh`; il coordinatore ISO lo esegue dopo KIWI `system create` e prima di pubblicare la candidata o l'alias stabile. È uno strumento di integrità dell'immagine, non una suite di test del codice.
+
 Il validatore controlla:
 
 - L'immagine FAT UEFI estratta dal catalogo El Torito e `EFI/BOOT/BOOTX64.EFI`.
