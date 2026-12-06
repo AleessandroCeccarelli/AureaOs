@@ -1,8 +1,18 @@
 # AureaOS ISO Factory — Internal Assistant Handoff
 
-Last updated: 2026-12-04  
+Last updated: 2026-12-06  
 Branch: `main` only — never create or switch to another development branch  
 Repository: `AleessandroCeccarelli/AureaOs`
+
+## 6 December 2026 — boot-chain and ISO publication hardening
+
+- aurea-desktop.service now orders after systemd-udev-trigger.service.
+- aurea-live-session waits for `udevadm settle --timeout=15` after the DRM card node appears, and records the relevant udev properties for each card before launching the desktop. This reduces the race between device-node creation and Smithay's `udev::primary_gpu("seat0")` discovery. It does not replace a real boot diagnostic.
+- The structural image validator was restored as `tools/iso/validate-live-image.sh`, outside a test directory. `tools/iso/build-live-iso.sh` now runs it against KIWI's generated ISO before copying or publishing any candidate. The JSON manifest records `structural_validation: passed` only after that command succeeds.
+- `.github/workflows/iso-build.yml` is manual-only and read-only. It is reserved for remote diagnostics; the production ISO must be built natively on Fedora 45 and saved to `~/Documenti`. The workflow no longer regenerates and pushes `Cargo.lock` automatically.
+- No test suite, KIWI build, validator execution, QEMU boot, or physical boot was run as part of these source edits.
+
+**Unresolved runtime evidence:** the earlier QEMU logs are incomplete. One run showed the desktop service starting while the session wrapper waited for DRM; another reached the AureaOS banner/kernel login stage but timed out waiting for the service-start message. The exact `/dev/dri` inventory, udev properties, logind seat state, libseat error and first EGL/GLES error are not available. Do not infer the final cause from the source alone.
 
 ## Release-critical checkpoint — 2026-12-04
 
