@@ -13,7 +13,7 @@ use std::{
 
 use aurea_desktop_api::{
     desktop::DockPresentationController, desktop_interaction::desktop_interaction_channel,
-    display::DisplayColorController, keyboard::KeyboardLayoutId,
+    display::DisplayColorController, keyboard::KeyboardLayoutId, tiling::TilingSettingsController,
 };
 #[cfg(feature = "drm")]
 use aurea_desktop_api::{
@@ -70,6 +70,7 @@ impl WaylandServer {
             touchpad_settings,
             pointer_settings,
             desktop_pointer_behavior,
+            TilingSettingsController::default(),
         );
 
         #[cfg(not(feature = "drm"))]
@@ -121,6 +122,7 @@ impl WaylandServer {
         touchpad_settings: Receiver<TouchpadSettingsCommand>,
         pointer_settings: Receiver<PointerSettingsCommand>,
         desktop_pointer_behavior: Receiver<DesktopPointerBehaviorCommand>,
+        tiling_settings: TilingSettingsController,
     ) -> io::Result<Self> {
         let mut drm_session = session::create_session()?;
         let drm_device = session::open_primary_device(&mut drm_session, seat)?;
@@ -135,6 +137,7 @@ impl WaylandServer {
             touchpad_settings,
             pointer_settings,
             desktop_pointer_behavior,
+            tiling_settings,
         )
     }
 
@@ -218,6 +221,7 @@ impl WaylandServer {
         touchpad_settings: Receiver<TouchpadSettingsCommand>,
         pointer_settings: Receiver<PointerSettingsCommand>,
         desktop_pointer_behavior: Receiver<DesktopPointerBehaviorCommand>,
+        tiling_settings: TilingSettingsController,
     ) -> io::Result<Self> {
         let (event_loop, state) = super::builder::build(
             socket_name,
@@ -229,6 +233,7 @@ impl WaylandServer {
             touchpad_settings,
             pointer_settings,
             desktop_pointer_behavior,
+            tiling_settings,
         )?;
 
         Ok(Self { event_loop, state })
