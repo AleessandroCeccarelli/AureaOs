@@ -1100,3 +1100,30 @@ Le modifiche sono state pubblicate su `main`. Per esplicita indicazione operativ
 ### Stato di verifica
 
 Le modifiche sono state pubblicate su `main`. Per la regola operativa concordata non sono stati eseguiti rustfmt, Cargo check/build/test, CI, build ISO o prove hardware. I comandi sono quindi presenti nel sorgente ma non ancora verificati a runtime. Il ridimensionamento diretto trascinando il divisore tra finestre resta un blocco distinto da implementare.
+
+## Decisione di prodotto — Overview COSMIC-inspired e gruppi tabbed nel tiling — 7 dicembre 2026
+
+### Esperienza approvata
+
+- **Desktop Overview (`Super+Tab`)**: panoramica simultanea dei quattro workspace, rappresentati come schede/colonne con anteprime delle finestre e struttura dei tile visibile. Selezionare un workspace lo attiva; selezionare una finestra apre il workspace corretto e le assegna il focus.
+- **App Exposé (`Super+Ctrl+Down`)**: schede di tutte le finestre mappate nel workspace attivo, incluse le finestre inattive che fanno parte di gruppi tabbed.
+- **Gruppi tabbed**: un singolo tile può contenere più finestre. Una sola scheda è attiva e visibile; le altre mantengono lo stato. La barra schede mostra icona applicazione e titolo finestra. È possibile cambiare scheda da tastiera o puntatore, aggiungere una finestra trascinandola sul gruppo e staccarla trascinando la scheda fuori.
+- **Coerenza**: Alt+Tab resta il cambio rapido tradizionale; Launcher, Overview e App Exposé hanno responsabilità distinte. Gruppi e layout appartengono al compositor e sono isolati per workspace; Shell presenta anteprime e controlli senza duplicare la geometria.
+
+### Stato del codice
+
+- Le azioni semantiche `ShowOverview` e `ShowAppExpose` e lo stato dei pannelli Shell sono già presenti.
+- La presenza dello stato pannello non equivale a una Overview/App Exposé graficamente completa: anteprime, schede interattive, selezione, focus restoration e drag tra workspace devono ancora essere implementati.
+- Il tiling attuale dispone di modalità e ordine delle finestre, ma non di un nodo di gruppo tabbed con membership, active member, tab bar e operazioni di attach/detach complete.
+- La specifica di prodotto e la roadmap sono state aggiornate per fissare il comportamento prima di introdurre i modelli runtime.
+
+### Sequenza di implementazione
+
+1. Modello compositor di tile/group con identificatori stabili, membership, active tab e workspace ownership.
+2. API Shell/compositor per creare gruppo, aggiungere/staccare finestre e attivare un membro.
+3. Rendering GLES della tab bar e hit testing coerente con il focus.
+4. Overview dei quattro workspace con anteprime e drop target.
+5. App Exposé con cards, selezione tastiera/puntatore e ripristino del focus.
+6. Integrazione drag-and-drop tra gruppi e workspace, rispettando XDG configure e finestre transitorie.
+
+Non è stata eseguita validazione automatica o runtime per questa decisione documentale.
