@@ -69,7 +69,7 @@ pub(crate) fn retile_active_workspace(compositor: &mut AureaCompositor) -> bool 
     }
 
     let mut changed = false;
-    let mut assigned = vec![false; windows.len()];
+    let mut assigned_to_output = vec![false; windows.len()];
 
     for (output_index, area) in outputs.iter().copied().enumerate() {
         let mut output_windows = Vec::new();
@@ -86,6 +86,7 @@ pub(crate) fn retile_active_workspace(compositor: &mut AureaCompositor) -> bool 
             if contains {
                 output_windows.push(surface.clone());
                 output_indices.push(index);
+                assigned_to_output[index] = true;
             } else if output_index == 0
                 && !outputs.iter().any(|candidate| {
                     *x >= candidate.x
@@ -122,7 +123,6 @@ pub(crate) fn retile_active_workspace(compositor: &mut AureaCompositor) -> bool 
             compositor
                 .window_manager
                 .resize_toplevel(&surface, (rect.width, rect.height));
-            assigned[index] = true;
             changed = true;
         }
     }
@@ -131,7 +131,7 @@ pub(crate) fn retile_active_workspace(compositor: &mut AureaCompositor) -> bool 
     let fallback: Vec<(usize, WlSurface)> = windows
         .iter()
         .enumerate()
-        .filter(|(index, _)| !assigned[*index])
+        .filter(|(index, _)| !assigned_to_output[*index])
         .map(|(index, (surface, _))| (index, surface.clone()))
         .collect();
     if !fallback.is_empty() {
@@ -153,7 +153,6 @@ pub(crate) fn retile_active_workspace(compositor: &mut AureaCompositor) -> bool 
                 compositor
                     .window_manager
                     .resize_toplevel(&surface, (rect.width, rect.height));
-                assigned[index] = true;
                 changed = true;
             }
         }
