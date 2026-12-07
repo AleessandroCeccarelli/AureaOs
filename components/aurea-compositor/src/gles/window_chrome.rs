@@ -18,6 +18,8 @@ use smithay::utils::Transform;
 
 use crate::render::RenderScene;
 
+const MAX_CACHED_WINDOW_TITLES: usize = 128;
+
 /// Renderer-local caption materials. All textures belong to one EGL context.
 #[derive(Default)]
 pub struct GlesWindowChromeCache {
@@ -95,7 +97,9 @@ impl GlesWindowChromeCache {
             let title = window.title.trim();
             if !title.is_empty() {
                 let cache_key = title.chars().take(256).collect::<String>();
-                if !self.titles.contains_key(&cache_key) {
+                if !self.titles.contains_key(&cache_key)
+                    && self.titles.len() < MAX_CACHED_WINDOW_TITLES
+                {
                     let mut pixels = vec![0_u8; 320 * 36 * 4];
                     crate::render::text::draw_ui_text(
                         &mut pixels, 320, 36, &cache_key, 0, 23, 13.0, [245, 245, 245],
@@ -106,11 +110,15 @@ impl GlesWindowChromeCache {
                     ).map_err(|error| format!("Window title upload failed: {error}"))?;
                     self.titles.insert(cache_key.clone(), texture);
                 }
-                if let Some(texture) = self.titles.get(&cache_key) {
-                    elements.push(TextureRenderElement::from_texture_buffer(
-                        (f64::from(x + 16), f64::from(y)),
-                        texture, Some(1.0), None, Some((320, height).into()), Kind::Unspecified,
-                    ));
+                let title_width = window.size.w.saturating_sub(170).clamp(0, 320);
+                if title_width > 0 {
+                    if let Some(texture) = self.titles.get(&cache_key) {
+                        elements.push(TextureRenderElement::from_texture_buffer(
+                            (f64::from(x + 16), f64::from(y)),
+                            texture, Some(1.0), None,
+                            Some((title_width, height).into()), Kind::Unspecified,
+                        ));
+                    }
                 }
             }
 
