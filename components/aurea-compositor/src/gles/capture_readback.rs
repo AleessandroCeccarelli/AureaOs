@@ -12,7 +12,7 @@ use smithay::{
         allocator::Fourcc,
         renderer::{
             gles::GlesRenderer,
-            ExportMem, Texture, TextureMapping, Bind,
+            ExportMem, TextureMapping, Bind,
         },
     },
     utils::{Buffer, Rectangle, Size},
