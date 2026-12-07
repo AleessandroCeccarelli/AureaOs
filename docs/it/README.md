@@ -17,6 +17,8 @@ Le versioni italiane sono pensate per facilitare la collaborazione e la revision
 - [Architettura della piattaforma desktop AureaOS](ARCHITETTURA-PIATTAFORMA-DESKTOP-AUREAOS.md)
 - [Requisiti hardware e classi di compatibilità](../architecture/HARDWARE-REQUIREMENTS.md)
 - [Contratto di interoperabilità del desktop](INTEROPERABILITA-DESKTOP.md)
+- [Architettura delle API applicative AureaOS](../architecture/AUREAOS-APPLICATION-API-ARCHITECTURE.md)
+- [Guida per sviluppatori di applicazioni](../development/APP-DEVELOPER-GUIDE.md)
 
 ## Scelte tecniche e architettura
 
