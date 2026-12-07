@@ -14,7 +14,7 @@ use aurea_desktop_api::{
     input::{InputDeviceId, InputDeviceProvider},
 };
 use smithay::{
-    backend::input::ButtonState, input::pointer::ButtonEvent, reexports::wayland_server::Resource,
+    backend::input::ButtonState, input::pointer::{ButtonEvent, Focus, GrabStartData}, reexports::wayland_server::Resource,
     utils::SERIAL_COUNTER,
 };
 
@@ -388,10 +388,34 @@ impl AureaCompositor {
             }
         }
 
+        let serial = SERIAL_COUNTER.next_serial();
+
+        // Promote only an ungrabbed Alt+left press on a managed toplevel.
+        // Popup grabs, client DnD, resize grabs and all other active grabs
+        // remain untouched.
+        if state == ButtonState::Pressed
+            && button == BTN_LEFT
+            && !pointer.is_grabbed()
+            && self
+                .seat
+                .get_keyboard()
+                .is_some_and(|keyboard| keyboard.modifier_state().alt)
+        {
+            let start_data = GrabStartData {
+                focus: pointer.current_focus(),
+                button,
+                location: pointer.current_location(),
+            };
+            let grab = super::window_move_grab::WindowMoveGrab::new(self, start_data);
+            if grab.is_window_move() {
+                pointer.set_grab(self, grab, serial, Focus::Keep);
+            }
+        }
+
         pointer.button(
             self,
             &ButtonEvent {
-                serial: SERIAL_COUNTER.next_serial(),
+                serial,
                 time,
                 button,
                 state,
