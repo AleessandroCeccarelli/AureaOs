@@ -423,7 +423,9 @@ impl PointerGrab<AureaCompositor> for WindowMoveGrab {
         event: &ButtonEvent,
     ) {
         if self.resize.is_some() && event.button == PRIMARY_BUTTON {
-            handle.button(compositor, event);
+            // The divider is compositor-owned input. Do not leak its press or
+            // release to the surface underneath the gap: doing so can trigger
+            // an application click while the user is resizing the layout.
             if event.state == ButtonState::Released && handle.current_pressed().is_empty() {
                 handle.unset_grab(self, compositor, event.serial, event.time, true);
             }
