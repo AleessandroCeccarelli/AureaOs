@@ -27,6 +27,8 @@ pub mod wallpaper;
 pub mod capture_budget;
 #[path = "gles/capture_target.rs"]
 pub mod capture_target;
+#[path = "gles/capture_target_pool.rs"]
+pub mod capture_target_pool;
 
 use smithay::backend::{
     allocator::{format::FormatSet, gbm::GbmDevice},
