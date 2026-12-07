@@ -82,10 +82,10 @@ impl AureaCompositor {
                     .flatten()?;
                 let origin = bounds.origin();
                 let size = bounds.size();
-                let contains = x >= origin.x
-                    && y >= origin.y
-                    && x < origin.x.saturating_add(size.width)
-                    && y < origin.y.saturating_add(size.height);
+                let contains = i64::from(x) >= origin.x
+                    && i64::from(y) >= origin.y
+                    && i64::from(x) < origin.x.saturating_add(i64::from(size.width))
+                    && i64::from(y) < origin.y.saturating_add(i64::from(size.height));
                 contains
                     .then(|| {
                         crate::tiling::TileRect::new(origin.x, origin.y, size.width, size.height)
