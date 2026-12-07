@@ -188,6 +188,32 @@ impl WindowManager {
         self.tab_groups.iter().find(|group| group.workspace == self.active_workspace && group.members.iter().any(|member| member == surface))
     }
 
+    /// Resolves a pointer position inside a tab strip to its tab member.
+    pub(crate) fn tab_at_location(
+        &self,
+        point: Point<f64, smithay::utils::Logical>,
+    ) -> Option<(u64, WlSurface)> {
+        self.active_workspace_tab_groups().rev().find_map(|group| {
+            let window = self.toplevels.iter().find(|window| {
+                window.mapped && window.surface.alive()
+                    && window.surface.wl_surface() == &group.active
+            })?;
+            let geometry = Window::new_wayland_window(window.surface.clone()).geometry();
+            let strip_bottom = f64::from(window.location.y.saturating_add(30));
+            let left = f64::from(window.location.x);
+            let right = left + f64::from(geometry.size.w);
+            if point.x < left || point.x >= right
+                || point.y < f64::from(window.location.y) || point.y >= strip_bottom
+            {
+                return None;
+            }
+            let relative = (point.x - left) / f64::from(geometry.size.w.max(1));
+            let index = ((relative * group.members.len() as f64).floor() as usize)
+                .min(group.members.len().saturating_sub(1));
+            Some((group.id, group.members[index].clone()))
+        })
+    }
+
     /// Sets whether a managed window is detached from the workspace tiling tree.
     pub fn set_toplevel_floating(&mut self, surface: &WlSurface, floating: bool) -> bool {
         let Some(window) = self
