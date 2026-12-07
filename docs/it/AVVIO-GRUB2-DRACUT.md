@@ -36,7 +36,7 @@ La configurazione GRUB2 usa `gfxterm`, tastiera e una lista di modalità video c
 - Ispezionare il catalogo El Torito e confermare la voce UEFI; Legacy BIOS/CSM non è supportato nella prima release.
 - Verificare che il payload Live SquashFS sia presente e non vuoto.
 - Avviare la candidata esatta in QEMU/OVMF.
-- Avviare la stessa candidata, verificata tramite checksum, da Ventoy su hardware fisico.
+- Scrivere la stessa candidata, verificata tramite checksum, su USB con Fedora Media Writer e avviarla direttamente in UEFI sull'hardware fisico. Ventoy resta una prova di compatibilità aggiuntiva, non il percorso di accettazione primario.
 - Verificare che systemd avvii il servizio desktop AureaOS e che la sessione grafica sia visibile.
 
 Il validatore strutturale deve ispezionare l’immagine FAT EFI, il menu GRUB generato, la riga di comando del kernel, l’etichetta ISO e l’initramfs KIWI Live, non soltanto il catalogo El Torito e il payload SquashFS. Una ISO strutturalmente valida non è considerata verificata al boot finché non è stata avviata con successo sull’hardware fisico di destinazione.
