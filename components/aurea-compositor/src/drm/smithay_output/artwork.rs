@@ -788,7 +788,7 @@ impl SmithayDrmOutput {
         if !self.desktop_artwork_snapshots.contains_key(&panel_key) {
             self.desktop_artwork_snapshots.insert(
                 panel_key,
-                Some(overview_panel_snapshot(panel, power_confirmation)?),
+                Some(overview_panel_snapshot(panel, power_confirmation, scene.context_menu_theme())?),
             );
         }
         let panel_snapshot = self
@@ -1313,13 +1313,17 @@ fn overview_panel_snapshot(
     power_confirmation: Option<
         aurea_desktop_api::desktop_interaction::PowerConfirmationPresentation,
     >,
+    theme: DesktopTheme,
 ) -> Result<ShmBufferSnapshot, String> {
     const WIDTH: usize = 256;
     const HEIGHT: usize = 160;
     let background = match panel {
         DesktopPanelKind::Overview => [249, 249, 249, 248],
         DesktopPanelKind::AppExpose => [243, 243, 243, 248],
-        DesktopPanelKind::SnapLayouts => [249, 249, 249, 224],
+        DesktopPanelKind::SnapLayouts => match theme {
+            DesktopTheme::Light => [249, 249, 249, 224],
+            DesktopTheme::Dark => [38, 38, 38, 238],
+        },
         DesktopPanelKind::SystemSettings => [243, 243, 243, 250],
         DesktopPanelKind::PowerConfirmation => [250, 250, 250, 252],
         DesktopPanelKind::ContextMenu => [249, 249, 249, 248],
@@ -1366,24 +1370,28 @@ fn overview_panel_snapshot(
             )?;
         }
         DesktopPanelKind::SnapLayouts => {
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Scegli una disposizione", 24, 38, 13.0, [38, 48, 62])?;
-            // Three restrained layout previews. The Shell owns selection and
-            // the compositor will validate the selected preset before commit.
+            let (tile, text, frame) = match theme {
+                DesktopTheme::Light => ([205, 218, 231, 255], [38, 48, 62], [224, 228, 233, 255]),
+                DesktopTheme::Dark => ([69, 91, 110, 255], [245, 245, 245], [74, 74, 74, 255]),
+            };
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Scegli una disposizione", 24, 38, 13.0, text)?;
+            // Preview cards are intentionally presentation-only at this stage:
+            // no window is moved until a validated preset-selection path exists.
             for (left, right) in [(24, 88), (96, 160), (168, 232)] {
-                fill_panel_rect(&mut pixels, left, 54, right, 136, [224, 228, 233, 255]);
-                fill_panel_rect(&mut pixels, left + 3, 57, right - 3, 133, [250, 250, 250, 255]);
+                fill_panel_rect(&mut pixels, left, 54, right, 136, frame);
+                fill_panel_rect(&mut pixels, left + 3, 57, right - 3, 133, background);
             }
-            fill_panel_rect(&mut pixels, 28, 61, 54, 129, [205, 218, 231, 255]);
-            fill_panel_rect(&mut pixels, 58, 61, 84, 129, [205, 218, 231, 255]);
-            fill_panel_rect(&mut pixels, 100, 61, 126, 129, [205, 218, 231, 255]);
-            fill_panel_rect(&mut pixels, 130, 61, 156, 94, [205, 218, 231, 255]);
-            fill_panel_rect(&mut pixels, 130, 98, 156, 129, [205, 218, 231, 255]);
+            fill_panel_rect(&mut pixels, 28, 61, 54, 129, tile);
+            fill_panel_rect(&mut pixels, 58, 61, 84, 129, tile);
+            fill_panel_rect(&mut pixels, 100, 61, 126, 129, tile);
+            fill_panel_rect(&mut pixels, 130, 61, 156, 94, tile);
+            fill_panel_rect(&mut pixels, 130, 98, 156, 129, tile);
             for (left, top, right, bottom) in [(172, 61, 198, 94), (202, 61, 228, 94), (172, 98, 198, 129), (202, 98, 228, 129)] {
-                fill_panel_rect(&mut pixels, left, top, right, bottom, [205, 218, 231, 255]);
+                fill_panel_rect(&mut pixels, left, top, right, bottom, tile);
             }
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Due colonne", 28, 148, 8.0, [60, 65, 72])?;
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Tre aree", 105, 148, 8.0, [60, 65, 72])?;
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Quattro aree", 174, 148, 8.0, [60, 65, 72])?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Due colonne", 28, 148, 8.0, text)?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Tre aree", 105, 148, 8.0, text)?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Quattro aree", 174, 148, 8.0, text)?;
         }
         DesktopPanelKind::AppExpose => {
             draw_ui_text(
