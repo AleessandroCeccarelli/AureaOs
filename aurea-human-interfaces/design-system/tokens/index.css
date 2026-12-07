@@ -48,6 +48,14 @@
 
   --aurea-panel-bg: rgba(249, 249, 249, 0.88);
   --aurea-panel-border: rgba(0, 0, 0, 0.08);
+  --aurea-snap-bar-bg: rgba(249, 249, 249, 0.82);
+  --aurea-snap-bar-border: rgba(255, 255, 255, 0.82);
+  --aurea-snap-bar-shadow: 0 12px 30px rgba(0, 0, 0, 0.16);
+  --aurea-snap-preview-bg: rgba(255, 255, 255, 0.72);
+  --aurea-snap-preview-border: rgba(0, 0, 0, 0.10);
+  --aurea-snap-preview-hover: rgba(0, 120, 212, 0.10);
+  --aurea-snap-zone-active: rgba(0, 120, 212, 0.20);
+  --aurea-snap-zone-border: rgba(0, 120, 212, 0.62);
 
   --aurea-notification-bg: rgba(249, 249, 249, 0.94);
   --aurea-notification-border: rgba(255, 255, 255, 0.9);
@@ -125,6 +133,14 @@
 
   --aurea-panel-bg: rgba(43, 43, 43, 0.90);
   --aurea-panel-border: rgba(255, 255, 255, 0.10);
+  --aurea-snap-bar-bg: rgba(43, 43, 43, 0.88);
+  --aurea-snap-bar-border: rgba(255, 255, 255, 0.14);
+  --aurea-snap-bar-shadow: 0 16px 36px rgba(0, 0, 0, 0.40);
+  --aurea-snap-preview-bg: rgba(255, 255, 255, 0.05);
+  --aurea-snap-preview-border: rgba(255, 255, 255, 0.12);
+  --aurea-snap-preview-hover: rgba(96, 205, 255, 0.12);
+  --aurea-snap-zone-active: rgba(96, 205, 255, 0.22);
+  --aurea-snap-zone-border: rgba(96, 205, 255, 0.68);
 
   --aurea-notification-bg: rgba(43, 43, 43, 0.94);
   --aurea-notification-border: rgba(255, 255, 255, 0.12);
@@ -149,6 +165,14 @@
     --aurea-dock-bg: var(--aurea-surface-window);
     --aurea-dock-bg-strong: var(--aurea-surface-elevated);
     --aurea-panel-bg: var(--aurea-surface-window);
+    --aurea-snap-bar-bg: var(--aurea-surface-elevated);
+    --aurea-snap-bar-border: var(--aurea-border-strong);
+    --aurea-snap-bar-shadow: var(--aurea-shadow-soft);
+    --aurea-snap-preview-bg: var(--aurea-surface-window);
+    --aurea-snap-preview-border: var(--aurea-border-subtle);
+    --aurea-snap-preview-hover: var(--aurea-accent-soft);
+    --aurea-snap-zone-active: var(--aurea-accent-soft);
+    --aurea-snap-zone-border: var(--aurea-accent-primary);
     --aurea-notification-bg: var(--aurea-surface-window);
     --aurea-notification-border: var(--aurea-border-strong);
     --aurea-notification-highlight: transparent;
