@@ -107,6 +107,77 @@ pub fn preview_at(
     Some(SnapPreview { target, rect })
 }
 
+/// Geometry-only state for one compositor-owned move gesture.
+///
+/// The compositor keeps the associated toplevel handle and pointer grab;
+/// this value preserves the grab offset so the window does not jump when
+/// the user starts dragging it away from its titlebar.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DragSession {
+    pointer_offset: (f64, f64),
+    initial_pointer: (f64, f64),
+    current_pointer: (f64, f64),
+    initial_window: TileRect,
+}
+
+impl DragSession {
+    /// Starts a move gesture from the current pointer and window geometry.
+    pub fn begin(pointer: (f64, f64), window: TileRect) -> Option<Self> {
+        if !pointer.0.is_finite() || !pointer.1.is_finite() {
+            return None;
+        }
+        let offset = (
+            pointer.0 - f64::from(window.x),
+            pointer.1 - f64::from(window.y),
+        );
+        Some(Self {
+            pointer_offset: offset,
+            initial_pointer: pointer,
+            current_pointer: pointer,
+            initial_window: window,
+        })
+    }
+
+    /// Updates the pointer position, rejecting non-finite backend samples.
+    pub fn update(&mut self, pointer: (f64, f64)) -> bool {
+        if !pointer.0.is_finite() || !pointer.1.is_finite() {
+            return false;
+        }
+        self.current_pointer = pointer;
+        true
+    }
+
+    /// Returns the window rectangle at the current pointer position.
+    pub fn window_rect(&self) -> Option<TileRect> {
+        let x = self.current_pointer.0 - self.pointer_offset.0;
+        let y = self.current_pointer.1 - self.pointer_offset.1;
+        if x < f64::from(i32::MIN) || x > f64::from(i32::MAX)
+            || y < f64::from(i32::MIN) || y > f64::from(i32::MAX)
+        {
+            return None;
+        }
+        TileRect::new(
+            x.round() as i32,
+            y.round() as i32,
+            self.initial_window.width,
+            self.initial_window.height,
+        )
+    }
+
+    /// Whether the pointer moved far enough to count as a deliberate drag.
+    pub fn crossed_threshold(&self, threshold: f64) -> bool {
+        let threshold = if threshold.is_finite() { threshold.max(0.0) } else { 0.0 };
+        let dx = self.current_pointer.0 - self.initial_pointer.0;
+        let dy = self.current_pointer.1 - self.initial_pointer.1;
+        dx * dx + dy * dy >= threshold * threshold
+    }
+
+    /// Returns an edge-snap preview for the current pointer position.
+    pub fn snap_preview(&self, output: TileRect, gap: i32) -> Option<SnapPreview> {
+        preview_at(self.current_pointer, output, gap)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
