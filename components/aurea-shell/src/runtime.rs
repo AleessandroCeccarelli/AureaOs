@@ -29,6 +29,7 @@ use aurea_desktop_api::input::{
 };
 
 use aurea_desktop_api::display::{DisplayColorAdjustment, DisplayColorController};
+use aurea_desktop_api::tiling::{TilingSettingsController, WorkspaceTilingSettings};
 
 use crate::desktop::{DesktopPanel, DesktopState, DesktopTheme, DockMode, NightLightState};
 use crate::dispatcher::{self, RuntimeCommand};
@@ -50,6 +51,7 @@ pub struct ShellRuntime {
     pointer_settings: PointerSettingsController,
     desktop_pointer_behavior: DesktopPointerBehaviorController,
     dock_presentation: DockPresentationController,
+    tiling_settings: TilingSettingsController,
     pending_desktop_interactions: VecDeque<DesktopInteraction>,
     desktop_selection: DesktopSelectionController,
     power_confirmation: PowerConfirmationController,
@@ -105,6 +107,25 @@ impl ShellRuntime {
         desktop_pointer_behavior: DesktopPointerBehaviorController,
         dock_presentation: DockPresentationController,
     ) -> Self {
+        Self::with_controllers_and_dock_and_tiling(
+            display_color,
+            touchpad_settings,
+            pointer_settings,
+            desktop_pointer_behavior,
+            dock_presentation,
+            TilingSettingsController::default(),
+        )
+    }
+
+    /// Creates a runtime sharing workspace tiling preferences with the compositor.
+    pub fn with_controllers_and_dock_and_tiling(
+        display_color: DisplayColorController,
+        touchpad_settings: TouchpadSettingsController,
+        pointer_settings: PointerSettingsController,
+        desktop_pointer_behavior: DesktopPointerBehaviorController,
+        dock_presentation: DockPresentationController,
+        tiling_settings: TilingSettingsController,
+    ) -> Self {
         let _ = dock_presentation.set_style(DockPresentationStyle::default());
         Self {
             lifecycle: ShellLifecycle::new(),
@@ -115,6 +136,7 @@ impl ShellRuntime {
             pointer_settings,
             desktop_pointer_behavior,
             dock_presentation,
+            tiling_settings,
             pending_desktop_interactions: VecDeque::new(),
             desktop_selection: DesktopSelectionController::default(),
             power_confirmation: PowerConfirmationController::default(),
@@ -198,6 +220,20 @@ impl ShellRuntime {
     /// Requests a live update to global desktop pointer behavior preferences.
     pub fn set_desktop_pointer_behavior(&self, settings: DesktopPointerBehaviorSettings) -> bool {
         self.desktop_pointer_behavior.set(settings).is_ok()
+    }
+
+    /// Publishes one workspace's tiling preferences to the compositor.
+    pub fn set_workspace_tiling_settings(
+        &self,
+        workspace: usize,
+        settings: WorkspaceTilingSettings,
+    ) -> bool {
+        self.tiling_settings.set_workspace(workspace, settings)
+    }
+
+    /// Returns the current tiling preferences for all workspaces.
+    pub fn workspace_tiling_settings(&self) -> [WorkspaceTilingSettings; 4] {
+        self.tiling_settings.snapshot()
     }
 
     /// Returns the latest effective display adjustment.
