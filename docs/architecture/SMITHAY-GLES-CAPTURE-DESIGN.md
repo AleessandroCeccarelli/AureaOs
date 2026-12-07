@@ -1,0 +1,136 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# Smithay GLES2/EGL Capture Target Design
+
+**Status:** Renderer API reconnaissance complete; implementation design established  
+**Pinned renderer:** Smithay 0.7.0, `renderer_gl`, `backend_egl`  
+**Scope:** Dedicated offscreen rendering and CPU-frame delivery for Aurea Capture
+
+## 1. Decision summary
+
+Use the active Smithay `GlesRenderer` and its offscreen rendering interfaces. Do not introduce another renderer, a second EGL display, a second GBM device, or a readback path that touches the KMS swapchain.
+
+Smithay 0.7.0 documents:
+- `Offscreen<GlesRenderbuffer>` and `Offscreen<GlesTexture>` for creating offscreen framebuffer storage;
+- `Bind` for binding supported targets;
+- `Renderer::render` for rendering into a bound target;
+- `ExportMem::copy_framebuffer` and `map_texture` for copying framebuffer contents into a CPU-readable mapping;
+- `ExportMem::can_read_texture` and `copy_texture` for texture readback.
+
+These are real APIs in the pinned renderer, not hypothetical custom GL calls. However, the documented `ExportMem` interface is a copy-and-map interface. It does not promise asynchronous completion, PBO-backed staging, or a non-blocking fence-polling contract. Therefore it is suitable as a capability-checked prototype/screenshot path only after measuring its synchronization behavior; it is not approved for the compositor's frame-critical recording path.
+
+## 2. Current AureaOS ownership
+
+The active runtime has one `GlesBackend` per DRM device. It owns the device GBM handle, EGL display and Smithay `GlesRenderer`. Each `SmithayDrmOutput` owns its Smithay `DrmCompositor`, which controls swapchain allocation, framebuffer export and KMS submission.
+
+The active output render path:
+1. Builds the immutable AureaOS `RenderScene`.
+2. Converts scene content into Smithay GLES render elements.
+3. Calls `DrmCompositor::render_frame`.
+4. Waits for Smithay's primary-plane render sync when required.
+5. Calls `queue_frame` and retains pending ownership until the matching CRTC VBlank.
+
+The capture target must be separate from all buffers allocated or managed by `DrmCompositor`. It must not be obtained by retaining a primary-plane swapchain element, importing the KMS framebuffer back into GLES, or reading a buffer after `queue_frame`.
+
+## 3. Proposed module responsibilities
+
+Keep each responsibility in a small module:
+
+| Module | Responsibility |
+|---|---|
+| `gles/capture_target.rs` | Own one Smithay offscreen buffer and its dimensions/format |
+| `gles/capture_target_pool.rs` | Bound target count and total allocated bytes per output |
+| `gles/capture_render.rs` | Render the immutable scene elements into a leased offscreen target |
+| `gles/capture_readback.rs` | Perform capability-checked pixel export and document sync behavior |
+| `capture.rs` | Publish an owned `CaptureFrame` into the session inbox |
+| `aurea-capture` | Own session state, bounded CPU queue, worker and output pipeline |
+
+The pool and target types remain inside the compositor crate. The capture core must not depend on Smithay, GLES, EGL, GBM or DRM.
+
+## 4. Target selection
+
+Start with Smithay's `GlesRenderbuffer` offscreen target, created through `Offscreen::create_buffer` on the existing per-device `GlesRenderer`. This is the narrowest documented framebuffer abstraction and avoids designing a custom EGLImage/GBM allocator before proving it is needed.
+
+At target creation:
+- use the physical output's pixel dimensions and a supported FourCC;
+- reject zero dimensions and checked-multiply width, height and bytes-per-pixel before allocating;
+- enforce per-output target-count and byte budgets;
+- key the pool by output identity, dimensions, format and renderer/context identity;
+- retire old-size targets after outstanding work is complete;
+- create targets only while an authorized capture session is active.
+
+The exact supported FourCC set must come from the renderer's offscreen target support, not from the KMS scanout format list. Do not assume that the `Argb8888`/ `Xrgb8888` scanout choices imply the same offscreen export layout.
+
+A `GlesTexture` target remains an alternative if the implementation needs a texture handle for a separate copy/export operation. Select it only after confirming the exact Smithay 0.7 format, alpha and export behavior. Do not keep both target types without a demonstrated requirement.
+
+## 5. Scene composition
+
+The first implementation should reuse the same immutable `RenderScene` and the same prepared render-element ordering as the physical output. It must include the same desktop wallpaper, application surfaces, AureaOS shell artwork, window chrome, overlays and cursor policy.
+
+Do not call `SmithayDrmOutput::render_wayland_surfaces` a second time for capture: that method renders through `DrmCompositor` and submits to KMS. Extract only the renderer-neutral preparation step that builds the final ordered `AureaGlesRenderElement` list, then let two explicit targets consume that list:
+- Smithay's existing DRM compositor target for presentation;
+- the separately leased offscreen capture target for capture.
+
+This extraction must preserve one source of truth for element ordering and must not mutate or duplicate the scene snapshot. It should be a narrow refactor, not a second composition implementation.
+
+The offscreen render must use the exact output dimensions, scale, transform, origin and display-color overlay of the presented scene. If capture cursor inclusion is configurable, construct the render-element list with an explicit cursor policy rather than removing cursor pixels after readback.
+
+## 6. Readback stages
+
+### Stage A — capability and correctness prototype
+
+Use `ExportMem::copy_framebuffer` on the bound offscreen target, then `map_texture` to obtain bytes. This path is documented by Smithay 0.7.0 and should be used to establish:
+- supported FourCC and returned byte layout;
+- row stride and buffer length;
+- vertical orientation;
+- alpha/premultiplication behavior;
+- whether the operation waits for GPU completion;
+- CPU cost at representative resolutions.
+
+The mapping must be copied into an owned `Vec<u8>` before its Smithay mapping or target is released. Construct `CaptureFrame` only after validating the exact dimensions, stride, format and byte count.
+
+This prototype is acceptable for correctness experiments and potentially an explicitly throttled screenshot action. It must not be enabled for continuous recording until latency and presentation impact are measured and an approved non-blocking strategy exists.
+
+### Stage B — recording-grade asynchronous path
+
+Smithay's public `ExportMem` API does not expose a PBO/fence completion object for deferred CPU mapping. Do not wrap the synchronous copy in a background thread and claim that the compositor is non-blocking: the GLES context is owned by the Calloop thread and `GlesRenderer` is not `Send` or `Sync`.
+
+Before implementation, inspect the exact Smithay 0.7 backend source and runtime GLES extension set for a supported asynchronous transfer mechanism. A custom GLES path is acceptable only if:
+- it runs on the renderer-owning thread/context;
+- it uses an extension actually present on the target context and driver;
+- it fences GPU completion and polls without waiting;
+- its staging buffers are bounded and retained until safe retirement;
+- it restores all GL state changed through `GlesRenderer::with_context`;
+- it never lets a capture worker call into the renderer or EGL context.
+
+If the available GLES2 extension set cannot provide a reliable asynchronous path, keep screenshot capture as a separately scheduled synchronous operation or evaluate a compositor-mediated DMA-BUF/PipeWire route. Do not silently downgrade recording to blocking readback.
+
+## 7. Backpressure and resource lifecycle
+
+Use a small per-output target pool. A target lease is returned only after the render/readback operation no longer references it. A full pool skips a capture frame. Output reconfiguration invalidates the old geometry key and retires targets after outstanding leases finish.
+
+The CPU handoff remains `CompositorCapturePublisher::try_publish`. It must happen only after a fully-owned CPU buffer exists. Queue-full, contention, closed-session and unavailable errors are reported as dropped/failed capture delivery; they never trigger a retry loop on the render path.
+
+Session stop/revocation closes new submissions immediately. GPU work already submitted must still be retired safely; closing `CaptureFrameInbox` is not proof that GPU resources are idle.
+
+## 8. Implementation sequence
+
+1. Extract final GLES render-element preparation from `SmithayDrmOutput` without changing presentation behavior.
+2. Add one offscreen target wrapper using Smithay 0.7 `Offscreen<GlesRenderbuffer>`.
+3. Add a strict per-output target pool with count/byte limits and geometry-keyed retirement.
+4. Render the same element list into the offscreen target only when a capture session leases a target.
+5. Add a capability-checked `ExportMem` correctness prototype and record whether readback synchronizes.
+6. Deliver a validated owned frame through `CompositorCapturePublisher`.
+7. Keep this prototype throttled and separate from continuous recording until an actual non-blocking transfer path is proven.
+8. Add hardware validation for pixel correctness, frame pacing, memory bounds, resize/hotplug and revocation.
+
+No shell UI, portal, PNG encoder or GStreamer connection should be added before this renderer boundary is validated.
+
+## 9. External API references
+
+The design is based on the Smithay 0.7.0 documentation:
+- Renderer traits: `Offscreen`, `ExportMem`, `FrameContext` and `Renderer`.
+- GLES renderer: `GlesRenderbuffer`, `GlesTarget`, `Offscreen<GlesRenderbuffer>`, `ExportMem` and renderer capabilities.
+- `GlesRenderer` is explicitly `!Send` and `!Sync`; its context is thread-affine.
+
+See the Smithay 0.7.0 API documentation at https://smithay.github.io/smithay/smithay/backend/renderer/index.html and https://smithay.github.io/smithay/smithay/backend/renderer/gles/struct.GlesRenderer.html.
