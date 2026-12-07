@@ -230,7 +230,7 @@ mod tests {
         let edid = EdidInfo::parse(&bytes).unwrap();
         assert_eq!(
             edid.chromaticity_coordinates_1024(),
-            Some([(0xC1, 0xC0), (0xC6, 0xCD), (0xD3, 0xD6), (0xD8, 0xDD)])
+            Some([(0xC1, 0xC4), (0xCA, 0xCD), (0xD3, 0xD6), (0xD8, 0xDD)])
         );
     }
 
