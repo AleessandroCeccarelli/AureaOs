@@ -169,19 +169,33 @@ AureaOS provides a first-class tiling window manager inspired by the interaction
 - Manual tile order is independent from visual stacking order: swapping tile positions must not unexpectedly raise or lower the applications in the compositor's z-order.
 - Expose compositor APIs for changing workspace mode, split axis, validated master ratio and logical gap, and for swapping two mapped windows in tile order. The Shell may bind these APIs to keyboard, pointer and Settings controls; it must not emulate layout geometry itself.
 
-**Interaction**
-- Keyboard and pointer provide equivalent operations: focus directional neighbor, move/swap a tile, change split orientation, resize a split, toggle floating, toggle stacking and toggle tiling for the active workspace.
+**Windows 11-inspired Snap interaction**
+- Snap is a window-placement interaction, not a separate desktop mode and not a global on/off switch.
+- **Snap Layouts:** hovering the window's Maximize button opens the layout picker; `Super+Z` opens the same picker from the keyboard. The picker offers layouts appropriate to the current output size and the number/minimum sizes of eligible windows.
+- **Drag-to-snap:** dragging a window to the top edge reveals a Snap Bar with layout zones; dragging to an edge or corner previews the corresponding half/quarter placement. Commit only on drop. Escape or cancelling the drag leaves the original placement unchanged.
+- **Snap Assist:** after a placement leaves usable zones, offer eligible remaining windows to fill the open zones. Suggestions are optional and must not steal focus or move a window without an explicit selection.
+- **Resize:** dragging a shared divider adjusts adjacent snapped windows together while preserving valid minimum sizes and the user's ratios.
+- **Snap groups:** a completed multi-window layout is represented as a recoverable group in task switching and workspace overview. Activating a group restores its member windows and layout; it must not duplicate surfaces or create a second window manager.
+- **Leaving a snap zone:** dragging a snapped window by its caption detaches it from the tile layout and returns it to a normal floating placement under the pointer. Maximize/restore and minimize remain ordinary window actions; minimizing does not destroy the group members. `Super+D` shows the desktop by temporarily minimizing/hiding visible application windows; invoking it again restores the previous visible set and placements. Closing an application removes only that member and collapses the vacated layout branch.
+- **Keyboard parity:** `Super+Z` opens Snap Layouts; `Super+D` shows/restores the desktop. Existing workspace navigation and window-switching shortcuts remain distinct and must not be overloaded by Snap.
+- **Touchpad parity (Windows 11 convention):** three-finger horizontal swipe switches between applications; three-finger swipe up opens Overview/Task View; three-finger swipe down shows the desktop; four-finger horizontal swipe changes virtual workspaces. Gestures are configurable and are enabled only when the device reports the required finger-count capability. Keyboard and pointer alternatives remain available for every essential action.
+
+**General tiling interaction**
+- Automatic tiling remains an optional per-workspace policy; Manual tiling and Snap Layouts are explicit placement actions and do not silently enable Automatic mode.
+- Keyboard and pointer provide equivalent operations: focus directional neighbor, move/swap a tile, change split orientation, resize a split, detach a window to Floating, toggle stacking and change the active workspace's automatic-tiling policy.
 - Drag-and-drop shows a live placement preview before committing the move.
 - A configurable active-window hint outlines the focused tile; its color, thickness and visibility are user settings.
 - Per-application rules may select tiled or floating behavior, but must never override a user's explicit one-time choice without a clear reset path.
 
 **Settings and defaults**
-- Offer Automatic, Manual and Floating workspace modes, plus per-window floating exceptions.
-- Expose inner/outer gaps, default split orientation, insertion strategy, active hint and keyboard shortcuts.
+- Offer Automatic, Manual and Floating workspace modes, plus per-window floating exceptions. Snap remains available independently in all workspace modes.
+- Expose inner/outer gaps, default split orientation, insertion strategy, active hint, Snap Layouts and gesture preferences.
 - Default to automatic tiling being **off** for existing workspaces, preserving today's familiar floating desktop. Users can enable it per workspace; first-run onboarding may offer the choice.
 - Persist layout trees and user ratios safely; recover to a valid layout if a saved window no longer exists.
 
-The compositor owns layout geometry, focus/navigation, tile membership and configure requests. The shell owns settings UI, previews/overlays and discoverability. A UI toggle must not claim tiling is active until the compositor confirms the state. Snap layouts remain available as a manual entry point into the same layout engine; they must not become a competing placement implementation.
+The compositor owns layout geometry, focus/navigation, tile membership, group restoration and configure requests. The shell owns Snap Layouts, Snap Assist, previews/overlays, gesture preferences and discoverability. A UI action must not claim a placement or mode change until the compositor confirms it. Snap Layouts and automatic tiling must share the same compositor layout engine; they must not become competing placement implementations.
+
+**Implementation status — 7 December 2026:** compositor-owned edge/corner drag previews, split previews, manual divider resizing and tab groups exist in part. The Maximize-hover Snap Layout picker, top-edge Snap Bar, Snap Assist, recoverable multi-window Snap groups, Super+D show/restore desktop, Windows-style three-/four-finger gesture mapping and a three-finger application switcher are not yet complete. Existing gesture routing currently uses three-finger horizontal swipes for workspace navigation and three-finger vertical swipes for Overview/App Exposé; migrate only with the corresponding actions and regression tests in place.
 
 Implementation status is tracked separately from this specification. Do not mark any interaction complete until its compositor path is connected and usable on a real session.
 
