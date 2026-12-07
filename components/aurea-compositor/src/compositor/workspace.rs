@@ -84,6 +84,31 @@ impl AureaCompositor {
         true
     }
 
+    /// Returns the tiling preferences for a workspace.
+    ///
+    /// Invalid workspace indices return None.
+    pub fn workspace_tiling_config(&self, workspace: usize) -> Option<crate::tiling::TilingConfig> {
+        self.tiling_configs.get(workspace).copied()
+    }
+
+    /// Sets the tiling preferences for one workspace and reapplies its layout
+    /// immediately when that workspace is active.
+    pub fn set_workspace_tiling_config(
+        &mut self,
+        workspace: usize,
+        config: crate::tiling::TilingConfig,
+    ) -> bool {
+        let Some(current) = self.tiling_configs.get_mut(workspace) else {
+            return false;
+        };
+        *current = config;
+        if workspace == self.window_manager.active_workspace() {
+            super::tiling::retile_active_workspace(self);
+            self.request_all_output_frames();
+        }
+        true
+    }
+
     /// Changes the wallpaper for one workspace without affecting the others.
     ///
     /// The render loop observes the new asset on its next frame and decodes it
