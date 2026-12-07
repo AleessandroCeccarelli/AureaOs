@@ -69,10 +69,10 @@ QEMU_SDL_MISSING=0
 if ((HOST_TOOLS_MISSING == 0)); then
     QEMU_DISPLAY_BACKENDS="$(qemu-system-x86_64 -display help 2>&1 || true)"
     if ! grep -Eq '(^|[[:space:]])sdl([[:space:]]|$)' <<<"$QEMU_DISPLAY_BACKENDS"; then
-        QEMU_GTK_MISSING=1
+        QEMU_SDL_MISSING=1
     fi
 fi
-if ((HOST_TOOLS_MISSING || QEMU_GTK_MISSING)); then
+if ((HOST_TOOLS_MISSING || QEMU_SDL_MISSING)); then
     echo "Installing the Fedora KIWI NG toolchain and minimal SDL-based QEMU UEFI diagnostic components..."
     sudo dnf install -y git tar coreutils util-linux findutils gawk python3 binutils \
         kiwi-cli kiwi-systemdeps kiwi-systemdeps-iso-media \
@@ -86,8 +86,8 @@ for tool in "${HOST_TOOLS[@]}"; do
     }
 done
 QEMU_DISPLAY_BACKENDS="$(qemu-system-x86_64 -display help 2>&1 || true)"
-grep -Eq '(^|[[:space:]])gtk([[:space:]]|$)' <<<"$QEMU_DISPLAY_BACKENDS" || {
-    echo "QEMU SDL display backend is missing; install Fedora's qemu-system-x86 package." >&2
+grep -Eq '(^|[[:space:]])sdl([[:space:]]|$)' <<<"$QEMU_DISPLAY_BACKENDS" || {
+    echo "QEMU SDL display backend is missing; install Fedora's qemu-ui-sdl package." >&2
     exit 1
 }
 
