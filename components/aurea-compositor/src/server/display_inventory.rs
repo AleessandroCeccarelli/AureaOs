@@ -303,7 +303,7 @@ impl DisplayInventory {
 
         let current_ids = validated
             .iter()
-            .map(|(output_id, _, _, _, _, _)| *output_id)
+            .map(|(output_id, _, _, _, _, _, _)| *output_id)
             .collect::<std::collections::BTreeSet<_>>();
 
         let mut next_outputs = BTreeMap::new();
