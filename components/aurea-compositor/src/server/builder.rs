@@ -224,6 +224,7 @@ pub(super) fn build(
         }
     }
 
+    #[cfg(feature = "drm")]
     eprintln!(
         "AureaOS startup: udev inventory ready; discovered_drm_devices={}",
         state.udev_device_ids.len()
@@ -284,6 +285,7 @@ pub(super) fn build(
         }
     }
 
+    #[cfg(feature = "drm")]
     eprintln!(
         "AureaOS startup: DRM acquisition complete; opened_devices={}",
         state.drm_devices.iter().count()
@@ -293,6 +295,7 @@ pub(super) fn build(
     #[cfg(feature = "drm")]
     super::gbm_lifecycle::initialize_gbm_devices(&mut state);
 
+    #[cfg(feature = "drm")]
     eprintln!(
         "AureaOS startup: GBM initialization complete; gbm_devices={}",
         state.gbm_devices.len()
@@ -302,6 +305,7 @@ pub(super) fn build(
     #[cfg(feature = "gles")]
     super::gles_lifecycle::initialize_gles_backends(&mut state);
 
+    #[cfg(feature = "drm")]
     eprintln!(
         "AureaOS startup: GLES2/EGL initialization complete; renderers={}",
         state.gles_backends.len()
@@ -311,6 +315,7 @@ pub(super) fn build(
     #[cfg(feature = "drm")]
     super::output_lifecycle::initialize_outputs(&mut state)?;
 
+    #[cfg(feature = "drm")]
     eprintln!(
         "AureaOS startup: native output initialization complete; active_outputs={} smithay_presenters={}",
         state.compositor.output_manager().active_output_count(),
