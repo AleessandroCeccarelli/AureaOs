@@ -121,17 +121,8 @@ impl PermissionBroker for PermissionBrokerService {
             }
         })?;
 
-        match outcome {
-            PolicyOutcome::Denied => Ok(PermissionDecision::Denied),
-            PolicyOutcome::RequiresUserConsent => {
-                match self.consent.request_consent(caller, &request)? {
-                    ConsentDecision::Approved => {}
-                    ConsentDecision::Denied | ConsentDecision::Cancelled => {
-                        return Ok(PermissionDecision::Denied);
-                    }
-                }
-            }
-            PolicyOutcome::AutoGrantEligible => {}
+        if outcome == PolicyOutcome::Denied {
+            return Ok(PermissionDecision::Denied);
         }
 
         let now = self.clock.now_unix_seconds()?;
@@ -140,6 +131,7 @@ impl PermissionBroker for PermissionBrokerService {
             PermissionScope::Persistent => None,
         };
 
+        // Existing valid grants are reused without repeatedly prompting.
         if self.repository.has_active_grant(
             caller.application_id(),
             request.capability,
@@ -147,6 +139,15 @@ impl PermissionBroker for PermissionBrokerService {
             now,
         ).map_err(map_repository_error)? {
             return Ok(PermissionDecision::Granted);
+        }
+
+        if outcome == PolicyOutcome::RequiresUserConsent {
+            match self.consent.request_consent(caller, &request)? {
+                ConsentDecision::Approved => {}
+                ConsentDecision::Denied | ConsentDecision::Cancelled => {
+                    return Ok(PermissionDecision::Denied);
+                }
+            }
         }
 
         self.issue_grant(caller, &request, now)?;
