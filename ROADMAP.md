@@ -501,3 +501,8 @@ The adapter deliberately leaves display-ID routing, session association, bounded
 ### KMS output fault isolation — 7 December 2026
 
 When a Smithay presenter does not receive its matching CRTC VBlank within the bounded frame window, the compositor now attempts to disable the affected output and roll back any staged KMS mode batch. Only after both operations succeed does it remove that output from the Smithay presenter registry, Wayland output registry and public display inventory, recenter the pointer, and request frames for remaining outputs. This avoids turning a recoverable single-output timeout into an unconditional compositor shutdown. If output disable, KMS rollback or inventory reconciliation fails, the error remains fatal and dependent presenter resources are retained rather than released unsafely. This is a source-level lifecycle improvement; hardware behavior remains to be validated on Fedora before the next ISO.
+
+
+### Pointer-grab cancellation on workspace changes — 7 December 2026
+
+Window-move and manual-divider resize grabs now capture the workspace in which they began. If the active workspace changes before the pointer gesture ends, the grab cancels its preview and pending move state, stops applying geometry updates, and consumes the matching primary-button release instead of replaying the held click to a surface on the newly visible workspace. Cancelled grabs also stop forwarding pointer focus to the old workspace's surface. This closes a cross-workspace input leak without forcibly replacing Smithay's active grab mid-event. Source changes only; formatting, tests, build, cargo check, CI and ISO validation remain deferred to the consolidated Fedora 45 validation pass.
