@@ -18,14 +18,14 @@ use std::sync::{
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct WindowManagementPreferences {
     pub snap_enabled: bool,
-    pub automatic_tiling_enabled: bool,
+    pub automatic_tiling_enabled: [bool; 4],
 }
 
 impl Default for WindowManagementPreferences {
     fn default() -> Self {
         Self {
             snap_enabled: true,
-            automatic_tiling_enabled: false,
+            automatic_tiling_enabled: [false; 4],
         }
     }
 }
@@ -59,8 +59,12 @@ impl WindowManagementSettingsController {
 
     /// Enables or disables automatic Tiling without changing Snap or the
     /// selected per-workspace tiling layout.
-    pub fn set_automatic_tiling_enabled(&self, enabled: bool) {
-        self.update(|preferences| preferences.automatic_tiling_enabled = enabled);
+    pub fn set_automatic_tiling_enabled(&self, workspace: usize, enabled: bool) -> bool {
+        if workspace >= 4 {
+            return false;
+        }
+        self.update(|preferences| preferences.automatic_tiling_enabled[workspace] = enabled);
+        true
     }
 
     /// Monotonic revision used by the compositor to avoid redundant updates.
@@ -89,7 +93,7 @@ mod tests {
             controller.snapshot(),
             WindowManagementPreferences {
                 snap_enabled: true,
-                automatic_tiling_enabled: false,
+                automatic_tiling_enabled: [false; 4],
             }
         );
     }
@@ -110,12 +114,12 @@ mod tests {
     #[test]
     fn changing_tiling_does_not_change_snap() {
         let controller = WindowManagementSettingsController::default();
-        controller.set_automatic_tiling_enabled(true);
+        assert!(controller.set_automatic_tiling_enabled(0, true));
         assert_eq!(
             controller.snapshot(),
             WindowManagementPreferences {
                 snap_enabled: true,
-                automatic_tiling_enabled: true,
+                automatic_tiling_enabled: [true, false, false, false],
             }
         );
     }
@@ -128,7 +132,8 @@ mod tests {
         assert_eq!(controller.revision(), 0);
         controller.set_snap_enabled(false);
         assert_eq!(controller.revision(), 1);
-        controller.set_automatic_tiling_enabled(true);
+        assert!(controller.set_automatic_tiling_enabled(0, true));
         assert_eq!(controller.revision(), 2);
+        assert!(!controller.set_automatic_tiling_enabled(4, true));
     }
 }
