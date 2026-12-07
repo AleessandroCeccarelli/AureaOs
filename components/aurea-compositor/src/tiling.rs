@@ -125,12 +125,20 @@ pub fn automatic_layout<Id: Copy>(
         return Vec::new();
     };
 
-    // Automatic mode follows the output's shape. Manual mode preserves the
-    // user's chosen split direction and master ratio.
-    let axis = match config.mode {
-        TilingMode::Automatic if area.width >= area.height => SplitAxis::Horizontal,
-        TilingMode::Automatic => SplitAxis::Vertical,
-        TilingMode::Manual => config.axis,
+    // Automatic mode derives both orientation and master proportion from
+    // the actual output geometry. This naturally adapts to 4:3, 16:9,
+    // 21:9 and portrait displays without hard-coded pixel dimensions.
+    // Manual mode always honors the user's explicit axis and ratio.
+    let (axis, master_ratio) = match config.mode {
+        TilingMode::Automatic => (
+            if area.width >= area.height {
+                SplitAxis::Horizontal
+            } else {
+                SplitAxis::Vertical
+            },
+            automatic_master_ratio(work_area),
+        ),
+        TilingMode::Manual => (config.axis, config.master_ratio),
         TilingMode::Floating => return Vec::new(),
     };
 
@@ -140,7 +148,7 @@ pub fn automatic_layout<Id: Copy>(
         return result;
     }
 
-    let (master, stack) = split_rect(area, axis, config.master_ratio, gap);
+    let (master, stack) = split_rect(area, axis, master_ratio, gap);
     if let Some(rect) = master {
         result.push(TileAssignment { window: windows[0], rect });
     }
@@ -155,6 +163,20 @@ pub fn automatic_layout<Id: Copy>(
         );
     }
     result
+}
+
+/// Selects a comfortable master proportion from the logical output shape.
+/// The returned value is used only in automatic mode.
+fn automatic_master_ratio(area: TileRect) -> SplitRatio {
+    let aspect = f64::from(area.width) / f64::from(area.height);
+    let per_mille = if aspect >= 2.1 {
+        650
+    } else if aspect >= 1.6 {
+        600
+    } else {
+        500
+    };
+    SplitRatio::new(per_mille).expect("automatic ratios are within the validated range")
 }
 
 fn alternate_axis(axis: SplitAxis) -> SplitAxis {
@@ -240,13 +262,26 @@ mod tests {
     #[test]
     fn two_windows_respect_master_ratio_and_gap() {
         let layout = automatic_layout(area(), &[1, 2], TilingConfig {
+            mode: TilingMode::Manual,
+            axis: SplitAxis::Horizontal,
             master_ratio: SplitRatio::new(600).unwrap(),
-            ..automatic_config()
+            ..TilingConfig::default()
         });
         assert_eq!(layout.len(), 2);
         assert_eq!(layout[0].rect.x, 8);
         assert_eq!(layout[1].rect.x, layout[0].rect.x + layout[0].rect.width + 8);
         assert_eq!(layout[0].rect.width, 1137);
+    }
+
+    #[test]
+    fn automatic_master_ratio_adapts_to_common_monitor_aspect_ratios() {
+        let four_three = TileRect::new(0, 0, 1440, 1080).unwrap();
+        let sixteen_nine = TileRect::new(0, 0, 1920, 1080).unwrap();
+        let twenty_one_nine = TileRect::new(2520, 0, 2520, 1080).unwrap();
+
+        assert_eq!(automatic_master_ratio(four_three).per_mille(), 500);
+        assert_eq!(automatic_master_ratio(sixteen_nine).per_mille(), 600);
+        assert_eq!(automatic_master_ratio(twenty_one_nine).per_mille(), 650);
     }
 
     #[test]
