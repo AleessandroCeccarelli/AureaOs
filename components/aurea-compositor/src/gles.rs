@@ -25,6 +25,8 @@ pub mod native_cursor;
 pub mod wallpaper;
 #[path = "gles/capture_budget.rs"]
 pub mod capture_budget;
+#[path = "gles/capture_target.rs"]
+pub mod capture_target;
 
 use smithay::backend::{
     allocator::{format::FormatSet, gbm::GbmDevice},
