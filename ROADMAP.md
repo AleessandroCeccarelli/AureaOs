@@ -318,3 +318,10 @@ The actual caption bar rendering, clickable button hit regions, hover/pressed fe
 The compositor now exposes minimized-window snapshots with their workspace identities. The Dock-facing restore operation can locate a minimized surface, switch to its owning workspace, restore it, raise it, refocus it and request a new frame. Minimized surfaces remain alive and are omitted from normal scene composition and tiling. The minimize action remains compositor-owned (it is not an XDG toplevel request); client-requested maximize/unmaximize continue through XDG shell handling.
 
 The visible shared caption bar and its pointer hit map are still not complete. Fluent symbols are registered semantically, but the GLES title-bar asset loader and rendered controls must be implemented before the buttons appear on screen. No tests, build, cargo check, CI or ISO build were run.
+
+
+## Window chrome — interactive caption implementation — 7 December 2026
+
+The compositor now captures window caption geometry in the immutable render scene and uses a dedicated `gles/window_chrome.rs` renderer to compose a 36-logical-pixel caption strip and the three top-right control regions above client surfaces. Pointer hit testing resolves the topmost eligible window and dispatches Minimize, Maximize/Restore or the standard XDG Close request. Minimized windows continue to be tracked by workspace and the compositor exposes the Dock restore bridge.
+
+The current icon raster is a provisional geometric stand-in, not yet the retained Microsoft Fluent SVG asset. The Fluent semantic catalog and upstream SVG sources are present, but the canonical SVG-to-RGBA exporter and generated runtime assets still need to be connected. Window title text, hover/pressed/focus states, and a title-bar content inset/decoration negotiation are also outstanding. No tests, rustfmt, build, cargo check, CI, ISO build or runtime validation were run.
