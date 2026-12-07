@@ -16,8 +16,10 @@ pub const MAX_PERMISSION_PURPOSE_BYTES: usize = 512;
 
 /// Opaque identifier assigned by the trusted broker to a grant.
 ///
-/// Construction is restricted to this crate so an application cannot invent
-/// a grant identifier and present it as proof of authorization.
+/// Construction through the Rust API is restricted to this crate. The value
+/// is only a broker-side lookup key, never a bearer token or proof of
+/// authorization; the broker must verify ownership and current grant state
+/// on every operation. Deserialization does not confer any authority.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 #[serde(transparent)]
 pub struct PermissionGrantId(u128);
