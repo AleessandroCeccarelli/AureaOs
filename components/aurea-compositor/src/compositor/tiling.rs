@@ -76,6 +76,9 @@ pub(crate) fn retile_active_workspace(compositor: &mut AureaCompositor) -> bool 
         let mut output_indices = Vec::new();
 
         for (index, (surface, (x, y))) in windows.iter().enumerate() {
+            if assigned_to_output[index] {
+                continue;
+            }
             let contains = *x >= area.x
                 && *y >= area.y
                 && *x < area.x.saturating_add(area.width)
@@ -97,6 +100,7 @@ pub(crate) fn retile_active_workspace(compositor: &mut AureaCompositor) -> bool 
             {
                 output_windows.push(surface.clone());
                 output_indices.push(index);
+                assigned_to_output[index] = true;
             }
         }
 
