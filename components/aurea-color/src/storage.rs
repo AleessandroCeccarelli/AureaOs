@@ -189,5 +189,5 @@ impl IccProfileStore {
 }
 
 #[cfg(test)]
-#[path = "storage.rs"]
+#[path = "tests/storage.rs"]
 mod tests;
