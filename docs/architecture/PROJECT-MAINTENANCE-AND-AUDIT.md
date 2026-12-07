@@ -1173,3 +1173,12 @@ Il blocco aggiunge il primo livello visivo e interattivo dei gruppi tabbed:
 Limiti rimasti: la barra attuale visualizza fondo e indicatore, ma non ancora titolo e icona; il drag per staccare o riordinare le schede, le animazioni, la gestione di titoli lunghi e l'accessibilità da tastiera devono ancora essere aggiunti. L'area della barra è sovrapposta alla parte superiore della finestra: una successiva rifinitura dovrà riservare spazio al contenuto invece di coprirlo.
 
 Nessun test, rustfmt, build, cargo check, CI o build ISO è stato eseguito.
+
+
+## Window chrome — Fluent caption controls — 7 December 2026
+
+The shared window chrome follows familiar Windows caption conventions: Minimize, Maximize/Restore, Close, aligned at the top-right. Human Interfaces now maps `window-minimize` to Fluent Subtract, `window-maximize` to Fluent Maximize, `window-restore` to Fluent Window and `window-close` to Fluent Dismiss; the missing Subtract SVG variants were added with Microsoft provenance retained.
+
+The compositor now has per-window minimized state, saved pre-maximize geometry, minimize/restore/maximize/restore/close APIs, output-work-area maximize sizing, and XDG handlers for client maximize, unmaximize and minimize requests. Minimized windows are excluded from the visible scene and normal tiling; maximized windows are excluded from normal tiling until restored. Close uses the standard XDG close event.
+
+The actual caption bar rendering, clickable button hit regions, hover/pressed feedback, title/icon presentation, Dock running-app restore entry and end-to-end user interaction are still pending. This is a functional state/API foundation, not a finished visible window frame. No tests, build, cargo check, CI or ISO build were run.
