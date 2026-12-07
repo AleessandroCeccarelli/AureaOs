@@ -48,7 +48,7 @@ use crate::{
     gles::{
         GlesBackend, desktop_artwork::GlesDesktopArtworkCache,
         drag_preview::GlesDragPreviewCache, tab_strip::GlesTabStripCache,
-        native_cursor::GlesNativeCursorTexture, wallpaper::GlesWallpaperTextureCache,
+        native_cursor::GlesNativeCursorTexture, wallpaper::GlesWallpaperTextureCache, window_chrome::GlesWindowChromeCache,
     },
     render::{RenderScene, shm_buffer::ShmBufferSnapshot},
     renderer::RenderTarget,
@@ -59,6 +59,7 @@ render_elements! {
     Wallpaper=TextureRenderElement<GlesTexture>,
     DragPreview=TextureRenderElement<GlesTexture>,
     TabStrip=TextureRenderElement<GlesTexture>,
+    WindowChrome=TextureRenderElement<GlesTexture>,
     Surface=WaylandSurfaceRenderElement<GlesRenderer>,
 }
 
@@ -73,6 +74,7 @@ pub struct SmithayDrmOutput {
     desktop_artwork_cache: GlesDesktopArtworkCache,
     drag_preview_cache: GlesDragPreviewCache,
     tab_strip_cache: GlesTabStripCache,
+    window_chrome_cache: GlesWindowChromeCache,
     native_cursor_texture: Option<GlesNativeCursorTexture>,
     desktop_artwork_snapshots: HashMap<DesktopIconTextureKey, Option<ShmBufferSnapshot>>,
     mode_transition: modeset::KmsModeTransition,
@@ -130,6 +132,7 @@ impl SmithayDrmOutput {
             desktop_artwork_cache: GlesDesktopArtworkCache::default(),
             drag_preview_cache: GlesDragPreviewCache::default(),
             tab_strip_cache: GlesTabStripCache::default(),
+            window_chrome_cache: GlesWindowChromeCache::default(),
             native_cursor_texture: None,
             desktop_artwork_snapshots: HashMap::new(),
             mode_transition: modeset::KmsModeTransition::new(native_modes),
@@ -196,6 +199,15 @@ impl SmithayDrmOutput {
             .render_elements(renderer, scene, output_origin, scale)
             .map_err(|error| format!("AureaOS tab-strip composition failed: {error}"))?;
         for element in tab_elements.into_iter().rev() {
+            elements.insert(0, element.into());
+        }
+
+        // Shared window captions sit above client content and tab strips,
+        // while the native pointer remains the final topmost element.
+        let chrome_elements = self.window_chrome_cache
+            .render_elements(renderer, scene, output_origin, scale)
+            .map_err(|error| format!("AureaOS window-caption composition failed: {error}"))?;
+        for element in chrome_elements.into_iter().rev() {
             elements.insert(0, element.into());
         }
 
