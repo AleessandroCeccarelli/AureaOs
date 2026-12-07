@@ -2,7 +2,7 @@
 
 # Smithay GLES2/EGL Capture Target Design
 
-**Status:** Renderer API reconnaissance complete; implementation design established  
+**Status:** Renderer API reconnaissance complete; allocation-budget policy implemented; target pool/readback pending  
 **Pinned renderer:** Smithay 0.7.0, `renderer_gl`, `backend_egl`  
 **Scope:** Dedicated offscreen rendering and CPU-frame delivery for Aurea Capture
 
@@ -45,7 +45,7 @@ Keep each responsibility in a small module:
 | `capture.rs` | Publish an owned `CaptureFrame` into the session inbox |
 | `aurea-capture` | Own session state, bounded CPU queue, worker and output pipeline |
 
-The pool and target types remain inside the compositor crate. The capture core must not depend on Smithay, GLES, EGL, GBM or DRM.
+The pool and target types remain inside the compositor crate. The new `gles/capture_budget.rs` implements checked target geometry and per-output count/byte admission limits; it does not allocate or own GPU resources. The capture core must not depend on Smithay, GLES, EGL, GBM or DRM.
 
 ## 4. Target selection
 
@@ -124,7 +124,7 @@ Session stop/revocation closes new submissions immediately. GPU work already sub
 7. Keep this prototype throttled and separate from continuous recording until an actual non-blocking transfer path is proven.
 8. Add hardware validation for pixel correctness, frame pacing, memory bounds, resize/hotplug and revocation.
 
-No shell UI, portal, PNG encoder or GStreamer connection should be added before this renderer boundary is validated.
+The checked allocation policy is a foundation only: there is not yet a target allocator, pool, lease, offscreen render or pixel export implementation. No shell UI, portal, PNG encoder or GStreamer connection should be added before this renderer boundary is validated.
 
 ## 9. External API references
 
