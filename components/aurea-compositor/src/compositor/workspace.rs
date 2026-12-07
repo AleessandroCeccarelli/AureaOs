@@ -178,6 +178,7 @@ impl AureaCompositor {
             return;
         }
 
+        let layout_preferences_changed = revision != self.tiling_settings_revision;
         let snapshot = self.tiling_settings.snapshot();
         let window_preferences = self.tiling_settings.window_management().snapshot();
         let mut active_changed = false;
@@ -219,7 +220,10 @@ impl AureaCompositor {
         self.tiling_settings_revision = revision;
         self.window_management_revision = window_revision;
 
-        if active_changed {
+        // A preference toggle changes policy for future placement only.
+        // It must never rearrange windows that are already open. Explicit
+        // workspace layout edits still apply immediately through their own path.
+        if active_changed && layout_preferences_changed {
             super::tiling::retile_active_workspace(self);
             self.request_all_output_frames();
         }
