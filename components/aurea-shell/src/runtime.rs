@@ -245,7 +245,9 @@ impl ShellRuntime {
 
     /// Enables or disables explicit Snap placement helpers.
     pub fn set_snap_enabled(&self, enabled: bool) {
-        self.tiling_settings.window_management().set_snap_enabled(enabled);
+        self.tiling_settings
+            .window_management()
+            .set_snap_enabled(enabled);
     }
 
     /// Enables or disables automatic Tiling for one workspace without
@@ -615,4 +617,3 @@ impl Default for ShellRuntime {
         Self::new()
     }
 }
-
