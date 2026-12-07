@@ -302,3 +302,12 @@ The design contract is documented in `aurea-human-interfaces/DESKTOP-EXPERIENCE-
 
 
 **Implementation checkpoint — GLES tab strip and pointer activation, 7 December 2026:** render snapshots now carry tab-group geometry and active-member position. A dedicated renderer-local GLES2 cache draws the strip background and active underline above application surfaces. Primary pointer clicks on a tab segment activate that member and transfer focus. Labels/icons, reserved client content area, keyboard navigation, drag-to-detach/reorder, animation, and complete Overview/App Exposé remain outstanding. No tests or builds were run.
+
+
+## Window chrome — Fluent caption controls — 7 December 2026
+
+The shared window chrome follows familiar Windows caption conventions: Minimize, Maximize/Restore, Close, aligned at the top-right. Human Interfaces now maps `window-minimize` to Fluent Subtract, `window-maximize` to Fluent Maximize, `window-restore` to Fluent Window and `window-close` to Fluent Dismiss; the missing Subtract SVG variants were added with Microsoft provenance retained.
+
+The compositor now has per-window minimized state, saved pre-maximize geometry, minimize/restore/maximize/restore/close APIs, output-work-area maximize sizing, and XDG handlers for client maximize, unmaximize and minimize requests. Minimized windows are excluded from the visible scene and normal tiling; maximized windows are excluded from normal tiling until restored. Close uses the standard XDG close event.
+
+The actual caption bar rendering, clickable button hit regions, hover/pressed feedback, title/icon presentation, Dock running-app restore entry and end-to-end user interaction are still pending. This is a functional state/API foundation, not a finished visible window frame. No tests, build, cargo check, CI or ISO build were run.
