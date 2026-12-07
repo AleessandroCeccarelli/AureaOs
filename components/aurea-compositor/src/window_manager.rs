@@ -690,7 +690,7 @@ impl WindowManager {
         None
     }
 
-    /// Removes handles for windows that have been destroyed or unmapped.
+    /// Removes destroyed toplevel records and prunes unmapped tab members.
     ///
     /// Tab membership is valid only while its toplevel remains mapped. When
     /// the active member disappears, prefer another visible member; if every
