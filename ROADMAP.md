@@ -362,3 +362,10 @@ The application API now includes a storage-independent `CapabilityPolicy` evalua
 `AuthenticatedApplication` now carries declared capabilities supplied by the future trusted identity resolver. This prevents a caller from obtaining an automatic-grant decision for a capability that is not declared in its installed manifest. The resolver remains unimplemented; no application can construct this authenticated context through the public API.
 
 Next: define a storage interface and durable grant repository, then implement the D-Bus peer identity resolver and broker orchestration. No tests, formatting, build, cargo check, CI or ISO build were run.
+
+
+## Permission grant repository contract — 7 December 2026
+
+A storage-independent `GrantRepository` contract is now part of the application API. It scopes list/find/revoke/active-grant operations to an application identity, preserves revocation records for audit, and exposes session cleanup. Permission grant records now distinguish persistent grants from session grants through an explicit session binding; a structural validator rejects inconsistent scope metadata.
+
+No database or file format has been selected, and no repository adapter, encryption-at-rest strategy, session lifecycle hook or broker orchestration is implemented. The repository contract is an internal boundary for the trusted broker, not an API for applications to write grants. No tests, formatting, build, cargo check, CI or ISO build were run.
