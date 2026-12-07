@@ -62,6 +62,25 @@ pub struct DisplayPhysicalSize {
     pub height_mm: u32,
 }
 
+/// One chromaticity coordinate expressed in EDID's native 1/1024 units.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DisplayChromaticity {
+    pub x_1024: u16,
+    pub y_1024: u16,
+}
+
+/// Chromaticity declarations read from a monitor's base EDID block.
+///
+/// These values describe the sink's advertised primaries and white point.
+/// They do not prove the active GPU output gamut or an applied color transform.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DisplaySinkChromaticities {
+    pub red: DisplayChromaticity,
+    pub green: DisplayChromaticity,
+    pub blue: DisplayChromaticity,
+    pub white: DisplayChromaticity,
+}
+
 /// Capabilities verified by the active driver and display pipeline.
 ///
 /// A missing value means unknown or unavailable, not an inferred capability.
@@ -73,6 +92,8 @@ pub struct DisplayCapabilities {
     pub hdr_supported: Option<bool>,
     /// HDR/color features declared by the sink EDID, not proof of link support.
     pub sink_hdr_advertised: Option<DisplayHdrCapabilities>,
+    /// Monitor chromaticities declared by EDID; not active-link verification.
+    pub sink_chromaticities: Option<DisplaySinkChromaticities>,
     pub maximum_bits_per_color: Option<u8>,
     pub physical_size: Option<DisplayPhysicalSize>,
 }
