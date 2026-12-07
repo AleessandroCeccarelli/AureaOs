@@ -99,7 +99,7 @@ A successful KIWI command is not proof that the image boots.
 1. **Source validation:** shell syntax, XML schema, package resolution and KIWI prepare/create completion.
 2. **ISO structural validation:** UEFI El Torito entry, Live SquashFS and required AureaOS payload.
 3. **Virtual boot validation:** QEMU/OVMF UEFI boot.
-4. **Physical boot validation:** the exact published ISO starts through Ventoy on the target Lenovo and reaches the AureaOS desktop.
+4. **Physical boot validation:** the exact checksum-verified ISO is written to USB with Fedora Media Writer, boots directly in UEFI on the target Lenovo, and reaches the AureaOS desktop. Ventoy is an optional additional compatibility test.
 5. **Hardware validation:** pointer/input devices, DRM/KMS, EGL/OpenGL ES, networking, audio and display behavior on physical hardware.
 
 The repository profile and scripts are committed, but no Fedora KIWI build or boot test has yet been reported as successful. Do not mark any later validation level complete without actual output.
