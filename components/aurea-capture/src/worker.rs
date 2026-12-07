@@ -63,6 +63,7 @@ pub enum CaptureWorkerError {
     InboxClosed,
     InboxContended,
     InboxUnavailable,
+    InboxNotDrained,
 }
 
 /// A caller-driven worker pump. Each call processes no more than its configured
@@ -198,6 +199,8 @@ impl CaptureFrameWorker {
 
     /// Closes producer ingress before stopping the worker. If the inbox is
     /// currently in use, the caller must retry; the worker remains Running.
+    /// Closes producer ingress only after all queued frames have been delivered.
+    /// If the inbox is contended or still contains frames, the caller must retry.
     pub fn stop(
         &mut self,
         inbox: &CaptureFrameInbox,
@@ -206,12 +209,23 @@ impl CaptureFrameWorker {
             return Err(CaptureWorkerError::NotRunning);
         }
 
-        inbox.close().map_err(|error| match error {
-            CaptureInboxError::WrongSession => CaptureWorkerError::InboxWrongSession,
-            CaptureInboxError::Closed => CaptureWorkerError::InboxClosed,
-            CaptureInboxError::Contended => CaptureWorkerError::InboxContended,
-            CaptureInboxError::LockPoisoned => CaptureWorkerError::InboxUnavailable,
-        })?;
+        inbox
+            .try_with_state(self.session_id, |queue, closed| {
+                if !queue.is_empty() {
+                    return false;
+                }
+                *closed = true;
+                true
+            })
+            .map_err(|error| match error {
+                CaptureInboxError::WrongSession => CaptureWorkerError::InboxWrongSession,
+                CaptureInboxError::Closed => CaptureWorkerError::InboxClosed,
+                CaptureInboxError::Contended => CaptureWorkerError::InboxContended,
+                CaptureInboxError::LockPoisoned => CaptureWorkerError::InboxUnavailable,
+            })?
+            .then_some(())
+            .ok_or(CaptureWorkerError::InboxNotDrained)?;
+
         self.state = CaptureWorkerState::Stopped;
         Ok(())
     }
