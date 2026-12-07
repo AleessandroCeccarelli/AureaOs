@@ -16,6 +16,7 @@ mod grant_store;
 mod broker;
 mod identity;
 mod notification_guard;
+mod window_guard;
 
 pub use api_version::{ApiVersion, CURRENT_API_VERSION};
 pub use capability::{ApplicationCapability, PermissionGrant, PermissionScope};
@@ -36,6 +37,7 @@ pub use broker::{
 };
 
 pub use notification_guard::AuthorizedNotificationProvider;
+pub use window_guard::AuthorizedWindowManagementProvider;
 
 pub use identity::{
     AuthenticatedCallerResolver, BusCredentialProvider, BusPeerCredentials,
