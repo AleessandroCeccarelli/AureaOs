@@ -179,3 +179,10 @@ The OpenGL ES readback layer now includes a bounded staging-buffer pool with exp
 
 A separate readback coordinator now caps the number of in-flight submissions, polls fences without waiting, retires completed submissions and returns their RGBA8 frames in submission order. It stops at the first incomplete or failed submission so later frames cannot overtake earlier ones. When its limit is reached, it rejects a new frame immediately. Completed frames and per-submission errors are returned together; failed submissions remain owned by the coordinator for retry or safe shutdown.
 
+
+
+### Permission revocation lifecycle
+
+The capture core now has a distinct terminal `Revoked` state and `CaptureCoordinator::revoke_authorization` transition for active sessions. The application API's `AuthorizedCaptureProvider::revalidate_session_for` re-checks the screen grant and the requested system-audio/microphone grants during a session. Broker errors are treated as missing authorization. When a required grant is no longer active, the adapter transitions the coordinator to `Revoked` and synchronously invokes the injected `CaptureSourceController::stop_sources` hook.
+
+The capture worker is required to call revalidation before accepting each frame/audio batch. A concrete source controller must stop and release all source streams before returning. This contract does not yet have a PipeWire or compositor implementation and is not currently connected to a running capture worker; until that wiring exists, no runtime revocation behavior is claimed.
