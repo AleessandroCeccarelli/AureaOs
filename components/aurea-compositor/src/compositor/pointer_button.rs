@@ -244,7 +244,7 @@ impl AureaCompositor {
                         let origin = bounds.origin();
                         let size = bounds.size();
                         let panel_width = (size.width as f32 * 0.66).min(1100.0).max(1.0);
-                        let panel_height = (size.height as f32 * 0.14).min(240.0).max(1.0);
+                        let panel_height = (panel_width * 14.0 / 66.0).min((size.height as f32 - 32.0).max(1.0));
                         let left = (size.width as f32 - panel_width) / 2.0;
                         let top = 24.0_f32.min((size.height as f32 - panel_height).max(0.0));
                         let sx = panel_width / 256.0;
