@@ -10,7 +10,7 @@
 
 use smithay::{
     backend::renderer::{
-        element::{Element, RenderElement},
+        element::RenderElement,
         gles::GlesRenderer,
         Bind, Color32F, Frame, Renderer,
     },
