@@ -148,6 +148,33 @@ impl CaptureCoordinator {
         Ok(())
     }
 
+    /// Marks an in-progress session as revoked after the trusted permission
+    /// broker reports that one of its required grants is no longer active.
+    ///
+    /// The capture service must stop and release all source streams as part of
+    /// handling this transition. Finalization and terminal sessions are not
+    /// retroactively changed.
+    pub fn revoke_authorization(
+        &mut self,
+        id: CaptureSessionId,
+    ) -> Result<(), CaptureError> {
+        let session = self.session_for(id)?;
+        if matches!(
+            session.state(),
+            CaptureSessionState::Finalizing
+                | CaptureSessionState::Completed
+                | CaptureSessionState::Cancelled
+                | CaptureSessionState::Revoked
+                | CaptureSessionState::Failed
+        ) {
+            return Err(CaptureError::InvalidTransition);
+        }
+
+        self.session_mut_for(id)?
+            .set_state(CaptureSessionState::Revoked);
+        Ok(())
+    }
+
     pub fn fail(&mut self, id: CaptureSessionId) -> Result<(), CaptureError> {
         let session = self.session_for(id)?;
         if session.state().is_terminal() {
