@@ -121,6 +121,23 @@ impl WindowManager {
         }
 
         self.remove_dead_toplevels();
+
+        // Moving one tab must not dissolve the other members' group.
+        if let Some(group_index) = self.tab_groups.iter()
+            .position(|group| group.members.iter().any(|member| member == surface))
+        {
+            let group = &mut self.tab_groups[group_index];
+            group.members.retain(|member| member != surface);
+            if &group.active == surface {
+                if let Some(next) = group.members.first() {
+                    group.active = next.clone();
+                }
+            }
+            if group.members.len() < 2 {
+                self.tab_groups.remove(group_index);
+            }
+        }
+
         let Some(toplevel) = self
             .toplevels
             .iter_mut()
@@ -130,7 +147,6 @@ impl WindowManager {
         };
 
         toplevel.workspace = workspace;
-        self.tab_groups.retain(|group| !group.members.iter().any(|member| member == surface));
         true
     }
 
@@ -320,6 +336,26 @@ impl WindowManager {
                 && window.surface.wl_surface() == surface
         }) else { return false; };
         window.minimized = true;
+
+        // If the minimized surface was the visible tab, promote the first
+        // mapped, non-minimized member so the group keeps its tile.
+        if let Some(group) = self.tab_groups.iter_mut().find(|group| {
+            group.workspace == self.active_workspace
+                && group.active == *surface
+                && group.members.iter().any(|member| member == surface)
+        }) {
+            if let Some(next) = group.members.iter().find(|member| {
+                *member != surface && self.toplevels.iter().any(|candidate| {
+                    candidate.surface.alive()
+                        && candidate.mapped
+                        && !candidate.minimized
+                        && candidate.workspace == group.workspace
+                        && candidate.surface.wl_surface() == *member
+                })
+            }) {
+                group.active = next.clone();
+            }
+        }
         true
     }
 
