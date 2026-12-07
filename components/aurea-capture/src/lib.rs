@@ -25,7 +25,7 @@ pub use request::{
     CaptureTarget, DisplayId, WindowId,
 };
 pub use session::{CaptureSession, CaptureSessionId, CaptureSessionState};
-pub use runtime::{CaptureRuntime, CaptureRuntimeError, CaptureSourceController};
+pub use runtime::{CaptureRuntime, CaptureRuntimeError, CaptureSourceController, CaptureSourceError};
 
 pub use frame::{CaptureFrame, CapturePixelFormat, CaptureTimestamp};
 pub use frame_error::CaptureFrameError;
