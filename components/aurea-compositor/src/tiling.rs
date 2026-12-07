@@ -124,13 +124,22 @@ pub fn automatic_layout<Id: Copy>(
         return Vec::new();
     };
 
+    // Automatic mode follows the output's shape. Manual mode preserves the
+    // user's chosen split direction and master ratio.
+    let axis = match config.mode {
+        TilingMode::Automatic if area.width >= area.height => SplitAxis::Horizontal,
+        TilingMode::Automatic => SplitAxis::Vertical,
+        TilingMode::Manual => config.axis,
+        TilingMode::Floating => return Vec::new(),
+    };
+
     let mut result = Vec::with_capacity(windows.len());
     if windows.len() == 1 {
         result.push(TileAssignment { window: windows[0], rect: area });
         return result;
     }
 
-    let (master, stack) = split_rect(area, config.axis, config.master_ratio, gap);
+    let (master, stack) = split_rect(area, axis, config.master_ratio, gap);
     if let Some(rect) = master {
         result.push(TileAssignment { window: windows[0], rect });
     }
@@ -138,7 +147,7 @@ pub fn automatic_layout<Id: Copy>(
         split_balanced(
             stack,
             &windows[1..],
-            alternate_axis(config.axis),
+            alternate_axis(axis),
             SplitRatio::EVEN,
             gap,
             &mut result,
@@ -233,6 +242,28 @@ mod tests {
         assert_eq!(layout[0].rect.x, 8);
         assert_eq!(layout[1].rect.x, layout[0].rect.x + layout[0].rect.width + 8);
         assert_eq!(layout[0].rect.width, 1137);
+    }
+
+    #[test]
+    fn automatic_mode_adapts_split_direction_to_output_shape() {
+        let landscape = automatic_layout(area(), &[1, 2], TilingConfig::default());
+        assert!(landscape[1].rect.x > landscape[0].rect.x);
+
+        let portrait_area = TileRect::new(0, 0, 900, 1600).unwrap();
+        let portrait = automatic_layout(portrait_area, &[1, 2], TilingConfig::default());
+        assert!(portrait[1].rect.y > portrait[0].rect.y);
+    }
+
+    #[test]
+    fn manual_mode_uses_the_selected_split_direction_and_ratio() {
+        let layout = automatic_layout(area(), &[1, 2], TilingConfig {
+            mode: TilingMode::Manual,
+            axis: SplitAxis::Vertical,
+            master_ratio: SplitRatio::new(650).unwrap(),
+            ..TilingConfig::default()
+        });
+        assert!(layout[1].rect.y > layout[0].rect.y);
+        assert_eq!(layout[0].rect.height, 690);
     }
 
     #[test]
