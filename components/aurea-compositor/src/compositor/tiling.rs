@@ -7,7 +7,6 @@
 
 use smithay::{
     reexports::wayland_server::protocol::wl_surface::WlSurface,
-    utils::Logical,
 };
 
 use crate::{
