@@ -68,7 +68,7 @@ impl GlesDesktopArtworkCache {
     ///
     /// Reusing a key with different bytes replaces the old texture. A full
     /// cache fails explicitly instead of silently evicting an in-flight asset.
-    pub fn prepare(
+    pub(crate) fn prepare(
         &mut self,
         renderer: &mut GlesRenderer,
         key: DesktopIconTextureKey,
@@ -125,7 +125,7 @@ impl GlesDesktopArtworkCache {
     }
 
     /// Creates an output-local texture element for a previously uploaded asset.
-    pub fn render_element(
+    pub(crate) fn render_element(
         &self,
         key: &DesktopIconTextureKey,
         location: (f64, f64),
@@ -137,7 +137,7 @@ impl GlesDesktopArtworkCache {
     }
 
     /// Creates an output-local texture element with compositor-controlled opacity.
-    pub fn render_element_with_alpha(
+    pub(crate) fn render_element_with_alpha(
         &self,
         key: &DesktopIconTextureKey,
         location: (f64, f64),
@@ -178,7 +178,7 @@ impl GlesDesktopArtworkCache {
     ///
     /// This keeps frequently refreshed previews from consuming the bounded
     /// renderer cache with obsolete buffer revisions.
-    pub fn retain_asset_keys(
+    pub(crate) fn retain_asset_keys(
         &mut self,
         asset_id: &'static str,
         retained: &[DesktopIconTextureKey],
