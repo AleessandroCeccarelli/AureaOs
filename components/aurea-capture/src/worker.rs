@@ -196,10 +196,24 @@ impl CaptureFrameWorker {
         })
     }
 
-    pub fn stop(&mut self) {
-        if self.state == CaptureWorkerState::Running {
-            self.state = CaptureWorkerState::Stopped;
+    /// Closes producer ingress before stopping the worker. If the inbox is
+    /// currently in use, the caller must retry; the worker remains Running.
+    pub fn stop(
+        &mut self,
+        inbox: &CaptureFrameInbox,
+    ) -> Result<(), CaptureWorkerError> {
+        if self.state != CaptureWorkerState::Running {
+            return Err(CaptureWorkerError::NotRunning);
         }
+
+        inbox.close().map_err(|error| match error {
+            CaptureInboxError::WrongSession => CaptureWorkerError::InboxWrongSession,
+            CaptureInboxError::Closed => CaptureWorkerError::InboxClosed,
+            CaptureInboxError::Contended => CaptureWorkerError::InboxContended,
+            CaptureInboxError::LockPoisoned => CaptureWorkerError::InboxUnavailable,
+        })?;
+        self.state = CaptureWorkerState::Stopped;
+        Ok(())
     }
 
     pub const fn state(&self) -> CaptureWorkerState {
