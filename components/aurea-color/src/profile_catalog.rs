@@ -372,9 +372,5 @@ fn map_store_error(error: ProfileStoreError) -> IccProfileManagerError {
 }
 
 #[cfg(test)]
-#[path = "profile_catalog/tests.rs"]
-mod tests;
-
-#[cfg(test)]
-#[path = "profile_catalog.rs"]
-mod tests;
+#[path = "tests/profile_catalog.rs"]
+mod profile_catalog_tests;
