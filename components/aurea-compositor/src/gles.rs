@@ -23,6 +23,8 @@ pub mod desktop_artwork;
 pub mod native_cursor;
 #[path = "gles/wallpaper.rs"]
 pub mod wallpaper;
+#[path = "gles/capture_budget.rs"]
+pub mod capture_budget;
 
 use smithay::backend::{
     allocator::{format::FormatSet, gbm::GbmDevice},
