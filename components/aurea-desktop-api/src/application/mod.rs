@@ -27,7 +27,7 @@ pub use permission::{
 
 pub use policy::{CapabilityPolicy, CapabilityRule, PolicyEvaluationError, PolicyOutcome};
 
-pub use grant_store::{GrantRepository, GrantRepositoryError};
+pub use grant_store::{GrantRepository, GrantRepositoryError, InMemoryGrantRepository};
 
 pub use broker::{
     ConsentDecision, GrantIdGenerator, PermissionBrokerService, PermissionClock,
