@@ -40,11 +40,40 @@ impl AureaCompositor {
                     ShortcutAction::NextWorkspace => (current + 1) % count,
                     ShortcutAction::ShowOverview
                     | ShortcutAction::ShowAppExpose
-                    | ShortcutAction::DismissPanel => unreachable!(),
+                    | ShortcutAction::DismissPanel
+                    | ShortcutAction::MoveActiveWindowToPreviousWorkspace
+                    | ShortcutAction::MoveActiveWindowToNextWorkspace
+                    | ShortcutAction::ToggleLauncher => unreachable!(),
                 };
 
                 // Use the compositor-level operation so keyboard focus is updated too.
                 self.switch_workspace(next)
+            }
+            ShortcutAction::MoveActiveWindowToPreviousWorkspace
+            | ShortcutAction::MoveActiveWindowToNextWorkspace => {
+                let current = self.window_manager.active_workspace();
+                let count = crate::window_manager::WindowManager::WORKSPACE_COUNT;
+                let target = match action {
+                    ShortcutAction::MoveActiveWindowToPreviousWorkspace => {
+                        (current + count - 1) % count
+                    }
+                    ShortcutAction::MoveActiveWindowToNextWorkspace => (current + 1) % count,
+                    _ => unreachable!("matched only window-transfer actions"),
+                };
+                let Some(surface) = self.window_manager.active_workspace_surface() else {
+                    return false;
+                };
+                if !self.window_manager.move_toplevel_to_workspace(&surface, target) {
+                    return false;
+                }
+
+                // Keep the current desktop active and focus the next visible
+                // window after the moved surface leaves this workspace.
+                super::tiling::retile_active_workspace(self);
+                self.focus_surface(self.window_manager.active_workspace_surface());
+                self.refresh_pointer_focus_at_current_location();
+                self.request_all_output_frames();
+                true
             }
             ShortcutAction::ShowOverview => self
                 .desktop_interactions
