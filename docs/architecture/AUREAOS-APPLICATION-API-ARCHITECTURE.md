@@ -7,7 +7,7 @@
 - API source of truth: `components/aurea-desktop-api`.
 - First-party desktop implementation: Rust.
 - Application transport: D-Bus session bus selected as the desktop IPC transport; service implementations and identity binding remain unimplemented.
-- Permission broker: typed contract boundary implemented; trusted transport resolver, policy engine, consent UI and persistence remain unimplemented.
+- Permission broker: typed orchestration, deny-by-default policy, trusted identity-resolution contract and process-local development grant repository implemented; production D-Bus adapters, consent UI, policy loading and durable grant storage remain unimplemented.
 - Public SDK packaging and compatibility guarantees: not yet released.
 
 ## 1. Purpose
@@ -69,7 +69,7 @@ The Rust `aurea_desktop_api::application` module defines:
 - `ApplicationManifest`: identity, display name, application version, API version, optional summary and declared capabilities.
 - `ManifestError`: explicit validation failures.\n- `CapabilityRequest`, `PermissionDecision`, `PermissionGrantRecord` and `PermissionBroker`: bounded permission requests, explicit consent outcomes, grant metadata and broker operations.\n- `AuthenticatedApplication`: opaque caller context with crate-restricted construction; only a verified transport adapter may create it, and it carries capabilities from trusted installed-manifest metadata.
 - `CapabilityPolicy`: deny-by-default rule evaluator that denies undeclared capabilities, requires consent by default and never auto-approves persistent requests.
-- `GrantRepository`: storage adapter boundary with application-scoped lookup, store, revocation and active-grant checks; session grants carry an explicit session binding.
+- `GrantRepository`: storage adapter boundary with application-scoped lookup, store, revocation and active-grant checks; session grants carry an explicit session binding. `InMemoryGrantRepository` is a process-local development adapter only; it is neither durable nor suitable as the production store.
 - `PermissionBrokerService`: orchestration of policy evaluation, active-grant reuse, explicit consent, grant creation, listing and revocation through injected trusted adapters.
 - `AuthenticatedCallerResolver`: resolves a unique D-Bus message sender through bus-provided UID/PID credentials and trusted installed-application metadata; rejects ambiguous or unavailable identities.
 - Session lifecycle: the broker exposes an authenticated session-end operation that removes only that application's session-scoped grants and preserves persistent grants.
