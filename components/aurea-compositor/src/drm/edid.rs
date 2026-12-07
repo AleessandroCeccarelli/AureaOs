@@ -100,6 +100,22 @@ impl EdidInfo {
         self.serial_number.as_deref()
     }
 
+    /// Returns the physical dimensions declared by the base EDID block.
+    ///
+    /// EDID stores these values in centimetres at bytes 21 and 22. Zero means
+    /// that the monitor did not provide a usable physical size; no dimensions
+    /// are inferred from the pixel mode or connector type.
+    pub fn physical_size_mm(&self) -> Option<(u32, u32)> {
+        let width_cm = u32::from(*self.raw.get(21)?);
+        let height_cm = u32::from(*self.raw.get(22)?);
+
+        if width_cm == 0 || height_cm == 0 {
+            return None;
+        }
+
+        Some((width_cm * 10, height_cm * 10))
+    }
+
     /// Returns CTA-861 HDR sink capabilities parsed from this validated EDID.
     pub fn hdr_capabilities(&self) -> super::edid_hdr::EdidHdrCapabilities {
         super::edid_hdr::EdidHdrCapabilities::parse(&self.raw)
