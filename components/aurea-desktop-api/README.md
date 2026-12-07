@@ -8,7 +8,7 @@ It must remain independent of Smithay, the compositor renderer, and any particul
 
 ## Current modules
 
-- `application`: initial application-facing API version, application identity, declared capabilities, permission vocabulary and manifest validation.
+- `application`: application API version, application identity, declared capabilities, manifest validation, bounded capability requests, broker decisions, grant records and an authenticated-caller contract.
 - `appearance`: shared appearance and accessibility preference contracts.
 - `notifications`: typed notification requests, notification-center policy and Do Not Disturb contracts.
 - `credentials`: mediated WebAuthn/passkey assertion request and result contracts; private key material is never exposed.
@@ -43,6 +43,6 @@ A declared capability is only a request. It is not a permission grant and must n
 
 ## Stability status
 
-The crate is an evolving internal workspace contract and an initial public-API foundation. It is not yet a released external SDK. D-Bus session bus is the selected transport, but no service implementation, runtime application identity binding, permission broker, installer-consumed manifest format, language bindings or third-party certification process is available.
+The crate is an evolving internal workspace contract and an initial public-API foundation. It is not yet a released external SDK. D-Bus session bus is the selected transport, but no service implementation, runtime application identity binding, permission policy/consent implementation, grant persistence, installer-consumed manifest format, language bindings or third-party certification process is available.
 
 The authoritative design and security model is documented in [AureaOS Application API Architecture](../../docs/architecture/AUREAOS-APPLICATION-API-ARCHITECTURE.md) and [D-Bus Service Interfaces](../../docs/architecture/AUREAOS-DBUS-SERVICE-INTERFACES.md). External developers should also read the [Application Developer Guide](../../docs/development/APP-DEVELOPER-GUIDE.md).
