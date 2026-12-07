@@ -193,3 +193,10 @@ The capture worker is required to call revalidation before accepting each frame/
 `aurea-capture` now includes `CaptureRuntime`, which owns the single-session coordinator and delegates source operations to a `CaptureSourceController`. The runtime sequences authorization, source startup, pause/resume, stop/finalization, cancellation and revocation. A failed partial startup triggers a cleanup attempt; shutdown failures are returned explicitly. The source-controller contract reports typed adapter errors and requires `stop_sources` to release all resources owned by the session before returning.
 
 This runtime does not create worker threads, schedule frames, acquire compositor images, open PipeWire streams or encode output. Concrete source adapters and the capture worker must be implemented separately. The permission-aware application API remains responsible for obtaining and periodically revalidating grants before frame/audio data is accepted.
+
+
+### Bounded frame worker pump
+
+The capture core now provides a caller-driven `CaptureFrameWorker` with a bounded per-call batch size. Before each batch it invokes an injected `CaptureBatchAuthorizer`; only then does it dequeue frames and pass owned frame data to an injected `CaptureFrameSink`. Queue order is preserved and the worker does not wait for new frames. Authorization loss has a distinct terminal worker state. Sink and authorization adapter failures stop further processing; frames not yet handed to the sink remain in the queue.
+
+This is deliberately a worker pump contract, not a background thread or executor. The future capture service must schedule calls away from the compositor/presentation path, implement an authorizer that delegates to `AuthorizedCaptureProvider::revalidate_session_for`, and provide concrete screenshot/video sinks. No compositor readback, PipeWire stream, PNG/GStreamer output or shell recording UI is connected by this module.
