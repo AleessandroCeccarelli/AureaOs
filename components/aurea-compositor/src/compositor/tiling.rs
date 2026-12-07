@@ -119,7 +119,7 @@ pub(crate) fn retile_active_workspace(compositor: &mut AureaCompositor) -> bool 
             continue;
         }
 
-        for (assignment, index) in assignments.into_iter().zip(output_indices) {
+        for (assignment, _) in assignments.into_iter().zip(output_indices) {
             let rect = assignment.rect;
             let surface = assignment.window;
             compositor.window_manager.set_toplevel_geometry(
@@ -148,7 +148,7 @@ pub(crate) fn retile_active_workspace(compositor: &mut AureaCompositor) -> bool 
                     && tile.rect.height >= WindowManager::MIN_WINDOW_HEIGHT
             })
         {
-            for (assignment, (index, _)) in assignments.into_iter().zip(fallback) {
+            for (assignment, (_, _)) in assignments.into_iter().zip(fallback) {
                 let rect = assignment.rect;
                 let surface = assignment.window;
                 compositor.window_manager.set_toplevel_geometry(
