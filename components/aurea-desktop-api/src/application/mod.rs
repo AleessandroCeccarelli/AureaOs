@@ -43,8 +43,9 @@ pub use window_guard::AuthorizedWindowManagementProvider;
 pub use capture_guard::AuthorizedCaptureProvider;
 pub use capture_worker_authorizer::BrokerCaptureBatchAuthorizer;
 pub use aurea_capture::{
-    CaptureFrame, CaptureFrameInbox, CaptureFrameSubmitError, CaptureInboxError,
-    CaptureSessionId, CaptureSourceController, CaptureSourceError,
+    AudioCaptureMode, CaptureFrame, CaptureFrameInbox, CaptureFrameSubmitError,
+    CaptureInboxError, CaptureKind, CaptureRequest, CaptureSessionId, CaptureSourceController,
+    CaptureSourceError, CaptureTarget, CaptureTimestamp, DisplayId,
 };
 
 pub use identity::{
