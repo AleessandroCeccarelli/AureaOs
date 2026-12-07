@@ -118,10 +118,14 @@ impl AureaCompositor {
                 .desktop_interactions
                 .send(aurea_desktop_api::desktop_interaction::DesktopInteraction::ShowAppExpose)
                 .is_ok(),
-            ShortcutAction::ShowSnapLayouts => self
-                .desktop_interactions
-                .send(aurea_desktop_api::desktop_interaction::DesktopInteraction::ShowSnapLayouts)
-                .is_ok(),
+            ShortcutAction::ShowSnapLayouts => {
+                if !self.tiling_settings.window_management().snapshot().snap_enabled {
+                    return false;
+                }
+                self.desktop_interactions
+                    .send(aurea_desktop_api::desktop_interaction::DesktopInteraction::ShowSnapLayouts)
+                    .is_ok()
+            },
             ShortcutAction::ToggleLauncher => self
                 .desktop_interactions
                 .send(aurea_desktop_api::desktop_interaction::DesktopInteraction::ToggleLauncher)
