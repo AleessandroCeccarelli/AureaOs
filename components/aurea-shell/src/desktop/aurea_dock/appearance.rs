@@ -42,25 +42,33 @@ impl DockAppearance {
     /// Minimum WCAG AA contrast ratio used for ordinary Dock text.
     pub const MINIMUM_TEXT_CONTRAST: f32 = 4.5;
 
-    /// Resolves dock material and foreground colors from the global desktop theme.
+    /// Resolves a Windows 11-inspired translucent material for the global theme.
+    ///
+    /// The rounded geometry and restrained highlights follow the macOS desktop
+    /// language while the neutral Mica-like surfaces remain familiar to Windows users.
     pub fn for_theme(theme: DesktopTheme) -> Self {
         let (surface_rgb, text_rgb, secondary_text_rgb, border_rgb) = match theme {
-            DesktopTheme::Light => ([243, 243, 243], [26, 26, 26], [66, 66, 66], [255, 255, 255]),
+            DesktopTheme::Light => (
+                [246, 247, 250],
+                [28, 28, 30],
+                [76, 80, 88],
+                [255, 255, 255],
+            ),
             DesktopTheme::Dark => (
-                [32, 32, 32],
-                [245, 245, 245],
-                [214, 214, 214],
+                [32, 32, 36],
+                [245, 245, 247],
+                [210, 212, 218],
                 [255, 255, 255],
             ),
         };
 
         Self {
-            surface_opacity: 0.78,
+            surface_opacity: 0.84,
             surface_rgb,
             text_rgb,
             secondary_text_rgb,
             border_rgb,
-            corner_radius: 12.0,
+            corner_radius: 18.0,
             surface_height: 68.0,
             launcher_mark_height: 88.0,
             launcher_mark_overhang: 10.0,
@@ -172,20 +180,22 @@ mod tests {
     fn matching_wallpaper_does_not_unnecessarily_change_base_opacity() {
         let appearance = DockAppearance::for_theme(DesktopTheme::Dark);
         assert_eq!(
-            appearance.opacity_for_wallpaper([32, 32, 32]),
+            appearance.opacity_for_wallpaper([32, 32, 36]),
             appearance.surface_opacity
         );
     }
 
     #[test]
-    fn light_and_dark_themes_use_matching_surface_and_text_colors() {
+    fn light_and_dark_themes_keep_the_same_fluent_geometry() {
         let light = DockAppearance::for_theme(DesktopTheme::Light);
         let dark = DockAppearance::for_theme(DesktopTheme::Dark);
 
-        assert_eq!(light.surface_rgb, [243, 243, 243]);
-        assert_eq!(light.text_rgb, [26, 26, 26]);
-        assert_eq!(dark.surface_rgb, [32, 32, 32]);
-        assert_eq!(dark.text_rgb, [245, 245, 245]);
+        assert_eq!(light.surface_rgb, [246, 247, 250]);
+        assert_eq!(light.text_rgb, [28, 28, 30]);
+        assert_eq!(dark.surface_rgb, [32, 32, 36]);
+        assert_eq!(dark.text_rgb, [245, 245, 247]);
+        assert_eq!(light.corner_radius, 18.0);
         assert_eq!(light.corner_radius, dark.corner_radius);
+        assert_eq!(light.surface_opacity, dark.surface_opacity);
     }
 }
