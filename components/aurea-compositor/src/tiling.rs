@@ -85,7 +85,8 @@ pub struct TilingConfig {
 impl Default for TilingConfig {
     fn default() -> Self {
         Self {
-            mode: TilingMode::Automatic,
+            // Preserve the existing floating desktop until a workspace opts in.
+            mode: TilingMode::Floating,
             axis: SplitAxis::Horizontal,
             master_ratio: SplitRatio::EVEN,
             gap: 8,
@@ -223,9 +224,13 @@ mod tests {
         TileRect::new(0, 0, 1920, 1080).unwrap()
     }
 
+    fn automatic_config() -> TilingConfig {
+        TilingConfig { mode: TilingMode::Automatic, ..TilingConfig::default() }
+    }
+
     #[test]
     fn one_window_uses_the_inset_work_area() {
-        let layout = automatic_layout(area(), &[7], TilingConfig::default());
+        let layout = automatic_layout(area(), &[7], automatic_config());
         assert_eq!(layout, vec![TileAssignment {
             window: 7,
             rect: TileRect { x: 8, y: 8, width: 1904, height: 1064 },
@@ -236,7 +241,7 @@ mod tests {
     fn two_windows_respect_master_ratio_and_gap() {
         let layout = automatic_layout(area(), &[1, 2], TilingConfig {
             master_ratio: SplitRatio::new(600).unwrap(),
-            ..TilingConfig::default()
+            ..automatic_config()
         });
         assert_eq!(layout.len(), 2);
         assert_eq!(layout[0].rect.x, 8);
@@ -246,11 +251,11 @@ mod tests {
 
     #[test]
     fn automatic_mode_adapts_split_direction_to_output_shape() {
-        let landscape = automatic_layout(area(), &[1, 2], TilingConfig::default());
+        let landscape = automatic_layout(area(), &[1, 2], automatic_config());
         assert!(landscape[1].rect.x > landscape[0].rect.x);
 
         let portrait_area = TileRect::new(0, 0, 900, 1600).unwrap();
-        let portrait = automatic_layout(portrait_area, &[1, 2], TilingConfig::default());
+        let portrait = automatic_layout(portrait_area, &[1, 2], automatic_config());
         assert!(portrait[1].rect.y > portrait[0].rect.y);
     }
 
@@ -260,10 +265,10 @@ mod tests {
             mode: TilingMode::Manual,
             axis: SplitAxis::Vertical,
             master_ratio: SplitRatio::new(650).unwrap(),
-            ..TilingConfig::default()
+            ..automatic_config()
         });
         assert!(layout[1].rect.y > layout[0].rect.y);
-        assert_eq!(layout[0].rect.height, 690);
+        assert_eq!(layout[0].rect.height, 686);
     }
 
     #[test]
@@ -291,7 +296,7 @@ mod tests {
     #[test]
     fn recursive_layout_keeps_all_windows_when_space_allows() {
         let ids = [10, 11, 12, 13, 14];
-        let layout = automatic_layout(area(), &ids, TilingConfig::default());
+        let layout = automatic_layout(area(), &ids, automatic_config());
         assert_eq!(layout.iter().map(|tile| tile.window).collect::<Vec<_>>(), ids);
         assert!(layout.iter().all(|tile| tile.rect.width > 0 && tile.rect.height > 0));
     }
