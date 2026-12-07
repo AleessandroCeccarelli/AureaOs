@@ -97,8 +97,11 @@ impl CaptureRuntime {
         {
             // A failed start may have opened only some sources. Always attempt
             // cleanup before reporting failure and mark the session terminal.
-            let _ = self.sources.stop_sources(session_id);
+            let cleanup = self.sources.stop_sources(session_id);
             self.coordinator.fail(session_id)?;
+            if cleanup.is_err() {
+                return Err(CaptureRuntimeError::SourceShutdownFailed);
+            }
             return Err(CaptureRuntimeError::SourceStartFailed);
         }
 
@@ -107,7 +110,10 @@ impl CaptureRuntime {
     }
 
     pub fn pause(&mut self, session_id: CaptureSessionId) -> Result<(), CaptureRuntimeError> {
-        self.active_session(session_id)?;
+        let session = self.active_session(session_id)?;
+        if session.state() != CaptureSessionState::Capturing {
+            return Err(CaptureRuntimeError::Capture(CaptureError::InvalidTransition));
+        }
         self.sources
             .pause_sources(session_id)
             .map_err(|_| CaptureRuntimeError::SourcePauseFailed)?;
@@ -116,7 +122,10 @@ impl CaptureRuntime {
     }
 
     pub fn resume(&mut self, session_id: CaptureSessionId) -> Result<(), CaptureRuntimeError> {
-        self.active_session(session_id)?;
+        let session = self.active_session(session_id)?;
+        if session.state() != CaptureSessionState::Paused {
+            return Err(CaptureRuntimeError::Capture(CaptureError::InvalidTransition));
+        }
         self.sources
             .resume_sources(session_id)
             .map_err(|_| CaptureRuntimeError::SourceResumeFailed)?;
@@ -126,7 +135,10 @@ impl CaptureRuntime {
 
     /// Stops sources and finalizes the state transition.
     pub fn stop(&mut self, session_id: CaptureSessionId) -> Result<(), CaptureRuntimeError> {
-        self.active_session(session_id)?;
+        let session = self.active_session(session_id)?;
+        if !matches!(session.state(), CaptureSessionState::Capturing | CaptureSessionState::Paused) {
+            return Err(CaptureRuntimeError::Capture(CaptureError::InvalidTransition));
+        }
         self.sources
             .stop_sources(session_id)
             .map_err(|_| CaptureRuntimeError::SourceShutdownFailed)?;
