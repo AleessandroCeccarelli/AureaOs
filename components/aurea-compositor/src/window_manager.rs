@@ -5,6 +5,8 @@
 
 //! Top-level window management.
 
+use crate::tiling::TileRect;
+
 use smithay::{
     desktop::Window,
     reexports::wayland_server::protocol::wl_surface::WlSurface,
@@ -48,6 +50,8 @@ struct ManagedToplevel {
     tiling_order: u64,
     /// User-detached windows are excluded from automatic tiling until reattached.
     floating: bool,
+    minimized: bool,
+    restore_geometry: Option<(Point<i32, smithay::utils::Logical>, Size<i32, smithay::utils::Logical>)>,
 }
 
 impl WindowManager {
@@ -77,6 +81,8 @@ impl WindowManager {
             workspace: self.active_workspace,
             tiling_order,
             floating: false,
+            minimized: false,
+            restore_geometry: None,
         });
     }
 
@@ -235,6 +241,93 @@ impl WindowManager {
             .map(|window| window.floating)
     }
 
+    /// Hides a mapped window without destroying its Wayland surface.
+    pub fn minimize_toplevel(&mut self, surface: &WlSurface) -> bool {
+        let Some(window) = self.toplevels.iter_mut().find(|window| {
+            window.surface.alive() && window.mapped
+                && window.workspace == self.active_workspace
+                && window.surface.wl_surface() == surface
+        }) else { return false; };
+        window.minimized = true;
+        true
+    }
+
+    /// Restores a minimized window to the active scene.
+    pub fn restore_minimized_toplevel(&mut self, surface: &WlSurface) -> bool {
+        let Some(window) = self.toplevels.iter_mut().find(|window| {
+            window.surface.alive() && window.mapped
+                && window.surface.wl_surface() == surface
+        }) else { return false; };
+        if !window.minimized { return false; }
+        window.minimized = false;
+        true
+    }
+
+    /// Reports whether a managed window is minimized.
+    pub fn is_toplevel_minimized(&self, surface: &WlSurface) -> bool {
+        self.toplevels.iter().any(|window| {
+            window.surface.alive() && window.surface.wl_surface() == surface && window.minimized
+        })
+    }
+
+    /// Requests the standard XDG close event for a managed toplevel.
+    pub fn close_toplevel(&self, surface: &WlSurface) -> bool {
+        let Some(window) = self.toplevels.iter().find(|window| {
+            window.surface.alive() && window.surface.wl_surface() == surface
+        }) else { return false; };
+        window.surface.send_close();
+        true
+    }
+
+    /// Maximizes a window inside its output work area and remembers its geometry.
+    pub fn maximize_toplevel(
+        &mut self,
+        surface: &WlSurface,
+        work_area: TileRect,
+    ) -> bool {
+        let Some(window) = self.toplevels.iter_mut().find(|window| {
+            window.surface.alive() && window.mapped
+                && window.workspace == self.active_workspace
+                && window.surface.wl_surface() == surface
+        }) else { return false; };
+        if window.restore_geometry.is_none() {
+            let geometry = Window::new_wayland_window(window.surface.clone()).geometry();
+            window.restore_geometry = Some((window.location, geometry.size));
+        }
+        let width = work_area.width.max(Self::MIN_WINDOW_WIDTH);
+        let height = work_area.height.max(Self::MIN_WINDOW_HEIGHT);
+        window.location = Point::from((work_area.x, work_area.y));
+        window.surface.with_pending_state(|state| {
+            state.size = Some(Size::from((width, height)));
+            state.states.set(smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel::State::Maximized);
+        });
+        window.surface.send_configure();
+        true
+    }
+
+    /// Restores a maximized window to the geometry saved before maximization.
+    pub fn restore_maximized_toplevel(&mut self, surface: &WlSurface) -> bool {
+        let Some(window) = self.toplevels.iter_mut().find(|window| {
+            window.surface.alive() && window.surface.wl_surface() == surface
+        }) else { return false; };
+        let Some((location, size)) = window.restore_geometry.take() else { return false; };
+        window.location = location;
+        window.surface.with_pending_state(|state| {
+            state.size = Some(size);
+            state.states.unset(smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel::State::Maximized);
+        });
+        window.surface.send_configure();
+        true
+    }
+
+    /// Returns whether a window currently has a saved maximized geometry.
+    pub fn is_toplevel_maximized(&self, surface: &WlSurface) -> bool {
+        self.toplevels.iter().any(|window| {
+            window.surface.alive() && window.surface.wl_surface() == surface
+                && window.restore_geometry.is_some()
+        })
+    }
+
     /// Raises a managed toplevel to the top of its workspace's stacking order.
     ///
     /// The vector remains bottom-to-top, matching scene rendering and hit testing.
@@ -303,6 +396,7 @@ impl WindowManager {
                     && window.mapped
                     && window.workspace == self.active_workspace
                     && !window.floating
+                    && !window.minimized
                     && self.is_active_tab_member(window.surface.wl_surface())
             })
             .collect();
@@ -506,6 +600,7 @@ impl WindowManager {
                 toplevel.surface.alive()
                     && toplevel.mapped
                     && toplevel.workspace == self.active_workspace
+                    && !toplevel.minimized
             })
             .map(|toplevel| &toplevel.surface)
     }
@@ -520,6 +615,7 @@ impl WindowManager {
                 toplevel.surface.alive()
                     && toplevel.mapped
                     && toplevel.workspace == self.active_workspace
+                    && !toplevel.minimized
             })
             .map(|toplevel| (&toplevel.surface, toplevel.location))
     }
@@ -554,6 +650,7 @@ impl WindowManager {
                 toplevel.surface.alive()
                     && toplevel.mapped
                     && toplevel.workspace == self.active_workspace
+                    && !toplevel.minimized
                     && self.is_active_tab_member(toplevel.surface.wl_surface())
             })
             .map(|toplevel| toplevel.surface.wl_surface().clone())
