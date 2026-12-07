@@ -58,6 +58,7 @@ pub struct RenderScene<'a> {
     power_confirmation: Option<PowerConfirmationPresentation>,
     workspace_osd: Option<u8>,
     workspace_transition: Option<(f64, i8)>,
+    drag_preview: Option<crate::tiling::drag::DragPreview>,
     context_menu_theme: DesktopTheme,
     toplevels: Vec<RenderToplevel<'a>>,
     cursor_surface: Option<(WlSurface, Point<i32, Logical>, Point<i32, Logical>)>,
@@ -110,6 +111,7 @@ impl<'a> RenderScene<'a> {
             power_confirmation: None,
             workspace_osd: None,
             workspace_transition: None,
+            drag_preview: None,
             context_menu_theme: DesktopTheme::Light,
             toplevels: window_manager
                 .mapped_toplevels_with_location()
@@ -240,6 +242,20 @@ impl<'a> RenderScene<'a> {
     /// Returns the eased progress and direction for the active transition.
     pub fn workspace_transition(&self) -> Option<(f64, i8)> {
         self.workspace_transition
+    }
+
+    /// Adds immutable window-drag preview geometry to this render snapshot.
+    pub fn with_drag_preview(
+        mut self,
+        preview: Option<crate::tiling::drag::DragPreview>,
+    ) -> Self {
+        self.drag_preview = preview;
+        self
+    }
+
+    /// Returns the drag preview captured for this frame.
+    pub fn drag_preview(&self) -> Option<crate::tiling::drag::DragPreview> {
+        self.drag_preview
     }
 
     /// Returns the physical horizontal offset for the incoming workspace scene.
