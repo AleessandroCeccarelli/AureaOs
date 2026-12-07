@@ -346,3 +346,10 @@ This is a contract foundation, not a released external SDK. An authenticated IPC
 The shared API now includes typed contracts for the notification center (including Do Not Disturb policy), application window-management requests, and mediated WebAuthn/passkey assertions. Appearance and accessibility continue to use the existing shared `AppearanceProvider` contract. The credential API exposes only WebAuthn assertion response data and never private key material. The service implementations, user-facing consent surfaces and runtime authorization remain separate work.
 
 **IPC decision:** AureaOS selects the D-Bus session bus for desktop application-to-service communication, consistent with the Fedora/Linux desktop service environment. The service must derive caller identity from trusted bus/OS credentials and system application metadata; it must never trust an application ID supplied in a method argument. The D-Bus interface definitions and runtime service are the next implementation block. No tests, formatting, build, cargo check, CI or ISO build were run.
+
+
+## Permission broker contract foundation — 7 December 2026
+
+The shared application API now defines the first permission-broker boundary: bounded capability requests with user-facing purpose text, explicit Granted/Denied/RequiresUserConsent outcomes, typed grant identifiers, grant records with creation/expiry/revocation metadata, and broker operations for requesting, listing and revoking grants. The authenticated caller context has no public constructor or deserialization path; it is intended to be created only by a trusted transport identity resolver.
+
+This is deliberately not represented as a functioning security service. D-Bus peer authentication, mapping from the authenticated process to installed application identity, consent UI, policy evaluation, persistent storage, audit logging and authorization checks at each protected operation remain to be implemented. The next code block is the trusted D-Bus identity resolver and the policy/storage boundary. No tests, formatting, build, cargo check, CI or ISO build were run.
