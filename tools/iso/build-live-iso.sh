@@ -65,8 +65,15 @@ for tool in "${HOST_TOOLS[@]}"; do
         break
     fi
 done
-if ((HOST_TOOLS_MISSING)); then
-    echo "Installing the complete Fedora KIWI NG host toolchain..."
+QEMU_GTK_MISSING=0
+if ((HOST_TOOLS_MISSING == 0)); then
+    QEMU_DISPLAY_BACKENDS="$(qemu-system-x86_64 -display help 2>&1 || true)"
+    if ! grep -Eq '(^|[[:space:]])gtk([[:space:]]|$)' <<<"$QEMU_DISPLAY_BACKENDS"; then
+        QEMU_GTK_MISSING=1
+    fi
+fi
+if ((HOST_TOOLS_MISSING || QEMU_GTK_MISSING)); then
+    echo "Installing the complete Fedora KIWI NG and QEMU UEFI diagnostic toolchain..."
     sudo dnf install -y git tar coreutils util-linux findutils gawk python3 binutils \
         kiwi-cli kiwi-systemdeps kiwi-systemdeps-iso-media \
         kiwi-systemdeps-bootloaders distribution-gpg-keys xorriso squashfs-tools mtools dracut rpm pax-utils systemd qemu-system-x86 qemu-img edk2-ovmf
@@ -78,6 +85,11 @@ for tool in "${HOST_TOOLS[@]}"; do
         exit 1
     }
 done
+QEMU_DISPLAY_BACKENDS="$(qemu-system-x86_64 -display help 2>&1 || true)"
+grep -Eq '(^|[[:space:]])gtk([[:space:]]|$)' <<<"$QEMU_DISPLAY_BACKENDS" || {
+    echo "QEMU GTK display backend is missing; install Fedora's qemu-system-x86 package." >&2
+    exit 1
+}
 
 if [[ -n "$(git -C "$REPO_ROOT" status --porcelain --untracked-files=all)" ]]; then
     echo "The repository has uncommitted or untracked changes; commit the intended source before building." >&2
