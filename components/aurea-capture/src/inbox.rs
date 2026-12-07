@@ -15,6 +15,7 @@ pub enum CaptureFrameSubmitError {
     WrongSession,
     Closed,
     Contended,
+    Unavailable,
     QueueFull,
 }
 
@@ -74,7 +75,7 @@ impl CaptureFrameInbox {
                 .try_push(frame)
                 .map_err(|_| CaptureFrameSubmitError::QueueFull),
             Err(TryLockError::WouldBlock) => Err(CaptureFrameSubmitError::Contended),
-            Err(TryLockError::Poisoned(_)) => Err(CaptureFrameSubmitError::Contended),
+            Err(TryLockError::Poisoned(_)) => Err(CaptureFrameSubmitError::Unavailable),
         }
     }
 
@@ -98,10 +99,10 @@ impl CaptureFrameInbox {
         }
     }
 
-    pub(crate) fn try_with_queue<R>(
+    pub(crate) fn try_with_state<R>(
         &self,
         session_id: CaptureSessionId,
-        operation: impl FnOnce(&mut CaptureFrameQueue) -> R,
+        operation: impl FnOnce(&mut CaptureFrameQueue, &mut bool) -> R,
     ) -> Result<R, CaptureInboxError> {
         if session_id != self.session_id {
             return Err(CaptureInboxError::WrongSession);
@@ -109,7 +110,7 @@ impl CaptureFrameInbox {
 
         match self.state.try_lock() {
             Ok(mut state) if state.closed => Err(CaptureInboxError::Closed),
-            Ok(mut state) => Ok(operation(&mut state.queue)),
+            Ok(mut state) => Ok(operation(&mut state.queue, &mut state.closed)),
             Err(TryLockError::WouldBlock) => Err(CaptureInboxError::Contended),
             Err(TryLockError::Poisoned(_)) => Err(CaptureInboxError::LockPoisoned),
         }
