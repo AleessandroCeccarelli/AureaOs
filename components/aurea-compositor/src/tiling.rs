@@ -129,6 +129,14 @@ pub fn automatic_layout<Id: Copy>(
         return Vec::new();
     };
 
+    // Stacking deliberately assigns the same usable area to every window.
+    // Return before selecting split parameters: this mode has no split axis.
+    let mut result = Vec::with_capacity(windows.len());
+    if config.mode == TilingMode::Stacking {
+        result.extend(windows.iter().copied().map(|window| TileAssignment { window, rect: area }));
+        return result;
+    }
+
     // Automatic mode derives both orientation and master proportion from
     // the actual output geometry. This naturally adapts to 4:3, 16:9,
     // 21:9 and portrait displays without hard-coded pixel dimensions.
@@ -143,15 +151,9 @@ pub fn automatic_layout<Id: Copy>(
             automatic_master_ratio(work_area),
         ),
         TilingMode::Manual => (config.axis, config.master_ratio),
-        TilingMode::Stacking => unreachable!("stacking mode returns before split selection"),
+        TilingMode::Stacking => unreachable!("stacking mode returned before split selection"),
         TilingMode::Floating => return Vec::new(),
     };
-
-    let mut result = Vec::with_capacity(windows.len());
-    if config.mode == TilingMode::Stacking {
-        result.extend(windows.iter().copied().map(|window| TileAssignment { window, rect: area }));
-        return result;
-    }
     if windows.len() == 1 {
         result.push(TileAssignment { window: windows[0], rect: area });
         return result;
