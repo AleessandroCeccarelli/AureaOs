@@ -116,6 +116,33 @@ impl EdidInfo {
         Some((width_cm * 10, height_cm * 10))
     }
 
+    /// Converts the monitor's EDID declaration into the public sink-only
+    /// capability model. This is metadata for display settings, not proof that
+    /// the active GPU and KMS link can transmit an HDR signal.
+    pub fn advertised_display_hdr_capabilities(
+        &self,
+    ) -> Option<aurea_desktop_api::display::DisplayHdrCapabilities> {
+        let sink = self.hdr_capabilities();
+        let has_declaration = sink.supports_bt2020()
+            || sink.supports_pq()
+            || sink.supports_hlg()
+            || sink.supports_static_metadata_type_1()
+            || sink.max_luminance_millinit().is_some()
+            || sink.max_frame_average_luminance_millinit().is_some()
+            || sink.min_luminance_millinit().is_some();
+
+        has_declaration.then_some(aurea_desktop_api::display::DisplayHdrCapabilities {
+            supports_bt2020: sink.supports_bt2020(),
+            supports_pq: sink.supports_pq(),
+            supports_hlg: sink.supports_hlg(),
+            supports_scrgb: false,
+            supports_static_metadata: sink.supports_static_metadata_type_1(),
+            min_luminance_millinit: sink.min_luminance_millinit(),
+            max_luminance_millinit: sink.max_luminance_millinit(),
+            max_frame_average_luminance_millinit: sink.max_frame_average_luminance_millinit(),
+        })
+    }
+
     /// Returns CTA-861 HDR sink capabilities parsed from this validated EDID.
     pub fn hdr_capabilities(&self) -> super::edid_hdr::EdidHdrCapabilities {
         super::edid_hdr::EdidHdrCapabilities::parse(&self.raw)
