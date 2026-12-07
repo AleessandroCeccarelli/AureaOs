@@ -11,6 +11,7 @@ mod api_version;
 mod capability;
 mod manifest;
 mod permission;
+mod policy;
 
 pub use api_version::{ApiVersion, CURRENT_API_VERSION};
 pub use capability::{ApplicationCapability, PermissionGrant, PermissionScope};
@@ -20,3 +21,5 @@ pub use permission::{
     PermissionBrokerError, PermissionDecision, PermissionGrantId, PermissionGrantRecord,
     MAX_PERMISSION_PURPOSE_BYTES,
 };
+
+pub use policy::{CapabilityPolicy, CapabilityRule, PolicyEvaluationError, PolicyOutcome};
