@@ -369,3 +369,10 @@ Next: define a storage interface and durable grant repository, then implement th
 A storage-independent `GrantRepository` contract is now part of the application API. It scopes list/find/revoke/active-grant operations to an application identity, preserves revocation records for audit, and exposes session cleanup. Permission grant records now distinguish persistent grants from session grants through an explicit session binding; a structural validator rejects inconsistent scope metadata.
 
 No database or file format has been selected, and no repository adapter, encryption-at-rest strategy, session lifecycle hook or broker orchestration is implemented. The repository contract is an internal boundary for the trusted broker, not an API for applications to write grants. No tests, formatting, build, cargo check, CI or ISO build were run.
+
+
+## Permission broker orchestration — 7 December 2026
+
+The shared application API now contains `PermissionBrokerService`, which coordinates the policy evaluator, application-scoped grant repository, clock, grant-ID source and AureaOS consent adapter. It denies policy-rejected requests, reuses an existing active grant without prompting again, obtains explicit consent when policy requires it, persists newly issued grants, lists only the authenticated application's grants and revokes grants within that same application scope.
+
+The service is dependency-injected and storage/transport independent. It is not yet instantiated by a system daemon. Concrete secure ID generation, trusted time source, consent UI, durable storage, D-Bus peer-to-application identity resolution, service activation and operation-time authorization hooks remain outstanding. No tests, formatting, build, cargo check, CI or ISO build were run.
