@@ -13,7 +13,7 @@ La catena di accettazione è: `main` pulito → KIWI `system prepare` → compil
 
 ## Stato attuale
 
-La sessione grafica è avviata da `aurea-desktop.service` su tty1. Il wrapper `aurea-live-session` attende fino a 60 secondi la comparsa di un dispositivo DRM, quindi avvia il compositor. Il servizio usa `Restart=no`: un compositor che fallisce non viene rilanciato in un ciclo automatico; l'errore resta visibile su tty1/journald e la console indipendente tty2 resta disponibile per diagnosi.
+La sessione grafica è avviata da `aurea-desktop.service` su tty1. Il wrapper `aurea-live-session` attende fino a 20 secondi la comparsa di un dispositivo DRM e poi concede fino a 5 secondi a udev per completare l'inventario dei dispositivi. Se una delle due fasi fallisce, il wrapper interrompe l'avvio e registra il motivo su journald/tty1. Il servizio usa `Restart=no`: un compositor che fallisce non viene rilanciato in un ciclo automatico; la console indipendente tty2 resta disponibile per diagnosi.
 
 AureaOS è una distribuzione Linux con livello desktop proprietario. Il sistema base fornisce kernel, firmware, servizi e pacchetti; l'esperienza desktop e le applicazioni di sistema sono sviluppate dal progetto.
 
@@ -153,3 +153,10 @@ Lo stato aggiornato al 4 dicembre 2026 è documentato nel README e nella Roadmap
 ### Prossimo gate operativo
 
 Sul laptop Fedora 45, aggiornare `main`, verificare il checkout pulito e lanciare `bash tools/iso/build-live-iso.sh`. Conservare integralmente workspace e log. Se prepare e create completano e il validatore passa, verificare checksum, poi provare la stessa ISO prima in QEMU/OVMF e successivamente con Fedora Media Writer sul Lenovo. La prima schermata accettata è wallpaper AureaOS visibile e puntatore fisicamente funzionante.
+
+
+## Diagnostica della catena grafica — 7 dicembre 2026
+
+Il compositor registra ora checkpoint espliciti durante la costruzione del server: inventario DRM ricevuto da udev, dispositivi acquisiti tramite libseat, dispositivi GBM inizializzati, renderer Smithay GLES2/EGL inizializzati e presenter KMS attivi. In caso di avvio incompleto, l'ultimo checkpoint nel journal restringe la diagnosi alla transizione successiva senza confondere la semplice presenza di `/dev/dri/card*` con una presentazione grafica riuscita.
+
+La catena da distinguere nei log è: nodo DRM creato → proprietà udev disponibili → sessione libseat attiva → FD DRM acquisito → GBM pronto → EGL/GLES2 pronto → superficie/presenter KMS inizializzato → primo frame e VBlank. La presenza dei checkpoint non sostituisce la prova su hardware: al momento non viene dichiarato alcun nuovo boot fisico, build ISO o test. La prossima verifica consolidata sarà eseguita nativamente su Fedora 45 prima della produzione ISO, come concordato.
