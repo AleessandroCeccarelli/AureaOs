@@ -339,3 +339,10 @@ The exporter and its documentation are committed, but the generated RGBA assets 
 The existing `aurea-desktop-api` crate is the single source of shared desktop contracts; no parallel API crate is being introduced. Its new `application` module provides the initial versioned application contract: validated application identifiers, major/minor API versions, declared capabilities, permission vocabulary and manifest validation. The application API architecture and initial developer guide now define the common system-service ownership model and the rule that first-party and external applications integrate through documented AureaOS APIs.
 
 This is a contract foundation, not a released external SDK. An authenticated IPC transport, runtime identity binding, permission broker, persistent grant/revocation flow, installer-consumed manifest format and concrete service providers remain unimplemented. No tests, formatting, build, cargo check, CI or ISO build were run for this change.
+
+
+## System service contracts — 7 December 2026
+
+The shared API now includes typed contracts for the notification center (including Do Not Disturb policy), application window-management requests, and mediated WebAuthn/passkey assertions. Appearance and accessibility continue to use the existing shared `AppearanceProvider` contract. The credential API exposes only WebAuthn assertion response data and never private key material. The service implementations, user-facing consent surfaces and runtime authorization remain separate work.
+
+**IPC decision:** AureaOS selects the D-Bus session bus for desktop application-to-service communication, consistent with the Fedora/Linux desktop service environment. The service must derive caller identity from trusted bus/OS credentials and system application metadata; it must never trust an application ID supplied in a method argument. The D-Bus interface definitions and runtime service are the next implementation block. No tests, formatting, build, cargo check, CI or ISO build were run.
