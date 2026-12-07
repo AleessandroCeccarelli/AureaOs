@@ -512,3 +512,9 @@ Window-move and manual-divider resize grabs now capture the workspace in which t
 - Il ripristino di una finestra minimizzata in un gruppo di schede verifica che il membro attivo sia ancora visibile.
 - Se il gruppo non ha più alcun membro visibile, la finestra ripristinata diventa la scheda attiva; se esiste già una scheda visibile, la selezione dell'utente viene preservata.
 - Verifica di compilazione e test rimandati al blocco consolidato su Fedora 45.
+
+### Integrità dei gruppi di schede — 7 dicembre 2026
+
+- La creazione e l'estensione dei gruppi di schede rifiutano ora finestre minimizzate, oltre a richiedere superfici vive, mappate, non flottanti e appartenenti al workspace attivo.
+- Questo impedisce che una finestra rappresentata nel Dock venga inserita in un gruppo visibile prima del ripristino esplicito.
+- Verifica di compilazione e test rimandati al blocco consolidato su Fedora 45.
