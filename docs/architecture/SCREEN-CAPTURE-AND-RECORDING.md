@@ -219,6 +219,12 @@ The desktop API re-exports the renderer-neutral frame, inbox and session types f
 Worker shutdown must close the inbox only after all queued frames have been delivered. If frames remain or the inbox lock is contended, shutdown reports that condition and remains retryable; it must not report a stopped worker while frames are pending or producers can still enqueue. Authorization or sink failures close the inbox under the same lock used for queue access, so no post-failure producer race can append frames.
 
 
+### Smithay GLES2/EGL offscreen capture design
+
+The pinned Smithay 0.7.0 API provides offscreen `GlesRenderbuffer`/`GlesTexture` targets and `ExportMem` copy/map operations. AureaOS has added a checked per-output target allocation budget, but has not yet created the GPU target pool or rendered the final scene into an offscreen target.
+
+The public memory-export interface does not establish deferred asynchronous readback. The renderer is thread-affine and must remain on its owning Calloop thread; a worker thread cannot safely call into it. The initial prototype must measure the copy/map synchronization cost and remain outside continuous recording until a genuinely non-blocking transfer mechanism is verified for the actual GLES2/EGL context and driver. See [Smithay GLES2/EGL Capture Target Design](SMITHAY-GLES-CAPTURE-DESIGN.md).
+
 ### Compositor CPU-frame delivery boundary
 
 The compositor now has `CompositorCapturePublisher`, a session-scoped adapter over `CaptureFrameInbox`. It accepts an already-owned CPU frame and delegates to the bounded, non-blocking inbox. Queue saturation, contention, a closed session and unavailable inbox state are surfaced to the producer; none should block presentation.
