@@ -34,6 +34,7 @@ fn render_scene_captures_the_shared_desktop_selection() {
         &display.handle(),
         interactions.clone(),
         aurea_desktop_api::desktop::DockPresentationController::new(),
+        aurea_desktop_api::tiling::TilingSettingsController::default(),
     );
 
     interactions
