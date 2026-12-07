@@ -26,7 +26,7 @@ use smithay::{
 
 use crate::tiling::{
     TileRect,
-    drag::controller::{DragUpdate, MoveDragController},
+    drag::{SnapPreview, controller::{DragUpdate, MoveDragController}},
 };
 
 use super::AureaCompositor;
@@ -40,6 +40,7 @@ pub(crate) struct WindowMoveGrab {
     surface: Option<WlSurface>,
     drag: Option<MoveDragController>,
     pending_press: Option<ButtonEvent>,
+    snap_preview: Option<SnapPreview>,
 }
 
 impl WindowMoveGrab {
@@ -76,6 +77,7 @@ impl WindowMoveGrab {
             surface,
             drag,
             pending_press: None,
+            snap_preview: None,
         }
     }
 
@@ -120,11 +122,12 @@ impl WindowMoveGrab {
 
         let gap = compositor.tiling_configs[compositor.window_manager.active_workspace()].gap;
         let output = Self::output_at(compositor, location);
-        let Some(DragUpdate::Active { window, .. }) =
+        let Some(DragUpdate::Active { window, snap }) =
             drag.update((location.x, location.y), output, gap)
         else {
             return;
         };
+        self.snap_preview = snap;
 
         if compositor
             .window_manager
@@ -187,6 +190,19 @@ impl PointerGrab<AureaCompositor> for WindowMoveGrab {
                 ButtonState::Released => {
                     let moved = self.drag.as_ref().is_some_and(MoveDragController::is_active);
                     self.finish();
+
+                    if moved {
+                        if let (Some(surface), Some(preview)) =
+                            (self.surface.as_ref(), self.snap_preview.take())
+                        {
+                            compositor.window_manager.set_toplevel_geometry(
+                                surface,
+                                (preview.rect.x, preview.rect.y),
+                                (preview.rect.width, preview.rect.height),
+                            );
+                            compositor.request_all_output_frames();
+                        }
+                    }
 
                     if !moved {
                         if let Some(press) = self.pending_press.take() {
