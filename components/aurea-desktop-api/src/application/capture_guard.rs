@@ -52,12 +52,14 @@ impl AuthorizedCaptureProvider {
                 ),
                 AudioCaptureMode::Microphone => (
                     false,
-                    self.has_grant(caller, ApplicationCapability::AudioCapture)?,
+                    self.has_grant(caller, ApplicationCapability::MicrophoneCapture)?,
                 ),
                 AudioCaptureMode::SystemAndMicrophone => {
-                    let audio_granted =
+                    let system_audio_granted =
                         self.has_grant(caller, ApplicationCapability::AudioCapture)?;
-                    (audio_granted, audio_granted)
+                    let microphone_granted =
+                        self.has_grant(caller, ApplicationCapability::MicrophoneCapture)?;
+                    (system_audio_granted, microphone_granted)
                 }
             },
         };
