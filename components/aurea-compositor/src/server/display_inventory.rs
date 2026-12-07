@@ -295,20 +295,21 @@ impl DisplayInventory {
                     modes,
                     current_mode,
                     output.physical_size_mm(),
+                    output.sink_hdr_advertised(),
                 ))
             })
             .collect::<Result<Vec<_>, &'static str>>()?;
 
         let current_ids = validated
             .iter()
-            .map(|(output_id, _, _, _, _)| *output_id)
+            .map(|(output_id, _, _, _, _, _)| *output_id)
             .collect::<std::collections::BTreeSet<_>>();
 
         let mut next_outputs = BTreeMap::new();
         let mut events = Vec::new();
         let mut next_id = self.next_id;
 
-        for (output_id, name, modes, current_mode, physical_size_mm) in validated {
+        for (output_id, name, modes, current_mode, physical_size_mm, sink_hdr_advertised) in validated {
             let descriptor = if let Some(existing) = self.outputs.get(&output_id) {
                 let mut updated = existing.clone();
                 let changed = updated.name != name
@@ -319,6 +320,7 @@ impl DisplayInventory {
                             width_mm,
                             height_mm,
                         })
+                    || updated.capabilities.sink_hdr_advertised != sink_hdr_advertised
                     || !updated.connected;
                 updated.name = name;
                 updated.supported_modes = modes;
@@ -349,6 +351,7 @@ impl DisplayInventory {
                                 height_mm,
                             }
                         }),
+                        sink_hdr_advertised,
                         ..DisplayCapabilities::default()
                     },
                 };
