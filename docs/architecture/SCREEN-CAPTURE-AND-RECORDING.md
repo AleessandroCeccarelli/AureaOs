@@ -129,7 +129,7 @@ Keep each responsibility in a small module, following the AureaOS rule “one fi
 - authorization and grants
 - source discovery and geometry
 - compositor frame adapter
-- asynchronous OpenGL ES readback
+- asynchronous GLES2/EGL readback
 - screenshot PNG export
 - video frame scheduling and timestamps
 - GStreamer encoder/muxer adapter
@@ -147,7 +147,7 @@ Do not place all capture logic in `aurea-compositor`, `aurea-shell` or `aurea-de
 - Multi-monitor scale, transform, hotplug and removal.
 - Window movement, resize, unmap and destruction during capture.
 - Subsurface changes and cursor inclusion modes.
-- OpenGL ES asynchronous readback, synchronization, backpressure and bounded memory.
+- GLES2/EGL asynchronous readback, synchronization, backpressure and bounded memory.
 - Frame timestamp ordering and audio/video drift.
 - Microphone and system-audio permissions independently and together.
 - Audio device removal and PipeWire restart.
@@ -169,15 +169,13 @@ The technology-independent `aurea-capture` crate now contains an initial impleme
 
 These primitives do not yet acquire screen pixels or audio. They do not implement a compositor adapter, PNG output, video encoding, PipeWire capture, portal backend or user interface.
 
-The compositor now also exposes a generic asynchronous OpenGL ES readback submission primitive. It records an image-to-host-visible-buffer copy, submits it with a fence, supports non-blocking completion polling, and retains the source image view until the submission is retired. It deliberately does not perform image-layout transitions: the caller must provide an RGBA8 image in TRANSFER_SRC_OPTIMAL with TRANSFER_SRC usage. If queue acceptance or completion is uncertain, resources are conservatively retained rather than freed while the GPU may still reference them.
+The active compositor path is Smithay GLES2/EGL with GBM/KMS presentation. The renderer prepares an AureaOS `RenderScene` and delegates it to the active output backend; the native server uses Smithay output presenters whose swapchain and KMS submission lifecycle remain owned by Smithay.
 
-The original OpenGL ESReadbackBuffer and offscreen renderer remain synchronous diagnostic helpers. The new asynchronous submission primitive is not yet wired into the compositor's final-scene path. The existing DRM scanout images are allocated for color-attachment use and are released to KMS through a synchronous composition lifecycle; capture integration must first negotiate a safe transfer-source strategy and coordinate GPU completion with KMS ownership. Do not simply add a readback copy to the current render path or block the presentation loop.
+There is currently no active asynchronous GPU readback primitive, capture-owned render target, bounded target pool or final-scene capture path in the active Smithay renderer. The scanout/presentation buffers must not be sampled, mapped or retained for capture after KMS takes ownership. Frame callback completion is not a source of CPU pixels.
 
-The compositor now also has a dedicated `OpenGL ESCaptureTarget` allocator. It creates an optimal-tiled RGBA8 image with `COLOR_ATTACHMENT | TRANSFER_SRC` usage only after checking the physical device's optimal-tiling format features. This target is independent of DRM/KMS scanout storage and can create an owned image view for the asynchronous readback API. It is currently a low-level allocation primitive: no bounded capture-target pool, final-scene rendering integration, worker handoff or `aurea-capture` connection exists yet.
+The compositor now exposes a small `CompositorCapturePublisher` boundary. It binds to one session-bound `CaptureFrameInbox` and submits only fully-owned CPU `CaptureFrame` values through the inbox's non-blocking bounded path. This adapter does not acquire pixels, allocate GPU resources, or wire capture into `render_output`; it is ready for use only after a future backend readback has produced an owned frame.
 
-The OpenGL ES readback layer now includes a bounded staging-buffer pool with explicit worker-side preallocation, non-blocking checkout of matching idle buffers, RAII return, and limits based on the driver's reported OpenGL ES memory requirements. Pool saturation and lock contention are reported so a capture worker can skip a frame instead of waiting for capacity. The asynchronous submission retains its source image view and staging lease through fence completion. Shared logical-device command-buffer allocation and release are externally synchronized.
-
-A separate readback coordinator now caps the number of in-flight submissions, polls fences without waiting, retires completed submissions and returns their RGBA8 frames in submission order. It stops at the first incomplete or failed submission so later frames cannot overtake earlier ones. When its limit is reached, it rejects a new frame immediately. Completed frames and per-submission errors are returned together; failed submissions remain owned by the coordinator for retry or safe shutdown.
+The next renderer work must inspect the exact pinned Smithay 0.7 GLES2/EGL interfaces and establish a dedicated capture target independent of KMS scanout, bounded asynchronous readback and safe target retirement. Do not restore the historical OpenGL ES-specific renderer implementation or introduce a second renderer.
 
 
 
@@ -219,3 +217,10 @@ The desktop API re-exports the renderer-neutral frame, inbox and session types f
 
 
 Worker shutdown must close the inbox only after all queued frames have been delivered. If frames remain or the inbox lock is contended, shutdown reports that condition and remains retryable; it must not report a stopped worker while frames are pending or producers can still enqueue. Authorization or sink failures close the inbox under the same lock used for queue access, so no post-failure producer race can append frames.
+
+
+### Compositor CPU-frame delivery boundary
+
+The compositor now has `CompositorCapturePublisher`, a session-scoped adapter over `CaptureFrameInbox`. It accepts an already-owned CPU frame and delegates to the bounded, non-blocking inbox. Queue saturation, contention, a closed session and unavailable inbox state are surfaced to the producer; none should block presentation.
+
+This is only the CPU-frame handoff. The active Smithay GLES2/EGL renderer is not yet producing capture frames, and no final-scene readback is wired to the publisher. See [Capture–Compositor Adapter](CAPTURE-COMPOSITOR-ADAPTER.md) for the renderer ownership constraints and implementation sequence.
