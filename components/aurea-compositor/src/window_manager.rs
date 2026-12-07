@@ -193,7 +193,7 @@ impl WindowManager {
         &self,
         point: Point<f64, smithay::utils::Logical>,
     ) -> Option<(u64, WlSurface)> {
-        self.active_workspace_tab_groups().rev().find_map(|group| {
+        self.active_workspace_tab_groups().collect::<Vec<_>>().into_iter().rev().find_map(|group| {
             let window = self.toplevels.iter().find(|window| {
                 window.mapped && window.surface.alive()
                     && window.surface.wl_surface() == &group.active
