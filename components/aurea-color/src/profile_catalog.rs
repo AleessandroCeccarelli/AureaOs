@@ -32,6 +32,7 @@ struct CatalogEntry {
 struct CatalogState {
     profiles: BTreeMap<String, CatalogEntry>,
     assignments: BTreeMap<DisplayId, IccProfileId>,
+    automatic_assignments: BTreeSet<DisplayId>,
     connected_displays: BTreeSet<DisplayId>,
     subscribers: Vec<Sender<IccProfileCatalogSnapshot>>,
 }
@@ -72,6 +73,57 @@ impl IccProfileCatalog {
         let mut state = self.lock_state()?;
         state.connected_displays.insert(display_id);
         Ok(())
+    }
+
+    /// Registers a display and chooses its automatic ICC display profile.
+    ///
+    /// Selection order is: an explicitly recognized monitor-specific profile,
+    /// the installed AureaOS display profile, then Adobe RGB if installed.
+    /// Only validated display-class profiles are eligible. A user-selected
+    /// assignment is never overwritten by automatic discovery.
+    ///
+    /// The caller must pass a monitor profile only after matching the physical
+    /// monitor reliably (for example through a trusted EDID-to-profile mapping).
+    pub fn register_display_with_default_profile(
+        &self,
+        display_id: DisplayId,
+        recognized_monitor_profile: Option<&IccProfileId>,
+        aurea_default_profile: Option<&IccProfileId>,
+        adobe_rgb_profile: Option<&IccProfileId>,
+    ) -> Result<Option<IccProfileId>, IccProfileManagerError> {
+        let mut state = self.lock_state()?;
+        state.connected_displays.insert(display_id);
+
+        if state.assignments.contains_key(&display_id)
+            && !state.automatic_assignments.contains(&display_id)
+        {
+            return Ok(state.assignments.get(&display_id).cloned());
+        }
+
+        let candidates = [
+            recognized_monitor_profile,
+            aurea_default_profile,
+            adobe_rgb_profile,
+        ];
+        let selected = candidates.into_iter().flatten().find_map(|profile_id| {
+            state.profiles.get(profile_id.as_str()).and_then(|entry| {
+                (entry.descriptor.profile_class == IccProfileClass::Display)
+                    .then(|| entry.descriptor.id.clone())
+            })
+        });
+
+        match &selected {
+            Some(profile_id) => {
+                state.assignments.insert(display_id, profile_id.clone());
+                state.automatic_assignments.insert(display_id);
+            }
+            None => {
+                state.assignments.remove(&display_id);
+                state.automatic_assignments.remove(&display_id);
+            }
+        }
+        Self::publish(&mut state);
+        Ok(selected)
     }
 
     /// Unregisters a disconnected display but preserves its profile assignment.
@@ -228,6 +280,7 @@ impl IccProfileManager for IccProfileCatalog {
             state
                 .assignments
                 .insert(assignment.display_id, profile_id.clone());
+            state.automatic_assignments.remove(&assignment.display_id);
         } else {
             state.assignments.remove(&assignment.display_id);
         }
@@ -238,6 +291,7 @@ impl IccProfileManager for IccProfileCatalog {
     fn clear_assignment(&self, display_id: DisplayId) -> Result<(), IccProfileManagerError> {
         let mut state = self.lock_state()?;
         state.assignments.remove(&display_id);
+        state.automatic_assignments.remove(&display_id);
         Self::publish(&mut state);
         Ok(())
     }
