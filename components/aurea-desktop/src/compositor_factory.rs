@@ -15,6 +15,7 @@ use aurea_desktop_api::{
     display::DisplayColorController,
     input::{DesktopPointerBehaviorCommand, PointerSettingsCommand, TouchpadSettingsCommand},
     keyboard::KeyboardLayoutId,
+    tiling::TilingSettingsController,
 };
 
 /// Creates the native compositor service for the AureaOS desktop session.
@@ -69,6 +70,7 @@ impl CompositorFactory for DesktopCompositorFactory {
         touchpad_settings: std::sync::mpsc::Receiver<TouchpadSettingsCommand>,
         pointer_settings: std::sync::mpsc::Receiver<PointerSettingsCommand>,
         desktop_pointer_behavior: std::sync::mpsc::Receiver<DesktopPointerBehaviorCommand>,
+        tiling_settings: TilingSettingsController,
     ) -> io::Result<Box<dyn CompositorService>> {
         // Read the initial Trash state in the desktop composition root.
         // The compositor receives only the semantic value, never filesystem access.
@@ -88,6 +90,7 @@ impl CompositorFactory for DesktopCompositorFactory {
             touchpad_settings,
             pointer_settings,
             desktop_pointer_behavior,
+            tiling_settings,
         )?;
         Ok(compositor)
     }
