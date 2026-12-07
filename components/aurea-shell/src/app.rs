@@ -24,6 +24,7 @@ use crate::error::ShellError;
 use crate::event::ShellEvent;
 use crate::event_bus::EventBus;
 use crate::runtime::ShellRuntime;
+use aurea_desktop_api::tiling::TilingSettingsController;
 
 /// Requests runtime shutdown through the event bus.
 fn request_shutdown(event_bus: &EventBus) {
@@ -61,16 +62,18 @@ fn run_with_shutdown_handler(
 ) -> Result<(), ShellError> {
     let display_color = DisplayColorController::new();
     let dock_presentation = DockPresentationController::new();
+    let tiling_settings = TilingSettingsController::default();
     let (touchpad_settings, touchpad_receiver) = touchpad_settings_channel();
     let (pointer_settings, pointer_receiver) = pointer_settings_channel();
     let (desktop_pointer_behavior, desktop_pointer_behavior_receiver) =
         desktop_pointer_behavior_channel();
-    let mut runtime = ShellRuntime::with_controllers_and_dock(
+    let mut runtime = ShellRuntime::with_controllers_and_dock_and_tiling(
         display_color.clone(),
         touchpad_settings,
         pointer_settings,
         desktop_pointer_behavior,
         dock_presentation.clone(),
+        tiling_settings.clone(),
     );
     let (event_bus, receiver) = EventBus::new();
     match aurea_power_manager::transport::dbus::start_in_process() {
@@ -101,6 +104,7 @@ fn run_with_shutdown_handler(
             touchpad_receiver,
             pointer_receiver,
             desktop_pointer_behavior_receiver,
+            tiling_settings,
         )?;
 
         // Report readiness only after successful initialization.
