@@ -173,6 +173,7 @@ impl WindowManager {
                     && window.mapped
                     && window.workspace == self.active_workspace
                     && !window.floating
+                    && !window.minimized
                     && window.surface.wl_surface() == surface
             })
         };
@@ -206,6 +207,7 @@ impl WindowManager {
                 && window.mapped
                 && window.workspace == self.active_workspace
                 && !window.floating
+                && !window.minimized
                 && window.surface.wl_surface() == surface
         });
         if !eligible
