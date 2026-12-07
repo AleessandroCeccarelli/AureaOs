@@ -18,7 +18,8 @@ pub const MAX_PERMISSION_PURPOSE_BYTES: usize = 512;
 ///
 /// Construction is restricted to this crate so an application cannot invent
 /// a grant identifier and present it as proof of authorization.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+#[serde(transparent)]
 pub struct PermissionGrantId(u128);
 
 impl PermissionGrantId {
@@ -104,7 +105,7 @@ pub enum PermissionDecision {
 /// sufficient to authorize a system operation.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct PermissionGrantRecord {
-    pub id: String,
+    pub id: PermissionGrantId,
     pub application_id: ApplicationId,
     pub capability: ApplicationCapability,
     pub scope: PermissionScope,
@@ -176,8 +177,3 @@ impl From<CapabilityRequestError> for PermissionBrokerError {
         Self::InvalidRequest
     }
 }
-
-// Keep these imports part of the public contract's type vocabulary and make
-// the application/scope relationship explicit for broker implementers.
-const _: fn(&ApplicationId, ApplicationCapability, PermissionScope) =
-    |_, _, _| {};
