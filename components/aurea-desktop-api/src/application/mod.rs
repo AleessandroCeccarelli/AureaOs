@@ -18,6 +18,7 @@ mod identity;
 mod notification_guard;
 mod window_guard;
 mod capture_guard;
+mod capture_worker_authorizer;
 
 pub use api_version::{ApiVersion, CURRENT_API_VERSION};
 pub use capability::{ApplicationCapability, PermissionGrant, PermissionScope};
@@ -40,6 +41,7 @@ pub use broker::{
 pub use notification_guard::AuthorizedNotificationProvider;
 pub use window_guard::AuthorizedWindowManagementProvider;
 pub use capture_guard::AuthorizedCaptureProvider;
+pub use capture_worker_authorizer::BrokerCaptureBatchAuthorizer;
 pub use aurea_capture::{CaptureSourceController, CaptureSourceError};
 
 pub use identity::{
