@@ -146,6 +146,20 @@ Context menus use familiar right-click behavior, standard terminology and consis
 
 ### 5.3 Snap and tiling
 
+**Independent user controls — normative behavior**
+
+Snap and automatic Tiling are separate features and must have independent controls in Settings → Desktop → Window Management:
+
+- **Snap** is a global preference for explicit placement assistance: edge/corner snapping, the Snap Layout picker, and the Snap Bar. Turning Snap off suppresses these helpers without changing automatic Tiling or existing window geometry.
+- **Automatic Tiling** is a per-workspace preference. Turning it off stops automatic re-arrangement on that workspace but does not disable explicit Snap placement. Turning it on applies the selected tiling policy to eligible windows on that workspace.
+- Changing either preference must not silently change the other preference, rewrite the selected layout policy, or unexpectedly move windows merely because the switch was changed. A subsequent explicit placement action may of course change geometry.
+- Manual placement and Snap Layouts remain available when automatic Tiling is off, provided Snap is enabled.
+- Defaults: Snap enabled; automatic Tiling disabled on all workspaces, preserving the familiar floating desktop.
+- The Settings UI must show the active workspace when exposing its Automatic Tiling switch. A future “apply to all workspaces” action must be explicit, not implicit.
+
+The shared Desktop API now defines independent Snap and per-workspace Automatic Tiling preferences with revisioned snapshots. This is the contract only; Shell controls, compositor enforcement, persistence and end-to-end validation remain implementation work.
+
+
 AureaOS provides a first-class tiling window manager inspired by the interaction model of COSMIC, implemented natively in the Aurea compositor. Reuse the interaction principles, not COSMIC branding or copied artwork.
 
 **Operating modes**
