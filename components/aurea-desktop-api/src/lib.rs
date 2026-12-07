@@ -8,6 +8,7 @@
 //! This crate contains technology-independent interfaces.
 //! It must not depend on the shell, compositor or graphics backends.
 
+pub mod application;
 pub mod appearance;
 pub mod calendar;
 pub mod desktop;
