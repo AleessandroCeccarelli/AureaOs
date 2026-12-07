@@ -426,6 +426,9 @@ impl ShellRuntime {
             DesktopInteraction::ShowAppExpose => {
                 self.desktop.panels.show(DesktopPanel::AppExpose);
             }
+            DesktopInteraction::ShowSnapLayouts => {
+                self.desktop.panels.show(DesktopPanel::SnapLayouts);
+            }
             DesktopInteraction::ShowContextMenu { position } => {
                 self.desktop.panels.show_context_menu(position);
             }
