@@ -5,6 +5,8 @@
 
 //! Capability-checked synchronous readback from a Smithay GLES target.
 
+use aurea_desktop_api::application::{CaptureFrame, CapturePixelFormat, CaptureTimestamp};
+
 use smithay::{
     backend::{
         allocator::Fourcc,
@@ -37,6 +39,22 @@ impl GlesCapturePixels {
     pub const fn stride(&self) -> usize { self.stride }
     pub fn pixels(&self) -> &[u8] { &self.pixels }
     pub fn into_pixels(self) -> Vec<u8> { self.pixels }
+
+    /// Converts the owned pixels into the technology-independent capture frame.
+    pub fn into_capture_frame(
+        self,
+        timestamp: CaptureTimestamp,
+    ) -> Result<CaptureFrame, String> {
+        CaptureFrame::new(
+            self.width,
+            self.height,
+            self.stride,
+            CapturePixelFormat::Rgba8,
+            timestamp,
+            self.pixels,
+        )
+        .map_err(|error| format!("captured GLES frame validation failed: {error}"))
+    }
 }
 
 /// Copies one completed offscreen target into owned, top-to-bottom RGBA8 bytes.
