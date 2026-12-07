@@ -163,6 +163,9 @@ impl WindowMoveGrab {
         else {
             return;
         };
+        // Once the threshold is crossed, the user's explicit move detaches
+        // this toplevel from automatic tiling. A later split drop can reattach it.
+        compositor.window_manager.set_toplevel_floating(surface, true);
         self.snap_preview = snap;
         self.split_preview = if self.snap_preview.is_none() {
             Self::split_target_at(compositor, location, surface).and_then(|(target, rect)| {
@@ -272,6 +275,8 @@ impl PointerGrab<AureaCompositor> for WindowMoveGrab {
                                 (preview.dragged_rect.x, preview.dragged_rect.y),
                                 (preview.dragged_rect.width, preview.dragged_rect.height),
                             );
+                            compositor.window_manager.set_toplevel_floating(&target, false);
+                            compositor.window_manager.set_toplevel_floating(surface, false);
                             compositor.window_manager.swap_tiling_order(surface, &target);
                             compositor.request_all_output_frames();
                         }
