@@ -20,6 +20,24 @@ pub struct WindowManager {
     active_workspace: usize,
     /// Stable ordering used by the tiling tree, independent of visual stacking.
     next_tiling_order: u64,
+    /// Compositor-owned tab groups, scoped to their creating workspace.
+    tab_groups: Vec<TilingTabGroup>,
+    next_tab_group_id: u64,
+}
+
+/// A tabbed stack occupying one logical tile.
+#[derive(Clone)]
+pub struct TilingTabGroup {
+    pub id: u64,
+    pub workspace: usize,
+    members: Vec<WlSurface>,
+    active: WlSurface,
+}
+
+impl TilingTabGroup {
+    pub fn members(&self) -> &[WlSurface] { &self.members }
+    pub fn active(&self) -> &WlSurface { &self.active }
+    pub fn member_count(&self) -> usize { self.members.len() }
 }
 
 struct ManagedToplevel {
@@ -98,7 +116,57 @@ impl WindowManager {
         };
 
         toplevel.workspace = workspace;
+        self.tab_groups.retain(|group| !group.members.iter().any(|member| member == surface));
         true
+    }
+
+    /// Creates a group from two mapped, tiled windows on the active workspace.
+    pub fn create_tab_group(&mut self, first: &WlSurface, second: &WlSurface) -> Option<u64> {
+        if first == second { return None; }
+        self.remove_dead_toplevels();
+        let eligible = |surface: &WlSurface| self.toplevels.iter().any(|window| window.surface.alive() && window.mapped && window.workspace == self.active_workspace && !window.floating && window.surface.wl_surface() == surface);
+        if !eligible(first) || !eligible(second) || self.tab_groups.iter().any(|group| group.members.iter().any(|member| member == first || member == second)) { return None; }
+        let id = self.next_tab_group_id;
+        self.next_tab_group_id = self.next_tab_group_id.saturating_add(1);
+        self.tab_groups.push(TilingTabGroup { id, workspace: self.active_workspace, members: vec![first.clone(), second.clone()], active: first.clone() });
+        Some(id)
+    }
+
+    /// Adds an ungrouped mapped window and makes it the active tab.
+    pub fn add_to_tab_group(&mut self, group_id: u64, surface: &WlSurface) -> bool {
+        self.remove_dead_toplevels();
+        let eligible = self.toplevels.iter().any(|window| window.surface.alive() && window.mapped && window.workspace == self.active_workspace && !window.floating && window.surface.wl_surface() == surface);
+        if !eligible || self.tab_groups.iter().any(|group| group.members.iter().any(|member| member == surface)) { return false; }
+        let Some(group) = self.tab_groups.iter_mut().find(|group| group.id == group_id && group.workspace == self.active_workspace) else { return false; };
+        group.members.push(surface.clone()); group.active = surface.clone(); true
+    }
+
+    /// Selects the visible member of a tab group.
+    pub fn activate_tab_group_member(&mut self, group_id: u64, surface: &WlSurface) -> bool {
+        let Some(group) = self.tab_groups.iter_mut().find(|group| group.id == group_id && group.workspace == self.active_workspace && group.members.iter().any(|member| member == surface)) else { return false; };
+        group.active = surface.clone(); true
+    }
+
+    /// Detaches a member; a group with fewer than two members is dissolved.
+    pub fn detach_from_tab_group(&mut self, surface: &WlSurface) -> Option<u64> {
+        let index = self.tab_groups.iter().position(|group| group.workspace == self.active_workspace && group.members.iter().any(|member| member == surface))?;
+        let group = &mut self.tab_groups[index];
+        group.members.retain(|member| member != surface);
+        if group.members.is_empty() { return Some(self.tab_groups.remove(index).id); }
+        if &group.active == surface { group.active = group.members[0].clone(); }
+        let id = group.id;
+        if group.members.len() < 2 { self.tab_groups.remove(index); }
+        Some(id)
+    }
+
+    /// Returns tab groups belonging to the active workspace.
+    pub fn active_workspace_tab_groups(&self) -> impl Iterator<Item = &TilingTabGroup> {
+        self.tab_groups.iter().filter(|group| group.workspace == self.active_workspace)
+    }
+
+    /// Finds the active-workspace group containing a surface.
+    pub fn tab_group_for_surface(&self, surface: &WlSurface) -> Option<&TilingTabGroup> {
+        self.tab_groups.iter().find(|group| group.workspace == self.active_workspace && group.members.iter().any(|member| member == surface))
     }
 
     /// Sets whether a managed window is detached from the workspace tiling tree.
@@ -339,6 +407,12 @@ impl WindowManager {
     /// Removes handles for windows that have been destroyed.
     pub fn remove_dead_toplevels(&mut self) {
         self.toplevels.retain(|toplevel| toplevel.surface.alive());
+        let live: Vec<WlSurface> = self.toplevels.iter().filter(|window| window.mapped).map(|window| window.surface.wl_surface().clone()).collect();
+        self.tab_groups.retain_mut(|group| {
+            group.members.retain(|member| live.iter().any(|surface| surface == member));
+            if !group.members.iter().any(|member| member == &group.active) { if let Some(first) = group.members.first() { group.active = first.clone(); } }
+            group.members.len() >= 2
+        });
     }
 
     /// Returns the number of currently alive toplevels.
