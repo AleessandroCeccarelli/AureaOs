@@ -445,6 +445,11 @@ impl PointerGrab<AureaCompositor> for WindowMoveGrab {
         focus: Option<(WlSurface, Point<f64, Logical>)>,
         event: &RelativeMotionEvent,
     ) {
+        // Relative-motion events carry their own focus argument. Keep the
+        // cancellation rule consistent with absolute motion so a workspace
+        // switch cannot continue delivering pointer-relative input to a
+        // surface that is no longer visible.
+        let focus = if self.cancelled { None } else { focus };
         handle.relative_motion(compositor, focus, event);
     }
 
