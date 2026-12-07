@@ -39,7 +39,7 @@ pub use broker::{
 
 pub use notification_guard::AuthorizedNotificationProvider;
 pub use window_guard::AuthorizedWindowManagementProvider;
-pub use capture_guard::AuthorizedCaptureProvider;
+pub use capture_guard::{AuthorizedCaptureProvider, CaptureSourceController};
 
 pub use identity::{
     AuthenticatedCallerResolver, BusCredentialProvider, BusPeerCredentials,
