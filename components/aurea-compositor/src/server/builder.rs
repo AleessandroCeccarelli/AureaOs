@@ -10,6 +10,7 @@ use aurea_desktop_api::{
     desktop_interaction::DesktopInteractionSender,
     display::DisplayColorController,
     input::{DesktopPointerBehaviorCommand, PointerSettingsCommand, TouchpadSettingsCommand},
+    tiling::TilingSettingsController,
 };
 use std::sync::mpsc::Receiver;
 
@@ -51,12 +52,13 @@ pub(super) fn build(
     touchpad_settings_receiver: Receiver<TouchpadSettingsCommand>,
     pointer_settings_receiver: Receiver<PointerSettingsCommand>,
     desktop_pointer_behavior_receiver: Receiver<DesktopPointerBehaviorCommand>,
+    tiling_settings: TilingSettingsController,
 ) -> io::Result<(EventLoop<'static, WaylandState>, WaylandState)> {
     let event_loop = EventLoop::<WaylandState>::try_new().map_err(io::Error::other)?;
 
     let display = Display::<AureaCompositor>::new().map_err(io::Error::other)?;
     let display_handle = display.handle();
-    let compositor = AureaCompositor::new(&display_handle, desktop_interactions, dock_presentation);
+    let compositor = AureaCompositor::new(&display_handle, desktop_interactions, dock_presentation, tiling_settings);
 
     #[cfg(feature = "drm")]
     let session_active = drm_session
