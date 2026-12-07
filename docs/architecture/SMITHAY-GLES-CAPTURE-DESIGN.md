@@ -2,7 +2,7 @@
 
 # Smithay GLES2/EGL Capture Target Design
 
-**Status:** Renderer API reconnaissance complete; checked allocation policy and first offscreen renderbuffer allocation implemented; target pool, scene render and readback pending  
+**Status:** Renderer API reconnaissance complete; checked allocation policy, offscreen renderbuffer and bounded target pool implemented; scene render and readback pending  
 **Pinned renderer:** Smithay 0.7.0, `renderer_gl`, `backend_egl`  
 **Scope:** Dedicated offscreen rendering and CPU-frame delivery for Aurea Capture
 
@@ -45,7 +45,7 @@ Keep each responsibility in a small module:
 | `capture.rs` | Publish an owned `CaptureFrame` into the session inbox |
 | `aurea-capture` | Own session state, bounded CPU queue, worker and output pipeline |
 
-The pool and target types remain inside the compositor crate. `gles/capture_budget.rs` implements checked target geometry and per-output count/byte admission limits. `gles/capture_target.rs` now creates one Smithay `GlesRenderbuffer` offscreen target on the existing renderer using `Offscreen::create_buffer` and `Fourcc::Abgr8888` (RGBA8 storage, four bytes per pixel). The constructor rejects invalid/overflowing geometry before allocation. The caller must reserve budget before construction and roll it back if allocation fails; a stateful pool and reservation lease are not implemented yet. The capture core must not depend on Smithay, GLES, EGL, GBM or DRM.
+The pool and target types remain inside the compositor crate. `gles/capture_budget.rs` implements checked target geometry and per-output count/byte admission limits. `gles/capture_target.rs` creates one Smithay `GlesRenderbuffer` offscreen target on the existing renderer using `Offscreen::create_buffer` and `Fourcc::Abgr8888` (RGBA8 storage, four bytes per pixel). `gles/capture_target_pool.rs` now reuses exact-size targets, admits new allocations against the configured count/byte budget, and retains targets until the pool is dropped. It deliberately does not evict or resize a target implicitly: callers must retire and recreate the pool at a safe lifecycle boundary. No asynchronous lease/reclamation mechanism exists yet. The capture core must not depend on Smithay, GLES, EGL, GBM or DRM.
 
 ## 4. Target selection
 
@@ -65,7 +65,7 @@ A `GlesTexture` target remains an alternative if the implementation needs a text
 
 ## 5. Scene composition
 
-The first implementation should reuse the same immutable `RenderScene` and the same prepared render-element ordering as the physical output. It must include the same desktop wallpaper, application surfaces, AureaOS shell artwork, window chrome, overlays and cursor policy.
+The first implementation should reuse the same immutable `RenderScene` and the same prepared render-element ordering as the physical output. It must include the same desktop wallpaper, application surfaces, AureaOS shell artwork, window chrome, overlays and cursor policy. The target pool is now available as the bounded storage owner, but no capture renderer currently binds a target or submits the shared element list to it.
 
 Do not call `SmithayDrmOutput::render_wayland_surfaces` a second time for capture: that method renders through `DrmCompositor` and submits to KMS. Extract only the renderer-neutral preparation step that builds the final ordered `AureaGlesRenderElement` list, then let two explicit targets consume that list:
 - Smithay's existing DRM compositor target for presentation;
