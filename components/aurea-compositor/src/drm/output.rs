@@ -228,8 +228,10 @@ impl DrmOutputDescriptor {
             return Err(DrmOutputError::UnsupportedCurrentMode);
         }
 
-        DisplayOutput::new(self.id, self.name, modes, current_mode, self.scale)
-            .ok_or(DrmOutputError::InvalidOutput)
+        let mut output = DisplayOutput::new(self.id, self.name, modes, current_mode, self.scale)
+            .ok_or(DrmOutputError::InvalidOutput)?;
+        output.set_physical_size_mm(self.edid.as_ref().and_then(EdidInfo::physical_size_mm));
+        Ok(output)
     }
 }
 
