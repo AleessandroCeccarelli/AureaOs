@@ -762,8 +762,8 @@ impl SmithayDrmOutput {
             self.tiling_settings.window_management().revision()
                 .wrapping_mul(32)
                 .wrapping_add(active_workspace as u64)
-                .wrapping_add(u64::from(window_management_preferences.snap_enabled) << 8)
-                .wrapping_add(u64::from(window_management_preferences.automatic_tiling_enabled[active_workspace]) << 9)
+                .wrapping_add((window_management_preferences.snap_enabled as u64) << 8)
+                .wrapping_add((window_management_preferences.automatic_tiling_enabled[active_workspace] as u64) << 9)
         } else if panel == DesktopPanelKind::PowerConfirmation {
             power_confirmation.map_or(1, |request| {
                 let action = match request.action {
