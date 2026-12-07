@@ -325,3 +325,10 @@ The visible shared caption bar and its pointer hit map are still not complete. F
 The compositor now captures window caption geometry in the immutable render scene and uses a dedicated `gles/window_chrome.rs` renderer to compose a 36-logical-pixel caption strip and the three top-right control regions above client surfaces. Pointer hit testing resolves the topmost eligible window and dispatches Minimize, Maximize/Restore or the standard XDG Close request. Minimized windows continue to be tracked by workspace and the compositor exposes the Dock restore bridge.
 
 The current icon raster is a provisional geometric stand-in, not yet the retained Microsoft Fluent SVG asset. The Fluent semantic catalog and upstream SVG sources are present, but the canonical SVG-to-RGBA exporter and generated runtime assets still need to be connected. Window title text, hover/pressed/focus states, and a title-bar content inset/decoration negotiation are also outstanding. No tests, rustfmt, build, cargo check, CI, ISO build or runtime validation were run.
+
+
+## Window chrome — title capture and Fluent asset exporter — 7 December 2026
+
+The immutable render scene now captures the XDG toplevel title from Smithay's `XdgToplevelSurfaceData`. The GLES caption module rasterizes the title using the existing AureaOS Noto Sans text helper and caches title textures per renderer. A separate Fedora host script, `tools/assets/render-window-chrome-symbols.sh`, exports the official Fluent Subtract, Maximize, Window (restore) and Dismiss SVGs into light/dark premultiplied RGBA8 assets.
+
+The exporter and its documentation are committed, but the generated RGBA assets have not been produced or wired into the runtime cache. The three caption glyphs still use the provisional fallback. The caption cache currently uses a bounded title length but still needs a strict cache-capacity policy, hover/pressed states, titlebar move/drag interaction, and decoration negotiation/inset handling. No tests, rustfmt, build, cargo check, CI, ISO build or runtime validation were run.
