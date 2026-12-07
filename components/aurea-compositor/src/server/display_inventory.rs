@@ -14,6 +14,7 @@ use std::sync::{
 use aurea_desktop_api::display::{
     DisplayCapabilities, DisplayConfiguration, DisplayConnector, DisplayDescriptor, DisplayEvent,
     DisplayId, DisplayLayout, DisplayManagementMode, DisplayManagerSnapshot, DisplayMode,
+    DisplayPhysicalSize,
     DisplayOutputConfiguration, DisplayPlacement, DisplayPosition, DisplayRefreshPolicy,
     DisplayScale,
 };
@@ -288,29 +289,32 @@ impl DisplayInventory {
                 )
                 .ok_or("Compositor exposed an invalid current display mode")?;
 
-                Ok((output.id(), output.name().to_owned(), modes, current_mode))
+                Ok((output.id(), output.name().to_owned(), modes, current_mode, output.physical_size_mm()))
             })
             .collect::<Result<Vec<_>, &'static str>>()?;
 
         let current_ids = validated
             .iter()
-            .map(|(output_id, _, _, _)| *output_id)
+            .map(|(output_id, _, _, _, _)| *output_id)
             .collect::<std::collections::BTreeSet<_>>();
 
         let mut next_outputs = BTreeMap::new();
         let mut events = Vec::new();
         let mut next_id = self.next_id;
 
-        for (output_id, name, modes, current_mode) in validated {
+        for (output_id, name, modes, current_mode, physical_size_mm) in validated {
             let descriptor = if let Some(existing) = self.outputs.get(&output_id) {
                 let mut updated = existing.clone();
                 let changed = updated.name != name
                     || updated.supported_modes != modes
                     || updated.current_mode != Some(current_mode)
+                    || updated.capabilities.physical_size != physical_size_mm.map(|(width_mm, height_mm)| DisplayPhysicalSize { width_mm, height_mm })
                     || !updated.connected;
                 updated.name = name;
                 updated.supported_modes = modes;
                 updated.current_mode = Some(current_mode);
+                updated.capabilities.physical_size = physical_size_mm
+                    .map(|(width_mm, height_mm)| DisplayPhysicalSize { width_mm, height_mm });
                 updated.connected = true;
                 if changed {
                     events.push(DisplayEvent::CapabilitiesChanged(updated.clone()));
@@ -328,7 +332,11 @@ impl DisplayInventory {
                     connected: true,
                     supported_modes: modes,
                     current_mode: Some(current_mode),
-                    capabilities: DisplayCapabilities::default(),
+                    capabilities: DisplayCapabilities {
+                        physical_size: physical_size_mm
+                            .map(|(width_mm, height_mm)| DisplayPhysicalSize { width_mm, height_mm }),
+                        ..DisplayCapabilities::default()
+                    },
                 };
                 events.push(DisplayEvent::Connected(descriptor.clone()));
                 descriptor
