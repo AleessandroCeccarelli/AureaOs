@@ -54,8 +54,11 @@ pub trait BusCredentialProvider: Send + Sync {
 /// Resolves a process to one installed application identity.
 ///
 /// Implementations should use trusted system metadata such as Flatpak
-/// application metadata and systemd user scopes. If multiple installed
-/// applications could own the process, resolution must fail closed.
+/// application metadata and systemd user scopes. They must verify that the
+/// process UID belongs to the supplied user session and defend against PID
+/// reuse by validating the process instance (for example with pidfd and
+/// process start-time metadata). If multiple installed applications could
+/// own the process, resolution must fail closed.
 pub trait InstalledApplicationResolver: Send + Sync {
     fn resolve_process(
         &self,
