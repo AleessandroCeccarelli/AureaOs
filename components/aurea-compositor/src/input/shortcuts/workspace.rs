@@ -20,6 +20,16 @@ pub(super) fn resolve(keysym: u32, modifiers: ModifiersState) -> Option<Shortcut
         return Some(ShortcutAction::DismissPanel);
     }
 
+    // The standalone Super key opens the application Launcher. Modified
+    // Super combinations remain available to workspace and application shortcuts.
+    if matches!(keysym, keysyms::KEY_Super_L | keysyms::KEY_Super_R)
+        && !modifiers.ctrl
+        && !modifiers.alt
+        && !modifiers.shift
+    {
+        return Some(ShortcutAction::ToggleLauncher);
+    }
+
     if !modifiers.logo || !modifiers.ctrl || modifiers.alt || modifiers.shift {
         return None;
     }
