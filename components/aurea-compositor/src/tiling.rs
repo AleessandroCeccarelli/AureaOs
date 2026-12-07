@@ -250,7 +250,7 @@ fn split_balanced<Id: Clone>(
         return;
     }
     if windows.len() == 1 {
-        output.push(TileAssignment { window: windows[0], rect: area });
+        output.push(TileAssignment { window: windows[0].clone(), rect: area });
         return;
     }
 
