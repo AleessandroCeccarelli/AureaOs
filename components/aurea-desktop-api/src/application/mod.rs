@@ -42,7 +42,10 @@ pub use notification_guard::AuthorizedNotificationProvider;
 pub use window_guard::AuthorizedWindowManagementProvider;
 pub use capture_guard::AuthorizedCaptureProvider;
 pub use capture_worker_authorizer::BrokerCaptureBatchAuthorizer;
-pub use aurea_capture::{CaptureSourceController, CaptureSourceError};
+pub use aurea_capture::{
+    CaptureFrame, CaptureFrameInbox, CaptureFrameSubmitError, CaptureInboxError,
+    CaptureSessionId, CaptureSourceController, CaptureSourceError,
+};
 
 pub use identity::{
     AuthenticatedCallerResolver, BusCredentialProvider, BusPeerCredentials,
