@@ -170,7 +170,7 @@ pub trait PermissionBroker: Send + Sync {
     fn revoke_grant(
         &self,
         caller: &AuthenticatedApplication,
-        grant_id: &str,
+        grant_id: PermissionGrantId,
     ) -> Result<(), PermissionBrokerError>;
 }
 
