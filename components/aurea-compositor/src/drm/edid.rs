@@ -122,25 +122,25 @@ impl EdidInfo {
     /// sink declarations, not measurements of the active GPU output or proof
     /// that a color transform is applied. An all-zero set is unspecified.
     pub fn chromaticity_coordinates_1024(&self) -> Option<[(u16, u16); 4]> {
-        let low_x = self.raw[25];
-        let low_y = self.raw[26];
+        let low_rg = self.raw[25];
+        let low_bw = self.raw[26];
         let high = &self.raw[27..35];
         let coordinates = [
             (
-                (u16::from(high[0]) << 2) | u16::from((low_x >> 6) & 0x03),
-                (u16::from(high[1]) << 2) | u16::from((low_y >> 6) & 0x03),
+                (u16::from(high[0]) << 2) | u16::from((low_rg >> 6) & 0x03),
+                (u16::from(high[1]) << 2) | u16::from((low_rg >> 4) & 0x03),
             ),
             (
-                (u16::from(high[2]) << 2) | u16::from((low_x >> 4) & 0x03),
-                (u16::from(high[3]) << 2) | u16::from((low_y >> 4) & 0x03),
+                (u16::from(high[2]) << 2) | u16::from((low_rg >> 2) & 0x03),
+                (u16::from(high[3]) << 2) | u16::from(low_rg & 0x03),
             ),
             (
-                (u16::from(high[4]) << 2) | u16::from((low_x >> 2) & 0x03),
-                (u16::from(high[5]) << 2) | u16::from((low_y >> 2) & 0x03),
+                (u16::from(high[4]) << 2) | u16::from((low_bw >> 6) & 0x03),
+                (u16::from(high[5]) << 2) | u16::from((low_bw >> 4) & 0x03),
             ),
             (
-                (u16::from(high[6]) << 2) | u16::from(low_x & 0x03),
-                (u16::from(high[7]) << 2) | u16::from(low_y & 0x03),
+                (u16::from(high[6]) << 2) | u16::from((low_bw >> 2) & 0x03),
+                (u16::from(high[7]) << 2) | u16::from(low_bw & 0x03),
             ),
         ];
         coordinates.iter().any(|(x, y)| *x != 0 || *y != 0).then_some(coordinates)
@@ -230,7 +230,7 @@ mod tests {
         let edid = EdidInfo::parse(&bytes).unwrap();
         assert_eq!(
             edid.chromaticity_coordinates_1024(),
-            Some([(0xC1, 0xC4), (0xCA, 0xCD), (0xD3, 0xD6), (0xD8, 0xDD)])
+            Some([(0xC1, 0xC6), (0xCA, 0xCD), (0xD3, 0xD8), (0xD6, 0xDD)])
         );
     }
 
