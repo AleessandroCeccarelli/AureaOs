@@ -10,7 +10,10 @@ It must remain independent of Smithay, the compositor renderer, and any particul
 
 - `application`: initial application-facing API version, application identity, declared capabilities, permission vocabulary and manifest validation.
 - `appearance`: shared appearance and accessibility preference contracts.
-- `notifications`: typed notification request and provider contracts.
+- `notifications`: typed notification requests, notification-center policy and Do Not Disturb contracts.
+- `credentials`: mediated WebAuthn/passkey assertion request and result contracts; private key material is never exposed.
+- `windows`: application window-management intent contracts.
+- `appearance`: system appearance and accessibility preference contracts.
 - Other modules define the existing desktop, display, input, keyboard, power, time and tiling contracts.
 
 ## Application contract example
@@ -40,6 +43,6 @@ A declared capability is only a request. It is not a permission grant and must n
 
 ## Stability status
 
-The crate is an evolving internal workspace contract and an initial public-API foundation. It is not yet a released external SDK. No stable IPC transport, runtime application identity binding, permission broker, installer-consumed manifest format, language bindings or third-party certification process is available.
+The crate is an evolving internal workspace contract and an initial public-API foundation. It is not yet a released external SDK. D-Bus session bus is the selected transport, but no service implementation, runtime application identity binding, permission broker, installer-consumed manifest format, language bindings or third-party certification process is available.
 
 The authoritative design and security model is documented in [AureaOS Application API Architecture](../../docs/architecture/AUREAOS-APPLICATION-API-ARCHITECTURE.md). External developers should also read the [Application Developer Guide](../../docs/development/APP-DEVELOPER-GUIDE.md).
