@@ -2,7 +2,7 @@
 
 # Smithay GLES2/EGL Capture Target Design
 
-**Status:** Renderer API reconnaissance complete; checked allocation policy, offscreen renderbuffer, bounded target pool and ordered-scene offscreen renderer implemented; output integration and readback pending  
+**Status:** Renderer API reconnaissance complete; checked allocation policy, offscreen renderbuffer, bounded target pool, ordered-scene renderer and per-output capture owner implemented; active output-loop integration and readback pending  
 **Pinned renderer:** Smithay 0.7.0, `renderer_gl`, `backend_egl`  
 **Scope:** Dedicated offscreen rendering and CPU-frame delivery for Aurea Capture
 
@@ -41,12 +41,13 @@ Keep each responsibility in a small module:
 | `gles/capture_target.rs` | Own one Smithay offscreen buffer and its dimensions/format |
 | `gles/capture_target_pool.rs` | Bound target count and total allocated bytes per output |
 | `gles/capture_render.rs` | Render a prepared ordered scene into a leased offscreen target and wait for render completion |
+| `gles/capture_output.rs` | Own one output's bounded target pool and expose explicit authorized-session rendering |
 | `gles/capture_render.rs` | Render the immutable scene elements into a leased offscreen target |
 | `gles/capture_readback.rs` | Perform capability-checked pixel export and document sync behavior |
 | `capture.rs` | Publish an owned `CaptureFrame` into the session inbox |
 | `aurea-capture` | Own session state, bounded CPU queue, worker and output pipeline |
 
-The pool and target types remain inside the compositor crate. `gles/capture_budget.rs` implements checked target geometry and per-output count/byte admission limits. `gles/capture_target.rs` creates one Smithay `GlesRenderbuffer` offscreen target on the existing renderer using `Offscreen::create_buffer` and `Fourcc::Abgr8888` (RGBA8 storage, four bytes per pixel). `gles/capture_target_pool.rs` reuses exact-size targets, admits new allocations against the configured count/byte budget, and retains targets until the pool is dropped. It deliberately does not evict or resize a target implicitly: callers must retire and recreate the pool at a safe lifecycle boundary. `gles/capture_render.rs` now binds a leased renderbuffer, clears it, draws the supplied ordered Smithay render-element list at the requested scale, and waits for Smithay's frame synchronization before returning. It validates that the target and output dimensions match. This helper does not schedule capture, mutate scene state, or read pixels back. No asynchronous lease/reclamation mechanism exists yet. The capture core must not depend on Smithay, GLES, EGL, GBM or DRM.
+The pool and target types remain inside the compositor crate. `gles/capture_budget.rs` implements checked target geometry and per-output count/byte admission limits. `gles/capture_target.rs` creates one Smithay `GlesRenderbuffer` offscreen target on the existing renderer using `Offscreen::create_buffer` and `Fourcc::Abgr8888` (RGBA8 storage, four bytes per pixel). `gles/capture_target_pool.rs` reuses exact-size targets, admits new allocations against the configured count/byte budget, and retains targets until the pool is dropped. It deliberately does not evict or resize a target implicitly: callers must retire and recreate the pool at a safe lifecycle boundary. `gles/capture_render.rs` now binds a leased renderbuffer, clears it, draws the supplied ordered Smithay render-element list at the requested scale, finishes the frame and waits through `Renderer::wait` on the returned Smithay sync point before returning. It validates that the target and output dimensions match. `gles/capture_output.rs` owns one output-local pool and combines target acquisition with this render helper; its explicit render call is documented as requiring an already-authorized capture session. Neither module is yet invoked by `SmithayDrmOutput` or the active output loop, and neither reads pixels back. No asynchronous lease/reclamation mechanism exists yet. The capture core must not depend on Smithay, GLES, EGL, GBM or DRM.
 
 ## 4. Target selection
 
