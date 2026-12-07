@@ -25,7 +25,10 @@ use smithay::{
 
 use crate::tiling::{
     TileRect,
-    drag::{SnapPreview, controller::{DragUpdate, MoveDragController}},
+    drag::{
+        SnapPreview, WindowSplitPreview, controller::{DragUpdate, MoveDragController},
+        split_preview_over_window,
+    },
 };
 
 use super::AureaCompositor;
@@ -40,6 +43,7 @@ pub(crate) struct WindowMoveGrab {
     drag: Option<MoveDragController>,
     pending_press: Option<ButtonEvent>,
     snap_preview: Option<SnapPreview>,
+    split_preview: Option<(WlSurface, WindowSplitPreview)>,
 }
 
 impl WindowMoveGrab {
@@ -77,6 +81,7 @@ impl WindowMoveGrab {
             drag,
             pending_press: None,
             snap_preview: None,
+            split_preview: None,
         }
     }
 
@@ -109,6 +114,38 @@ impl WindowMoveGrab {
             })
     }
 
+    /// Finds the topmost mapped toplevel under the pointer, excluding the
+    /// window currently being moved.
+    fn split_target_at(
+        compositor: &AureaCompositor,
+        location: Point<f64, Logical>,
+        dragged_surface: &WlSurface,
+    ) -> Option<(WlSurface, TileRect)> {
+        let windows: Vec<_> = compositor
+            .window_manager
+            .mapped_toplevels_with_location()
+            .collect();
+
+        windows.into_iter().rev().find_map(|(toplevel, _)| {
+            let surface = toplevel.wl_surface();
+            if surface == dragged_surface {
+                return None;
+            }
+
+            let ((x, y), (width, height)) = compositor
+                .window_manager
+                .mapped_toplevel_drag_geometry(surface)?;
+            let rect = TileRect::new(x, y, width, height)?;
+            let right = rect.x.saturating_add(rect.width);
+            let bottom = rect.y.saturating_add(rect.height);
+            let contains = location.x >= f64::from(rect.x)
+                && location.x < f64::from(right)
+                && location.y >= f64::from(rect.y)
+                && location.y < f64::from(bottom);
+            contains.then(|| (surface.clone(), rect))
+        })
+    }
+
     /// Applies a geometry update to the compositor-owned toplevel.
     fn update_window(
         &mut self,
@@ -127,6 +164,20 @@ impl WindowMoveGrab {
             return;
         };
         self.snap_preview = snap;
+        self.split_preview = if self.snap_preview.is_none() {
+            Self::split_target_at(compositor, location, surface).and_then(|(target, rect)| {
+                let preview = split_preview_over_window(
+                    (location.x, location.y),
+                    rect,
+                    gap,
+                    crate::window_manager::WindowManager::MIN_WINDOW_WIDTH,
+                    crate::window_manager::WindowManager::MIN_WINDOW_HEIGHT,
+                )?;
+                Some((target, preview))
+            })
+        } else {
+            None
+        };
 
         if compositor
             .window_manager
@@ -199,6 +250,21 @@ impl PointerGrab<AureaCompositor> for WindowMoveGrab {
                                 (preview.rect.x, preview.rect.y),
                                 (preview.rect.width, preview.rect.height),
                             );
+                            compositor.request_all_output_frames();
+                        } else if let (Some(surface), Some((target, preview))) =
+                            (self.surface.as_ref(), self.split_preview.take())
+                        {
+                            compositor.window_manager.set_toplevel_geometry(
+                                &target,
+                                (preview.target_rect.x, preview.target_rect.y),
+                                (preview.target_rect.width, preview.target_rect.height),
+                            );
+                            compositor.window_manager.set_toplevel_geometry(
+                                surface,
+                                (preview.dragged_rect.x, preview.dragged_rect.y),
+                                (preview.dragged_rect.width, preview.dragged_rect.height),
+                            );
+                            compositor.window_manager.swap_tiling_order(surface, &target);
                             compositor.request_all_output_frames();
                         }
                     }
