@@ -54,6 +54,10 @@ impl AureaCompositor {
                 .desktop_interactions
                 .send(aurea_desktop_api::desktop_interaction::DesktopInteraction::ShowAppExpose)
                 .is_ok(),
+            ShortcutAction::ToggleLauncher => self
+                .desktop_interactions
+                .send(aurea_desktop_api::desktop_interaction::DesktopInteraction::ToggleLauncher)
+                .is_ok(),
         }
     }
 }
