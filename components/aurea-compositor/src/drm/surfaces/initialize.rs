@@ -86,23 +86,48 @@ impl DrmSurfaceManager {
                 continue;
             }
 
+            // Keep the connector on its currently routed CRTC whenever that
+            // assignment is still valid. Choosing the first compatible CRTC
+            // unconditionally can move an already-active display to a different
+            // pipeline, forcing an unnecessary modeset during compositor startup.
             let mut selected_crtc = None;
-            for encoder_handle in connector_info.encoders() {
-                let encoder = match device.fd().get_encoder(*encoder_handle) {
+            if let Some(encoder_handle) = connector_info.current_encoder() {
+                let encoder = match device.fd().get_encoder(encoder_handle) {
                     Ok(encoder) => encoder,
                     Err(error) => fail!(DrmSurfaceManagerError::EncoderQuery {
                         output_id,
-                        encoder_id: u32::from(*encoder_handle),
+                        encoder_id: u32::from(encoder_handle),
                         message: error.to_string(),
                     }),
                 };
-                let compatible = resources.filter_crtcs(encoder.possible_crtcs());
-                selected_crtc = available_crtcs
-                    .iter()
-                    .copied()
-                    .find(|crtc| compatible.contains(crtc) && !reserved.contains(crtc));
-                if selected_crtc.is_some() {
-                    break;
+                if let Some(current_crtc) = encoder.crtc() {
+                    let compatible = resources.filter_crtcs(encoder.possible_crtcs());
+                    if compatible.contains(&current_crtc) && !reserved.contains(&current_crtc) {
+                        selected_crtc = Some(current_crtc);
+                    }
+                }
+            }
+
+            // A connector without a usable active assignment (for example
+            // after cold boot or hotplug) falls back to any compatible free CRTC.
+            if selected_crtc.is_none() {
+                for encoder_handle in connector_info.encoders() {
+                    let encoder = match device.fd().get_encoder(*encoder_handle) {
+                        Ok(encoder) => encoder,
+                        Err(error) => fail!(DrmSurfaceManagerError::EncoderQuery {
+                            output_id,
+                            encoder_id: u32::from(*encoder_handle),
+                            message: error.to_string(),
+                        }),
+                    };
+                    let compatible = resources.filter_crtcs(encoder.possible_crtcs());
+                    selected_crtc = available_crtcs
+                        .iter()
+                        .copied()
+                        .find(|crtc| compatible.contains(crtc) && !reserved.contains(crtc));
+                    if selected_crtc.is_some() {
+                        break;
+                    }
                 }
             }
 
