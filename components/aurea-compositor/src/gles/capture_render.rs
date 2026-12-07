@@ -10,9 +10,8 @@
 
 use smithay::{
     backend::renderer::{
-        element::RenderElement,
+        element::{Element, RenderElement},
         gles::GlesRenderer,
-        utils::draw_render_elements,
         Bind, Color32F, Frame, Renderer,
     },
     utils::{Physical, Rectangle, Size, Transform},
@@ -60,8 +59,24 @@ where
     frame
         .clear(clear_color, &[damage])
         .map_err(|error| format!("Smithay capture target clear failed: {error}"))?;
-    draw_render_elements(&mut frame, scale, elements, &[damage])
-        .map_err(|error| format!("Smithay capture scene rendering failed: {error}"))?;
+
+    // Smithay's DRM compositor consumes elements front-to-back, then draws
+    // them in reverse so alpha blending builds the same visual stack.
+    for element in elements.iter().rev() {
+        let source = element.src();
+        let destination = element.geometry(scale);
+        let element_damage = damage
+            .intersection(destination)
+            .map(|mut clipped| {
+                clipped.loc -= destination.loc;
+                clipped
+            });
+        if let Some(element_damage) = element_damage {
+            element
+                .draw(&mut frame, source, destination, &[element_damage], &[])
+                .map_err(|error| format!("Smithay capture scene element rendering failed: {error}"))?;
+        }
+    }
 
     let sync = frame
         .finish()
