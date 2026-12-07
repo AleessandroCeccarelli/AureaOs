@@ -71,4 +71,3 @@ pub(super) fn clear_all(state: &mut WaylandState) -> Option<String> {
         Some(errors.join("; "))
     }
 }
-

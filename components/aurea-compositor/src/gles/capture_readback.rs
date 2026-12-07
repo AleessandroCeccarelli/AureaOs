@@ -10,15 +10,12 @@ use aurea_desktop_api::application::{CaptureFrame, CapturePixelFormat, CaptureTi
 use smithay::{
     backend::{
         allocator::Fourcc,
-        renderer::{
-            gles::GlesRenderer,
-            ExportMem, TextureMapping, Bind,
-        },
+        renderer::{Bind, ExportMem, TextureMapping, gles::GlesRenderer},
     },
     utils::{Buffer, Rectangle, Size},
 };
 
-use super::capture_target::{GlesCaptureTarget, CAPTURE_TARGET_FORMAT};
+use super::capture_target::{CAPTURE_TARGET_FORMAT, GlesCaptureTarget};
 
 /// Owned RGBA8 pixels copied from a GLES capture renderbuffer.
 ///
@@ -34,17 +31,24 @@ pub struct GlesCapturePixels {
 }
 
 impl GlesCapturePixels {
-    pub const fn width(&self) -> u32 { self.width }
-    pub const fn height(&self) -> u32 { self.height }
-    pub const fn stride(&self) -> usize { self.stride }
-    pub fn pixels(&self) -> &[u8] { &self.pixels }
-    pub fn into_pixels(self) -> Vec<u8> { self.pixels }
+    pub const fn width(&self) -> u32 {
+        self.width
+    }
+    pub const fn height(&self) -> u32 {
+        self.height
+    }
+    pub const fn stride(&self) -> usize {
+        self.stride
+    }
+    pub fn pixels(&self) -> &[u8] {
+        &self.pixels
+    }
+    pub fn into_pixels(self) -> Vec<u8> {
+        self.pixels
+    }
 
     /// Converts the owned pixels into the technology-independent capture frame.
-    pub fn into_capture_frame(
-        self,
-        timestamp: CaptureTimestamp,
-    ) -> Result<CaptureFrame, String> {
+    pub fn into_capture_frame(self, timestamp: CaptureTimestamp) -> Result<CaptureFrame, String> {
         CaptureFrame::new(
             self.width,
             self.height,
@@ -127,8 +131,7 @@ pub fn readback_capture_target(
             let bottom_start = bottom * stride;
             let (before_bottom, from_bottom) = pixels.split_at_mut(bottom_start);
             row.copy_from_slice(&before_bottom[top_start..top_start + stride]);
-            before_bottom[top_start..top_start + stride]
-                .copy_from_slice(&from_bottom[..stride]);
+            before_bottom[top_start..top_start + stride].copy_from_slice(&from_bottom[..stride]);
             from_bottom[..stride].copy_from_slice(&row);
         }
     }

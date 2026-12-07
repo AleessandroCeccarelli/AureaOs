@@ -14,7 +14,9 @@ use aurea_desktop_api::{
     input::{InputDeviceId, InputDeviceProvider},
 };
 use smithay::{
-    backend::input::ButtonState, input::pointer::{ButtonEvent, Focus, GrabStartData}, reexports::wayland_server::Resource,
+    backend::input::ButtonState,
+    input::pointer::{ButtonEvent, Focus, GrabStartData},
+    reexports::wayland_server::Resource,
     utils::SERIAL_COUNTER,
 };
 
@@ -178,23 +180,35 @@ impl AureaCompositor {
         {
             if button == BTN_LEFT {
                 let location = pointer.current_location();
-                let control = self.output_manager.registry().iter()
+                let control = self
+                    .output_manager
+                    .registry()
+                    .iter()
                     .filter(|output| output.is_enabled())
                     .find_map(|output| {
-                        let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                        let bounds = self
+                            .output_manager
+                            .logical_bounds(output.id())
+                            .ok()
+                            .flatten()?;
                         let origin = bounds.origin();
                         let size = bounds.size();
                         let panel_width = (size.width as f32 * 0.88).min(1280.0).max(1.0);
-                        let panel_height = (panel_width * 82.0 / 88.0).min((size.height as f32 - 32.0).max(1.0));
+                        let panel_height =
+                            (panel_width * 82.0 / 88.0).min((size.height as f32 - 32.0).max(1.0));
                         let left = (size.width as f32 - panel_width) / 2.0;
                         let top = (size.height as f32 - panel_height) / 2.0;
                         let sx = panel_width / 256.0;
                         let sy = panel_height / 160.0;
                         let x = (location.x - origin.x as f64) as f32 - left;
                         let y = (location.y - origin.y as f64) as f32 - top;
-                        if (168.0 * sx..230.0 * sx).contains(&x) && (58.0 * sy..82.0 * sy).contains(&y) {
+                        if (168.0 * sx..230.0 * sx).contains(&x)
+                            && (58.0 * sy..82.0 * sy).contains(&y)
+                        {
                             Some(0_u8)
-                        } else if (168.0 * sx..230.0 * sx).contains(&x) && (88.0 * sy..112.0 * sy).contains(&y) {
+                        } else if (168.0 * sx..230.0 * sx).contains(&x)
+                            && (88.0 * sy..112.0 * sy).contains(&y)
+                        {
                             Some(1_u8)
                         } else {
                             None
@@ -211,7 +225,9 @@ impl AureaCompositor {
                             !preferences.automatic_tiling_enabled[workspace];
                     }
                     controller.set_snap_enabled(preferences.snap_enabled);
-                    for (workspace, enabled) in preferences.automatic_tiling_enabled.into_iter().enumerate() {
+                    for (workspace, enabled) in
+                        preferences.automatic_tiling_enabled.into_iter().enumerate()
+                    {
                         let _ = controller.set_automatic_tiling_enabled(workspace, enabled);
                     }
                     if let Err(error) = self.window_management_store.set(preferences) {
@@ -233,18 +249,29 @@ impl AureaCompositor {
                 == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::SnapLayouts)
         {
             if button == BTN_LEFT
-                && self.tiling_settings.window_management().snapshot().snap_enabled
+                && self
+                    .tiling_settings
+                    .window_management()
+                    .snapshot()
+                    .snap_enabled
             {
                 let location = pointer.current_location();
-                let selection = self.output_manager.registry()
+                let selection = self
+                    .output_manager
+                    .registry()
                     .iter()
                     .filter(|output| output.is_enabled())
                     .find_map(|output| {
-                        let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                        let bounds = self
+                            .output_manager
+                            .logical_bounds(output.id())
+                            .ok()
+                            .flatten()?;
                         let origin = bounds.origin();
                         let size = bounds.size();
                         let panel_width = (size.width as f32 * 0.66).min(1100.0).max(1.0);
-                        let panel_height = (panel_width * 14.0 / 66.0).min((size.height as f32 - 32.0).max(1.0));
+                        let panel_height =
+                            (panel_width * 14.0 / 66.0).min((size.height as f32 - 32.0).max(1.0));
                         let left = (size.width as f32 - panel_width) / 2.0;
                         let top = 24.0_f32.min((size.height as f32 - panel_height).max(0.0));
                         let sx = panel_width / 256.0;
@@ -274,28 +301,47 @@ impl AureaCompositor {
                         if let Some(((window_x, window_y), _)) =
                             self.window_manager.mapped_toplevel_drag_geometry(&surface)
                         {
-                            let area = self.output_manager.registry()
+                            let area = self
+                                .output_manager
+                                .registry()
                                 .iter()
                                 .filter(|output| output.is_enabled())
                                 .find_map(|output| {
-                                    let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                                    let bounds = self
+                                        .output_manager
+                                        .logical_bounds(output.id())
+                                        .ok()
+                                        .flatten()?;
                                     let origin = bounds.origin();
                                     let size = bounds.size();
-                                    let contains = i64::from(window_x) >= origin.x && i64::from(window_y) >= origin.y
-                                        && i64::from(window_x) < origin.x.saturating_add(i64::from(size.width))
-                                        && i64::from(window_y) < origin.y.saturating_add(i64::from(size.height));
-                                    contains.then(|| crate::tiling::TileRect::new(
-                                        origin.x, origin.y, size.width, size.height
-                                    )).flatten()
+                                    let contains = i64::from(window_x) >= origin.x
+                                        && i64::from(window_y) >= origin.y
+                                        && i64::from(window_x)
+                                            < origin.x.saturating_add(i64::from(size.width))
+                                        && i64::from(window_y)
+                                            < origin.y.saturating_add(i64::from(size.height));
+                                    contains
+                                        .then(|| {
+                                            crate::tiling::TileRect::new(
+                                                origin.x,
+                                                origin.y,
+                                                size.width,
+                                                size.height,
+                                            )
+                                        })
+                                        .flatten()
                                 });
                             if let Some(area) = area {
                                 let preset = match card {
                                     0 => crate::tiling::snap_layout::SnapLayoutPreset::TwoColumns,
                                     1 => crate::tiling::snap_layout::SnapLayoutPreset::ThreeAreas,
                                     2 => crate::tiling::snap_layout::SnapLayoutPreset::FourAreas,
-                                    _ => unreachable!("picker hit testing returns only known presets"),
+                                    _ => unreachable!(
+                                        "picker hit testing returns only known presets"
+                                    ),
                                 };
-                                let gap = self.tiling_configs[self.window_manager.active_workspace()].gap;
+                                let gap =
+                                    self.tiling_configs[self.window_manager.active_workspace()].gap;
                                 if let Some(zone) = preset.primary_zone(area, gap) {
                                     // Explicit Snap placement opts this window out of
                                     // automatic tiling without changing the workspace policy.
@@ -561,7 +607,9 @@ impl AureaCompositor {
         // compositor resize grab, not to the window underneath the gap.
         if state == ButtonState::Pressed && button == BTN_LEFT && !pointer.is_grabbed() {
             let start_data = GrabStartData {
-                focus: pointer.current_focus().map(|surface| (surface, pointer.current_location())),
+                focus: pointer
+                    .current_focus()
+                    .map(|surface| (surface, pointer.current_location())),
                 button,
                 location: pointer.current_location(),
             };
@@ -577,7 +625,11 @@ impl AureaCompositor {
             let location = pointer.current_location();
             if let Some(surface) = self.window_manager.caption_drag_surface_at(location) {
                 let start_data = GrabStartData {
-                    focus: pointer.current_focus().map(|surface| (surface, pointer.current_location())), button, location,
+                    focus: pointer
+                        .current_focus()
+                        .map(|surface| (surface, pointer.current_location())),
+                    button,
+                    location,
                 };
                 let grab = super::window_move_grab::WindowMoveGrab::new_caption_move(
                     self, start_data, surface,
@@ -600,7 +652,9 @@ impl AureaCompositor {
                 .is_some_and(|keyboard| keyboard.modifier_state().alt)
         {
             let start_data = GrabStartData {
-                focus: pointer.current_focus().map(|surface| (surface, pointer.current_location())),
+                focus: pointer
+                    .current_focus()
+                    .map(|surface| (surface, pointer.current_location())),
                 button,
                 location: pointer.current_location(),
             };

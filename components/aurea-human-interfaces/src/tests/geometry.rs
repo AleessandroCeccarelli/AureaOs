@@ -59,8 +59,7 @@ fn excessive_insets_saturate_size_to_zero() {
 
 #[test]
 fn inset_origin_addition_saturates_instead_of_overflowing() {
-    let rect = Rect::new(i32::MAX - 1, i32::MAX - 1, 10, 10)
-        .inset(Insets::all(10));
+    let rect = Rect::new(i32::MAX - 1, i32::MAX - 1, 10, 10).inset(Insets::all(10));
     assert_eq!(rect.origin, Point::new(i32::MAX, i32::MAX));
 }
 

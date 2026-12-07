@@ -65,4 +65,3 @@ impl SystemStatus {
         self.connected_devices = devices;
     }
 }
-

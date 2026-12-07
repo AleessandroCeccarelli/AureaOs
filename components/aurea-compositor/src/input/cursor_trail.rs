@@ -85,4 +85,3 @@ impl CursorTrail {
             .any(|(_, created)| now.saturating_duration_since(*created) < CURSOR_TRAIL_LIFETIME)
     }
 }
-

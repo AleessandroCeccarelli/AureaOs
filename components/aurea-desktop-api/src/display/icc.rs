@@ -168,4 +168,3 @@ pub trait IccProfileProvider: Send + Sync {
     /// Subscribes to catalog or assignment changes.
     fn subscribe(&self) -> Receiver<IccProfileCatalogSnapshot>;
 }
-

@@ -100,4 +100,3 @@ impl DesktopHitTest {
         Self::item_at(items, point, hit_width, hit_height).map(|item| item.id().clone())
     }
 }
-

@@ -46,4 +46,3 @@ pub fn asset_name_for_icon(icon_name: &str) -> &'static str {
         _ => "default",
     }
 }
-

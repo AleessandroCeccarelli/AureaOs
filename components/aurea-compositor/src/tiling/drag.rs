@@ -34,13 +34,8 @@ pub struct SnapPreview {
 /// coordinates. The activation band scales with the output but stays between
 /// 24 and 64 logical pixels to remain usable on compact and high-resolution
 /// displays. Corners resolve to the nearest edge, avoiding ambiguous layouts.
-pub fn preview_at(
-    pointer: (f64, f64),
-    output: TileRect,
-    gap: i32,
-) -> Option<SnapPreview> {
-    if output.width <= 0 || output.height <= 0 || !pointer.0.is_finite() || !pointer.1.is_finite()
-    {
+pub fn preview_at(pointer: (f64, f64), output: TileRect, gap: i32) -> Option<SnapPreview> {
+    if output.width <= 0 || output.height <= 0 || !pointer.0.is_finite() || !pointer.1.is_finite() {
         return None;
     }
 
@@ -54,9 +49,17 @@ pub fn preview_at(
 
     let band = ((output.width.min(output.height) as f64) * 0.05).clamp(24.0, 64.0);
     let distances = [
-        (SnapTarget::Left, x - f64::from(output.x), f64::from(output.width)),
+        (
+            SnapTarget::Left,
+            x - f64::from(output.x),
+            f64::from(output.width),
+        ),
         (SnapTarget::Right, right - x, f64::from(output.width)),
-        (SnapTarget::Top, y - f64::from(output.y), f64::from(output.height)),
+        (
+            SnapTarget::Top,
+            y - f64::from(output.y),
+            f64::from(output.height),
+        ),
         (SnapTarget::Bottom, bottom - y, f64::from(output.height)),
     ];
 
@@ -76,13 +79,21 @@ pub fn preview_at(
         SnapTarget::Left => TileRect::new(
             output.x.saturating_add(gap),
             output.y.saturating_add(gap),
-            output.width.saturating_div(2).saturating_sub(gap + half_gap),
+            output
+                .width
+                .saturating_div(2)
+                .saturating_sub(gap + half_gap),
             output.height.saturating_sub(gap.saturating_mul(2)),
         ),
         SnapTarget::Right => {
-            let width = output.width.saturating_div(2).saturating_sub(gap + half_gap);
+            let width = output
+                .width
+                .saturating_div(2)
+                .saturating_sub(gap + half_gap);
             TileRect::new(
-                output.x.saturating_add(output.width.saturating_div(2))
+                output
+                    .x
+                    .saturating_add(output.width.saturating_div(2))
                     .saturating_add(half_gap),
                 output.y.saturating_add(gap),
                 width,
@@ -93,13 +104,21 @@ pub fn preview_at(
             output.x.saturating_add(gap),
             output.y.saturating_add(gap),
             output.width.saturating_sub(gap.saturating_mul(2)),
-            output.height.saturating_div(2).saturating_sub(gap + half_gap),
+            output
+                .height
+                .saturating_div(2)
+                .saturating_sub(gap + half_gap),
         ),
         SnapTarget::Bottom => {
-            let height = output.height.saturating_div(2).saturating_sub(gap + half_gap);
+            let height = output
+                .height
+                .saturating_div(2)
+                .saturating_sub(gap + half_gap);
             TileRect::new(
                 output.x.saturating_add(gap),
-                output.y.saturating_add(output.height.saturating_div(2))
+                output
+                    .y
+                    .saturating_add(output.height.saturating_div(2))
                     .saturating_add(half_gap),
                 output.width.saturating_sub(gap.saturating_mul(2)),
                 height,
@@ -188,8 +207,12 @@ pub fn split_preview_over_window(
     };
 
     let pointer_is_first = match axis {
-        super::SplitAxis::Horizontal => pointer.0 < f64::from(target.x) + f64::from(target.width) / 2.0,
-        super::SplitAxis::Vertical => pointer.1 < f64::from(target.y) + f64::from(target.height) / 2.0,
+        super::SplitAxis::Horizontal => {
+            pointer.0 < f64::from(target.x) + f64::from(target.width) / 2.0
+        }
+        super::SplitAxis::Vertical => {
+            pointer.1 < f64::from(target.y) + f64::from(target.height) / 2.0
+        }
     };
     let (target_rect, dragged_rect) = if pointer_is_first {
         (second, first)
@@ -197,7 +220,11 @@ pub fn split_preview_over_window(
         (first, second)
     };
 
-    Some(WindowSplitPreview { target_rect, dragged_rect, axis })
+    Some(WindowSplitPreview {
+        target_rect,
+        dragged_rect,
+        axis,
+    })
 }
 
 /// Immutable geometry and timing for the compositor-owned drag overlay.
@@ -294,8 +321,10 @@ impl DragSession {
         }
         let x = pointer.0 - self.pointer_offset.0;
         let y = pointer.1 - self.pointer_offset.1;
-        if x < f64::from(i32::MIN) || x > f64::from(i32::MAX)
-            || y < f64::from(i32::MIN) || y > f64::from(i32::MAX)
+        if x < f64::from(i32::MIN)
+            || x > f64::from(i32::MAX)
+            || y < f64::from(i32::MIN)
+            || y > f64::from(i32::MAX)
         {
             return None;
         }
@@ -309,7 +338,11 @@ impl DragSession {
 
     /// Whether the pointer moved far enough to count as a deliberate drag.
     pub fn crossed_threshold(&self, threshold: f64) -> bool {
-        let threshold = if threshold.is_finite() { threshold.max(0.0) } else { 0.0 };
+        let threshold = if threshold.is_finite() {
+            threshold.max(0.0)
+        } else {
+            0.0
+        };
         let dx = self.current_pointer.0 - self.initial_pointer.0;
         let dy = self.current_pointer.1 - self.initial_pointer.1;
         dx * dx + dy * dy >= threshold * threshold
@@ -332,10 +365,22 @@ mod tests {
     #[test]
     fn detects_each_output_edge_in_global_coordinates() {
         let area = output();
-        assert_eq!(preview_at((101.0, 500.0), area, 8).unwrap().target, SnapTarget::Left);
-        assert_eq!(preview_at((2018.0, 500.0), area, 8).unwrap().target, SnapTarget::Right);
-        assert_eq!(preview_at((900.0, 51.0), area, 8).unwrap().target, SnapTarget::Top);
-        assert_eq!(preview_at((900.0, 1129.0), area, 8).unwrap().target, SnapTarget::Bottom);
+        assert_eq!(
+            preview_at((101.0, 500.0), area, 8).unwrap().target,
+            SnapTarget::Left
+        );
+        assert_eq!(
+            preview_at((2018.0, 500.0), area, 8).unwrap().target,
+            SnapTarget::Right
+        );
+        assert_eq!(
+            preview_at((900.0, 51.0), area, 8).unwrap().target,
+            SnapTarget::Top
+        );
+        assert_eq!(
+            preview_at((900.0, 1129.0), area, 8).unwrap().target,
+            SnapTarget::Bottom
+        );
     }
 
     #[test]
@@ -360,7 +405,17 @@ mod tests {
     #[test]
     fn rejects_invalid_geometry_and_non_finite_pointer_positions() {
         assert!(preview_at((f64::NAN, 20.0), output(), 8).is_none());
-        assert!(preview_at((10.0, 10.0), TileRect { width: 0, ..output() }, 8).is_none());
+        assert!(
+            preview_at(
+                (10.0, 10.0),
+                TileRect {
+                    width: 0,
+                    ..output()
+                },
+                8
+            )
+            .is_none()
+        );
     }
 
     #[test]

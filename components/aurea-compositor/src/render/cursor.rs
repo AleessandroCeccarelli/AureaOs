@@ -100,4 +100,3 @@ fn distance_to_segment(point: (f32, f32), start: (f32, f32), end: (f32, f32)) ->
     let nearest = (start.0 + projection * dx, start.1 + projection * dy);
     ((point.0 - nearest.0).powi(2) + (point.1 - nearest.1).powi(2)).sqrt()
 }
-

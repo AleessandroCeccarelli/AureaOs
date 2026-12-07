@@ -25,10 +25,7 @@ impl ApplicationId {
             && value.len() <= 255
             && starts_valid
             && value.bytes().all(|byte| {
-                byte.is_ascii_lowercase()
-                    || byte.is_ascii_digit()
-                    || byte == b'.'
-                    || byte == b'-'
+                byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'.' || byte == b'-'
             })
             && !value.contains("..")
             && !value.ends_with('.')

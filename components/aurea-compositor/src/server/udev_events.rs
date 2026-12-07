@@ -75,4 +75,3 @@ pub(super) fn register_udev_events(
 
     Ok(initial_devices)
 }
-

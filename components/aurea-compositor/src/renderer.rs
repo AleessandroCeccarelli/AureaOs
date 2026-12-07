@@ -146,4 +146,3 @@ pub trait RenderBackend {
         true
     }
 }
-

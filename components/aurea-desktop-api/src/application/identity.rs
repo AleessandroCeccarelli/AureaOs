@@ -102,17 +102,13 @@ impl AuthenticatedCallerResolver {
             return Err(IdentityResolutionError::SessionUnavailable);
         }
 
-        let credentials = self
-            .credentials
-            .credentials_for_sender(message_sender)?;
+        let credentials = self.credentials.credentials_for_sender(message_sender)?;
 
         if credentials.process_id == 0 {
             return Err(IdentityResolutionError::ProcessExited);
         }
 
-        let installed = self
-            .applications
-            .resolve_process(credentials, session_id)?;
+        let installed = self.applications.resolve_process(credentials, session_id)?;
 
         Ok(AuthenticatedApplication::from_verified_transport(
             installed.application_id,
@@ -128,8 +124,8 @@ fn is_valid_unique_sender(sender: &str) -> bool {
         && sender.len() > 1
         && sender[1..].split('.').all(|part| {
             !part.is_empty()
-                && part.bytes().all(|byte| {
-                    byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_'
-                })
+                && part
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
         })
 }

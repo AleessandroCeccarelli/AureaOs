@@ -5,9 +5,7 @@
 
 //! Applies the pure tiling engine to mapped XDG toplevels.
 
-use smithay::{
-    reexports::wayland_server::protocol::wl_surface::WlSurface,
-};
+use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
 
 use crate::{
     tiling::{TileRect, automatic_layout},
@@ -60,9 +58,7 @@ pub(crate) fn retile_active_workspace(compositor: &mut AureaCompositor) -> bool 
                 .states
                 .contains(xdg_toplevel::State::Fullscreen)
         })
-        .map(|(surface, location)| {
-            (surface.wl_surface().clone(), (location.x, location.y))
-        })
+        .map(|(surface, location)| (surface.wl_surface().clone(), (location.x, location.y)))
         .collect();
 
     if windows.is_empty() {
@@ -139,8 +135,10 @@ pub(crate) fn retile_active_workspace(compositor: &mut AureaCompositor) -> bool 
         .map(|(index, (surface, _))| (index, surface.clone()))
         .collect();
     if !fallback.is_empty() {
-        let fallback_windows: Vec<WlSurface> =
-            fallback.iter().map(|(_, surface)| surface.clone()).collect();
+        let fallback_windows: Vec<WlSurface> = fallback
+            .iter()
+            .map(|(_, surface)| surface.clone())
+            .collect();
         let assignments = automatic_layout(primary_area, &fallback_windows, config);
         if assignments.len() == fallback.len()
             && assignments.iter().all(|tile| {

@@ -10,13 +10,11 @@
 
 use smithay::{
     backend::input::ButtonState,
-    input::{
-        pointer::{
-            AxisFrame, ButtonEvent, GrabStartData, GestureHoldBeginEvent, GestureHoldEndEvent,
-            GesturePinchBeginEvent, GesturePinchEndEvent, GesturePinchUpdateEvent,
-            GestureSwipeBeginEvent, GestureSwipeEndEvent, GestureSwipeUpdateEvent, MotionEvent,
-            PointerGrab, PointerInnerHandle, RelativeMotionEvent,
-        },
+    input::pointer::{
+        AxisFrame, ButtonEvent, GestureHoldBeginEvent, GestureHoldEndEvent, GesturePinchBeginEvent,
+        GesturePinchEndEvent, GesturePinchUpdateEvent, GestureSwipeBeginEvent,
+        GestureSwipeEndEvent, GestureSwipeUpdateEvent, GrabStartData, MotionEvent, PointerGrab,
+        PointerInnerHandle, RelativeMotionEvent,
     },
     reexports::wayland_server::protocol::wl_surface::WlSurface,
     utils::{Logical, Point},
@@ -25,8 +23,9 @@ use smithay::{
 use crate::tiling::{
     TileRect,
     drag::{
+        SnapPreview, WindowSplitPreview,
         controller::{DragUpdate, MoveDragController},
-        split_preview_over_window, SnapPreview, WindowSplitPreview,
+        split_preview_over_window,
     },
 };
 
@@ -61,10 +60,17 @@ impl WindowMoveGrab {
         compositor: &AureaCompositor,
         start_data: GrabStartData<AureaCompositor>,
     ) -> Self {
-        let alt_pressed = compositor.seat.get_keyboard()
+        let alt_pressed = compositor
+            .seat
+            .get_keyboard()
             .is_some_and(|keyboard| keyboard.modifier_state().alt);
         let surface = (alt_pressed && start_data.button == PRIMARY_BUTTON)
-            .then(|| start_data.focus.as_ref().map(|(surface, _)| surface.clone()))
+            .then(|| {
+                start_data
+                    .focus
+                    .as_ref()
+                    .map(|(surface, _)| surface.clone())
+            })
             .flatten();
         Self::new_for_surface(compositor, start_data, surface)
     }
@@ -84,16 +90,26 @@ impl WindowMoveGrab {
         surface: Option<WlSurface>,
     ) -> Self {
         let drag = surface.as_ref().and_then(|surface| {
-            let ((x, y), (width, height)) = compositor.window_manager
+            let ((x, y), (width, height)) = compositor
+                .window_manager
                 .mapped_toplevel_drag_geometry(surface)?;
             let window = TileRect::new(x, y, width, height)?;
             MoveDragController::begin(
-                (start_data.location.x, start_data.location.y), window, MOVE_THRESHOLD,
+                (start_data.location.x, start_data.location.y),
+                window,
+                MOVE_THRESHOLD,
             )
         });
         let surface = drag.as_ref().and(surface);
-        Self { start_data, surface, drag, pending_press: None,
-            snap_preview: None, split_preview: None, resize: None }
+        Self {
+            start_data,
+            surface,
+            drag,
+            pending_press: None,
+            snap_preview: None,
+            split_preview: None,
+            resize: None,
+        }
     }
 
     /// Creates a divider-resize grab when the primary split of a manual
@@ -128,8 +144,12 @@ impl WindowMoveGrab {
                     let first = &windows[0];
                     let second = &windows[1];
                     if let (Some(((x1, y1), (w1, h1))), Some(((x2, y2), (w2, h2)))) = (
-                        compositor.window_manager.mapped_toplevel_drag_geometry(first),
-                        compositor.window_manager.mapped_toplevel_drag_geometry(second),
+                        compositor
+                            .window_manager
+                            .mapped_toplevel_drag_geometry(first),
+                        compositor
+                            .window_manager
+                            .mapped_toplevel_drag_geometry(second),
                     ) {
                         let gap = config.gap.clamp(0, 128);
                         let divider = match config.axis {
@@ -138,18 +158,24 @@ impl WindowMoveGrab {
                                 let center = (f64::from(edge) + f64::from(x2)) / 2.0;
                                 (start_data.location.x - center).abs() <= RESIZE_HIT_BAND
                                     && (y1 - y2).abs() <= RESIZE_HIT_BAND as i32
-                                    && h1 > 0 && h2 > 0
+                                    && h1 > 0
+                                    && h2 > 0
                             }
                             crate::tiling::SplitAxis::Vertical => {
                                 let edge = y1.saturating_add(h1);
                                 let center = (f64::from(edge) + f64::from(y2)) / 2.0;
                                 (start_data.location.y - center).abs() <= RESIZE_HIT_BAND
                                     && (x1 - x2).abs() <= RESIZE_HIT_BAND as i32
-                                    && w1 > 0 && w2 > 0
+                                    && w1 > 0
+                                    && w2 > 0
                             }
                         };
                         if divider {
-                            resize = Some(TilingResizeGrab { area, axis: config.axis, gap });
+                            resize = Some(TilingResizeGrab {
+                                area,
+                                axis: config.axis,
+                                gap,
+                            });
                         }
                     }
                 }
@@ -168,10 +194,7 @@ impl WindowMoveGrab {
     }
 
     /// Resolves the logical output rectangle under the current pointer sample.
-    fn output_at(
-        compositor: &AureaCompositor,
-        location: Point<f64, Logical>,
-    ) -> Option<TileRect> {
+    fn output_at(compositor: &AureaCompositor, location: Point<f64, Logical>) -> Option<TileRect> {
         compositor
             .output_manager
             .registry()
@@ -192,7 +215,7 @@ impl WindowMoveGrab {
                     && location.x < f64::from(right)
                     && location.y >= f64::from(rect.y)
                     && location.y < f64::from(bottom))
-                    .then_some(rect)
+                .then_some(rect)
             })
     }
 
@@ -229,11 +252,7 @@ impl WindowMoveGrab {
     }
 
     /// Applies a geometry update to the compositor-owned toplevel.
-    fn update_window(
-        &mut self,
-        compositor: &mut AureaCompositor,
-        location: Point<f64, Logical>,
-    ) {
+    fn update_window(&mut self, compositor: &mut AureaCompositor, location: Point<f64, Logical>) {
         let (Some(surface), Some(drag)) = (&self.surface, &mut self.drag) else {
             return;
         };
@@ -247,7 +266,9 @@ impl WindowMoveGrab {
         };
         // Once the threshold is crossed, the user's explicit move detaches
         // this toplevel from automatic tiling. A later split drop can reattach it.
-        compositor.window_manager.set_toplevel_floating(surface, true);
+        compositor
+            .window_manager
+            .set_toplevel_floating(surface, true);
         let snap_enabled = compositor
             .tiling_settings
             .window_management()
@@ -293,24 +314,47 @@ impl WindowMoveGrab {
         self.resize.is_some()
     }
 
-    fn update_tiling_resize(&self, compositor: &mut AureaCompositor, location: Point<f64, Logical>) {
-        let Some(resize) = self.resize else { return; };
+    fn update_tiling_resize(
+        &self,
+        compositor: &mut AureaCompositor,
+        location: Point<f64, Logical>,
+    ) {
+        let Some(resize) = self.resize else {
+            return;
+        };
         let (position, extent, minimum) = match resize.axis {
-            crate::tiling::SplitAxis::Horizontal => (location.x, resize.area.x, crate::window_manager::WindowManager::MIN_WINDOW_WIDTH),
-            crate::tiling::SplitAxis::Vertical => (location.y, resize.area.y, crate::window_manager::WindowManager::MIN_WINDOW_HEIGHT),
+            crate::tiling::SplitAxis::Horizontal => (
+                location.x,
+                resize.area.x,
+                crate::window_manager::WindowManager::MIN_WINDOW_WIDTH,
+            ),
+            crate::tiling::SplitAxis::Vertical => (
+                location.y,
+                resize.area.y,
+                crate::window_manager::WindowManager::MIN_WINDOW_HEIGHT,
+            ),
         };
         let available = match resize.axis {
-            crate::tiling::SplitAxis::Horizontal => resize.area.width.saturating_sub(resize.gap.saturating_mul(3)),
-            crate::tiling::SplitAxis::Vertical => resize.area.height.saturating_sub(resize.gap.saturating_mul(3)),
+            crate::tiling::SplitAxis::Horizontal => resize
+                .area
+                .width
+                .saturating_sub(resize.gap.saturating_mul(3)),
+            crate::tiling::SplitAxis::Vertical => resize
+                .area
+                .height
+                .saturating_sub(resize.gap.saturating_mul(3)),
         };
-        if available < minimum.saturating_mul(2) { return; }
+        if available < minimum.saturating_mul(2) {
+            return;
+        }
         let inset_origin = extent.saturating_add(resize.gap);
-        let leading = (position - f64::from(inset_origin) - f64::from(resize.gap) / 2.0)
-            .round() as i32;
-        let raw = (i64::from(leading).saturating_mul(1000) / i64::from(available))
-            .clamp(0, 1000) as u16;
+        let leading =
+            (position - f64::from(inset_origin) - f64::from(resize.gap) / 2.0).round() as i32;
+        let raw =
+            (i64::from(leading).saturating_mul(1000) / i64::from(available)).clamp(0, 1000) as u16;
         let min_ratio = ((i64::from(minimum) * 1000 + i64::from(available) - 1)
-            / i64::from(available)).clamp(100, 500) as u16;
+            / i64::from(available))
+        .clamp(100, 500) as u16;
         let max_ratio = 1000u16.saturating_sub(min_ratio).min(900);
         let ratio = raw.clamp(min_ratio, max_ratio);
         let workspace = compositor.window_manager.active_workspace();
@@ -380,7 +424,10 @@ impl PointerGrab<AureaCompositor> for WindowMoveGrab {
                     self.pending_press = Some(*event);
                 }
                 ButtonState::Released => {
-                    let moved = self.drag.as_ref().is_some_and(MoveDragController::is_active);
+                    let moved = self
+                        .drag
+                        .as_ref()
+                        .is_some_and(MoveDragController::is_active);
                     self.finish(compositor);
 
                     if moved {
@@ -406,9 +453,15 @@ impl PointerGrab<AureaCompositor> for WindowMoveGrab {
                                 (preview.dragged_rect.x, preview.dragged_rect.y),
                                 (preview.dragged_rect.width, preview.dragged_rect.height),
                             );
-                            compositor.window_manager.set_toplevel_floating(&target, false);
-                            compositor.window_manager.set_toplevel_floating(surface, false);
-                            compositor.window_manager.swap_tiling_order(surface, &target);
+                            compositor
+                                .window_manager
+                                .set_toplevel_floating(&target, false);
+                            compositor
+                                .window_manager
+                                .set_toplevel_floating(surface, false);
+                            compositor
+                                .window_manager
+                                .swap_tiling_order(surface, &target);
                             compositor.request_all_output_frames();
                         }
                     }

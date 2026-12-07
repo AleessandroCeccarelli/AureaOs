@@ -3,13 +3,11 @@ use crate::{DecodeError, DecodeLimits};
 
 fn png_1x1() -> Vec<u8> {
     use image::{DynamicImage, ImageBuffer, Rgba};
-    let image = DynamicImage::ImageRgba8(ImageBuffer::from_pixel(
-        1,
-        1,
-        Rgba([12, 34, 56, 255]),
-    ));
+    let image = DynamicImage::ImageRgba8(ImageBuffer::from_pixel(1, 1, Rgba([12, 34, 56, 255])));
     let mut encoded = std::io::Cursor::new(Vec::new());
-    image.write_to(&mut encoded, image::ImageFormat::Png).unwrap();
+    image
+        .write_to(&mut encoded, image::ImageFormat::Png)
+        .unwrap();
     encoded.into_inner()
 }
 

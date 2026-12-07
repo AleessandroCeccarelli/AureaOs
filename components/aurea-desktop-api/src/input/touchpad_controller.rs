@@ -42,4 +42,3 @@ pub fn touchpad_settings_channel() -> (
     let (sender, receiver) = mpsc::channel();
     (TouchpadSettingsController { sender }, receiver)
 }
-

@@ -275,4 +275,3 @@ impl ClockPreferences {
         self.show_seconds
     }
 }
-

@@ -10,9 +10,7 @@
 
 use smithay::{
     backend::renderer::{
-        element::RenderElement,
-        gles::GlesRenderer,
-        Bind, Color32F, Frame, Renderer,
+        Bind, Color32F, Frame, Renderer, element::RenderElement, gles::GlesRenderer,
     },
     utils::{Physical, Rectangle, Size, Transform},
 };
@@ -66,16 +64,16 @@ where
     for element in elements.iter().rev() {
         let source = element.src();
         let destination = element.geometry(scale);
-        let element_damage = damage
-            .intersection(destination)
-            .map(|mut clipped| {
-                clipped.loc -= destination.loc;
-                clipped
-            });
+        let element_damage = damage.intersection(destination).map(|mut clipped| {
+            clipped.loc -= destination.loc;
+            clipped
+        });
         if let Some(element_damage) = element_damage {
             element
                 .draw(&mut frame, source, destination, &[element_damage], &[])
-                .map_err(|error| format!("Smithay capture scene element rendering failed: {error}"))?;
+                .map_err(|error| {
+                    format!("Smithay capture scene element rendering failed: {error}")
+                })?;
         }
     }
 

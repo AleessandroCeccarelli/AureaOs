@@ -143,7 +143,6 @@ pub enum NotificationError {
     InvalidRequest,
 }
 
-
 /// User preference controlling delivery of non-critical notifications.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum DoNotDisturbMode {

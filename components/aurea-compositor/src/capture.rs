@@ -44,10 +44,7 @@ impl CompositorCapturePublisher {
     /// A full queue or contended inbox drops the handoff attempt rather than
     /// delaying frame presentation. The caller retains responsibility for
     /// counting/reporting dropped frames.
-    pub fn try_publish(
-        &self,
-        frame: CaptureFrame,
-    ) -> Result<(), CaptureFrameSubmitError> {
+    pub fn try_publish(&self, frame: CaptureFrame) -> Result<(), CaptureFrameSubmitError> {
         self.inbox.try_submit(self.session_id, frame)
     }
 

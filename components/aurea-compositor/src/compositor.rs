@@ -72,13 +72,11 @@ mod pointer;
 mod pointer_axis;
 mod pointer_bounds;
 mod pointer_button;
-mod window_move_grab;
 #[cfg(feature = "drm")]
 mod pointer_gestures;
 mod pointer_placement;
 mod pointer_settings;
 pub(crate) mod popup_placement;
-pub(crate) mod tiling;
 mod rendering;
 mod surface_output_reconciliation;
 mod surface_output_tracking;
@@ -86,7 +84,9 @@ mod surface_output_tracking;
 mod tablet;
 mod tablet_calibration;
 mod tablet_output_mapping;
+pub(crate) mod tiling;
 mod touchscreen;
+mod window_move_grab;
 pub(crate) mod window_placement;
 mod workspace;
 
@@ -225,7 +225,11 @@ impl AureaCompositor {
         let stored_window_preferences = window_management_store.preferences();
         let shared_window_preferences = tiling_settings.window_management();
         shared_window_preferences.set_snap_enabled(stored_window_preferences.snap_enabled);
-        for (workspace, enabled) in stored_window_preferences.automatic_tiling_enabled.into_iter().enumerate() {
+        for (workspace, enabled) in stored_window_preferences
+            .automatic_tiling_enabled
+            .into_iter()
+            .enumerate()
+        {
             let _ = shared_window_preferences.set_automatic_tiling_enabled(workspace, enabled);
         }
         let mut seat_state = SeatState::new();
@@ -253,7 +257,8 @@ impl AureaCompositor {
             touch: None,
             consumed_shortcut_keys: HashSet::new(),
             window_manager: WindowManager::new(),
-            tiling_configs: [crate::tiling::TilingConfig::default(); WindowManager::WORKSPACE_COUNT],
+            tiling_configs: [crate::tiling::TilingConfig::default();
+                WindowManager::WORKSPACE_COUNT],
             tiling_settings_revision: tiling_settings.revision(),
             window_management_revision: tiling_settings.window_management().revision(),
             window_management_store,

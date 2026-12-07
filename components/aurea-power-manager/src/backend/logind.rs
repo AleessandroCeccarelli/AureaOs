@@ -60,4 +60,3 @@ impl PowerBackend for LogindBackend {
         "systemd-logind"
     }
 }
-

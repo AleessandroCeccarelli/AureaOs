@@ -39,4 +39,3 @@ pub fn fingerprint_profile(bytes: &[u8]) -> Result<IccProfileFingerprint, IccHea
     IccHeader::parse(bytes)?;
     Ok(IccProfileFingerprint::from_bytes(bytes))
 }
-

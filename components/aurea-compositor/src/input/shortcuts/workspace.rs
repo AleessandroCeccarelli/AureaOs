@@ -72,4 +72,3 @@ pub(super) fn resolve(keysym: u32, modifiers: ModifiersState) -> Option<Shortcut
         _ => None,
     }
 }
-

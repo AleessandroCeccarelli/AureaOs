@@ -60,4 +60,3 @@ impl WindowPreviews {
         self.hovered_window
     }
 }
-

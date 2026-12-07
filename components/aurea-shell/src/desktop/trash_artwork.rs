@@ -45,4 +45,3 @@ pub fn svg(theme: DesktopTheme, state: TrashContentsState) -> &'static [u8] {
         }
     }
 }
-

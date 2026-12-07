@@ -28,8 +28,12 @@ impl XdgShellHandler for AureaCompositor {
     }
 
     fn unmaximize_request(&mut self, surface: ToplevelSurface) {
-        if self.window_manager().is_toplevel_maximized(surface.wl_surface()) {
-            self.window_manager().restore_maximized_toplevel(surface.wl_surface());
+        if self
+            .window_manager()
+            .is_toplevel_maximized(surface.wl_surface())
+        {
+            self.window_manager()
+                .restore_maximized_toplevel(surface.wl_surface());
             crate::compositor::tiling::retile_active_workspace(self);
             self.request_all_output_frames();
         }

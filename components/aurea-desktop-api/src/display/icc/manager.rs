@@ -78,4 +78,3 @@ pub trait IccProfileManager: Send + Sync {
     /// Clears the ICC assignment for one display.
     fn clear_assignment(&self, display_id: DisplayId) -> Result<(), IccProfileManagerError>;
 }
-

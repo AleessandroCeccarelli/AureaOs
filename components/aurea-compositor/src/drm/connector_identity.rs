@@ -65,4 +65,3 @@ fn is_valid_connector_name(value: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
         && value.as_bytes()[0].is_ascii_alphabetic()
 }
-

@@ -113,13 +113,12 @@ impl PermissionBroker for PermissionBrokerService {
     ) -> Result<PermissionDecision, PermissionBrokerError> {
         request.validate()?;
 
-        let outcome = self.policy.evaluate(caller, &request).map_err(|error| {
-            match error {
-                PolicyEvaluationError::InvalidRequest(_) => {
-                    PermissionBrokerError::InvalidRequest
-                }
-            }
-        })?;
+        let outcome = self
+            .policy
+            .evaluate(caller, &request)
+            .map_err(|error| match error {
+                PolicyEvaluationError::InvalidRequest(_) => PermissionBrokerError::InvalidRequest,
+            })?;
 
         if outcome == PolicyOutcome::Denied {
             return Ok(PermissionDecision::Denied);
@@ -132,12 +131,11 @@ impl PermissionBroker for PermissionBrokerService {
         };
 
         // Existing valid grants are reused without repeatedly prompting.
-        if self.repository.has_active_grant(
-            caller.application_id(),
-            request.capability,
-            session_id,
-            now,
-        ).map_err(map_repository_error)? {
+        if self
+            .repository
+            .has_active_grant(caller.application_id(), request.capability, session_id, now)
+            .map_err(map_repository_error)?
+        {
             return Ok(PermissionDecision::Granted);
         }
 
@@ -189,7 +187,8 @@ impl PermissionBroker for PermissionBrokerService {
         grant_id: PermissionGrantId,
     ) -> Result<(), PermissionBrokerError> {
         let now = self.clock.now_unix_seconds()?;
-        let existing = self.repository
+        let existing = self
+            .repository
             .find_for_application(caller.application_id(), grant_id)
             .map_err(map_repository_error)?;
 
@@ -197,7 +196,8 @@ impl PermissionBroker for PermissionBrokerService {
             return Err(PermissionBrokerError::GrantNotFound);
         }
 
-        let revoked = self.repository
+        let revoked = self
+            .repository
             .revoke(caller.application_id(), grant_id, now)
             .map_err(map_repository_error)?;
 
@@ -208,11 +208,7 @@ impl PermissionBroker for PermissionBrokerService {
         }
     }
 
-
-    fn end_session(
-        &self,
-        caller: &AuthenticatedApplication,
-    ) -> Result<u64, PermissionBrokerError> {
+    fn end_session(&self, caller: &AuthenticatedApplication) -> Result<u64, PermissionBrokerError> {
         self.repository
             .remove_session_grants(caller.application_id(), caller.session_id())
             .map_err(map_repository_error)

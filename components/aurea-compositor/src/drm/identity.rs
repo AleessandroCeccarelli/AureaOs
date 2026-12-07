@@ -45,4 +45,3 @@ fn evidence_from_observation(
         serial,
     )
 }
-

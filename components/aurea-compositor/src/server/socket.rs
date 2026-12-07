@@ -81,4 +81,3 @@ pub(super) fn register_wayland_socket(
 
     Ok(())
 }
-

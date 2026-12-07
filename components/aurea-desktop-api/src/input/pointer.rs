@@ -94,4 +94,3 @@ pub trait PointerSettingsProvider: Send + Sync {
     fn update(&self, settings: PointerSettings) -> Result<(), PointerSettingsError>;
     fn subscribe(&self) -> Receiver<PointerSettings>;
 }
-

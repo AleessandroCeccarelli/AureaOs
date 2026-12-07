@@ -43,4 +43,3 @@ impl DisplayMode {
         f64::from(self.refresh_millihz) / 1_000.0
     }
 }
-

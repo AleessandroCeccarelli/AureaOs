@@ -57,4 +57,3 @@ pub(super) fn read_original_path(info: &str) -> Option<PathBuf> {
     let value = info.lines().find_map(|line| line.strip_prefix("Path="))?;
     decode_path(value)
 }
-

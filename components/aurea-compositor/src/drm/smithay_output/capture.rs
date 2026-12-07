@@ -17,11 +17,7 @@ use smithay::{
     utils::{Physical, Size},
 };
 
-use crate::{
-    gles::capture_output::GlesCaptureOutput,
-    render::RenderScene,
-    renderer::RenderTarget,
-};
+use crate::{gles::capture_output::GlesCaptureOutput, render::RenderScene, renderer::RenderTarget};
 
 use super::SmithayDrmOutput;
 
@@ -55,13 +51,19 @@ impl SmithayDrmOutput {
         color_adjustment: DisplayColorAdjustment,
     ) -> Result<CaptureFrame, String> {
         if request.kind() != CaptureKind::Screenshot {
-            return Err("Smithay output screenshot path accepts screenshot requests only".to_owned());
+            return Err(
+                "Smithay output screenshot path accepts screenshot requests only".to_owned(),
+            );
         }
         if !matches!(request.target(), CaptureTarget::Display(_)) {
-            return Err("Smithay output screenshot path requires a display capture target".to_owned());
+            return Err(
+                "Smithay output screenshot path requires a display capture target".to_owned(),
+            );
         }
         if !request.includes_cursor() {
-            return Err("Smithay output screenshot path currently requires cursor inclusion".to_owned());
+            return Err(
+                "Smithay output screenshot path currently requires cursor inclusion".to_owned(),
+            );
         }
 
         let grant = authorization
@@ -83,10 +85,7 @@ impl SmithayDrmOutput {
             color_adjustment,
         )?;
 
-        let physical_size = Size::<i32, Physical>::from((
-            i32::from(width),
-            i32::from(height),
-        ));
+        let physical_size = Size::<i32, Physical>::from((i32::from(width), i32::from(height)));
         let clear_color = scene.desktop().surface().background_color();
 
         capture_output.capture_frame(

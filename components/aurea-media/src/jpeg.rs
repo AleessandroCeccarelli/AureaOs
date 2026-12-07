@@ -113,4 +113,3 @@ fn map_status(status: c_int) -> Result<(), DecodeError> {
         _ => Err(DecodeError::DecoderFailure),
     }
 }
-

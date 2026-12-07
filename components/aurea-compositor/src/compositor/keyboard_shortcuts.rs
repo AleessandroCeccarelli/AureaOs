@@ -68,7 +68,10 @@ impl AureaCompositor {
                 let Some(surface) = self.window_manager.active_workspace_surface() else {
                     return false;
                 };
-                if !self.window_manager.move_toplevel_to_workspace(&surface, target) {
+                if !self
+                    .window_manager
+                    .move_toplevel_to_workspace(&surface, target)
+                {
                     return false;
                 }
 
@@ -119,13 +122,20 @@ impl AureaCompositor {
                 .send(aurea_desktop_api::desktop_interaction::DesktopInteraction::ShowAppExpose)
                 .is_ok(),
             ShortcutAction::ShowSnapLayouts => {
-                if !self.tiling_settings.window_management().snapshot().snap_enabled {
+                if !self
+                    .tiling_settings
+                    .window_management()
+                    .snapshot()
+                    .snap_enabled
+                {
                     return false;
                 }
                 self.desktop_interactions
-                    .send(aurea_desktop_api::desktop_interaction::DesktopInteraction::ShowSnapLayouts)
+                    .send(
+                        aurea_desktop_api::desktop_interaction::DesktopInteraction::ShowSnapLayouts,
+                    )
                     .is_ok()
-            },
+            }
             ShortcutAction::ToggleLauncher => self
                 .desktop_interactions
                 .send(aurea_desktop_api::desktop_interaction::DesktopInteraction::ToggleLauncher)

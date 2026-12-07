@@ -17,8 +17,14 @@ fn frame(timestamp: u64, byte_len: usize) -> CaptureFrame {
 
 #[test]
 fn rejects_zero_capacity_and_zero_byte_limit() {
-    assert!(matches!(CaptureFrameQueue::new(0, 16), Err(CaptureQueueError::ZeroCapacity)));
-    assert!(matches!(CaptureFrameQueue::new(1, 0), Err(CaptureQueueError::ZeroByteLimit)));
+    assert!(matches!(
+        CaptureFrameQueue::new(0, 16),
+        Err(CaptureQueueError::ZeroCapacity)
+    ));
+    assert!(matches!(
+        CaptureFrameQueue::new(1, 0),
+        Err(CaptureQueueError::ZeroByteLimit)
+    ));
 }
 
 #[test]

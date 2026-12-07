@@ -57,4 +57,3 @@ impl Default for DecodeLimits {
         DEFAULT_DECODE_LIMITS
     }
 }
-

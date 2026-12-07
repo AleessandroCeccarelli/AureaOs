@@ -60,4 +60,3 @@ fn parse_ftyp_brands(bytes: &[u8]) -> Option<Vec<&[u8; 4]>> {
     }
     Some(brands)
 }
-

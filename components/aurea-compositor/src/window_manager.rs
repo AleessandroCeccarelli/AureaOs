@@ -45,9 +45,15 @@ pub struct TilingTabGroup {
 }
 
 impl TilingTabGroup {
-    pub fn members(&self) -> &[WlSurface] { &self.members }
-    pub fn active(&self) -> &WlSurface { &self.active }
-    pub fn member_count(&self) -> usize { self.members.len() }
+    pub fn members(&self) -> &[WlSurface] {
+        &self.members
+    }
+    pub fn active(&self) -> &WlSurface {
+        &self.active
+    }
+    pub fn member_count(&self) -> usize {
+        self.members.len()
+    }
 }
 
 struct ManagedToplevel {
@@ -59,7 +65,10 @@ struct ManagedToplevel {
     /// User-detached windows are excluded from automatic tiling until reattached.
     floating: bool,
     minimized: bool,
-    restore_geometry: Option<(Point<i32, smithay::utils::Logical>, Size<i32, smithay::utils::Logical>)>,
+    restore_geometry: Option<(
+        Point<i32, smithay::utils::Logical>,
+        Size<i32, smithay::utils::Logical>,
+    )>,
 }
 
 impl WindowManager {
@@ -123,7 +132,9 @@ impl WindowManager {
         self.remove_dead_toplevels();
 
         // Moving one tab must not dissolve the other members' group.
-        if let Some(group_index) = self.tab_groups.iter()
+        if let Some(group_index) = self
+            .tab_groups
+            .iter()
             .position(|group| group.members.iter().any(|member| member == surface))
         {
             let group = &mut self.tab_groups[group_index];
@@ -152,62 +163,141 @@ impl WindowManager {
 
     /// Creates a group from two mapped, tiled windows on the active workspace.
     pub fn create_tab_group(&mut self, first: &WlSurface, second: &WlSurface) -> Option<u64> {
-        if first == second { return None; }
+        if first == second {
+            return None;
+        }
         self.remove_dead_toplevels();
-        let eligible = |surface: &WlSurface| self.toplevels.iter().any(|window| window.surface.alive() && window.mapped && window.workspace == self.active_workspace && !window.floating && window.surface.wl_surface() == surface);
-        if !eligible(first) || !eligible(second) || self.tab_groups.iter().any(|group| group.members.iter().any(|member| member == first || member == second)) { return None; }
+        let eligible = |surface: &WlSurface| {
+            self.toplevels.iter().any(|window| {
+                window.surface.alive()
+                    && window.mapped
+                    && window.workspace == self.active_workspace
+                    && !window.floating
+                    && window.surface.wl_surface() == surface
+            })
+        };
+        if !eligible(first)
+            || !eligible(second)
+            || self.tab_groups.iter().any(|group| {
+                group
+                    .members
+                    .iter()
+                    .any(|member| member == first || member == second)
+            })
+        {
+            return None;
+        }
         let id = self.next_tab_group_id;
         self.next_tab_group_id = self.next_tab_group_id.saturating_add(1);
-        self.tab_groups.push(TilingTabGroup { id, workspace: self.active_workspace, members: vec![first.clone(), second.clone()], active: first.clone() });
+        self.tab_groups.push(TilingTabGroup {
+            id,
+            workspace: self.active_workspace,
+            members: vec![first.clone(), second.clone()],
+            active: first.clone(),
+        });
         Some(id)
     }
 
     /// Adds an ungrouped mapped window and makes it the active tab.
     pub fn add_to_tab_group(&mut self, group_id: u64, surface: &WlSurface) -> bool {
         self.remove_dead_toplevels();
-        let eligible = self.toplevels.iter().any(|window| window.surface.alive() && window.mapped && window.workspace == self.active_workspace && !window.floating && window.surface.wl_surface() == surface);
-        if !eligible || self.tab_groups.iter().any(|group| group.members.iter().any(|member| member == surface)) { return false; }
-        let Some(group) = self.tab_groups.iter_mut().find(|group| group.id == group_id && group.workspace == self.active_workspace) else { return false; };
-        group.members.push(surface.clone()); group.active = surface.clone(); true
+        let eligible = self.toplevels.iter().any(|window| {
+            window.surface.alive()
+                && window.mapped
+                && window.workspace == self.active_workspace
+                && !window.floating
+                && window.surface.wl_surface() == surface
+        });
+        if !eligible
+            || self
+                .tab_groups
+                .iter()
+                .any(|group| group.members.iter().any(|member| member == surface))
+        {
+            return false;
+        }
+        let Some(group) = self
+            .tab_groups
+            .iter_mut()
+            .find(|group| group.id == group_id && group.workspace == self.active_workspace)
+        else {
+            return false;
+        };
+        group.members.push(surface.clone());
+        group.active = surface.clone();
+        true
     }
 
     /// Selects the visible member of a tab group.
     pub fn activate_tab_group_member(&mut self, group_id: u64, surface: &WlSurface) -> bool {
-        let Some(group) = self.tab_groups.iter_mut().find(|group| group.id == group_id && group.workspace == self.active_workspace && group.members.iter().any(|member| member == surface)) else { return false; };
-        group.active = surface.clone(); true
+        let Some(group) = self.tab_groups.iter_mut().find(|group| {
+            group.id == group_id
+                && group.workspace == self.active_workspace
+                && group.members.iter().any(|member| member == surface)
+        }) else {
+            return false;
+        };
+        group.active = surface.clone();
+        true
     }
 
     /// Detaches a member; a group with fewer than two members is dissolved.
     pub fn detach_from_tab_group(&mut self, surface: &WlSurface) -> Option<u64> {
-        let index = self.tab_groups.iter().position(|group| group.workspace == self.active_workspace && group.members.iter().any(|member| member == surface))?;
+        let index = self.tab_groups.iter().position(|group| {
+            group.workspace == self.active_workspace
+                && group.members.iter().any(|member| member == surface)
+        })?;
         let group = &mut self.tab_groups[index];
         group.members.retain(|member| member != surface);
-        if group.members.is_empty() { return Some(self.tab_groups.remove(index).id); }
-        if &group.active == surface { group.active = group.members[0].clone(); }
+        if group.members.is_empty() {
+            return Some(self.tab_groups.remove(index).id);
+        }
+        if &group.active == surface {
+            group.active = group.members[0].clone();
+        }
         let id = group.id;
-        if group.members.len() < 2 { self.tab_groups.remove(index); }
+        if group.members.len() < 2 {
+            self.tab_groups.remove(index);
+        }
         Some(id)
     }
 
     /// Returns tab groups belonging to the active workspace.
     pub fn active_workspace_tab_groups(&self) -> impl Iterator<Item = &TilingTabGroup> {
-        self.tab_groups.iter().filter(|group| group.workspace == self.active_workspace)
+        self.tab_groups
+            .iter()
+            .filter(|group| group.workspace == self.active_workspace)
     }
 
     /// Returns the logical tile bounds and active tab index for each visible group.
     pub(crate) fn active_tab_group_layouts(
         &self,
-    ) -> Vec<(u64, Point<i32, smithay::utils::Logical>, Size<i32, smithay::utils::Logical>, usize, usize)> {
+    ) -> Vec<(
+        u64,
+        Point<i32, smithay::utils::Logical>,
+        Size<i32, smithay::utils::Logical>,
+        usize,
+        usize,
+    )> {
         self.active_workspace_tab_groups()
             .filter_map(|group| {
-                let active_index = group.members.iter().position(|member| member == &group.active)?;
+                let active_index = group
+                    .members
+                    .iter()
+                    .position(|member| member == &group.active)?;
                 let window = self.toplevels.iter().find(|window| {
-                    window.mapped && !window.minimized && window.surface.alive()
+                    window.mapped
+                        && !window.minimized
+                        && window.surface.alive()
                         && window.surface.wl_surface() == &group.active
                 })?;
                 let geometry = Window::new_wayland_window(window.surface.clone()).geometry();
                 (geometry.size.w > 0 && geometry.size.h > 0).then_some((
-                    group.id, window.location, geometry.size, group.members.len(), active_index,
+                    group.id,
+                    window.location,
+                    geometry.size,
+                    group.members.len(),
+                    active_index,
                 ))
             })
             .collect()
@@ -215,7 +305,10 @@ impl WindowManager {
 
     /// Finds the active-workspace group containing a surface.
     pub fn tab_group_for_surface(&self, surface: &WlSurface) -> Option<&TilingTabGroup> {
-        self.tab_groups.iter().find(|group| group.workspace == self.active_workspace && group.members.iter().any(|member| member == surface))
+        self.tab_groups.iter().find(|group| {
+            group.workspace == self.active_workspace
+                && group.members.iter().any(|member| member == surface)
+        })
     }
 
     /// Resolves a pointer position inside a tab strip to its tab member.
@@ -223,25 +316,32 @@ impl WindowManager {
         &self,
         point: Point<f64, smithay::utils::Logical>,
     ) -> Option<(u64, WlSurface)> {
-        self.active_workspace_tab_groups().collect::<Vec<_>>().into_iter().rev().find_map(|group| {
-            let window = self.toplevels.iter().find(|window| {
-                window.mapped && window.surface.alive()
-                    && window.surface.wl_surface() == &group.active
-            })?;
-            let geometry = Window::new_wayland_window(window.surface.clone()).geometry();
-            let strip_bottom = f64::from(window.location.y.saturating_add(30));
-            let left = f64::from(window.location.x);
-            let right = left + f64::from(geometry.size.w);
-            if point.x < left || point.x >= right
-                || point.y < f64::from(window.location.y) || point.y >= strip_bottom
-            {
-                return None;
-            }
-            let relative = (point.x - left) / f64::from(geometry.size.w.max(1));
-            let index = ((relative * group.members.len() as f64).floor() as usize)
-                .min(group.members.len().saturating_sub(1));
-            Some((group.id, group.members[index].clone()))
-        })
+        self.active_workspace_tab_groups()
+            .collect::<Vec<_>>()
+            .into_iter()
+            .rev()
+            .find_map(|group| {
+                let window = self.toplevels.iter().find(|window| {
+                    window.mapped
+                        && window.surface.alive()
+                        && window.surface.wl_surface() == &group.active
+                })?;
+                let geometry = Window::new_wayland_window(window.surface.clone()).geometry();
+                let strip_bottom = f64::from(window.location.y.saturating_add(30));
+                let left = f64::from(window.location.x);
+                let right = left + f64::from(geometry.size.w);
+                if point.x < left
+                    || point.x >= right
+                    || point.y < f64::from(window.location.y)
+                    || point.y >= strip_bottom
+                {
+                    return None;
+                }
+                let relative = (point.x - left) / f64::from(geometry.size.w.max(1));
+                let index = ((relative * group.members.len() as f64).floor() as usize)
+                    .min(group.members.len().saturating_sub(1));
+                Some((group.id, group.members[index].clone()))
+            })
     }
 
     /// Resolves a primary click in the top-right caption controls.
@@ -250,7 +350,9 @@ impl WindowManager {
         point: Point<f64, smithay::utils::Logical>,
     ) -> Option<(WlSurface, CaptionAction)> {
         for window in self.toplevels.iter().rev().filter(|window| {
-            window.surface.alive() && window.mapped && !window.minimized
+            window.surface.alive()
+                && window.mapped
+                && !window.minimized
                 && window.workspace == self.active_workspace
                 && self.is_active_tab_member(window.surface.wl_surface())
         }) {
@@ -258,8 +360,7 @@ impl WindowManager {
             let left = f64::from(window.location.x);
             let top = f64::from(window.location.y);
             let right = left + f64::from(geometry.size.w);
-            if point.x < right - 138.0 || point.x >= right
-                || point.y < top || point.y >= top + 36.0
+            if point.x < right - 138.0 || point.x >= right || point.y < top || point.y >= top + 36.0
             {
                 continue;
             }
@@ -283,7 +384,9 @@ impl WindowManager {
         point: Point<f64, smithay::utils::Logical>,
     ) -> Option<WlSurface> {
         for window in self.toplevels.iter().rev().filter(|window| {
-            window.surface.alive() && window.mapped && !window.minimized
+            window.surface.alive()
+                && window.mapped
+                && !window.minimized
                 && window.workspace == self.active_workspace
                 && self.is_active_tab_member(window.surface.wl_surface())
         }) {
@@ -291,8 +394,7 @@ impl WindowManager {
             let left = f64::from(window.location.x);
             let top = f64::from(window.location.y);
             let right = left + f64::from(geometry.size.w);
-            if point.x >= left && point.x < right - 138.0
-                && point.y >= top && point.y < top + 36.0
+            if point.x >= left && point.x < right - 138.0 && point.y >= top && point.y < top + 36.0
             {
                 return Some(window.surface.wl_surface().clone());
             }
@@ -331,10 +433,13 @@ impl WindowManager {
     /// Hides a mapped window without destroying its Wayland surface.
     pub fn minimize_toplevel(&mut self, surface: &WlSurface) -> bool {
         let Some(window) = self.toplevels.iter_mut().find(|window| {
-            window.surface.alive() && window.mapped
+            window.surface.alive()
+                && window.mapped
                 && window.workspace == self.active_workspace
                 && window.surface.wl_surface() == surface
-        }) else { return false; };
+        }) else {
+            return false;
+        };
         window.minimized = true;
 
         // If the minimized surface was the visible tab, promote the first
@@ -345,13 +450,14 @@ impl WindowManager {
                 && group.members.iter().any(|member| member == surface)
         }) {
             if let Some(next) = group.members.iter().find(|member| {
-                *member != surface && self.toplevels.iter().any(|candidate| {
-                    candidate.surface.alive()
-                        && candidate.mapped
-                        && !candidate.minimized
-                        && candidate.workspace == group.workspace
-                        && candidate.surface.wl_surface() == *member
-                })
+                *member != surface
+                    && self.toplevels.iter().any(|candidate| {
+                        candidate.surface.alive()
+                            && candidate.mapped
+                            && !candidate.minimized
+                            && candidate.workspace == group.workspace
+                            && candidate.surface.wl_surface() == *member
+                    })
             }) {
                 group.active = next.clone();
             }
@@ -362,10 +468,13 @@ impl WindowManager {
     /// Restores a minimized window to the active scene.
     pub fn restore_minimized_toplevel(&mut self, surface: &WlSurface) -> bool {
         let Some(window) = self.toplevels.iter_mut().find(|window| {
-            window.surface.alive() && window.mapped
-                && window.surface.wl_surface() == surface
-        }) else { return false; };
-        if !window.minimized { return false; }
+            window.surface.alive() && window.mapped && window.surface.wl_surface() == surface
+        }) else {
+            return false;
+        };
+        if !window.minimized {
+            return false;
+        }
         window.minimized = false;
         true
     }
@@ -375,16 +484,22 @@ impl WindowManager {
     /// The Dock consumes this stable snapshot to keep minimized applications
     /// represented without exposing mutable compositor-owned window records.
     pub fn minimized_toplevels(&self) -> Vec<WlSurface> {
-        self.toplevels.iter()
-            .filter(|window| window.surface.alive() && window.mapped
-                && window.workspace == self.active_workspace && window.minimized)
+        self.toplevels
+            .iter()
+            .filter(|window| {
+                window.surface.alive()
+                    && window.mapped
+                    && window.workspace == self.active_workspace
+                    && window.minimized
+            })
             .map(|window| window.surface.wl_surface().clone())
             .collect()
     }
 
     /// Returns all minimized windows across workspaces for the global Dock.
     pub fn all_minimized_toplevels(&self) -> Vec<(usize, WlSurface)> {
-        self.toplevels.iter()
+        self.toplevels
+            .iter()
             .filter(|window| window.surface.alive() && window.mapped && window.minimized)
             .map(|window| (window.workspace, window.surface.wl_surface().clone()))
             .collect()
@@ -399,24 +514,27 @@ impl WindowManager {
 
     /// Requests the standard XDG close event for a managed toplevel.
     pub fn close_toplevel(&self, surface: &WlSurface) -> bool {
-        let Some(window) = self.toplevels.iter().find(|window| {
-            window.surface.alive() && window.surface.wl_surface() == surface
-        }) else { return false; };
+        let Some(window) = self
+            .toplevels
+            .iter()
+            .find(|window| window.surface.alive() && window.surface.wl_surface() == surface)
+        else {
+            return false;
+        };
         window.surface.send_close();
         true
     }
 
     /// Maximizes a window inside its output work area and remembers its geometry.
-    pub fn maximize_toplevel(
-        &mut self,
-        surface: &WlSurface,
-        work_area: TileRect,
-    ) -> bool {
+    pub fn maximize_toplevel(&mut self, surface: &WlSurface, work_area: TileRect) -> bool {
         let Some(window) = self.toplevels.iter_mut().find(|window| {
-            window.surface.alive() && window.mapped
+            window.surface.alive()
+                && window.mapped
                 && window.workspace == self.active_workspace
                 && window.surface.wl_surface() == surface
-        }) else { return false; };
+        }) else {
+            return false;
+        };
         if window.restore_geometry.is_none() {
             let geometry = Window::new_wayland_window(window.surface.clone()).geometry();
             window.restore_geometry = Some((window.location, geometry.size));
@@ -434,10 +552,16 @@ impl WindowManager {
 
     /// Restores a maximized window to the geometry saved before maximization.
     pub fn restore_maximized_toplevel(&mut self, surface: &WlSurface) -> bool {
-        let Some(window) = self.toplevels.iter_mut().find(|window| {
-            window.surface.alive() && window.surface.wl_surface() == surface
-        }) else { return false; };
-        let Some((location, size)) = window.restore_geometry.take() else { return false; };
+        let Some(window) = self
+            .toplevels
+            .iter_mut()
+            .find(|window| window.surface.alive() && window.surface.wl_surface() == surface)
+        else {
+            return false;
+        };
+        let Some((location, size)) = window.restore_geometry.take() else {
+            return false;
+        };
         window.location = location;
         window.surface.with_pending_state(|state| {
             state.size = Some(size);
@@ -450,7 +574,8 @@ impl WindowManager {
     /// Returns whether a window currently has a saved maximized geometry.
     pub fn is_toplevel_maximized(&self, surface: &WlSurface) -> bool {
         self.toplevels.iter().any(|window| {
-            window.surface.alive() && window.surface.wl_surface() == surface
+            window.surface.alive()
+                && window.surface.wl_surface() == surface
                 && window.restore_geometry.is_some()
         })
     }
@@ -708,11 +833,15 @@ impl WindowManager {
         let previous_toplevel_count = self.toplevels.len();
         self.toplevels.retain(|toplevel| toplevel.surface.alive());
 
-        let live: Vec<WlSurface> = self.toplevels.iter()
+        let live: Vec<WlSurface> = self
+            .toplevels
+            .iter()
             .filter(|window| window.mapped)
             .map(|window| window.surface.wl_surface().clone())
             .collect();
-        let visible: Vec<WlSurface> = self.toplevels.iter()
+        let visible: Vec<WlSurface> = self
+            .toplevels
+            .iter()
             .filter(|window| window.mapped && !window.minimized)
             .map(|window| window.surface.wl_surface().clone())
             .collect();
@@ -722,9 +851,13 @@ impl WindowManager {
             let previous_member_count = group.members.len();
             let previous_active = group.active.clone();
 
-            group.members.retain(|member| live.iter().any(|surface| surface == member));
+            group
+                .members
+                .retain(|member| live.iter().any(|surface| surface == member));
             if !group.members.iter().any(|member| member == &group.active) {
-                if let Some(next) = group.members.iter()
+                if let Some(next) = group
+                    .members
+                    .iter()
                     .find(|member| visible.iter().any(|surface| surface == *member))
                     .or_else(|| group.members.first())
                 {
@@ -732,8 +865,8 @@ impl WindowManager {
                 }
             }
 
-            changed |= group.members.len() != previous_member_count
-                || group.active != previous_active;
+            changed |=
+                group.members.len() != previous_member_count || group.active != previous_active;
             group.members.len() >= 2
         });
 
@@ -800,12 +933,14 @@ impl WindowManager {
     pub(crate) fn active_window_is_fullscreen(&self) -> bool {
         use smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel;
 
-        self.visible_toplevels_with_location().last().is_some_and(|(surface, _)| {
-            surface
-                .current_state()
-                .states
-                .contains(xdg_toplevel::State::Fullscreen)
-        })
+        self.visible_toplevels_with_location()
+            .last()
+            .is_some_and(|(surface, _)| {
+                surface
+                    .current_state()
+                    .states
+                    .contains(xdg_toplevel::State::Fullscreen)
+            })
     }
 
     /// Returns the topmost mapped toplevel on the active workspace.

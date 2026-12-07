@@ -53,4 +53,3 @@ fn select_clients_to_disconnect<Client>(mut counts: Vec<(Client, usize)>) -> Vec
 
     disconnected
 }
-

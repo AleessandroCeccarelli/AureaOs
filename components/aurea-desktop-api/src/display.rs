@@ -115,4 +115,3 @@ impl DisplayColorController {
         DisplayColorAdjustment::new(self.warmth_percent.load(Ordering::Acquire))
     }
 }
-

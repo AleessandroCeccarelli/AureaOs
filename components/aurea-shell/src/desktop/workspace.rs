@@ -45,4 +45,3 @@ impl Default for WorkspaceManager {
         Self { active: 0 }
     }
 }
-

@@ -198,4 +198,3 @@ pub fn reconcile_drm_outputs_with_identity(
         .map_err(DrmOutputsError::Manager)?;
     Ok((changes, identities))
 }
-

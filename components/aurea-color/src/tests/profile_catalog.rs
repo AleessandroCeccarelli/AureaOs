@@ -1,8 +1,7 @@
 use super::IccProfileCatalog;
 use aurea_desktop_api::display::{
-    DisplayIccProfileAssignment, DisplayId, IccProfileFormat, IccProfileId,
-    IccProfileImport, IccProfileManager, IccProfileManagerError, IccProfileOrigin,
-    IccProfileProvider,
+    DisplayIccProfileAssignment, DisplayId, IccProfileFormat, IccProfileId, IccProfileImport,
+    IccProfileManager, IccProfileManagerError, IccProfileOrigin, IccProfileProvider,
 };
 use std::{
     fs,
@@ -67,7 +66,10 @@ fn imports_valid_profile_and_exposes_its_metadata() {
     let catalog = catalog(&directory);
     let descriptor = catalog.import_profile(profile(b"mntr", 1)).unwrap();
 
-    assert_eq!(descriptor.profile_class, aurea_desktop_api::display::IccProfileClass::Display);
+    assert_eq!(
+        descriptor.profile_class,
+        aurea_desktop_api::display::IccProfileClass::Display
+    );
     assert_eq!(descriptor.origin, IccProfileOrigin::Imported);
     assert!(!descriptor.read_only);
     assert!(descriptor.id.as_str().starts_with("sha256:"));
@@ -160,11 +162,16 @@ fn assignment_requires_connected_display_and_display_class_profile() {
     );
 
     catalog.register_display(display(1)).unwrap();
-    catalog.assign_profile(DisplayIccProfileAssignment {
-        display_id: display(1),
-        profile_id: Some(descriptor.id.clone()),
-    }).unwrap();
-    assert_eq!(catalog.snapshot().assignments[0].profile_id, Some(descriptor.id));
+    catalog
+        .assign_profile(DisplayIccProfileAssignment {
+            display_id: display(1),
+            profile_id: Some(descriptor.id.clone()),
+        })
+        .unwrap();
+    assert_eq!(
+        catalog.snapshot().assignments[0].profile_id,
+        Some(descriptor.id)
+    );
 }
 
 #[test]
@@ -190,16 +197,16 @@ fn user_assignment_is_not_overwritten_by_automatic_discovery() {
     let user = catalog.import_profile(profile(b"mntr", 7)).unwrap();
     let recognized = catalog.import_profile(profile(b"mntr", 8)).unwrap();
     catalog.register_display(display(3)).unwrap();
-    catalog.assign_profile(DisplayIccProfileAssignment {
-        display_id: display(3),
-        profile_id: Some(user.id.clone()),
-    }).unwrap();
+    catalog
+        .assign_profile(DisplayIccProfileAssignment {
+            display_id: display(3),
+            profile_id: Some(user.id.clone()),
+        })
+        .unwrap();
 
-    let selected = catalog.register_display_with_default_profile(
-        display(3),
-        Some(&recognized.id),
-        None,
-    ).unwrap();
+    let selected = catalog
+        .register_display_with_default_profile(display(3), Some(&recognized.id), None)
+        .unwrap();
 
     assert_eq!(selected, Some(user.id.clone()));
     assert_eq!(catalog.snapshot().assignments[0].profile_id, Some(user.id));
@@ -210,22 +217,24 @@ fn automatic_selection_prefers_recognized_monitor_then_aurea_default() {
     let directory = TestDirectory::new();
     let catalog = catalog(&directory);
     let recognized = catalog.import_profile(profile(b"mntr", 9)).unwrap();
-    let aurea = catalog.install_system_profile(profile(b"mntr", 10)).unwrap();
+    let aurea = catalog
+        .install_system_profile(profile(b"mntr", 10))
+        .unwrap();
 
     assert_eq!(
-        catalog.register_display_with_default_profile(
-            display(4),
-            Some(&recognized.id),
-            Some(&aurea.id),
-        ).unwrap(),
+        catalog
+            .register_display_with_default_profile(
+                display(4),
+                Some(&recognized.id),
+                Some(&aurea.id),
+            )
+            .unwrap(),
         Some(recognized.id)
     );
     assert_eq!(
-        catalog.register_display_with_default_profile(
-            display(5),
-            None,
-            Some(&aurea.id),
-        ).unwrap(),
+        catalog
+            .register_display_with_default_profile(display(5), None, Some(&aurea.id),)
+            .unwrap(),
         Some(aurea.id)
     );
 }
@@ -243,7 +252,9 @@ fn leaves_unknown_display_on_neutral_path_without_a_trusted_match() {
     );
 
     assert_eq!(
-        catalog.register_display_with_default_profile(display(6), None, None).unwrap(),
+        catalog
+            .register_display_with_default_profile(display(6), None, None)
+            .unwrap(),
         None
     );
     assert!(catalog.snapshot().assignments.is_empty());
@@ -254,7 +265,13 @@ fn subscriptions_receive_initial_snapshot_and_subsequent_changes() {
     let directory = TestDirectory::new();
     let catalog = catalog(&directory);
     let receiver = catalog.subscribe();
-    assert!(receiver.recv_timeout(Duration::from_secs(1)).unwrap().profiles.is_empty());
+    assert!(
+        receiver
+            .recv_timeout(Duration::from_secs(1))
+            .unwrap()
+            .profiles
+            .is_empty()
+    );
 
     catalog.import_profile(profile(b"mntr", 12)).unwrap();
     let changed = receiver.recv_timeout(Duration::from_secs(1)).unwrap();
@@ -267,10 +284,12 @@ fn removing_an_assigned_profile_is_rejected_until_assignment_is_cleared() {
     let catalog = catalog(&directory);
     let descriptor = catalog.import_profile(profile(b"mntr", 13)).unwrap();
     catalog.register_display(display(7)).unwrap();
-    catalog.assign_profile(DisplayIccProfileAssignment {
-        display_id: display(7),
-        profile_id: Some(descriptor.id.clone()),
-    }).unwrap();
+    catalog
+        .assign_profile(DisplayIccProfileAssignment {
+            display_id: display(7),
+            profile_id: Some(descriptor.id.clone()),
+        })
+        .unwrap();
 
     assert_eq!(
         catalog.remove_profile(&descriptor.id),

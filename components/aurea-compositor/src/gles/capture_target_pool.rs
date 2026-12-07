@@ -55,20 +55,22 @@ impl GlesCaptureTargetPool {
         let spec = CaptureTargetSpec::new(
             width,
             height,
-            NonZeroUsize::new(CAPTURE_BYTES_PER_PIXEL)
-                .expect("four-byte pixel size is non-zero"),
+            NonZeroUsize::new(CAPTURE_BYTES_PER_PIXEL).expect("four-byte pixel size is non-zero"),
         )?;
 
         if let Some(index) = self.targets.iter().position(|target| target.spec() == spec) {
             return Ok(CaptureTargetId(index));
         }
 
-        self.budget.permits(self.targets.len(), self.allocated_bytes, spec)?;
+        self.budget
+            .permits(self.targets.len(), self.allocated_bytes, spec)?;
         let target = GlesCaptureTarget::new(renderer, width, height)?;
         self.allocated_bytes = self
             .allocated_bytes
             .checked_add(spec.allocation_bytes())
-            .ok_or(GlesCaptureTargetError::Budget(CaptureTargetBudgetError::SizeOverflow))?;
+            .ok_or(GlesCaptureTargetError::Budget(
+                CaptureTargetBudgetError::SizeOverflow,
+            ))?;
         let id = CaptureTargetId(self.targets.len());
         self.targets.push(target);
         Ok(id)

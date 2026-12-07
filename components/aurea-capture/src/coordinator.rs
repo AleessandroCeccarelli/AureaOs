@@ -154,10 +154,7 @@ impl CaptureCoordinator {
     /// The capture service must stop and release all source streams as part of
     /// handling this transition. Finalization and terminal sessions are not
     /// retroactively changed.
-    pub fn revoke_authorization(
-        &mut self,
-        id: CaptureSessionId,
-    ) -> Result<(), CaptureError> {
+    pub fn revoke_authorization(&mut self, id: CaptureSessionId) -> Result<(), CaptureError> {
         let session = self.session_for(id)?;
         if matches!(
             session.state(),

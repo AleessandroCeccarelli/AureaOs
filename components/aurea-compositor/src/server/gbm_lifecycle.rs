@@ -69,4 +69,3 @@ pub(super) fn clear_gbm_devices(state: &mut WaylandState) {
 pub(super) fn output_presentation_ready(gbm_available: bool) -> bool {
     gbm_available
 }
-

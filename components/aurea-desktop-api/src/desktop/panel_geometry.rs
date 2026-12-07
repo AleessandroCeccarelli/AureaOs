@@ -51,4 +51,3 @@ impl DesktopPanelPlacement {
         self.bounds
     }
 }
-

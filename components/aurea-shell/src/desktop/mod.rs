@@ -156,4 +156,3 @@ impl DesktopState {
         self.trash_contents = state;
     }
 }
-

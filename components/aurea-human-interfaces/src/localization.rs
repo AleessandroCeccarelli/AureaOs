@@ -113,11 +113,17 @@ impl SettingsText {
             (Locale::Italian, Self::Power) => "Alimentazione",
             (Locale::Italian, Self::KeyboardMouseTouchpad) => "Tastiera e touchpad",
             (Locale::Italian, Self::WindowManagement) => "Finestre e tiling",
-            (Locale::Italian, Self::WindowManagementDescription) => "Organizza le finestre e personalizza gli spazi di lavoro",
+            (Locale::Italian, Self::WindowManagementDescription) => {
+                "Organizza le finestre e personalizza gli spazi di lavoro"
+            }
             (Locale::Italian, Self::SnapEnabled) => "Affiancamento Snap",
-            (Locale::Italian, Self::SnapEnabledDescription) => "Attiva l’aggancio ai bordi e i layout delle finestre",
+            (Locale::Italian, Self::SnapEnabledDescription) => {
+                "Attiva l’aggancio ai bordi e i layout delle finestre"
+            }
             (Locale::Italian, Self::AutomaticTilingEnabled) => "Tiling automatico",
-            (Locale::Italian, Self::AutomaticTilingEnabledDescription) => "Disponi automaticamente le finestre nello spazio di lavoro attivo",
+            (Locale::Italian, Self::AutomaticTilingEnabledDescription) => {
+                "Disponi automaticamente le finestre nello spazio di lavoro attivo"
+            }
             (Locale::Italian, Self::ActiveWorkspace) => "Spazio di lavoro attivo",
             (Locale::Italian, Self::TilingAutomatic) => "Automatico",
             (Locale::Italian, Self::TilingManual) => "Manuale",
@@ -156,11 +162,17 @@ impl SettingsText {
             (Locale::English, Self::Power) => "Power",
             (Locale::English, Self::KeyboardMouseTouchpad) => "Keyboard & Touchpad",
             (Locale::English, Self::WindowManagement) => "Windows & Tiling",
-            (Locale::English, Self::WindowManagementDescription) => "Arrange windows and customize each workspace",
+            (Locale::English, Self::WindowManagementDescription) => {
+                "Arrange windows and customize each workspace"
+            }
             (Locale::English, Self::SnapEnabled) => "Snap layouts",
-            (Locale::English, Self::SnapEnabledDescription) => "Enable edge snapping and window layout suggestions",
+            (Locale::English, Self::SnapEnabledDescription) => {
+                "Enable edge snapping and window layout suggestions"
+            }
             (Locale::English, Self::AutomaticTilingEnabled) => "Automatic tiling",
-            (Locale::English, Self::AutomaticTilingEnabledDescription) => "Automatically arrange windows in the active workspace",
+            (Locale::English, Self::AutomaticTilingEnabledDescription) => {
+                "Automatically arrange windows in the active workspace"
+            }
             (Locale::English, Self::ActiveWorkspace) => "Active workspace",
             (Locale::English, Self::TilingAutomatic) => "Automatic",
             (Locale::English, Self::TilingManual) => "Manual",
@@ -217,8 +229,14 @@ mod tests {
         );
         assert_eq!(SettingsText::Network.resolve(Locale::Italian), "Rete");
         assert_eq!(SettingsText::Network.resolve(Locale::English), "Network");
-        assert_eq!(SettingsText::WindowManagement.resolve(Locale::Italian), "Finestre e tiling");
-        assert_eq!(SettingsText::WindowManagement.resolve(Locale::English), "Windows & Tiling");
+        assert_eq!(
+            SettingsText::WindowManagement.resolve(Locale::Italian),
+            "Finestre e tiling"
+        );
+        assert_eq!(
+            SettingsText::WindowManagement.resolve(Locale::English),
+            "Windows & Tiling"
+        );
         assert_eq!(
             SettingsText::PowerShutdown.resolve(Locale::Italian),
             "Spegni"

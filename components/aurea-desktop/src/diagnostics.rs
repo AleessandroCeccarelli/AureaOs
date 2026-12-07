@@ -80,4 +80,3 @@ fn resolve_state_directory(
 
     Ok(PathBuf::from(home).join(".local").join("state"))
 }
-

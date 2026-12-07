@@ -63,8 +63,12 @@ mod tests {
 
     #[test]
     fn two_column_and_three_area_presets_share_the_primary_leading_zone() {
-        let two = SnapLayoutPreset::TwoColumns.primary_zone(output(), 8).unwrap();
-        let three = SnapLayoutPreset::ThreeAreas.primary_zone(output(), 8).unwrap();
+        let two = SnapLayoutPreset::TwoColumns
+            .primary_zone(output(), 8)
+            .unwrap();
+        let three = SnapLayoutPreset::ThreeAreas
+            .primary_zone(output(), 8)
+            .unwrap();
         assert_eq!(two, three);
         assert_eq!(two.x, 108);
         assert_eq!(two.y, 58);
@@ -73,17 +77,41 @@ mod tests {
 
     #[test]
     fn four_area_preset_uses_the_upper_left_quadrant() {
-        let zone = SnapLayoutPreset::FourAreas.primary_zone(output(), 8).unwrap();
+        let zone = SnapLayoutPreset::FourAreas
+            .primary_zone(output(), 8)
+            .unwrap();
         assert_eq!(zone.x, 108);
         assert_eq!(zone.y, 58);
-        assert_eq!(zone.width, SnapLayoutPreset::TwoColumns.primary_zone(output(), 8).unwrap().width);
-        assert!(zone.height < SnapLayoutPreset::TwoColumns.primary_zone(output(), 8).unwrap().height);
+        assert_eq!(
+            zone.width,
+            SnapLayoutPreset::TwoColumns
+                .primary_zone(output(), 8)
+                .unwrap()
+                .width
+        );
+        assert!(
+            zone.height
+                < SnapLayoutPreset::TwoColumns
+                    .primary_zone(output(), 8)
+                    .unwrap()
+                    .height
+        );
     }
 
     #[test]
     fn rejects_output_too_small_for_positive_snap_geometry() {
-        assert!(SnapLayoutPreset::FourAreas
-            .primary_zone(TileRect { x: 0, y: 0, width: 12, height: 12 }, 8)
-            .is_none());
+        assert!(
+            SnapLayoutPreset::FourAreas
+                .primary_zone(
+                    TileRect {
+                        x: 0,
+                        y: 0,
+                        width: 12,
+                        height: 12
+                    },
+                    8
+                )
+                .is_none()
+        );
     }
 }

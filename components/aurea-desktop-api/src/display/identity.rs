@@ -117,4 +117,3 @@ impl DisplayIdentityResolver {
         DisplayIdentityMatch::Unique(*display_id)
     }
 }
-

@@ -44,4 +44,3 @@ impl WallpaperPreferences {
         self.scale_mode = mode;
     }
 }
-

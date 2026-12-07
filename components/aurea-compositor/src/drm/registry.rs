@@ -195,4 +195,3 @@ impl DrmDeviceRegistry {
         self.devices.is_empty()
     }
 }
-

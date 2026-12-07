@@ -101,4 +101,3 @@ impl DesktopItem {
         Some(extension.to_ascii_lowercase())
     }
 }
-

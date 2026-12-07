@@ -75,4 +75,3 @@ pub struct DisplayLayout {
     pub placements: Vec<DisplayPlacement>,
     pub primary_display: Option<DisplayId>,
 }
-

@@ -14,8 +14,8 @@ use aurea_desktop_api::{
     desktop_interaction::DesktopInteractionSender,
     display::DisplayColorController,
     input::{DesktopPointerBehaviorCommand, PointerSettingsCommand, TouchpadSettingsCommand},
-    tiling::TilingSettingsController,
     keyboard::KeyboardLayoutId,
+    tiling::TilingSettingsController,
 };
 
 use crate::WaylandServer;

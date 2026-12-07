@@ -67,4 +67,3 @@ impl AureaCompositor {
         pointer.frame(self);
     }
 }
-

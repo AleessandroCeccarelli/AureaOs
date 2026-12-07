@@ -71,9 +71,9 @@ impl PasskeyAssertionRequest {
             && !relying_party_id.starts_with('.')
             && !relying_party_id.ends_with('.')
             && !relying_party_id.contains("..")
-            && relying_party_id
-                .bytes()
-                .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'.' || byte == b'-');
+            && relying_party_id.bytes().all(|byte| {
+                byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'.' || byte == b'-'
+            });
         if !valid_rp || challenge.is_empty() || challenge.len() > MAX_WEBAUTHN_CHALLENGE_BYTES {
             return None;
         }

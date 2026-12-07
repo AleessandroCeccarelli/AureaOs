@@ -51,4 +51,3 @@ impl QuickSettings {
         self.focused = if self.open { setting } else { None };
     }
 }
-

@@ -19,8 +19,10 @@ pub enum CaptureWorkerAdapterError {
 
 /// Revalidates a session before a batch of frames is accepted by an output.
 pub trait CaptureBatchAuthorizer: Send + Sync {
-    fn authorize_batch(&self, session_id: CaptureSessionId)
-        -> Result<(), CaptureWorkerAdapterError>;
+    fn authorize_batch(
+        &self,
+        session_id: CaptureSessionId,
+    ) -> Result<(), CaptureWorkerAdapterError>;
 }
 
 /// Receives owned frames in timestamp order.
@@ -146,17 +148,13 @@ impl CaptureFrameWorker {
 
         if let Err(error) = self.authorizer.authorize_batch(self.session_id) {
             self.state = match error {
-                CaptureWorkerAdapterError::AccessDenied => {
-                    CaptureWorkerState::AuthorizationLost
-                }
+                CaptureWorkerAdapterError::AccessDenied => CaptureWorkerState::AuthorizationLost,
                 CaptureWorkerAdapterError::Unavailable | CaptureWorkerAdapterError::Failed => {
                     CaptureWorkerState::Failed
                 }
             };
             return Err(match error {
-                CaptureWorkerAdapterError::AccessDenied => {
-                    CaptureWorkerError::AuthorizationDenied
-                }
+                CaptureWorkerAdapterError::AccessDenied => CaptureWorkerError::AuthorizationDenied,
                 CaptureWorkerAdapterError::Unavailable => {
                     CaptureWorkerError::AuthorizationUnavailable
                 }
@@ -180,9 +178,7 @@ impl CaptureFrameWorker {
                     CaptureWorkerAdapterError::AccessDenied => {
                         CaptureWorkerError::AuthorizationDenied
                     }
-                    CaptureWorkerAdapterError::Unavailable => {
-                        CaptureWorkerError::SinkUnavailable
-                    }
+                    CaptureWorkerAdapterError::Unavailable => CaptureWorkerError::SinkUnavailable,
                     CaptureWorkerAdapterError::Failed => CaptureWorkerError::SinkFailed,
                 });
             }
@@ -201,10 +197,7 @@ impl CaptureFrameWorker {
     /// currently in use, the caller must retry; the worker remains Running.
     /// Closes producer ingress only after all queued frames have been delivered.
     /// If the inbox is contended or still contains frames, the caller must retry.
-    pub fn stop(
-        &mut self,
-        inbox: &CaptureFrameInbox,
-    ) -> Result<(), CaptureWorkerError> {
+    pub fn stop(&mut self, inbox: &CaptureFrameInbox) -> Result<(), CaptureWorkerError> {
         if self.state != CaptureWorkerState::Running {
             return Err(CaptureWorkerError::NotRunning);
         }

@@ -358,4 +358,3 @@ impl GpuManager {
         self.devices.is_empty()
     }
 }
-

@@ -67,7 +67,12 @@ fn identical_content_is_deduplicated() {
 
     assert_eq!(first, second);
     assert_eq!(
-        fs::read(directory.path().join(format!("{}.icc", first.fingerprint.to_hex()))).unwrap(),
+        fs::read(
+            directory
+                .path()
+                .join(format!("{}.icc", first.fingerprint.to_hex()))
+        )
+        .unwrap(),
         bytes
     );
 }
@@ -88,7 +93,10 @@ fn rejects_invalid_and_oversized_profile_payloads() {
     let directory = TestDirectory::new();
     let store = IccProfileStore::open(directory.path()).unwrap();
 
-    assert!(matches!(store.store(b"not an ICC profile"), Err(ProfileStoreError::InvalidProfile)));
+    assert!(matches!(
+        store.store(b"not an ICC profile"),
+        Err(ProfileStoreError::InvalidProfile)
+    ));
     assert!(matches!(
         store.store(&vec![0_u8; MAX_PROFILE_SIZE + 1]),
         Err(ProfileStoreError::ProfileTooLarge)
@@ -100,7 +108,9 @@ fn detects_content_tampering_after_storage() {
     let directory = TestDirectory::new();
     let store = IccProfileStore::open(directory.path()).unwrap();
     let stored = store.store(&valid_profile(5)).unwrap();
-    let path = directory.path().join(format!("{}.icc", stored.fingerprint.to_hex()));
+    let path = directory
+        .path()
+        .join(format!("{}.icc", stored.fingerprint.to_hex()));
     fs::write(path, valid_profile(6)).unwrap();
 
     assert!(matches!(
@@ -115,8 +125,14 @@ fn reports_missing_fingerprints_without_creating_files() {
     let store = IccProfileStore::open(directory.path()).unwrap();
     let missing = IccProfileFingerprint::from_bytes(b"unknown profile");
 
-    assert!(matches!(store.load(&missing), Err(ProfileStoreError::ProfileNotFound)));
-    assert!(matches!(store.remove(&missing), Err(ProfileStoreError::ProfileNotFound)));
+    assert!(matches!(
+        store.load(&missing),
+        Err(ProfileStoreError::ProfileNotFound)
+    ));
+    assert!(matches!(
+        store.remove(&missing),
+        Err(ProfileStoreError::ProfileNotFound)
+    ));
 }
 
 #[test]
@@ -128,8 +144,14 @@ fn removes_only_the_requested_profile() {
 
     store.remove(&first.fingerprint).unwrap();
 
-    assert!(matches!(store.read_bytes(&first.fingerprint), Err(ProfileStoreError::ProfileNotFound)));
-    assert_eq!(store.read_bytes(&second.fingerprint).unwrap(), valid_profile(8));
+    assert!(matches!(
+        store.read_bytes(&first.fingerprint),
+        Err(ProfileStoreError::ProfileNotFound)
+    ));
+    assert_eq!(
+        store.read_bytes(&second.fingerprint).unwrap(),
+        valid_profile(8)
+    );
 }
 
 #[cfg(unix)]
@@ -143,7 +165,10 @@ fn rejects_a_symlink_as_the_storage_root() {
     fs::create_dir(&target).unwrap();
     symlink(&target, &link).unwrap();
 
-    assert!(matches!(IccProfileStore::open(&link), Err(ProfileStoreError::UnsafeStorageEntry)));
+    assert!(matches!(
+        IccProfileStore::open(&link),
+        Err(ProfileStoreError::UnsafeStorageEntry)
+    ));
 }
 
 #[cfg(unix)]
@@ -155,7 +180,9 @@ fn refuses_to_read_a_symlink_instead_of_a_profile_file() {
     let store = IccProfileStore::open(directory.path()).unwrap();
     let bytes = valid_profile(9);
     let fingerprint = crate::fingerprint_profile(&bytes).unwrap();
-    let destination = directory.path().join(format!("{}.icc", fingerprint.to_hex()));
+    let destination = directory
+        .path()
+        .join(format!("{}.icc", fingerprint.to_hex()));
     let external = directory.path().join("external.icc");
     fs::write(&external, &bytes).unwrap();
     symlink(&external, &destination).unwrap();

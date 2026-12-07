@@ -9,9 +9,7 @@ use aurea_desktop_api::display::DisplayColorAdjustment;
 use smithay::backend::renderer::gles::GlesRenderer;
 
 use crate::{
-    gles::native_cursor::GlesNativeCursorTexture,
-    render::RenderScene,
-    renderer::RenderTarget,
+    gles::native_cursor::GlesNativeCursorTexture, render::RenderScene, renderer::RenderTarget,
 };
 
 use super::{AureaGlesRenderElement, SmithayDrmOutput};
@@ -63,7 +61,8 @@ impl SmithayDrmOutput {
 
         // Tab strips are compositor chrome: keep them above application
         // buffers and drag previews, but below the native pointer image.
-        let tab_elements = self.tab_strip_cache
+        let tab_elements = self
+            .tab_strip_cache
             .render_elements(renderer, scene, output_origin, scale)
             .map_err(|error| format!("AureaOS tab-strip composition failed: {error}"))?;
         for element in tab_elements.into_iter().rev() {
@@ -72,7 +71,8 @@ impl SmithayDrmOutput {
 
         // Shared window captions sit above client content and tab strips,
         // while the native pointer remains the final topmost element.
-        let chrome_elements = self.window_chrome_cache
+        let chrome_elements = self
+            .window_chrome_cache
             .render_elements(renderer, scene, output_origin, scale)
             .map_err(|error| format!("AureaOS window-caption composition failed: {error}"))?;
         for element in chrome_elements.into_iter().rev() {

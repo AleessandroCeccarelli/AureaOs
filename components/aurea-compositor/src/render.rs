@@ -41,7 +41,10 @@ use smithay::{
     input::pointer::{CursorImageStatus, CursorImageSurfaceData},
     reexports::wayland_server::{Resource, protocol::wl_surface::WlSurface},
     utils::{IsAlive, Logical, Physical, Point},
-    wayland::{compositor::with_states, shell::xdg::{ToplevelSurface, XdgToplevelSurfaceData}},
+    wayland::{
+        compositor::with_states,
+        shell::xdg::{ToplevelSurface, XdgToplevelSurfaceData},
+    },
 };
 
 use crate::{input::cursor_trail::CursorTrailSample, window_manager::WindowManager};
@@ -135,31 +138,50 @@ impl<'a> RenderScene<'a> {
             workspace_transition: None,
             drag_preview: None,
             context_menu_theme: DesktopTheme::Light,
-            window_management: aurea_desktop_api::window_management::WindowManagementPreferences::default(),
+            window_management:
+                aurea_desktop_api::window_management::WindowManagementPreferences::default(),
             active_workspace: 0,
             toplevels: window_manager
                 .visible_toplevels_with_location()
                 .map(|(surface, location)| RenderToplevel { surface, location })
                 .collect(),
-            window_chrome: window_manager.visible_toplevels_with_location()
+            window_chrome: window_manager
+                .visible_toplevels_with_location()
                 .filter_map(|(surface, location)| {
                     let size = Window::new_wayland_window(surface.clone()).geometry().size;
                     (size.w > 0 && size.h > 0).then(|| {
                         let title = with_states(surface.wl_surface(), |states| {
-                            states.data_map.get::<XdgToplevelSurfaceData>().and_then(|data| {
-                                data.lock()
-                                    .unwrap_or_else(std::sync::PoisonError::into_inner)
-                                    .title.clone()
-                            })
-                        }).unwrap_or_default();
-                        WindowChromePresentation { location, size, title }
+                            states
+                                .data_map
+                                .get::<XdgToplevelSurfaceData>()
+                                .and_then(|data| {
+                                    data.lock()
+                                        .unwrap_or_else(std::sync::PoisonError::into_inner)
+                                        .title
+                                        .clone()
+                                })
+                        })
+                        .unwrap_or_default();
+                        WindowChromePresentation {
+                            location,
+                            size,
+                            title,
+                        }
                     })
                 })
                 .collect(),
-            tab_groups: window_manager.active_tab_group_layouts().into_iter()
-                .map(|(id, location, size, member_count, active_index)| TabGroupPresentation {
-                    id, location, size, member_count, active_index,
-                })
+            tab_groups: window_manager
+                .active_tab_group_layouts()
+                .into_iter()
+                .map(
+                    |(id, location, size, member_count, active_index)| TabGroupPresentation {
+                        id,
+                        location,
+                        size,
+                        member_count,
+                        active_index,
+                    },
+                )
                 .collect(),
             cursor_surface: None,
             native_cursor_location: None,
@@ -264,7 +286,9 @@ impl<'a> RenderScene<'a> {
     }
 
     /// Returns the window-management preferences captured for this frame.
-    pub fn window_management(&self) -> aurea_desktop_api::window_management::WindowManagementPreferences {
+    pub fn window_management(
+        &self,
+    ) -> aurea_desktop_api::window_management::WindowManagementPreferences {
         self.window_management
     }
 
@@ -310,10 +334,7 @@ impl<'a> RenderScene<'a> {
     }
 
     /// Adds immutable window-drag preview geometry to this render snapshot.
-    pub fn with_drag_preview(
-        mut self,
-        preview: Option<crate::tiling::drag::DragPreview>,
-    ) -> Self {
+    pub fn with_drag_preview(mut self, preview: Option<crate::tiling::drag::DragPreview>) -> Self {
         self.drag_preview = preview;
         self
     }

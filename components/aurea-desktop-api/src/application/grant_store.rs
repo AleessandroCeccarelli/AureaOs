@@ -9,9 +9,7 @@
 //! not select a database, encryption format, file location or transaction
 //! strategy and must never be implemented by an untrusted application.
 
-use super::{
-    ApplicationId, ApplicationCapability, PermissionGrantId, PermissionGrantRecord,
-};
+use super::{ApplicationCapability, ApplicationId, PermissionGrantId, PermissionGrantRecord};
 
 /// Persistence operations required by a permission broker.
 ///
@@ -33,10 +31,7 @@ pub trait GrantRepository: Send + Sync {
     ) -> Result<Option<PermissionGrantRecord>, GrantRepositoryError>;
 
     /// Stores a newly issued grant or updates broker-owned grant metadata.
-    fn store(
-        &self,
-        record: PermissionGrantRecord,
-    ) -> Result<(), GrantRepositoryError>;
+    fn store(&self, record: PermissionGrantRecord) -> Result<(), GrantRepositoryError>;
 
     /// Marks a grant revoked; implementations must preserve its audit record.
     fn revoke(
@@ -65,7 +60,6 @@ pub trait GrantRepository: Send + Sync {
     ) -> Result<bool, GrantRepositoryError>;
 }
 
-
 /// Process-local repository for broker development and isolated sessions.
 ///
 /// This adapter is deliberately **not durable**: grants disappear when the
@@ -85,8 +79,13 @@ impl InMemoryGrantRepository {
 
     fn lock(
         &self,
-    ) -> Result<std::sync::MutexGuard<'_, std::collections::HashMap<u128, PermissionGrantRecord>>, GrantRepositoryError> {
-        self.records.lock().map_err(|_| GrantRepositoryError::Unavailable)
+    ) -> Result<
+        std::sync::MutexGuard<'_, std::collections::HashMap<u128, PermissionGrantRecord>>,
+        GrantRepositoryError,
+    > {
+        self.records
+            .lock()
+            .map_err(|_| GrantRepositoryError::Unavailable)
     }
 }
 
@@ -110,18 +109,18 @@ impl GrantRepository for InMemoryGrantRepository {
         application_id: &ApplicationId,
         grant_id: PermissionGrantId,
     ) -> Result<Option<PermissionGrantRecord>, GrantRepositoryError> {
-        Ok(self.lock()?.get(&grant_id.as_u128())
+        Ok(self
+            .lock()?
+            .get(&grant_id.as_u128())
             .filter(|record| &record.application_id == application_id)
             .cloned())
     }
 
-    fn store(
-        &self,
-        record: PermissionGrantRecord,
-    ) -> Result<(), GrantRepositoryError> {
+    fn store(&self, record: PermissionGrantRecord) -> Result<(), GrantRepositoryError> {
         if !record.has_valid_scope_binding()
             || record.revoked_unix_seconds.is_some()
-            || record.expires_unix_seconds
+            || record
+                .expires_unix_seconds
                 .is_some_and(|expires| expires <= record.created_unix_seconds)
         {
             return Err(GrantRepositoryError::CorruptRecord);
@@ -192,9 +191,7 @@ impl GrantRepository for InMemoryGrantRepository {
                 && record.is_within_time_window(now_unix_seconds)
                 && match record.scope {
                     super::PermissionScope::Persistent => true,
-                    super::PermissionScope::Session => {
-                        record.session_id.as_deref() == session_id
-                    }
+                    super::PermissionScope::Session => record.session_id.as_deref() == session_id,
                 }
         }))
     }

@@ -263,18 +263,23 @@ impl AureaCompositor {
         // Hovering the compositor-owned Maximize caption control opens
         // the same Snap Layout picker as Super+Z. The panel remains open
         // while the pointer moves from the control to one of its layout cards.
-        let snap_enabled = self.tiling_settings.window_management().snapshot().snap_enabled;
-        let over_maximize = self.window_manager.caption_action_at(location)
-            .is_some_and(|(_, action)| {
-                action == crate::window_manager::CaptionAction::ToggleMaximize
-            });
-        if snap_enabled
-            && over_maximize
-            && self.desktop_interactions.active_panel().is_none()
-        {
-            if self.desktop_interactions.send(
-                aurea_desktop_api::desktop_interaction::DesktopInteraction::ShowSnapLayouts
-            ).is_err() {
+        let snap_enabled = self
+            .tiling_settings
+            .window_management()
+            .snapshot()
+            .snap_enabled;
+        let over_maximize =
+            self.window_manager
+                .caption_action_at(location)
+                .is_some_and(|(_, action)| {
+                    action == crate::window_manager::CaptionAction::ToggleMaximize
+                });
+        if snap_enabled && over_maximize && self.desktop_interactions.active_panel().is_none() {
+            if self
+                .desktop_interactions
+                .send(aurea_desktop_api::desktop_interaction::DesktopInteraction::ShowSnapLayouts)
+                .is_err()
+            {
                 tracing::debug!("Shell Snap Layouts receiver is no longer available");
             }
         }

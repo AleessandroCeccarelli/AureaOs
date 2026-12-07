@@ -8,16 +8,13 @@
 use aurea_desktop_api::application::{CaptureFrame, CaptureTimestamp};
 
 use smithay::{
-    backend::renderer::{
-        gles::GlesRenderer,
-        Color32F,
-    },
+    backend::renderer::{Color32F, gles::GlesRenderer},
     utils::{Physical, Size},
 };
 
 use super::{
     capture_budget::CaptureTargetBudget,
-    capture_readback::{readback_capture_target, GlesCapturePixels},
+    capture_readback::{GlesCapturePixels, readback_capture_target},
     capture_render::render_elements_into_capture_target,
     capture_target::GlesCaptureTargetError,
     capture_target_pool::{CaptureTargetId, GlesCaptureTargetPool},
@@ -56,26 +53,19 @@ impl GlesCaptureOutput {
     where
         E: smithay::backend::renderer::element::RenderElement<GlesRenderer>,
     {
-        let target_id = self
-            .targets
-            .get_or_create(
-                renderer,
-                u32::try_from(output_size.w).map_err(|_| {
-                    GlesCaptureTargetError::DimensionsOutOfRange
-                })?,
-                u32::try_from(output_size.h).map_err(|_| {
-                    GlesCaptureTargetError::DimensionsOutOfRange
-                })?,
-            )?;
+        let target_id = self.targets.get_or_create(
+            renderer,
+            u32::try_from(output_size.w)
+                .map_err(|_| GlesCaptureTargetError::DimensionsOutOfRange)?,
+            u32::try_from(output_size.h)
+                .map_err(|_| GlesCaptureTargetError::DimensionsOutOfRange)?,
+        )?;
 
-        let target = self
-            .targets
-            .get_mut(target_id)
-            .ok_or_else(|| {
-                GlesCaptureTargetError::Allocation(
-                    "capture target pool returned an invalid target identifier".to_owned(),
-                )
-            })?;
+        let target = self.targets.get_mut(target_id).ok_or_else(|| {
+            GlesCaptureTargetError::Allocation(
+                "capture target pool returned an invalid target identifier".to_owned(),
+            )
+        })?;
 
         render_elements_into_capture_target(
             renderer,
@@ -114,7 +104,8 @@ impl GlesCaptureOutput {
         target_id: CaptureTargetId,
         timestamp: CaptureTimestamp,
     ) -> Result<CaptureFrame, String> {
-        self.readback(renderer, target_id)?.into_capture_frame(timestamp)
+        self.readback(renderer, target_id)?
+            .into_capture_frame(timestamp)
     }
 
     /// Performs one explicitly requested screenshot-style capture operation.

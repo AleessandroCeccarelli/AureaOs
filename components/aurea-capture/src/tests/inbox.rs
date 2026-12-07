@@ -31,7 +31,11 @@ fn accepts_frames_only_for_the_bound_session() {
         inbox.try_submit(CaptureSessionId::from_value(42), frame(1)),
         Err(CaptureFrameSubmitError::WrongSession)
     );
-    assert!(inbox.try_submit(CaptureSessionId::from_value(41), frame(1)).is_ok());
+    assert!(
+        inbox
+            .try_submit(CaptureSessionId::from_value(41), frame(1))
+            .is_ok()
+    );
 }
 
 #[test]
@@ -56,7 +60,11 @@ fn close_is_idempotent() {
 #[test]
 fn maps_queue_capacity_exhaustion_to_queue_full() {
     let inbox = inbox(1);
-    assert!(inbox.try_submit(CaptureSessionId::from_value(41), frame(1)).is_ok());
+    assert!(
+        inbox
+            .try_submit(CaptureSessionId::from_value(41), frame(1))
+            .is_ok()
+    );
     assert_eq!(
         inbox.try_submit(CaptureSessionId::from_value(41), frame(2)),
         Err(CaptureFrameSubmitError::QueueFull)

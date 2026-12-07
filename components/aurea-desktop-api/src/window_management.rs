@@ -49,7 +49,10 @@ impl Default for WindowManagementSettingsController {
 impl WindowManagementSettingsController {
     /// Returns an owned snapshot of both independent switches.
     pub fn snapshot(&self) -> WindowManagementPreferences {
-        *self.preferences.read().unwrap_or_else(std::sync::PoisonError::into_inner)
+        *self
+            .preferences
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
     /// Enables or disables explicit Snap placement without changing Tiling.
@@ -73,7 +76,10 @@ impl WindowManagementSettingsController {
     }
 
     fn update(&self, change: impl FnOnce(&mut WindowManagementPreferences)) {
-        let mut current = self.preferences.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut current = self
+            .preferences
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let previous = *current;
         change(&mut current);
         if *current != previous {

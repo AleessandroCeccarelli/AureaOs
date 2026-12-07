@@ -150,7 +150,8 @@ impl SmithayDrmOutput {
         );
         let shadow_size = (
             i32::try_from(render_width + 8).map_err(|_| "Dock shadow width exceeds GLES bounds")?,
-            i32::try_from(render_height + 8).map_err(|_| "Dock shadow height exceeds GLES bounds")?,
+            i32::try_from(render_height + 8)
+                .map_err(|_| "Dock shadow height exceeds GLES bounds")?,
         );
         if let Some(element) = self.desktop_artwork_cache.render_element_with_alpha(
             &shadow_key,
@@ -761,7 +762,9 @@ impl SmithayDrmOutput {
         let panel_revision = if panel == DesktopPanelKind::SystemSettings {
             ((active_workspace as u64) << 2)
                 | (window_management_preferences.snap_enabled as u64)
-                | ((window_management_preferences.automatic_tiling_enabled[active_workspace] as u64) << 1)
+                | ((window_management_preferences.automatic_tiling_enabled[active_workspace]
+                    as u64)
+                    << 1)
         } else if panel == DesktopPanelKind::PowerConfirmation {
             power_confirmation.map_or(1, |request| {
                 let action = match request.action {
@@ -832,7 +835,10 @@ impl SmithayDrmOutput {
             .saturating_div(width_ratio)
             .min(output_size.1.saturating_sub(32).max(1));
         let location = if panel == DesktopPanelKind::SnapLayouts {
-            (f64::from((output_size.0 - panel_width) / 2), f64::from(24_i32))
+            (
+                f64::from((output_size.0 - panel_width) / 2),
+                f64::from(24_i32),
+            )
         } else {
             (
                 f64::from((output_size.0 - panel_width) / 2),
@@ -1392,7 +1398,16 @@ fn overview_panel_snapshot(
                 DesktopTheme::Light => ([205, 218, 231, 255], [38, 48, 62], [224, 228, 233, 255]),
                 DesktopTheme::Dark => ([69, 91, 110, 255], [245, 245, 245], [74, 74, 74, 255]),
             };
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Scegli una disposizione", 24, 38, 13.0, text)?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                "Scegli una disposizione",
+                24,
+                38,
+                13.0,
+                text,
+            )?;
             // Each preview card is a compositor-owned Snap target. Pointer
             // hit testing maps these exact rectangles to the matching preset.
             for (left, right) in [(24, 88), (96, 160), (168, 232)] {
@@ -1404,12 +1419,35 @@ fn overview_panel_snapshot(
             fill_panel_rect(&mut pixels, 100, 61, 126, 129, tile);
             fill_panel_rect(&mut pixels, 130, 61, 156, 94, tile);
             fill_panel_rect(&mut pixels, 130, 98, 156, 129, tile);
-            for (left, top, right, bottom) in [(172, 61, 198, 94), (202, 61, 228, 94), (172, 98, 198, 129), (202, 98, 228, 129)] {
+            for (left, top, right, bottom) in [
+                (172, 61, 198, 94),
+                (202, 61, 228, 94),
+                (172, 98, 198, 129),
+                (202, 98, 228, 129),
+            ] {
                 fill_panel_rect(&mut pixels, left, top, right, bottom, tile);
             }
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Due colonne", 28, 148, 8.0, text)?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                "Due colonne",
+                28,
+                148,
+                8.0,
+                text,
+            )?;
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Tre aree", 105, 148, 8.0, text)?;
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Quattro aree", 174, 148, 8.0, text)?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                "Quattro aree",
+                174,
+                148,
+                8.0,
+                text,
+            )?;
         }
         DesktopPanelKind::AppExpose => {
             draw_ui_text(
@@ -1452,12 +1490,48 @@ fn overview_panel_snapshot(
             } else {
                 fill_panel_rect(&mut pixels, 172, 92, 194, 108, surface);
             }
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Impostazioni", 92, 40, 12.0, foreground)?;
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Gestione finestre", 92, 58, 8.0, foreground)?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                "Impostazioni",
+                92,
+                40,
+                12.0,
+                foreground,
+            )?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                "Gestione finestre",
+                92,
+                58,
+                8.0,
+                foreground,
+            )?;
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Snap", 98, 72, 8.0, foreground)?;
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Tiling automatico", 98, 102, 8.0, foreground)?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                "Tiling automatico",
+                98,
+                102,
+                8.0,
+                foreground,
+            )?;
             let workspace_label = format!("Desktop {}", active_workspace + 1);
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, &workspace_label, 98, 132, 7.0, foreground)?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                &workspace_label,
+                98,
+                132,
+                7.0,
+                foreground,
+            )?;
         }
         DesktopPanelKind::PowerConfirmation => {
             let (title, question) = match power_confirmation {

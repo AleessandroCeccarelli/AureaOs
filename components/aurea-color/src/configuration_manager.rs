@@ -68,4 +68,3 @@ impl ColorConfigurationManager {
             .ok_or(ColorConfigurationError::ConfigurationNotFound)
     }
 }
-

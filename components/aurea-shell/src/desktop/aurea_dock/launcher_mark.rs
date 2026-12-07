@@ -53,4 +53,3 @@ impl Default for LauncherMark {
         Self::new(88, 10)
     }
 }
-

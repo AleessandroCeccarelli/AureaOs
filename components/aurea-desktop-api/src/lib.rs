@@ -8,13 +8,12 @@
 //! This crate contains technology-independent interfaces.
 //! It must not depend on the shell, compositor or graphics backends.
 
-pub mod application;
 pub mod appearance;
+pub mod application;
 pub mod calendar;
+pub mod credentials;
 pub mod desktop;
 pub mod desktop_interaction;
-pub mod credentials;
-pub mod windows;
 pub mod display;
 pub mod hardware_monitor;
 pub mod input;
@@ -22,9 +21,10 @@ pub mod keyboard;
 pub mod notes;
 pub mod notifications;
 pub mod power;
-pub mod time;
 pub mod tiling;
+pub mod time;
 pub mod window_management;
+pub mod windows;
 
 use std::io;
 use std::sync::{

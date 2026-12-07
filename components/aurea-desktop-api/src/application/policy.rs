@@ -12,8 +12,8 @@
 use std::collections::HashMap;
 
 use super::{
-    ApplicationCapability, AuthenticatedApplication, CapabilityRequest,
-    CapabilityRequestError, PermissionScope,
+    ApplicationCapability, AuthenticatedApplication, CapabilityRequest, CapabilityRequestError,
+    PermissionScope,
 };
 
 /// Policy assigned to a single application capability.
@@ -60,11 +60,7 @@ impl CapabilityPolicy {
     }
 
     /// Sets the platform administrator's rule for a capability.
-    pub fn set_rule(
-        &mut self,
-        capability: ApplicationCapability,
-        rule: CapabilityRule,
-    ) {
+    pub fn set_rule(&mut self, capability: ApplicationCapability, rule: CapabilityRule) {
         self.rules.insert(capability, rule);
     }
 
@@ -83,8 +79,7 @@ impl CapabilityPolicy {
         caller: &AuthenticatedApplication,
         capability: ApplicationCapability,
     ) -> bool {
-        caller.declares(capability)
-            && self.rules.get(&capability) != Some(&CapabilityRule::Deny)
+        caller.declares(capability) && self.rules.get(&capability) != Some(&CapabilityRule::Deny)
     }
 
     /// Classifies a request using only trusted caller metadata and policy.
@@ -114,9 +109,7 @@ impl CapabilityPolicy {
         let outcome = match rule {
             CapabilityRule::Deny => PolicyOutcome::Denied,
             CapabilityRule::RequireUserConsent => PolicyOutcome::RequiresUserConsent,
-            CapabilityRule::AllowWithoutConsent
-                if request.scope == PermissionScope::Persistent =>
-            {
+            CapabilityRule::AllowWithoutConsent if request.scope == PermissionScope::Persistent => {
                 PolicyOutcome::RequiresUserConsent
             }
             CapabilityRule::AllowWithoutConsent => PolicyOutcome::AutoGrantEligible,

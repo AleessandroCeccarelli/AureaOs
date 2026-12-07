@@ -8,7 +8,10 @@
 use smithay::backend::{
     allocator::Fourcc,
     renderer::{
-        element::{Kind, texture::{TextureBuffer, TextureRenderElement}},
+        element::{
+            Kind,
+            texture::{TextureBuffer, TextureRenderElement},
+        },
         gles::{GlesRenderer, GlesTexture},
     },
 };
@@ -26,16 +29,34 @@ pub struct GlesTabStripCache {
 impl GlesTabStripCache {
     fn ensure_textures(&mut self, renderer: &mut GlesRenderer) -> Result<(), String> {
         if self.background.is_none() {
-            self.background = Some(TextureBuffer::from_memory(
-                renderer, &[30, 34, 42, 238], Fourcc::Abgr8888, (1, 1),
-                false, 1, Transform::Normal, None,
-            ).map_err(|error| format!("AureaOS tab-strip background upload failed: {error}"))?);
+            self.background = Some(
+                TextureBuffer::from_memory(
+                    renderer,
+                    &[30, 34, 42, 238],
+                    Fourcc::Abgr8888,
+                    (1, 1),
+                    false,
+                    1,
+                    Transform::Normal,
+                    None,
+                )
+                .map_err(|error| format!("AureaOS tab-strip background upload failed: {error}"))?,
+            );
         }
         if self.active.is_none() {
-            self.active = Some(TextureBuffer::from_memory(
-                renderer, &[72, 166, 255, 255], Fourcc::Abgr8888, (1, 1),
-                false, 1, Transform::Normal, None,
-            ).map_err(|error| format!("AureaOS tab-strip accent upload failed: {error}"))?);
+            self.active = Some(
+                TextureBuffer::from_memory(
+                    renderer,
+                    &[72, 166, 255, 255],
+                    Fourcc::Abgr8888,
+                    (1, 1),
+                    false,
+                    1,
+                    Transform::Normal,
+                    None,
+                )
+                .map_err(|error| format!("AureaOS tab-strip accent upload failed: {error}"))?,
+            );
         }
         Ok(())
     }
@@ -71,16 +92,17 @@ impl GlesTabStripCache {
             let strip_x = f64::from(group.location.x.saturating_sub(output_origin.0));
             let strip_y = f64::from(group.location.y.saturating_sub(output_origin.1));
             let width = group.size.w;
-            let make_element = |texture: &TextureBuffer<GlesTexture>, x: i32, y: i32, w: i32, h: i32| {
-                TextureRenderElement::from_texture_buffer(
-                    (strip_x + f64::from(x), strip_y + f64::from(y)),
-                    texture,
-                    Some(1.0),
-                    None,
-                    Some((w, h).into()),
-                    Kind::Unspecified,
-                )
-            };
+            let make_element =
+                |texture: &TextureBuffer<GlesTexture>, x: i32, y: i32, w: i32, h: i32| {
+                    TextureRenderElement::from_texture_buffer(
+                        (strip_x + f64::from(x), strip_y + f64::from(y)),
+                        texture,
+                        Some(1.0),
+                        None,
+                        Some((w, h).into()),
+                        Kind::Unspecified,
+                    )
+                };
             elements.push(make_element(background, 0, 0, width, strip_height));
 
             let tab_width = (width / group.member_count as i32).max(1);
@@ -93,7 +115,13 @@ impl GlesTabStripCache {
                 tab_width.min(width.saturating_sub(active_x))
             };
             if active_width > 0 {
-                elements.push(make_element(active, active_x, strip_height.saturating_sub(3), active_width, 3));
+                elements.push(make_element(
+                    active,
+                    active_x,
+                    strip_height.saturating_sub(3),
+                    active_width,
+                    3,
+                ));
             }
         }
         Ok(elements)

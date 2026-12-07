@@ -85,4 +85,3 @@ impl ColorTransformEngine for LittleCmsTransformEngine {
 fn is_rgb_profile(profile: &[u8]) -> bool {
     profile.get(16..20) == Some(b"RGB ")
 }
-

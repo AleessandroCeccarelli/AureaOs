@@ -12,8 +12,8 @@ use smithay::{
     backend::{
         allocator::Fourcc,
         renderer::{
-            gles::{GlesRenderbuffer, GlesRenderer},
             Offscreen,
+            gles::{GlesRenderbuffer, GlesRenderer},
         },
     },
     utils::{Buffer, Size},
@@ -59,7 +59,10 @@ impl GlesCaptureTarget {
             .map_err(|_| GlesCaptureTargetError::DimensionsOutOfRange)?;
 
         let renderbuffer = renderer
-            .create_buffer(CAPTURE_TARGET_FORMAT, Size::<i32, Buffer>::from((width, height)))
+            .create_buffer(
+                CAPTURE_TARGET_FORMAT,
+                Size::<i32, Buffer>::from((width, height)),
+            )
             .map_err(|error| GlesCaptureTargetError::Allocation(error.to_string()))?;
 
         Ok(Self { spec, renderbuffer })
@@ -102,7 +105,10 @@ impl std::fmt::Display for GlesCaptureTargetError {
             Self::DimensionsOutOfRange => {
                 formatter.write_str("capture target dimensions exceed Smithay's signed size range")
             }
-            Self::Allocation(error) => write!(formatter, "Smithay GLES offscreen allocation failed: {error}"),
+            Self::Allocation(error) => write!(
+                formatter,
+                "Smithay GLES offscreen allocation failed: {error}"
+            ),
         }
     }
 }

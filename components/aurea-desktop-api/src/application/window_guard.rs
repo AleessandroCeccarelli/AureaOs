@@ -12,12 +12,10 @@
 use std::sync::Arc;
 
 use super::{
-    ApplicationCapability, AuthenticatedApplication, PermissionBroker,
-    PermissionBrokerError,
+    ApplicationCapability, AuthenticatedApplication, PermissionBroker, PermissionBrokerError,
 };
 use crate::windows::{
-    WindowCommand, WindowId, WindowManagementError, WindowManagementProvider,
-    WorkspaceMoveRequest,
+    WindowCommand, WindowId, WindowManagementError, WindowManagementProvider, WorkspaceMoveRequest,
 };
 
 /// Window-management entry point for authenticated application requests.
@@ -58,7 +56,10 @@ impl AuthorizedWindowManagementProvider {
         &self,
         caller: &AuthenticatedApplication,
     ) -> Result<(), WindowManagementError> {
-        match self.broker.has_active_grant(caller, ApplicationCapability::WindowManagement) {
+        match self
+            .broker
+            .has_active_grant(caller, ApplicationCapability::WindowManagement)
+        {
             Ok(true) => Ok(()),
             Ok(false) | Err(PermissionBrokerError::PermissionDenied) => {
                 Err(WindowManagementError::AccessDenied)

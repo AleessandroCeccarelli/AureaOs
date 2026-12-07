@@ -65,4 +65,3 @@ impl DesktopItemsSnapshot {
         self.items.is_empty()
     }
 }
-

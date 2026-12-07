@@ -124,4 +124,3 @@ fn validate_dimensions(width: u32, height: u32, limits: DecodeLimits) -> Result<
     }
     Ok(())
 }
-

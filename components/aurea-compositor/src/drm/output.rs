@@ -232,16 +232,30 @@ impl DrmOutputDescriptor {
             .ok_or(DrmOutputError::InvalidOutput)?;
         output.set_physical_size_mm(self.edid.as_ref().and_then(EdidInfo::physical_size_mm));
         output.set_sink_hdr_advertised(
-            self.edid.as_ref().and_then(EdidInfo::advertised_display_hdr_capabilities),
+            self.edid
+                .as_ref()
+                .and_then(EdidInfo::advertised_display_hdr_capabilities),
         );
         output.set_sink_chromaticities(self.edid.as_ref().and_then(|edid| {
             edid.chromaticity_coordinates_1024().map(|coordinates| {
                 use aurea_desktop_api::display::{DisplayChromaticity, DisplaySinkChromaticities};
                 DisplaySinkChromaticities {
-                    red: DisplayChromaticity { x_1024: coordinates[0].0, y_1024: coordinates[0].1 },
-                    green: DisplayChromaticity { x_1024: coordinates[1].0, y_1024: coordinates[1].1 },
-                    blue: DisplayChromaticity { x_1024: coordinates[2].0, y_1024: coordinates[2].1 },
-                    white: DisplayChromaticity { x_1024: coordinates[3].0, y_1024: coordinates[3].1 },
+                    red: DisplayChromaticity {
+                        x_1024: coordinates[0].0,
+                        y_1024: coordinates[0].1,
+                    },
+                    green: DisplayChromaticity {
+                        x_1024: coordinates[1].0,
+                        y_1024: coordinates[1].1,
+                    },
+                    blue: DisplayChromaticity {
+                        x_1024: coordinates[2].0,
+                        y_1024: coordinates[2].1,
+                    },
+                    white: DisplayChromaticity {
+                        x_1024: coordinates[3].0,
+                        y_1024: coordinates[3].1,
+                    },
                 }
             })
         }));
@@ -284,4 +298,3 @@ pub fn register_output(
         .register(output, (position.x(), position.y()))
         .map_err(|_| DrmOutputError::DuplicateOutputId)
 }
-

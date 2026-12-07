@@ -38,7 +38,11 @@ impl MoveGesture {
         Some(Self {
             origin: pointer,
             current: pointer,
-            threshold: if threshold.is_finite() { threshold.max(0.0) } else { 0.0 },
+            threshold: if threshold.is_finite() {
+                threshold.max(0.0)
+            } else {
+                0.0
+            },
             state: MoveGestureState::Pending,
         })
     }
@@ -48,7 +52,8 @@ impl MoveGesture {
     /// The transition is one-way: once active, small later movements cannot
     /// return the gesture to Pending.
     pub fn update(&mut self, pointer: (f64, f64)) -> bool {
-        if !pointer.0.is_finite() || !pointer.1.is_finite()
+        if !pointer.0.is_finite()
+            || !pointer.1.is_finite()
             || self.state == MoveGestureState::Finished
         {
             return false;
@@ -96,7 +101,12 @@ mod tests {
         assert!(!gesture.update((103.0, 102.0)));
         assert_eq!(gesture.state(), MoveGestureState::Pending);
         assert!(gesture.update((106.0, 100.0)));
-        assert_eq!(gesture.state(), MoveGestureState::Active { pointer: (106.0, 100.0) });
+        assert_eq!(
+            gesture.state(),
+            MoveGestureState::Active {
+                pointer: (106.0, 100.0)
+            }
+        );
     }
 
     #[test]

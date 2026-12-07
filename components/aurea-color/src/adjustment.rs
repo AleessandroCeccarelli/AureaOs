@@ -133,4 +133,3 @@ pub enum ColorAdjustmentError {
     SingularMatrix,
     ExposureOutOfRange,
 }
-

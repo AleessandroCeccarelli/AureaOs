@@ -157,4 +157,3 @@ const fn tone_map_to_sdr() -> DisplayHdrDecision {
         drops_dynamic_metadata: false,
     }
 }
-

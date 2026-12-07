@@ -130,4 +130,3 @@ impl OutputManager {
         self.registry.remove(output_id).is_some()
     }
 }
-

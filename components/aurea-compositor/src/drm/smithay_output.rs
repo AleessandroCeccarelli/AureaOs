@@ -11,9 +11,9 @@
 //! damage tracking and KMS submission lifecycle.
 
 mod artwork;
-mod scene;
 mod capture;
 mod modeset;
+mod scene;
 
 use std::{
     collections::HashMap,
@@ -48,9 +48,9 @@ use smithay::{
 use crate::{
     desktop::DesktopIconTextureKey,
     gles::{
-        GlesBackend, desktop_artwork::GlesDesktopArtworkCache,
-        drag_preview::GlesDragPreviewCache, tab_strip::GlesTabStripCache,
-        native_cursor::GlesNativeCursorTexture, wallpaper::GlesWallpaperTextureCache, window_chrome::GlesWindowChromeCache,
+        GlesBackend, desktop_artwork::GlesDesktopArtworkCache, drag_preview::GlesDragPreviewCache,
+        native_cursor::GlesNativeCursorTexture, tab_strip::GlesTabStripCache,
+        wallpaper::GlesWallpaperTextureCache, window_chrome::GlesWindowChromeCache,
     },
     render::{RenderScene, shm_buffer::ShmBufferSnapshot},
     renderer::RenderTarget,

@@ -143,7 +143,10 @@ impl EdidInfo {
                 (u16::from(high[7]) << 2) | u16::from(low_bw & 0x03),
             ),
         ];
-        coordinates.iter().any(|(x, y)| *x != 0 || *y != 0).then_some(coordinates)
+        coordinates
+            .iter()
+            .any(|(x, y)| *x != 0 || *y != 0)
+            .then_some(coordinates)
     }
 
     /// Converts the monitor's EDID declaration into the public sink-only
@@ -185,8 +188,6 @@ impl EdidInfo {
     }
 }
 
-
-
 #[cfg(test)]
 mod tests {
     use super::EdidInfo;
@@ -200,7 +201,9 @@ mod tests {
         bytes[21] = width_cm;
         bytes[22] = height_cm;
         bytes[127] = 0_u8.wrapping_sub(
-            bytes[..127].iter().fold(0_u8, |sum, byte| sum.wrapping_add(*byte)),
+            bytes[..127]
+                .iter()
+                .fold(0_u8, |sum, byte| sum.wrapping_add(*byte)),
         );
         bytes
     }
@@ -225,7 +228,9 @@ mod tests {
         bytes[26] = 0b00_01_10_11;
         bytes[27..35].copy_from_slice(&[0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37]);
         bytes[127] = 0_u8.wrapping_sub(
-            bytes[..127].iter().fold(0_u8, |sum, byte| sum.wrapping_add(*byte)),
+            bytes[..127]
+                .iter()
+                .fold(0_u8, |sum, byte| sum.wrapping_add(*byte)),
         );
         let edid = EdidInfo::parse(&bytes).unwrap();
         assert_eq!(
@@ -239,5 +244,4 @@ mod tests {
         let edid = EdidInfo::parse(&valid_edid(60, 34)).unwrap();
         assert_eq!(edid.chromaticity_coordinates_1024(), None);
     }
-
 }

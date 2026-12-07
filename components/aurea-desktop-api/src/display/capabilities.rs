@@ -116,4 +116,3 @@ impl DisplayDescriptor {
         self.capabilities.variable_refresh.is_some()
     }
 }
-

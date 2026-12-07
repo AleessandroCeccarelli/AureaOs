@@ -2,14 +2,28 @@ use super::{PowerAction, PowerRequestState};
 
 #[test]
 fn power_actions_have_stable_round_trip_identifiers() {
-    for action in [PowerAction::Shutdown, PowerAction::Restart, PowerAction::Suspend] {
-        assert_eq!(PowerAction::from_identifier(action.identifier()), Some(action));
+    for action in [
+        PowerAction::Shutdown,
+        PowerAction::Restart,
+        PowerAction::Suspend,
+    ] {
+        assert_eq!(
+            PowerAction::from_identifier(action.identifier()),
+            Some(action)
+        );
     }
 }
 
 #[test]
 fn unknown_or_noncanonical_action_identifiers_are_rejected() {
-    for identifier in ["", "poweroff", "Shutdown", "shutdown ", "hibernate", "suspend\n"] {
+    for identifier in [
+        "",
+        "poweroff",
+        "Shutdown",
+        "shutdown ",
+        "hibernate",
+        "suspend\n",
+    ] {
         assert_eq!(PowerAction::from_identifier(identifier), None);
     }
 }
@@ -27,7 +41,11 @@ fn every_request_state_has_a_unique_stable_identifier() {
     ];
     let identifiers = states.map(PowerRequestState::identifier);
     for (index, identifier) in identifiers.iter().enumerate() {
-        assert!(identifiers[..index].iter().all(|previous| previous != identifier));
+        assert!(
+            identifiers[..index]
+                .iter()
+                .all(|previous| previous != identifier)
+        );
         assert!(!identifier.is_empty());
     }
 }

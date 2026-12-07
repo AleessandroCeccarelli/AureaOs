@@ -39,4 +39,3 @@ pub fn pointer_settings_channel() -> (PointerSettingsController, Receiver<Pointe
     let (sender, receiver) = mpsc::channel();
     (PointerSettingsController { sender }, receiver)
 }
-

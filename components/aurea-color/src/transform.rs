@@ -87,4 +87,3 @@ pub fn transform_rgba_f32(
         options,
     )
 }
-

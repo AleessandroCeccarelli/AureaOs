@@ -11,7 +11,8 @@ fn constructs_tightly_packed_rgba_and_bgra_frames() {
             format,
             CaptureTimestamp::from_nanos(123),
             vec![1, 2, 3, 4, 5, 6, 7, 8],
-        ).unwrap();
+        )
+        .unwrap();
 
         assert_eq!(frame.width(), 2);
         assert_eq!(frame.height(), 1);
@@ -25,11 +26,25 @@ fn constructs_tightly_packed_rgba_and_bgra_frames() {
 #[test]
 fn rejects_zero_width_and_zero_height() {
     assert_eq!(
-        CaptureFrame::new(0, 1, 4, CapturePixelFormat::Rgba8, CaptureTimestamp::from_nanos(1), vec![0; 4]),
+        CaptureFrame::new(
+            0,
+            1,
+            4,
+            CapturePixelFormat::Rgba8,
+            CaptureTimestamp::from_nanos(1),
+            vec![0; 4]
+        ),
         Err(CaptureFrameError::InvalidDimensions)
     );
     assert_eq!(
-        CaptureFrame::new(1, 0, 4, CapturePixelFormat::Rgba8, CaptureTimestamp::from_nanos(1), vec![]),
+        CaptureFrame::new(
+            1,
+            0,
+            4,
+            CapturePixelFormat::Rgba8,
+            CaptureTimestamp::from_nanos(1),
+            vec![]
+        ),
         Err(CaptureFrameError::InvalidDimensions)
     );
 }
@@ -37,7 +52,14 @@ fn rejects_zero_width_and_zero_height() {
 #[test]
 fn rejects_stride_smaller_than_one_row_of_pixels() {
     assert_eq!(
-        CaptureFrame::new(2, 1, 7, CapturePixelFormat::Rgba8, CaptureTimestamp::from_nanos(1), vec![0; 7]),
+        CaptureFrame::new(
+            2,
+            1,
+            7,
+            CapturePixelFormat::Rgba8,
+            CaptureTimestamp::from_nanos(1),
+            vec![0; 7]
+        ),
         Err(CaptureFrameError::InvalidStride)
     );
 }
@@ -45,11 +67,25 @@ fn rejects_stride_smaller_than_one_row_of_pixels() {
 #[test]
 fn rejects_buffers_that_do_not_match_stride_times_height() {
     assert_eq!(
-        CaptureFrame::new(2, 2, 8, CapturePixelFormat::Rgba8, CaptureTimestamp::from_nanos(1), vec![0; 15]),
+        CaptureFrame::new(
+            2,
+            2,
+            8,
+            CapturePixelFormat::Rgba8,
+            CaptureTimestamp::from_nanos(1),
+            vec![0; 15]
+        ),
         Err(CaptureFrameError::InvalidBufferLength)
     );
     assert_eq!(
-        CaptureFrame::new(2, 2, 12, CapturePixelFormat::Rgba8, CaptureTimestamp::from_nanos(1), vec![0; 16]),
+        CaptureFrame::new(
+            2,
+            2,
+            12,
+            CapturePixelFormat::Rgba8,
+            CaptureTimestamp::from_nanos(1),
+            vec![0; 16]
+        ),
         Err(CaptureFrameError::InvalidBufferLength)
     );
 }
@@ -63,7 +99,8 @@ fn accepts_explicit_row_padding_when_buffer_length_matches() {
         CapturePixelFormat::Rgba8,
         CaptureTimestamp::from_nanos(2),
         vec![0; 16],
-    ).unwrap();
+    )
+    .unwrap();
 
     assert_eq!(frame.stride(), 8);
     assert_eq!(frame.byte_len(), 16);

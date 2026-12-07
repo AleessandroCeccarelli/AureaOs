@@ -8,8 +8,8 @@
 use std::sync::Arc;
 
 use aurea_capture::{
-    AudioCaptureMode, CaptureBatchAuthorizer, CaptureKind, CaptureRequest,
-    CaptureSessionId, CaptureSourceController, CaptureWorkerAdapterError,
+    AudioCaptureMode, CaptureBatchAuthorizer, CaptureKind, CaptureRequest, CaptureSessionId,
+    CaptureSourceController, CaptureWorkerAdapterError,
 };
 
 use super::{ApplicationCapability, AuthenticatedApplication, PermissionBroker};
@@ -56,9 +56,7 @@ impl BrokerCaptureBatchAuthorizer {
             CaptureKind::Screenshot => Ok(true),
             CaptureKind::Recording { audio } => match audio {
                 AudioCaptureMode::None => Ok(true),
-                AudioCaptureMode::System => {
-                    self.has_grant(ApplicationCapability::AudioCapture)
-                }
+                AudioCaptureMode::System => self.has_grant(ApplicationCapability::AudioCapture),
                 AudioCaptureMode::Microphone => {
                     self.has_grant(ApplicationCapability::MicrophoneCapture)
                 }

@@ -89,4 +89,3 @@ fn read_trimmed(path: &Path) -> Option<String> {
         .ok()
         .map(|value| value.trim().to_owned())
 }
-

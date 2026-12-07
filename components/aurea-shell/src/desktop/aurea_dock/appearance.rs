@@ -48,12 +48,7 @@ impl DockAppearance {
     /// language while the neutral Mica-like surfaces remain familiar to Windows users.
     pub fn for_theme(theme: DesktopTheme) -> Self {
         let (surface_rgb, text_rgb, secondary_text_rgb, border_rgb) = match theme {
-            DesktopTheme::Light => (
-                [246, 247, 250],
-                [28, 28, 30],
-                [76, 80, 88],
-                [255, 255, 255],
-            ),
+            DesktopTheme::Light => ([246, 247, 250], [28, 28, 30], [76, 80, 88], [255, 255, 255]),
             DesktopTheme::Dark => (
                 [32, 32, 36],
                 [245, 245, 247],

@@ -46,4 +46,3 @@ pub struct DisplayPolicyContext {
     pub animations_active: bool,
     pub on_battery: bool,
 }
-

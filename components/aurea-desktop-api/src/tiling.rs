@@ -5,7 +5,10 @@
 
 //! Shared, validated window-tiling preferences between Shell and compositor.
 
-use std::sync::{Arc, RwLock, atomic::{AtomicU64, Ordering}};
+use std::sync::{
+    Arc, RwLock,
+    atomic::{AtomicU64, Ordering},
+};
 
 use crate::window_management::WindowManagementSettingsController;
 
@@ -55,7 +58,12 @@ impl WorkspaceTilingSettings {
         if !(100..=900).contains(&master_ratio) || gap > 128 {
             return None;
         }
-        Some(Self { mode, axis, master_ratio, gap })
+        Some(Self {
+            mode,
+            axis,
+            master_ratio,
+            gap,
+        })
     }
 }
 
@@ -85,13 +93,13 @@ impl TilingSettingsController {
 
     /// Replaces the preferences for one workspace.
     pub fn set_workspace(&self, workspace: usize, settings: WorkspaceTilingSettings) -> bool {
-        if workspace >= 4
-            || !(100..=900).contains(&settings.master_ratio)
-            || settings.gap > 128
-        {
+        if workspace >= 4 || !(100..=900).contains(&settings.master_ratio) || settings.gap > 128 {
             return false;
         }
-        let mut current = self.settings.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut current = self
+            .settings
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         if current[workspace] == settings {
             return true;
         }
@@ -102,7 +110,10 @@ impl TilingSettingsController {
 
     /// Returns an owned, lock-free-after-return snapshot of all workspace settings.
     pub fn snapshot(&self) -> [WorkspaceTilingSettings; 4] {
-        *self.settings.read().unwrap_or_else(std::sync::PoisonError::into_inner)
+        *self
+            .settings
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
     /// Monotonic revision used to avoid redundant compositor updates.
@@ -117,10 +128,22 @@ mod tests {
 
     #[test]
     fn settings_validate_ratio_gap_and_workspace() {
-        assert!(WorkspaceTilingSettings::new(TilingMode::Manual, TilingAxis::Vertical, 650, 12).is_some());
-        assert!(WorkspaceTilingSettings::new(TilingMode::Manual, TilingAxis::Vertical, 99, 12).is_none());
-        assert!(WorkspaceTilingSettings::new(TilingMode::Manual, TilingAxis::Vertical, 901, 12).is_none());
-        assert!(WorkspaceTilingSettings::new(TilingMode::Manual, TilingAxis::Vertical, 650, 129).is_none());
+        assert!(
+            WorkspaceTilingSettings::new(TilingMode::Manual, TilingAxis::Vertical, 650, 12)
+                .is_some()
+        );
+        assert!(
+            WorkspaceTilingSettings::new(TilingMode::Manual, TilingAxis::Vertical, 99, 12)
+                .is_none()
+        );
+        assert!(
+            WorkspaceTilingSettings::new(TilingMode::Manual, TilingAxis::Vertical, 901, 12)
+                .is_none()
+        );
+        assert!(
+            WorkspaceTilingSettings::new(TilingMode::Manual, TilingAxis::Vertical, 650, 129)
+                .is_none()
+        );
         let controller = TilingSettingsController::default();
         assert!(!controller.set_workspace(4, WorkspaceTilingSettings::default()));
     }
@@ -129,7 +152,9 @@ mod tests {
     fn controller_publishes_only_changed_preferences() {
         let controller = TilingSettingsController::default();
         let initial = controller.revision();
-        let settings = WorkspaceTilingSettings::new(TilingMode::Automatic, TilingAxis::Horizontal, 600, 10).unwrap();
+        let settings =
+            WorkspaceTilingSettings::new(TilingMode::Automatic, TilingAxis::Horizontal, 600, 10)
+                .unwrap();
         assert!(controller.set_workspace(0, settings));
         assert_eq!(controller.revision(), initial + 1);
         assert_eq!(controller.snapshot()[0], settings);

@@ -23,4 +23,3 @@ pub fn dispatch(event: ShellEvent) -> RuntimeCommand {
         ShellEvent::ShutdownRequested => RuntimeCommand::Shutdown,
     }
 }
-

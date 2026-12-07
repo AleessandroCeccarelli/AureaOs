@@ -46,10 +46,18 @@ impl Default for WindowManagementPreferencesStore {
 impl WindowManagementPreferencesStore {
     fn open(path: PathBuf) -> Self {
         match load(&path) {
-            Ok(preferences) => Self { path: Some(path), preferences, writable: true },
+            Ok(preferences) => Self {
+                path: Some(path),
+                preferences,
+                writable: true,
+            },
             Err(error) => {
                 tracing::warn!(path = %path.display(), %error, "Window-management preferences opened read-only");
-                Self { path: Some(path), preferences: WindowManagementPreferences::default(), writable: false }
+                Self {
+                    path: Some(path),
+                    preferences: WindowManagementPreferences::default(),
+                    writable: false,
+                }
             }
         }
     }
@@ -67,10 +75,17 @@ impl WindowManagementPreferencesStore {
 
     fn persist(&self, preferences: WindowManagementPreferences) -> io::Result<()> {
         if !self.writable {
-            return Err(io::Error::new(io::ErrorKind::InvalidData, "refusing to overwrite unreadable window-management preferences"));
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "refusing to overwrite unreadable window-management preferences",
+            ));
         }
-        let Some(path) = self.path.as_deref() else { return Ok(()); };
-        let parent = path.parent().ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "settings path has no parent"))?;
+        let Some(path) = self.path.as_deref() else {
+            return Ok(());
+        };
+        let parent = path.parent().ok_or_else(|| {
+            io::Error::new(io::ErrorKind::InvalidInput, "settings path has no parent")
+        })?;
         fs::create_dir_all(parent)?;
         let document = StoredPreferences {
             format_version: FORMAT_VERSION,
@@ -116,13 +131,18 @@ fn default_path() -> Option<PathBuf> {
 fn load(path: &Path) -> io::Result<WindowManagementPreferences> {
     let content = match fs::read_to_string(path) {
         Ok(content) => content,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(WindowManagementPreferences::default()),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            return Ok(WindowManagementPreferences::default());
+        }
         Err(error) => return Err(error),
     };
     let stored: StoredPreferences = toml::from_str(&content)
         .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
     if stored.format_version != FORMAT_VERSION {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "unsupported window-management settings format"));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "unsupported window-management settings format",
+        ));
     }
     Ok(WindowManagementPreferences {
         snap_enabled: stored.snap_enabled,
@@ -135,7 +155,10 @@ mod tests {
     use super::*;
 
     fn path(label: &str) -> PathBuf {
-        std::env::temp_dir().join(format!("aurea-window-management-{}-{label}.toml", std::process::id()))
+        std::env::temp_dir().join(format!(
+            "aurea-window-management-{}-{label}.toml",
+            std::process::id()
+        ))
     }
 
     #[test]
@@ -148,7 +171,10 @@ mod tests {
             automatic_tiling_enabled: [true, false, true, false],
         };
         store.set(preferences).unwrap();
-        assert_eq!(WindowManagementPreferencesStore::open(path.clone()).preferences(), preferences);
+        assert_eq!(
+            WindowManagementPreferencesStore::open(path.clone()).preferences(),
+            preferences
+        );
         let _ = fs::remove_file(path);
     }
 
@@ -156,7 +182,10 @@ mod tests {
     fn malformed_or_future_file_is_preserved() {
         for (suffix, original) in [
             ("bad", "broken = ["),
-            ("future", "format_version = 9\nsnap_enabled = true\nautomatic_tiling_enabled = [false, false, false, false]\n"),
+            (
+                "future",
+                "format_version = 9\nsnap_enabled = true\nautomatic_tiling_enabled = [false, false, false, false]\n",
+            ),
         ] {
             let path = path(suffix);
             fs::write(&path, original).unwrap();

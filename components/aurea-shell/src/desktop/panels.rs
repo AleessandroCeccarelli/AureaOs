@@ -70,4 +70,3 @@ impl DesktopPanelState {
         self.active.is_some()
     }
 }
-

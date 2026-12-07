@@ -113,4 +113,3 @@ impl SystemSettings {
         self.open = false;
     }
 }
-

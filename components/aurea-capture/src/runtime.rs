@@ -11,8 +11,8 @@
 use std::sync::Arc;
 
 use crate::{
-    CaptureCoordinator, CaptureError, CapturePermissionGrant, CaptureRequest,
-    CaptureSession, CaptureSessionId, CaptureSessionState,
+    CaptureCoordinator, CaptureError, CapturePermissionGrant, CaptureRequest, CaptureSession,
+    CaptureSessionId, CaptureSessionState,
 };
 
 /// Errors reported by a concrete capture source adapter.
@@ -112,7 +112,9 @@ impl CaptureRuntime {
     pub fn pause(&mut self, session_id: CaptureSessionId) -> Result<(), CaptureRuntimeError> {
         let session = self.active_session(session_id)?;
         if session.state() != CaptureSessionState::Capturing {
-            return Err(CaptureRuntimeError::Capture(CaptureError::InvalidTransition));
+            return Err(CaptureRuntimeError::Capture(
+                CaptureError::InvalidTransition,
+            ));
         }
         self.sources
             .pause_sources(session_id)
@@ -124,7 +126,9 @@ impl CaptureRuntime {
     pub fn resume(&mut self, session_id: CaptureSessionId) -> Result<(), CaptureRuntimeError> {
         let session = self.active_session(session_id)?;
         if session.state() != CaptureSessionState::Paused {
-            return Err(CaptureRuntimeError::Capture(CaptureError::InvalidTransition));
+            return Err(CaptureRuntimeError::Capture(
+                CaptureError::InvalidTransition,
+            ));
         }
         self.sources
             .resume_sources(session_id)
@@ -136,8 +140,13 @@ impl CaptureRuntime {
     /// Stops sources and finalizes the state transition.
     pub fn stop(&mut self, session_id: CaptureSessionId) -> Result<(), CaptureRuntimeError> {
         let session = self.active_session(session_id)?;
-        if !matches!(session.state(), CaptureSessionState::Capturing | CaptureSessionState::Paused) {
-            return Err(CaptureRuntimeError::Capture(CaptureError::InvalidTransition));
+        if !matches!(
+            session.state(),
+            CaptureSessionState::Capturing | CaptureSessionState::Paused
+        ) {
+            return Err(CaptureRuntimeError::Capture(
+                CaptureError::InvalidTransition,
+            ));
         }
         self.sources
             .stop_sources(session_id)

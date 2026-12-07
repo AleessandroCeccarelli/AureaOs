@@ -58,7 +58,12 @@ pub(super) fn build(
 
     let display = Display::<AureaCompositor>::new().map_err(io::Error::other)?;
     let display_handle = display.handle();
-    let compositor = AureaCompositor::new(&display_handle, desktop_interactions, dock_presentation, tiling_settings);
+    let compositor = AureaCompositor::new(
+        &display_handle,
+        desktop_interactions,
+        dock_presentation,
+        tiling_settings,
+    );
 
     #[cfg(feature = "drm")]
     let session_active = drm_session

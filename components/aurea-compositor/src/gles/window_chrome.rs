@@ -10,7 +10,10 @@ use std::collections::HashMap;
 use smithay::backend::{
     allocator::Fourcc,
     renderer::{
-        element::{Kind, texture::{TextureBuffer, TextureRenderElement}},
+        element::{
+            Kind,
+            texture::{TextureBuffer, TextureRenderElement},
+        },
         gles::{GlesRenderer, GlesTexture},
     },
 };
@@ -38,29 +41,66 @@ impl GlesWindowChromeCache {
             pixels[offset..offset + 4].copy_from_slice(&[245, 245, 245, 255]);
         };
         match kind {
-            0 => for x in 6..18 { put(x, 17); },
-            1 => {
-                for x in 5..19 { put(x, 5); put(x, 18); }
-                for y in 5..19 { put(5, y); put(18, y); }
+            0 => {
+                for x in 6..18 {
+                    put(x, 17);
+                }
             }
-            _ => for i in 6..18 { put(i, i); put(23 - i, i); },
+            1 => {
+                for x in 5..19 {
+                    put(x, 5);
+                    put(x, 18);
+                }
+                for y in 5..19 {
+                    put(5, y);
+                    put(18, y);
+                }
+            }
+            _ => {
+                for i in 6..18 {
+                    put(i, i);
+                    put(23 - i, i);
+                }
+            }
         }
         pixels
     }
 
     fn ensure(&mut self, renderer: &mut GlesRenderer) -> Result<(), String> {
         if self.background.is_none() {
-            self.background = Some(TextureBuffer::from_memory(
-                renderer, &[34, 38, 46, 245], Fourcc::Abgr8888, (1, 1),
-                false, 1, Transform::Normal, None,
-            ).map_err(|error| format!("Window caption background upload failed: {error}"))?);
+            self.background = Some(
+                TextureBuffer::from_memory(
+                    renderer,
+                    &[34, 38, 46, 245],
+                    Fourcc::Abgr8888,
+                    (1, 1),
+                    false,
+                    1,
+                    Transform::Normal,
+                    None,
+                )
+                .map_err(|error| format!("Window caption background upload failed: {error}"))?,
+            );
         }
-        for (slot, kind) in [(&mut self.minimize, 0), (&mut self.maximize, 1), (&mut self.close, 2)] {
+        for (slot, kind) in [
+            (&mut self.minimize, 0),
+            (&mut self.maximize, 1),
+            (&mut self.close, 2),
+        ] {
             if slot.is_none() {
-                slot.replace(TextureBuffer::from_memory(
-                    renderer, &Self::icon_pixels(kind), Fourcc::Abgr8888, (24, 24),
-                    false, 1, Transform::Normal, None,
-                ).map_err(|error| format!("Window caption icon upload failed: {error}"))?);
+                slot.replace(
+                    TextureBuffer::from_memory(
+                        renderer,
+                        &Self::icon_pixels(kind),
+                        Fourcc::Abgr8888,
+                        (24, 24),
+                        false,
+                        1,
+                        Transform::Normal,
+                        None,
+                    )
+                    .map_err(|error| format!("Window caption icon upload failed: {error}"))?,
+                );
             }
         }
         Ok(())
@@ -74,10 +114,17 @@ impl GlesWindowChromeCache {
         output_origin: (i32, i32),
         output_scale: f64,
     ) -> Result<Vec<TextureRenderElement<GlesTexture>>, String> {
-        if !output_scale.is_finite() || output_scale <= 0.0 { return Ok(Vec::new()); }
-        if scene.window_chrome().is_empty() { return Ok(Vec::new()); }
+        if !output_scale.is_finite() || output_scale <= 0.0 {
+            return Ok(Vec::new());
+        }
+        if scene.window_chrome().is_empty() {
+            return Ok(Vec::new());
+        }
         self.ensure(renderer)?;
-        let background = self.background.as_ref().expect("caption background prepared");
+        let background = self
+            .background
+            .as_ref()
+            .expect("caption background prepared");
         let icons = [
             self.minimize.as_ref().expect("minimize icon prepared"),
             self.maximize.as_ref().expect("maximize icon prepared"),
@@ -85,13 +132,19 @@ impl GlesWindowChromeCache {
         ];
         let mut elements = Vec::with_capacity(scene.window_chrome().len() * 5);
         for window in scene.window_chrome() {
-            if window.size.w < 120 || window.size.h < 40 { continue; }
+            if window.size.w < 120 || window.size.h < 40 {
+                continue;
+            }
             let x = window.location.x.saturating_sub(output_origin.0);
             let y = window.location.y.saturating_sub(output_origin.1);
             let height = 36.min(window.size.h);
             elements.push(TextureRenderElement::from_texture_buffer(
-                (f64::from(x), f64::from(y)), background, Some(1.0), None,
-                Some((window.size.w, height).into()), Kind::Unspecified,
+                (f64::from(x), f64::from(y)),
+                background,
+                Some(1.0),
+                None,
+                Some((window.size.w, height).into()),
+                Kind::Unspecified,
             ));
 
             let title = window.title.trim();
@@ -102,12 +155,26 @@ impl GlesWindowChromeCache {
                 {
                     let mut pixels = vec![0_u8; 320 * 36 * 4];
                     crate::render::text::draw_ui_text(
-                        &mut pixels, 320, 36, &cache_key, 0, 23, 13.0, [245, 245, 245],
+                        &mut pixels,
+                        320,
+                        36,
+                        &cache_key,
+                        0,
+                        23,
+                        13.0,
+                        [245, 245, 245],
                     )?;
                     let texture = TextureBuffer::from_memory(
-                        renderer, &pixels, Fourcc::Abgr8888, (320, 36),
-                        false, 1, Transform::Normal, None,
-                    ).map_err(|error| format!("Window title upload failed: {error}"))?;
+                        renderer,
+                        &pixels,
+                        Fourcc::Abgr8888,
+                        (320, 36),
+                        false,
+                        1,
+                        Transform::Normal,
+                        None,
+                    )
+                    .map_err(|error| format!("Window title upload failed: {error}"))?;
                     self.titles.insert(cache_key.clone(), texture);
                 }
                 let title_width = window.size.w.saturating_sub(170).clamp(0, 320);
@@ -115,8 +182,11 @@ impl GlesWindowChromeCache {
                     if let Some(texture) = self.titles.get(&cache_key) {
                         elements.push(TextureRenderElement::from_texture_buffer(
                             (f64::from(x + 16), f64::from(y)),
-                            texture, Some(1.0), None,
-                            Some((title_width, height).into()), Kind::Unspecified,
+                            texture,
+                            Some(1.0),
+                            None,
+                            Some((title_width, height).into()),
+                            Kind::Unspecified,
                         ));
                     }
                 }
@@ -124,12 +194,19 @@ impl GlesWindowChromeCache {
 
             let button_width = 46_i32;
             for (index, icon) in icons.iter().enumerate() {
-                let left = window.size.w.saturating_sub(button_width * (3 - index as i32));
+                let left = window
+                    .size
+                    .w
+                    .saturating_sub(button_width * (3 - index as i32));
                 let icon_left = left + 11;
                 let icon_top = (height - 24) / 2;
                 elements.push(TextureRenderElement::from_texture_buffer(
                     (f64::from(x + icon_left), f64::from(y + icon_top)),
-                    icon, Some(1.0), None, Some((24, 24).into()), Kind::Unspecified,
+                    icon,
+                    Some(1.0),
+                    None,
+                    Some((24, 24).into()),
+                    Kind::Unspecified,
                 ));
             }
         }

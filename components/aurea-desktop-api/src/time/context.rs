@@ -57,4 +57,3 @@ pub enum TimeContextError {
     Unavailable,
     InconsistentSnapshot,
 }
-

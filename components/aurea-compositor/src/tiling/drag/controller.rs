@@ -10,11 +10,9 @@
 //! returned geometry without duplicating threshold or offset policy.
 
 use super::{
+    DragSession, SnapPreview, TileRect,
     gesture::{MoveGesture, MoveGestureState},
     preview_at,
-    DragSession,
-    SnapPreview,
-    TileRect,
 };
 
 /// Geometry update produced by one pointer sample.
@@ -139,7 +137,10 @@ mod tests {
     #[test]
     fn controller_rejects_non_finite_samples_without_changing_geometry() {
         let mut drag = MoveDragController::begin((240.0, 175.0), window(), 6.0).unwrap();
-        assert_eq!(drag.update((f64::NAN, 175.0), Some(output()), 8), Some(DragUpdate::Pending));
+        assert_eq!(
+            drag.update((f64::NAN, 175.0), Some(output()), 8),
+            Some(DragUpdate::Pending)
+        );
         assert_eq!(
             drag.update((248.0, 175.0), Some(output()), 8),
             Some(DragUpdate::Active {

@@ -11,30 +11,30 @@
 
 use std::{error::Error, fmt};
 
-#[path = "gles/drag_preview.rs"]
-pub mod drag_preview;
-#[path = "gles/tab_strip.rs"]
-pub mod tab_strip;
-#[path = "gles/window_chrome.rs"]
-pub mod window_chrome;
-#[path = "gles/desktop_artwork.rs"]
-pub mod desktop_artwork;
-#[path = "gles/native_cursor.rs"]
-pub mod native_cursor;
-#[path = "gles/wallpaper.rs"]
-pub mod wallpaper;
 #[path = "gles/capture_budget.rs"]
 pub mod capture_budget;
-#[path = "gles/capture_target.rs"]
-pub mod capture_target;
-#[path = "gles/capture_target_pool.rs"]
-pub mod capture_target_pool;
-#[path = "gles/capture_render.rs"]
-pub mod capture_render;
 #[path = "gles/capture_output.rs"]
 pub mod capture_output;
 #[path = "gles/capture_readback.rs"]
 pub mod capture_readback;
+#[path = "gles/capture_render.rs"]
+pub mod capture_render;
+#[path = "gles/capture_target.rs"]
+pub mod capture_target;
+#[path = "gles/capture_target_pool.rs"]
+pub mod capture_target_pool;
+#[path = "gles/desktop_artwork.rs"]
+pub mod desktop_artwork;
+#[path = "gles/drag_preview.rs"]
+pub mod drag_preview;
+#[path = "gles/native_cursor.rs"]
+pub mod native_cursor;
+#[path = "gles/tab_strip.rs"]
+pub mod tab_strip;
+#[path = "gles/wallpaper.rs"]
+pub mod wallpaper;
+#[path = "gles/window_chrome.rs"]
+pub mod window_chrome;
 
 use smithay::backend::{
     allocator::{format::FormatSet, gbm::GbmDevice},

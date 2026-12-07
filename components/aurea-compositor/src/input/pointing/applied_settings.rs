@@ -40,4 +40,3 @@ impl AppliedTouchpadSettings {
         self.profiles.is_empty()
     }
 }
-

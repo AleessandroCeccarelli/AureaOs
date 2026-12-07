@@ -8,7 +8,10 @@
 use smithay::backend::{
     allocator::Fourcc,
     renderer::{
-        element::{Kind, texture::{TextureBuffer, TextureRenderElement}},
+        element::{
+            Kind,
+            texture::{TextureBuffer, TextureRenderElement},
+        },
         gles::{GlesRenderer, GlesTexture},
     },
 };
@@ -77,8 +80,12 @@ impl GlesDragPreviewCache {
                 f64::from(rect.y.saturating_sub(output_origin.1)) * output_scale,
             );
             let physical_size = (
-                (f64::from(rect.width) * output_scale).round().clamp(1.0, 16384.0) as i32,
-                (f64::from(rect.height) * output_scale).round().clamp(1.0, 16384.0) as i32,
+                (f64::from(rect.width) * output_scale)
+                    .round()
+                    .clamp(1.0, 16384.0) as i32,
+                (f64::from(rect.height) * output_scale)
+                    .round()
+                    .clamp(1.0, 16384.0) as i32,
             );
             let logical_location = (
                 physical_location.0 / output_scale,
@@ -87,7 +94,8 @@ impl GlesDragPreviewCache {
             let logical_size: Size<i32, smithay::utils::Logical> = (
                 (f64::from(physical_size.0) / output_scale).round() as i32,
                 (f64::from(physical_size.1) / output_scale).round() as i32,
-            ).into();
+            )
+                .into();
             elements.push(TextureRenderElement::from_texture_buffer(
                 logical_location,
                 texture,
@@ -98,7 +106,10 @@ impl GlesDragPreviewCache {
             ));
         };
 
-        for rect in [Some(preview.primary), preview.secondary].into_iter().flatten() {
+        for rect in [Some(preview.primary), preview.secondary]
+            .into_iter()
+            .flatten()
+        {
             append_rect(rect, opacity * 0.72);
 
             let border = 2_i32;

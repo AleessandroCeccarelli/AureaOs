@@ -65,4 +65,3 @@ impl From<WallpaperAsset> for WallpaperManager {
         }
     }
 }
-

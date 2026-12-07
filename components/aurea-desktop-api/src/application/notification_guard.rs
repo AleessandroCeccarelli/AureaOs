@@ -13,8 +13,7 @@
 use std::sync::Arc;
 
 use super::{
-    ApplicationCapability, AuthenticatedApplication, PermissionBroker,
-    PermissionBrokerError,
+    ApplicationCapability, AuthenticatedApplication, PermissionBroker, PermissionBrokerError,
 };
 use crate::notifications::{
     NotificationError, NotificationId, NotificationProvider, NotificationRequest,
@@ -27,10 +26,7 @@ pub struct AuthorizedNotificationProvider {
 }
 
 impl AuthorizedNotificationProvider {
-    pub fn new(
-        broker: Arc<dyn PermissionBroker>,
-        provider: Arc<dyn NotificationProvider>,
-    ) -> Self {
+    pub fn new(broker: Arc<dyn PermissionBroker>, provider: Arc<dyn NotificationProvider>) -> Self {
         Self { broker, provider }
     }
 
@@ -61,12 +57,13 @@ impl AuthorizedNotificationProvider {
         &self,
         caller: &AuthenticatedApplication,
     ) -> Result<(), NotificationError> {
-        match self.broker.has_active_grant(caller, ApplicationCapability::Notifications) {
+        match self
+            .broker
+            .has_active_grant(caller, ApplicationCapability::Notifications)
+        {
             Ok(true) => Ok(()),
             Ok(false) => Err(NotificationError::AccessDenied),
-            Err(PermissionBrokerError::PermissionDenied) => {
-                Err(NotificationError::AccessDenied)
-            }
+            Err(PermissionBrokerError::PermissionDenied) => Err(NotificationError::AccessDenied),
             Err(_) => Err(NotificationError::Unavailable),
         }
     }

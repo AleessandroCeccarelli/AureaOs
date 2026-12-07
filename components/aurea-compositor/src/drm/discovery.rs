@@ -242,4 +242,3 @@ pub fn discover_connected_outputs(
 
     Ok(descriptors)
 }
-

@@ -35,4 +35,3 @@ fn civil_from_days(days_since_epoch: i64) -> (i64, i64, i64) {
     year += i64::from(month <= 2);
     (year, month, day)
 }
-

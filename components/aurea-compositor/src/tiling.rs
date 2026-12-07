@@ -146,7 +146,12 @@ pub fn automatic_layout<Id: Clone>(
     // Return before selecting split parameters: this mode has no split axis.
     let mut result = Vec::with_capacity(windows.len());
     if config.mode == TilingMode::Stacking {
-        result.extend(windows.iter().cloned().map(|window| TileAssignment { window, rect: area }));
+        result.extend(
+            windows
+                .iter()
+                .cloned()
+                .map(|window| TileAssignment { window, rect: area }),
+        );
         return result;
     }
 
@@ -168,13 +173,19 @@ pub fn automatic_layout<Id: Clone>(
         TilingMode::Floating => return Vec::new(),
     };
     if windows.len() == 1 {
-        result.push(TileAssignment { window: windows[0].clone(), rect: area });
+        result.push(TileAssignment {
+            window: windows[0].clone(),
+            rect: area,
+        });
         return result;
     }
 
     let (master, stack) = split_rect(area, axis, master_ratio, gap);
     if let Some(rect) = master {
-        result.push(TileAssignment { window: windows[0].clone(), rect });
+        result.push(TileAssignment {
+            window: windows[0].clone(),
+            rect,
+        });
     }
     if let Some(stack) = stack {
         split_balanced(
@@ -223,7 +234,12 @@ fn split_rect(
             let second = available.saturating_sub(first);
             (
                 TileRect::new(area.x, area.y, first, area.height),
-                TileRect::new(area.x.saturating_add(first).saturating_add(gap), area.y, second, area.height),
+                TileRect::new(
+                    area.x.saturating_add(first).saturating_add(gap),
+                    area.y,
+                    second,
+                    area.height,
+                ),
             )
         }
         SplitAxis::Vertical => {
@@ -232,7 +248,12 @@ fn split_rect(
             let second = available.saturating_sub(first);
             (
                 TileRect::new(area.x, area.y, area.width, first),
-                TileRect::new(area.x, area.y.saturating_add(first).saturating_add(gap), area.width, second),
+                TileRect::new(
+                    area.x,
+                    area.y.saturating_add(first).saturating_add(gap),
+                    area.width,
+                    second,
+                ),
             )
         }
     }
@@ -250,15 +271,32 @@ fn split_balanced<Id: Clone>(
         return;
     }
     if windows.len() == 1 {
-        output.push(TileAssignment { window: windows[0].clone(), rect: area });
+        output.push(TileAssignment {
+            window: windows[0].clone(),
+            rect: area,
+        });
         return;
     }
 
     let first_count = windows.len().div_ceil(2);
     let (first_area, second_area) = split_rect(area, axis, ratio, gap);
     if let (Some(first_area), Some(second_area)) = (first_area, second_area) {
-        split_balanced(first_area, &windows[..first_count], alternate_axis(axis), ratio, gap, output);
-        split_balanced(second_area, &windows[first_count..], alternate_axis(axis), ratio, gap, output);
+        split_balanced(
+            first_area,
+            &windows[..first_count],
+            alternate_axis(axis),
+            ratio,
+            gap,
+            output,
+        );
+        split_balanced(
+            second_area,
+            &windows[first_count..],
+            alternate_axis(axis),
+            ratio,
+            gap,
+            output,
+        );
     }
 }
 
@@ -271,29 +309,47 @@ mod tests {
     }
 
     fn automatic_config() -> TilingConfig {
-        TilingConfig { mode: TilingMode::Automatic, ..TilingConfig::default() }
+        TilingConfig {
+            mode: TilingMode::Automatic,
+            ..TilingConfig::default()
+        }
     }
 
     #[test]
     fn one_window_uses_the_inset_work_area() {
         let layout = automatic_layout(area(), &[7], automatic_config());
-        assert_eq!(layout, vec![TileAssignment {
-            window: 7,
-            rect: TileRect { x: 8, y: 8, width: 1904, height: 1064 },
-        }]);
+        assert_eq!(
+            layout,
+            vec![TileAssignment {
+                window: 7,
+                rect: TileRect {
+                    x: 8,
+                    y: 8,
+                    width: 1904,
+                    height: 1064
+                },
+            }]
+        );
     }
 
     #[test]
     fn two_windows_respect_master_ratio_and_gap() {
-        let layout = automatic_layout(area(), &[1, 2], TilingConfig {
-            mode: TilingMode::Manual,
-            axis: SplitAxis::Horizontal,
-            master_ratio: SplitRatio::new(600).unwrap(),
-            ..TilingConfig::default()
-        });
+        let layout = automatic_layout(
+            area(),
+            &[1, 2],
+            TilingConfig {
+                mode: TilingMode::Manual,
+                axis: SplitAxis::Horizontal,
+                master_ratio: SplitRatio::new(600).unwrap(),
+                ..TilingConfig::default()
+            },
+        );
         assert_eq!(layout.len(), 2);
         assert_eq!(layout[0].rect.x, 8);
-        assert_eq!(layout[1].rect.x, layout[0].rect.x + layout[0].rect.width + 8);
+        assert_eq!(
+            layout[1].rect.x,
+            layout[0].rect.x + layout[0].rect.width + 8
+        );
         assert_eq!(layout[0].rect.width, 1137);
     }
 
@@ -320,40 +376,79 @@ mod tests {
 
     #[test]
     fn manual_mode_uses_the_selected_split_direction_and_ratio() {
-        let layout = automatic_layout(area(), &[1, 2], TilingConfig {
-            mode: TilingMode::Manual,
-            axis: SplitAxis::Vertical,
-            master_ratio: SplitRatio::new(650).unwrap(),
-            ..automatic_config()
-        });
+        let layout = automatic_layout(
+            area(),
+            &[1, 2],
+            TilingConfig {
+                mode: TilingMode::Manual,
+                axis: SplitAxis::Vertical,
+                master_ratio: SplitRatio::new(650).unwrap(),
+                ..automatic_config()
+            },
+        );
         assert!(layout[1].rect.y > layout[0].rect.y);
         assert_eq!(layout[0].rect.height, 686);
     }
 
     #[test]
     fn floating_mode_does_not_assign_geometry() {
-        let layout = automatic_layout(area(), &[1, 2, 3], TilingConfig {
-            mode: TilingMode::Floating,
-            ..TilingConfig::default()
-        });
+        let layout = automatic_layout(
+            area(),
+            &[1, 2, 3],
+            TilingConfig {
+                mode: TilingMode::Floating,
+                ..TilingConfig::default()
+            },
+        );
         assert!(layout.is_empty());
     }
 
     #[test]
     fn stacking_mode_overlaps_windows_without_changing_their_order() {
         let ids = [3, 1, 2];
-        let layout = automatic_layout(area(), &ids, TilingConfig {
-            mode: TilingMode::Stacking,
-            ..TilingConfig::default()
-        });
-        assert_eq!(layout.iter().map(|tile| tile.window).collect::<Vec<_>>(), ids);
+        let layout = automatic_layout(
+            area(),
+            &ids,
+            TilingConfig {
+                mode: TilingMode::Stacking,
+                ..TilingConfig::default()
+            },
+        );
+        assert_eq!(
+            layout.iter().map(|tile| tile.window).collect::<Vec<_>>(),
+            ids
+        );
         assert!(layout.iter().all(|tile| tile.rect == layout[0].rect));
     }
 
     #[test]
     fn empty_or_too_small_work_areas_are_safe() {
-        assert!(automatic_layout(TileRect { x: 0, y: 0, width: 0, height: 10 }, &[1], TilingConfig::default()).is_empty());
-        assert!(automatic_layout(TileRect { x: 0, y: 0, width: 12, height: 12 }, &[1], TilingConfig::default()).is_empty());
+        assert!(
+            automatic_layout(
+                TileRect {
+                    x: 0,
+                    y: 0,
+                    width: 0,
+                    height: 10
+                },
+                &[1],
+                TilingConfig::default()
+            )
+            .is_empty()
+        );
+        assert!(
+            automatic_layout(
+                TileRect {
+                    x: 0,
+                    y: 0,
+                    width: 12,
+                    height: 12
+                },
+                &[1],
+                TilingConfig::default()
+            )
+            .is_empty()
+        );
     }
 
     #[test]
@@ -367,7 +462,14 @@ mod tests {
     fn recursive_layout_keeps_all_windows_when_space_allows() {
         let ids = [10, 11, 12, 13, 14];
         let layout = automatic_layout(area(), &ids, automatic_config());
-        assert_eq!(layout.iter().map(|tile| tile.window).collect::<Vec<_>>(), ids);
-        assert!(layout.iter().all(|tile| tile.rect.width > 0 && tile.rect.height > 0));
+        assert_eq!(
+            layout.iter().map(|tile| tile.window).collect::<Vec<_>>(),
+            ids
+        );
+        assert!(
+            layout
+                .iter()
+                .all(|tile| tile.rect.width > 0 && tile.rect.height > 0)
+        );
     }
 }

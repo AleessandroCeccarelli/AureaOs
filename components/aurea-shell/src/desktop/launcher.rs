@@ -41,4 +41,3 @@ impl LauncherState {
         self.query = query.into();
     }
 }
-

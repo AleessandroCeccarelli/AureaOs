@@ -6,4 +6,3 @@
 //! Shared semantic content state of the desktop Trash.
 
 pub use aurea_desktop_api::desktop::DesktopTrashState as TrashContentsState;
-

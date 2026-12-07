@@ -1,6 +1,10 @@
 use super::{KeyboardLayoutStore, parse_layout};
 use aurea_desktop_api::keyboard::KeyboardLayoutId;
-use std::{fs, path::PathBuf, sync::atomic::{AtomicU64, Ordering}};
+use std::{
+    fs,
+    path::PathBuf,
+    sync::atomic::{AtomicU64, Ordering},
+};
 
 static NEXT_DIRECTORY: AtomicU64 = AtomicU64::new(0);
 
@@ -9,9 +13,8 @@ struct TestDirectory(PathBuf);
 impl TestDirectory {
     fn new() -> Self {
         let id = NEXT_DIRECTORY.fetch_add(1, Ordering::Relaxed);
-        let path = std::env::temp_dir().join(format!(
-            "aurea-keyboard-store-{}-{id}", std::process::id()
-        ));
+        let path =
+            std::env::temp_dir().join(format!("aurea-keyboard-store-{}-{id}", std::process::id()));
         let _ = fs::remove_dir_all(&path);
         fs::create_dir_all(&path).unwrap();
         Self(path)
@@ -83,5 +86,8 @@ fn malformed_persisted_layout_is_reported_as_invalid_data() {
     fs::write(&path, "layout=us\nvariant=bad variant\n").unwrap();
     let store = KeyboardLayoutStore { path };
 
-    assert_eq!(store.load().unwrap_err().kind(), std::io::ErrorKind::InvalidData);
+    assert_eq!(
+        store.load().unwrap_err().kind(),
+        std::io::ErrorKind::InvalidData
+    );
 }

@@ -99,4 +99,3 @@ fn round_div(value: i128, denominator: i128) -> Option<i128> {
             .map(|adjusted| adjusted / denominator)
     }
 }
-
