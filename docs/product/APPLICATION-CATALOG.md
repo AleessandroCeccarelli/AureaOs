@@ -29,7 +29,7 @@ Rust is the primary programming language for AureaOS-developed applications and 
 
 OpenGL ES 2 through EGL using Smithay is the exclusive compositor graphics path. Its complete rendering and physical presentation pipeline still requires hardware validation.
 
-No native UI toolkit has been selected. System-wide spellcheck/autocorrect, a personal dictionary, local-first desktop services and optional future account synchronization are design directions, not implemented components. The current `aurea-desktop-api` crate defines internal contracts between desktop crates; it is not yet a stable public application SDK or a complete permission broker.
+No native UI toolkit has been selected. System-wide spellcheck/autocorrect, a personal dictionary, local-first desktop services and optional future account synchronization are design directions, not implemented components. The current `aurea-desktop-api` crate defines shared contracts between desktop crates and now includes an initial application-facing module for API versions, application IDs, capability declarations and manifest validation. It is not yet a stable public application SDK, IPC transport or complete permission broker. See [Application API Architecture](../architecture/AUREAOS-APPLICATION-API-ARCHITECTURE.md).
 
 ## Catalog
 
