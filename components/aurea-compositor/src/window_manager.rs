@@ -6,6 +6,7 @@
 //! Top-level window management.
 
 use smithay::{
+    desktop::Window,
     reexports::wayland_server::protocol::wl_surface::WlSurface,
     utils::{Point, Size},
     wayland::shell::xdg::ToplevelSurface,
@@ -170,6 +171,31 @@ impl WindowManager {
             .into_iter()
             .map(|window| (&window.surface, window.location))
             .collect()
+    }
+
+    /// Returns the active-workspace geometry needed to begin a window move.
+    ///
+    /// The position is the compositor-owned toplevel origin, while the size
+    /// comes from the current XDG window geometry. Unmapped, dead, and
+    /// background-workspace surfaces are deliberately excluded.
+    pub(crate) fn mapped_toplevel_drag_geometry(
+        &self,
+        surface: &WlSurface,
+    ) -> Option<((i32, i32), (i32, i32))> {
+        let toplevel = self.toplevels.iter().find(|window| {
+            window.surface.alive()
+                && window.mapped
+                && window.workspace == self.active_workspace
+                && window.surface.wl_surface() == surface
+        })?;
+        let geometry = Window::new_wayland_window(toplevel.surface.clone()).geometry();
+        if geometry.size.w <= 0 || geometry.size.h <= 0 {
+            return None;
+        }
+        Some((
+            (toplevel.location.x, toplevel.location.y),
+            (geometry.size.w, geometry.size.h),
+        ))
     }
 
     /// Sets the logical position of a managed toplevel.
