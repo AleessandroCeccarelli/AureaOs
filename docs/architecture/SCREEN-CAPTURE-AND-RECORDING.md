@@ -207,3 +207,12 @@ This is deliberately a worker pump contract, not a background thread or executor
 `aurea-desktop-api` now provides `BrokerCaptureBatchAuthorizer`. It checks the active screen grant and, for recordings, the exact system-audio and/or microphone grants selected by the immutable capture request before each worker batch. A missing grant stops the session's source controller before the worker is told authorization was denied. Broker errors also stop source access and fail closed.
 
 The adapter does not own the capture coordinator and therefore does not itself transition the session record to `Revoked`. The capture service must treat `AuthorizationDenied` as a revocation event, synchronize the session lifecycle through `CaptureRuntime::revoke` (or its equivalent owner-side transition), and must not schedule further batches. If source shutdown fails, the adapter reports the failure as unavailable; the service must retain the session as unsafe-to-resume and retry cleanup. This is a permission-to-worker bridge, not a running daemon or a concrete compositor/PipeWire source implementation.
+
+
+### Session-bound non-blocking frame inbox
+
+The capture core now includes `CaptureFrameInbox`, a bounded, session-bound handoff shared by a frame producer and the capture worker. A producer must supply the exact session ID and uses a non-blocking try-lock operation. Wrong-session frames, closed sessions, lock contention and queue saturation are reported distinctly; none of these conditions waits for the encoder or compositor presentation loop.
+
+The worker can process the inbox through the same non-blocking lock. If authorization or sink processing moves the worker out of its Running state, the inbox is marked closed while the queue lock is still held, preventing a producer from racing in another frame after the worker has stopped. The inbox uses the existing bounded `CaptureFrameQueue`; it does not introduce a second queue or an unbounded channel.
+
+The desktop API re-exports the renderer-neutral frame, inbox and session types for a future compositor adapter. This establishes only the CPU-frame handoff boundary. The active Smithay GLES/DRM renderer still does not expose a capture-owned final-scene target or deliver readback bytes to this inbox. No GPU readback, compositor wiring, PNG output or media encoding is claimed.
