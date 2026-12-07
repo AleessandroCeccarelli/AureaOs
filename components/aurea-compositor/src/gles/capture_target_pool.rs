@@ -94,7 +94,3 @@ impl GlesCaptureTargetPool {
         self.budget
     }
 }
-
-/// Invalid target identifier returned to a caller.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct InvalidCaptureTargetId;
