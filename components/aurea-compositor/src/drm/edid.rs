@@ -116,6 +116,36 @@ impl EdidInfo {
         Some((width_cm * 10, height_cm * 10))
     }
 
+    /// Returns the EDID chromaticity coordinates in 1/1024 units.
+    ///
+    /// Entries are red, green, blue, and white point respectively. These are
+    /// sink declarations, not measurements of the active GPU output or proof
+    /// that a color transform is applied. An all-zero set is unspecified.
+    pub fn chromaticity_coordinates_1024(&self) -> Option<[(u16, u16); 4]> {
+        let low_x = self.raw[25];
+        let low_y = self.raw[26];
+        let high = &self.raw[27..35];
+        let coordinates = [
+            (
+                (u16::from(high[0]) << 2) | u16::from((low_x >> 6) & 0x03),
+                (u16::from(high[1]) << 2) | u16::from((low_y >> 6) & 0x03),
+            ),
+            (
+                (u16::from(high[2]) << 2) | u16::from((low_x >> 4) & 0x03),
+                (u16::from(high[3]) << 2) | u16::from((low_y >> 4) & 0x03),
+            ),
+            (
+                (u16::from(high[4]) << 2) | u16::from((low_x >> 2) & 0x03),
+                (u16::from(high[5]) << 2) | u16::from((low_y >> 2) & 0x03),
+            ),
+            (
+                (u16::from(high[6]) << 2) | u16::from(low_x & 0x03),
+                (u16::from(high[7]) << 2) | u16::from(low_y & 0x03),
+            ),
+        ];
+        coordinates.iter().any(|(x, y)| *x != 0 || *y != 0).then_some(coordinates)
+    }
+
     /// Converts the monitor's EDID declaration into the public sink-only
     /// capability model. This is metadata for display settings, not proof that
     /// the active GPU and KMS link can transmit an HDR signal.
@@ -186,4 +216,28 @@ mod tests {
         let edid = EdidInfo::parse(&valid_edid(0, 34)).unwrap();
         assert_eq!(edid.physical_size_mm(), None);
     }
+
+    #[test]
+    fn decodes_edid_chromaticity_coordinates() {
+        let mut bytes = valid_edid(60, 34);
+        // High eight bits plus packed low two bits for each x/y coordinate.
+        bytes[25] = 0b01_10_11_00;
+        bytes[26] = 0b00_01_10_11;
+        bytes[27..35].copy_from_slice(&[0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37]);
+        bytes[127] = 0_u8.wrapping_sub(
+            bytes[..127].iter().fold(0_u8, |sum, byte| sum.wrapping_add(*byte)),
+        );
+        let edid = EdidInfo::parse(&bytes).unwrap();
+        assert_eq!(
+            edid.chromaticity_coordinates_1024(),
+            Some([(0xC1, 0xC0), (0xC6, 0xCD), (0xD3, 0xD6), (0xD8, 0xDD)])
+        );
+    }
+
+    #[test]
+    fn leaves_unspecified_chromaticity_unknown() {
+        let edid = EdidInfo::parse(&valid_edid(60, 34)).unwrap();
+        assert_eq!(edid.chromaticity_coordinates_1024(), None);
+    }
+
 }
