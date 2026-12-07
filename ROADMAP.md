@@ -428,3 +428,6 @@ The desktop API now provides `BrokerCaptureBatchAuthorizer`, which rechecks the 
 **Session-bound frame ingress — 7 December 2026**
 
 The capture core now has a bounded `CaptureFrameInbox` shared by frame producers and the worker. Producers submit only against the exact session ID and use try-lock access; contention, full queues, closed sessions and wrong-session submissions are rejected without waiting. The worker processes the same inbox with non-blocking access and closes it atomically under the queue lock whenever authorization or sink failure stops processing. The desktop API re-exports the renderer-neutral handoff types for a future compositor adapter. The active Smithay renderer is not yet wired to a capture-owned target or readback path. No tests, formatting, build, cargo check, CI or ISO build were run.
+
+
+The worker's explicit stop operation also closes the session inbox before publishing the Stopped state. Lock contention makes shutdown retryable rather than falsely reporting completion while producers may still enqueue.
