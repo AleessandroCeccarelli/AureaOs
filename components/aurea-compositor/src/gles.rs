@@ -11,6 +11,8 @@
 
 use std::{error::Error, fmt};
 
+#[path = "gles/drag_preview.rs"]
+pub mod drag_preview;
 #[path = "gles/desktop_artwork.rs"]
 pub mod desktop_artwork;
 #[path = "gles/native_cursor.rs"]
