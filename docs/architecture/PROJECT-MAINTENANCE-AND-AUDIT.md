@@ -1080,3 +1080,23 @@ Commit artwork di riferimento: `01a2388`, `bcdc24c`, `14a8cb9`, `f1f1cef`, `4838
 ### Stato di verifica
 
 Le modifiche sono state pubblicate su `main`. Per esplicita indicazione operativa non sono stati eseguiti rustfmt, Cargo check/build/test, CI, build ISO o prove hardware. Il comportamento descritto è quindi implementato nel sorgente ma non ancora verificato a runtime. Il trasferimento esplicito della finestra attiva tra i quattro workspace è ora associato alle scorciatoie `Super+Ctrl+Shift+Freccia sinistra/destra`. Resta da completare e rifinire l'interazione completa tra layout manuali, floating e riaggancio automatico.
+
+## Stato operativo aggiornato — 7 dicembre 2026 — Controlli rapidi del tiling
+
+### Codice presente su main
+
+- `components/aurea-compositor/src/input/shortcuts/action.rs`: azioni semantiche separate per aumento/diminuzione proporzione master, cambio orientamento e ripristino del rapporto bilanciato.
+- `components/aurea-compositor/src/input/shortcuts/workspace.rs`: associazioni dedicate `Super+Ctrl+Alt+Freccia`, senza sovrapporsi alla navigazione workspace `Super+Ctrl+Freccia` o al trasferimento finestre `Super+Ctrl+Shift+Freccia`.
+- `components/aurea-compositor/src/compositor/keyboard_shortcuts.rs`: applicazione delle preferenze al workspace attivo attraverso le API di tiling già esistenti; ogni modifica aggiorna il layout e mantiene separati i quattro workspace.
+
+### Comandi disponibili
+
+- `Super+Ctrl+Alt+Freccia destra`: aumenta la proporzione dell'area master di 5 punti percentuali, fino a 90%.
+- `Super+Ctrl+Alt+Freccia sinistra`: riduce la proporzione di 5 punti percentuali, fino a 10%.
+- `Super+Ctrl+Alt+Freccia su`: inverte l'orientamento dello split manuale.
+- `Super+Ctrl+Alt+Freccia giù`: ripristina il rapporto master 50/50.
+- Le preferenze sono applicate al workspace attivo e conservate indipendentemente negli altri workspace. Il motore automatico continua a scegliere il proprio rapporto in base alla geometria del monitor; il rapporto manuale è quello modificato da queste scorciatoie.
+
+### Stato di verifica
+
+Le modifiche sono state pubblicate su `main`. Per la regola operativa concordata non sono stati eseguiti rustfmt, Cargo check/build/test, CI, build ISO o prove hardware. I comandi sono quindi presenti nel sorgente ma non ancora verificati a runtime. Il ridimensionamento diretto trascinando il divisore tra finestre resta un blocco distinto da implementare.
