@@ -35,6 +35,13 @@ jobs:
           fetch-depth: 1
       - name: Mark checkout safe for the privileged Fedora container
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Validate ISO diagnostic shell scripts
+        run: |
+          bash -n tools/iso/build-live-iso.sh
+          bash -n tools/iso/validate-live-image.sh
+          bash -n tools/iso/test-uefi-boot.sh
+          bash -n tools/iso/scripts/aurea-live-session
+          bash -n tools/iso/scripts/aurea-diagnose
       - name: Build diagnostic Live ISO
         env:
           OUTPUT_DIR: /tmp/aureaos-iso
