@@ -3,7 +3,7 @@
 # Window Chrome Specification
 
 **Status:** Design specification
-**Primary usability reference:** Familiar Windows desktop conventions
+**Primary usability reference:** Familiar Windows desktop conventions, with a Windows 11/12-inspired visual direction
 
 ## Shared structure
 
@@ -25,7 +25,7 @@ Use the shared window surface, border, radius and shadow tokens. The title bar s
 - **Minimize:** hides the window while keeping the application represented in the dock's running-app area.
 - **Maximize:** fills the available work area without covering reserved system surfaces.
 - **Restore:** returns to the previous window geometry.
-- **Close:** closes the window and protects unsaved work through the application's normal confirmation/save flow.
+- **Close:** sends the standard XDG close request; the application remains responsible for protecting unsaved work through its normal confirmation/save flow.
 
 Maximize and restore use one control with a clear state. Hover, pressed, focused and disabled states are consistent across applications. Close must remain visually distinguishable without using alarming styling during ordinary use.
 
@@ -42,3 +42,17 @@ Use shared semantic tokens. Keep title and controls legible in light and dark th
 ## Implementation boundary
 
 This document defines visual and interaction expectations. Window movement, focus, decoration ownership, resizing, snapping and presentation belong to compositor and shell, not CSS or application-specific imitation.
+
+
+## AureaOS shared caption controls
+
+The shared caption control order is **Minimize, Maximize/Restore, Close**, aligned to the top-right edge. Use the retained Microsoft Fluent UI System Icons through the Human Interfaces semantic catalog:
+
+- `window-minimize` → Fluent `Subtract` (regular/filled).
+- `window-maximize` → Fluent `Maximize` (regular/filled).
+- `window-restore` → Fluent `Window` (regular/filled).
+- `window-close` → Fluent `Dismiss` (regular/filled).
+
+Minimize keeps the Wayland toplevel alive and hides it from the visible scene; the Dock must retain a running-app entry that restores it. Maximize uses the containing output's logical work area and stores the previous geometry; Restore reapplies that geometry. Close sends `xdg_toplevel.close` and does not forcibly destroy client state.
+
+The Human Interfaces symbol catalog exposes these semantic names. The compositor state/API foundation is implemented, including XDG maximize/minimize request handling. The shared title-bar drawing, button hit targets, hover/pressed states, Dock running-app restore integration and end-to-end pointer wiring are still implementation work; do not mark the complete caption UI as finished until those are connected.
