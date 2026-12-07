@@ -21,4 +21,3 @@ pub(crate) fn request(_action: PowerAction) -> io::Result<()> {
         "AureaOS Power Management service is not available; no power action was executed",
     ))
 }
-
