@@ -14,6 +14,7 @@ use aurea_desktop_api::{
     desktop_interaction::DesktopInteractionSender,
     display::DisplayColorController,
     input::{DesktopPointerBehaviorCommand, PointerSettingsCommand, TouchpadSettingsCommand},
+    tiling::TilingSettingsController,
     keyboard::KeyboardLayoutId,
 };
 
@@ -107,6 +108,7 @@ impl CompositorFactory for WaylandCompositorFactory {
         touchpad_settings: std::sync::mpsc::Receiver<TouchpadSettingsCommand>,
         pointer_settings: std::sync::mpsc::Receiver<PointerSettingsCommand>,
         desktop_pointer_behavior: std::sync::mpsc::Receiver<DesktopPointerBehaviorCommand>,
+        tiling_settings: TilingSettingsController,
     ) -> io::Result<Box<dyn CompositorService>> {
         let mut server = WaylandServer::new_with_primary_drm(
             &self.socket_name,
@@ -117,6 +119,7 @@ impl CompositorFactory for WaylandCompositorFactory {
             touchpad_settings,
             pointer_settings,
             desktop_pointer_behavior,
+            tiling_settings,
         )?;
         if let Some(state) = self.initial_trash_state {
             server.set_trash_state(state);
