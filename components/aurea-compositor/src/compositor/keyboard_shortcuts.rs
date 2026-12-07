@@ -43,6 +43,10 @@ impl AureaCompositor {
                     | ShortcutAction::DismissPanel
                     | ShortcutAction::MoveActiveWindowToPreviousWorkspace
                     | ShortcutAction::MoveActiveWindowToNextWorkspace
+                    | ShortcutAction::IncreaseTilingMasterRatio
+                    | ShortcutAction::DecreaseTilingMasterRatio
+                    | ShortcutAction::ToggleTilingSplitAxis
+                    | ShortcutAction::ResetTilingMasterRatio
                     | ShortcutAction::ToggleLauncher => unreachable!(),
                 };
 
@@ -74,6 +78,36 @@ impl AureaCompositor {
                 self.refresh_pointer_focus_at_current_location();
                 self.request_all_output_frames();
                 true
+            }
+            ShortcutAction::IncreaseTilingMasterRatio
+            | ShortcutAction::DecreaseTilingMasterRatio
+            | ShortcutAction::ResetTilingMasterRatio => {
+                let workspace = self.window_manager.active_workspace();
+                let Some(config) = self.workspace_tiling_config(workspace) else {
+                    return false;
+                };
+                let ratio = match action {
+                    ShortcutAction::IncreaseTilingMasterRatio => {
+                        config.master_ratio.per_mille().saturating_add(50).min(900)
+                    }
+                    ShortcutAction::DecreaseTilingMasterRatio => {
+                        config.master_ratio.per_mille().saturating_sub(50).max(100)
+                    }
+                    ShortcutAction::ResetTilingMasterRatio => 500,
+                    _ => unreachable!("matched only master-ratio actions"),
+                };
+                self.set_workspace_tiling_ratio(workspace, ratio)
+            }
+            ShortcutAction::ToggleTilingSplitAxis => {
+                let workspace = self.window_manager.active_workspace();
+                let Some(config) = self.workspace_tiling_config(workspace) else {
+                    return false;
+                };
+                let axis = match config.axis {
+                    crate::tiling::SplitAxis::Horizontal => crate::tiling::SplitAxis::Vertical,
+                    crate::tiling::SplitAxis::Vertical => crate::tiling::SplitAxis::Horizontal,
+                };
+                self.set_workspace_tiling_axis(workspace, axis)
             }
             ShortcutAction::ShowOverview => self
                 .desktop_interactions
