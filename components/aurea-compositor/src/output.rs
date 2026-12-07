@@ -72,6 +72,7 @@ pub struct DisplayOutput {
     enabled: bool,
     physical_size_mm: Option<(u32, u32)>,
     sink_hdr_advertised: Option<aurea_desktop_api::display::DisplayHdrCapabilities>,
+    sink_chromaticities: Option<aurea_desktop_api::display::DisplaySinkChromaticities>,
 }
 
 impl DisplayOutput {
@@ -100,6 +101,7 @@ impl DisplayOutput {
             enabled: true,
             physical_size_mm: None,
             sink_hdr_advertised: None,
+            sink_chromaticities: None,
         })
     }
 
@@ -168,6 +170,21 @@ impl DisplayOutput {
         &self,
     ) -> Option<aurea_desktop_api::display::DisplayHdrCapabilities> {
         self.sink_hdr_advertised
+    }
+
+    /// Returns chromaticity coordinates declared by the monitor's EDID.
+    pub fn sink_chromaticities(
+        &self,
+    ) -> Option<aurea_desktop_api::display::DisplaySinkChromaticities> {
+        self.sink_chromaticities
+    }
+
+    /// Attaches sink EDID chromaticities without asserting active output gamut.
+    pub fn set_sink_chromaticities(
+        &mut self,
+        chromaticities: Option<aurea_desktop_api::display::DisplaySinkChromaticities>,
+    ) {
+        self.sink_chromaticities = chromaticities;
     }
 
     /// Attaches sink-only HDR declarations; this does not verify the active link.
