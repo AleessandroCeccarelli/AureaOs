@@ -492,7 +492,7 @@ impl WindowManager {
     pub(crate) fn active_window_is_fullscreen(&self) -> bool {
         use smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel;
 
-        self.mapped_toplevels().last().is_some_and(|surface| {
+        self.visible_toplevels_with_location().last().is_some_and(|(surface, _)| {
             surface
                 .current_state()
                 .states
@@ -509,6 +509,7 @@ impl WindowManager {
                 toplevel.surface.alive()
                     && toplevel.mapped
                     && toplevel.workspace == self.active_workspace
+                    && self.is_active_tab_member(toplevel.surface.wl_surface())
             })
             .map(|toplevel| toplevel.surface.wl_surface().clone())
     }
