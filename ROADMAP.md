@@ -431,3 +431,7 @@ The capture core now has a bounded `CaptureFrameInbox` shared by frame producers
 
 
 The worker's explicit stop operation closes the session inbox only after its queued frames have been delivered. Pending frames or lock contention make shutdown retryable rather than falsely reporting completion while work remains or producers may still enqueue.
+
+**Compositor capture handoff — 7 December 2026**
+
+The compositor now exposes `CompositorCapturePublisher`, a small session-scoped CPU-frame delivery adapter over the desktop API's bounded `CaptureFrameInbox`. It accepts only fully-owned `CaptureFrame` values, binds publication to the inbox's exact session ID and surfaces backpressure/closed/contention outcomes without waiting for the encoder. The adapter does not read GPU memory or claim to capture the final scene. The active Smithay GLES2/EGL renderer still has no capture-owned target or asynchronous readback path, and the publisher is not wired into `render_output`. The capture architecture documents have been corrected to describe the active Smithay/GBM/KMS ownership model rather than the removed historical renderer design. No tests, formatting, build, cargo check, CI or ISO build were run.
