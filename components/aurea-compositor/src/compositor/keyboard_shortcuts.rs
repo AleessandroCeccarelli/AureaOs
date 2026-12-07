@@ -47,6 +47,7 @@ impl AureaCompositor {
                     | ShortcutAction::DecreaseTilingMasterRatio
                     | ShortcutAction::ToggleTilingSplitAxis
                     | ShortcutAction::ResetTilingMasterRatio
+                    | ShortcutAction::ShowSnapLayouts
                     | ShortcutAction::ToggleLauncher => unreachable!(),
                 };
 
@@ -116,6 +117,10 @@ impl AureaCompositor {
             ShortcutAction::ShowAppExpose => self
                 .desktop_interactions
                 .send(aurea_desktop_api::desktop_interaction::DesktopInteraction::ShowAppExpose)
+                .is_ok(),
+            ShortcutAction::ShowSnapLayouts => self
+                .desktop_interactions
+                .send(aurea_desktop_api::desktop_interaction::DesktopInteraction::ShowSnapLayouts)
                 .is_ok(),
             ShortcutAction::ToggleLauncher => self
                 .desktop_interactions
