@@ -9,6 +9,8 @@
 //! a pointer position and output work area into a deterministic edge-snap
 //! preview; the compositor owns drag sessions and applies the resulting tile.
 
+pub mod gesture;
+
 use super::TileRect;
 
 /// Edge selected when a dragged window is released near an output boundary.
