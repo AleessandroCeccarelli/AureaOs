@@ -70,6 +70,7 @@ The Rust `aurea_desktop_api::application` module defines:
 - `ManifestError`: explicit validation failures.\n- `CapabilityRequest`, `PermissionDecision`, `PermissionGrantRecord` and `PermissionBroker`: bounded permission requests, explicit consent outcomes, grant metadata and broker operations.\n- `AuthenticatedApplication`: opaque caller context with crate-restricted construction; only a verified transport adapter may create it, and it carries capabilities from trusted installed-manifest metadata.
 - `CapabilityPolicy`: deny-by-default rule evaluator that denies undeclared capabilities, requires consent by default and never auto-approves persistent requests.
 - `GrantRepository`: storage adapter boundary with application-scoped lookup, store, revocation and active-grant checks; session grants carry an explicit session binding.
+- `PermissionBrokerService`: orchestration of policy evaluation, active-grant reuse, explicit consent, grant creation, listing and revocation through injected trusted adapters.
 
 The manifest is metadata, not an authorization token. A trusted installer/launcher and permission broker must independently authenticate the installed application and enforce policy.
 
@@ -148,6 +149,7 @@ Not implemented:
 - permission broker implementation, trusted runtime identity resolver, grant persistence or revocation UI;
 - administrator policy loading, policy migration and operation-time authorization adapters;
 - durable grant repository implementation, encryption/backup policy and session lifecycle integration;
+- concrete consent UI, secure clock/ID adapters, D-Bus service bootstrap and peer identity resolver;
 - concrete external application service providers;
 - conformance test suite.
 
