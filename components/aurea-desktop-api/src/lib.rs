@@ -20,6 +20,7 @@ pub mod notes;
 pub mod notifications;
 pub mod power;
 pub mod time;
+pub mod tiling;
 
 use std::io;
 use std::sync::{
