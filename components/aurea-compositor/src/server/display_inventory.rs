@@ -14,7 +14,7 @@ use std::sync::{
 use aurea_desktop_api::display::{
     DisplayCapabilities, DisplayConfiguration, DisplayConnector, DisplayDescriptor, DisplayEvent,
     DisplayId, DisplayLayout, DisplayManagementMode, DisplayManagerSnapshot, DisplayMode,
-    DisplayPhysicalSize,
+    DisplayPhysicalSize, DisplaySinkChromaticities,
     DisplayOutputConfiguration, DisplayPlacement, DisplayPosition, DisplayRefreshPolicy,
     DisplayScale,
 };
@@ -296,6 +296,7 @@ impl DisplayInventory {
                     current_mode,
                     output.physical_size_mm(),
                     output.sink_hdr_advertised(),
+                    output.sink_chromaticities(),
                 ))
             })
             .collect::<Result<Vec<_>, &'static str>>()?;
@@ -309,7 +310,7 @@ impl DisplayInventory {
         let mut events = Vec::new();
         let mut next_id = self.next_id;
 
-        for (output_id, name, modes, current_mode, physical_size_mm, sink_hdr_advertised) in validated {
+        for (output_id, name, modes, current_mode, physical_size_mm, sink_hdr_advertised, sink_chromaticities) in validated {
             let descriptor = if let Some(existing) = self.outputs.get(&output_id) {
                 let mut updated = existing.clone();
                 let changed = updated.name != name
@@ -321,12 +322,15 @@ impl DisplayInventory {
                             height_mm,
                         })
                     || updated.capabilities.sink_hdr_advertised != sink_hdr_advertised
+                    || updated.capabilities.sink_chromaticities != sink_chromaticities
                     || !updated.connected;
                 updated.name = name;
                 updated.supported_modes = modes;
                 updated.current_mode = Some(current_mode);
                 updated.capabilities.physical_size = physical_size_mm
                     .map(|(width_mm, height_mm)| DisplayPhysicalSize { width_mm, height_mm });
+                updated.capabilities.sink_hdr_advertised = sink_hdr_advertised;
+                updated.capabilities.sink_chromaticities = sink_chromaticities;
                 updated.connected = true;
                 if changed {
                     events.push(DisplayEvent::CapabilitiesChanged(updated.clone()));
@@ -352,6 +356,7 @@ impl DisplayInventory {
                             }
                         }),
                         sink_hdr_advertised,
+                        sink_chromaticities,
                         ..DisplayCapabilities::default()
                     },
                 };
