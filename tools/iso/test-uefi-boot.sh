@@ -47,8 +47,8 @@ OVMF_VARS="${OVMF_VARS:-$(find_firmware 'OVMF_VARS.fd')}"
 [[ -s "$OVMF_VARS" ]] || fail "OVMF_VARS.fd not found; install Fedora's edk2-ovmf package or set OVMF_VARS"
 
 DISPLAY_BACKENDS="$(qemu-system-x86_64 -display help 2>&1 || true)"
-grep -Eq '(^|[[:space:]])gtk([[:space:]]|$)' <<<"$DISPLAY_BACKENDS" \
-    || fail "QEMU GTK display backend is missing; install Fedora's qemu-system-x86 package"
+grep -Eq '(^|[[:space:]])sdl([[:space:]]|$)' <<<"$DISPLAY_BACKENDS" \
+    || fail "QEMU SDL display backend is missing; install Fedora's qemu-ui-sdl package"
 
 
 TEMP="$(mktemp -d "${TMPDIR:-/var/tmp}/aureaos-qemu-uefi.XXXXXX")"
@@ -75,7 +75,7 @@ qemu-system-x86_64 \
     -drive file="$ISO",media=cdrom,readonly=on,format=raw \
     -boot order=d,menu=on \
     -device virtio-vga \
-    -display gtk,gl=off \
+    -display sdl,gl=off \
     -device qemu-xhci \
     -device usb-tablet \
     -device usb-kbd \
