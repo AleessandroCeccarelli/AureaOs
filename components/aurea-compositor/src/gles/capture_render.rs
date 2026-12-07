@@ -10,8 +10,9 @@
 
 use smithay::{
     backend::renderer::{
-        element::{utils::draw_render_elements, RenderElement},
+        element::RenderElement,
         gles::GlesRenderer,
+        utils::draw_render_elements,
         Bind, Color32F, Frame, Renderer,
     },
     utils::{Physical, Rectangle, Size, Transform},
