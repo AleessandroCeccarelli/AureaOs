@@ -36,7 +36,6 @@ impl SnapLayoutPreset {
             output.width.saturating_sub(gap.saturating_mul(2)),
             output.height.saturating_sub(gap.saturating_mul(2)),
         )?;
-        let half_gap = gap / 2;
         match self {
             Self::TwoColumns | Self::ThreeAreas => TileRect::new(
                 inner.x,
