@@ -84,6 +84,46 @@ impl AureaCompositor {
         true
     }
 
+    /// Imports changed Shell preferences on the compositor thread.
+    ///
+    /// The revision check avoids locking the shared settings store on every
+    /// output frame and applies a complete four-workspace snapshot atomically.
+    pub(crate) fn sync_tiling_settings(&mut self) {
+        let revision = self.tiling_settings.revision();
+        if revision == self.tiling_settings_revision {
+            return;
+        }
+
+        let snapshot = self.tiling_settings.snapshot();
+        let mut active_changed = false;
+        for (index, settings) in snapshot.into_iter().enumerate() {
+            let config = crate::tiling::TilingConfig {
+                mode: match settings.mode {
+                    aurea_desktop_api::tiling::TilingMode::Automatic => crate::tiling::TilingMode::Automatic,
+                    aurea_desktop_api::tiling::TilingMode::Manual => crate::tiling::TilingMode::Manual,
+                    aurea_desktop_api::tiling::TilingMode::Floating => crate::tiling::TilingMode::Floating,
+                },
+                axis: match settings.axis {
+                    aurea_desktop_api::tiling::TilingAxis::Horizontal => crate::tiling::SplitAxis::Horizontal,
+                    aurea_desktop_api::tiling::TilingAxis::Vertical => crate::tiling::SplitAxis::Vertical,
+                },
+                master_ratio: crate::tiling::SplitRatio::new(settings.master_ratio)
+                    .unwrap_or(crate::tiling::SplitRatio::EVEN),
+                gap: i32::from(settings.gap),
+            };
+            if self.tiling_configs[index] != config {
+                self.tiling_configs[index] = config;
+                active_changed |= index == self.window_manager.active_workspace();
+            }
+        }
+        self.tiling_settings_revision = revision;
+
+        if active_changed {
+            super::tiling::retile_active_workspace(self);
+            self.request_all_output_frames();
+        }
+    }
+
     /// Returns the tiling preferences for a workspace.
     ///
     /// Invalid workspace indices return None.
@@ -102,6 +142,21 @@ impl AureaCompositor {
             return false;
         };
         *current = config;
+        let shared = aurea_desktop_api::tiling::WorkspaceTilingSettings {
+            mode: match config.mode {
+                crate::tiling::TilingMode::Automatic => aurea_desktop_api::tiling::TilingMode::Automatic,
+                crate::tiling::TilingMode::Manual => aurea_desktop_api::tiling::TilingMode::Manual,
+                crate::tiling::TilingMode::Floating => aurea_desktop_api::tiling::TilingMode::Floating,
+            },
+            axis: match config.axis {
+                crate::tiling::SplitAxis::Horizontal => aurea_desktop_api::tiling::TilingAxis::Horizontal,
+                crate::tiling::SplitAxis::Vertical => aurea_desktop_api::tiling::TilingAxis::Vertical,
+            },
+            master_ratio: config.master_ratio.per_mille(),
+            gap: config.gap.clamp(0, 128) as u16,
+        };
+        self.tiling_settings.set_workspace(workspace, shared);
+        self.tiling_settings_revision = self.tiling_settings.revision();
         if workspace == self.window_manager.active_workspace() {
             super::tiling::retile_active_workspace(self);
             self.request_all_output_frames();
