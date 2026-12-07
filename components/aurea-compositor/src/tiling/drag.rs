@@ -239,8 +239,18 @@ impl DragSession {
 
     /// Returns the window rectangle at the current pointer position.
     pub fn window_rect(&self) -> Option<TileRect> {
-        let x = self.current_pointer.0 - self.pointer_offset.0;
-        let y = self.current_pointer.1 - self.pointer_offset.1;
+        self.window_rect_at(self.current_pointer)
+    }
+
+    /// Computes the window rectangle for an arbitrary pointer sample without
+    /// mutating the session. Pointer-grab implementations can use this to
+    /// validate a motion event before committing it to compositor state.
+    pub fn window_rect_at(&self, pointer: (f64, f64)) -> Option<TileRect> {
+        if !pointer.0.is_finite() || !pointer.1.is_finite() {
+            return None;
+        }
+        let x = pointer.0 - self.pointer_offset.0;
+        let y = pointer.1 - self.pointer_offset.1;
         if x < f64::from(i32::MIN) || x > f64::from(i32::MAX)
             || y < f64::from(i32::MIN) || y > f64::from(i32::MAX)
         {
@@ -320,6 +330,19 @@ mod tests {
             drag.window_rect(),
             Some(TileRect::new(300, 250, 800, 600).unwrap())
         );
+    }
+
+    #[test]
+    fn drag_session_can_preview_arbitrary_pointer_samples_without_mutating_state() {
+        let window = TileRect::new(200, 150, 800, 600).unwrap();
+        let drag = DragSession::begin((240.0, 175.0), window).unwrap();
+
+        assert_eq!(
+            drag.window_rect_at((340.0, 275.0)),
+            Some(TileRect::new(300, 250, 800, 600).unwrap())
+        );
+        assert_eq!(drag.window_rect(), Some(window));
+        assert!(drag.window_rect_at((f64::NAN, 275.0)).is_none());
     }
 
     #[test]
