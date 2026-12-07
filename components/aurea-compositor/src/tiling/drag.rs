@@ -358,6 +358,58 @@ mod tests {
     }
 
     #[test]
+    fn horizontal_window_split_preserves_target_bounds_and_gap() {
+        let target = TileRect::new(120, 80, 1200, 800).unwrap();
+        let gap = 12;
+        let preview = split_preview_over_window((130.0, 480.0), target, gap, 320, 240).unwrap();
+
+        let left = if preview.dragged_rect.x < preview.target_rect.x {
+            preview.dragged_rect
+        } else {
+            preview.target_rect
+        };
+        let right = if preview.dragged_rect.x < preview.target_rect.x {
+            preview.target_rect
+        } else {
+            preview.dragged_rect
+        };
+
+        assert_eq!(left.x, target.x);
+        assert_eq!(right.x + right.width, target.x + target.width);
+        assert_eq!(right.x - (left.x + left.width), gap);
+        assert_eq!(left.y, target.y);
+        assert_eq!(right.y, target.y);
+        assert_eq!(left.height, target.height);
+        assert_eq!(right.height, target.height);
+    }
+
+    #[test]
+    fn vertical_window_split_preserves_target_bounds_and_gap() {
+        let target = TileRect::new(120, 80, 1200, 800).unwrap();
+        let gap = 10;
+        let preview = split_preview_over_window((720.0, 90.0), target, gap, 320, 240).unwrap();
+
+        let top = if preview.dragged_rect.y < preview.target_rect.y {
+            preview.dragged_rect
+        } else {
+            preview.target_rect
+        };
+        let bottom = if preview.dragged_rect.y < preview.target_rect.y {
+            preview.target_rect
+        } else {
+            preview.dragged_rect
+        };
+
+        assert_eq!(top.y, target.y);
+        assert_eq!(bottom.y + bottom.height, target.y + target.height);
+        assert_eq!(bottom.y - (top.y + top.height), gap);
+        assert_eq!(top.x, target.x);
+        assert_eq!(bottom.x, target.x);
+        assert_eq!(top.width, target.width);
+        assert_eq!(bottom.width, target.width);
+    }
+
+    #[test]
     fn dropping_over_window_rejects_too_small_split_geometry() {
         let target = TileRect::new(100, 100, 500, 300).unwrap();
         assert!(split_preview_over_window((110.0, 250.0), target, 8, 320, 240).is_none());
