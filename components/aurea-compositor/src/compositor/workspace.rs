@@ -22,8 +22,22 @@ impl AureaCompositor {
         true
     }
 
-    /// Restores a minimized window from the Dock.
+    /// Returns minimized application surfaces and workspace identities for Dock entries.
+    pub fn minimized_windows_for_dock(&self) -> Vec<(usize, WlSurface)> {
+        self.window_manager.all_minimized_toplevels()
+    }
+
+    /// Restores a minimized window from the Dock, switching workspace when needed.
     pub fn restore_minimized_window(&mut self, surface: &WlSurface) -> bool {
+        let target_workspace = self.window_manager.all_minimized_toplevels()
+            .into_iter()
+            .find_map(|(workspace, candidate)| (candidate == *surface).then_some(workspace));
+        let Some(target_workspace) = target_workspace else { return false; };
+        if target_workspace != self.window_manager.active_workspace()
+            && !self.switch_workspace(target_workspace)
+        {
+            return false;
+        }
         if !self.window_manager.restore_minimized_toplevel(surface) { return false; }
         self.window_manager.raise_toplevel(surface);
         super::tiling::retile_active_workspace(self);
