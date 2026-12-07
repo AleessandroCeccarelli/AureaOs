@@ -106,7 +106,7 @@ mod tests {
             controller.snapshot(),
             WindowManagementPreferences {
                 snap_enabled: false,
-                automatic_tiling_enabled: false,
+                automatic_tiling_enabled: [false; 4],
             }
         );
     }
