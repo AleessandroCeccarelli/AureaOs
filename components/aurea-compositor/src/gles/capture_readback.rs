@@ -83,7 +83,7 @@ pub fn readback_capture_target(
     if TextureMapping::format(&mapping) != Fourcc::Abgr8888 {
         return Err(format!(
             "Smithay capture readback returned unexpected pixel format {:?}",
-            mapping.format()
+            TextureMapping::format(&mapping)
         ));
     }
 
