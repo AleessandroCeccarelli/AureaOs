@@ -67,7 +67,8 @@ The Rust `aurea_desktop_api::application` module defines:
 - `ApplicationCapability`: declared system capabilities.
 - `PermissionScope` and `PermissionGrant`: permission vocabulary.
 - `ApplicationManifest`: identity, display name, application version, API version, optional summary and declared capabilities.
-- `ManifestError`: explicit validation failures.\n- `CapabilityRequest`, `PermissionDecision`, `PermissionGrantRecord` and `PermissionBroker`: bounded permission requests, explicit consent outcomes, grant metadata and broker operations.\n- `AuthenticatedApplication`: opaque caller context with crate-restricted construction; only a verified transport adapter may create it.
+- `ManifestError`: explicit validation failures.\n- `CapabilityRequest`, `PermissionDecision`, `PermissionGrantRecord` and `PermissionBroker`: bounded permission requests, explicit consent outcomes, grant metadata and broker operations.\n- `AuthenticatedApplication`: opaque caller context with crate-restricted construction; only a verified transport adapter may create it, and it carries capabilities from trusted installed-manifest metadata.
+- `CapabilityPolicy`: deny-by-default rule evaluator that denies undeclared capabilities, requires consent by default and never auto-approves persistent requests.
 
 The manifest is metadata, not an authorization token. A trusted installer/launcher and permission broker must independently authenticate the installed application and enforce policy.
 
@@ -136,6 +137,7 @@ Implemented:
 - capability and permission vocabulary;
 - serializable application manifest contract and validation;
 - typed notification-center, Do Not Disturb, window-management and mediated passkey/WebAuthn contracts;\n- typed permission broker boundary, bounded capability requests, consent decisions, grant records and opaque authenticated caller context;
+- storage-independent policy evaluator with deny-by-default behavior, trusted-manifest declaration checks and persistent-grant consent enforcement;
 - D-Bus session bus selected as the IPC transport, with interface mapping documented.
 
 Not implemented:
@@ -143,6 +145,7 @@ Not implemented:
 - on-disk manifest parser or installer integration;
 - D-Bus service implementation and authenticated application identity at runtime;
 - permission broker implementation, trusted runtime identity resolver, grant persistence or revocation UI;
+- administrator policy loading, policy migration and operation-time authorization adapters;
 - concrete external application service providers;
 - conformance test suite.
 
