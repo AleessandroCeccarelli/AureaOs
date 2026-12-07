@@ -343,9 +343,9 @@ impl Default for DockTransition {
 }
 
 impl DockTransition {
-    const REVEAL: std::time::Duration = std::time::Duration::from_millis(180);
-    const RETRACT: std::time::Duration = std::time::Duration::from_millis(150);
-    const DISTANCE: f32 = 12.0;
+    const REVEAL: std::time::Duration = std::time::Duration::from_millis(190);
+    const RETRACT: std::time::Duration = std::time::Duration::from_millis(170);
+    const DISTANCE: f32 = 10.0;
 
     fn sample(self, now: std::time::Instant) -> DockMotionPresentation {
         let linear = if self.duration.is_zero() {
@@ -504,7 +504,7 @@ mod launcher_transition_tests {
         assert!(opening.visible);
         assert!(opening.active);
         assert!(opening.progress > 0.0 && opening.progress < 1.0);
-        assert!(opening.offset_y > 0.0 && opening.offset_y < 12.0);
+        assert!(opening.offset_y > 0.0 && opening.offset_y < 10.0);
 
         let closing_start = opening_start + Duration::from_millis(90);
         controller.set_dock_visible_at(false, closing_start);
