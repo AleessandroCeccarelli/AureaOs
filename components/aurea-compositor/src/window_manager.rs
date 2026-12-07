@@ -28,6 +28,8 @@ struct ManagedToplevel {
     location: Point<i32, smithay::utils::Logical>,
     workspace: usize,
     tiling_order: u64,
+    /// User-detached windows are excluded from automatic tiling until reattached.
+    floating: bool,
 }
 
 impl WindowManager {
@@ -56,6 +58,7 @@ impl WindowManager {
             location: Point::from((0, 0)),
             workspace: self.active_workspace,
             tiling_order,
+            floating: false,
         });
     }
 
@@ -96,6 +99,27 @@ impl WindowManager {
 
         toplevel.workspace = workspace;
         true
+    }
+
+    /// Sets whether a managed window is detached from the workspace tiling tree.
+    pub fn set_toplevel_floating(&mut self, surface: &WlSurface, floating: bool) -> bool {
+        let Some(window) = self
+            .toplevels
+            .iter_mut()
+            .find(|window| window.surface.wl_surface() == surface && window.surface.alive())
+        else {
+            return false;
+        };
+        window.floating = floating;
+        true
+    }
+
+    /// Reports whether a managed window is currently detached from tiling.
+    pub fn is_toplevel_floating(&self, surface: &WlSurface) -> Option<bool> {
+        self.toplevels
+            .iter()
+            .find(|window| window.surface.wl_surface() == surface && window.surface.alive())
+            .map(|window| window.floating)
     }
 
     /// Raises a managed toplevel to the top of its workspace's stacking order.
@@ -164,6 +188,7 @@ impl WindowManager {
                 window.surface.alive()
                     && window.mapped
                     && window.workspace == self.active_workspace
+                    && !window.floating
             })
             .collect();
         windows.sort_unstable_by_key(|window| window.tiling_order);
