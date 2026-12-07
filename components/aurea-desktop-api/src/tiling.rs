@@ -7,6 +7,8 @@
 
 use std::sync::{Arc, RwLock, atomic::{AtomicU64, Ordering}};
 
+use crate::window_management::WindowManagementSettingsController;
+
 /// Workspace tiling policy selected by the user.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum TilingMode {
@@ -62,6 +64,7 @@ impl WorkspaceTilingSettings {
 pub struct TilingSettingsController {
     settings: Arc<RwLock<[WorkspaceTilingSettings; 4]>>,
     revision: Arc<AtomicU64>,
+    window_management: WindowManagementSettingsController,
 }
 
 impl Default for TilingSettingsController {
@@ -69,11 +72,17 @@ impl Default for TilingSettingsController {
         Self {
             settings: Arc::new(RwLock::new([WorkspaceTilingSettings::default(); 4])),
             revision: Arc::new(AtomicU64::new(0)),
+            window_management: WindowManagementSettingsController::default(),
         }
     }
 }
 
 impl TilingSettingsController {
+    /// Returns the independent Snap and per-workspace automatic-Tiling settings.
+    pub fn window_management(&self) -> WindowManagementSettingsController {
+        self.window_management.clone()
+    }
+
     /// Replaces the preferences for one workspace.
     pub fn set_workspace(&self, workspace: usize, settings: WorkspaceTilingSettings) -> bool {
         if workspace >= 4
