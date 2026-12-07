@@ -115,7 +115,13 @@ impl CaptureFrameWorker {
         &mut self,
         inbox: &CaptureFrameInbox,
     ) -> Result<CaptureBatchReport, CaptureWorkerError> {
-        match inbox.try_with_queue(self.session_id, |queue| self.process_batch(queue)) {
+        match inbox.try_with_state(self.session_id, |queue, closed| {
+            let result = self.process_batch(queue);
+            if self.state != CaptureWorkerState::Running {
+                *closed = true;
+            }
+            result
+        }) {
             Ok(result) => result,
             Err(error) => Err(match error {
                 CaptureInboxError::WrongSession => CaptureWorkerError::InboxWrongSession,
