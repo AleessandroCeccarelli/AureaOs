@@ -127,7 +127,7 @@ impl PermissionBroker for PermissionBrokerService {
 
         let now = self.clock.now_unix_seconds()?;
         let session_id = match request.scope {
-            PermissionScope::Session => Some(caller.session_id().as_str()),
+            PermissionScope::Session => Some(caller.session_id()),
             PermissionScope::Persistent => None,
         };
 
