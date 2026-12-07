@@ -1,0 +1,45 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# Aurea Desktop API
+
+This crate is the canonical source of technology-independent contracts shared by AureaOS desktop components and, over time, application developers.
+
+It must remain independent of Smithay, the compositor renderer, and any particular UI toolkit. It defines data types and service interfaces; it does not own service processes, IPC transport, authorization policy implementation or graphical presentation.
+
+## Current modules
+
+- `application`: initial application-facing API version, application identity, declared capabilities, permission vocabulary and manifest validation.
+- `appearance`: shared appearance and accessibility preference contracts.
+- `notifications`: typed notification request and provider contracts.
+- Other modules define the existing desktop, display, input, keyboard, power, time and tiling contracts.
+
+## Application contract example
+
+```rust
+use aurea_desktop_api::application::{
+    ApiVersion, ApplicationCapability, ApplicationId, ApplicationManifest,
+    CURRENT_API_VERSION,
+};
+
+let manifest = ApplicationManifest {
+    id: ApplicationId::new("it.aureaos.example").expect("valid application id"),
+    name: "Example".to_owned(),
+    version: "1.0.0".to_owned(),
+    api_version: ApiVersion::new(
+        CURRENT_API_VERSION.major,
+        CURRENT_API_VERSION.minor,
+    ),
+    summary: Some("An example AureaOS application".to_owned()),
+    capabilities: vec![ApplicationCapability::Notifications],
+};
+
+manifest.validate().expect("compatible application manifest");
+```
+
+A declared capability is only a request. It is not a permission grant and must never be treated as proof of authorization.
+
+## Stability status
+
+The crate is an evolving internal workspace contract and an initial public-API foundation. It is not yet a released external SDK. No stable IPC transport, runtime application identity binding, permission broker, installer-consumed manifest format, language bindings or third-party certification process is available.
+
+The authoritative design and security model is documented in [AureaOS Application API Architecture](../../docs/architecture/AUREAOS-APPLICATION-API-ARCHITECTURE.md). External developers should also read the [Application Developer Guide](../../docs/development/APP-DEVELOPER-GUIDE.md).
