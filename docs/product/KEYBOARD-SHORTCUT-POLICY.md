@@ -64,6 +64,7 @@ These are the preferred AureaOS system-wide defaults. The Windows logo key is re
 | Super + Down | Restore or minimize the active window | Planned |
 | Super + Left | Snap the active window to the left | Planned |
 | Super + Right | Snap the active window to the right | Planned |
+| Super + Z | Open Snap Layouts | Initial picker presentation |
 | Super + Ctrl + Left | Switch to the previous virtual desktop | Implemented |
 | Super + Ctrl + Right | Switch to the next virtual desktop | Implemented |
 | Ctrl + Alt + T | Open the terminal, when installed and enabled | Planned |
