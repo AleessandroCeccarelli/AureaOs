@@ -247,6 +247,18 @@ impl WindowManager {
             .map(|toplevel| (&toplevel.surface, toplevel.location))
     }
 
+    /// Reports whether the topmost mapped window on the active workspace is fullscreen.
+    pub(crate) fn active_window_is_fullscreen(&self) -> bool {
+        use smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel;
+
+        self.mapped_toplevels().last().is_some_and(|surface| {
+            surface
+                .current_state()
+                .states
+                .contains(xdg_toplevel::State::Fullscreen)
+        })
+    }
+
     /// Returns the topmost mapped toplevel on the active workspace.
     pub(crate) fn active_workspace_surface(&self) -> Option<WlSurface> {
         self.toplevels
