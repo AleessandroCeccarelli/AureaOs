@@ -212,6 +212,25 @@ impl AureaCompositor {
 
         if state == ButtonState::Pressed && button == BTN_LEFT {
             let location = pointer.current_location();
+            if let Some((surface, action)) = self.window_manager.caption_action_at(location) {
+                match action {
+                    crate::window_manager::CaptionAction::Minimize => {
+                        self.minimize_window(&surface);
+                    }
+                    crate::window_manager::CaptionAction::ToggleMaximize => {
+                        self.toggle_window_maximized(&surface);
+                    }
+                    crate::window_manager::CaptionAction::Close => {
+                        self.close_window(&surface);
+                    }
+                }
+                self.desktop_panel_consumed_buttons.insert((device, button));
+                return;
+            }
+        }
+
+        if state == ButtonState::Pressed && button == BTN_LEFT {
+            let location = pointer.current_location();
             if let Some((group_id, surface)) = self.window_manager.tab_at_location(location) {
                 self.activate_tiling_tab(group_id, &surface);
                 self.desktop_panel_consumed_buttons.insert((device, button));
