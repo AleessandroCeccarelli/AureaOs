@@ -180,6 +180,44 @@ The compositor owns layout geometry, focus/navigation, tile membership and confi
 
 Implementation status is tracked separately from this specification. Do not mark any interaction complete until its compositor path is connected and usable on a real session.
 
+### 5.3.1 Window appearance, depth and motion
+
+AureaOS deliberately adds a richer visual treatment than a bare tiling compositor. Tiling geometry and window presentation are separate concerns: tiled, floating and stacked windows use the same coherent window surface style.
+
+**Window shape and clipping**
+- Use softly rounded outer window corners, with a default radius of 10 logical pixels; expose a restrained range in Appearance settings.
+- Clip the complete visible window tree to the rounded outer shape, including client subsurfaces and decorations. Do not round only the title bar while leaving square buffer corners visible.
+- Keep popup menus, tooltips, context menus and transient dialogs independently shaped and correctly clipped; do not accidentally clip a child popup to its parent window when the protocol places it outside the parent bounds.
+- Preserve crisp text and content at fractional output scales. Radius is defined in logical pixels and converted using the active output scale.
+- Provide a reduced-effects option that sets the radius to zero or a minimal value without changing window geometry.
+
+**Elevation and shadows**
+- Draw a soft, low-opacity shadow behind each top-level window, with a small vertical offset and a restrained blur-like falloff. The shadow must not alter input regions, window geometry, damage tracking or hit testing.
+- Use slightly stronger elevation for the focused window and lighter, consistent elevation for inactive windows. Avoid heavy black halos and avoid stacking multiple shadows for subsurfaces.
+- Keep shadows outside the clipped client content; shadow bounds must be included in damage and output clipping.
+- Respect light/dark theme tokens and high-contrast/reduced-transparency preferences. Disable or simplify shadows when effects are reduced or performance is constrained.
+
+**Tiling and focus feedback**
+- Tiled windows share consistent gaps and outer margins, configurable per workspace. Default inner gap: 8 logical pixels; default outer gap: 8 logical pixels.
+- The focused tile receives a thin, theme-aware accent outline or subtle title-bar emphasis. The outline must not consume layout space or shift neighboring tiles.
+- A drag operation displays a live destination preview. Commit the new tile only on drop; cancellation leaves the tree unchanged.
+- Stacked windows show a compact tab strip with a clear active tab and keyboard-accessible tab switching.
+
+**Window and layout animations**
+- Animate map/unmap, tile insertion/removal, tile swap, split resizing, floating/tiled transitions and workspace layout changes using one shared compositor motion policy.
+- Use short eased transitions (target 160–200 ms) with no bounce, elastic overshoot or large zoom. Window content and its shadow move together; the final layout remains authoritative.
+- Interruptions must start from the currently sampled geometry/opacity, not jump back to the initial state. A rapid sequence of changes must converge to the newest layout.
+- Do not animate protocol-critical configure handshakes as if the client had already resized: keep the old committed buffer correctly clipped/scaled or hold the transition until the matching client commit is available.
+- Honor reduced-motion immediately: switch to the final geometry without animated interpolation.
+
+**Performance and correctness**
+- Implement rounded clipping and shadows in the existing GLES scene composition path; do not create a second renderer or introduce Vulkan.
+- Cache reusable shadow/shape artwork by scale, radius, theme and size class. Avoid allocating a full-resolution blur texture for every frame.
+- Keep all effects damage-driven and bounded. If the compositor misses frame deadlines, reduce shadow quality before compromising input responsiveness or KMS presentation.
+- Hit testing, popup placement, output membership and pointer focus continue to use the real window geometry, never the decorative shadow bounds.
+- A window effect is not complete until it works for SHM and DMA-BUF clients, subsurfaces, popups, multiple outputs, fractional scaling, fullscreen and hotplug.
+
+
 ### 5.4 Task switching and overview
 
 Alt+Tab must provide familiar switching between open windows. The visual switcher should clearly identify applications and windows, preserve predictable ordering and support keyboard navigation.
