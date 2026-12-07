@@ -332,3 +332,10 @@ The current icon raster is a provisional geometric stand-in, not yet the retaine
 The immutable render scene now captures the XDG toplevel title from Smithay's `XdgToplevelSurfaceData`. The GLES caption module rasterizes the title using the existing AureaOS Noto Sans text helper and caches title textures per renderer. A separate Fedora host script, `tools/assets/render-window-chrome-symbols.sh`, exports the official Fluent Subtract, Maximize, Window (restore) and Dismiss SVGs into light/dark premultiplied RGBA8 assets.
 
 The exporter and its documentation are committed, but the generated RGBA assets have not been produced or wired into the runtime cache. The three caption glyphs still use the provisional fallback. The caption cache currently uses a bounded title length but still needs a strict cache-capacity policy, hover/pressed states, titlebar move/drag interaction, and decoration negotiation/inset handling. No tests, rustfmt, build, cargo check, CI, ISO build or runtime validation were run.
+
+
+## Shared application platform API — 7 December 2026
+
+The existing `aurea-desktop-api` crate is the single source of shared desktop contracts; no parallel API crate is being introduced. Its new `application` module provides the initial versioned application contract: validated application identifiers, major/minor API versions, declared capabilities, permission vocabulary and manifest validation. The application API architecture and initial developer guide now define the common system-service ownership model and the rule that first-party and external applications integrate through documented AureaOS APIs.
+
+This is a contract foundation, not a released external SDK. An authenticated IPC transport, runtime identity binding, permission broker, persistent grant/revocation flow, installer-consumed manifest format and concrete service providers remain unimplemented. No tests, formatting, build, cargo check, CI or ISO build were run for this change.
