@@ -186,3 +186,10 @@ A separate readback coordinator now caps the number of in-flight submissions, po
 The capture core now has a distinct terminal `Revoked` state and `CaptureCoordinator::revoke_authorization` transition for active sessions. The application API's `AuthorizedCaptureProvider::revalidate_session_for` re-checks the screen grant and the requested system-audio/microphone grants during a session. Broker errors are treated as missing authorization. When a required grant is no longer active, the adapter transitions the coordinator to `Revoked` and synchronously invokes the injected `CaptureSourceController::stop_sources` hook.
 
 The capture worker is required to call revalidation before accepting each frame/audio batch. A concrete source controller must stop and release all source streams before returning. This contract does not yet have a PipeWire or compositor implementation and is not currently connected to a running capture worker; until that wiring exists, no runtime revocation behavior is claimed.
+
+
+### Backend-independent capture runtime
+
+`aurea-capture` now includes `CaptureRuntime`, which owns the single-session coordinator and delegates source operations to a `CaptureSourceController`. The runtime sequences authorization, source startup, pause/resume, stop/finalization, cancellation and revocation. A failed partial startup triggers a cleanup attempt; shutdown failures are returned explicitly. The source-controller contract reports typed adapter errors and requires `stop_sources` to release all resources owned by the session before returning.
+
+This runtime does not create worker threads, schedule frames, acquire compositor images, open PipeWire streams or encode output. Concrete source adapters and the capture worker must be implemented separately. The permission-aware application API remains responsible for obtaining and periodically revalidating grants before frame/audio data is accepted.
