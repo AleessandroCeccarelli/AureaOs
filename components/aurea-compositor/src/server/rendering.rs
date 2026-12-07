@@ -43,13 +43,52 @@ pub(super) fn render_pending_outputs(state: &mut WaylandState) -> io::Result<()>
                 .collect::<Vec<_>>()
                 .join(", ")
         );
-        if let Err(error) = rollback {
-            message.push_str(&format!("; KMS mode rollback could not complete: {error}"));
+
+        match rollback {
+            Ok(()) => {
+                // A successfully disabled output no longer scans out its
+                // presenter buffers. It can now be detached from the logical
+                // Wayland inventory without taking down unrelated displays.
+                for output_id in &expired_frames {
+                    state.smithay_outputs.remove(*output_id);
+                    state.drm_display_identities.remove(*output_id);
+                    state.compositor.unpublish_wayland_output(*output_id);
+                    state.compositor.forget_output_frame_state(*output_id);
+                    state.compositor.output_manager().unregister(*output_id);
+                }
+                if let Err(error) = state
+                    .display_inventory
+                    .reconcile_manager(state.compositor.output_manager())
+                {
+                    message.push_str(&format!(
+                        "; disabled output inventory reconciliation failed: {error}"
+                    ));
+                    if let Some(transaction) = state.pending_display_configuration.take() {
+                        transaction.complete(Err(message.clone()));
+                    }
+                    return Err(io::Error::other(message));
+                }
+                state.compositor.center_pointer_on_primary_output();
+                state.compositor.request_all_output_frames();
+                tracing::warn!(
+                    outputs = ?expired_frames,
+                    "AureaOS: isolated KMS output(s) after VBlank timeout; remaining outputs stay active"
+                );
+            }
+            Err(error) => {
+                message.push_str(&format!(
+                    "; KMS mode rollback could not complete: {error}"
+                ));
+                if let Some(transaction) = state.pending_display_configuration.take() {
+                    transaction.complete(Err(message.clone()));
+                }
+                return Err(io::Error::other(message));
+            }
         }
+
         if let Some(transaction) = state.pending_display_configuration.take() {
-            transaction.complete(Err(message.clone()));
+            transaction.complete(Err(message));
         }
-        return Err(io::Error::other(message));
     }
     // An unplugged participant invalidates the whole mode transaction. Retry
     // its rollback at this event-loop safe point, but never render through an
