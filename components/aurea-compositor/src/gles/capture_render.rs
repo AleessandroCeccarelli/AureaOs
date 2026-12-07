@@ -63,11 +63,12 @@ where
     draw_render_elements(&mut frame, scale, elements, &[damage])
         .map_err(|error| format!("Smithay capture scene rendering failed: {error}"))?;
 
-    frame
+    let sync = frame
         .finish()
-        .map_err(|error| format!("Smithay capture frame finish failed: {error}"))?
-        .wait()
-        .map_err(|error| format!("Smithay capture render synchronization failed: {error:?}"))?;
+        .map_err(|error| format!("Smithay capture frame finish failed: {error}"))?;
+    renderer
+        .wait(&sync)
+        .map_err(|error| format!("Smithay capture render synchronization failed: {error}"))?;
 
     Ok(())
 }
