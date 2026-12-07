@@ -115,7 +115,7 @@ Session stop/revocation closes new submissions immediately. GPU work already sub
 
 ## 8. Implementation sequence
 
-1. Extract final GLES render-element preparation from `SmithayDrmOutput` without changing presentation behavior.
+1. ~~Extract final GLES render-element preparation from `SmithayDrmOutput` without changing presentation behavior.~~ **Implemented:** `drm/smithay_output/scene.rs` now builds the ordered renderer-local element list separately from KMS submission.
 2. Add one offscreen target wrapper using Smithay 0.7 `Offscreen<GlesRenderbuffer>`.
 3. Add a strict per-output target pool with count/byte limits and geometry-keyed retirement.
 4. Render the same element list into the offscreen target only when a capture session leases a target.
@@ -124,7 +124,7 @@ Session stop/revocation closes new submissions immediately. GPU work already sub
 7. Keep this prototype throttled and separate from continuous recording until an actual non-blocking transfer path is proven.
 8. Add hardware validation for pixel correctness, frame pacing, memory bounds, resize/hotplug and revocation.
 
-The checked allocation policy is a foundation only: there is not yet a target allocator, pool, lease, offscreen render or pixel export implementation. No shell UI, portal, PNG encoder or GStreamer connection should be added before this renderer boundary is validated.
+The checked allocation policy and shared scene-preparation boundary are foundations only: there is not yet a target allocator, pool, lease, offscreen render or pixel export implementation. No shell UI, portal, PNG encoder or GStreamer connection should be added before this renderer boundary is validated.
 
 ## 9. External API references
 
@@ -134,3 +134,10 @@ The design is based on the Smithay 0.7.0 documentation:
 - `GlesRenderer` is explicitly `!Send` and `!Sync`; its context is thread-affine.
 
 See the Smithay 0.7.0 API documentation at https://smithay.github.io/smithay/smithay/backend/renderer/index.html and https://smithay.github.io/smithay/smithay/backend/renderer/gles/struct.GlesRenderer.html.
+
+
+## 10. Shared scene preparation milestone
+
+The ordered GLES element preparation has been extracted to `drm/smithay_output/scene.rs`. `SmithayDrmOutput::render_wayland_surfaces` now calls this helper and then passes the returned list to the existing Smithay `DrmCompositor` presentation path. The extraction preserves the current ordering of application surfaces, desktop artwork, Launcher, Dock, context menu, panels, workspace effects, previews, tab strips, window captions, cursor, wallpaper and display-color overlay.
+
+The helper does not submit frames to KMS and returns the renderer-local elements plus wallpaper-presence metadata. This gives the future offscreen path one composition implementation to reuse. It does not yet render to a second target, and no capture frame is produced.
