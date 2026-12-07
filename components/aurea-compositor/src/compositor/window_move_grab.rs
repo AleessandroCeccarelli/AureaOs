@@ -427,9 +427,15 @@ impl PointerGrab<AureaCompositor> for WindowMoveGrab {
             self.update_window(compositor, event.location);
         }
 
-        // Keep the original implicit-click focus while the grab is active.
-        // This preserves the established focus lifecycle for the seat.
-        handle.motion(compositor, self.start_data.focus.clone(), event);
+        // Keep the original implicit-click focus while the grab is active,
+        // except after a workspace switch: that surface is no longer part of
+        // the visible scene and must not regain pointer focus during cancellation.
+        let focus = if self.cancelled {
+            None
+        } else {
+            self.start_data.focus.clone()
+        };
+        handle.motion(compositor, focus, event);
     }
 
     fn relative_motion(
