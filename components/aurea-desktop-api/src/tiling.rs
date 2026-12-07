@@ -12,6 +12,7 @@ use std::sync::{Arc, RwLock, atomic::{AtomicU64, Ordering}};
 pub enum TilingMode {
     Automatic,
     Manual,
+    Stacking,
     #[default]
     Floating,
 }
