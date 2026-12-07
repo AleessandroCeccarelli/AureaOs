@@ -35,10 +35,6 @@ impl XdgShellHandler for AureaCompositor {
         }
     }
 
-    fn minimize_request(&mut self, surface: ToplevelSurface) {
-        self.minimize_window(surface.wl_surface());
-    }
-
     fn new_popup(&mut self, surface: PopupSurface, positioner: PositionerState) {
         // Resolve the output containing the popup anchor, then apply the
         // XDG flip/slide/resize constraint-adjustment policy in parent space.
