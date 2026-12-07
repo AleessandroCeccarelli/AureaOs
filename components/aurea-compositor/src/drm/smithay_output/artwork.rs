@@ -1393,8 +1393,8 @@ fn overview_panel_snapshot(
                 DesktopTheme::Dark => ([69, 91, 110, 255], [245, 245, 245], [74, 74, 74, 255]),
             };
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Scegli una disposizione", 24, 38, 13.0, text)?;
-            // Preview cards are intentionally presentation-only at this stage:
-            // no window is moved until a validated preset-selection path exists.
+            // Each preview card is a compositor-owned Snap target. Pointer
+            // hit testing maps these exact rectangles to the matching preset.
             for (left, right) in [(24, 88), (96, 160), (168, 232)] {
                 fill_panel_rect(&mut pixels, left, 54, right, 136, frame);
                 fill_panel_rect(&mut pixels, left + 3, 57, right - 3, 133, background);
