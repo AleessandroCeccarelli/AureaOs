@@ -2,94 +2,89 @@
 
 # Capture–Compositor Adapter
 
-**Status:** Historical OpenGL ES-specific design contract — not an active implementation  
-**Scope:** Future renderer-independent native display capture between the active Smithay GLES compositor and `aurea-capture`
+**Status:** CPU-frame delivery boundary implemented; native scene readback planned  
+**Scope:** Session-scoped handoff from the active Smithay GLES2/EGL compositor to `aurea-capture`
 
-> **Status correction — 30 November 2026:** this document preserves a historical OpenGL ES-specific capture design. The OpenGL ES compositor and its readback implementation have been removed from the active source tree. None of the `OpenGL ESOutputScanoutBackend`, `OpenGL ESReadbackSubmission` or `OpenGL ESReadbackCoordinator` integration described below is an active implementation path. Keep `aurea-capture` renderer-independent; redesign any compositor frame handoff against the active Smithay GLES/DRM path before implementing capture. Do not restore OpenGL ES code to satisfy this document.
+## 1. Responsibility boundary
 
-## 1. Goal
+The compositor is authoritative for the final desktop scene and output geometry. The capture core owns session coordination, bounded frame queues and downstream processing. This adapter connects the two only after a renderer/backend has produced an owned CPU frame.
 
-Deliver the final composed output to the capture pipeline without borrowing, delaying or changing the lifetime of a DRM/KMS scanout image.
+The active code in `components/aurea-compositor/src/capture.rs` provides `CompositorCapturePublisher`:
 
-The adapter is an optional consumer of completed compositor frames. It must not become a second renderer, own Wayland policy, or make presentation wait for the encoder.
+- binds to the `CaptureSessionId` carried by one `CaptureFrameInbox`;
+- accepts only already-owned `CaptureFrame` values;
+- submits through the inbox's non-blocking, bounded handoff;
+- propagates queue-full, closed, contention and unavailable outcomes;
+- can close the session inbox, while leaving draining and finalization to the capture worker.
 
-## 2. Verified current renderer constraints
+This is a delivery boundary, not a pixel acquisition implementation. It does not create GPU targets, read renderer memory, allocate staging buffers, or start a capture session.
 
-The current implementation establishes the following facts:
+## 2. Active renderer constraints
 
-- `OpenGL ESOutputScanoutBackend` allocates scanout images with `COLOR_ATTACHMENT` usage. The selected DRM FourCC/modifier pair is negotiated against the primary KMS plane.
-- `OpenGL ESDrmScanoutFrame` owns both the exported OpenGL ES image and its KMS framebuffer wrapper. The frame pool retains the pair until the DRM lifecycle coordinator confirms that KMS and OpenGL ES ownership have been released.
-- `surface_compositor::render_and_release` records the final SHM surface composition, optional cursor and optional display-color pass into the scanout target, records release to the foreign queue family, then calls `submit_and_wait_with`.
-- The scanout image is therefore released to foreign/KMS ownership before the presentation commit. It must not be sampled or read back by a later capture worker.
-- The optional display-color intermediate is allocated only when the warmth effect is active. It is a reusable composition resource, not a capture-owned frame, and it currently lacks `TRANSFER_SRC` usage.
-- `OpenGL ESReadbackSubmission` requires an owned shared-image view, an image created with `TRANSFER_SRC` usage, and the image already in `TRANSFER_SRC_OPTIMAL` with the caller having synchronized preceding writes.
-- `aurea-capture` currently accepts owned RGBA8/BGRA8 frames and provides a bounded, non-blocking frame queue. It has no dependency on OpenGL ES or the compositor.
-- The compositor crate does not currently depend on `aurea-capture`.
+The production display path is Smithay GLES2/EGL with GBM/KMS presentation. `components/aurea-compositor/src/compositor/rendering.rs` prepares the shared AureaOS `RenderScene` and delegates rendering to a `RenderBackend`. The native server path uses `SmithayGlesOutputBackend` and Smithay output presenters.
 
-These constraints rule out treating the KMS framebuffer or the optional color intermediate as a generally safe asynchronous capture source.
+The presenter owns the swapchain and KMS submission lifecycle. In-flight presentation buffers must remain under Smithay/KMS ownership until their page-flip lifecycle completes. The capture adapter must never retain, map, sample, or repurpose a scanout buffer after it has been submitted for presentation.
 
-## 3. Required ownership model
+There is currently no active final-scene GPU readback path and no capture-owned render target in the Smithay GLES backend. The existing `render_output` callback completion indicates presentation progress; it does not provide CPU pixels and must not be treated as a captured frame.
 
-A capture frame must have a resource lifetime independent of scanout:
+## 3. Required native acquisition design
 
-1. The compositor owns a bounded per-output pool of dedicated capture targets.
-2. A target is checked out only when a capture session is active and a slot is available. A busy pool causes a skipped capture frame, never a wait in the presentation path.
-3. The target is a device-owned optimal-tiled image with a capture-compatible pixel format and explicit `COLOR_ATTACHMENT | TRANSFER_SRC` usage, after querying format support.
-4. The final composed scene is written to the scanout target and the dedicated capture target within the same accepted GPU submission. The capture target is not exported to KMS.
-5. The capture target remains leased until the asynchronous readback fence has completed and its pixel bytes have been copied into owned CPU memory.
-6. Only then may the target return to the pool. The readback submission retains the image view and device until completion.
-7. The capture worker converts the completed pixels to an owned `CaptureFrame` and attempts a non-blocking enqueue. Queue saturation drops the capture frame without affecting KMS presentation.
+The next renderer integration must provide a capture-owned target whose lifetime is independent of the KMS swapchain:
 
-The pool, target lease and adapter must have separate responsibilities and bounded resource limits. No capture resource may be reclaimed while a GPU submission can still reference it.
+1. Allocate a small, bounded pool of capture targets per output only while an authorized session requires them.
+2. Render the same final scene into the presentation target and the dedicated capture target, using the active Smithay GLES2/EGL renderer and a supported render path.
+3. Never add a second renderer or read back from a buffer currently owned by KMS.
+4. Use a bounded asynchronous readback/staging mechanism supported by the active GLES/EGL stack and driver. Do not insert a synchronous GPU wait or CPU mapping into the presentation-critical path.
+5. Keep each target leased until GPU work has completed and the pixels have been copied into owned CPU memory.
+6. Construct a validated `CaptureFrame` with explicit dimensions, stride, pixel format and monotonic timestamp.
+7. Call `CompositorCapturePublisher::try_publish`. Queue saturation or lock contention skips that capture frame; it must not delay presentation.
 
-## 4. Frame recording and synchronization
+The exact target and readback APIs must be selected only after inspecting the Smithay 0.7 GLES renderer interfaces used by this repository. Do not infer support for a readback API from a different Smithay version or from another graphics backend.
 
-- Capture is opt-in per authorized session. No target allocation or additional render work is required while capture is inactive.
-- The capture target's previous image state is tracked independently from the scanout image state.
-- The command buffer must transition the capture target from its tracked state to color-attachment write, render the final scene, then transition it to transfer-source read.
-- The transfer readback submission must be ordered after the composition submission on a synchronization path explicitly supported by the logical device. If separate submissions or queues are used, an explicit semaphore/fence dependency is required; CPU timing is not a substitute.
-- The capture target must not be reused until the readback fence is complete and the CPU copy has succeeded.
-- Submission failure with uncertain queue acceptance must retain or quarantine all referenced resources. It must not return a possibly in-flight target to the pool.
-- Capture polling and CPU mapping happen on a capture worker. The compositor must never poll, map or wait for readback completion.
-- Frame timestamps use a monotonic clock and are attached at a clearly defined capture point. Completed frames are retired in submission order.
+## 4. Ownership, backpressure and lifecycle
 
-The current composition path waits synchronously for its scanout submission. This design does not claim that presentation is already asynchronous; it isolates capture readback so it can be polled independently without introducing a second wait in the KMS path.
+Resource limits must independently bound:
 
-## 5. Pixel format and conversion
+- capture targets and their total allocation per output;
+- pending GPU readbacks and staging memory;
+- completed CPU frames waiting in the capture inbox;
+- the number of sessions and outputs allowed to capture concurrently.
 
-The current readback buffer helper supports only `R8G8B8A8_UNORM`. The capture target must therefore use that format only when the physical device reports the required optimal-tiling color-attachment and transfer-source features.
+A saturated pool or inbox skips a frame and records the reason. No queue may grow without limit, and no lock acquisition on the presentation path may block. The current inbox uses a non-blocking mutex attempt and rejects submissions on contention.
 
-If that format is unavailable, capture must report an unsupported capability or use a separately implemented and tested conversion path. It must not reinterpret BGRA/XRGB scanout bytes as RGBA.
+Output resize, scale change, transform change, hotplug, device loss, session stop and permission revocation must prevent new submissions and retire GPU resources only after all outstanding work has completed or has been safely cancelled. Closing the inbox prevents later CPU-frame submissions; it does not by itself cancel in-flight GPU work or finalize an encoder.
 
-The adapter must preserve width, height, stride, pixel format and monotonic timestamp when constructing `CaptureFrame`. Any row packing or format conversion must be explicit and tested.
+## 5. Security boundary
 
-## 6. Dependency and security boundary
+- A publisher is created for one capture inbox and inherits that inbox's session identity.
+- Session authorization and revocation remain the responsibility of the desktop API and capture runtime.
+- The compositor must expose no general-purpose renderer memory or scanout handles to applications.
+- The capture service remains responsible for authorization revalidation, draining, encoding and output destination policy.
+- Secure authentication surfaces and lock-screen content remain excluded from capture.
 
-- `aurea-capture` remains technology-independent: it must not depend on Smithay, OpenGL ES, DRM or KMS.
-- The compositor-facing adapter may depend on the capture core only after the workspace dependency direction and process boundary are deliberately selected. Do not introduce a reverse dependency from capture core to compositor.
-- The compositor exposes frames only to an internal sink created for an authorized capture session. Source selection, user consent, grants, revocation and session policy remain outside the OpenGL ES resource pool.
-- Stopping or revoking capture prevents new target checkouts and drains or safely cancels in-flight work without releasing GPU-owned resources early.
+## 6. Implementation status
 
-## 7. Backpressure and resource bounds
+| Capability | Status |
+|---|---|
+| Technology-independent owned `CaptureFrame` | Implemented |
+| Bounded session-bound `CaptureFrameInbox` | Implemented |
+| Non-blocking compositor publisher | Implemented |
+| Smithay final-scene capture target | Not implemented |
+| GLES2/EGL asynchronous GPU readback | Not implemented |
+| Native compositor-to-publisher pixel delivery | Not wired |
+| Encoder and screenshot file output | Not implemented |
 
-The implementation must independently bound:
+The publisher deliberately accepts CPU frames rather than inventing a renderer callback that cannot currently supply pixels. The next implementation block is the Smithay GLES2/EGL capture-target/readback design, followed by wiring completed frames into this publisher.
 
-- capture target count and total image allocation bytes per output;
-- readback staging buffer count and allocated bytes;
-- asynchronous submissions in flight;
-- completed CPU frames waiting for the encoder.
+## 7. Validation sequence
 
-A saturated stage skips or drops a capture frame and records the reason. It must not block rendering, grow memory without limit, or silently reorder timestamps.
+When native acquisition is implemented, validate in separate feature blocks:
 
-Output resize, scale change, hotplug, device loss and session stop must retire targets only after all GPU/readback leases are resolved. Old-size targets may remain temporarily retained while in flight, but must not be checked out for a new geometry.
+1. Smithay renderer capability and resource-lifetime review for the exact pinned version.
+2. Capture target pool bounds, output reconfiguration and device-loss retirement.
+3. Asynchronous readback ordering and safe target reuse.
+4. Frame format, stride, timestamp monotonicity and conversion.
+5. Backpressure, dropped-frame accounting and session revocation.
+6. Real hardware capture under sustained presentation load.
 
-## 8. Implementation sequence
-
-1. Add a small capture-target allocator and bounded target pool, independent of the DRM framebuffer pool.
-2. Add an explicit capture-target lease/state contract, including safe handling of in-flight readback ownership.
-3. Extend the final-scene recording path to optionally render into a checked-out capture target in the same GPU submission, without changing the scanout image's KMS lifecycle.
-4. Connect the capture target lease to `OpenGL ESReadbackSubmission` and `OpenGL ESReadbackCoordinator` on a worker.
-5. Add a narrow adapter that creates `CaptureFrame` values and performs non-blocking handoff to the capture queue.
-6. Add unit tests for pool bounds, lease retirement, format capability rejection, frame ordering and backpressure; then validate OpenGL ES synchronization and resource lifetime on real hardware.
-
-Each step is independently reviewable. Do not wire the shell, portal, PNG writer or video encoder until this boundary is validated.
+Do not connect the shell, portal, PNG writer or video encoder until this boundary and its GPU resource lifecycle are validated.
