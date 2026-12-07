@@ -219,4 +219,38 @@ mod tests {
         assert!(preview_at((f64::NAN, 20.0), output(), 8).is_none());
         assert!(preview_at((10.0, 10.0), TileRect { width: 0, ..output() }, 8).is_none());
     }
+
+    #[test]
+    fn drag_session_preserves_grab_offset_without_window_jump() {
+        let window = TileRect::new(200, 150, 800, 600).unwrap();
+        let mut drag = DragSession::begin((240.0, 175.0), window).unwrap();
+        assert_eq!(drag.window_rect(), Some(window));
+        assert!(drag.update((340.0, 275.0)));
+        assert_eq!(
+            drag.window_rect(),
+            Some(TileRect::new(300, 250, 800, 600).unwrap())
+        );
+    }
+
+    #[test]
+    fn drag_session_requires_threshold_and_rejects_invalid_motion() {
+        let window = TileRect::new(200, 150, 800, 600).unwrap();
+        let mut drag = DragSession::begin((240.0, 175.0), window).unwrap();
+        assert!(!drag.crossed_threshold(4.0));
+        assert!(!drag.update((f64::INFINITY, 175.0)));
+        assert!(!drag.crossed_threshold(4.0));
+        assert!(drag.update((245.0, 175.0)));
+        assert!(drag.crossed_threshold(4.0));
+    }
+
+    #[test]
+    fn drag_session_exposes_snap_preview_at_current_pointer() {
+        let window = TileRect::new(200, 150, 800, 600).unwrap();
+        let mut drag = DragSession::begin((240.0, 175.0), window).unwrap();
+        assert!(drag.update((101.0, 500.0)));
+        assert_eq!(
+            drag.snap_preview(output(), 8).unwrap().target,
+            SnapTarget::Left
+        );
+    }
 }
