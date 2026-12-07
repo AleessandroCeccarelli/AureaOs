@@ -98,19 +98,20 @@ impl CompositorHandler for AureaCompositor {
                 self.refresh_pointer_focus_at_current_location();
             } else {
                 self.forget_surface_tree_output_membership(surface);
-                let next_focus = self.window_manager().active_workspace_surface();
-                self.focus_surface(next_focus);
                 crate::compositor::tiling::retile_active_workspace(self);
             }
         }
 
         // A client can unmap or destroy a toplevel without disconnecting.
-        // Prune stale tab handles on every commit, not only on client loss.
-        // Mapping transitions already retile above; unchanged commits need an
-        // explicit retile only when pruning altered the group model.
+        // Prune stale tab handles before selecting the next keyboard focus:
+        // otherwise the old active-tab reference can hide every sibling.
         let tab_groups_changed = self.window_manager().remove_dead_toplevels();
         if tab_groups_changed && mapped.is_none() {
             crate::compositor::tiling::retile_active_workspace(self);
+        }
+        if mapped == Some(false) || (tab_groups_changed && mapped.is_none()) {
+            self.focus_surface(self.window_manager().active_workspace_surface());
+            self.refresh_pointer_focus_at_current_location();
         }
 
         self.reconcile_surface_outputs();
