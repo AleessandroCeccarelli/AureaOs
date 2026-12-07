@@ -15,6 +15,7 @@ mod frame_error;
 mod frame_queue;
 mod queue_error;
 mod request;
+mod runtime;
 mod session;
 
 pub use coordinator::CaptureCoordinator;
@@ -24,6 +25,7 @@ pub use request::{
     CaptureTarget, DisplayId, WindowId,
 };
 pub use session::{CaptureSession, CaptureSessionId, CaptureSessionState};
+pub use runtime::{CaptureRuntime, CaptureRuntimeError, CaptureSourceController};
 
 pub use frame::{CaptureFrame, CapturePixelFormat, CaptureTimestamp};
 pub use frame_error::CaptureFrameError;
