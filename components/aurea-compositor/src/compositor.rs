@@ -72,6 +72,7 @@ mod pointer;
 mod pointer_axis;
 mod pointer_bounds;
 mod pointer_button;
+mod window_move_grab;
 #[cfg(feature = "drm")]
 mod pointer_gestures;
 mod pointer_placement;
@@ -179,6 +180,13 @@ pub struct AureaCompositor {
 impl TabletSeatHandler for AureaCompositor {}
 
 impl SeatHandler for AureaCompositor {
+    fn click_grab(
+        &mut self,
+        start_data: smithay::input::pointer::GrabStartData<Self>,
+    ) -> impl smithay::input::pointer::PointerGrab<Self> {
+        window_move_grab::WindowMoveGrab::new(self, start_data)
+    }
+
     type KeyboardFocus = WlSurface;
     type PointerFocus = WlSurface;
     type TouchFocus = WlSurface;
