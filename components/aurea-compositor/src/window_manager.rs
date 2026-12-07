@@ -479,6 +479,15 @@ impl WindowManager {
             .map(|toplevel| (&toplevel.surface, toplevel.location))
     }
 
+    /// Returns only the visible toplevel from each tab group for composition.
+    /// The complete mapped list remains available to focus and Exposé logic.
+    pub(crate) fn visible_toplevels_with_location(
+        &self,
+    ) -> impl Iterator<Item = (&ToplevelSurface, Point<i32, smithay::utils::Logical>)> {
+        self.mapped_toplevels_with_location()
+            .filter(|(surface, _)| self.is_active_tab_member(surface.wl_surface()))
+    }
+
     /// Reports whether the topmost mapped window on the active workspace is fullscreen.
     pub(crate) fn active_window_is_fullscreen(&self) -> bool {
         use smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel;
