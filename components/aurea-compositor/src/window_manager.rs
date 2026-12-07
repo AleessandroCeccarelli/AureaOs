@@ -17,6 +17,8 @@ pub struct WindowManager {
     /// Bottom-to-top stacking order; the final entry is visually topmost.
     toplevels: Vec<ManagedToplevel>,
     active_workspace: usize,
+    /// Stable ordering used by the tiling tree, independent of visual stacking.
+    next_tiling_order: u64,
 }
 
 struct ManagedToplevel {
@@ -24,6 +26,7 @@ struct ManagedToplevel {
     mapped: bool,
     location: Point<i32, smithay::utils::Logical>,
     workspace: usize,
+    tiling_order: u64,
 }
 
 impl WindowManager {
@@ -44,11 +47,14 @@ impl WindowManager {
         self.remove_dead_toplevels();
         surface.send_configure();
 
+        let tiling_order = self.next_tiling_order;
+        self.next_tiling_order = self.next_tiling_order.saturating_add(1);
         self.toplevels.push(ManagedToplevel {
             surface,
             mapped: false,
             location: Point::from((0, 0)),
             workspace: self.active_workspace,
+            tiling_order,
         });
     }
 
@@ -113,6 +119,57 @@ impl WindowManager {
         let toplevel = self.toplevels.remove(index);
         self.toplevels.push(toplevel);
         true
+    }
+
+    /// Swaps two mapped windows in the active workspace's tile insertion order.
+    ///
+    /// This order is independent from visual stacking, so changing the tile
+    /// arrangement does not unexpectedly raise or lower either application.
+    pub fn swap_tiling_order(&mut self, first: &WlSurface, second: &WlSurface) -> bool {
+        if first == second {
+            return false;
+        }
+
+        self.remove_dead_toplevels();
+        let first_index = self.toplevels.iter().position(|window| {
+            window.surface.wl_surface() == first
+                && window.mapped
+                && window.workspace == self.active_workspace
+        });
+        let second_index = self.toplevels.iter().position(|window| {
+            window.surface.wl_surface() == second
+                && window.mapped
+                && window.workspace == self.active_workspace
+        });
+
+        let (Some(first_index), Some(second_index)) = (first_index, second_index) else {
+            return false;
+        };
+
+        let first_order = self.toplevels[first_index].tiling_order;
+        self.toplevels[first_index].tiling_order = self.toplevels[second_index].tiling_order;
+        self.toplevels[second_index].tiling_order = first_order;
+        true
+    }
+
+    /// Returns mapped toplevels in tile order without changing render stacking.
+    pub(crate) fn mapped_toplevels_for_tiling(
+        &self,
+    ) -> Vec<(&ToplevelSurface, Point<i32, smithay::utils::Logical>)> {
+        let mut windows: Vec<_> = self
+            .toplevels
+            .iter()
+            .filter(|window| {
+                window.surface.alive()
+                    && window.mapped
+                    && window.workspace == self.active_workspace
+            })
+            .collect();
+        windows.sort_unstable_by_key(|window| window.tiling_order);
+        windows
+            .into_iter()
+            .map(|window| (&window.surface, window.location))
+            .collect()
     }
 
     /// Sets the logical position of a managed toplevel.
