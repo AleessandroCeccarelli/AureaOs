@@ -212,6 +212,15 @@ impl AureaCompositor {
 
         if state == ButtonState::Pressed && button == BTN_LEFT {
             let location = pointer.current_location();
+            if let Some((group_id, surface)) = self.window_manager.tab_at_location(location) {
+                self.activate_tiling_tab(group_id, &surface);
+                self.desktop_panel_consumed_buttons.insert((device, button));
+                return;
+            }
+        }
+
+        if state == ButtonState::Pressed && button == BTN_LEFT {
+            let location = pointer.current_location();
             let style = self.dock_presentation.style();
             // The Launcher mark remains interactive in AutoHide mode, but only
             // while the Dock's current transition says it is actually visible.
