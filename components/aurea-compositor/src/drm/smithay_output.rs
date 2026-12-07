@@ -47,7 +47,7 @@ use crate::{
     desktop::DesktopIconTextureKey,
     gles::{
         GlesBackend, desktop_artwork::GlesDesktopArtworkCache,
-        drag_preview::GlesDragPreviewCache,
+        drag_preview::GlesDragPreviewCache, tab_strip::GlesTabStripCache,
         native_cursor::GlesNativeCursorTexture, wallpaper::GlesWallpaperTextureCache,
     },
     render::{RenderScene, shm_buffer::ShmBufferSnapshot},
@@ -58,6 +58,7 @@ render_elements! {
     AureaGlesRenderElement<=GlesRenderer>;
     Wallpaper=TextureRenderElement<GlesTexture>,
     DragPreview=TextureRenderElement<GlesTexture>,
+    TabStrip=TextureRenderElement<GlesTexture>,
     Surface=WaylandSurfaceRenderElement<GlesRenderer>,
 }
 
@@ -71,6 +72,7 @@ pub struct SmithayDrmOutput {
     wallpaper_cache: GlesWallpaperTextureCache,
     desktop_artwork_cache: GlesDesktopArtworkCache,
     drag_preview_cache: GlesDragPreviewCache,
+    tab_strip_cache: GlesTabStripCache,
     native_cursor_texture: Option<GlesNativeCursorTexture>,
     desktop_artwork_snapshots: HashMap<DesktopIconTextureKey, Option<ShmBufferSnapshot>>,
     mode_transition: modeset::KmsModeTransition,
@@ -127,6 +129,7 @@ impl SmithayDrmOutput {
             wallpaper_cache: GlesWallpaperTextureCache::default(),
             desktop_artwork_cache: GlesDesktopArtworkCache::default(),
             drag_preview_cache: GlesDragPreviewCache::default(),
+            tab_strip_cache: GlesTabStripCache::default(),
             native_cursor_texture: None,
             desktop_artwork_snapshots: HashMap::new(),
             mode_transition: modeset::KmsModeTransition::new(native_modes),
@@ -184,6 +187,15 @@ impl SmithayDrmOutput {
             .render_elements(renderer, scene, output_origin, scale)
             .map_err(|error| format!("AureaOS drag-preview composition failed: {error}"))?;
         for element in preview_elements.into_iter().rev() {
+            elements.insert(0, element.into());
+        }
+
+        // Tab strips are compositor chrome: keep them above application
+        // buffers and drag previews, but below the native pointer image.
+        let tab_elements = self.tab_strip_cache
+            .render_elements(renderer, scene, output_origin, scale)
+            .map_err(|error| format!("AureaOS tab-strip composition failed: {error}"))?;
+        for element in tab_elements.into_iter().rev() {
             elements.insert(0, element.into());
         }
 
