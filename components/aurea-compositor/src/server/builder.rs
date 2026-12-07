@@ -224,6 +224,11 @@ pub(super) fn build(
         }
     }
 
+    eprintln!(
+        "AureaOS startup: udev inventory ready; discovered_drm_devices={}",
+        state.udev_device_ids.len()
+    );
+
     // Apply the same primary-GPU policy during initial startup as during
     // later device removal. Without this, the initial inventory has no
     // selected primary until a hotplug/removal event happens.
@@ -279,17 +284,38 @@ pub(super) fn build(
         }
     }
 
+    eprintln!(
+        "AureaOS startup: DRM acquisition complete; opened_devices={}",
+        state.drm_devices.iter().count()
+    );
+
     // Initialize GBM independently for every opened DRM device.
     #[cfg(feature = "drm")]
     super::gbm_lifecycle::initialize_gbm_devices(&mut state);
+
+    eprintln!(
+        "AureaOS startup: GBM initialization complete; gbm_devices={}",
+        state.gbm_devices.len()
+    );
 
     // Initialize the sole hardware renderer: Smithay GLES2/EGL on active DRM/GBM devices.
     #[cfg(feature = "gles")]
     super::gles_lifecycle::initialize_gles_backends(&mut state);
 
+    eprintln!(
+        "AureaOS startup: GLES2/EGL initialization complete; renderers={}",
+        state.gles_backends.len()
+    );
+
     // Publish only outputs with retained native KMS presentation surfaces.
     #[cfg(feature = "drm")]
     super::output_lifecycle::initialize_outputs(&mut state)?;
+
+    eprintln!(
+        "AureaOS startup: native output initialization complete; active_outputs={} smithay_presenters={}",
+        state.compositor.output_manager().active_output_count(),
+        state.smithay_outputs.iter().count()
+    );
 
     // Publish registered outputs as Wayland globals.
     state
