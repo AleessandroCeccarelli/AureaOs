@@ -376,3 +376,10 @@ No database or file format has been selected, and no repository adapter, encrypt
 The shared application API now contains `PermissionBrokerService`, which coordinates the policy evaluator, application-scoped grant repository, clock, grant-ID source and AureaOS consent adapter. It denies policy-rejected requests, reuses an existing active grant without prompting again, obtains explicit consent when policy requires it, persists newly issued grants, lists only the authenticated application's grants and revokes grants within that same application scope.
 
 The service is dependency-injected and storage/transport independent. It is not yet instantiated by a system daemon. Concrete secure ID generation, trusted time source, consent UI, durable storage, D-Bus peer-to-application identity resolution, service activation and operation-time authorization hooks remain outstanding. No tests, formatting, build, cargo check, CI or ISO build were run.
+
+
+## Trusted application identity resolver contract — 7 December 2026
+
+The application API now defines `AuthenticatedCallerResolver` and two injected trust boundaries: a D-Bus credential provider that obtains UID/PID for the unique sender from the bus daemon, and an installed-application resolver that maps the verified process to trusted package/scope metadata and declared capabilities. Unique sender syntax is validated, and resolution fails closed when credentials, process identity, session metadata or an unambiguous installed application cannot be established. The OS resolver is explicitly required to defend against PID reuse.
+
+This is still a contract/orchestration layer. The real D-Bus adapter, bus-daemon credential query, pidfd/process-instance verification, Flatpak/systemd-scope resolver and session lifecycle integration are not implemented. The broker must not be exposed over IPC until these adapters are connected. No tests, formatting, build, cargo check, CI or ISO build were run.
