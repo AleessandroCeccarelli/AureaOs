@@ -122,11 +122,12 @@ Session stop/revocation closes new submissions immediately. GPU work already sub
 3. ~~Add a strict per-output target pool with count/byte limits and geometry-keyed retirement.~~ **Implemented:** `gles/capture_target_pool.rs` and `gles/capture_output.rs`.
 4. ~~Render the same element list into the offscreen target only when a capture session leases a target.~~ **Primitive implemented:** `gles/capture_render.rs` and `gles/capture_output.rs`; active output-loop/session integration remains pending.
 5. ~~Add a capability-checked `ExportMem` correctness prototype and record whether readback synchronizes.~~ **Prototype implemented:** `gles/capture_readback.rs`; mapping is synchronous and must remain off the continuous recording path.
-6. Wire an explicit, authorization-checked screenshot request from the capture service to the output-owning Calloop thread; deliver the returned owned frame through the bounded session inbox.
-7. Keep this prototype throttled and separate from continuous recording until an actual non-blocking transfer path is proven.
-8. Add hardware validation for pixel correctness, frame pacing, memory bounds, resize/hotplug and revocation.
+6. Wire an explicit, authorization-checked screenshot request to the output-owning compositor thread. Initial adapter implemented in drm/smithay_output/capture.rs: it accepts only screenshot/display requests, checks the authenticated caller through AuthorizedCaptureProvider immediately before scene preparation, reuses the exact ordered output scene and returns an owned frame from the offscreen target. The request router must still verify that the selected DisplayId maps to this output before invoking the adapter.
+7. Deliver the returned owned frame through the matching bounded session inbox and coordinate screenshot completion with the capture runtime.
+8. Keep this prototype separate from continuous recording until an actual non-blocking transfer path is proven.
+9. Add hardware validation for pixel correctness, frame pacing, memory bounds, resize/hotplug and revocation.
 
-The target allocator, bounded pool, offscreen render helper and synchronous pixel export now exist as renderer-local primitives. They are not yet connected to a capture session, portal or active output loop. No shell UI, portal, PNG encoder or GStreamer connection should be added before this renderer boundary is validated.
+The target allocator, bounded pool, offscreen render helper, synchronous pixel export and first authorization-checked output screenshot adapter now exist. The adapter is not yet invoked by a portal/service, does not route DisplayId itself, and does not publish to the session inbox or finalize a screenshot session. No shell UI, portal, PNG encoder or GStreamer connection should be added before this renderer boundary is validated.
 
 ## 9. External API references
 
@@ -143,3 +144,10 @@ See the Smithay 0.7.0 API documentation at https://smithay.github.io/smithay/smi
 The ordered GLES element preparation has been extracted to `drm/smithay_output/scene.rs`. `SmithayDrmOutput::render_wayland_surfaces` now calls this helper and then passes the returned list to the existing Smithay `DrmCompositor` presentation path. The extraction preserves the current ordering of application surfaces, desktop artwork, Launcher, Dock, context menu, panels, workspace effects, previews, tab strips, window captions, cursor, wallpaper and display-color overlay.
 
 The helper does not submit frames to KMS and returns the renderer-local elements plus wallpaper-presence metadata. This gives the future offscreen path one composition implementation to reuse. It does not yet render to a second target, and no capture frame is produced.
+
+
+## 11. Authorization-checked output screenshot adapter
+
+The active Smithay output module now has a separate capture.rs responsibility. Its explicit capture_screenshot operation accepts an authenticated application context, a screenshot request and the trusted AuthorizedCaptureProvider. It rejects recording, window and region requests, checks the caller's current screen-capture grant before preparing the scene, then reuses the same ordered GLES scene preparation as physical output presentation and renders/readbacks through the output-local bounded offscreen target.
+
+The operation is not called by the normal DRM frame loop and cannot silently turn on continuous capture. The service/router still owns mapping the requested DisplayId to the correct physical output, associating the result with the correct session, publishing it into the bounded inbox and completing the screenshot workflow. The current synchronous readback can block and remains screenshot-only. No tests, formatting, build, cargo check, CI or ISO build were run for this integration.
