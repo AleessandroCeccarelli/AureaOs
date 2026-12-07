@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — public application contract foundations
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Versioned, technology-independent contracts for applications integrating
+//! with AureaOS. These types describe metadata and permission requests; they do
+//! not themselves provide an IPC transport, permission broker or service daemon.
+
+mod api_version;
+mod capability;
+mod manifest;
+
+pub use api_version::{ApiVersion, CURRENT_API_VERSION};
+pub use capability::{ApplicationCapability, PermissionGrant, PermissionScope};
+pub use manifest::{ApplicationId, ApplicationManifest, ManifestError};
