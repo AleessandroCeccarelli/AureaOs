@@ -146,9 +146,39 @@ Context menus use familiar right-click behavior, standard terminology and consis
 
 ### 5.3 Snap and tiling
 
-Provide discoverable snap layouts from the maximize control and predictable keyboard operations. Initial layouts should cover left/right halves and four quadrants. Additional arrangements are allowed only when they remain easy to understand.
+AureaOS provides a first-class tiling window manager inspired by the interaction model of COSMIC, implemented natively in the Aurea compositor. Reuse the interaction principles, not COSMIC branding or copied artwork.
 
-Show a clear preview before placement. Pointer and keyboard workflows must offer equivalent access. Do not claim a snap feature is implemented until compositor support exists.
+**Operating modes**
+- **Per-workspace automatic tiling:** each workspace independently enables or disables auto-tiling. When enabled, newly mapped eligible windows join the current layout automatically.
+- **Manual tiling:** users can place a window into a directional split or snap zone without enabling automatic tiling for the whole workspace.
+- **Floating:** any individual window can leave the tile tree and be moved/resized freely. Floating windows remain part of normal focus and stacking behavior.
+- **Stacking:** multiple windows can share one tile as a tabbed stack. The active tab is visible; keyboard and pointer can switch tabs. Dragging a window into a stack adds it, and dragging it out detaches it.
+- **Custom layouts:** users can change split orientation, resize split ratios, swap neighboring windows, and choose a layout preset. Layout state is scoped to the workspace and persisted in user settings.
+
+**Automatic layout behavior**
+- Start with a single window occupying the usable work area.
+- When a second window arrives, split the current tile in a predictable balanced arrangement.
+- Further windows are inserted by a deterministic binary split policy; preserve existing user-adjusted ratios whenever possible.
+- Respect output work areas, panel/dock reservations, logical scaling, minimum window sizes and XDG configure handshakes.
+- Fullscreen, dialogs, popups, transient windows and windows explicitly marked floating must not be forced into the tile tree.
+- On window close, collapse empty branches and redistribute remaining space without unexpected jumps.
+- On output hotplug or resolution/scale changes, recompute geometry from logical output bounds.
+
+**Interaction**
+- Keyboard and pointer provide equivalent operations: focus directional neighbor, move/swap a tile, change split orientation, resize a split, toggle floating, toggle stacking and toggle tiling for the active workspace.
+- Drag-and-drop shows a live placement preview before committing the move.
+- A configurable active-window hint outlines the focused tile; its color, thickness and visibility are user settings.
+- Per-application rules may select tiled or floating behavior, but must never override a user's explicit one-time choice without a clear reset path.
+
+**Settings and defaults**
+- Offer Automatic, Manual and Floating workspace modes, plus per-window floating exceptions.
+- Expose inner/outer gaps, default split orientation, insertion strategy, active hint and keyboard shortcuts.
+- Default to automatic tiling being **off** for existing workspaces, preserving today's familiar floating desktop. Users can enable it per workspace; first-run onboarding may offer the choice.
+- Persist layout trees and user ratios safely; recover to a valid layout if a saved window no longer exists.
+
+The compositor owns layout geometry, focus/navigation, tile membership and configure requests. The shell owns settings UI, previews/overlays and discoverability. A UI toggle must not claim tiling is active until the compositor confirms the state. Snap layouts remain available as a manual entry point into the same layout engine; they must not become a competing placement implementation.
+
+Implementation status is tracked separately from this specification. Do not mark any interaction complete until its compositor path is connected and usable on a real session.
 
 ### 5.4 Task switching and overview
 
