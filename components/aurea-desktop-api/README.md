@@ -45,4 +45,4 @@ A declared capability is only a request. It is not a permission grant and must n
 
 The crate is an evolving internal workspace contract and an initial public-API foundation. It is not yet a released external SDK. D-Bus session bus is the selected transport, but no service implementation, runtime application identity binding, permission broker, installer-consumed manifest format, language bindings or third-party certification process is available.
 
-The authoritative design and security model is documented in [AureaOS Application API Architecture](../../docs/architecture/AUREAOS-APPLICATION-API-ARCHITECTURE.md). External developers should also read the [Application Developer Guide](../../docs/development/APP-DEVELOPER-GUIDE.md).
+The authoritative design and security model is documented in [AureaOS Application API Architecture](../../docs/architecture/AUREAOS-APPLICATION-API-ARCHITECTURE.md) and [D-Bus Service Interfaces](../../docs/architecture/AUREAOS-DBUS-SERVICE-INTERFACES.md). External developers should also read the [Application Developer Guide](../../docs/development/APP-DEVELOPER-GUIDE.md).
