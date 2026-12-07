@@ -134,6 +134,10 @@ impl WindowMoveGrab {
         }
     }
 
+    pub(crate) fn is_window_move(&self) -> bool {
+        self.drag.is_some()
+    }
+
     fn finish(&mut self) {
         if let Some(drag) = &mut self.drag {
             drag.finish();
