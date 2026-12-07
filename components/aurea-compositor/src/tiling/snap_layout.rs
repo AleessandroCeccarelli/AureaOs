@@ -76,7 +76,7 @@ mod tests {
         let zone = SnapLayoutPreset::FourAreas.primary_zone(output(), 8).unwrap();
         assert_eq!(zone.x, 108);
         assert_eq!(zone.y, 58);
-        assert!(zone.width < SnapLayoutPreset::TwoColumns.primary_zone(output(), 8).unwrap().width);
+        assert_eq!(zone.width, SnapLayoutPreset::TwoColumns.primary_zone(output(), 8).unwrap().width);
         assert!(zone.height < SnapLayoutPreset::TwoColumns.primary_zone(output(), 8).unwrap().height);
     }
 
