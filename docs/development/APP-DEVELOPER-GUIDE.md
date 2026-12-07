@@ -41,7 +41,7 @@ use aurea_desktop_api::application::{
 
 The manifest type records application identity, name, version, target API version, optional summary and requested capabilities. Call `validate()` before accepting a manifest.
 
-This API foundation is currently Rust-only. No external SDK package, stable binary interface, IPC client, installer integration or permission broker has been released. The public surface may evolve before the first stable SDK release.
+This API foundation is currently Rust-only. No external SDK package, stable binary interface, D-Bus client library, installer integration or permission broker has been released. D-Bus is the selected desktop IPC transport; its service interfaces are being specified. The public surface may evolve before the first stable SDK release.
 
 ## 4. Capability principles
 
