@@ -169,5 +169,5 @@ fn copy_signature(bytes: &[u8], offset: usize) -> [u8; 4] {
 }
 
 #[cfg(test)]
-#[path = "header.rs"]
+#[path = "tests/header.rs"]
 mod tests;
