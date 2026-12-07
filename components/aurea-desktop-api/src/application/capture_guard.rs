@@ -14,16 +14,10 @@ use std::sync::Arc;
 
 use aurea_capture::{
     AudioCaptureMode, CaptureCoordinator, CaptureError, CaptureKind, CapturePermissionGrant,
-    CaptureRequest, CaptureSessionId,
+    CaptureRequest, CaptureSessionId, CaptureSourceController,
 };
 
 use super::{ApplicationCapability, AuthenticatedApplication, PermissionBroker};
-
-/// Runtime hook used to synchronously stop and release capture sources.
-/// Implementations must close screen/audio streams and release source handles.
-pub trait CaptureSourceController: Send + Sync {
-    fn stop_sources(&self, session_id: CaptureSessionId) -> Result<(), CaptureError>;
-}
 
 /// Checks the current broker grants required by a capture request.
 pub struct AuthorizedCaptureProvider {
