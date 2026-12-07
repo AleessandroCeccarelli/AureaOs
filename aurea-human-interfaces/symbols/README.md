@@ -12,7 +12,7 @@ Separates retained third-party reference symbols from the future AureaOS semanti
 
 ## Current inventory
 
-The retained subset contains 89 concepts and 178 SVG files: Regular and Filled 24 px variants where supplied. It is curated, not a mirror of the complete upstream Fluent collection.
+The retained subset contains 90 concepts and 180 SVG files: Regular and Filled 24 px variants where supplied. It is curated, not a mirror of the complete upstream Fluent collection.
 
 The upstream MIT license is retained at `source/fluent-ui/LICENSE`. These remain Microsoft Fluent UI assets, not original AureaOS artwork. Preserve the upstream license and provenance; the repository GPL license does not relicense this collection.
 
@@ -25,3 +25,6 @@ Before a mapping is approved, verify the exact retained source filename, path, v
 Applications should eventually request symbols through a shared AureaOS interface using stable semantic names rather than upstream paths. Variant fallback, logical sizing, asset packaging and runtime loading remain future implementation work. Expand the mapping only after adding and verifying the corresponding Fluent source files.
 
 Keep the source subset curated by concrete shell and application requirements; do not expand it merely to mirror the upstream collection.
+
+
+Window caption controls now include semantic mappings for `window-minimize` (Fluent Subtract), `window-maximize` (Fluent Maximize), `window-restore` (Fluent Window) and `window-close` (Fluent Dismiss). The missing Subtract Regular/Filled SVG sources were added from Microsoft's Fluent UI System Icons repository and retain their upstream filenames and MIT provenance.
