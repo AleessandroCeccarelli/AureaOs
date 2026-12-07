@@ -5,7 +5,7 @@
 
 //! Display identity and hardware/driver capability descriptions.
 
-use super::modes::DisplayMode;
+use super::{hdr::DisplayHdrCapabilities, modes::DisplayMode};
 
 /// Runtime identifier for a currently discovered display output.
 ///
@@ -71,6 +71,8 @@ pub struct DisplayCapabilities {
     pub variable_refresh: Option<VariableRefreshRange>,
     /// Unknown until the active display pipeline verifies HDR support.
     pub hdr_supported: Option<bool>,
+    /// HDR/color features declared by the sink EDID, not proof of link support.
+    pub sink_hdr_advertised: Option<DisplayHdrCapabilities>,
     pub maximum_bits_per_color: Option<u8>,
     pub physical_size: Option<DisplayPhysicalSize>,
 }
