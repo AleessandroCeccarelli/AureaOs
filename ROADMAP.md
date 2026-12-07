@@ -15,6 +15,7 @@ The first release focuses on delivering a complete and coherent AureaOS desktop 
 The Roma 1.0 product direction includes:
 
 - An AureaOS-designed graphical desktop and Wayland session, developed and maintained as first-party project software.
+- Window management and tiling follow familiar Windows 11 interaction patterns where appropriate, so users can move between Windows and AureaOS without relearning everyday workflows. AureaOS retains its own implementation, visual identity and Wayland-native behavior.
 - AureaOS Human Interfaces and a consistent visual design system.
 - Aurea Wallet as a first-party system application and a core product pillar.
 - Fides, the AureaOS file manager.
