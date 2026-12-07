@@ -413,3 +413,8 @@ This creates the authorization-to-lifecycle contract, but there is not yet a con
 The `aurea-capture` crate now provides a backend-independent `CaptureRuntime` that sequences one interactive capture session and delegates source operations through the shared `CaptureSourceController` contract. It coordinates begin, grant application, source startup, pause, resume, stop/finalization, cancellation and permission revocation. Failed source startup triggers cleanup; source shutdown failures are surfaced rather than silently treated as success. The source adapter contract is shared with `aurea-desktop-api`, including typed source errors.
 
 This is orchestration code only. No concrete compositor frame source, PipeWire audio source, worker thread/task, PNG/video output, shell recording indicator or portal service is implemented or wired. No tests, formatting, build, cargo check, CI or ISO build were run.
+
+
+**Bounded capture worker pump — 7 December 2026**
+
+The capture core now includes a caller-driven frame worker pump. It revalidates the session through an injected authorization gate before each batch, transfers frames in queue order to an injected sink, and processes no more than a configured number per pass. Authorization loss stops the pump distinctly from adapter or sink failure; remaining queued frames are retained when a sink fails. The pump does not create threads or block waiting for frames: a future capture service must schedule it on a dedicated worker and connect the permission-aware application adapter and real output pipeline. No tests, formatting, build, cargo check, CI or ISO build were run.
