@@ -51,6 +51,8 @@ pub(crate) struct WindowMoveGrab {
     snap_preview: Option<SnapPreview>,
     split_preview: Option<(WlSurface, WindowSplitPreview)>,
     resize: Option<TilingResizeGrab>,
+    workspace: usize,
+    cancelled: bool,
 }
 
 impl WindowMoveGrab {
@@ -109,6 +111,8 @@ impl WindowMoveGrab {
             snap_preview: None,
             split_preview: None,
             resize: None,
+            workspace: compositor.window_manager.active_workspace(),
+            cancelled: false,
         }
     }
 
@@ -190,6 +194,8 @@ impl WindowMoveGrab {
             snap_preview: None,
             split_preview: None,
             resize,
+            workspace: compositor.window_manager.active_workspace(),
+            cancelled: false,
         }
     }
 
@@ -253,6 +259,18 @@ impl WindowMoveGrab {
 
     /// Applies a geometry update to the compositor-owned toplevel.
     fn update_window(&mut self, compositor: &mut AureaCompositor, location: Point<f64, Logical>) {
+        if compositor.window_manager.active_workspace() != self.workspace {
+            self.cancelled = true;
+            self.finish(compositor);
+            self.drag = None;
+            self.surface = None;
+            self.snap_preview = None;
+            self.split_preview = None;
+            return;
+        }
+        if self.cancelled {
+            return;
+        }
         let (Some(surface), Some(drag)) = (&self.surface, &mut self.drag) else {
             return;
         };
@@ -334,6 +352,14 @@ impl WindowMoveGrab {
         compositor: &mut AureaCompositor,
         location: Point<f64, Logical>,
     ) {
+        if compositor.window_manager.active_workspace() != self.workspace {
+            self.cancelled = true;
+            self.finish(compositor);
+            return;
+        }
+        if self.cancelled {
+            return;
+        }
         let Some(resize) = self.resize else {
             return;
         };
@@ -422,6 +448,22 @@ impl PointerGrab<AureaCompositor> for WindowMoveGrab {
         handle: &mut PointerInnerHandle<'_, AureaCompositor>,
         event: &ButtonEvent,
     ) {
+        if compositor.window_manager.active_workspace() != self.workspace {
+            self.cancelled = true;
+            self.finish(compositor);
+            self.drag = None;
+            self.surface = None;
+            self.snap_preview = None;
+            self.split_preview = None;
+            self.resize = None;
+        }
+        if self.cancelled && event.button == PRIMARY_BUTTON {
+            if event.state == ButtonState::Released && handle.current_pressed().is_empty() {
+                self.pending_press = None;
+                handle.unset_grab(self, compositor, event.serial, event.time, true);
+            }
+            return;
+        }
         if self.resize.is_some() && event.button == PRIMARY_BUTTON {
             // The divider is compositor-owned input. Do not leak its press or
             // release to the surface underneath the gap: doing so can trigger
