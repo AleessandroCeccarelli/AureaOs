@@ -208,7 +208,7 @@ The production ISO coordinator's main-only guard passed all four CI jobs in run 
 The current release investigation has made the boot-session path more explicit:
 
 - `aurea-desktop.service` is ordered after `systemd-udev-trigger.service` as well as systemd-logind.
-- `aurea-live-session` waits up to 60 seconds for a DRM card, then waits for the udev event queue to settle before starting the desktop. It records the udev properties of discovered DRM cards in the journal. This addresses a possible device-discovery race; it does not prove that the target GPU, logind session or EGL/GLES presentation succeeds.
+- `aurea-live-session` waits up to 20 seconds for a DRM card, then allows up to 5 seconds for the udev event queue to settle before starting the desktop. It records the relevant udev properties of discovered DRM cards in the journal and fails visibly if either bounded wait fails. The compositor now logs its startup checkpoints: discovered DRM inventory, devices acquired through libseat, GBM initialization, GLES2/EGL renderer initialization, and active KMS presenters. These diagnostics identify the last completed stage; they do not prove that the target GPU or physical scanout works on every machine.
 - `tools/iso/validate-live-image.sh` is the production structural validator. `tools/iso/build-live-iso.sh` now invokes it after KIWI image creation and before publishing the candidate, checksum, manifest or stable `AureaOS.iso` alias. The validator is outside any test directory and is an image-integrity gate, not a source test suite.
 - `.github/workflows/iso-build.yml` is manual-only for remote diagnostics, read-only, and no longer pushes a regenerated Cargo.lock to `main`. The production ISO remains a native Fedora 45 build saved to `~/Documenti`.
 
