@@ -83,6 +83,36 @@ fn read_connector_edid(device: &DrmDevice, connector: connector::Handle) -> Opti
     })
 }
 
+/// Calculates the mode's real vertical refresh in millihertz from its
+/// pixel clock and complete timing totals.
+///
+/// The convenience vrefresh accessor rounds to integer hertz, which collapses
+/// distinct timings such as 59.94 Hz and 60.00 Hz. Keep the fractional rate
+/// used by the kernel timing model, including interlace/doublescan/vscan.
+fn mode_refresh_millihz(mode: smithay::reexports::drm::control::Mode) -> u32 {
+    let (_, _, htotal) = mode.hsync();
+    let (_, _, vtotal) = mode.vsync();
+    if htotal == 0 || vtotal == 0 {
+        return 0;
+    }
+
+    let mut numerator = u64::from(mode.clock()) * 1_000_000;
+    let mut denominator = u64::from(htotal) * u64::from(vtotal);
+    let flags = mode.flags();
+
+    use smithay::reexports::drm::control::ModeFlags;
+    if flags.contains(ModeFlags::INTERLACE) {
+        numerator = numerator.saturating_mul(2);
+    }
+    if flags.contains(ModeFlags::DBLSCAN) {
+        denominator = denominator.saturating_mul(2);
+    }
+    denominator = denominator.saturating_mul(u64::from(mode.vscan().max(1)));
+
+    let rounded = numerator.saturating_add(denominator / 2) / denominator;
+    u32::try_from(rounded).unwrap_or(u32::MAX)
+}
+
 /// Discovers connected DRM outputs.
 ///
 /// Each runtime output ID is derived from its DRM device identifier and
@@ -145,7 +175,7 @@ pub fn discover_connected_outputs(
                 DrmModeInfo::new(
                     u32::from(width),
                     u32::from(height),
-                    u32::from(mode.vrefresh()).saturating_mul(1_000),
+                    mode_refresh_millihz(*mode),
                 )
             })
             .collect::<Vec<_>>();
@@ -180,7 +210,7 @@ pub fn discover_connected_outputs(
         let current_mode = DrmModeInfo::new(
             u32::from(current_width),
             u32::from(current_height),
-            u32::from(drm_modes[initial_mode_index].vrefresh()).saturating_mul(1_000),
+            mode_refresh_millihz(drm_modes[initial_mode_index]),
         );
 
         let connector_id = u32::from(*connector_handle);
