@@ -19,6 +19,7 @@ Le versioni italiane sono pensate per facilitare la collaborazione e la revision
 - [Contratto di interoperabilità del desktop](INTEROPERABILITA-DESKTOP.md)
 - [Architettura delle API applicative AureaOS](../architecture/AUREAOS-APPLICATION-API-ARCHITECTURE.md)
 - [Guida per sviluppatori di applicazioni](../development/APP-DEVELOPER-GUIDE.md)
+- [Interfacce D-Bus dei servizi desktop AureaOS](../architecture/AUREAOS-DBUS-SERVICE-INTERFACES.md)
 
 ## Scelte tecniche e architettura
 
