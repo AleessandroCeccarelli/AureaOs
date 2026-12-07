@@ -33,6 +33,8 @@ Developing first-party replacements for these application categories may be cons
 
 ## Current Status
 
+**Windows-style corner snapping — 7 December 2026:** edge-drag snapping now distinguishes all four display corners from single-edge placement. Corner proximity takes precedence and produces the corresponding quarter-screen geometry, while ordinary edge snapping remains unchanged. This brings drag-to-snap behavior closer to Windows 11's familiar half/quarter placement model. Pure geometry regression cases were added for all four corners; they have not been executed yet. Formatting, tests, build, cargo check, CI and ISO work remain deferred to the consolidated Fedora 45 validation block.
+
 **Workspace retile stability — 7 December 2026:** automatic/manual retile now compares each target tile with the current compositor-owned toplevel geometry before sending an XDG configure. Unchanged windows no longer receive redundant configure events, and the frame scheduler is notified only when a managed geometry update actually succeeds. This avoids unnecessary client wakeups and repeated size handshakes during surface commits and lifecycle reconciliation. Source change only; formatting, tests, build, cargo check, CI and ISO work are intentionally deferred until the next Fedora validation block. Development order confirmed: continue source implementation on `main`; once the feature block is complete, run the consolidated formatting/build/test checks natively on Fedora 45; only after those checks pass, produce and structurally validate the Live ISO. No ISO build or test run is part of the current coding block.
 
 
