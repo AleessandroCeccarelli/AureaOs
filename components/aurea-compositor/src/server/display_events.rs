@@ -29,7 +29,14 @@ fn remove_disconnected_clients(state: &mut WaylandState) {
         !disconnected_clients.contains(&client_id)
     });
 
-    state.compositor.window_manager().remove_dead_toplevels();
+    let windows_changed = state.compositor.window_manager().remove_dead_toplevels();
+    if windows_changed {
+        crate::compositor::tiling::retile_active_workspace(&mut state.compositor);
+        state.compositor.focus_surface(
+            state.compositor.window_manager().active_workspace_surface(),
+        );
+        state.compositor.refresh_pointer_focus_at_current_location();
+    }
     state.compositor.reconcile_surface_outputs();
     state.compositor.request_all_output_frames();
 }
