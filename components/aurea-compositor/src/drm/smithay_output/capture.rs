@@ -60,6 +60,9 @@ impl SmithayDrmOutput {
         if !matches!(request.target(), CaptureTarget::Display(_)) {
             return Err("Smithay output screenshot path requires a display capture target".to_owned());
         }
+        if !request.includes_cursor() {
+            return Err("Smithay output screenshot path currently requires cursor inclusion".to_owned());
+        }
 
         let grant = authorization
             .authorize_for(caller, request)
