@@ -13,6 +13,7 @@ mod manifest;
 mod permission;
 mod policy;
 mod grant_store;
+mod broker;
 
 pub use api_version::{ApiVersion, CURRENT_API_VERSION};
 pub use capability::{ApplicationCapability, PermissionGrant, PermissionScope};
@@ -26,3 +27,8 @@ pub use permission::{
 pub use policy::{CapabilityPolicy, CapabilityRule, PolicyEvaluationError, PolicyOutcome};
 
 pub use grant_store::{GrantRepository, GrantRepositoryError};
+
+pub use broker::{
+    ConsentDecision, GrantIdGenerator, PermissionBrokerService, PermissionClock,
+    PermissionConsent,
+};
