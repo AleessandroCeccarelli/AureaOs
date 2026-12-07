@@ -126,6 +126,10 @@ The long-term product goal is to preserve familiar desktop workflows rather than
 
 External application sources are not enabled in the current image. If a third-party application distribution model is considered in a future release, compatibility with the Wayland-only, GLES2/EGL desktop must be evaluated application by application; no universal compatibility is assumed.
 
+## Shared Application Platform and Developer APIs
+
+AureaOS treats notifications, appearance, accessibility, window/workspace integration, credentials, file access and device permissions as shared platform experiences. First-party and third-party applications are expected to integrate through documented AureaOS APIs rather than create competing system behavior. The existing `aurea-desktop-api` crate is the source of shared Rust contracts; its `application` module establishes versioned application identity, capability declarations and manifest validation. This is an API foundation, not yet a released third-party SDK: authenticated IPC, the permission broker, installer integration and concrete service providers remain under development. See [Application API Architecture](docs/architecture/AUREAOS-APPLICATION-API-ARCHITECTURE.md) and [Application Developer Guide](docs/development/APP-DEVELOPER-GUIDE.md).
+
 ## Documentation
 
 The repository includes documentation covering the project's vision, philosophy, architecture, technical direction, product experience, development roadmap, and design resources.
@@ -141,6 +145,8 @@ The main documentation files are:
 - [Development procedures](docs/development/README.md) — operational procedures, verification records, known limitations, and current next actions.
 - [Documentazione in italiano](docs/it/README.md) — visione, filosofia, scelte tecnologiche, roadmap e interoperabilità.
 - [Application and Component Catalog](docs/product/APPLICATION-CATALOG.md) — authoritative inventory of first-party apps, tools, desktop components, services, and shared design resources.
+- [Application API Architecture](docs/architecture/AUREAOS-APPLICATION-API-ARCHITECTURE.md) — shared system experiences, application contracts, permissions and API compatibility.
+- [Application Developer Guide](docs/development/APP-DEVELOPER-GUIDE.md) — integration rules and the current application API foundation.
 - [Desktop Platform Architecture](docs/architecture/AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md) — authoritative Fedora/AureaOS boundary, Rust-native desktop and sole Smithay GLES2/EGL renderer; no software-renderer fallback.
 - [Initial architecture](docs/architecture/INITIAL-ARCHITECTURE.md) — system layers and open decisions.
 - [Universal Desktop and Technology Strategy](docs/architecture/UNIVERSAL-DESKTOP-TECHNOLOGY-STRATEGY.md) — universal usability, accessibility, multimedia, productivity, technology maturity lanes, interoperability, and research policy.
