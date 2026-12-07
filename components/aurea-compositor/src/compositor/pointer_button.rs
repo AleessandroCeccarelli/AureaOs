@@ -390,6 +390,20 @@ impl AureaCompositor {
 
         let serial = SERIAL_COUNTER.next_serial();
 
+        // A primary press on the manual layout's divider belongs to the
+        // compositor resize grab, not to the window underneath the gap.
+        if state == ButtonState::Pressed && button == BTN_LEFT && !pointer.is_grabbed() {
+            let start_data = GrabStartData {
+                focus: pointer.current_focus(),
+                button,
+                location: pointer.current_location(),
+            };
+            let grab = super::window_move_grab::WindowMoveGrab::new_tiling_resize(self, start_data);
+            if grab.is_tiling_resize() {
+                pointer.set_grab(self, grab, serial, Focus::Keep);
+            }
+        }
+
         // Promote only an ungrabbed Alt+left press on a managed toplevel.
         // Popup grabs, client DnD, resize grabs and all other active grabs
         // remain untouched.
