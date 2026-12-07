@@ -777,6 +777,7 @@ impl SmithayDrmOutput {
             asset_id: match panel {
                 DesktopPanelKind::Overview => "system:overview-panel",
                 DesktopPanelKind::AppExpose => "system:app-expose-panel",
+                DesktopPanelKind::SnapLayouts => "system:snap-layouts-panel",
                 DesktopPanelKind::SystemSettings => "system:settings-panel",
                 DesktopPanelKind::PowerConfirmation => "system:power-confirmation-panel",
                 DesktopPanelKind::ContextMenu => unreachable!(),
@@ -799,10 +800,10 @@ impl SmithayDrmOutput {
             .prepare(renderer, panel_key, panel_snapshot.clone())
             .map_err(|error| error.to_string())?;
 
-        let (width_ratio, height_ratio, max_width) = if panel == DesktopPanelKind::SystemSettings {
-            (88_i32, 82_i32, 1280_i32)
-        } else {
-            (75_i32, 62_i32, 960_i32)
+        let (width_ratio, height_ratio, max_width) = match panel {
+            DesktopPanelKind::SystemSettings => (88_i32, 82_i32, 1280_i32),
+            DesktopPanelKind::SnapLayouts => (66_i32, 36_i32, 1100_i32),
+            _ => (75_i32, 62_i32, 960_i32),
         };
         let panel_width = output_size
             .0
@@ -814,10 +815,14 @@ impl SmithayDrmOutput {
             .saturating_mul(height_ratio)
             .saturating_div(width_ratio)
             .min(output_size.1.saturating_sub(32).max(1));
-        let location = (
-            f64::from((output_size.0 - panel_width) / 2),
-            f64::from((output_size.1 - panel_height) / 2),
-        );
+        let location = if panel == DesktopPanelKind::SnapLayouts {
+            (f64::from((output_size.0 - panel_width) / 2), f64::from(24_i32))
+        } else {
+            (
+                f64::from((output_size.0 - panel_width) / 2),
+                f64::from((output_size.1 - panel_height) / 2),
+            )
+        };
         if let Some(panel_element) = self.desktop_artwork_cache.render_element(
             &panel_key,
             location,
@@ -1314,6 +1319,7 @@ fn overview_panel_snapshot(
     let background = match panel {
         DesktopPanelKind::Overview => [249, 249, 249, 248],
         DesktopPanelKind::AppExpose => [243, 243, 243, 248],
+        DesktopPanelKind::SnapLayouts => [249, 249, 249, 224],
         DesktopPanelKind::SystemSettings => [243, 243, 243, 250],
         DesktopPanelKind::PowerConfirmation => [250, 250, 250, 252],
         DesktopPanelKind::ContextMenu => [249, 249, 249, 248],
@@ -1358,6 +1364,26 @@ fn overview_panel_snapshot(
                 13.0,
                 [38, 48, 62],
             )?;
+        }
+        DesktopPanelKind::SnapLayouts => {
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Scegli una disposizione", 24, 38, 13.0, [38, 48, 62])?;
+            // Three restrained layout previews. The Shell owns selection and
+            // the compositor will validate the selected preset before commit.
+            for (left, right) in [(24, 88), (96, 160), (168, 232)] {
+                fill_panel_rect(&mut pixels, left, 54, right, 136, [224, 228, 233, 255]);
+                fill_panel_rect(&mut pixels, left + 3, 57, right - 3, 133, [250, 250, 250, 255]);
+            }
+            fill_panel_rect(&mut pixels, 28, 61, 54, 129, [205, 218, 231, 255]);
+            fill_panel_rect(&mut pixels, 58, 61, 84, 129, [205, 218, 231, 255]);
+            fill_panel_rect(&mut pixels, 100, 61, 126, 129, [205, 218, 231, 255]);
+            fill_panel_rect(&mut pixels, 130, 61, 156, 94, [205, 218, 231, 255]);
+            fill_panel_rect(&mut pixels, 130, 98, 156, 129, [205, 218, 231, 255]);
+            for (left, top, right, bottom) in [(172, 61, 198, 94), (202, 61, 228, 94), (172, 98, 198, 129), (202, 98, 228, 129)] {
+                fill_panel_rect(&mut pixels, left, top, right, bottom, [205, 218, 231, 255]);
+            }
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Due colonne", 28, 148, 8.0, [60, 65, 72])?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Tre aree", 105, 148, 8.0, [60, 65, 72])?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Quattro aree", 174, 148, 8.0, [60, 65, 72])?;
         }
         DesktopPanelKind::AppExpose => {
             draw_ui_text(
