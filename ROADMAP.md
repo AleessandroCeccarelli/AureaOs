@@ -392,3 +392,10 @@ This is still a contract/orchestration layer. The real D-Bus adapter, bus-daemon
 The broker contract now includes an authenticated `end_session` operation. The orchestration service removes session-scoped grants only for the authenticated application's own identity and session ID; persistent grants remain untouched. The D-Bus identity resolver also rejects empty, oversized or control-character-containing session identifiers and documents that the OS resolver must verify the process belongs to the active user session.
 
 The API hook is present, but it is not yet connected to logind/systemd session events. A concrete repository adapter must implement session cleanup transactionally. No tests, formatting, build, cargo check, CI or ISO build were run.
+
+
+**Capture permission adapter — 7 December 2026**
+
+The application API now includes `AuthorizedCaptureProvider`, which checks the caller's current screen-capture grant before authorizing a screenshot or recording. Recording requests additionally check system-audio and microphone capabilities independently; a combined recording requires both grants. The adapter returns the capture core's narrow permission value and denies access when the broker cannot confirm a grant. The desktop API now depends on the backend-independent `aurea-capture` contracts.
+
+This does not implement a capture backend, frame/audio acquisition, recording indicators, grant-revocation callbacks or source shutdown. The existing capture coordinator still requires a trusted service to invoke authorization immediately before starting capture and to stop active sources when authorization is revoked. No tests, formatting, build, cargo check, CI or ISO build were run.
