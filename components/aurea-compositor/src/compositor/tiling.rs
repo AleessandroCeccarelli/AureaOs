@@ -10,7 +10,7 @@ use smithay::{
 };
 
 use crate::{
-    tiling::{TilingConfig, TileRect, automatic_layout},
+    tiling::{TileRect, automatic_layout},
     window_manager::WindowManager,
 };
 
