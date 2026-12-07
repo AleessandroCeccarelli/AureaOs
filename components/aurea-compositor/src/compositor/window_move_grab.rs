@@ -248,8 +248,13 @@ impl WindowMoveGrab {
         // Once the threshold is crossed, the user's explicit move detaches
         // this toplevel from automatic tiling. A later split drop can reattach it.
         compositor.window_manager.set_toplevel_floating(surface, true);
-        self.snap_preview = snap;
-        self.split_preview = if self.snap_preview.is_none() {
+        let snap_enabled = compositor
+            .tiling_settings
+            .window_management()
+            .snapshot()
+            .snap_enabled;
+        self.snap_preview = snap_enabled.then_some(snap).flatten();
+        self.split_preview = if snap_enabled && self.snap_preview.is_none() {
             Self::split_target_at(compositor, location, surface).and_then(|(target, rect)| {
                 let preview = split_preview_over_window(
                     (location.x, location.y),
