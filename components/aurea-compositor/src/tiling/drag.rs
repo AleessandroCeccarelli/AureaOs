@@ -21,6 +21,10 @@ pub enum SnapTarget {
     Right,
     Top,
     Bottom,
+    TopLeft,
+    TopRight,
+    BottomLeft,
+    BottomRight,
 }
 
 /// Geometry to show as the snap preview and apply on a successful drop.
@@ -48,22 +52,30 @@ pub fn preview_at(pointer: (f64, f64), output: TileRect, gap: i32) -> Option<Sna
     }
 
     let band = ((output.width.min(output.height) as f64) * 0.05).clamp(24.0, 64.0);
-    let distances = [
-        (
-            SnapTarget::Left,
-            x - f64::from(output.x),
-            f64::from(output.width),
-        ),
-        (SnapTarget::Right, right - x, f64::from(output.width)),
-        (
-            SnapTarget::Top,
-            y - f64::from(output.y),
-            f64::from(output.height),
-        ),
-        (SnapTarget::Bottom, bottom - y, f64::from(output.height)),
-    ];
+    let left_distance = x - f64::from(output.x);
+    let right_distance = right - x;
+    let top_distance = y - f64::from(output.y);
+    let bottom_distance = bottom - y;
+    let near_left = left_distance <= band;
+    let near_right = right_distance <= band;
+    let near_top = top_distance <= band;
+    let near_bottom = bottom_distance <= band;
 
-    let target = distances
+    // Windows-style corner snapping takes precedence over a single edge.
+    let corner = match (near_left, near_right, near_top, near_bottom) {
+        (true, _, true, _) => Some(SnapTarget::TopLeft),
+        (_, true, true, _) => Some(SnapTarget::TopRight),
+        (true, _, _, true) => Some(SnapTarget::BottomLeft),
+        (_, true, _, true) => Some(SnapTarget::BottomRight),
+        _ => None,
+    };
+    let target = corner.or_else(|| {
+        [
+            (SnapTarget::Left, left_distance, f64::from(output.width)),
+            (SnapTarget::Right, right_distance, f64::from(output.width)),
+            (SnapTarget::Top, top_distance, f64::from(output.height)),
+            (SnapTarget::Bottom, bottom_distance, f64::from(output.height)),
+        ]
         .into_iter()
         .filter(|(_, distance, _)| *distance <= band)
         .min_by(|a, b| {
@@ -71,11 +83,38 @@ pub fn preview_at(pointer: (f64, f64), output: TileRect, gap: i32) -> Option<Sna
                 .partial_cmp(&(b.1 / b.2))
                 .unwrap_or(std::cmp::Ordering::Equal)
         })
-        .map(|(target, _, _)| target)?;
+        .map(|(target, _, _)| target)
+    })?;
 
     let gap = gap.clamp(0, 128);
     let half_gap = gap / 2;
+    let half_width = output.width.saturating_div(2);
+    let half_height = output.height.saturating_div(2);
     let rect = match target {
+        SnapTarget::TopLeft => TileRect::new(
+            output.x.saturating_add(gap),
+            output.y.saturating_add(gap),
+            half_width.saturating_sub(gap + half_gap),
+            half_height.saturating_sub(gap + half_gap),
+        ),
+        SnapTarget::TopRight => TileRect::new(
+            output.x.saturating_add(half_width).saturating_add(half_gap),
+            output.y.saturating_add(gap),
+            half_width.saturating_sub(gap + half_gap),
+            half_height.saturating_sub(gap + half_gap),
+        ),
+        SnapTarget::BottomLeft => TileRect::new(
+            output.x.saturating_add(gap),
+            output.y.saturating_add(half_height).saturating_add(half_gap),
+            half_width.saturating_sub(gap + half_gap),
+            half_height.saturating_sub(gap + half_gap),
+        ),
+        SnapTarget::BottomRight => TileRect::new(
+            output.x.saturating_add(half_width).saturating_add(half_gap),
+            output.y.saturating_add(half_height).saturating_add(half_gap),
+            half_width.saturating_sub(gap + half_gap),
+            half_height.saturating_sub(gap + half_gap),
+        ),
         SnapTarget::Left => TileRect::new(
             output.x.saturating_add(gap),
             output.y.saturating_add(gap),
@@ -381,6 +420,23 @@ mod tests {
             preview_at((900.0, 1129.0), area, 8).unwrap().target,
             SnapTarget::Bottom
         );
+    }
+
+    #[test]
+    fn output_corners_snap_to_quadrants_before_single_edges() {
+        let area = output();
+        let cases = [
+            ((101.0, 51.0), SnapTarget::TopLeft, (108, 58)),
+            ((2019.0, 51.0), SnapTarget::TopRight, (1068, 58)),
+            ((101.0, 1129.0), SnapTarget::BottomLeft, (108, 598)),
+            ((2019.0, 1129.0), SnapTarget::BottomRight, (1068, 598)),
+        ];
+
+        for (pointer, target, origin) in cases {
+            let preview = preview_at(pointer, area, 8).unwrap();
+            assert_eq!(preview.target, target);
+            assert_eq!((preview.rect.x, preview.rect.y), origin);
+        }
     }
 
     #[test]
