@@ -273,7 +273,8 @@ impl WindowMoveGrab {
             .map(|preview| crate::tiling::drag::DragPreview::snap(preview.rect))
             .or_else(|| {
                 self.split_preview
-                    .map(|(_, preview)| crate::tiling::drag::DragPreview::split(preview))
+                    .as_ref()
+                    .map(|(_, preview)| crate::tiling::drag::DragPreview::split(*preview))
             });
 
         if compositor
