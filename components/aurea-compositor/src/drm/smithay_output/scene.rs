@@ -8,7 +8,11 @@
 use aurea_desktop_api::display::DisplayColorAdjustment;
 use smithay::backend::renderer::gles::GlesRenderer;
 
-use crate::{render::RenderScene, renderer::RenderTarget};
+use crate::{
+    gles::native_cursor::GlesNativeCursorTexture,
+    render::RenderScene,
+    renderer::RenderTarget,
+};
 
 use super::{AureaGlesRenderElement, SmithayDrmOutput};
 
@@ -29,7 +33,7 @@ impl SmithayDrmOutput {
         output_size: (u32, u32),
         color_adjustment: DisplayColorAdjustment,
     ) -> Result<(Vec<AureaGlesRenderElement>, bool), String> {
-                // Smithay DrmCompositor expects render elements front-to-back.
+        // Smithay DrmCompositor expects render elements front-to-back.
         // Application surfaces therefore precede the wallpaper so the
         // wallpaper remains the bottom-most desktop layer.
         let transition_offset = scene.workspace_transition_offset(output_size.0);
