@@ -1,0 +1,146 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# AureaOS Application API Architecture
+
+- Status: approved architecture direction; public contract foundations are being implemented.
+- Platform: AureaOS Roma 1.0 on Fedora Linux 45, x86_64.
+- API source of truth: `components/aurea-desktop-api`.
+- First-party desktop implementation: Rust.
+- Application transport: not yet selected or implemented.
+- Permission broker: not yet implemented.
+- Public SDK packaging and compatibility guarantees: not yet released.
+
+## 1. Purpose
+
+AureaOS is one integrated desktop platform. The shell, first-party applications, system tools and independently developed applications share the same system experiences through documented AureaOS APIs.
+
+An application should not create a competing notification center, appearance service, credential store, window policy or device-permission model when AureaOS provides the corresponding system capability.
+
+The platform API is the supported boundary between applications and desktop services. It is not a requirement that every application use the same programming language or widget toolkit. Applications may use different implementation technologies, but integration with AureaOS-owned services must follow the published contracts and security policy.
+
+## 2. Shared experience ownership
+
+| Experience | Platform owner | Application integration |
+|---|---|---|
+| Appearance, themes and accessibility | Aurea Appearance / Human Interfaces | Read system preferences and use semantic tokens and accessible controls |
+| Notifications and history | Aurea Notifications | Submit notifications and actions through the system service |
+| Window state, workspaces and tiling | Aurea Shell / Window Manager | Use supported requests and state notifications |
+| Passkeys and credentials | Aurea Credential Broker (planned) | Request mediated authentication; never access raw credential storage |
+| Files and user-selected resources | Aurea file portals (planned) | Request scoped access; do not bypass user consent |
+| Audio, camera and screen capture | Aurea device/portal services (planned) | Request explicit capabilities and use approved media interfaces |
+| Network connectivity | Fedora NetworkManager, presented by Aurea Settings | Use supported connectivity operations; do not manage interfaces directly |
+| Search and application discovery | Quaero (planned) | Register searchable metadata through the approved index contract |
+| Installation and updates | Aurea Store / Aurea Update (planned) | Use the system installation/update workflow |
+
+This table defines ownership and intended integration. It does not claim that every provider or service is implemented.
+
+## 3. Layer boundaries
+
+1. **Fedora platform:** kernel, drivers, systemd, D-Bus, NetworkManager, PipeWire, portals and maintained system libraries.
+2. **AureaOS system services:** policy, permission decisions, service lifecycle and adapters to Fedora infrastructure.
+3. **Aurea Desktop API:** technology-independent public data types and service contracts. It must not depend on the compositor, renderer or a particular GUI toolkit.
+4. **Aurea Shell and compositor:** desktop presentation, window policy, Wayland protocol handling and rendering.
+5. **Aurea Human Interfaces:** shared visual tokens, accessible interaction patterns and reusable UI components.
+6. **Applications:** product-specific workflows. Applications consume platform APIs; they do not embed private copies of system services.
+
+The existing `aurea-desktop-api` crate already contains internal contracts used between desktop components. Its new `application` module establishes the first application-facing metadata and capability vocabulary. It is not yet a released external SDK.
+
+## 4. Public contract rules
+
+- Every application identifies itself with a stable application ID.
+- Every application manifest declares the AureaOS API major/minor version it targets.
+- Applications declare only the capabilities they need.
+- Declaring a capability is not permission to use it.
+- A trusted broker authenticates the application, obtains consent where required and checks every privileged IPC operation.
+- The system, not the application, owns identity, permission decisions, notification source identity, timestamps and security-sensitive metadata.
+- Service contracts are independent of their transport. D-Bus, Wayland protocols or another IPC mechanism require a separate architecture decision.
+- Breaking API changes require a major version; compatible additions use a minor version.
+- Unknown required capabilities must fail closed.
+- APIs expose user intent and safe operations, not raw access to privileged system internals.
+
+## 5. Application manifest foundation
+
+The Rust `aurea_desktop_api::application` module defines:
+
+- `ApplicationId`: validated stable identifier.
+- `ApiVersion`: major/minor API version.
+- `ApplicationCapability`: declared system capabilities.
+- `PermissionScope` and `PermissionGrant`: permission vocabulary.
+- `ApplicationManifest`: identity, display name, application version, API version, optional summary and declared capabilities.
+- `ManifestError`: explicit validation failures.
+
+The manifest is metadata, not an authorization token. A trusted installer/launcher and permission broker must independently authenticate the installed application and enforce policy.
+
+Example contract shape (illustrative only; no installer currently consumes this format):
+
+```toml
+[application]
+id = "it.aureaos.example"
+name = "Example"
+version = "1.0.0"
+api-major = 1
+api-minor = 0
+summary = "An example AureaOS application"
+
+[permissions]
+request = ["notifications", "appearance-read"]
+```
+
+The current Rust type is the source contract for the first implementation. A canonical on-disk schema and parser/installer integration remain future work.
+
+## 6. Permission and security model
+
+- Default deny: no capability is granted merely because it appears in a manifest.
+- Least privilege: applications request the narrowest operation and resource scope.
+- User mediation: sensitive capabilities require a clear AureaOS-owned consent surface.
+- Revocation: users must be able to inspect and revoke persistent grants in Aurea Settings.
+- Session scope: transient access expires at logout or session end.
+- Identity binding: the broker binds requests to the authenticated application identity, not a caller-supplied string.
+- Auditability: security-relevant grants, denials and revocations are recorded without logging secret material.
+- Credentials: passkeys are mediated through a credential broker and standards-based authentication flow; applications never receive private keys or unrestricted credential database access.
+- File/device access: use scoped portals and established Fedora interfaces rather than broad filesystem or device access.
+
+## 7. Service contract design
+
+System service APIs should follow a common pattern: typed and bounded requests, typed responses, stable errors, event subscriptions for state changes, authenticated caller identity, authorization at the service boundary, and explicit cancellation and resource cleanup.
+
+A service provider implementation is private to the service or adapter. Applications must not depend on compositor internals or private Rust structs to use the service.
+
+## 8. Compatibility and lifecycle
+
+- API major versions identify compatibility boundaries.
+- A service may add optional fields or capabilities in a minor release.
+- Removing or changing the meaning of a published field requires a major version or a documented migration period.
+- Deprecated APIs remain available for a documented transition period when practical.
+- The platform publishes a supported API version and compatibility policy before declaring an external SDK stable.
+- First-party applications are API consumers too; they must not receive privileged undocumented shortcuts unavailable to third-party applications.
+
+## 9. Development sequence
+
+1. Establish versioned Rust contract types and manifest validation.
+2. Document capability ownership and permission semantics.
+3. Define service-by-service typed request/response/event contracts.
+4. Select and document an authenticated IPC transport.
+5. Implement the permission broker and service registry.
+6. Add first-party applications as API consumers.
+7. Publish SDK packaging, examples, compatibility guarantees and developer documentation.
+8. Add conformance tests and an application compatibility review process.
+
+## 10. Current implementation status
+
+Implemented:
+- application API version type and current version constant;
+- stable application ID validation;
+- capability and permission vocabulary;
+- serializable application manifest contract and validation.
+
+Not implemented:
+- external SDK release or language bindings;
+- on-disk manifest parser or installer integration;
+- IPC transport;
+- authenticated application identity at runtime;
+- permission broker, grant persistence or revocation UI;
+- concrete external application service providers;
+- conformance test suite.
+
+Do not describe the application ecosystem as ready for third-party production applications until transport, authorization, service implementations and compatibility policy are complete.
