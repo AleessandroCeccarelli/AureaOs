@@ -76,7 +76,7 @@ struct RenderToplevel<'a> {
 }
 
 /// Immutable geometry for a compositor-owned tab strip.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug)]
 pub struct TabGroupPresentation {
     pub id: u64,
     pub location: Point<i32, Logical>,
