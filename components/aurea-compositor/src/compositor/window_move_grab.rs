@@ -59,7 +59,7 @@ impl WindowMoveGrab {
     /// active-workspace toplevel. The caller installs it only when eligible.
     pub(crate) fn new(
         compositor: &AureaCompositor,
-        start_data: GrabStartData<AureaCompositor,
+        start_data: GrabStartData<AureaCompositor>,
     ) -> Self {
         let alt_pressed = compositor.seat.get_keyboard()
             .is_some_and(|keyboard| keyboard.modifier_state().alt);
@@ -79,7 +79,7 @@ impl WindowMoveGrab {
     }
 
     fn new_for_surface(
-        compositor: &AureaCompositor>,
+        compositor: &AureaCompositor,
         start_data: GrabStartData<AureaCompositor>,
         surface: Option<WlSurface>,
     ) -> Self {
