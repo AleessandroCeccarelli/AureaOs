@@ -36,7 +36,7 @@ La nuova catena è:
 3. Hook `config.sh` per compilare il desktop Rust, generare asset e configurare la sessione.
 4. Creazione ISO tramite `kiwi-ng system create`.
 5. Validazione della voce El Torito UEFI, SquashFS Live e payload AureaOS.
-6. Prova QEMU e prova fisica Ventoy sul Lenovo.
+6. Prova QEMU/OVMF e prova fisica diretta sul Lenovo con Fedora Media Writer; Ventoy resta un test secondario facoltativo.
 
 Bootloader: GRUB2. Live initramfs: dracut con modulo `dracut-kiwi-live`. Filesystem Live: SquashFS con overlay. Secure Boot non rientra nella prima verifica di Roma 1.0.
 
@@ -70,7 +70,7 @@ Restano da verificare:
 
 1. Ottenere la prima ISO Fedora/KIWI completa e strutturalmente validata.
 2. Correggere eventuali errori reali del bootstrap o della composizione immagine.
-3. Avviare la stessa ISO in QEMU e poi da Ventoy.
+3. Avviare la stessa ISO in QEMU/OVMF e poi direttamente da USB creata con Fedora Media Writer.
 4. Solo dopo la prova di boot, completare il blocco puntatore, touchpad, touchscreen, tablet, DRM/KMS ed EGL/OpenGL ES su hardware.
 5. Continuare con le rifiniture della UI.
 
