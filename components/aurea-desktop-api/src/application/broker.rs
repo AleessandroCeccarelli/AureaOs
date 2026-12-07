@@ -187,6 +187,16 @@ impl PermissionBroker for PermissionBrokerService {
             Err(PermissionBrokerError::GrantNotFound)
         }
     }
+
+
+    fn end_session(
+        &self,
+        caller: &AuthenticatedApplication,
+    ) -> Result<u64, PermissionBrokerError> {
+        self.repository
+            .remove_session_grants(caller.application_id(), caller.session_id())
+            .map_err(map_repository_error)
+    }
 }
 
 fn map_repository_error(error: GrantRepositoryError) -> PermissionBrokerError {
