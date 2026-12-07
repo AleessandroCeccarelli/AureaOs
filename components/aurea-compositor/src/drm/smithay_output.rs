@@ -12,6 +12,7 @@
 
 mod artwork;
 mod scene;
+mod capture;
 mod modeset;
 
 use std::{
