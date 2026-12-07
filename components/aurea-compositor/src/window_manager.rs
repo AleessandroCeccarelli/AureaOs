@@ -14,6 +14,14 @@ use smithay::{
     wayland::shell::xdg::ToplevelSurface,
 };
 
+/// Action represented by a shared window caption control.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum CaptionAction {
+    Minimize,
+    ToggleMaximize,
+    Close,
+}
+
 /// Manages the lifecycle and stacking order of XDG toplevel windows.
 #[derive(Default)]
 pub struct WindowManager {
@@ -218,6 +226,38 @@ impl WindowManager {
                 .min(group.members.len().saturating_sub(1));
             Some((group.id, group.members[index].clone()))
         })
+    }
+
+    /// Resolves a primary click in the top-right caption controls.
+    pub(crate) fn caption_action_at(
+        &self,
+        point: Point<f64, smithay::utils::Logical>,
+    ) -> Option<(WlSurface, CaptionAction)> {
+        for window in self.toplevels.iter().rev().filter(|window| {
+            window.surface.alive() && window.mapped && !window.minimized
+                && window.workspace == self.active_workspace
+                && self.is_active_tab_member(window.surface.wl_surface())
+        }) {
+            let geometry = Window::new_wayland_window(window.surface.clone()).geometry();
+            let left = f64::from(window.location.x);
+            let top = f64::from(window.location.y);
+            let right = left + f64::from(geometry.size.w);
+            if point.x < right - 138.0 || point.x >= right
+                || point.y < top || point.y >= top + 36.0
+            {
+                continue;
+            }
+            let offset = right - point.x;
+            let action = if offset <= 46.0 {
+                CaptionAction::Close
+            } else if offset <= 92.0 {
+                CaptionAction::ToggleMaximize
+            } else {
+                CaptionAction::Minimize
+            };
+            return Some((window.surface.wl_surface().clone(), action));
+        }
+        None
     }
 
     /// Sets whether a managed window is detached from the workspace tiling tree.
