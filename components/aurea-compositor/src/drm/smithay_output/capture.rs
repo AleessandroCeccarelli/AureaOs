@@ -94,7 +94,7 @@ impl SmithayDrmOutput {
             &elements,
             physical_size,
             scale,
-            clear_color,
+            clear_color.into(),
             timestamp,
         )
     }
