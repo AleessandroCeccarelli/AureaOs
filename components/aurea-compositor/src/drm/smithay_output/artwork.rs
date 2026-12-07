@@ -756,8 +756,8 @@ impl SmithayDrmOutput {
         }
 
         let power_confirmation = scene.power_confirmation();
-        let window_management_preferences = self.tiling_settings.window_management().snapshot();
-        let active_workspace = self.window_manager.active_workspace();
+        let window_management_preferences = scene.window_management();
+        let active_workspace = scene.active_workspace();
         let panel_revision = if panel == DesktopPanelKind::SystemSettings {
             self.tiling_settings.window_management().revision()
                 .wrapping_mul(32)
