@@ -166,6 +166,8 @@ AureaOS provides a first-class tiling window manager inspired by the interaction
 - Automatic sizing must use each output's current logical width and height, not a fixed 16:9 assumption or hard-coded pixel presets. The same layout engine must adapt independently to 4:3, 16:9, 21:9, portrait and mixed-aspect multi-monitor setups.
 - In automatic mode, use a balanced 50/50 master split for standard 4:3-like outputs, 60/40 for 16:9-like outputs and 65/35 for ultrawide outputs at or above 2.1:1. These are starting proportions, not pixel sizes; all tile rectangles are calculated from the output's actual logical bounds and remain subject to minimum client sizes.
 - Manual mode must preserve the user's explicit split direction and ratio regardless of monitor aspect ratio. Changing resolution, fractional scale or monitor arrangement must recalculate geometry without changing the saved manual ratio.
+- Manual tile order is independent from visual stacking order: swapping tile positions must not unexpectedly raise or lower the applications in the compositor's z-order.
+- Expose compositor APIs for changing workspace mode, split axis, validated master ratio and logical gap, and for swapping two mapped windows in tile order. The Shell may bind these APIs to keyboard, pointer and Settings controls; it must not emulate layout geometry itself.
 
 **Interaction**
 - Keyboard and pointer provide equivalent operations: focus directional neighbor, move/swap a tile, change split orientation, resize a split, toggle floating, toggle stacking and toggle tiling for the active workspace.
