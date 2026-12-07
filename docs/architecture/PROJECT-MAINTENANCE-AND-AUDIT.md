@@ -1127,3 +1127,20 @@ Le modifiche sono state pubblicate su `main`. Per la regola operativa concordata
 6. Integrazione drag-and-drop tra gruppi e workspace, rispettando XDG configure e finestre transitorie.
 
 Non è stata eseguita validazione automatica o runtime per questa decisione documentale.
+
+## Implementazione — modello compositor dei gruppi tabbed — 7 dicembre 2026
+
+### Codice aggiunto
+
+- `WindowManager` ora possiede una raccolta di `TilingTabGroup` con ID monotono, workspace proprietario, membri ordinati e membro attivo.
+- La creazione richiede due finestre distinte, mappate, non flottanti e appartenenti al workspace attivo. Una finestra non può appartenere a due gruppi.
+- Sono disponibili operazioni separate per aggiungere una finestra non raggruppata, attivare un membro e staccare un membro. Un gruppo con meno di due membri viene dissolto.
+- La rimozione delle finestre non più vive o mappate ripulisce i riferimenti e sceglie un nuovo membro attivo quando necessario.
+- Lo spostamento di una finestra verso un altro workspace la rimuove dal gruppo precedente.
+- `AureaCompositor` espone API per creare gruppi, aggiungere finestre, attivare una scheda con trasferimento del focus, staccare finestre e ottenere snapshot dei gruppi del workspace attivo.
+
+### Limiti espliciti del blocco
+
+Questo è il modello dati e il primo contratto compositor, non ancora l'esperienza completa. Le finestre del gruppo non sono ancora composte in un singolo tile visivo; la tab bar, le miniature, l'hit testing delle schede, l'attivazione da Overview/App Exposé e il drag-and-drop verso i gruppi restano da collegare. Non dichiarare i gruppi tabbed pronti all'uso finché queste parti non sono implementate.
+
+Nessun test, build, cargo check, CI o sessione grafica è stato eseguito.
