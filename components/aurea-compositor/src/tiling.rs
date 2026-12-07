@@ -44,8 +44,20 @@ pub struct TileRect {
 
 impl TileRect {
     /// Creates a rectangle only when its dimensions are positive.
-    pub fn new(x: i32, y: i32, width: i32, height: i32) -> Option<Self> {
-        (width > 0 && height > 0).then_some(Self { x, y, width, height })
+    pub fn new<X, Y, W, H>(x: X, y: Y, width: W, height: H) -> Option<Self>
+    where
+        X: TryInto<i32>,
+        Y: TryInto<i32>,
+        W: TryInto<i32>,
+        H: TryInto<i32>,
+    {
+        let rect = Self {
+            x: x.try_into().ok()?,
+            y: y.try_into().ok()?,
+            width: width.try_into().ok()?,
+            height: height.try_into().ok()?,
+        };
+        (rect.width > 0 && rect.height > 0).then_some(rect)
     }
 
     fn inset(self, gap: i32) -> Option<Self> {
@@ -112,7 +124,7 @@ pub struct TileAssignment<Id> {
 /// recursively, alternating split orientation. Every returned rectangle is
 /// positive and separated by the configured gap. Pass only normal mapped
 /// toplevels eligible for tiling.
-pub fn automatic_layout<Id: Copy>(
+pub fn automatic_layout<Id: Clone>(
     work_area: TileRect,
     windows: &[Id],
     config: TilingConfig,
@@ -134,7 +146,7 @@ pub fn automatic_layout<Id: Copy>(
     // Return before selecting split parameters: this mode has no split axis.
     let mut result = Vec::with_capacity(windows.len());
     if config.mode == TilingMode::Stacking {
-        result.extend(windows.iter().copied().map(|window| TileAssignment { window, rect: area }));
+        result.extend(windows.iter().cloned().map(|window| TileAssignment { window, rect: area }));
         return result;
     }
 
@@ -156,13 +168,13 @@ pub fn automatic_layout<Id: Copy>(
         TilingMode::Floating => return Vec::new(),
     };
     if windows.len() == 1 {
-        result.push(TileAssignment { window: windows[0], rect: area });
+        result.push(TileAssignment { window: windows[0].clone(), rect: area });
         return result;
     }
 
     let (master, stack) = split_rect(area, axis, master_ratio, gap);
     if let Some(rect) = master {
-        result.push(TileAssignment { window: windows[0], rect });
+        result.push(TileAssignment { window: windows[0].clone(), rect });
     }
     if let Some(stack) = stack {
         split_balanced(
@@ -226,7 +238,7 @@ fn split_rect(
     }
 }
 
-fn split_balanced<Id: Copy>(
+fn split_balanced<Id: Clone>(
     area: TileRect,
     windows: &[Id],
     axis: SplitAxis,
