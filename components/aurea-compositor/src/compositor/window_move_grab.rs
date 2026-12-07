@@ -5,14 +5,13 @@
 
 //! Alt+primary-button window movement integrated with Smithay's implicit click grab.
 //!
-//! The grab is installed by SeatHandler::click_grab, so it participates in the
-//! normal pointer-grab lifecycle instead of replacing popup or application grabs.
-//! Ordinary clicks retain ClickGrab-compatible forwarding semantics.
+//! The input path installs this grab only for Alt+left presses on mapped
+//! toplevels and only when no other pointer grab is active. Popup, client DnD,
+//! resize and ordinary click grabs therefore keep their existing ownership.
 
 use smithay::{
     backend::input::ButtonState,
     input::{
-        SeatHandler,
         pointer::{
             AxisFrame, ButtonEvent, GrabStartData, GestureHoldBeginEvent, GestureHoldEndEvent,
             GesturePinchBeginEvent, GesturePinchEndEvent, GesturePinchUpdateEvent,
@@ -44,8 +43,8 @@ pub(crate) struct WindowMoveGrab {
 }
 
 impl WindowMoveGrab {
-    /// Builds the normal click grab, promoting only Alt+left-click on a mapped
-    /// active-workspace toplevel to a window move gesture.
+    /// Creates a move grab candidate for an Alt+left press on a mapped
+    /// active-workspace toplevel. The caller installs it only when eligible.
     pub(crate) fn new(
         compositor: &AureaCompositor,
         start_data: GrabStartData<AureaCompositor>,
