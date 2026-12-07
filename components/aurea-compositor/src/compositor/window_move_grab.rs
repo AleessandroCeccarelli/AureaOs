@@ -26,7 +26,7 @@ use crate::tiling::{
     TileRect,
     drag::{
         controller::{DragUpdate, MoveDragController},
-        split_preview_over_window,
+        split_preview_over_window, SnapPreview, WindowSplitPreview,
     },
 };
 
