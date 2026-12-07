@@ -30,7 +30,7 @@ impl GlesDragPreviewCache {
 
         // RGBA white; the render element controls the final Fluent-blue tint
         // through a renderer-independent opacity pass.
-        let pixels = [255_u8, 255, 255, 255];
+        let pixels = [72_u8, 166, 255, 255];
         let texture = TextureBuffer::from_memory(
             renderer,
             &pixels,
