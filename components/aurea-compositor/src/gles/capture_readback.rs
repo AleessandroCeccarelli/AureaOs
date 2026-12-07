@@ -87,12 +87,25 @@ pub fn readback_capture_target(
         ));
     }
 
+    // Smithay 0.7.0 computes the pixel-pack allocation size using signed
+    // i32 multiplication internally. Reject sizes outside that safe range
+    // before entering the backend API.
+    let backend_byte_len = width
+        .checked_mul(height)
+        .and_then(|pixels| pixels.checked_mul(4))
+        .filter(|bytes| *bytes > 0)
+        .ok_or_else(|| "capture readback exceeds Smithay's pixel-pack size range".to_owned())?;
+    let backend_byte_len = usize::try_from(backend_byte_len)
+        .map_err(|_| "capture readback byte length exceeds addressable memory")?;
     let stride = (spec.width() as usize)
         .checked_mul(4)
         .ok_or_else(|| "capture readback stride overflow".to_owned())?;
     let expected_len = stride
         .checked_mul(spec.height() as usize)
         .ok_or_else(|| "capture readback buffer length overflow".to_owned())?;
+    if expected_len != backend_byte_len {
+        return Err("capture readback size does not match Smithay's pixel-pack size".to_owned());
+    }
     let mapped = renderer
         .map_texture(&mapping)
         .map_err(|error| format!("Smithay capture pixel mapping failed: {error}"))?;
