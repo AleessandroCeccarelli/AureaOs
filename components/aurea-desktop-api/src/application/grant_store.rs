@@ -65,6 +65,142 @@ pub trait GrantRepository: Send + Sync {
     ) -> Result<bool, GrantRepositoryError>;
 }
 
+
+/// Process-local repository for broker development and isolated sessions.
+///
+/// This adapter is deliberately **not durable**: grants disappear when the
+/// process exits and are not shared between broker instances. It is useful for
+/// wiring the service and exercising its lifecycle before a persistent,
+/// transactional backend is selected. Production session services must use a
+/// durable repository with restrictive ownership and atomic transactions.
+#[derive(Debug, Default)]
+pub struct InMemoryGrantRepository {
+    records: std::sync::Mutex<std::collections::HashMap<u128, PermissionGrantRecord>>,
+}
+
+impl InMemoryGrantRepository {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    fn lock(
+        &self,
+    ) -> Result<std::sync::MutexGuard<'_, std::collections::HashMap<u128, PermissionGrantRecord>>, GrantRepositoryError> {
+        self.records.lock().map_err(|_| GrantRepositoryError::Unavailable)
+    }
+}
+
+impl GrantRepository for InMemoryGrantRepository {
+    fn list_for_application(
+        &self,
+        application_id: &ApplicationId,
+    ) -> Result<Vec<PermissionGrantRecord>, GrantRepositoryError> {
+        let records = self.lock()?;
+        let mut result: Vec<_> = records
+            .values()
+            .filter(|record| &record.application_id == application_id)
+            .cloned()
+            .collect();
+        result.sort_by_key(|record| (record.created_unix_seconds, record.id.as_u128()));
+        Ok(result)
+    }
+
+    fn find_for_application(
+        &self,
+        application_id: &ApplicationId,
+        grant_id: PermissionGrantId,
+    ) -> Result<Option<PermissionGrantRecord>, GrantRepositoryError> {
+        Ok(self.lock()?.get(&grant_id.as_u128())
+            .filter(|record| &record.application_id == application_id)
+            .cloned())
+    }
+
+    fn store(
+        &self,
+        record: PermissionGrantRecord,
+    ) -> Result<(), GrantRepositoryError> {
+        if !record.has_valid_scope_binding()
+            || record.revoked_unix_seconds.is_some()
+            || record.expires_unix_seconds
+                .is_some_and(|expires| expires <= record.created_unix_seconds)
+        {
+            return Err(GrantRepositoryError::CorruptRecord);
+        }
+
+        let mut records = self.lock()?;
+        let id = record.id.as_u128();
+        if records.contains_key(&id) {
+            return Err(GrantRepositoryError::TransactionFailed);
+        }
+        records.insert(id, record);
+        Ok(())
+    }
+
+    fn revoke(
+        &self,
+        application_id: &ApplicationId,
+        grant_id: PermissionGrantId,
+        revoked_unix_seconds: u64,
+    ) -> Result<bool, GrantRepositoryError> {
+        let mut records = self.lock()?;
+        let Some(record) = records.get_mut(&grant_id.as_u128()) else {
+            return Ok(false);
+        };
+        if &record.application_id != application_id {
+            return Ok(false);
+        }
+        if record.revoked_unix_seconds.is_some() {
+            return Ok(false);
+        }
+        if revoked_unix_seconds < record.created_unix_seconds {
+            return Err(GrantRepositoryError::CorruptRecord);
+        }
+        record.revoked_unix_seconds = Some(revoked_unix_seconds);
+        Ok(true)
+    }
+
+    fn remove_session_grants(
+        &self,
+        application_id: &ApplicationId,
+        session_id: &str,
+    ) -> Result<u64, GrantRepositoryError> {
+        if session_id.is_empty() {
+            return Err(GrantRepositoryError::CorruptRecord);
+        }
+        let mut records = self.lock()?;
+        let before = records.len();
+        records.retain(|_, record| {
+            &record.application_id != application_id
+                || record.scope != super::PermissionScope::Session
+                || record.session_id.as_deref() != Some(session_id)
+        });
+        Ok((before - records.len()) as u64)
+    }
+
+    fn has_active_grant(
+        &self,
+        application_id: &ApplicationId,
+        capability: ApplicationCapability,
+        session_id: Option<&str>,
+        now_unix_seconds: u64,
+    ) -> Result<bool, GrantRepositoryError> {
+        let records = self.lock()?;
+        Ok(records.values().any(|record| {
+            &record.application_id == application_id
+                && record.capability == capability
+                && record.has_valid_scope_binding()
+                && record.is_within_time_window(now_unix_seconds)
+                && match record.scope {
+                    super::PermissionScope::Persistent => session_id.is_none()
+                        || session_id.is_some(),
+                    super::PermissionScope::Session => {
+                        record.session_id.as_deref() == session_id
+                    }
+                }
+        }))
+    }
+}
+
 /// Failures from the broker's grant storage adapter.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GrantRepositoryError {
