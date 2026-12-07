@@ -92,7 +92,10 @@ impl AuthenticatedCallerResolver {
         if !is_valid_unique_sender(message_sender) {
             return Err(IdentityResolutionError::InvalidBusSender);
         }
-        if session_id.is_empty() || session_id.len() > 128 {
+        if session_id.is_empty()
+            || session_id.len() > 128
+            || session_id.chars().any(char::is_control)
+        {
             return Err(IdentityResolutionError::SessionUnavailable);
         }
 
