@@ -42,6 +42,26 @@ section() {
         find /home/aurea -maxdepth 6 -type f -path '*/aureaos/logs/aurea-desktop.log' -print 2>/dev/null || true
     fi
 
+    section "DESKTOP UNIT EFFECTIVE PROPERTIES"
+    systemctl show aurea-desktop.service \
+        -p LoadState -p ActiveState -p SubState -p Result \
+        -p ExecMainCode -p ExecMainStatus -p NRestarts \
+        -p User -p PAMName -p TTYPath -p StandardInput \
+        -p FragmentPath -p DropInPaths -p After -p Wants -p Conflicts \
+        -p Environment --no-pager || true
+    systemd-analyze critical-chain aurea-desktop.service --no-pager 2>&1 || true
+    stat -c '%A %U:%G %n' \
+        /usr/bin/aurea-desktop \
+        /usr/libexec/aureaos/aurea-live-session \
+        /usr/lib/systemd/system/aurea-desktop.service \
+        /etc/pam.d/aurea-desktop 2>&1 || true
+    id aurea 2>&1 || true
+    getent passwd aurea 2>&1 || true
+
+    section "LIVE SESSION STARTUP JOURNAL"
+    journalctl -b -t aurea-live-session --no-pager -o short-monotonic || true
+    journalctl -b -u aurea-desktop.service --no-pager -o cat || true
+
     section "GRAPHICS DEVICES"
     ls -la /dev/dri 2>&1 || true
     for node in /sys/class/drm/*; do
@@ -57,6 +77,17 @@ section() {
     command -v lspci >/dev/null 2>&1 && lspci -nnk || true
     lsmod | grep -E '^(amdgpu|radeon|i915|xe|nouveau|nvidia|nvidia_drm|drm|drm_kms_helper|simpledrm)' || true
 
+    section "DRM UDEV DETAILS"
+    if command -v udevadm >/dev/null 2>&1; then
+        for node in /dev/dri/card* /dev/dri/renderD*; do
+            [[ -c "$node" ]] || continue
+            printf '\\n-- udevadm info: %s --\\n' "$node"
+            udevadm info --query=all --name="$node" 2>&1 || true
+        done
+    else
+        echo "udevadm is unavailable."
+    fi
+
     section "SEAT AND LOGIND"
     loginctl seat-status seat0 --no-pager || true
     loginctl list-sessions --no-pager || true
@@ -71,6 +102,24 @@ section() {
     section "KERNEL GRAPHICS AND BOOT MESSAGES"
     journalctl -b -k --no-pager -o short-monotonic | grep -Ei 'drm|kms|gpu|firmware|amdgpu|radeon|i915|xe|nouveau|nvidia|simpledrm|fbcon|efi|error|fail' || true
     dmesg --color=never 2>&1 | grep -Ei 'drm|kms|gpu|firmware|amdgpu|i915|xe|nouveau|nvidia|simpledrm|fbcon|error|fail' || true
+
+    section "SELINUX AND ACCESS CONTROL"
+    if command -v getenforce >/dev/null 2>&1; then getenforce || true; else echo "getenforce unavailable"; fi
+    if command -v sestatus >/dev/null 2>&1; then sestatus 2>&1 || true; fi
+    if command -v ausearch >/dev/null 2>&1; then
+        ausearch -m AVC,USER_AVC -ts boot 2>&1 || true
+    else
+        echo "ausearch unavailable; checking the kernel journal for AVC denials."
+        journalctl -b -k --no-pager | grep -Ei 'avc:.*denied|selinux.*denied' || true
+    fi
+    ls -lZ /dev/dri /usr/bin/aurea-desktop /usr/libexec/aureaos/aurea-live-session 2>&1 || true
+
+    section "PROCESS CRASHES"
+    if command -v coredumpctl >/dev/null 2>&1; then
+        coredumpctl list --since boot --no-pager 2>&1 || true
+    else
+        echo "coredumpctl unavailable."
+    fi
 
     section "RECENT SYSTEM ERRORS"
     journalctl -b -p warning..alert --no-pager -o short-monotonic || true
