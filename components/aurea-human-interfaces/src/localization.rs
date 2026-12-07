@@ -202,6 +202,8 @@ mod tests {
         );
         assert_eq!(SettingsText::Network.resolve(Locale::Italian), "Rete");
         assert_eq!(SettingsText::Network.resolve(Locale::English), "Network");
+        assert_eq!(SettingsText::WindowManagement.resolve(Locale::Italian), "Finestre e tiling");
+        assert_eq!(SettingsText::WindowManagement.resolve(Locale::English), "Windows & Tiling");
         assert_eq!(
             SettingsText::PowerShutdown.resolve(Locale::Italian),
             "Spegni"
