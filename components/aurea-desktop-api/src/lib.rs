@@ -24,6 +24,7 @@ pub mod notifications;
 pub mod power;
 pub mod time;
 pub mod tiling;
+pub mod window_management;
 
 use std::io;
 use std::sync::{
