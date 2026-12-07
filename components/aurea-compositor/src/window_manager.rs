@@ -476,6 +476,25 @@ impl WindowManager {
             return false;
         }
         window.minimized = false;
+
+        // If every other tab was minimized, the group can still point at a
+        // hidden member. Make the restored surface visible again in that case;
+        // otherwise preserve the user's currently selected tab.
+        if let Some(group) = self.tab_groups.iter_mut().find(|group| {
+            group.workspace == self.active_workspace
+                && group.members.iter().any(|member| member == surface)
+        }) {
+            let active_is_visible = self.toplevels.iter().any(|candidate| {
+                candidate.surface.alive()
+                    && candidate.mapped
+                    && !candidate.minimized
+                    && candidate.workspace == group.workspace
+                    && candidate.surface.wl_surface() == &group.active
+            });
+            if !active_is_visible {
+                group.active = surface.clone();
+            }
+        }
         true
     }
 
