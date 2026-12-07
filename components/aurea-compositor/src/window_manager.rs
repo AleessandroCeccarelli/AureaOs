@@ -190,6 +190,37 @@ impl WindowManager {
         true
     }
 
+    /// Atomically updates a managed toplevel's logical origin and requested size.
+    ///
+    /// The location is committed to compositor state before the bounded XDG
+    /// configure is sent, so hit testing and rendering observe one coherent
+    /// geometry transition. The client remains responsible for committing a
+    /// buffer at the configured dimensions.
+    pub fn set_toplevel_geometry(
+        &mut self,
+        surface: &WlSurface,
+        location: (i32, i32),
+        requested_size: (i32, i32),
+    ) -> bool {
+        self.remove_dead_toplevels();
+
+        let Some(toplevel) = self
+            .toplevels
+            .iter_mut()
+            .find(|toplevel| toplevel.surface.wl_surface() == surface)
+        else {
+            return false;
+        };
+
+        let (width, height) = Self::bounded_window_size(requested_size);
+        toplevel.location = Point::from(location);
+        toplevel.surface.with_pending_state(|state| {
+            state.size = Some(Size::from((width, height)));
+        });
+        toplevel.surface.send_configure();
+        true
+    }
+
     /// Requests a bounded logical size for a managed toplevel.
     ///
     /// The size is sent through the XDG configure handshake; clients remain
