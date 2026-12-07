@@ -157,7 +157,7 @@ Snap and automatic Tiling are separate features and must have independent contro
 - Defaults: Snap enabled; automatic Tiling disabled on all workspaces, preserving the familiar floating desktop.
 - The Settings UI must show the active workspace when exposing its Automatic Tiling switch. A future “apply to all workspaces” action must be explicit, not implicit.
 
-The shared Desktop API now defines independent Snap and per-workspace Automatic Tiling preferences with revisioned snapshots. This is the contract only; Shell controls, compositor enforcement, persistence and end-to-end validation remain implementation work.
+The shared Desktop API now defines independent Snap and per-workspace Automatic Tiling preferences with revisioned snapshots. The Shell runtime exposes setters and snapshots for both preferences; the compositor consumes the shared revision, applies the per-workspace Automatic Tiling switch without rewriting stored workspace geometry preferences, suppresses the Super+Z picker when Snap is disabled, and suppresses edge/split drag previews and commits while Snap is disabled. The Settings page controls, persistence across sessions, Maximize-hover and top-edge Snap Bar triggers, and end-to-end validation remain implementation work.
 
 
 AureaOS provides a first-class tiling window manager inspired by the interaction model of COSMIC, implemented natively in the Aurea compositor. Reuse the interaction principles, not COSMIC branding or copied artwork.
