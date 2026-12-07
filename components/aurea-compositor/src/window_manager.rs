@@ -690,15 +690,48 @@ impl WindowManager {
         None
     }
 
-    /// Removes handles for windows that have been destroyed.
-    pub fn remove_dead_toplevels(&mut self) {
+    /// Removes handles for windows that have been destroyed or unmapped.
+    ///
+    /// Tab membership is valid only while its toplevel remains mapped. When
+    /// the active member disappears, prefer another visible member; if every
+    /// remaining member is minimized, retain the first live member as the
+    /// group's stable selection until one is restored.
+    ///
+    /// Returns whether window or tab-group state changed.
+    pub fn remove_dead_toplevels(&mut self) -> bool {
+        let previous_toplevel_count = self.toplevels.len();
         self.toplevels.retain(|toplevel| toplevel.surface.alive());
-        let live: Vec<WlSurface> = self.toplevels.iter().filter(|window| window.mapped).map(|window| window.surface.wl_surface().clone()).collect();
+
+        let live: Vec<WlSurface> = self.toplevels.iter()
+            .filter(|window| window.mapped)
+            .map(|window| window.surface.wl_surface().clone())
+            .collect();
+        let visible: Vec<WlSurface> = self.toplevels.iter()
+            .filter(|window| window.mapped && !window.minimized)
+            .map(|window| window.surface.wl_surface().clone())
+            .collect();
+
+        let mut changed = self.toplevels.len() != previous_toplevel_count;
         self.tab_groups.retain_mut(|group| {
+            let previous_member_count = group.members.len();
+            let previous_active = group.active.clone();
+
             group.members.retain(|member| live.iter().any(|surface| surface == member));
-            if !group.members.iter().any(|member| member == &group.active) { if let Some(first) = group.members.first() { group.active = first.clone(); } }
+            if !group.members.iter().any(|member| member == &group.active) {
+                if let Some(next) = group.members.iter()
+                    .find(|member| visible.iter().any(|surface| surface == *member))
+                    .or_else(|| group.members.first())
+                {
+                    group.active = next.clone();
+                }
+            }
+
+            changed |= group.members.len() != previous_member_count
+                || group.active != previous_active;
             group.members.len() >= 2
         });
+
+        changed
     }
 
     /// Returns the number of currently alive toplevels.
