@@ -33,6 +33,8 @@ pub mod capture_target_pool;
 pub mod capture_render;
 #[path = "gles/capture_output.rs"]
 pub mod capture_output;
+#[path = "gles/capture_readback.rs"]
+pub mod capture_readback;
 
 use smithay::backend::{
     allocator::{format::FormatSet, gbm::GbmDevice},
