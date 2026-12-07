@@ -77,6 +77,7 @@ mod pointer_gestures;
 mod pointer_placement;
 mod pointer_settings;
 pub(crate) mod popup_placement;
+pub(crate) mod tiling;
 mod rendering;
 mod surface_output_reconciliation;
 mod surface_output_tracking;
