@@ -207,8 +207,8 @@ impl DrmOutputDescriptor {
             .collect::<Option<Vec<_>>>()
             .ok_or(DrmOutputError::InvalidMode)?;
 
-        // Distinct DRM timings can collapse to one logical mode (for example,
-        // when the kernel's integer vrefresh accessor rounds nearby rates).
+        // Distinct DRM timings can still collapse to one logical mode when the
+        // shared mode model cannot distinguish their full native timing data.
         // Keep native alternatives on the descriptor and expose each logical
         // mode only once to the hardware-independent output registry.
         let mut unique_modes = Vec::with_capacity(modes.len());
