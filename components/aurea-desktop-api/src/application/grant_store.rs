@@ -54,11 +54,13 @@ pub trait GrantRepository: Send + Sync {
     ) -> Result<u64, GrantRepositoryError>;
 
     /// Checks whether an application currently has a usable grant for a
-    /// capability. Implementations must account for expiry and revocation.
+    /// capability. Implementations must account for expiry, revocation and
+    /// exact session binding (persistent grants have no session binding).
     fn has_active_grant(
         &self,
         application_id: &ApplicationId,
         capability: ApplicationCapability,
+        session_id: Option<&str>,
         now_unix_seconds: u64,
     ) -> Result<bool, GrantRepositoryError>;
 }
