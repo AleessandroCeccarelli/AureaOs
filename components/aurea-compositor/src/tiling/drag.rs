@@ -9,6 +9,7 @@
 //! a pointer position and output work area into a deterministic edge-snap
 //! preview; the compositor owns drag sessions and applies the resulting tile.
 
+pub mod controller;
 pub mod gesture;
 
 use super::TileRect;
