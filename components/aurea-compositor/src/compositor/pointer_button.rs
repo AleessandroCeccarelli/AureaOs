@@ -224,15 +224,115 @@ impl AureaCompositor {
             return;
         }
 
-        // Snap Layouts is a separate picker: do not route its clicks through
-        // Overview's window-thumbnail hit testing. Until preset selection is
-        // connected to the compositor layout transaction, consume clicks and
-        // allow only an explicit dismissal without moving any window.
+        // Snap Layouts owns its picker clicks. A selected preset applies
+        // only the primary zone to the active window; it never enables
+        // Automatic Tiling or rearranges the other windows.
         if state == ButtonState::Pressed
             && is_desktop_context_button(button)
             && self.desktop_interactions.active_panel()
                 == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::SnapLayouts)
         {
+            if button == BTN_LEFT
+                && self.tiling_settings.window_management().snapshot().snap_enabled
+            {
+                let location = pointer.current_location();
+                let selection = self.output_manager.registry()
+                    .iter()
+                    .filter(|output| output.is_enabled())
+                    .find_map(|output| {
+                        let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                        let origin = bounds.origin();
+                        let size = bounds.size();
+                        let panel_width = (size.width as f32 * 0.66).min(1100.0).max(1.0);
+                        let panel_height = (size.height as f32 * 0.14).min(240.0).max(1.0);
+                        let left = (size.width as f32 - panel_width) / 2.0;
+                        let top = 24.0_f32.min((size.height as f32 - panel_height).max(0.0));
+                        let sx = panel_width / 256.0;
+                        let sy = panel_height / 160.0;
+                        let x = (location.x - origin.x as f64) as f32 - left;
+                        let y = (location.y - origin.y as f64) as f32 - top;
+                        let card = if (24.0 * sx..88.0 * sx).contains(&x)
+                            && (54.0 * sy..136.0 * sy).contains(&y)
+                        {
+                            Some(0_u8)
+                        } else if (96.0 * sx..160.0 * sx).contains(&x)
+                            && (54.0 * sy..136.0 * sy).contains(&y)
+                        {
+                            Some(1_u8)
+                        } else if (168.0 * sx..232.0 * sx).contains(&x)
+                            && (54.0 * sy..136.0 * sy).contains(&y)
+                        {
+                            Some(2_u8)
+                        } else {
+                            None
+                        }?;
+                        Some((card, origin, size))
+                    });
+
+                if let Some((card, _, _)) = selection {
+                    if let Some(surface) = self.window_manager.active_workspace_surface() {
+                        if let Some(((window_x, window_y), _)) =
+                            self.window_manager.mapped_toplevel_drag_geometry(&surface)
+                        {
+                            let area = self.output_manager.registry()
+                                .iter()
+                                .filter(|output| output.is_enabled())
+                                .find_map(|output| {
+                                    let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                                    let origin = bounds.origin();
+                                    let size = bounds.size();
+                                    let contains = window_x >= origin.x && window_y >= origin.y
+                                        && window_x < origin.x.saturating_add(size.width)
+                                        && window_y < origin.y.saturating_add(size.height);
+                                    contains.then(|| crate::tiling::TileRect::new(
+                                        origin.x, origin.y, size.width, size.height
+                                    )).flatten()
+                                });
+                            if let Some(area) = area {
+                                let gap = 8_i32;
+                                let inner = crate::tiling::TileRect::new(
+                                    area.x.saturating_add(gap),
+                                    area.y.saturating_add(gap),
+                                    area.width.saturating_sub(gap * 2),
+                                    area.height.saturating_sub(gap * 2),
+                                );
+                                if let Some(inner) = inner {
+                                    let zone = match card {
+                                        // Two columns: primary window occupies the left half.
+                                        0 => crate::tiling::TileRect::new(
+                                            inner.x, inner.y,
+                                            inner.width.saturating_sub(gap) / 2,
+                                            inner.height,
+                                        ),
+                                        // Three areas: primary window occupies the left half.
+                                        1 => crate::tiling::TileRect::new(
+                                            inner.x, inner.y,
+                                            inner.width.saturating_sub(gap) / 2,
+                                            inner.height,
+                                        ),
+                                        // Four areas: primary window occupies the upper-left quadrant.
+                                        2 => crate::tiling::TileRect::new(
+                                            inner.x, inner.y,
+                                            inner.width.saturating_sub(gap) / 2,
+                                            inner.height.saturating_sub(gap) / 2,
+                                        ),
+                                        _ => None,
+                                    };
+                                    if let Some(zone) = zone {
+                                        self.window_manager.set_toplevel_geometry(
+                                            &surface,
+                                            (zone.x, zone.y),
+                                            (zone.width, zone.height),
+                                        );
+                                        self.window_manager.raise_toplevel(&surface);
+                                        self.focus_surface(Some(surface));
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             let _ = self
                 .desktop_interactions
                 .send(DesktopInteraction::DismissActivePanel);
