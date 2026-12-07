@@ -289,44 +289,24 @@ impl AureaCompositor {
                                     )).flatten()
                                 });
                             if let Some(area) = area {
-                                let gap = 8_i32;
-                                let inner = crate::tiling::TileRect::new(
-                                    area.x.saturating_add(gap),
-                                    area.y.saturating_add(gap),
-                                    area.width.saturating_sub(gap * 2),
-                                    area.height.saturating_sub(gap * 2),
-                                );
-                                if let Some(inner) = inner {
-                                    let zone = match card {
-                                        // Two columns: primary window occupies the left half.
-                                        0 => crate::tiling::TileRect::new(
-                                            inner.x, inner.y,
-                                            inner.width.saturating_sub(gap) / 2,
-                                            inner.height,
-                                        ),
-                                        // Three areas: primary window occupies the left half.
-                                        1 => crate::tiling::TileRect::new(
-                                            inner.x, inner.y,
-                                            inner.width.saturating_sub(gap) / 2,
-                                            inner.height,
-                                        ),
-                                        // Four areas: primary window occupies the upper-left quadrant.
-                                        2 => crate::tiling::TileRect::new(
-                                            inner.x, inner.y,
-                                            inner.width.saturating_sub(gap) / 2,
-                                            inner.height.saturating_sub(gap) / 2,
-                                        ),
-                                        _ => None,
-                                    };
-                                    if let Some(zone) = zone {
-                                        self.window_manager.set_toplevel_geometry(
-                                            &surface,
-                                            (zone.x, zone.y),
-                                            (zone.width, zone.height),
-                                        );
-                                        self.window_manager.raise_toplevel(&surface);
-                                        self.focus_surface(Some(surface));
-                                    }
+                                let preset = match card {
+                                    0 => crate::tiling::snap_layout::SnapLayoutPreset::TwoColumns,
+                                    1 => crate::tiling::snap_layout::SnapLayoutPreset::ThreeAreas,
+                                    2 => crate::tiling::snap_layout::SnapLayoutPreset::FourAreas,
+                                    _ => unreachable!("picker hit testing returns only known presets"),
+                                };
+                                let gap = self.tiling_configs[self.window_manager.active_workspace()].gap;
+                                if let Some(zone) = preset.primary_zone(area, gap) {
+                                    // Explicit Snap placement opts this window out of
+                                    // automatic tiling without changing the workspace policy.
+                                    self.window_manager.set_toplevel_floating(&surface, true);
+                                    self.window_manager.set_toplevel_geometry(
+                                        &surface,
+                                        (zone.x, zone.y),
+                                        (zone.width, zone.height),
+                                    );
+                                    self.window_manager.raise_toplevel(&surface);
+                                    self.focus_surface(Some(surface));
                                 }
                             }
                         }
