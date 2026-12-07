@@ -58,10 +58,7 @@ use crate::{
 
 render_elements! {
     AureaGlesRenderElement<=GlesRenderer>;
-    Wallpaper=TextureRenderElement<GlesTexture>,
-    DragPreview=TextureRenderElement<GlesTexture>,
-    TabStrip=TextureRenderElement<GlesTexture>,
-    WindowChrome=TextureRenderElement<GlesTexture>,
+    Texture=TextureRenderElement<GlesTexture>,
     Surface=WaylandSurfaceRenderElement<GlesRenderer>,
 }
 
