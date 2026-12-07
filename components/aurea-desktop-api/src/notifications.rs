@@ -143,3 +143,22 @@ pub enum NotificationError {
     InvalidRequest,
 }
 
+
+/// User preference controlling delivery of non-critical notifications.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum DoNotDisturbMode {
+    #[default]
+    Off,
+    PriorityOnly,
+    AlarmsOnly,
+}
+
+/// System-owned notification-center controls.
+///
+/// Notification history is retained and queried by the service; applications
+/// cannot rewrite source identity, timestamps or the notification archive.
+pub trait NotificationCenterProvider: NotificationProvider {
+    fn set_do_not_disturb(&self, mode: DoNotDisturbMode) -> Result<(), NotificationError>;
+    fn do_not_disturb(&self) -> Result<DoNotDisturbMode, NotificationError>;
+    fn clear_history(&self) -> Result<(), NotificationError>;
+}
