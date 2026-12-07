@@ -383,3 +383,10 @@ The service is dependency-injected and storage/transport independent. It is not 
 The application API now defines `AuthenticatedCallerResolver` and two injected trust boundaries: a D-Bus credential provider that obtains UID/PID for the unique sender from the bus daemon, and an installed-application resolver that maps the verified process to trusted package/scope metadata and declared capabilities. Unique sender syntax is validated, and resolution fails closed when credentials, process identity, session metadata or an unambiguous installed application cannot be established. The OS resolver is explicitly required to defend against PID reuse.
 
 This is still a contract/orchestration layer. The real D-Bus adapter, bus-daemon credential query, pidfd/process-instance verification, Flatpak/systemd-scope resolver and session lifecycle integration are not implemented. The broker must not be exposed over IPC until these adapters are connected. No tests, formatting, build, cargo check, CI or ISO build were run.
+
+
+## Permission session lifecycle — 7 December 2026
+
+The broker contract now includes an authenticated `end_session` operation. The orchestration service removes session-scoped grants only for the authenticated application's own identity and session ID; persistent grants remain untouched. The D-Bus identity resolver also rejects empty, oversized or control-character-containing session identifiers and documents that the OS resolver must verify the process belongs to the active user session.
+
+The API hook is present, but it is not yet connected to logind/systemd session events. A concrete repository adapter must implement session cleanup transactionally. No tests, formatting, build, cargo check, CI or ISO build were run.
