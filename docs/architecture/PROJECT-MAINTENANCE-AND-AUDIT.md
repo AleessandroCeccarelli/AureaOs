@@ -1189,3 +1189,10 @@ The actual caption bar rendering, clickable button hit regions, hover/pressed fe
 The compositor now exposes minimized-window snapshots with their workspace identities. The Dock-facing restore operation can locate a minimized surface, switch to its owning workspace, restore it, raise it, refocus it and request a new frame. Minimized surfaces remain alive and are omitted from normal scene composition and tiling. The minimize action remains compositor-owned (it is not an XDG toplevel request); client-requested maximize/unmaximize continue through XDG shell handling.
 
 The visible shared caption bar and its pointer hit map are still not complete. Fluent symbols are registered semantically, but the GLES title-bar asset loader and rendered controls must be implemented before the buttons appear on screen. No tests, build, cargo check, CI or ISO build were run.
+
+
+## Implementazione — prima barra interattiva delle finestre — 7 dicembre 2026
+
+Il compositor acquisisce ora la geometria della caption nella scena immutabile e usa il modulo autonomo `gles/window_chrome.rs` per comporre una barra superiore di 36 pixel logici e le tre aree di controllo in alto a destra. Il hit testing individua la finestra gestita più alta sotto il puntatore e instrada Minimize, Maximize/Restore e Close tramite l'evento XDG standard. Lo stato minimizzato resta associato al workspace e il bridge compositor per il ripristino dal Dock è già disponibile.
+
+I glifi raster correnti sono segnaposto geometrici e **non sono ancora i file Fluent ufficiali**. Il catalogo semantico e gli SVG upstream sono presenti, ma l'esportatore SVG→RGBA e gli asset runtime devono ancora essere collegati. Restano da aggiungere titolo testuale, stati hover/pressed/focus e un contratto di decorazione/inset che riservi correttamente l'area della caption rispetto al contenuto client. Nessun test, rustfmt, build, cargo check, CI, ISO o verifica runtime è stato eseguito.
