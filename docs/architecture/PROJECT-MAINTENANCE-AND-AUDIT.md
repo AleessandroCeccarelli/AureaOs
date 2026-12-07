@@ -1054,3 +1054,28 @@ The pre-handoff `DrmSurfaceManager` no longer performs KMS disable operations an
 Launcher: è presente una superficie grafica statica per la ricerca e le intestazioni delle sezioni, ma non sono presenti input, risultati, griglia applicazioni, Quaero, focus/keyboard navigation, focus restoration o hit testing completo per i contenuti. Quaero e Fides restano applicazioni pianificate, non sviluppate. Dock: mancano la UI completa delle tre zone, icone/azioni, app in esecuzione, preview, stato servizi e Quick Settings reali. Visibilità Intelligent/Auto-hide deve essere verificata end-to-end.
 
 Commit artwork di riferimento: `01a2388`, `bcdc24c`, `14a8cb9`, `f1f1cef`, `48380fa`, `3c6c65f`, `442f419`. Per questo blocco non risultano eseguiti rustfmt, Cargo build/test, nuova CI, build ISO o prova su monitor fisico. Prima di dichiarare completato il blocco occorre una verifica raggruppata e poi una prova reale sulla macchina target.
+
+
+## Stato operativo aggiornato — 7 dicembre 2026 — Tiling, trascinamento e anteprima GLES
+
+### Codice presente su main
+
+- `components/aurea-compositor/src/compositor/window_move_grab.rs`: grab dedicato per Alt + clic sinistro su una finestra gestita, con soglia di attivazione, conservazione dell'offset del puntatore e gestione del rilascio.
+- `components/aurea-compositor/src/compositor/pointer_button.rs`: installazione del grab soltanto quando il puntatore non è già occupato; popup, resize e drag-and-drop delle applicazioni non vengono sostituiti.
+- `components/aurea-compositor/src/window_manager.rs`: stato floating per singola finestra. Una finestra staccata dal tiling resta esclusa dal successivo layout automatico; un drop di divisione la riaggancia al tiling.
+- `components/aurea-compositor/src/tiling/drag.rs`: snapshot immutabile della geometria di anteprima e transizione di opacità d'ingresso.
+- `components/aurea-compositor/src/gles/drag_preview.rs`: texture GLES riutilizzabile per riempimento traslucido blu Fluent e bordo delle zone di aggancio.
+- `components/aurea-compositor/src/render.rs`, `compositor/rendering.rs` e `server/event_loop.rs`: trasporto del preview nello snapshot di scena e richiesta di frame per la breve animazione d'ingresso.
+- `components/aurea-compositor/src/drm/smithay_output.rs`: composizione dell'overlay sopra le superfici e sotto il cursore nativo.
+
+### Comportamento implementato nel sorgente
+
+- Alt + trascinamento stacca la finestra dal layout automatico.
+- Il rilascio vicino ai bordi propone una zona di snap.
+- Il rilascio sopra un'altra finestra propone una divisione in due aree.
+- L'anteprima è resa con materiale blu traslucido, contorno e dissolvenza d'ingresso.
+- Il rendering usa la scala e l'origine logica del singolo output; la texture è mantenuta nel cache locale del renderer.
+
+### Stato di verifica
+
+Le modifiche sono state pubblicate su `main`. Per esplicita indicazione operativa non sono stati eseguiti rustfmt, Cargo check/build/test, CI, build ISO o prove hardware. Il comportamento descritto è quindi implementato nel sorgente ma non ancora verificato a runtime. Restano da sviluppare e integrare ulteriormente il trasferimento esplicito delle finestre tra workspace e l'interazione completa tra layout manuali, floating e riaggancio automatico.
