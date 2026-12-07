@@ -14,6 +14,7 @@ use aurea_desktop_api::desktop_interaction::PowerAction;
 /// The Launcher must never bypass the confirmation flow or invoke systemd
 /// directly. Returning an explicit error keeps the prototype safe rather than
 /// powering off or restarting the machine without the agreed user confirmation.
+#[allow(dead_code)] // Reserved until the authenticated Power Management service is wired.
 pub(crate) fn request(_action: PowerAction) -> io::Result<()> {
     Err(io::Error::new(
         io::ErrorKind::Unsupported,
