@@ -5,7 +5,9 @@
 
 //! Bounded frame handoff from capture queues to an output pipeline.
 
-use crate::{CaptureFrame, CaptureFrameQueue, CaptureSessionId};
+use crate::{
+    CaptureFrame, CaptureFrameInbox, CaptureFrameQueue, CaptureInboxError, CaptureSessionId,
+};
 
 /// Result category returned by an injected authorization or output adapter.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -57,6 +59,10 @@ pub enum CaptureWorkerError {
     AuthorizationFailed,
     SinkUnavailable,
     SinkFailed,
+    InboxWrongSession,
+    InboxClosed,
+    InboxContended,
+    InboxUnavailable,
 }
 
 /// A caller-driven worker pump. Each call processes no more than its configured
@@ -98,6 +104,26 @@ impl CaptureFrameWorker {
         }
         self.state = CaptureWorkerState::Running;
         Ok(())
+    }
+
+    /// Processes a batch through the session-bound shared inbox.
+    ///
+    /// Both producer and worker use try-lock access. If either side currently
+    /// owns the inbox, this pass returns immediately instead of blocking the
+    /// compositor or worker scheduler.
+    pub fn process_inbox(
+        &mut self,
+        inbox: &CaptureFrameInbox,
+    ) -> Result<CaptureBatchReport, CaptureWorkerError> {
+        match inbox.try_with_queue(self.session_id, |queue| self.process_batch(queue)) {
+            Ok(result) => result,
+            Err(error) => Err(match error {
+                CaptureInboxError::WrongSession => CaptureWorkerError::InboxWrongSession,
+                CaptureInboxError::Closed => CaptureWorkerError::InboxClosed,
+                CaptureInboxError::Contended => CaptureWorkerError::InboxContended,
+                CaptureInboxError::LockPoisoned => CaptureWorkerError::InboxUnavailable,
+            }),
+        }
     }
 
     /// Revalidates authorization once before touching the queue, then transfers
