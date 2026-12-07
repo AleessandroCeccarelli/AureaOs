@@ -48,6 +48,7 @@ where
         return Err("capture target dimensions do not match the output".to_owned());
     }
 
+    let scale = smithay::utils::Scale::from(scale);
     let damage = Rectangle::from_size(output_size);
     let mut framebuffer = renderer
         .bind(target.renderbuffer_mut())
