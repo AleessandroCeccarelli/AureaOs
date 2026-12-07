@@ -138,7 +138,11 @@ impl CaptureFrameWorker {
             };
 
             if let Err(error) = self.sink.write_frame(self.session_id, frame) {
-                self.state = CaptureWorkerState::Failed;
+                self.state = if error == CaptureWorkerAdapterError::AccessDenied {
+                    CaptureWorkerState::AuthorizationLost
+                } else {
+                    CaptureWorkerState::Failed
+                };
                 return Err(match error {
                     CaptureWorkerAdapterError::AccessDenied => {
                         CaptureWorkerError::AuthorizationDenied
