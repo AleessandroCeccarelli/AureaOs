@@ -281,9 +281,9 @@ impl AureaCompositor {
                                     let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
                                     let origin = bounds.origin();
                                     let size = bounds.size();
-                                    let contains = window_x >= origin.x && window_y >= origin.y
-                                        && window_x < origin.x.saturating_add(size.width)
-                                        && window_y < origin.y.saturating_add(size.height);
+                                    let contains = i64::from(window_x) >= origin.x && i64::from(window_y) >= origin.y
+                                        && i64::from(window_x) < origin.x.saturating_add(i64::from(size.width))
+                                        && i64::from(window_y) < origin.y.saturating_add(i64::from(size.height));
                                     contains.then(|| crate::tiling::TileRect::new(
                                         origin.x, origin.y, size.width, size.height
                                     )).flatten()
@@ -561,7 +561,7 @@ impl AureaCompositor {
         // compositor resize grab, not to the window underneath the gap.
         if state == ButtonState::Pressed && button == BTN_LEFT && !pointer.is_grabbed() {
             let start_data = GrabStartData {
-                focus: pointer.current_focus(),
+                focus: pointer.current_focus().map(|surface| (surface, pointer.current_location())),
                 button,
                 location: pointer.current_location(),
             };
@@ -577,7 +577,7 @@ impl AureaCompositor {
             let location = pointer.current_location();
             if let Some(surface) = self.window_manager.caption_drag_surface_at(location) {
                 let start_data = GrabStartData {
-                    focus: pointer.current_focus(), button, location,
+                    focus: pointer.current_focus().map(|surface| (surface, pointer.current_location())), button, location,
                 };
                 let grab = super::window_move_grab::WindowMoveGrab::new_caption_move(
                     self, start_data, surface,
@@ -600,7 +600,7 @@ impl AureaCompositor {
                 .is_some_and(|keyboard| keyboard.modifier_state().alt)
         {
             let start_data = GrabStartData {
-                focus: pointer.current_focus(),
+                focus: pointer.current_focus().map(|surface| (surface, pointer.current_location())),
                 button,
                 location: pointer.current_location(),
             };
