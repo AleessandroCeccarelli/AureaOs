@@ -63,7 +63,8 @@ pub(crate) fn retile_active_workspace(compositor: &mut AureaCompositor) -> bool 
         return false;
     }
 
-    let assignments = automatic_layout(work_area, &windows, TilingConfig::default());
+    let config = compositor.tiling_configs[compositor.window_manager.active_workspace()];
+    let assignments = automatic_layout(work_area, &windows, config);
     if assignments.len() != windows.len()
         || assignments.iter().any(|tile| {
             tile.rect.width < WindowManager::MIN_WINDOW_WIDTH
