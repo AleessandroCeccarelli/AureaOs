@@ -1158,3 +1158,18 @@ Il secondo blocco collega il modello dei gruppi al layout e alla composizione Wa
 Questo blocco realizza la semantica fondamentale di una tessera tabbed, ma non ancora la barra delle schede: disegno GLES della tab strip, icone/titoli, hit testing e input del puntatore restano da implementare. Anche Overview e App Exposé complete restano attività successive.
 
 Non sono stati eseguiti test, formattazione, build, cargo check, CI o build ISO, in linea con la richiesta di proseguire aggiungendo codice senza test intermedi.
+
+
+## Implementazione — prima presentazione GLES e selezione delle schede — 7 dicembre 2026
+
+Il blocco aggiunge il primo livello visivo e interattivo dei gruppi tabbed:
+
+- WindowManager espone geometria del gruppo, numero membri e indice della scheda attiva come snapshot immutabile.
+- RenderScene cattura questi dati per il frame corrente, senza trasferire responsabilità di layout al renderer.
+- Un modulo autonomo gles/tab_strip.rs prepara materiali GLES2 locali al renderer e compone una barra compatta con indicatore della scheda attiva.
+- smithay_output.rs inserisce le barre sopra le superfici applicative e le anteprime di trascinamento, mantenendo il cursore nativo al livello superiore.
+- Il hit testing del puntatore divide la barra in segmenti uguali e individua la scheda corrispondente; il click primario attiva il membro e trasferisce il focus tramite l'API compositor.
+
+Limiti rimasti: la barra attuale visualizza fondo e indicatore, ma non ancora titolo e icona; il drag per staccare o riordinare le schede, le animazioni, la gestione di titoli lunghi e l'accessibilità da tastiera devono ancora essere aggiunti. L'area della barra è sovrapposta alla parte superiore della finestra: una successiva rifinitura dovrà riservare spazio al contenuto invece di coprirlo.
+
+Nessun test, rustfmt, build, cargo check, CI o build ISO è stato eseguito.
