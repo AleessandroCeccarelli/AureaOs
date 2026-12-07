@@ -299,3 +299,6 @@ The design contract is documented in `aurea-human-interfaces/DESKTOP-EXPERIENCE-
 
 
 **Implementation checkpoint — one tile per tab group, 7 December 2026:** the tiling input now contains only each group's active member, and the renderer-facing scene likewise composes only that active member. Applying a tile's XDG geometry synchronizes every group member to the same tile bounds. Creating or extending a group triggers a retile. The full mapped-window iterator remains available for focus and future Exposé/Overview views. The visible tab strip, GLES drawing, pointer hit testing and complete Overview/App Exposé interactions remain outstanding. No tests or builds were run.
+
+
+**Implementation checkpoint — GLES tab strip and pointer activation, 7 December 2026:** render snapshots now carry tab-group geometry and active-member position. A dedicated renderer-local GLES2 cache draws the strip background and active underline above application surfaces. Primary pointer clicks on a tab segment activate that member and transfer focus. Labels/icons, reserved client content area, keyboard navigation, drag-to-detach/reorder, animation, and complete Overview/App Exposé remain outstanding. No tests or builds were run.
