@@ -7,7 +7,7 @@
 - API source of truth: `components/aurea-desktop-api`.
 - First-party desktop implementation: Rust.
 - Application transport: D-Bus session bus selected as the desktop IPC transport; service implementations and identity binding remain unimplemented.
-- Permission broker: not yet implemented.
+- Permission broker: typed contract boundary implemented; trusted transport resolver, policy engine, consent UI and persistence remain unimplemented.
 - Public SDK packaging and compatibility guarantees: not yet released.
 
 ## 1. Purpose
@@ -67,7 +67,7 @@ The Rust `aurea_desktop_api::application` module defines:
 - `ApplicationCapability`: declared system capabilities.
 - `PermissionScope` and `PermissionGrant`: permission vocabulary.
 - `ApplicationManifest`: identity, display name, application version, API version, optional summary and declared capabilities.
-- `ManifestError`: explicit validation failures.
+- `ManifestError`: explicit validation failures.\n- `CapabilityRequest`, `PermissionDecision`, `PermissionGrantRecord` and `PermissionBroker`: bounded permission requests, explicit consent outcomes, grant metadata and broker operations.\n- `AuthenticatedApplication`: opaque caller context with crate-restricted construction; only a verified transport adapter may create it.
 
 The manifest is metadata, not an authorization token. A trusted installer/launcher and permission broker must independently authenticate the installed application and enforce policy.
 
@@ -135,14 +135,14 @@ Implemented:
 - stable application ID validation;
 - capability and permission vocabulary;
 - serializable application manifest contract and validation;
-- typed notification-center, Do Not Disturb, window-management and mediated passkey/WebAuthn contracts;
+- typed notification-center, Do Not Disturb, window-management and mediated passkey/WebAuthn contracts;\n- typed permission broker boundary, bounded capability requests, consent decisions, grant records and opaque authenticated caller context;
 - D-Bus session bus selected as the IPC transport, with interface mapping documented.
 
 Not implemented:
 - external SDK release or language bindings;
 - on-disk manifest parser or installer integration;
 - D-Bus service implementation and authenticated application identity at runtime;
-- permission broker, grant persistence or revocation UI;
+- permission broker implementation, trusted runtime identity resolver, grant persistence or revocation UI;
 - concrete external application service providers;
 - conformance test suite.
 
