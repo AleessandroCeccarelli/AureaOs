@@ -69,7 +69,7 @@ if ((HOST_TOOLS_MISSING)); then
     echo "Installing the complete Fedora KIWI NG host toolchain..."
     sudo dnf install -y git tar coreutils util-linux findutils gawk python3 binutils \
         kiwi-cli kiwi-systemdeps kiwi-systemdeps-iso-media \
-        kiwi-systemdeps-bootloaders distribution-gpg-keys xorriso squashfs-tools mtools dracut rpm pax-utils systemd qemu-system-x86-core qemu-img edk2-ovmf
+        kiwi-systemdeps-bootloaders distribution-gpg-keys xorriso squashfs-tools mtools dracut rpm pax-utils systemd qemu-system-x86 qemu-img edk2-ovmf
 fi
 
 for tool in "${HOST_TOOLS[@]}"; do
