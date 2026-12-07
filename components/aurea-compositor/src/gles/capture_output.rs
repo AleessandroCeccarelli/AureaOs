@@ -5,6 +5,8 @@
 
 //! Per-output owner for the bounded offscreen capture target.
 
+use aurea_desktop_api::application::{CaptureFrame, CaptureTimestamp};
+
 use smithay::{
     backend::renderer::{
         gles::GlesRenderer,
@@ -103,6 +105,16 @@ impl GlesCaptureOutput {
             .get_mut(target_id)
             .ok_or_else(|| "capture target identifier is not owned by this output".to_owned())?;
         readback_capture_target(renderer, target)
+    }
+
+    /// Reads the target and constructs a validated technology-independent frame.
+    pub fn readback_frame(
+        &mut self,
+        renderer: &mut GlesRenderer,
+        target_id: CaptureTargetId,
+        timestamp: CaptureTimestamp,
+    ) -> Result<CaptureFrame, String> {
+        self.readback(renderer, target_id)?.into_capture_frame(timestamp)
     }
 
     /// Reports the number of GPU targets retained for this output.
