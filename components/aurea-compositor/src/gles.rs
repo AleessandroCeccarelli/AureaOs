@@ -15,6 +15,8 @@ use std::{error::Error, fmt};
 pub mod drag_preview;
 #[path = "gles/tab_strip.rs"]
 pub mod tab_strip;
+#[path = "gles/window_chrome.rs"]
+pub mod window_chrome;
 #[path = "gles/desktop_artwork.rs"]
 pub mod desktop_artwork;
 #[path = "gles/native_cursor.rs"]
