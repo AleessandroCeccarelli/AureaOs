@@ -160,7 +160,21 @@ pub fn discover_connected_outputs(
             .position(|mode| mode.mode_type().contains(ModeTypeFlags::PREFERRED))
             .unwrap_or(0);
 
-        let (current_width, current_height) = drm_modes[preferred_index].size();
+        // Reuse the timing already driving this connector when the kernel
+        // reports an active encoder/CRTC assignment. Starting AureaOS on the
+        // preferred timing unconditionally can trigger an avoidable modeset
+        // even though the firmware/kernel has already lit the display at a
+        // different valid timing.
+        let active_mode_index = connector_info
+            .current_encoder()
+            .and_then(|encoder_handle| device.fd().get_encoder(encoder_handle).ok())
+            .and_then(|encoder| encoder.crtc())
+            .and_then(|crtc| device.fd().get_crtc(crtc).ok())
+            .and_then(|crtc| crtc.mode())
+            .and_then(|active_mode| drm_modes.iter().position(|mode| *mode == active_mode));
+
+        let initial_mode_index = active_mode_index.unwrap_or(preferred_index);
+        let (current_width, current_height) = drm_modes[initial_mode_index].size();
 
         let current_mode = DrmModeInfo::new(
             u32::from(current_width),
@@ -191,7 +205,7 @@ pub fn discover_connected_outputs(
 
         descriptors.push(
             DrmOutputDescriptor::new(output_id, name, modes, current_mode, 1)
-                .with_drm_configuration(*connector_handle, drm_modes[preferred_index])
+                .with_drm_configuration(*connector_handle, drm_modes[initial_mode_index])
                 .with_native_modes(native_modes)
                 .with_edid(edid)
                 .with_physical_identity(physical_identity),
