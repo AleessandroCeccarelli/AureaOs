@@ -423,3 +423,8 @@ The capture core now includes a caller-driven frame worker pump. It revalidates 
 **Broker-backed capture worker authorization — 7 December 2026**
 
 The desktop API now provides `BrokerCaptureBatchAuthorizer`, which rechecks the exact screen/audio capabilities selected by a capture request before each worker batch. Missing grants or broker failures cause source shutdown to be requested before the worker can accept more frames. The capture service still must synchronize an authorization-denied worker state with the session coordinator's `Revoked` state and stop scheduling batches; a failed source shutdown must remain fail-closed and be retried. No concrete compositor/PipeWire source, daemon scheduling, output sink, tests, formatting, build, cargo check, CI or ISO build are claimed.
+
+
+**Session-bound frame ingress — 7 December 2026**
+
+The capture core now has a bounded `CaptureFrameInbox` shared by frame producers and the worker. Producers submit only against the exact session ID and use try-lock access; contention, full queues, closed sessions and wrong-session submissions are rejected without waiting. The worker processes the same inbox with non-blocking access and closes it atomically under the queue lock whenever authorization or sink failure stops processing. The desktop API re-exports the renderer-neutral handoff types for a future compositor adapter. The active Smithay renderer is not yet wired to a capture-owned target or readback path. No tests, formatting, build, cargo check, CI or ISO build were run.
