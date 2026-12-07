@@ -15,6 +15,7 @@ use smithay::{
 
 use super::{
     capture_budget::CaptureTargetBudget,
+    capture_readback::{readback_capture_target, GlesCapturePixels},
     capture_render::render_elements_into_capture_target,
     capture_target::GlesCaptureTargetError,
     capture_target_pool::{CaptureTargetId, GlesCaptureTargetPool},
@@ -85,6 +86,23 @@ impl GlesCaptureOutput {
         .map_err(GlesCaptureTargetError::Allocation)?;
 
         Ok(target_id)
+    }
+
+    /// Reads the previously rendered target into owned CPU pixels.
+    ///
+    /// This operation may block while the GLES pixel-pack buffer is mapped.
+    /// It is intended for explicitly requested screenshots and correctness
+    /// experiments, not continuous recording.
+    pub fn readback(
+        &mut self,
+        renderer: &mut GlesRenderer,
+        target_id: CaptureTargetId,
+    ) -> Result<GlesCapturePixels, String> {
+        let target = self
+            .targets
+            .get_mut(target_id)
+            .ok_or_else(|| "capture target identifier is not owned by this output".to_owned())?;
+        readback_capture_target(renderer, target)
     }
 
     /// Reports the number of GPU targets retained for this output.
