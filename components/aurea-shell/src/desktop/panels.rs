@@ -12,6 +12,7 @@ use aurea_desktop_api::desktop_interaction::DesktopPosition;
 pub enum DesktopPanel {
     Overview,
     AppExpose,
+    SnapLayouts,
     ContextMenu,
     SystemSettings,
     PowerConfirmation,
