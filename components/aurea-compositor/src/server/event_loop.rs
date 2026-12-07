@@ -368,6 +368,7 @@ impl WaylandServer {
                     || self.state.compositor.dock_animation_active()
                     || self.state.compositor.launcher_animation_active()
                     || self.state.compositor.workspace_osd_active()
+                    || self.state.compositor.window_drag_animation_active()
                     || self
                         .state
                         .compositor
