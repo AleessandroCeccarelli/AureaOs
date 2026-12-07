@@ -1,0 +1,116 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# AureaOS D-Bus Service Interfaces
+
+- Status: interface proposal approved for implementation; no D-Bus service is shipped yet.
+- Bus: user session bus.
+- Bus name: `org.aureaos.Desktop1`.
+- Object path: `/org/aureaos/Desktop1`.
+- API version: major 1.
+- Transport implementation: pending.
+
+## 1. Why the session bus
+
+The desktop session bus is the application-to-desktop service boundary. It is available in the Fedora user session and supports asynchronous requests, signals and service activation without creating one custom socket protocol per feature.
+
+The D-Bus connection authenticates the peer at the bus level. AureaOS services must obtain the unique sender name and query trusted bus/OS credentials (UID and PID) before authorizing a request. The service must resolve the installed application identity from trusted system metadata, such as the process' systemd scope or Flatpak application metadata. It must never accept a caller-supplied application ID as proof of identity.
+
+A bus name or UID alone is not a sufficient application identity for persistent grants when multiple applications run under the same user. The runtime identity resolver must bind the caller to the executable/package identity and the active application instance. If the resolver cannot establish that binding, privileged requests fail closed.
+
+## 2. Common rules
+
+- All interfaces are versioned with a major suffix (for example `Notifications1`).
+- Every method is asynchronous from the client's perspective.
+- Service errors use the `org.aureaos.Error.*` namespace.
+- The service derives caller identity from the D-Bus message sender and trusted OS metadata.
+- Applications cannot choose their own permission state, notification source identity, timestamps or grant lifetime.
+- Sensitive operations require a current capability grant and, where specified, explicit user mediation.
+- Revocation takes effect for subsequent operations; long-running operations must re-check authorization at safe boundaries.
+- Unknown methods and unsupported required options fail explicitly.
+- Service restart and owner changes must be observable; clients must reconnect and refresh state.
+
+## 3. Notification service
+
+Interface: `org.aureaos.Notifications1`.
+
+| Method | Input | Output | Capability |
+|---|---|---|---|
+| `Publish` | title, optional body, urgency, bounded action list | notification ID | `notifications` |
+| `Dismiss` | notification ID | none | owner of notification or trusted shell |
+| `SetDoNotDisturb` | mode | none | user settings UI only |
+| `GetDoNotDisturb` | none | current mode | none |
+| `ClearHistory` | none | none | user settings UI only |
+
+The service assigns producer identity, creation time, grouping and presentation policy. Critical notifications bypass ordinary suppression only according to a system-owned policy; applications cannot mark arbitrary notifications as trusted system alerts.
+
+## 4. Appearance service
+
+Interface: `org.aureaos.Appearance1`.
+
+| Method / signal | Input | Output | Capability |
+|---|---|---|---|
+| `GetSnapshot` | none | theme, color scheme, palette, form and accessibility flags | none |
+| `AppearanceChanged` signal | none | new snapshot | none |
+| `SetUserPreference` | preference key and validated value | accepted/rejected | user settings UI only |
+
+Applications may read appearance and accessibility state. Ordinary applications cannot globally change another user's theme, contrast, motion or transparency preferences.
+
+## 5. Window-management service
+
+Interface: `org.aureaos.WindowManager1`.
+
+| Method | Input | Output | Capability |
+|---|---|---|---|
+| `RequestWindowCommand` | opaque window handle, command | accepted/rejected | `window-management` |
+| `RequestWorkspaceMove` | own window handle, workspace index | accepted/rejected | `window-management` |
+| `GetOwnWindows` | none | handles and public state for caller-owned windows | none |
+
+The service resolves window ownership from the compositor's authenticated surface-to-client mapping. A caller cannot operate on another application's windows by guessing a handle. Focus-stealing prevention and activation policy remain shell-owned.
+
+## 6. Credential broker
+
+Interface: `org.aureaos.Credentials1`.
+
+| Method | Input | Output | Capability |
+|---|---|---|---|
+| `GetPasskeyAssertion` | RP ID, challenge, user-verification policy, mediation | WebAuthn assertion or cancelled/no-credential result | `credential-broker` |
+
+This interface is callable only by trusted WebAuthn clients (initially the approved browser integration), not by arbitrary applications. The trusted client supplies origin context through an authenticated integration channel; the broker verifies the origin/RP relationship and challenge freshness. The broker owns authenticator selection and private key material. It returns only the WebAuthn assertion response required by the relying-party ceremony. Private keys, raw credential databases and unrestricted authenticator access are never exposed.
+
+## 7. Permission broker
+
+Interface: `org.aureaos.PermissionBroker1`.
+
+| Method | Input | Output | Capability |
+|---|---|---|---|
+| `RequestCapability` | capability and requested scope | granted, denied or user-action-required | authenticated caller |
+| `ListOwnGrants` | none | grants belonging to authenticated caller | authenticated caller |
+| `RevokeGrant` | grant ID | revoked/not-found | own grant or user settings UI |
+
+The permission broker is the only authority for grant creation and revocation. A caller cannot create a grant by constructing a `PermissionGrant` value locally or by editing its manifest. Persistent grants are bound to an application identity and user profile; session grants expire at logout. Sensitive grants require an AureaOS-owned consent surface.
+
+## 8. Error names
+
+The first implementation should provide stable errors:
+
+- `org.aureaos.Error.AccessDenied`
+- `org.aureaos.Error.InvalidRequest`
+- `org.aureaos.Error.NotFound`
+- `org.aureaos.Error.NotAvailable`
+- `org.aureaos.Error.RateLimited`
+- `org.aureaos.Error.UserCancelled`
+- `org.aureaos.Error.IncompatibleVersion`
+
+Error messages must not disclose secrets, private credential metadata or another application's identity.
+
+## 9. Implementation sequence
+
+1. Implement a shared D-Bus service bootstrap and interface registration.
+2. Implement trusted caller identity resolution from bus credentials and OS application metadata.
+3. Implement the permission broker before exposing privileged service methods.
+4. Implement Notifications and Appearance read APIs.
+5. Connect Window Manager requests to compositor-owned window state.
+6. Implement browser-only passkey mediation after the browser trust channel and origin validation are defined.
+7. Add service activation, lifecycle recovery, audit events and conformance tests.
+
+This document defines the first interface contract. It does not claim that any D-Bus name, object, method or service is currently available at runtime.
