@@ -123,6 +123,9 @@ pub struct AureaCompositor {
     window_manager: WindowManager,
     /// Independent tiling preferences retained for each virtual workspace.
     tiling_configs: [crate::tiling::TilingConfig; WindowManager::WORKSPACE_COUNT],
+    /// Shared Shell-owned tiling preferences sampled on the compositor thread.
+    tiling_settings: aurea_desktop_api::tiling::TilingSettingsController,
+    tiling_settings_revision: u64,
     /// Tracks nested XDG popup trees and protocol popup grabs.
     popup_manager: smithay::desktop::PopupManager,
     /// Monotonic origin for 32-bit Wayland frame callback timestamps.
@@ -200,6 +203,7 @@ impl AureaCompositor {
         display: &DisplayHandle,
         desktop_interactions: DesktopInteractionSender,
         dock_presentation: DockPresentationController,
+        tiling_settings: aurea_desktop_api::tiling::TilingSettingsController,
     ) -> Self {
         let compositor_state = CompositorState::new::<Self>(display);
         // Advertise the mandatory Wayland SHM formats for native desktop and application surfaces.
@@ -237,6 +241,8 @@ impl AureaCompositor {
             consumed_shortcut_keys: HashSet::new(),
             window_manager: WindowManager::new(),
             tiling_configs: [crate::tiling::TilingConfig::default(); WindowManager::WORKSPACE_COUNT],
+            tiling_settings_revision: tiling_settings.revision(),
+            tiling_settings,
             popup_manager: smithay::desktop::PopupManager::default(),
             frame_callback_epoch: Instant::now(),
             pending_frame_callbacks: HashMap::new(),
