@@ -130,7 +130,7 @@ impl WindowManager {
             group.members.retain(|member| member != surface);
             if &group.active == surface {
                 if let Some(next) = group.members.first() {
-                    group.active = next.clone();
+                    group.active = (*next).clone();
                 }
             }
             if group.members.len() < 2 {
@@ -341,7 +341,7 @@ impl WindowManager {
         // mapped, non-minimized member so the group keeps its tile.
         if let Some(group) = self.tab_groups.iter_mut().find(|group| {
             group.workspace == self.active_workspace
-                && group.active == *surface
+                && &group.active == surface
                 && group.members.iter().any(|member| member == surface)
         }) {
             if let Some(next) = group.members.iter().find(|member| {
