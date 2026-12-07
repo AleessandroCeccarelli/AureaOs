@@ -205,7 +205,10 @@ impl KmsModeTransition {
             compositor
                 .use_mode(native)
                 .map_err(|error| format!("Smithay KMS mode change failed: {error}"))?;
-            compositor.reset_buffers();
+            // Smithay 0.7.0::DrmCompositor::use_mode already resizes the
+            // primary swapchain to the new mode. Resetting it again here
+            // needlessly discards that freshly sized swapchain and forces a
+            // second buffer allocation before the first frame can be queued.
             Ok::<(), String>(())
         })?;
         Ok(true)
@@ -226,7 +229,8 @@ impl KmsModeTransition {
                         "Smithay failed to restore the previous KMS mode after an abandoned change: {error}"
                     )
                 })?;
-                compositor.reset_buffers();
+                // use_mode() resizes Smithay's swapchain on rollback too.
+                // Do not immediately discard the restored swapchain.
                 Ok::<(), String>(())
             })?;
         Ok(())
