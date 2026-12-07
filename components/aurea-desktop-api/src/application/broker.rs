@@ -154,6 +154,26 @@ impl PermissionBroker for PermissionBrokerService {
         Ok(PermissionDecision::Granted)
     }
 
+    fn has_active_grant(
+        &self,
+        caller: &AuthenticatedApplication,
+        capability: super::ApplicationCapability,
+    ) -> Result<bool, PermissionBrokerError> {
+        if !self.policy.permits_existing_grant(caller, capability) {
+            return Ok(false);
+        }
+
+        let now = self.clock.now_unix_seconds()?;
+        self.repository
+            .has_active_grant(
+                caller.application_id(),
+                capability,
+                Some(caller.session_id()),
+                now,
+            )
+            .map_err(map_repository_error)
+    }
+
     fn list_grants(
         &self,
         caller: &AuthenticatedApplication,
