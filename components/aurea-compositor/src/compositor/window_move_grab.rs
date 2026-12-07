@@ -178,6 +178,13 @@ impl WindowMoveGrab {
         } else {
             None
         };
+        compositor.window_drag_preview = self
+            .snap_preview
+            .map(|preview| crate::tiling::drag::DragPreview::snap(preview.rect))
+            .or_else(|| {
+                self.split_preview
+                    .map(|(_, preview)| crate::tiling::drag::DragPreview::split(preview))
+            });
 
         if compositor
             .window_manager
@@ -191,10 +198,11 @@ impl WindowMoveGrab {
         self.drag.is_some()
     }
 
-    fn finish(&mut self) {
+    fn finish(&mut self, compositor: &mut AureaCompositor) {
         if let Some(drag) = &mut self.drag {
             drag.finish();
         }
+        compositor.window_drag_preview = None;
     }
 }
 
@@ -239,7 +247,7 @@ impl PointerGrab<AureaCompositor> for WindowMoveGrab {
                 }
                 ButtonState::Released => {
                     let moved = self.drag.as_ref().is_some_and(MoveDragController::is_active);
-                    self.finish();
+                    self.finish(compositor);
 
                     if moved {
                         if let (Some(surface), Some(preview)) =
@@ -386,7 +394,7 @@ impl PointerGrab<AureaCompositor> for WindowMoveGrab {
     }
 
     fn unset(&mut self, compositor: &mut AureaCompositor) {
-        self.finish();
+        self.finish(compositor);
         compositor.request_all_output_frames();
     }
 }
