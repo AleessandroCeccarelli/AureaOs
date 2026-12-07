@@ -24,6 +24,8 @@ pub enum ShortcutAction {
     ToggleTilingSplitAxis,
     /// Restore an even 50/50 master split.
     ResetTilingMasterRatio,
+    /// Open the Windows-inspired Snap Layout picker.
+    ShowSnapLayouts,
     /// Open the desktop overview.
     ShowOverview,
     /// Open the overview of all application windows.
