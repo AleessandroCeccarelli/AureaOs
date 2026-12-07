@@ -75,7 +75,10 @@ impl Default for TilingSettingsController {
 impl TilingSettingsController {
     /// Replaces the preferences for one workspace.
     pub fn set_workspace(&self, workspace: usize, settings: WorkspaceTilingSettings) -> bool {
-        if workspace >= 4 {
+        if workspace >= 4
+            || !(100..=900).contains(&settings.master_ratio)
+            || settings.gap > 128
+        {
             return false;
         }
         let mut current = self.settings.write().unwrap_or_else(std::sync::PoisonError::into_inner);
