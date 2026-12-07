@@ -28,7 +28,7 @@ jobs:
             sudo git tar findutils coreutils util-linux binutils xorriso squashfs-tools \
             kiwi-cli kiwi-systemdeps kiwi-systemdeps-iso-media \
             kiwi-systemdeps-bootloaders distribution-gpg-keys mtools dracut rpm pax-utils systemd \
-            qemu-system-x86 qemu-img edk2-ovmf
+            qemu-system-x86-core qemu-img edk2-ovmf
       - name: Check out AureaOS source
         uses: actions/checkout@v6
         with:
