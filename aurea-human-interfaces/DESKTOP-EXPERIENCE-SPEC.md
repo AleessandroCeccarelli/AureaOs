@@ -152,7 +152,7 @@ AureaOS provides a first-class tiling window manager inspired by the interaction
 - **Per-workspace automatic tiling:** each workspace independently enables or disables auto-tiling. When enabled, newly mapped eligible windows join the current layout automatically.
 - **Manual tiling:** users can place a window into a directional split or snap zone without enabling automatic tiling for the whole workspace.
 - **Floating:** any individual window can leave the tile tree and be moved/resized freely. Floating windows remain part of normal focus and stacking behavior.
-- **Stacking:** multiple windows can share one tile as a tabbed stack. The active tab is visible; keyboard and pointer can switch tabs. Dragging a window into a stack adds it, and dragging it out detaches it.
+- **Stacking / tab groups:** multiple windows can share one tile as a tabbed group. The tile displays one active application surface at a time and a compact tab strip containing every member. Tabs show the application icon and a shortened window title, expose the active member clearly, and provide keyboard and pointer selection. The active tab alone receives keyboard focus and participates in the visible scene; inactive members remain mapped and retain their state. Dragging a window onto a group's tab strip or tile body adds it to that group; dragging a tab outside the group detaches it into an independent tile or floating window according to the drop target. Closing the active tab activates the next available member; closing the final tab removes the group and collapses the layout tree. A group is a first-class tile-tree node, not merely a visual overlay or a z-order trick. Groups are scoped to one workspace and must survive workspace switches without leaking windows into another workspace.
 - **Custom layouts:** users can change split orientation, resize split ratios, swap neighboring windows, and choose a layout preset. Layout state is scoped to the workspace and persisted in user settings.
 
 **Automatic layout behavior**
@@ -223,11 +223,30 @@ AureaOS deliberately adds a richer visual treatment than a bare tiling composito
 - A window effect is not complete until it works for SHM and DMA-BUF clients, subsurfaces, popups, multiple outputs, fractional scaling, fullscreen and hotplug.
 
 
-### 5.4 Task switching and overview
+### 5.4 Task switching, Overview and App Exposé
 
-Alt+Tab must provide familiar switching between open windows. The visual switcher should clearly identify applications and windows, preserve predictable ordering and support keyboard navigation.
+Alt+Tab must provide familiar switching between open windows. The visual switcher should clearly identify applications and windows, preserve predictable ordering and support keyboard navigation. It remains a compact task switcher and must not be replaced by the larger overview.
 
-A separate overview may expose workspaces and all windows, but must not replace or break the familiar Alt+Tab workflow.
+**Desktop Overview — Super+Tab**
+- Present all four workspaces together as clearly labeled workspace cards or columns.
+- Each workspace preview contains scaled live or cached thumbnails of its windows, preserving their relative positions and tile/group structure.
+- Selecting a workspace activates it. Selecting a window thumbnail activates that workspace and focuses the selected window.
+- Dragging a window thumbnail between workspace previews moves the window to the destination workspace; dragging within a workspace may reorder or regroup it where the target is valid.
+- Show empty workspaces as intentional drop targets, not as missing content.
+- Keep the overview readable on small displays and multi-monitor setups; previews must be clipped to the correct output and must not expose windows from other workspaces.
+
+**App Exposé — Super+Ctrl+Down**
+- Show every mapped application window in the active workspace as a selectable card, including windows that are inactive tabs inside a tiling group.
+- Cards identify the application and window title and use a representative window thumbnail where available.
+- Selecting a card activates the corresponding window and, when it belongs to a tab group, activates that tab.
+- Provide deterministic visual ordering and keyboard navigation; Escape dismisses the view and restores the previous focus.
+- Do not confuse App Exposé with the application Launcher: it lists running windows, not installed applications.
+
+**Tiling groups in overview**
+- Group membership is visible in workspace previews: a grouped tile appears as one tile with a compact tab indicator and member count.
+- Expanding or selecting the group reveals its tabs without flattening the group into unrelated tiles.
+- A window may belong to only one group and one workspace at a time.
+- Overview and App Exposé are views of compositor-owned window/group state. The Shell owns presentation and interaction surfaces; the compositor remains authoritative for membership, activation, focus and geometry.
 
 ## 6. File access and Fides integration
 
