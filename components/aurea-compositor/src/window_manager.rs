@@ -616,8 +616,14 @@ impl WindowManager {
                 .find(|toplevel| toplevel.surface.wl_surface() == &target)
             {
                 toplevel.location = Point::from(location);
+                // An explicit geometry placement (including Snap) supersedes
+                // any previously saved maximized geometry.
+                toplevel.restore_geometry = None;
                 toplevel.surface.with_pending_state(|state| {
                     state.size = Some(Size::from((width, height)));
+                    state.states.unset(
+                        smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel::State::Maximized,
+                    );
                 });
                 toplevel.surface.send_configure();
                 updated = true;
