@@ -21,6 +21,7 @@ pub enum ApplicationCapability {
     NetworkClient,
     AudioPlayback,
     AudioCapture,
+    MicrophoneCapture,
     Camera,
     ScreenCapture,
     CredentialBroker,
