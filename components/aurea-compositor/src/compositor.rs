@@ -52,7 +52,7 @@ use crate::{
             AbsolutePointerOutputMap, PointerManager, PointingDeviceService, TabletCalibrationMap,
             TabletOutputMap, TabletProfileStore, TabletToolRegistry, TouchscreenCalibration,
             TouchscreenCalibrationError, TouchscreenCalibrationMap, TouchscreenOutputMap,
-            TouchscreenSlotMap,
+            TouchscreenSlotMap, WindowManagementPreferencesStore,
         },
     },
     output::{OutputId, manager::OutputManager},
@@ -128,6 +128,8 @@ pub struct AureaCompositor {
     tiling_settings: aurea_desktop_api::tiling::TilingSettingsController,
     tiling_settings_revision: u64,
     window_management_revision: u64,
+    /// Durable user preferences for global Snap and per-workspace automatic Tiling.
+    window_management_store: WindowManagementPreferencesStore,
     /// Immutable overlay geometry published by the active window-move grab.
     window_drag_preview: Option<crate::tiling::drag::DragPreview>,
     /// Tracks nested XDG popup trees and protocol popup grabs.
@@ -219,6 +221,13 @@ impl AureaCompositor {
         let pointer_gestures_state =
             smithay::wayland::pointer_gestures::PointerGesturesState::new::<Self>(display);
         let tablet_manager_state = TabletManagerState::new::<Self>(display);
+        let window_management_store = WindowManagementPreferencesStore::default();
+        let stored_window_preferences = window_management_store.preferences();
+        let shared_window_preferences = tiling_settings.window_management();
+        shared_window_preferences.set_snap_enabled(stored_window_preferences.snap_enabled);
+        for (workspace, enabled) in stored_window_preferences.automatic_tiling_enabled.into_iter().enumerate() {
+            let _ = shared_window_preferences.set_automatic_tiling_enabled(workspace, enabled);
+        }
         let mut seat_state = SeatState::new();
         let seat = seat_state.new_wl_seat(display, "seat0");
 
@@ -247,6 +256,7 @@ impl AureaCompositor {
             tiling_configs: [crate::tiling::TilingConfig::default(); WindowManager::WORKSPACE_COUNT],
             tiling_settings_revision: tiling_settings.revision(),
             window_management_revision: tiling_settings.window_management().revision(),
+            window_management_store,
             window_drag_preview: None,
             tiling_settings,
             popup_manager: smithay::desktop::PopupManager::default(),
