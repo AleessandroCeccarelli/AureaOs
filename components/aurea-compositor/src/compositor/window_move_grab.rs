@@ -348,7 +348,7 @@ impl WindowMoveGrab {
     }
 
     fn update_tiling_resize(
-        &self,
+        &mut self,
         compositor: &mut AureaCompositor,
         location: Point<f64, Logical>,
     ) {
