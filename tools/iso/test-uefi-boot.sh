@@ -46,6 +46,11 @@ OVMF_VARS="${OVMF_VARS:-$(find_firmware 'OVMF_VARS.fd')}"
 [[ -s "$OVMF_CODE" ]] || fail "OVMF_CODE.fd not found; install Fedora's edk2-ovmf package or set OVMF_CODE"
 [[ -s "$OVMF_VARS" ]] || fail "OVMF_VARS.fd not found; install Fedora's edk2-ovmf package or set OVMF_VARS"
 
+DISPLAY_BACKENDS="$(qemu-system-x86_64 -display help 2>&1 || true)"
+grep -Eq '(^|[[:space:]])gtk([[:space:]]|$)' <<<"$DISPLAY_BACKENDS" \
+    || fail "QEMU GTK display backend is missing; install Fedora's qemu-system-x86 package"
+
+
 TEMP="$(mktemp -d "${TMPDIR:-/var/tmp}/aureaos-qemu-uefi.XXXXXX")"
 cleanup() { rm -rf -- "$TEMP"; }
 trap cleanup EXIT
