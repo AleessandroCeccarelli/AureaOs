@@ -1,0 +1,73 @@
+# AureaOS test coverage matrix
+
+This document records the current automated test coverage and the areas that still
+need dedicated coverage. Tests are source code only until they are executed on the
+Fedora development machine; no result is implied by the presence of a test.
+
+## Added coverage in the current test expansion
+
+| Workspace crate | Source area | Coverage |
+|---|---|---|
+| `aurea-capture` | `frame.rs` | Frame dimensions, stride, padding, buffer length, arithmetic overflow, RGBA/BGRA |
+| `aurea-capture` | `frame_queue.rs` | Zero limits, queue capacity, byte budget, timestamp ordering, draining and accounting |
+| `aurea-capture` | `inbox.rs` | Session isolation, close semantics, queue full, contention, poisoned locks, worker access |
+| `aurea-color` | `header.rs` | ICC header boundaries, signature, reserved bytes, tag count, duplicate tags, invalid ranges, overlap and shared payloads |
+| `aurea-color` | `storage.rs` | Exact round-trip, content deduplication, invalid/oversized input, tampering, missing entries, removal and symlink protection |
+| `aurea-color` | `profile_catalog.rs` | Import lifecycle, idempotency, system protection, export, assignment policy, subscriptions, removal constraints and neutral fallback |
+| `aurea-desktop-api` | `power.rs` | Stable identifiers and complete request-state transition matrix |
+| `aurea-desktop` | `locale_preferences_store.rs` | Supported locales, malformed/duplicate values, missing file, persistence and Unix permissions |
+| `aurea-desktop` | `keyboard_layout_store.rs` | Layout and variant parsing, invalid fields, missing file and persistence |
+| `aurea-desktop` | `color_configuration_manager.rs` | Display/configuration validation, assignment lifecycle, disconnect/reconnect and persistence |
+| `aurea-media` | `decoder.rs` | Empty/oversized input, PNG decode, RGBA output, dimension/pixel/output limits and malformed data |
+| `aurea-media` | `worker.rs` | Bounded queue contract, oversized requests, decode errors, successful decode and cloned handles |
+| `aurea-human-interfaces` | `geometry.rs` | Half-open hit testing, negative origins, empty/oversized rectangles, saturation and insets |
+| `aurea-power-manager` | `manager.rs` | Caller validation, ownership, Shell authorization, confirmation, backend success/failure, cancellation and expiry |
+
+The current expansion adds 109 individual test cases across these 14 source files.
+Existing tests in the compositor, Shell, Desktop API, Human Interfaces and other
+modules remain in place; this matrix is not a claim that those areas are complete.
+
+## Existing areas with test modules
+
+The repository already contains tests for compositor tiling and Snap Layouts,
+window-management preferences, EDID and HDR metadata parsing, pointer/touchpad
+behavior, Shell night-light scheduling, Dock layout and transitions, Human
+Interfaces layout, and additional Desktop API contracts.
+
+## Fedora execution plan
+
+Run the default workspace suite first:
+
+```bash
+cargo test --workspace --locked
+```
+
+Then exercise the native compositor feature set separately:
+
+```bash
+cargo test -p aurea-compositor --features drm --locked
+```
+
+If the Fedora image-build environment has the required HEIF development library
+available, also run:
+
+```bash
+cargo test -p aurea-media --features heif --locked
+```
+
+These commands are a plan only. No tests or CI jobs were run while preparing this
+coverage expansion.
+
+## Remaining high-value coverage
+
+- Compositor integration across Smithay, DRM/KMS, GBM/EGL and output hotplug.
+- Wayland protocol behavior for configure/ack, focus, popup, drag, resize and teardown.
+- D-Bus authorization and power-service transport failure/reconnection.
+- Crash-safe persistence, concurrent writers and recovery for each user settings store.
+- Real-world image corpus tests for JPEG, PNG, BMP, TIFF, WebP and optional AVIF/HEIF.
+- Capture lifecycle transitions, permission revocation and producer/consumer race stress.
+- End-to-end color transforms against known ICC reference vectors and display assignment policy.
+- Shell interaction sequences spanning Launcher, Dock, workspaces, power confirmation and settings.
+
+Tests must remain focused on observable contracts and failure boundaries. Avoid
+duplicating assertions that merely restate implementation details.
