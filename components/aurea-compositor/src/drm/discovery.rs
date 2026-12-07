@@ -162,11 +162,8 @@ pub fn discover_connected_outputs(
             continue;
         }
 
-        // DRM's vrefresh accessor is an integer-Hz convenience value.
-        // Keep the limitation explicit: the shared mode model accepts
-        // millihertz, but this discovery path currently receives integer Hz
-        // from the kernel mode descriptor and must not fabricate fractional
-        // precision that the source did not provide.
+        // Preserve the full DRM timing-derived refresh rate. The kernel's
+        // integer-Hz convenience accessor would collapse fractional modes.
         let modes = drm_modes
             .iter()
             .map(|mode| {
