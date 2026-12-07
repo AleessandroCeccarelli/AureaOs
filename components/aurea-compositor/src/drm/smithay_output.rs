@@ -47,6 +47,7 @@ use crate::{
     desktop::DesktopIconTextureKey,
     gles::{
         GlesBackend, desktop_artwork::GlesDesktopArtworkCache,
+        drag_preview::GlesDragPreviewCache,
         native_cursor::GlesNativeCursorTexture, wallpaper::GlesWallpaperTextureCache,
     },
     render::{RenderScene, shm_buffer::ShmBufferSnapshot},
@@ -56,6 +57,7 @@ use crate::{
 render_elements! {
     AureaGlesRenderElement<=GlesRenderer>;
     Wallpaper=TextureRenderElement<GlesTexture>,
+    DragPreview=TextureRenderElement<GlesTexture>,
     Surface=WaylandSurfaceRenderElement<GlesRenderer>,
 }
 
@@ -68,6 +70,7 @@ pub struct SmithayDrmOutput {
     compositor: NativeDrmCompositor,
     wallpaper_cache: GlesWallpaperTextureCache,
     desktop_artwork_cache: GlesDesktopArtworkCache,
+    drag_preview_cache: GlesDragPreviewCache,
     native_cursor_texture: Option<GlesNativeCursorTexture>,
     desktop_artwork_snapshots: HashMap<DesktopIconTextureKey, Option<ShmBufferSnapshot>>,
     mode_transition: modeset::KmsModeTransition,
@@ -123,6 +126,7 @@ impl SmithayDrmOutput {
             compositor,
             wallpaper_cache: GlesWallpaperTextureCache::default(),
             desktop_artwork_cache: GlesDesktopArtworkCache::default(),
+            drag_preview_cache: GlesDragPreviewCache::default(),
             native_cursor_texture: None,
             desktop_artwork_snapshots: HashMap::new(),
             mode_transition: modeset::KmsModeTransition::new(native_modes),
@@ -172,6 +176,16 @@ impl SmithayDrmOutput {
         self.prepare_active_panel_artwork(renderer, scene, target, &mut elements)?;
         self.prepare_workspace_transition(renderer, scene, target, &mut elements)?;
         self.prepare_workspace_osd(renderer, scene, target, &mut elements)?;
+
+        // Drag previews sit above application surfaces and desktop chrome but
+        // below the native cursor, using the same output scale as the scene.
+        let preview_elements = self
+            .drag_preview_cache
+            .render_elements(renderer, scene, output_origin, scale)
+            .map_err(|error| format!("AureaOS drag-preview composition failed: {error}"))?;
+        for element in preview_elements.into_iter().rev() {
+            elements.insert(0, element.into());
+        }
 
         // Named Wayland cursor icons are compositor-owned assets. The GLES
         // presenter keeps a renderer-local fallback while a bounded worker reads
