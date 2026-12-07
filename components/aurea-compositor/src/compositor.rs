@@ -127,6 +127,8 @@ pub struct AureaCompositor {
     /// Shared Shell-owned tiling preferences sampled on the compositor thread.
     tiling_settings: aurea_desktop_api::tiling::TilingSettingsController,
     tiling_settings_revision: u64,
+    /// Immutable overlay geometry published by the active window-move grab.
+    window_drag_preview: Option<crate::tiling::drag::DragPreview>,
     /// Tracks nested XDG popup trees and protocol popup grabs.
     popup_manager: smithay::desktop::PopupManager,
     /// Monotonic origin for 32-bit Wayland frame callback timestamps.
@@ -243,6 +245,7 @@ impl AureaCompositor {
             window_manager: WindowManager::new(),
             tiling_configs: [crate::tiling::TilingConfig::default(); WindowManager::WORKSPACE_COUNT],
             tiling_settings_revision: tiling_settings.revision(),
+            window_drag_preview: None,
             tiling_settings,
             popup_manager: smithay::desktop::PopupManager::default(),
             frame_callback_epoch: Instant::now(),
