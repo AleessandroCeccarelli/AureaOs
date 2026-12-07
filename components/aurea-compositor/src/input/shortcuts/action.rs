@@ -18,4 +18,6 @@ pub enum ShortcutAction {
     ShowAppExpose,
     /// Dismiss the currently presented desktop panel.
     DismissPanel,
+    /// Toggle the application Launcher with the standalone Super key.
+    ToggleLauncher,
 }
