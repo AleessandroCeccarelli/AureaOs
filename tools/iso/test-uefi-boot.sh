@@ -59,7 +59,7 @@ echo "Firmware: $OVMF_CODE"
 echo "The VM uses a virtual display adapter; this is not physical GPU validation."
 echo "Close the QEMU window to finish the test."
 
-exec qemu-system-x86_64 \
+qemu-system-x86_64 \
     -name AureaOS-UEFI-Diagnostic \
     -machine q35,accel=kvm:tcg \
     -m 4096 \
