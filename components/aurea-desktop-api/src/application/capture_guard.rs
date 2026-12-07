@@ -89,20 +89,34 @@ impl AuthorizedCaptureProvider {
         coordinator: &mut CaptureCoordinator,
         sources: &dyn CaptureSourceController,
     ) -> Result<(), CaptureError> {
-        let grant = self.authorize_for(caller, request)?;
-        let audio_allowed = match request.kind() {
-            CaptureKind::Screenshot => true,
+        // Broker errors are treated exactly like a missing grant: fail closed.
+        let screen_allowed = self
+            .has_grant(caller, ApplicationCapability::ScreenCapture)
+            .unwrap_or(false);
+        let (system_audio_allowed, microphone_allowed) = match request.kind() {
+            CaptureKind::Screenshot => (true, true),
             CaptureKind::Recording { audio } => match audio {
-                AudioCaptureMode::None => true,
-                AudioCaptureMode::System => grant.allows_system_audio(),
-                AudioCaptureMode::Microphone => grant.allows_microphone(),
-                AudioCaptureMode::SystemAndMicrophone => {
-                    grant.allows_system_audio() && grant.allows_microphone()
-                }
+                AudioCaptureMode::None => (true, true),
+                AudioCaptureMode::System => (
+                    self.has_grant(caller, ApplicationCapability::AudioCapture)
+                        .unwrap_or(false),
+                    true,
+                ),
+                AudioCaptureMode::Microphone => (
+                    true,
+                    self.has_grant(caller, ApplicationCapability::MicrophoneCapture)
+                        .unwrap_or(false),
+                ),
+                AudioCaptureMode::SystemAndMicrophone => (
+                    self.has_grant(caller, ApplicationCapability::AudioCapture)
+                        .unwrap_or(false),
+                    self.has_grant(caller, ApplicationCapability::MicrophoneCapture)
+                        .unwrap_or(false),
+                ),
             },
         };
 
-        if grant.allows_screen() && audio_allowed {
+        if screen_allowed && system_audio_allowed && microphone_allowed {
             return Ok(());
         }
 
