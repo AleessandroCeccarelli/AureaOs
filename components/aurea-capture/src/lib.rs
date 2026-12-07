@@ -17,6 +17,7 @@ mod queue_error;
 mod request;
 mod runtime;
 mod session;
+mod worker;
 
 pub use coordinator::CaptureCoordinator;
 pub use error::CaptureError;
@@ -31,3 +32,7 @@ pub use frame::{CaptureFrame, CapturePixelFormat, CaptureTimestamp};
 pub use frame_error::CaptureFrameError;
 pub use frame_queue::CaptureFrameQueue;
 pub use queue_error::CaptureQueueError;
+pub use worker::{
+    CaptureBatchAuthorizer, CaptureBatchReport, CaptureFrameSink, CaptureFrameWorker,
+    CaptureWorkerAdapterError, CaptureWorkerError, CaptureWorkerState,
+};
