@@ -67,6 +67,7 @@ impl AureaCompositor {
         {
             tracing::debug!("Shell workspace-selection receiver is no longer available");
         }
+        super::tiling::retile_active_workspace(self);
         self.focus_surface(self.window_manager.active_workspace_surface());
         self.refresh_pointer_focus_at_current_location();
         self.request_all_output_frames();
