@@ -30,6 +30,14 @@ pub(super) fn resolve(keysym: u32, modifiers: ModifiersState) -> Option<Shortcut
         return Some(ShortcutAction::ToggleLauncher);
     }
 
+    if modifiers.logo && modifiers.ctrl && modifiers.shift && !modifiers.alt {
+        return match keysym {
+            keysyms::KEY_Left => Some(ShortcutAction::MoveActiveWindowToPreviousWorkspace),
+            keysyms::KEY_Right => Some(ShortcutAction::MoveActiveWindowToNextWorkspace),
+            _ => None,
+        };
+    }
+
     if !modifiers.logo || !modifiers.ctrl || modifiers.alt || modifiers.shift {
         return None;
     }
