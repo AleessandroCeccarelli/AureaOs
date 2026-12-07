@@ -69,7 +69,7 @@ impl CaptureFrameInbox {
         }
 
         match self.state.try_lock() {
-            Ok(mut state) if state.closed => Err(CaptureFrameSubmitError::Closed),
+            Ok(state) if state.closed => Err(CaptureFrameSubmitError::Closed),
             Ok(mut state) => state
                 .queue
                 .try_push(frame)
@@ -109,8 +109,11 @@ impl CaptureFrameInbox {
         }
 
         match self.state.try_lock() {
-            Ok(mut state) if state.closed => Err(CaptureInboxError::Closed),
-            Ok(mut state) => Ok(operation(&mut state.queue, &mut state.closed)),
+            Ok(state) if state.closed => Err(CaptureInboxError::Closed),
+            Ok(mut state) => {
+                let InboxState { queue, closed } = &mut *state;
+                Ok(operation(queue, closed))
+            }
             Err(TryLockError::WouldBlock) => Err(CaptureInboxError::Contended),
             Err(TryLockError::Poisoned(_)) => Err(CaptureInboxError::LockPoisoned),
         }

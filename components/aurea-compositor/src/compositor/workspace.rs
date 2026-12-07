@@ -14,7 +14,9 @@ use super::AureaCompositor;
 impl AureaCompositor {
     /// Minimizes a window into the Dock's running-app state without closing it.
     pub fn minimize_window(&mut self, surface: &WlSurface) -> bool {
-        if !self.window_manager.minimize_toplevel(surface) { return false; }
+        if !self.window_manager.minimize_toplevel(surface) {
+            return false;
+        }
         super::tiling::retile_active_workspace(self);
         self.focus_surface(self.window_manager.active_workspace_surface());
         self.refresh_pointer_focus_at_current_location();
@@ -29,16 +31,22 @@ impl AureaCompositor {
 
     /// Restores a minimized window from the Dock, switching workspace when needed.
     pub fn restore_minimized_window(&mut self, surface: &WlSurface) -> bool {
-        let target_workspace = self.window_manager.all_minimized_toplevels()
+        let target_workspace = self
+            .window_manager
+            .all_minimized_toplevels()
             .into_iter()
             .find_map(|(workspace, candidate)| (candidate == *surface).then_some(workspace));
-        let Some(target_workspace) = target_workspace else { return false; };
+        let Some(target_workspace) = target_workspace else {
+            return false;
+        };
         if target_workspace != self.window_manager.active_workspace()
             && !self.switch_workspace(target_workspace)
         {
             return false;
         }
-        if !self.window_manager.restore_minimized_toplevel(surface) { return false; }
+        if !self.window_manager.restore_minimized_toplevel(surface) {
+            return false;
+        }
         self.window_manager.raise_toplevel(surface);
         super::tiling::retile_active_workspace(self);
         self.focus_surface(Some(surface.clone()));
@@ -61,30 +69,52 @@ impl AureaCompositor {
         let Some(((x, y), _)) = self.window_manager.mapped_toplevel_drag_geometry(surface) else {
             return false;
         };
-        let area = self.output_manager.registry().iter()
+        let area = self
+            .output_manager
+            .registry()
+            .iter()
             .filter(|output| output.is_enabled())
             .find_map(|output| {
-                let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                let bounds = self
+                    .output_manager
+                    .logical_bounds(output.id())
+                    .ok()
+                    .flatten()?;
                 let origin = bounds.origin();
                 let size = bounds.size();
-                let contains = x >= origin.x && y >= origin.y
+                let contains = x >= origin.x
+                    && y >= origin.y
                     && x < origin.x.saturating_add(size.width)
                     && y < origin.y.saturating_add(size.height);
-                contains.then(|| crate::tiling::TileRect::new(
-                    origin.x, origin.y, size.width, size.height
-                )).flatten()
+                contains
+                    .then(|| {
+                        crate::tiling::TileRect::new(origin.x, origin.y, size.width, size.height)
+                    })
+                    .flatten()
             })
-            .or_else(|| self.output_manager.registry().iter()
-                .filter(|output| output.is_enabled())
-                .find_map(|output| {
-                    let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
-                    let origin = bounds.origin();
-                    let size = bounds.size();
-                    crate::tiling::TileRect::new(origin.x, origin.y, size.width, size.height)
-                });
-        let Some(area) = area else { return false; };
+            .or_else(|| {
+                self.output_manager
+                    .registry()
+                    .iter()
+                    .filter(|output| output.is_enabled())
+                    .find_map(|output| {
+                        let bounds = self
+                            .output_manager
+                            .logical_bounds(output.id())
+                            .ok()
+                            .flatten()?;
+                        let origin = bounds.origin();
+                        let size = bounds.size();
+                        crate::tiling::TileRect::new(origin.x, origin.y, size.width, size.height)
+                    })
+            });
+        let Some(area) = area else {
+            return false;
+        };
         let changed = self.window_manager.maximize_toplevel(surface, area);
-        if changed { self.request_all_output_frames(); }
+        if changed {
+            self.request_all_output_frames();
+        }
         changed
     }
 
@@ -184,10 +214,16 @@ impl AureaCompositor {
         let mut active_changed = false;
         for (index, settings) in snapshot.into_iter().enumerate() {
             let stored_mode = match settings.mode {
-                aurea_desktop_api::tiling::TilingMode::Automatic => crate::tiling::TilingMode::Automatic,
+                aurea_desktop_api::tiling::TilingMode::Automatic => {
+                    crate::tiling::TilingMode::Automatic
+                }
                 aurea_desktop_api::tiling::TilingMode::Manual => crate::tiling::TilingMode::Manual,
-                aurea_desktop_api::tiling::TilingMode::Stacking => crate::tiling::TilingMode::Stacking,
-                aurea_desktop_api::tiling::TilingMode::Floating => crate::tiling::TilingMode::Floating,
+                aurea_desktop_api::tiling::TilingMode::Stacking => {
+                    crate::tiling::TilingMode::Stacking
+                }
+                aurea_desktop_api::tiling::TilingMode::Floating => {
+                    crate::tiling::TilingMode::Floating
+                }
             };
             // The global mode selector remains intact. This switch only
             // controls whether Automatic mode is currently applied.
@@ -205,8 +241,12 @@ impl AureaCompositor {
             let config = crate::tiling::TilingConfig {
                 mode,
                 axis: match settings.axis {
-                    aurea_desktop_api::tiling::TilingAxis::Horizontal => crate::tiling::SplitAxis::Horizontal,
-                    aurea_desktop_api::tiling::TilingAxis::Vertical => crate::tiling::SplitAxis::Vertical,
+                    aurea_desktop_api::tiling::TilingAxis::Horizontal => {
+                        crate::tiling::SplitAxis::Horizontal
+                    }
+                    aurea_desktop_api::tiling::TilingAxis::Vertical => {
+                        crate::tiling::SplitAxis::Vertical
+                    }
                 },
                 master_ratio: crate::tiling::SplitRatio::new(settings.master_ratio)
                     .unwrap_or(crate::tiling::SplitRatio::EVEN),
@@ -249,14 +289,24 @@ impl AureaCompositor {
         *current = config;
         let shared = aurea_desktop_api::tiling::WorkspaceTilingSettings {
             mode: match config.mode {
-                crate::tiling::TilingMode::Automatic => aurea_desktop_api::tiling::TilingMode::Automatic,
+                crate::tiling::TilingMode::Automatic => {
+                    aurea_desktop_api::tiling::TilingMode::Automatic
+                }
                 crate::tiling::TilingMode::Manual => aurea_desktop_api::tiling::TilingMode::Manual,
-                crate::tiling::TilingMode::Stacking => aurea_desktop_api::tiling::TilingMode::Stacking,
-                crate::tiling::TilingMode::Floating => aurea_desktop_api::tiling::TilingMode::Floating,
+                crate::tiling::TilingMode::Stacking => {
+                    aurea_desktop_api::tiling::TilingMode::Stacking
+                }
+                crate::tiling::TilingMode::Floating => {
+                    aurea_desktop_api::tiling::TilingMode::Floating
+                }
             },
             axis: match config.axis {
-                crate::tiling::SplitAxis::Horizontal => aurea_desktop_api::tiling::TilingAxis::Horizontal,
-                crate::tiling::SplitAxis::Vertical => aurea_desktop_api::tiling::TilingAxis::Vertical,
+                crate::tiling::SplitAxis::Horizontal => {
+                    aurea_desktop_api::tiling::TilingAxis::Horizontal
+                }
+                crate::tiling::SplitAxis::Vertical => {
+                    aurea_desktop_api::tiling::TilingAxis::Vertical
+                }
             },
             master_ratio: config.master_ratio.per_mille(),
             gap: config.gap.clamp(0, 128) as u16,
@@ -285,11 +335,7 @@ impl AureaCompositor {
     }
 
     /// Sets a validated master split ratio for one workspace.
-    pub fn set_workspace_tiling_ratio(
-        &mut self,
-        workspace: usize,
-        per_mille: u16,
-    ) -> bool {
+    pub fn set_workspace_tiling_ratio(&mut self, workspace: usize, per_mille: u16) -> bool {
         let Some(ratio) = crate::tiling::SplitRatio::new(per_mille) else {
             return false;
         };
@@ -326,11 +372,7 @@ impl AureaCompositor {
 
     /// Swaps two windows in the tile order without changing their visual
     /// stacking order. Both windows must be mapped on the active workspace.
-    pub fn swap_tiling_order(
-        &mut self,
-        first: &WlSurface,
-        second: &WlSurface,
-    ) -> bool {
+    pub fn swap_tiling_order(&mut self, first: &WlSurface, second: &WlSurface) -> bool {
         if !self.window_manager.swap_tiling_order(first, second) {
             return false;
         }
@@ -341,7 +383,11 @@ impl AureaCompositor {
 
     /// Creates a tab group from two tiled windows in the active workspace.
     /// The compositor retains membership; presentation and tab hit testing are separate layers.
-    pub fn create_tiling_tab_group(&mut self, first: &WlSurface, second: &WlSurface) -> Option<u64> {
+    pub fn create_tiling_tab_group(
+        &mut self,
+        first: &WlSurface,
+        second: &WlSurface,
+    ) -> Option<u64> {
         let id = self.window_manager.create_tab_group(first, second)?;
         super::tiling::retile_active_workspace(self);
         self.request_all_output_frames();
@@ -350,7 +396,9 @@ impl AureaCompositor {
 
     /// Adds an ungrouped tiled window to an existing active-workspace group.
     pub fn add_window_to_tiling_tab_group(&mut self, group_id: u64, surface: &WlSurface) -> bool {
-        if !self.window_manager.add_to_tab_group(group_id, surface) { return false; }
+        if !self.window_manager.add_to_tab_group(group_id, surface) {
+            return false;
+        }
         super::tiling::retile_active_workspace(self);
         self.request_all_output_frames();
         true
@@ -358,7 +406,12 @@ impl AureaCompositor {
 
     /// Activates a tab and transfers keyboard focus to its window.
     pub fn activate_tiling_tab(&mut self, group_id: u64, surface: &WlSurface) -> bool {
-        if !self.window_manager.activate_tab_group_member(group_id, surface) { return false; }
+        if !self
+            .window_manager
+            .activate_tab_group_member(group_id, surface)
+        {
+            return false;
+        }
         self.window_manager.raise_toplevel(surface);
         self.focus_surface(Some(surface.clone()));
         self.refresh_pointer_focus_at_current_location();
@@ -368,7 +421,9 @@ impl AureaCompositor {
 
     /// Removes a window from its tab group, dissolving groups with one member.
     pub fn detach_window_from_tiling_tab_group(&mut self, surface: &WlSurface) -> bool {
-        if self.window_manager.detach_from_tab_group(surface).is_none() { return false; }
+        if self.window_manager.detach_from_tab_group(surface).is_none() {
+            return false;
+        }
         super::tiling::retile_active_workspace(self);
         self.request_all_output_frames();
         true
@@ -376,7 +431,10 @@ impl AureaCompositor {
 
     /// Returns tab-group snapshots for the active workspace.
     pub fn active_tiling_tab_groups(&self) -> Vec<crate::window_manager::TilingTabGroup> {
-        self.window_manager.active_workspace_tab_groups().cloned().collect()
+        self.window_manager
+            .active_workspace_tab_groups()
+            .cloned()
+            .collect()
     }
 
     /// Changes the wallpaper for one workspace without affecting the others.
