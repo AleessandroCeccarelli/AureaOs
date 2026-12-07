@@ -27,7 +27,7 @@ The configured startup chain is:
 2. systemd starts `aurea-desktop.service` on tty1; the tty1 getty is masked to avoid competing for the graphical VT.
 3. The service runs as the dedicated `aurea` account and opens the `aurea-desktop` PAM session.
 4. `pam_systemd` registers the session with logind; `LIBSEAT_BACKEND=logind` selects the seat backend.
-5. `aurea-live-session` waits up to 60 seconds for a DRM card node, then starts `/usr/bin/aurea-desktop`.
+5. `aurea-live-session` waits up to 20 seconds for a DRM card node, then allows up to 5 seconds for udev to settle before starting `/usr/bin/aurea-desktop`; either timeout is reported and aborts startup.
 6. The desktop composition root creates Aurea Shell and the native Wayland compositor.
 
 A separate tty2 recovery console and `aurea-diagnose` command are installed for physical-console diagnosis. The service uses `Restart=no`: a compositor failure is left visible on tty1/journald and is not automatically relaunched into a restart loop. The independent tty2 recovery console remains available. These are source/configuration facts; they do not prove that the target Lenovo successfully reaches the desktop.
