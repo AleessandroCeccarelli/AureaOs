@@ -109,6 +109,75 @@ impl AureaCompositor {
         true
     }
 
+    /// Changes the tiling policy for one workspace while preserving its
+    /// other geometry preferences.
+    pub fn set_workspace_tiling_mode(
+        &mut self,
+        workspace: usize,
+        mode: crate::tiling::TilingMode,
+    ) -> bool {
+        let Some(mut config) = self.workspace_tiling_config(workspace) else {
+            return false;
+        };
+        config.mode = mode;
+        self.set_workspace_tiling_config(workspace, config)
+    }
+
+    /// Sets a validated master split ratio for one workspace.
+    pub fn set_workspace_tiling_ratio(
+        &mut self,
+        workspace: usize,
+        per_mille: u16,
+    ) -> bool {
+        let Some(ratio) = crate::tiling::SplitRatio::new(per_mille) else {
+            return false;
+        };
+        let Some(mut config) = self.workspace_tiling_config(workspace) else {
+            return false;
+        };
+        config.master_ratio = ratio;
+        self.set_workspace_tiling_config(workspace, config)
+    }
+
+    /// Sets the split orientation for one workspace.
+    pub fn set_workspace_tiling_axis(
+        &mut self,
+        workspace: usize,
+        axis: crate::tiling::SplitAxis,
+    ) -> bool {
+        let Some(mut config) = self.workspace_tiling_config(workspace) else {
+            return false;
+        };
+        config.axis = axis;
+        self.set_workspace_tiling_config(workspace, config)
+    }
+
+    /// Sets the inner and outer tile gap in logical pixels.
+    ///
+    /// Values are bounded to 0..=128 logical pixels by the layout engine.
+    pub fn set_workspace_tiling_gap(&mut self, workspace: usize, gap: i32) -> bool {
+        let Some(mut config) = self.workspace_tiling_config(workspace) else {
+            return false;
+        };
+        config.gap = gap.clamp(0, 128);
+        self.set_workspace_tiling_config(workspace, config)
+    }
+
+    /// Swaps two windows in the tile order without changing their visual
+    /// stacking order. Both windows must be mapped on the active workspace.
+    pub fn swap_tiling_order(
+        &mut self,
+        first: &WlSurface,
+        second: &WlSurface,
+    ) -> bool {
+        if !self.window_manager.swap_tiling_order(first, second) {
+            return false;
+        }
+        super::tiling::retile_active_workspace(self);
+        self.request_all_output_frames();
+        true
+    }
+
     /// Changes the wallpaper for one workspace without affecting the others.
     ///
     /// The render loop observes the new asset on its next frame and decodes it
