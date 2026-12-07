@@ -2,7 +2,7 @@
 
 # Smithay GLES2/EGL Capture Target Design
 
-**Status:** Renderer API reconnaissance complete; checked allocation policy, offscreen renderbuffer, bounded target pool, ordered-scene renderer and per-output capture owner implemented; active output-loop integration and readback pending  
+**Status:** Renderer API reconnaissance complete; checked allocation policy, offscreen renderbuffer, bounded target pool, ordered-scene renderer, per-output capture owner and synchronous RGBA8 readback prototype implemented; active output-loop integration and recording-grade transfer pending  
 **Pinned renderer:** Smithay 0.7.0, `renderer_gl`, `backend_egl`  
 **Scope:** Dedicated offscreen rendering and CPU-frame delivery for Aurea Capture
 
@@ -40,14 +40,14 @@ Keep each responsibility in a small module:
 |---|---|
 | `gles/capture_target.rs` | Own one Smithay offscreen buffer and its dimensions/format |
 | `gles/capture_target_pool.rs` | Bound target count and total allocated bytes per output |
-| `gles/capture_render.rs` | Render a prepared ordered scene into a leased offscreen target and wait for render completion |
-| `gles/capture_output.rs` | Own one output's bounded target pool and expose explicit authorized-session rendering |
-| `gles/capture_render.rs` | Render the immutable scene elements into a leased offscreen target |
+| `gles/capture_render.rs` | Draw a prepared ordered scene into a leased offscreen target and wait for render completion |
+| `gles/capture_output.rs` | Own one output's bounded target pool and expose explicit render/readback operations |
+| `gles/capture_readback.rs` | Export a target to validated, owned, top-to-bottom RGBA8 pixels |
 | `gles/capture_readback.rs` | Perform capability-checked pixel export and document sync behavior |
 | `capture.rs` | Publish an owned `CaptureFrame` into the session inbox |
 | `aurea-capture` | Own session state, bounded CPU queue, worker and output pipeline |
 
-The pool and target types remain inside the compositor crate. `gles/capture_budget.rs` implements checked target geometry and per-output count/byte admission limits. `gles/capture_target.rs` creates one Smithay `GlesRenderbuffer` offscreen target on the existing renderer using `Offscreen::create_buffer` and `Fourcc::Abgr8888` (RGBA8 storage, four bytes per pixel). `gles/capture_target_pool.rs` reuses exact-size targets, admits new allocations against the configured count/byte budget, and retains targets until the pool is dropped. It deliberately does not evict or resize a target implicitly: callers must retire and recreate the pool at a safe lifecycle boundary. `gles/capture_render.rs` now binds a leased renderbuffer, clears it, draws the supplied ordered Smithay render-element list at the requested scale, finishes the frame and waits through `Renderer::wait` on the returned Smithay sync point before returning. It validates that the target and output dimensions match. `gles/capture_output.rs` owns one output-local pool and combines target acquisition with this render helper; its explicit render call is documented as requiring an already-authorized capture session. Neither module is yet invoked by `SmithayDrmOutput` or the active output loop, and neither reads pixels back. No asynchronous lease/reclamation mechanism exists yet. The capture core must not depend on Smithay, GLES, EGL, GBM or DRM.
+The pool and target types remain inside the compositor crate. `gles/capture_budget.rs` implements checked target geometry and per-output count/byte admission limits. `gles/capture_target.rs` creates one Smithay `GlesRenderbuffer` offscreen target on the existing renderer using `Offscreen::create_buffer` and `Fourcc::Abgr8888` (RGBA8 storage, four bytes per pixel). `gles/capture_target_pool.rs` reuses exact-size targets, admits new allocations against the configured count/byte budget, and retains targets until the pool is dropped. It deliberately does not evict or resize a target implicitly: callers must retire and recreate the pool at a safe lifecycle boundary. `gles/capture_render.rs` now binds a leased renderbuffer, clears it, draws the supplied ordered Smithay render-element list at the requested scale, finishes the frame and waits through `Renderer::wait` on the returned Smithay sync point before returning. It validates that the target and output dimensions match. `gles/capture_output.rs` owns one output-local pool and combines target acquisition with this render helper; its explicit render call is documented as requiring an already-authorized capture session. Neither module is yet invoked by `SmithayDrmOutput` or the active output loop. `gles/capture_readback.rs` now provides a separate synchronous prototype: it rebinds the offscreen renderbuffer, calls Smithay `ExportMem::copy_framebuffer` in `Abgr8888`/RGBA8, maps the pixel-pack buffer, validates format and exact byte length, normalizes Smithay's vertically flipped mapping to top-to-bottom rows, and returns owned pixels. It rejects byte sizes that exceed the signed arithmetic range used internally by Smithay 0.7.0. `GlesCapturePixels::into_capture_frame` converts the validated buffer into the technology-independent `CaptureFrame`. This mapping can block and is approved only for explicitly requested screenshots/correctness experiments, not continuous recording. No asynchronous lease/reclamation mechanism exists yet. The capture core must not depend on Smithay, GLES, EGL, GBM or DRM.
 
 ## 4. Target selection
 
@@ -81,7 +81,7 @@ The offscreen render must use the exact output dimensions, scale, transform, ori
 
 ### Stage A — capability and correctness prototype
 
-Use `ExportMem::copy_framebuffer` on the bound offscreen target, then `map_texture` to obtain bytes. This path is documented by Smithay 0.7.0 and should be used to establish:
+Use `ExportMem::copy_framebuffer` on the bound offscreen target, then `map_texture` to obtain bytes. This prototype is now implemented in `gles/capture_readback.rs`; it should be used to establish:
 - supported FourCC and returned byte layout;
 - row stride and buffer length;
 - vertical orientation;
@@ -118,10 +118,10 @@ Session stop/revocation closes new submissions immediately. GPU work already sub
 ## 8. Implementation sequence
 
 1. ~~Extract final GLES render-element preparation from `SmithayDrmOutput` without changing presentation behavior.~~ **Implemented:** `drm/smithay_output/scene.rs` now builds the ordered renderer-local element list separately from KMS submission.
-2. Add one offscreen target wrapper using Smithay 0.7 `Offscreen<GlesRenderbuffer>`.
-3. Add a strict per-output target pool with count/byte limits and geometry-keyed retirement.
-4. Render the same element list into the offscreen target only when a capture session leases a target.
-5. Add a capability-checked `ExportMem` correctness prototype and record whether readback synchronizes.
+2. ~~Add one offscreen target wrapper using Smithay 0.7 `Offscreen<GlesRenderbuffer>`.~~ **Implemented:** `gles/capture_target.rs`.
+3. ~~Add a strict per-output target pool with count/byte limits and geometry-keyed retirement.~~ **Implemented:** `gles/capture_target_pool.rs` and `gles/capture_output.rs`.
+4. ~~Render the same element list into the offscreen target only when a capture session leases a target.~~ **Primitive implemented:** `gles/capture_render.rs` and `gles/capture_output.rs`; active output-loop/session integration remains pending.
+5. ~~Add a capability-checked `ExportMem` correctness prototype and record whether readback synchronizes.~~ **Prototype implemented:** `gles/capture_readback.rs`; mapping is synchronous and must remain off the continuous recording path.
 6. Deliver a validated owned frame through `CompositorCapturePublisher`.
 7. Keep this prototype throttled and separate from continuous recording until an actual non-blocking transfer path is proven.
 8. Add hardware validation for pixel correctness, frame pacing, memory bounds, resize/hotplug and revocation.
