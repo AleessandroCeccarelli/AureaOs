@@ -14,6 +14,7 @@ mod permission;
 mod policy;
 mod grant_store;
 mod broker;
+mod identity;
 
 pub use api_version::{ApiVersion, CURRENT_API_VERSION};
 pub use capability::{ApplicationCapability, PermissionGrant, PermissionScope};
@@ -31,4 +32,10 @@ pub use grant_store::{GrantRepository, GrantRepositoryError};
 pub use broker::{
     ConsentDecision, GrantIdGenerator, PermissionBrokerService, PermissionClock,
     PermissionConsent,
+};
+
+pub use identity::{
+    AuthenticatedCallerResolver, BusCredentialProvider, BusPeerCredentials,
+    IdentityResolutionError, InstalledApplicationIdentity, InstalledApplicationResolver,
+    MAX_BUS_SENDER_BYTES,
 };
