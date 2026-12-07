@@ -286,6 +286,13 @@ impl WindowManager {
 
     /// Sets whether a managed window is detached from the workspace tiling tree.
     pub fn set_toplevel_floating(&mut self, surface: &WlSurface, floating: bool) -> bool {
+        // Detaching a tab from tiling must also detach it from its tab group.
+        // Otherwise the remaining group can retain an active member that is
+        // excluded from the tile list, making the entire group disappear.
+        if floating {
+            self.detach_from_tab_group(surface);
+        }
+
         let Some(window) = self
             .toplevels
             .iter_mut()
