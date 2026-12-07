@@ -104,6 +104,15 @@ impl CompositorHandler for AureaCompositor {
             }
         }
 
+        // A client can unmap or destroy a toplevel without disconnecting.
+        // Prune stale tab handles on every commit, not only on client loss.
+        // Mapping transitions already retile above; unchanged commits need an
+        // explicit retile only when pruning altered the group model.
+        let tab_groups_changed = self.window_manager().remove_dead_toplevels();
+        if tab_groups_changed && mapped.is_none() {
+            crate::compositor::tiling::retile_active_workspace(self);
+        }
+
         self.reconcile_surface_outputs();
         self.reconstrain_reactive_popups();
         self.request_all_output_frames();
