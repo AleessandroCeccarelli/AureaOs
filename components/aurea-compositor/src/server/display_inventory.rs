@@ -289,7 +289,13 @@ impl DisplayInventory {
                 )
                 .ok_or("Compositor exposed an invalid current display mode")?;
 
-                Ok((output.id(), output.name().to_owned(), modes, current_mode, output.physical_size_mm()))
+                Ok((
+                    output.id(),
+                    output.name().to_owned(),
+                    modes,
+                    current_mode,
+                    output.physical_size_mm(),
+                ))
             })
             .collect::<Result<Vec<_>, &'static str>>()?;
 
@@ -308,7 +314,11 @@ impl DisplayInventory {
                 let changed = updated.name != name
                     || updated.supported_modes != modes
                     || updated.current_mode != Some(current_mode)
-                    || updated.capabilities.physical_size != physical_size_mm.map(|(width_mm, height_mm)| DisplayPhysicalSize { width_mm, height_mm })
+                    || updated.capabilities.physical_size
+                        != physical_size_mm.map(|(width_mm, height_mm)| DisplayPhysicalSize {
+                            width_mm,
+                            height_mm,
+                        })
                     || !updated.connected;
                 updated.name = name;
                 updated.supported_modes = modes;
@@ -333,8 +343,12 @@ impl DisplayInventory {
                     supported_modes: modes,
                     current_mode: Some(current_mode),
                     capabilities: DisplayCapabilities {
-                        physical_size: physical_size_mm
-                            .map(|(width_mm, height_mm)| DisplayPhysicalSize { width_mm, height_mm }),
+                        physical_size: physical_size_mm.map(|(width_mm, height_mm)| {
+                            DisplayPhysicalSize {
+                                width_mm,
+                                height_mm,
+                            }
+                        }),
                         ..DisplayCapabilities::default()
                     },
                 };
@@ -394,6 +408,26 @@ mod tests {
         let mut registry = OutputRegistry::new();
         assert!(registry.register(output));
         registry
+    }
+
+    #[test]
+    fn publishes_physical_size_from_discovered_output() {
+        let mode = OutputMode::new(1920, 1080, 60_000).unwrap();
+        let mut output = DisplayOutput::new(10, "DP-1", vec![mode], mode, 1).unwrap();
+        output.set_physical_size_mm(Some((600, 340)));
+        let mut registry = OutputRegistry::new();
+        assert!(registry.register(output));
+
+        let mut inventory = DisplayInventory::new();
+        inventory.reconcile(&registry).unwrap();
+
+        assert_eq!(
+            inventory.snapshot()[0].capabilities.physical_size,
+            Some(DisplayPhysicalSize {
+                width_mm: 600,
+                height_mm: 340,
+            })
+        );
     }
 
     #[test]
