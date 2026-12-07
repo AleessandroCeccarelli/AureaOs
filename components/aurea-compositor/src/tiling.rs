@@ -143,6 +143,7 @@ pub fn automatic_layout<Id: Copy>(
             automatic_master_ratio(work_area),
         ),
         TilingMode::Manual => (config.axis, config.master_ratio),
+        TilingMode::Stacking => unreachable!("stacking mode returns before split selection"),
         TilingMode::Floating => return Vec::new(),
     };
 
