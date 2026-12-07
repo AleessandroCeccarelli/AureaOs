@@ -119,6 +119,9 @@ pub struct PermissionGrantRecord {
     pub application_id: ApplicationId,
     pub capability: ApplicationCapability,
     pub scope: PermissionScope,
+    /// Present only for session-scoped grants; invalidated when that session ends.
+    #[serde(default)]
+    pub session_id: Option<String>,
     pub created_unix_seconds: u64,
     #[serde(default)]
     pub expires_unix_seconds: Option<u64>,
@@ -127,6 +130,14 @@ pub struct PermissionGrantRecord {
 }
 
 impl PermissionGrantRecord {
+    /// Checks structural consistency between scope and session binding.
+    pub fn has_valid_scope_binding(&self) -> bool {
+        match self.scope {
+            PermissionScope::Session => self.session_id.as_ref().is_some_and(|id| !id.is_empty()),
+            PermissionScope::Persistent => self.session_id.is_none(),
+        }
+    }
+
     /// Returns whether the record's time bounds permit use at the supplied
     /// timestamp. The broker must still check revocation and policy state.
     pub fn is_within_time_window(&self, now_unix_seconds: u64) -> bool {
