@@ -159,7 +159,7 @@ impl PointerGrab<AureaCompositor> for WindowMoveGrab {
     fn relative_motion(
         &mut self,
         compositor: &mut AureaCompositor,
-        handle: &mut PointerInnerHandle<'_, AureaOSCompositor>,
+        handle: &mut PointerInnerHandle<'_, AureaCompositor>,
         focus: Option<(WlSurface, Point<f64, Logical>)>,
         event: &RelativeMotionEvent,
     ) {
