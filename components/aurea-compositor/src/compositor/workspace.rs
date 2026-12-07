@@ -12,6 +12,73 @@ use aurea_desktop_api::desktop_interaction::DesktopInteraction;
 use super::AureaCompositor;
 
 impl AureaCompositor {
+    /// Minimizes a window into the Dock's running-app state without closing it.
+    pub fn minimize_window(&mut self, surface: &WlSurface) -> bool {
+        if !self.window_manager.minimize_toplevel(surface) { return false; }
+        super::tiling::retile_active_workspace(self);
+        self.focus_surface(self.window_manager.active_workspace_surface());
+        self.refresh_pointer_focus_at_current_location();
+        self.request_all_output_frames();
+        true
+    }
+
+    /// Restores a minimized window from the Dock.
+    pub fn restore_minimized_window(&mut self, surface: &WlSurface) -> bool {
+        if !self.window_manager.restore_minimized_toplevel(surface) { return false; }
+        self.window_manager.raise_toplevel(surface);
+        super::tiling::retile_active_workspace(self);
+        self.focus_surface(Some(surface.clone()));
+        self.refresh_pointer_focus_at_current_location();
+        self.request_all_output_frames();
+        true
+    }
+
+    /// Toggles maximize/restore using the logical bounds of the window's output.
+    pub fn toggle_window_maximized(&mut self, surface: &WlSurface) -> bool {
+        if self.window_manager.is_toplevel_maximized(surface) {
+            let restored = self.window_manager.restore_maximized_toplevel(surface);
+            if restored {
+                super::tiling::retile_active_workspace(self);
+                self.request_all_output_frames();
+            }
+            return restored;
+        }
+
+        let Some(((x, y), _)) = self.window_manager.mapped_toplevel_drag_geometry(surface) else {
+            return false;
+        };
+        let area = self.output_manager.registry().iter()
+            .filter(|output| output.is_enabled())
+            .find_map(|output| {
+                let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                let origin = bounds.origin();
+                let size = bounds.size();
+                let contains = x >= origin.x && y >= origin.y
+                    && x < origin.x.saturating_add(size.width)
+                    && y < origin.y.saturating_add(size.height);
+                contains.then(|| crate::tiling::TileRect::new(
+                    origin.x, origin.y, size.width, size.height
+                )).flatten()
+            })
+            .or_else(|| self.output_manager.registry().iter()
+                .filter(|output| output.is_enabled())
+                .find_map(|output| {
+                    let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                    let origin = bounds.origin();
+                    let size = bounds.size();
+                    crate::tiling::TileRect::new(origin.x, origin.y, size.width, size.height)
+                });
+        let Some(area) = area else { return false; };
+        let changed = self.window_manager.maximize_toplevel(surface, area);
+        if changed { self.request_all_output_frames(); }
+        changed
+    }
+
+    /// Sends the standard XDG close request to the selected application.
+    pub fn close_window(&mut self, surface: &WlSurface) -> bool {
+        self.window_manager.close_toplevel(surface)
+    }
+
     /// Returns the zero-based index of the active virtual workspace.
     pub fn active_workspace(&self) -> usize {
         self.window_manager.active_workspace()
