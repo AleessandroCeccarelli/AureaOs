@@ -91,8 +91,9 @@ fn read_connector_edid(device: &DrmDevice, connector: connector::Handle) -> Opti
 /// not be persisted as physical-monitor identities across device recreation.
 ///
 /// Disconnected connectors and connectors without display modes are skipped.
-/// The preferred mode is selected as the initial mode, falling back to the
-/// first available mode when no preferred mode is reported.
+/// The mode already active on the connector is reused when it matches an
+/// advertised timing. Otherwise the preferred mode is selected, falling back
+/// to the first available mode when no preferred mode is reported.
 pub fn discover_connected_outputs(
     device: &DrmDevice,
 ) -> Result<Vec<DrmOutputDescriptor>, DrmDiscoveryError> {
@@ -179,7 +180,7 @@ pub fn discover_connected_outputs(
         let current_mode = DrmModeInfo::new(
             u32::from(current_width),
             u32::from(current_height),
-            u32::from(drm_modes[preferred_index].vrefresh()).saturating_mul(1_000),
+            u32::from(drm_modes[initial_mode_index].vrefresh()).saturating_mul(1_000),
         );
 
         let connector_id = u32::from(*connector_handle);
