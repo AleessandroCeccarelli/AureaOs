@@ -182,6 +182,23 @@ impl AureaCompositor {
             return;
         }
 
+        // Snap Layouts is a separate picker: do not route its clicks through
+        // Overview's window-thumbnail hit testing. Until preset selection is
+        // connected to the compositor layout transaction, consume clicks and
+        // allow only an explicit dismissal without moving any window.
+        if state == ButtonState::Pressed
+            && is_desktop_context_button(button)
+            && self.desktop_interactions.active_panel()
+                == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::SnapLayouts)
+        {
+            let _ = self
+                .desktop_interactions
+                .send(DesktopInteraction::DismissActivePanel);
+            self.desktop_panel_consumed_buttons.insert((device, button));
+            self.request_all_output_frames();
+            return;
+        }
+
         // Overview and App Exposé own pointer presses. A primary click on a
         // real preview activates that mapped toplevel; every other click
         // dismisses the panel without leaking through to an application.
@@ -192,7 +209,6 @@ impl AureaCompositor {
                 Some(
                     aurea_desktop_api::desktop_interaction::DesktopPanelKind::Overview
                         | aurea_desktop_api::desktop_interaction::DesktopPanelKind::AppExpose
-                        | aurea_desktop_api::desktop_interaction::DesktopPanelKind::SnapLayouts
                 )
             )
         {
