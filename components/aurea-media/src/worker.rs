@@ -178,10 +178,9 @@ mod tests {
         assert!(first.recv().unwrap().is_ok());
         // The second submission may be queued or rejected if the single-slot
         // waiting queue is momentarily occupied; either outcome is bounded.
-        if let Ok(receiver) = second {
-            assert!(receiver.recv().unwrap().is_ok());
-        } else {
-            assert_eq!(second.unwrap_err(), super::DecodeWorkerError::QueueFull);
+        match second {
+            Ok(receiver) => assert!(receiver.recv().unwrap().is_ok()),
+            Err(error) => assert_eq!(error, super::DecodeWorkerError::QueueFull),
         }
     }
 }
