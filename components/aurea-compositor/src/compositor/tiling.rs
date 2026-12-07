@@ -14,6 +14,31 @@ use crate::{
 
 use super::AureaCompositor;
 
+/// Applies a tile only when its compositor-owned geometry actually changes.
+///
+/// Avoiding redundant XDG configure events is important: retile can be triggered
+/// by unrelated surface commits and lifecycle reconciliation. Reconfiguring an
+/// unchanged window needlessly wakes clients and can discard saved maximize
+/// restore geometry.
+fn apply_tile_geometry(
+    compositor: &mut AureaCompositor,
+    surface: &WlSurface,
+    rect: TileRect,
+) -> bool {
+    let desired = ((rect.x, rect.y), (rect.width, rect.height));
+    if compositor
+        .window_manager
+        .mapped_toplevel_drag_geometry(surface)
+        == Some(desired)
+    {
+        return false;
+    }
+
+    compositor
+        .window_manager
+        .set_toplevel_geometry(surface, desired.0, desired.1)
+}
+
 /// Recalculates each enabled output's active-workspace layout.
 ///
 /// Fullscreen windows and floating workspaces are left untouched. Windows
@@ -115,15 +140,8 @@ pub(crate) fn retile_active_workspace(compositor: &mut AureaCompositor) -> bool 
             continue;
         }
 
-        for (assignment, _) in assignments.into_iter().zip(output_indices) {
-            let rect = assignment.rect;
-            let surface = assignment.window;
-            compositor.window_manager.set_toplevel_geometry(
-                &surface,
-                (rect.x, rect.y),
-                (rect.width, rect.height),
-            );
-            changed = true;
+        for assignment in assignments {
+            changed |= apply_tile_geometry(compositor, &assignment.window, assignment.rect);
         }
     }
 
@@ -146,15 +164,8 @@ pub(crate) fn retile_active_workspace(compositor: &mut AureaCompositor) -> bool 
                     && tile.rect.height >= WindowManager::MIN_WINDOW_HEIGHT
             })
         {
-            for (assignment, (_, _)) in assignments.into_iter().zip(fallback) {
-                let rect = assignment.rect;
-                let surface = assignment.window;
-                compositor.window_manager.set_toplevel_geometry(
-                    &surface,
-                    (rect.x, rect.y),
-                    (rect.width, rect.height),
-                );
-                changed = true;
+            for assignment in assignments {
+                changed |= apply_tile_geometry(compositor, &assignment.window, assignment.rect);
             }
         }
     }
