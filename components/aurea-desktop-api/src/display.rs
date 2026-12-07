@@ -19,8 +19,8 @@ pub mod policy;
 pub mod selection;
 
 pub use capabilities::{
-    DisplayCapabilities, DisplayConnector, DisplayDescriptor, DisplayId, DisplayPhysicalSize,
-    VariableRefreshRange,
+    DisplayCapabilities, DisplayChromaticity, DisplayConnector, DisplayDescriptor, DisplayId,
+    DisplayPhysicalSize, DisplaySinkChromaticities, VariableRefreshRange,
 };
 pub use events::DisplayEvent;
 pub use hdr::{
