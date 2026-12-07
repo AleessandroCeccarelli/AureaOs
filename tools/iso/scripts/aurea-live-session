@@ -8,9 +8,9 @@ set -u
 
 logger --tag aurea-live-session -- "Starting native Wayland desktop on seat0/tty1" || true
 
-# A graphical service can be scheduled before a slow DRM driver has finished
-# creating its primary card node. Give kernel/udev a bounded startup window
-# instead of failing immediately on a transient boot-order race.
+# Most systems expose the primary DRM card almost immediately. Keep a short,
+# bounded allowance for slower firmware/driver initialization without making
+# a failed graphics boot look like an ordinary one-minute delay.
 has_drm_card() {
     [ -d /dev/dri ] || return 1
     for node in /dev/dri/card*; do
@@ -20,28 +20,29 @@ has_drm_card() {
 }
 
 waited=0
-while [ "$waited" -lt 240 ]; do
+while [ "$waited" -lt 80 ]; do
     has_drm_card && break
     sleep 0.25
     waited=$((waited + 1))
 done
 
 if [ ! -d /dev/dri ]; then
-    message="No /dev/dri directory appeared within the 60-second startup window; the kernel has not exposed a DRM device."
+    message="No /dev/dri directory appeared within the 20-second startup window; the kernel has not exposed a DRM device."
 elif ! has_drm_card; then
-    message="No DRM card node appeared within the 60-second startup window; inspect kernel driver binding and DRM initialization."
+    message="No DRM card node appeared within the 20-second startup window; inspect kernel driver binding and DRM initialization."
 else
     message=""
 fi
 
 # Device-node creation can precede completion of udev property assignment.
-# Smithay's primary_gpu(seat0) discovery depends on the completed udev view,
-# so wait for the queue before creating the libseat/DRM session.
+# Smithay's primary_gpu(seat0) discovery depends on the completed udev view.
+# The service already orders after systemd-udev-trigger; this short settle is
+# only a final queue barrier, not a second long hardware startup wait.
 if [ -z "$message" ]; then
     if ! command -v udevadm >/dev/null 2>&1; then
         message="udevadm is unavailable; cannot confirm DRM device discovery is complete."
-    elif ! udevadm settle --timeout=15; then
-        message="udev did not finish processing device events within 15 seconds; refusing to start the compositor with an incomplete device inventory."
+    elif ! udevadm settle --timeout=5; then
+        message="udev did not finish processing device events within 5 seconds; refusing to start the compositor with an incomplete device inventory."
     fi
 fi
 
