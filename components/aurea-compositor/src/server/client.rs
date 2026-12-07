@@ -110,7 +110,8 @@ impl CompositorHandler for AureaCompositor {
             crate::compositor::tiling::retile_active_workspace(self);
         }
         if mapped == Some(false) || (tab_groups_changed && mapped.is_none()) {
-            self.focus_surface(self.window_manager().active_workspace_surface());
+            let next_focus = self.window_manager().active_workspace_surface();
+            self.focus_surface(next_focus);
             self.refresh_pointer_focus_at_current_location();
         }
 
