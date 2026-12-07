@@ -289,7 +289,7 @@ impl WindowMoveGrab {
         } else {
             None
         };
-        compositor.window_drag_preview = self
+        let next_preview = self
             .snap_preview
             .map(|preview| crate::tiling::drag::DragPreview::snap(preview.rect))
             .or_else(|| {
@@ -297,6 +297,21 @@ impl WindowMoveGrab {
                     .as_ref()
                     .map(|(_, preview)| crate::tiling::drag::DragPreview::split(*preview))
             });
+
+        // Pointer motion can arrive much faster than the preview animation.
+        // Preserve its original start time while the target geometry is stable;
+        // otherwise every motion sample restarts the entrance pulse and it
+        // never reaches its settled opacity during a continuous drag.
+        let preview_geometry_changed = match (compositor.window_drag_preview, next_preview) {
+            (Some(current), Some(next)) => {
+                current.primary != next.primary || current.secondary != next.secondary
+            }
+            (None, None) => false,
+            _ => true,
+        };
+        if preview_geometry_changed {
+            compositor.window_drag_preview = next_preview;
+        }
 
         if compositor
             .window_manager
