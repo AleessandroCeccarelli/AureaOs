@@ -9,6 +9,8 @@
 //! an output work area and an ordered set of windows into logical rectangles.
 //! The compositor applies those rectangles; the shell owns user preferences.
 
+pub mod drag;
+
 /// Window placement policy selected for a workspace.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum TilingMode {
