@@ -114,7 +114,7 @@ impl<'a> RenderScene<'a> {
             drag_preview: None,
             context_menu_theme: DesktopTheme::Light,
             toplevels: window_manager
-                .mapped_toplevels_with_location()
+                .visible_toplevels_with_location()
                 .map(|(surface, location)| RenderToplevel { surface, location })
                 .collect(),
             cursor_surface: None,
