@@ -506,3 +506,9 @@ When a Smithay presenter does not receive its matching CRTC VBlank within the bo
 ### Pointer-grab cancellation on workspace changes — 7 December 2026
 
 Window-move and manual-divider resize grabs now capture the workspace in which they began. If the active workspace changes before the pointer gesture ends, the grab cancels its preview and pending move state, stops applying geometry updates, and consumes the matching primary-button release instead of replaying the held click to a surface on the newly visible workspace. Cancelled grabs also stop forwarding pointer focus to the old workspace's surface. This closes a cross-workspace input leak without forcibly replacing Smithay's active grab mid-event. Source changes only; formatting, tests, build, cargo check, CI and ISO validation remain deferred to the consolidated Fedora 45 validation pass.
+
+### Ripristino delle schede minimizzate — 7 dicembre 2026
+
+- Il ripristino di una finestra minimizzata in un gruppo di schede verifica che il membro attivo sia ancora visibile.
+- Se il gruppo non ha più alcun membro visibile, la finestra ripristinata diventa la scheda attiva; se esiste già una scheda visibile, la selezione dell'utente viene preservata.
+- Verifica di compilazione e test rimandati al blocco consolidato su Fedora 45.
