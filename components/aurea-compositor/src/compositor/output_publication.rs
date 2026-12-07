@@ -25,6 +25,7 @@ fn retry_initial_window_placement(compositor: &mut AureaCompositor) {
     };
 
     center_first_mapped_window(compositor, &surface);
+    super::tiling::retile_active_workspace(compositor);
     compositor.refresh_pointer_focus_at_current_location();
 }
 
