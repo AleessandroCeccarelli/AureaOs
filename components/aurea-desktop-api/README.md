@@ -8,7 +8,7 @@ It must remain independent of Smithay, the compositor renderer, and any particul
 
 ## Current modules
 
-- `application`: application API version, application identity, declared capabilities, manifest validation, bounded capability requests, broker decisions, grant records, an authenticated-caller contract and a deny-by-default policy evaluator and application-scoped grant repository contract.
+- `application`: application API version, application identity, declared capabilities, manifest validation, bounded capability requests, broker decisions, grant records, an authenticated-caller contract and a deny-by-default policy evaluator application-scoped grant repository contract, and policy/consent/storage orchestration service.
 - `appearance`: shared appearance and accessibility preference contracts.
 - `notifications`: typed notification requests, notification-center policy and Do Not Disturb contracts.
 - `credentials`: mediated WebAuthn/passkey assertion request and result contracts; private key material is never exposed.
