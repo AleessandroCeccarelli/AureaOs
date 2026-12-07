@@ -192,6 +192,7 @@ impl AureaCompositor {
                 Some(
                     aurea_desktop_api::desktop_interaction::DesktopPanelKind::Overview
                         | aurea_desktop_api::desktop_interaction::DesktopPanelKind::AppExpose
+                        | aurea_desktop_api::desktop_interaction::DesktopPanelKind::SnapLayouts
                 )
             )
         {
