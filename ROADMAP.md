@@ -353,3 +353,12 @@ The shared API now includes typed contracts for the notification center (includi
 The shared application API now defines the first permission-broker boundary: bounded capability requests with user-facing purpose text, explicit Granted/Denied/RequiresUserConsent outcomes, typed grant identifiers, grant records with creation/expiry/revocation metadata, and broker operations for requesting, listing and revoking grants. The authenticated caller context has no public constructor or deserialization path; it is intended to be created only by a trusted transport identity resolver.
 
 This is deliberately not represented as a functioning security service. D-Bus peer authentication, mapping from the authenticated process to installed application identity, consent UI, policy evaluation, persistent storage, audit logging and authorization checks at each protected operation remain to be implemented. The next code block is the trusted D-Bus identity resolver and the policy/storage boundary. No tests, formatting, build, cargo check, CI or ISO build were run.
+
+
+## Permission policy evaluator — 7 December 2026
+
+The application API now includes a storage-independent `CapabilityPolicy` evaluator. It denies capabilities absent from the trusted installed manifest, defaults unconfigured capabilities to explicit user consent, supports administrator-defined deny/consent/automatic-eligibility rules, and always requires explicit consent for persistent grants. The evaluator returns policy outcomes only: it does not create grants, display consent, persist decisions or authorize system operations.
+
+`AuthenticatedApplication` now carries declared capabilities supplied by the future trusted identity resolver. This prevents a caller from obtaining an automatic-grant decision for a capability that is not declared in its installed manifest. The resolver remains unimplemented; no application can construct this authenticated context through the public API.
+
+Next: define a storage interface and durable grant repository, then implement the D-Bus peer identity resolver and broker orchestration. No tests, formatting, build, cargo check, CI or ISO build were run.
