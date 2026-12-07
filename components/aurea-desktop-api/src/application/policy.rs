@@ -73,6 +73,20 @@ impl CapabilityPolicy {
         self.rules.remove(&capability);
     }
 
+    /// Returns whether an already-issued grant remains eligible under the
+    /// current policy and trusted installed-manifest metadata.
+    ///
+    /// This does not inspect grant storage. The broker must also verify the
+    /// grant's owner, scope, expiry and revocation state for each operation.
+    pub fn permits_existing_grant(
+        &self,
+        caller: &AuthenticatedApplication,
+        capability: ApplicationCapability,
+    ) -> bool {
+        caller.declares(capability)
+            && self.rules.get(&capability) != Some(&CapabilityRule::Deny)
+    }
+
     /// Classifies a request using only trusted caller metadata and policy.
     ///
     /// A capability absent from the installed manifest is denied even if an
