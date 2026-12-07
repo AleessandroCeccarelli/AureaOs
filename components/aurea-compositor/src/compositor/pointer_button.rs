@@ -432,7 +432,24 @@ impl AureaCompositor {
             }
         }
 
-        // Promote only an ungrabbed Alt+left press on a managed toplevel.
+        // Dragging the title bar moves a window without requiring Alt.
+        // Caption controls have already been intercepted above.
+        if state == ButtonState::Pressed && button == BTN_LEFT && !pointer.is_grabbed() {
+            let location = pointer.current_location();
+            if let Some(surface) = self.window_manager.caption_drag_surface_at(location) {
+                let start_data = GrabStartData {
+                    focus: pointer.current_focus(), button, location,
+                };
+                let grab = super::window_move_grab::WindowMoveGrab::new_caption_move(
+                    self, start_data, surface,
+                );
+                if grab.is_window_move() {
+                    pointer.set_grab(self, grab, serial, Focus::Keep);
+                }
+            }
+        }
+
+        // Keep Alt+left as an additional compositor-wide move shortcut.
         // Popup grabs, client DnD, resize grabs and all other active grabs
         // remain untouched.
         if state == ButtonState::Pressed

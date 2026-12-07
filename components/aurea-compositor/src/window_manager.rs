@@ -260,6 +260,30 @@ impl WindowManager {
         None
     }
 
+    /// Resolves a click in the draggable portion of a window caption.
+    /// The rightmost 138 logical pixels are reserved for caption controls.
+    pub(crate) fn caption_drag_surface_at(
+        &self,
+        point: Point<f64, smithay::utils::Logical>,
+    ) -> Option<WlSurface> {
+        for window in self.toplevels.iter().rev().filter(|window| {
+            window.surface.alive() && window.mapped && !window.minimized
+                && window.workspace == self.active_workspace
+                && self.is_active_tab_member(window.surface.wl_surface())
+        }) {
+            let geometry = Window::new_wayland_window(window.surface.clone()).geometry();
+            let left = f64::from(window.location.x);
+            let top = f64::from(window.location.y);
+            let right = left + f64::from(geometry.size.w);
+            if point.x >= left && point.x < right - 138.0
+                && point.y >= top && point.y < top + 36.0
+            {
+                return Some(window.surface.wl_surface().clone());
+            }
+        }
+        None
+    }
+
     /// Sets whether a managed window is detached from the workspace tiling tree.
     pub fn set_toplevel_floating(&mut self, surface: &WlSurface, floating: bool) -> bool {
         let Some(window) = self

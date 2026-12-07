@@ -3,11 +3,10 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Alt+primary-button window movement integrated with Smithay pointer grabs.
+//! Caption and Alt+primary-button window movement integrated with Smithay pointer grabs.
 //!
-//! The input path installs this grab only for Alt+left presses on mapped
-//! toplevels and only when no other pointer grab is active. Popup, client DnD,
-//! resize and ordinary click grabs therefore keep their existing ownership.
+//! Caption drags start on the title bar; Alt+left remains an additional
+//! compositor-wide movement shortcut. Other grabs retain their ownership.
 
 use smithay::{
     backend::input::ButtonState,
@@ -60,39 +59,41 @@ impl WindowMoveGrab {
     /// active-workspace toplevel. The caller installs it only when eligible.
     pub(crate) fn new(
         compositor: &AureaCompositor,
-        start_data: GrabStartData<AureaCompositor>,
+        start_data: GrabStartData<AureaCompositor,
     ) -> Self {
-        let alt_pressed = compositor
-            .seat
-            .get_keyboard()
+        let alt_pressed = compositor.seat.get_keyboard()
             .is_some_and(|keyboard| keyboard.modifier_state().alt);
         let surface = (alt_pressed && start_data.button == PRIMARY_BUTTON)
             .then(|| start_data.focus.as_ref().map(|(surface, _)| surface.clone()))
             .flatten();
+        Self::new_for_surface(compositor, start_data, surface)
+    }
 
+    /// Creates a move grab from the title bar without requiring Alt.
+    pub(crate) fn new_caption_move(
+        compositor: &AureaCompositor,
+        start_data: GrabStartData<AureaCompositor>,
+        surface: WlSurface,
+    ) -> Self {
+        Self::new_for_surface(compositor, start_data, Some(surface))
+    }
+
+    fn new_for_surface(
+        compositor: &AureaCompositor>,
+        start_data: GrabStartData<AureaCompositor>,
+        surface: Option<WlSurface>,
+    ) -> Self {
         let drag = surface.as_ref().and_then(|surface| {
-            let ((x, y), (width, height)) = compositor
-                .window_manager
+            let ((x, y), (width, height)) = compositor.window_manager
                 .mapped_toplevel_drag_geometry(surface)?;
             let window = TileRect::new(x, y, width, height)?;
             MoveDragController::begin(
-                (start_data.location.x, start_data.location.y),
-                window,
-                MOVE_THRESHOLD,
+                (start_data.location.x, start_data.location.y), window, MOVE_THRESHOLD,
             )
         });
-
         let surface = drag.as_ref().and(surface);
-
-        Self {
-            start_data,
-            surface,
-            drag,
-            pending_press: None,
-            snap_preview: None,
-            split_preview: None,
-            resize: None,
-        }
+        Self { start_data, surface, drag, pending_press: None,
+            snap_preview: None, split_preview: None, resize: None }
     }
 
     /// Creates a divider-resize grab when the primary split of a manual
