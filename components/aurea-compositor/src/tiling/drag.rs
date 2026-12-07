@@ -200,6 +200,46 @@ pub fn split_preview_over_window(
     Some(WindowSplitPreview { target_rect, dragged_rect, axis })
 }
 
+/// Immutable geometry and timing for the compositor-owned drag overlay.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DragPreview {
+    /// Main snap target or the dragged window's half of a split.
+    pub primary: TileRect,
+    /// Other half of a window-to-window split, when present.
+    pub secondary: Option<TileRect>,
+    /// Monotonic time at which this preview geometry became active.
+    pub started_at: std::time::Instant,
+}
+
+impl DragPreview {
+    pub fn snap(rect: TileRect) -> Self {
+        Self {
+            primary: rect,
+            secondary: None,
+            started_at: std::time::Instant::now(),
+        }
+    }
+
+    pub fn split(preview: WindowSplitPreview) -> Self {
+        Self {
+            primary: preview.dragged_rect,
+            secondary: Some(preview.target_rect),
+            started_at: std::time::Instant::now(),
+        }
+    }
+
+    /// Soft entrance pulse used by the output renderer.
+    pub fn opacity(self, now: std::time::Instant) -> f32 {
+        let elapsed = now.saturating_duration_since(self.started_at).as_secs_f32();
+        let progress = (elapsed / 0.18).clamp(0.0, 1.0);
+        0.16 + 0.16 * (1.0 - (1.0 - progress).powi(2))
+    }
+
+    pub fn animation_active(self, now: std::time::Instant) -> bool {
+        now.saturating_duration_since(self.started_at) < std::time::Duration::from_millis(180)
+    }
+}
+
 /// Geometry-only state for one compositor-owned move gesture.
 ///
 /// The compositor keeps the associated toplevel handle and pointer grab;
