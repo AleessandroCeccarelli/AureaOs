@@ -756,7 +756,15 @@ impl SmithayDrmOutput {
         }
 
         let power_confirmation = scene.power_confirmation();
-        let panel_revision = if panel == DesktopPanelKind::PowerConfirmation {
+        let window_management_preferences = self.tiling_settings.window_management().snapshot();
+        let active_workspace = self.window_manager.active_workspace();
+        let panel_revision = if panel == DesktopPanelKind::SystemSettings {
+            self.tiling_settings.window_management().revision()
+                .wrapping_mul(32)
+                .wrapping_add(active_workspace as u64)
+                .wrapping_add(u64::from(window_management_preferences.snap_enabled) << 8)
+                .wrapping_add(u64::from(window_management_preferences.automatic_tiling_enabled[active_workspace]) << 9)
+        } else if panel == DesktopPanelKind::PowerConfirmation {
             power_confirmation.map_or(1, |request| {
                 let action = match request.action {
                     PowerAction::Shutdown => 1_u64,
@@ -792,7 +800,13 @@ impl SmithayDrmOutput {
         if !self.desktop_artwork_snapshots.contains_key(&panel_key) {
             self.desktop_artwork_snapshots.insert(
                 panel_key,
-                Some(overview_panel_snapshot(panel, power_confirmation, scene.context_menu_theme())?),
+                Some(overview_panel_snapshot(
+                    panel,
+                    power_confirmation,
+                    scene.context_menu_theme(),
+                    window_management_preferences,
+                    active_workspace,
+                )?),
             );
         }
         let panel_snapshot = self
@@ -1318,6 +1332,8 @@ fn overview_panel_snapshot(
         aurea_desktop_api::desktop_interaction::PowerConfirmationPresentation,
     >,
     theme: DesktopTheme,
+    window_management: aurea_desktop_api::window_management::WindowManagementPreferences,
+    active_workspace: usize,
 ) -> Result<ShmBufferSnapshot, String> {
     const WIDTH: usize = 256;
     const HEIGHT: usize = 160;
@@ -1410,16 +1426,40 @@ fn overview_panel_snapshot(
             )?;
         }
         DesktopPanelKind::SystemSettings => {
-            draw_ui_text(
-                &mut pixels,
-                WIDTH,
-                HEIGHT,
-                "Impostazioni",
-                92,
-                40,
-                12.0,
-                [38, 48, 62],
-            )?;
+            let foreground = match theme {
+                DesktopTheme::Light => [38, 48, 62],
+                DesktopTheme::Dark => [245, 245, 245],
+            };
+            let surface = match theme {
+                DesktopTheme::Light => [250, 250, 250, 255],
+                DesktopTheme::Dark => [48, 48, 48, 255],
+            };
+            let border = match theme {
+                DesktopTheme::Light => [205, 205, 205, 255],
+                DesktopTheme::Dark => [86, 86, 86, 255],
+            };
+            fill_panel_rect(&mut pixels, 92, 48, 230, 82, surface);
+            fill_panel_rect(&mut pixels, 92, 88, 230, 122, surface);
+            fill_panel_rect(&mut pixels, 168, 58, 230, 82, border);
+            fill_panel_rect(&mut pixels, 168, 88, 230, 112, border);
+            if window_management.snap_enabled {
+                fill_panel_rect(&mut pixels, 198, 62, 226, 78, [0, 120, 212, 255]);
+                fill_panel_rect(&mut pixels, 210, 64, 224, 76, [255, 255, 255, 255]);
+            } else {
+                fill_panel_rect(&mut pixels, 172, 62, 194, 78, surface);
+            }
+            if window_management.automatic_tiling_enabled[active_workspace] {
+                fill_panel_rect(&mut pixels, 198, 92, 226, 108, [0, 120, 212, 255]);
+                fill_panel_rect(&mut pixels, 210, 94, 224, 106, [255, 255, 255, 255]);
+            } else {
+                fill_panel_rect(&mut pixels, 172, 92, 194, 108, surface);
+            }
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Impostazioni", 92, 40, 12.0, foreground)?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Gestione finestre", 92, 58, 8.0, foreground)?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Snap", 98, 72, 8.0, foreground)?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Tiling automatico", 98, 102, 8.0, foreground)?;
+            let workspace_label = format!("Desktop {}", active_workspace + 1);
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, &workspace_label, 98, 132, 7.0, foreground)?;
         }
         DesktopPanelKind::PowerConfirmation => {
             let (title, question) = match power_confirmation {
