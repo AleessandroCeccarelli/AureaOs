@@ -37,7 +37,7 @@ use smithay::{
             surface::{WaylandSurfaceRenderElement, render_elements_from_surface_tree},
         },
     },
-    desktop::{PopupManager, WindowSurfaceType, utils::under_from_surface_tree},
+    desktop::{PopupManager, Window, WindowSurfaceType, utils::under_from_surface_tree},
     input::pointer::{CursorImageStatus, CursorImageSurfaceData},
     reexports::wayland_server::{Resource, protocol::wl_surface::WlSurface},
     utils::{IsAlive, Logical, Physical, Point},
@@ -62,6 +62,7 @@ pub struct RenderScene<'a> {
     context_menu_theme: DesktopTheme,
     toplevels: Vec<RenderToplevel<'a>>,
     tab_groups: Vec<TabGroupPresentation>,
+    window_chrome: Vec<WindowChromePresentation>,
     cursor_surface: Option<(WlSurface, Point<i32, Logical>, Point<i32, Logical>)>,
     native_cursor_location: Option<Point<i32, Logical>>,
     native_cursor_pointer_location: Option<Point<f64, Logical>>,
@@ -83,6 +84,13 @@ pub struct TabGroupPresentation {
     pub size: smithay::utils::Size<i32, Logical>,
     pub member_count: usize,
     pub active_index: usize,
+}
+
+/// Output-independent geometry for one compositor-owned window caption.
+#[derive(Clone, Copy, Debug)]
+pub struct WindowChromePresentation {
+    pub location: Point<i32, Logical>,
+    pub size: smithay::utils::Size<i32, Logical>,
 }
 
 /// One renderable Wayland surface buffer, preserving the scene's stacking order.
@@ -127,6 +135,12 @@ impl<'a> RenderScene<'a> {
             toplevels: window_manager
                 .visible_toplevels_with_location()
                 .map(|(surface, location)| RenderToplevel { surface, location })
+                .collect(),
+            window_chrome: window_manager.visible_toplevels_with_location()
+                .filter_map(|(surface, location)| {
+                    let size = Window::new_wayland_window(surface.clone()).geometry().size;
+                    (size.w > 0 && size.h > 0).then_some(WindowChromePresentation { location, size })
+                })
                 .collect(),
             tab_groups: window_manager.active_tab_group_layouts().into_iter()
                 .map(|(id, location, size, member_count, active_index)| TabGroupPresentation {
@@ -387,6 +401,11 @@ impl<'a> RenderScene<'a> {
     /// Returns the toplevel surfaces in this scene.
     pub fn toplevels(&self) -> impl Iterator<Item = &'a ToplevelSurface> + '_ {
         self.toplevels.iter().map(|toplevel| toplevel.surface)
+    }
+
+    /// Returns caption geometry captured for this render frame.
+    pub fn window_chrome(&self) -> &[WindowChromePresentation] {
+        &self.window_chrome
     }
 
     /// Returns tab-strip geometry captured for this render frame.
