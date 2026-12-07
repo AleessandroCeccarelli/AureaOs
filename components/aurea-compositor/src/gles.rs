@@ -29,6 +29,8 @@ pub mod capture_budget;
 pub mod capture_target;
 #[path = "gles/capture_target_pool.rs"]
 pub mod capture_target_pool;
+#[path = "gles/capture_render.rs"]
+pub mod capture_render;
 
 use smithay::backend::{
     allocator::{format::FormatSet, gbm::GbmDevice},
