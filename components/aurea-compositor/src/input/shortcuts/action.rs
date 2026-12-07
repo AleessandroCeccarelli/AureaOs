@@ -12,6 +12,10 @@ pub enum ShortcutAction {
     PreviousWorkspace,
     /// Move to the next virtual workspace.
     NextWorkspace,
+    /// Move the active window to the previous virtual workspace.
+    MoveActiveWindowToPreviousWorkspace,
+    /// Move the active window to the next virtual workspace.
+    MoveActiveWindowToNextWorkspace,
     /// Open the desktop overview.
     ShowOverview,
     /// Open the overview of all application windows.
