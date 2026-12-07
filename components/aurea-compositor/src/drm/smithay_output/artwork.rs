@@ -759,11 +759,9 @@ impl SmithayDrmOutput {
         let window_management_preferences = scene.window_management();
         let active_workspace = scene.active_workspace();
         let panel_revision = if panel == DesktopPanelKind::SystemSettings {
-            self.tiling_settings.window_management().revision()
-                .wrapping_mul(32)
-                .wrapping_add(active_workspace as u64)
-                .wrapping_add((window_management_preferences.snap_enabled as u64) << 8)
-                .wrapping_add((window_management_preferences.automatic_tiling_enabled[active_workspace] as u64) << 9)
+            ((active_workspace as u64) << 2)
+                | (window_management_preferences.snap_enabled as u64)
+                | ((window_management_preferences.automatic_tiling_enabled[active_workspace] as u64) << 1)
         } else if panel == DesktopPanelKind::PowerConfirmation {
             power_confirmation.map_or(1, |request| {
                 let action = match request.action {
