@@ -19,7 +19,7 @@ Applications remain free to choose a suitable implementation language or UI tool
 - Give the application a stable reverse-DNS-style identifier.
 - Declare the AureaOS API version targeted by the application.
 - Request only the capabilities actually needed.
-- Treat capability declarations as requests, never as grants.
+- Treat capability declarations as requests, never as grants.\n- Treat `RequiresUserConsent` as pending user action, not approval.\n- Never cache a local grant record as authorization; the system broker must authorize each protected operation.
 - Use AureaOS Human Interfaces semantic tokens and accessible interaction patterns.
 - Submit notifications through the system notification service.
 - Use mediated credential/passkey flows; never store or export private keys.
@@ -41,7 +41,7 @@ use aurea_desktop_api::application::{
 
 The manifest type records application identity, name, version, target API version, optional summary and requested capabilities. Call `validate()` before accepting a manifest.
 
-This API foundation is currently Rust-only. No external SDK package, stable binary interface, D-Bus client library, installer integration or permission broker has been released. D-Bus is the selected desktop IPC transport; its service interfaces are being specified. The public surface may evolve before the first stable SDK release.
+This API foundation is currently Rust-only. No external SDK package, stable binary interface, D-Bus client library, installer integration or running permission broker has been released. The crate now defines typed permission request/decision/grant contracts, but these types do not grant access by themselves. D-Bus is the selected desktop IPC transport; its service interfaces are being specified. The public surface may evolve before the first stable SDK release.
 
 ## 4. Capability principles
 
