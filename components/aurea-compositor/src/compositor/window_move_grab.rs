@@ -234,7 +234,7 @@ impl WindowMoveGrab {
     ) -> Option<(WlSurface, TileRect)> {
         let windows: Vec<_> = compositor
             .window_manager
-            .mapped_toplevels_with_location()
+            .visible_toplevels_with_location()
             .collect();
 
         windows.into_iter().rev().find_map(|(toplevel, _)| {
