@@ -86,6 +86,12 @@ impl AureaCompositor {
             .active
     }
 
+    /// Returns whether a window snap/split preview still needs entrance frames.
+    pub fn window_drag_animation_active(&self) -> bool {
+        self.window_drag_preview
+            .is_some_and(|preview| preview.animation_active(std::time::Instant::now()))
+    }
+
     /// Returns whether the Dock transition still needs animation frames.
     pub fn dock_animation_active(&self) -> bool {
         self.dock_presentation
@@ -163,6 +169,7 @@ impl AureaCompositor {
                     .then_some((self.window_manager.active_workspace() + 1) as u8),
             )
             .with_workspace_transition(self.workspace_transition_progress())
+            .with_drag_preview(self.window_drag_preview)
             .with_cursor(
                 &self.cursor_image,
                 pointer_location,
