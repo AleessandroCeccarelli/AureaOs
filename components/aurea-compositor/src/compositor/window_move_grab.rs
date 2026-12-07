@@ -111,7 +111,7 @@ impl WindowMoveGrab {
                 if windows.len() == 2 {
                     let first = windows[0].0.wl_surface();
                     let second = windows[1].0.wl_surface();
-                    if let (Some(((x1, y1), (w1, h1))), Some(((x2, y2), (w2, h2)))) = (
+                    if let (Some(((x1, y1), (w1, h1))), Some(((x2, y2), (_w2, _h2)))) = (
                         compositor.window_manager.mapped_toplevel_drag_geometry(first),
                         compositor.window_manager.mapped_toplevel_drag_geometry(second),
                     ) {
