@@ -60,6 +60,8 @@ pub struct RenderScene<'a> {
     workspace_transition: Option<(f64, i8)>,
     drag_preview: Option<crate::tiling::drag::DragPreview>,
     context_menu_theme: DesktopTheme,
+    window_management: aurea_desktop_api::window_management::WindowManagementPreferences,
+    active_workspace: usize,
     toplevels: Vec<RenderToplevel<'a>>,
     tab_groups: Vec<TabGroupPresentation>,
     window_chrome: Vec<WindowChromePresentation>,
@@ -133,6 +135,8 @@ impl<'a> RenderScene<'a> {
             workspace_transition: None,
             drag_preview: None,
             context_menu_theme: DesktopTheme::Light,
+            window_management: aurea_desktop_api::window_management::WindowManagementPreferences::default(),
+            active_workspace: 0,
             toplevels: window_manager
                 .visible_toplevels_with_location()
                 .map(|(surface, location)| RenderToplevel { surface, location })
@@ -246,6 +250,27 @@ impl<'a> RenderScene<'a> {
     /// Returns the active semantic panel captured for this frame, if any.
     pub fn active_panel(&self) -> Option<DesktopPanelKind> {
         self.active_panel
+    }
+
+    /// Adds the immutable window-management preferences for this render frame.
+    pub fn with_window_management(
+        mut self,
+        preferences: aurea_desktop_api::window_management::WindowManagementPreferences,
+        active_workspace: usize,
+    ) -> Self {
+        self.window_management = preferences;
+        self.active_workspace = active_workspace.min(3);
+        self
+    }
+
+    /// Returns the window-management preferences captured for this frame.
+    pub fn window_management(&self) -> aurea_desktop_api::window_management::WindowManagementPreferences {
+        self.window_management
+    }
+
+    /// Returns the active workspace captured for this frame.
+    pub fn active_workspace(&self) -> usize {
+        self.active_workspace
     }
 
     /// Adds the immutable power-confirmation content captured for this frame.
