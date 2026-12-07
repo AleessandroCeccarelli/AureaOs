@@ -117,6 +117,32 @@ impl GlesCaptureOutput {
         self.readback(renderer, target_id)?.into_capture_frame(timestamp)
     }
 
+    /// Performs one explicitly requested screenshot-style capture operation.
+    ///
+    /// This convenience path renders the supplied scene and immediately copies
+    /// the result into an owned CPU frame. The caller is responsible for checking
+    /// the active session's authorization before calling it and for submitting
+    /// the returned frame to that session's bounded inbox. Since Smithay's
+    /// mapping may block, this method must not be scheduled as a continuous
+    /// recording frame callback.
+    pub fn capture_frame<E>(
+        &mut self,
+        renderer: &mut GlesRenderer,
+        elements: &[E],
+        output_size: Size<i32, Physical>,
+        scale: f64,
+        clear_color: Color32F,
+        timestamp: CaptureTimestamp,
+    ) -> Result<CaptureFrame, String>
+    where
+        E: smithay::backend::renderer::element::RenderElement<GlesRenderer>,
+    {
+        let target_id = self
+            .render(renderer, elements, output_size, scale, clear_color)
+            .map_err(|error| format!("GLES capture scene rendering failed: {error}"))?;
+        self.readback_frame(renderer, target_id, timestamp)
+    }
+
     /// Reports the number of GPU targets retained for this output.
     pub fn allocated_targets(&self) -> usize {
         self.targets.allocated_targets()
