@@ -5,6 +5,8 @@
 
 //! GLES presentation for shared window caption bars and their Fluent-shaped controls.
 
+use std::collections::HashMap;
+
 use smithay::backend::{
     allocator::Fourcc,
     renderer::{
@@ -23,6 +25,7 @@ pub struct GlesWindowChromeCache {
     minimize: Option<TextureBuffer<GlesTexture>>,
     maximize: Option<TextureBuffer<GlesTexture>>,
     close: Option<TextureBuffer<GlesTexture>>,
+    titles: HashMap<String, TextureBuffer<GlesTexture>>,
 }
 
 impl GlesWindowChromeCache {
@@ -78,7 +81,7 @@ impl GlesWindowChromeCache {
             self.maximize.as_ref().expect("maximize icon prepared"),
             self.close.as_ref().expect("close icon prepared"),
         ];
-        let mut elements = Vec::with_capacity(scene.window_chrome().len() * 4);
+        let mut elements = Vec::with_capacity(scene.window_chrome().len() * 5);
         for window in scene.window_chrome() {
             if window.size.w < 120 || window.size.h < 40 { continue; }
             let x = window.location.x.saturating_sub(output_origin.0);
@@ -88,6 +91,29 @@ impl GlesWindowChromeCache {
                 (f64::from(x), f64::from(y)), background, Some(1.0), None,
                 Some((window.size.w, height).into()), Kind::Unspecified,
             ));
+
+            let title = window.title.trim();
+            if !title.is_empty() {
+                let cache_key = title.chars().take(256).collect::<String>();
+                if !self.titles.contains_key(&cache_key) {
+                    let mut pixels = vec![0_u8; 320 * 36 * 4];
+                    crate::render::text::draw_ui_text(
+                        &mut pixels, 320, 36, &cache_key, 0, 23, 13.0, [245, 245, 245],
+                    )?;
+                    let texture = TextureBuffer::from_memory(
+                        renderer, &pixels, Fourcc::Abgr8888, (320, 36),
+                        false, 1, Transform::Normal, None,
+                    ).map_err(|error| format!("Window title upload failed: {error}"))?;
+                    self.titles.insert(cache_key.clone(), texture);
+                }
+                if let Some(texture) = self.titles.get(&cache_key) {
+                    elements.push(TextureRenderElement::from_texture_buffer(
+                        (f64::from(x + 16), f64::from(y)),
+                        texture, Some(1.0), None, Some((320, height).into()), Kind::Unspecified,
+                    ));
+                }
+            }
+
             let button_width = 46_i32;
             for (index, icon) in icons.iter().enumerate() {
                 let left = window.size.w.saturating_sub(button_width * (3 - index as i32));
@@ -108,5 +134,6 @@ impl GlesWindowChromeCache {
         self.minimize = None;
         self.maximize = None;
         self.close = None;
+        self.titles.clear();
     }
 }
