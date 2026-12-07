@@ -171,20 +171,38 @@ impl AureaCompositor {
     /// output frame and applies a complete four-workspace snapshot atomically.
     pub(crate) fn sync_tiling_settings(&mut self) {
         let revision = self.tiling_settings.revision();
-        if revision == self.tiling_settings_revision {
+        let window_revision = self.tiling_settings.window_management().revision();
+        if revision == self.tiling_settings_revision
+            && window_revision == self.window_management_revision
+        {
             return;
         }
 
         let snapshot = self.tiling_settings.snapshot();
+        let window_preferences = self.tiling_settings.window_management().snapshot();
         let mut active_changed = false;
         for (index, settings) in snapshot.into_iter().enumerate() {
+            let stored_mode = match settings.mode {
+                aurea_desktop_api::tiling::TilingMode::Automatic => crate::tiling::TilingMode::Automatic,
+                aurea_desktop_api::tiling::TilingMode::Manual => crate::tiling::TilingMode::Manual,
+                aurea_desktop_api::tiling::TilingMode::Stacking => crate::tiling::TilingMode::Stacking,
+                aurea_desktop_api::tiling::TilingMode::Floating => crate::tiling::TilingMode::Floating,
+            };
+            // The global mode selector remains intact. This switch only
+            // controls whether Automatic mode is currently applied.
+            let mode = if window_preferences.automatic_tiling_enabled[index] {
+                if stored_mode == crate::tiling::TilingMode::Floating {
+                    crate::tiling::TilingMode::Automatic
+                } else {
+                    stored_mode
+                }
+            } else if stored_mode == crate::tiling::TilingMode::Automatic {
+                crate::tiling::TilingMode::Floating
+            } else {
+                stored_mode
+            };
             let config = crate::tiling::TilingConfig {
-                mode: match settings.mode {
-                    aurea_desktop_api::tiling::TilingMode::Automatic => crate::tiling::TilingMode::Automatic,
-                    aurea_desktop_api::tiling::TilingMode::Manual => crate::tiling::TilingMode::Manual,
-                    aurea_desktop_api::tiling::TilingMode::Stacking => crate::tiling::TilingMode::Stacking,
-                    aurea_desktop_api::tiling::TilingMode::Floating => crate::tiling::TilingMode::Floating,
-                },
+                mode,
                 axis: match settings.axis {
                     aurea_desktop_api::tiling::TilingAxis::Horizontal => crate::tiling::SplitAxis::Horizontal,
                     aurea_desktop_api::tiling::TilingAxis::Vertical => crate::tiling::SplitAxis::Vertical,
@@ -199,6 +217,7 @@ impl AureaCompositor {
             }
         }
         self.tiling_settings_revision = revision;
+        self.window_management_revision = window_revision;
 
         if active_changed {
             super::tiling::retile_active_workspace(self);
