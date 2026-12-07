@@ -245,7 +245,8 @@ impl WindowManager {
         true
     }
 
-    /// Returns mapped toplevels in tile order without changing render stacking.
+    /// Returns mapped logical tiles in tile order. A tab group contributes
+    /// exactly one entry: its currently active member.
     pub(crate) fn mapped_toplevels_for_tiling(
         &self,
     ) -> Vec<(&ToplevelSurface, Point<i32, smithay::utils::Logical>)> {
@@ -257,6 +258,7 @@ impl WindowManager {
                     && window.mapped
                     && window.workspace == self.active_workspace
                     && !window.floating
+                    && self.is_active_tab_member(window.surface.wl_surface())
             })
             .collect();
         windows.sort_unstable_by_key(|window| window.tiling_order);
@@ -264,6 +266,20 @@ impl WindowManager {
             .into_iter()
             .map(|window| (&window.surface, window.location))
             .collect()
+    }
+
+    /// Reports whether a surface is the visible member of its active-workspace group.
+    pub(crate) fn is_active_tab_member(&self, surface: &WlSurface) -> bool {
+        self.tab_group_for_surface(surface)
+            .is_none_or(|group| group.active() == surface)
+    }
+
+    /// Returns all members of the group containing a surface, or the surface
+    /// itself when it is not grouped. The returned handles are owned snapshots.
+    fn geometry_targets_for_surface(&self, surface: &WlSurface) -> Vec<WlSurface> {
+        self.tab_group_for_surface(surface)
+            .map(|group| group.members().to_vec())
+            .unwrap_or_else(|| vec![surface.clone()])
     }
 
     /// Returns the active-workspace geometry needed to begin a window move.
@@ -323,21 +339,24 @@ impl WindowManager {
     ) -> bool {
         self.remove_dead_toplevels();
 
-        let Some(toplevel) = self
-            .toplevels
-            .iter_mut()
-            .find(|toplevel| toplevel.surface.wl_surface() == surface)
-        else {
-            return false;
-        };
-
+        let targets = self.geometry_targets_for_surface(surface);
         let (width, height) = Self::bounded_window_size(requested_size);
-        toplevel.location = Point::from(location);
-        toplevel.surface.with_pending_state(|state| {
-            state.size = Some(Size::from((width, height)));
-        });
-        toplevel.surface.send_configure();
-        true
+        let mut updated = false;
+        for target in targets {
+            if let Some(toplevel) = self
+                .toplevels
+                .iter_mut()
+                .find(|toplevel| toplevel.surface.wl_surface() == &target)
+            {
+                toplevel.location = Point::from(location);
+                toplevel.surface.with_pending_state(|state| {
+                    state.size = Some(Size::from((width, height)));
+                });
+                toplevel.surface.send_configure();
+                updated = true;
+            }
+        }
+        updated
     }
 
     /// Requests a bounded logical size for a managed toplevel.
