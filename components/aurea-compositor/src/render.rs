@@ -61,6 +61,7 @@ pub struct RenderScene<'a> {
     drag_preview: Option<crate::tiling::drag::DragPreview>,
     context_menu_theme: DesktopTheme,
     toplevels: Vec<RenderToplevel<'a>>,
+    tab_groups: Vec<TabGroupPresentation>,
     cursor_surface: Option<(WlSurface, Point<i32, Logical>, Point<i32, Logical>)>,
     native_cursor_location: Option<Point<i32, Logical>>,
     native_cursor_pointer_location: Option<Point<f64, Logical>>,
@@ -72,6 +73,16 @@ pub struct RenderScene<'a> {
 struct RenderToplevel<'a> {
     surface: &'a ToplevelSurface,
     location: Point<i32, Logical>,
+}
+
+/// Immutable geometry for a compositor-owned tab strip.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TabGroupPresentation {
+    pub id: u64,
+    pub location: Point<i32, Logical>,
+    pub size: smithay::utils::Size<i32, Logical>,
+    pub member_count: usize,
+    pub active_index: usize,
 }
 
 /// One renderable Wayland surface buffer, preserving the scene's stacking order.
@@ -116,6 +127,11 @@ impl<'a> RenderScene<'a> {
             toplevels: window_manager
                 .visible_toplevels_with_location()
                 .map(|(surface, location)| RenderToplevel { surface, location })
+                .collect(),
+            tab_groups: window_manager.active_tab_group_layouts().into_iter()
+                .map(|(id, location, size, member_count, active_index)| TabGroupPresentation {
+                    id, location, size, member_count, active_index,
+                })
                 .collect(),
             cursor_surface: None,
             native_cursor_location: None,
@@ -371,6 +387,11 @@ impl<'a> RenderScene<'a> {
     /// Returns the toplevel surfaces in this scene.
     pub fn toplevels(&self) -> impl Iterator<Item = &'a ToplevelSurface> + '_ {
         self.toplevels.iter().map(|toplevel| toplevel.surface)
+    }
+
+    /// Returns tab-strip geometry captured for this render frame.
+    pub fn tab_groups(&self) -> &[TabGroupPresentation] {
+        &self.tab_groups
     }
 
     /// Builds bounded previews from committed SHM buffers in mapped
