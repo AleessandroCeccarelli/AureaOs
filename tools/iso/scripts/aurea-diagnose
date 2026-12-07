@@ -81,7 +81,7 @@ section() {
     if command -v udevadm >/dev/null 2>&1; then
         for node in /dev/dri/card* /dev/dri/renderD*; do
             [[ -c "$node" ]] || continue
-            printf '\\n-- udevadm info: %s --\\n' "$node"
+            printf '\n-- udevadm info: %s --\n' "$node"
             udevadm info --query=all --name="$node" 2>&1 || true
         done
     else
