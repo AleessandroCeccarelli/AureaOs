@@ -13,10 +13,17 @@
 use std::sync::Arc;
 
 use aurea_capture::{
-    AudioCaptureMode, CaptureError, CaptureKind, CapturePermissionGrant, CaptureRequest,
+    AudioCaptureMode, CaptureCoordinator, CaptureError, CaptureKind, CapturePermissionGrant,
+    CaptureRequest, CaptureSessionId,
 };
 
 use super::{ApplicationCapability, AuthenticatedApplication, PermissionBroker};
+
+/// Runtime hook used to synchronously stop and release capture sources.
+/// Implementations must close screen/audio streams and release source handles.
+pub trait CaptureSourceController: Send + Sync {
+    fn stop_sources(&self, session_id: CaptureSessionId) -> Result<(), CaptureError>;
+}
 
 /// Checks the current broker grants required by a capture request.
 pub struct AuthorizedCaptureProvider {
@@ -69,6 +76,41 @@ impl AuthorizedCaptureProvider {
             system_audio,
             microphone,
         ))
+    }
+
+    /// Revalidates grants during an active session and coordinates revocation.
+    /// Call before accepting each frame/audio batch. On revocation, the
+    /// coordinator enters Revoked and all active sources are stopped.
+    pub fn revalidate_session_for(
+        &self,
+        caller: &AuthenticatedApplication,
+        request: CaptureRequest,
+        session_id: CaptureSessionId,
+        coordinator: &mut CaptureCoordinator,
+        sources: &dyn CaptureSourceController,
+    ) -> Result<(), CaptureError> {
+        let grant = self.authorize_for(caller, request)?;
+        let audio_allowed = match request.kind() {
+            CaptureKind::Screenshot => true,
+            CaptureKind::Recording { audio } => match audio {
+                AudioCaptureMode::None => true,
+                AudioCaptureMode::System => grant.allows_system_audio(),
+                AudioCaptureMode::Microphone => grant.allows_microphone(),
+                AudioCaptureMode::SystemAndMicrophone => {
+                    grant.allows_system_audio() && grant.allows_microphone()
+                }
+            },
+        };
+
+        if grant.allows_screen() && audio_allowed {
+            return Ok(());
+        }
+
+        coordinator.revoke_authorization(session_id)?;
+        sources
+            .stop_sources(session_id)
+            .map_err(|_| CaptureError::SourceShutdownFailed)?;
+        Err(CaptureError::PermissionRevoked)
     }
 
     fn has_grant(
