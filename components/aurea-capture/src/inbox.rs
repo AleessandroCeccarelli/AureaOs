@@ -27,6 +27,11 @@ pub enum CaptureInboxError {
     LockPoisoned,
 }
 
+struct InboxState {
+    queue: CaptureFrameQueue,
+    closed: bool,
+}
+
 /// A bounded queue bound to exactly one authorized capture session.
 ///
 /// Producers use `try_submit`: they never wait for the worker or encoder.
@@ -34,19 +39,17 @@ pub enum CaptureInboxError {
 /// delaying the compositor's presentation path.
 pub struct CaptureFrameInbox {
     session_id: CaptureSessionId,
-    queue: Mutex<CaptureFrameQueue>,
-    closed: Mutex<bool>,
+    state: Mutex<InboxState>,
 }
 
 impl CaptureFrameInbox {
-    pub fn new(
-        session_id: CaptureSessionId,
-        queue: CaptureFrameQueue,
-    ) -> Self {
+    pub fn new(session_id: CaptureSessionId, queue: CaptureFrameQueue) -> Self {
         Self {
             session_id,
-            queue: Mutex::new(queue),
-            closed: Mutex::new(false),
+            state: Mutex::new(InboxState {
+                queue,
+                closed: false,
+            }),
         }
     }
 
@@ -64,15 +67,10 @@ impl CaptureFrameInbox {
             return Err(CaptureFrameSubmitError::WrongSession);
         }
 
-        match self.closed.try_lock() {
-            Ok(closed) if *closed => return Err(CaptureFrameSubmitError::Closed),
-            Ok(_) => {}
-            Err(TryLockError::WouldBlock) => return Err(CaptureFrameSubmitError::Contended),
-            Err(TryLockError::Poisoned(_)) => return Err(CaptureFrameSubmitError::Contended),
-        }
-
-        match self.queue.try_lock() {
-            Ok(mut queue) => queue
+        match self.state.try_lock() {
+            Ok(mut state) if state.closed => Err(CaptureFrameSubmitError::Closed),
+            Ok(mut state) => state
+                .queue
                 .try_push(frame)
                 .map_err(|_| CaptureFrameSubmitError::QueueFull),
             Err(TryLockError::WouldBlock) => Err(CaptureFrameSubmitError::Contended),
@@ -82,9 +80,9 @@ impl CaptureFrameInbox {
 
     /// Prevents any future frame submission for this session.
     pub fn close(&self) -> Result<(), CaptureInboxError> {
-        match self.closed.try_lock() {
-            Ok(mut closed) => {
-                *closed = true;
+        match self.state.try_lock() {
+            Ok(mut state) => {
+                state.closed = true;
                 Ok(())
             }
             Err(TryLockError::WouldBlock) => Err(CaptureInboxError::Contended),
@@ -93,8 +91,8 @@ impl CaptureFrameInbox {
     }
 
     pub fn is_closed(&self) -> Result<bool, CaptureInboxError> {
-        match self.closed.try_lock() {
-            Ok(closed) => Ok(*closed),
+        match self.state.try_lock() {
+            Ok(state) => Ok(state.closed),
             Err(TryLockError::WouldBlock) => Err(CaptureInboxError::Contended),
             Err(TryLockError::Poisoned(_)) => Err(CaptureInboxError::LockPoisoned),
         }
@@ -109,15 +107,9 @@ impl CaptureFrameInbox {
             return Err(CaptureInboxError::WrongSession);
         }
 
-        match self.closed.try_lock() {
-            Ok(closed) if *closed => return Err(CaptureInboxError::Closed),
-            Ok(_) => {}
-            Err(TryLockError::WouldBlock) => return Err(CaptureInboxError::Contended),
-            Err(TryLockError::Poisoned(_)) => return Err(CaptureInboxError::LockPoisoned),
-        }
-
-        match self.queue.try_lock() {
-            Ok(mut queue) => Ok(operation(&mut queue)),
+        match self.state.try_lock() {
+            Ok(mut state) if state.closed => Err(CaptureInboxError::Closed),
+            Ok(mut state) => Ok(operation(&mut state.queue)),
             Err(TryLockError::WouldBlock) => Err(CaptureInboxError::Contended),
             Err(TryLockError::Poisoned(_)) => Err(CaptureInboxError::LockPoisoned),
         }
