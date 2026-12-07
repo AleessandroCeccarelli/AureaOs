@@ -195,6 +195,35 @@ AureaOS provides a first-class tiling window manager inspired by the interaction
 
 The compositor owns layout geometry, focus/navigation, tile membership, group restoration and configure requests. The shell owns Snap Layouts, Snap Assist, previews/overlays, gesture preferences and discoverability. A UI action must not claim a placement or mode change until the compositor confirms it. Snap Layouts and automatic tiling must share the same compositor layout engine; they must not become competing placement implementations.
 
+
+### 5.3.2 Snap Bar and Snap Layouts visual treatment
+
+The Snap Bar is a compact, centered floating surface revealed at the top edge while a window is being dragged. It is a placement aid, not a permanent desktop panel.
+
+**Surface and hierarchy**
+- Use a Windows 11-inspired neutral glass material: a softly translucent theme surface, restrained backdrop blur where the renderer supports it, a one-pixel low-contrast edge and a soft, short shadow. The bar must remain visually quiet over both bright and dark wallpapers.
+- Use a 14 logical-pixel outer radius, with 10 logical-pixel inner preview-card radii. Keep the bar compact and horizontally centered, with consistent 12 logical-pixel internal spacing and generous pointer targets.
+- The bar contains a short, understated heading (“Scegli una disposizione” in Italian; “Choose a layout” in English) and a row of layout previews. Avoid decorative icons, gradients, oversized labels and promotional copy.
+- Each layout preview is a miniature neutral work-area outline divided into clearly visible placement zones. Use thin separators and a subtle accent tint only for the currently hovered or keyboard-focused zone. The preview must communicate proportions at a glance without imitating a live desktop screenshot.
+- On hover/focus, raise the selected preview by a minimal amount and strengthen its outline; do not scale it dramatically. Selection is committed only on explicit click, key activation or drop onto a zone.
+- Keep labels secondary and concise. Provide accessible names describing the layout (for example, “Due colonne”, “Tre colonne”, “Griglia quattro aree”) and expose the focused zone to assistive technology.
+
+**Placement and behavior**
+- Reveal the Snap Bar only when a dragged window enters the top-edge activation band. Anchor it to the active output's usable top edge, centered within that output rather than the full multi-monitor bounding box.
+- The bar must not cover the dragged window's pointer target, steal focus, or intercept unrelated clicks. Dismiss it on Escape, drag cancellation, pointer exit from the activation band or successful placement.
+- Select only layouts whose zones can satisfy the eligible windows' minimum sizes on the current output. Adapt proportions to the actual logical output bounds; never assume a fixed resolution or aspect ratio.
+- Reuse the compositor's existing tile/layout engine. The Shell owns the bar's presentation and selection; the compositor validates and commits the requested placement. A rejected placement leaves all windows in their prior positions.
+- Use a restrained 140–180 ms opacity/position transition, with no bounce or overshoot. Respect reduced motion and reduced transparency; when transparency is reduced, render an opaque elevated surface with the same border and hierarchy.
+- Match the current light/dark theme and system text contrast. The accent is an interaction cue, not the dominant surface color.
+
+**Responsive behavior**
+- On narrow outputs, allow the layout previews to scroll horizontally or reduce the number of offered presets; never shrink targets below accessible pointer/touch sizes.
+- On multiple outputs, show and commit layouts only against the output currently targeted by the drag.
+- If blur is unavailable or too expensive, use the corresponding opaque neutral surface. Readability and frame pacing take priority over glass effects.
+
+This visual contract applies to both the drag-triggered Snap Bar and the Super+Z / Maximize-hover Snap Layout picker so users encounter one consistent component. The component remains a design contract until its Shell presentation, input routing and compositor placement API are connected and validated.
+
+
 **Implementation status — 7 December 2026:** compositor-owned edge/corner drag previews, split previews, manual divider resizing and tab groups exist in part. The Maximize-hover Snap Layout picker, top-edge Snap Bar, Snap Assist, recoverable multi-window Snap groups, Super+D show/restore desktop, Windows-style three-/four-finger gesture mapping and a three-finger application switcher are not yet complete. Existing gesture routing currently uses three-finger horizontal swipes for workspace navigation and three-finger vertical swipes for Overview/App Exposé; migrate only with the corresponding actions and regression tests in place.
 
 Implementation status is tracked separately from this specification. Do not mark any interaction complete until its compositor path is connected and usable on a real session.
