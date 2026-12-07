@@ -70,6 +70,7 @@ pub struct DisplayOutput {
     fractional_scale: Option<ScaleFactor>,
     transform: Transform,
     enabled: bool,
+    physical_size_mm: Option<(u32, u32)>,
 }
 
 impl DisplayOutput {
@@ -96,6 +97,7 @@ impl DisplayOutput {
             fractional_scale: None,
             transform: Transform::Normal,
             enabled: true,
+            physical_size_mm: None,
         })
     }
 
@@ -147,6 +149,16 @@ impl DisplayOutput {
 
     pub fn is_enabled(&self) -> bool {
         self.enabled
+    }
+
+    /// Returns physical dimensions reported by validated monitor metadata.
+    pub fn physical_size_mm(&self) -> Option<(u32, u32)> {
+        self.physical_size_mm
+    }
+
+    /// Attaches physical dimensions reported by the display discovery source.
+    pub fn set_physical_size_mm(&mut self, size: Option<(u32, u32)>) {
+        self.physical_size_mm = size;
     }
 
     /// Changes the current mode if it is supported by this output.
