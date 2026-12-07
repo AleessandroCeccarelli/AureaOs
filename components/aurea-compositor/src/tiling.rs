@@ -1,0 +1,267 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Pure window-tiling geometry.
+//!
+//! This module has no Smithay, Wayland, or renderer dependency. It converts
+//! an output work area and an ordered set of windows into logical rectangles.
+//! The compositor applies those rectangles; the shell owns user preferences.
+
+/// Window placement policy selected for a workspace.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum TilingMode {
+    /// Automatically arrange mapped windows using deterministic splits.
+    #[default]
+    Automatic,
+    /// Apply the split proportions explicitly supplied by the user.
+    Manual,
+    /// Do not alter window geometry.
+    Floating,
+}
+
+/// Orientation of a binary split.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SplitAxis {
+    Horizontal,
+    Vertical,
+}
+
+/// A logical rectangle in compositor coordinates.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TileRect {
+    pub x: i32,
+    pub y: i32,
+    pub width: i32,
+    pub height: i32,
+}
+
+impl TileRect {
+    /// Creates a rectangle only when its dimensions are positive.
+    pub fn new(x: i32, y: i32, width: i32, height: i32) -> Option<Self> {
+        (width > 0 && height > 0).then_some(Self { x, y, width, height })
+    }
+
+    fn inset(self, gap: i32) -> Option<Self> {
+        let twice_gap = gap.saturating_mul(2);
+        Self::new(
+            self.x.saturating_add(gap),
+            self.y.saturating_add(gap),
+            self.width.saturating_sub(twice_gap),
+            self.height.saturating_sub(twice_gap),
+        )
+    }
+}
+
+/// A user-adjustable split between two groups of windows.
+///
+/// The ratio is expressed in thousandths: 500 means 50/50 and 600 means 60/40.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SplitRatio(u16);
+
+impl SplitRatio {
+    pub const EVEN: Self = Self(500);
+
+    /// Creates a ratio in the inclusive range 10/90 through 90/10.
+    pub fn new(per_mille: u16) -> Option<Self> {
+        (100..=900).contains(&per_mille).then_some(Self(per_mille))
+    }
+
+    pub const fn per_mille(self) -> u16 {
+        self.0
+    }
+}
+
+/// Geometry preferences consumed by the tiling engine.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TilingConfig {
+    pub mode: TilingMode,
+    pub axis: SplitAxis,
+    pub master_ratio: SplitRatio,
+    pub gap: i32,
+}
+
+impl Default for TilingConfig {
+    fn default() -> Self {
+        Self {
+            mode: TilingMode::Automatic,
+            axis: SplitAxis::Horizontal,
+            master_ratio: SplitRatio::EVEN,
+            gap: 8,
+        }
+    }
+}
+
+/// A window's stable caller-owned identifier and its assigned tile.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TileAssignment<Id> {
+    pub window: Id,
+    pub rect: TileRect,
+}
+
+/// Computes a deterministic balanced binary split for an ordered window list.
+///
+/// The first window receives the master area. Remaining windows are divided
+/// recursively, alternating split orientation. Every returned rectangle is
+/// positive and separated by the configured gap. Pass only normal mapped
+/// toplevels eligible for tiling.
+pub fn automatic_layout<Id: Copy>(
+    work_area: TileRect,
+    windows: &[Id],
+    config: TilingConfig,
+) -> Vec<TileAssignment<Id>> {
+    if config.mode == TilingMode::Floating
+        || windows.is_empty()
+        || work_area.width <= 0
+        || work_area.height <= 0
+    {
+        return Vec::new();
+    }
+
+    let gap = config.gap.clamp(0, 128);
+    let Some(area) = work_area.inset(gap) else {
+        return Vec::new();
+    };
+
+    let mut result = Vec::with_capacity(windows.len());
+    if windows.len() == 1 {
+        result.push(TileAssignment { window: windows[0], rect: area });
+        return result;
+    }
+
+    let (master, stack) = split_rect(area, config.axis, config.master_ratio, gap);
+    if let Some(rect) = master {
+        result.push(TileAssignment { window: windows[0], rect });
+    }
+    if let Some(stack) = stack {
+        split_balanced(
+            stack,
+            &windows[1..],
+            alternate_axis(config.axis),
+            SplitRatio::EVEN,
+            gap,
+            &mut result,
+        );
+    }
+    result
+}
+
+fn alternate_axis(axis: SplitAxis) -> SplitAxis {
+    match axis {
+        SplitAxis::Horizontal => SplitAxis::Vertical,
+        SplitAxis::Vertical => SplitAxis::Horizontal,
+    }
+}
+
+fn split_rect(
+    area: TileRect,
+    axis: SplitAxis,
+    ratio: SplitRatio,
+    gap: i32,
+) -> (Option<TileRect>, Option<TileRect>) {
+    match axis {
+        SplitAxis::Horizontal => {
+            let available = area.width.saturating_sub(gap);
+            let first = ((i64::from(available) * i64::from(ratio.0)) / 1000) as i32;
+            let second = available.saturating_sub(first);
+            (
+                TileRect::new(area.x, area.y, first, area.height),
+                TileRect::new(area.x.saturating_add(first).saturating_add(gap), area.y, second, area.height),
+            )
+        }
+        SplitAxis::Vertical => {
+            let available = area.height.saturating_sub(gap);
+            let first = ((i64::from(available) * i64::from(ratio.0)) / 1000) as i32;
+            let second = available.saturating_sub(first);
+            (
+                TileRect::new(area.x, area.y, area.width, first),
+                TileRect::new(area.x, area.y.saturating_add(first).saturating_add(gap), area.width, second),
+            )
+        }
+    }
+}
+
+fn split_balanced<Id: Copy>(
+    area: TileRect,
+    windows: &[Id],
+    axis: SplitAxis,
+    ratio: SplitRatio,
+    gap: i32,
+    output: &mut Vec<TileAssignment<Id>>,
+) {
+    if windows.is_empty() {
+        return;
+    }
+    if windows.len() == 1 {
+        output.push(TileAssignment { window: windows[0], rect: area });
+        return;
+    }
+
+    let first_count = windows.len().div_ceil(2);
+    let (first_area, second_area) = split_rect(area, axis, ratio, gap);
+    if let (Some(first_area), Some(second_area)) = (first_area, second_area) {
+        split_balanced(first_area, &windows[..first_count], alternate_axis(axis), ratio, gap, output);
+        split_balanced(second_area, &windows[first_count..], alternate_axis(axis), ratio, gap, output);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn area() -> TileRect {
+        TileRect::new(0, 0, 1920, 1080).unwrap()
+    }
+
+    #[test]
+    fn one_window_uses_the_inset_work_area() {
+        let layout = automatic_layout(area(), &[7], TilingConfig::default());
+        assert_eq!(layout, vec![TileAssignment {
+            window: 7,
+            rect: TileRect { x: 8, y: 8, width: 1904, height: 1064 },
+        }]);
+    }
+
+    #[test]
+    fn two_windows_respect_master_ratio_and_gap() {
+        let layout = automatic_layout(area(), &[1, 2], TilingConfig {
+            master_ratio: SplitRatio::new(600).unwrap(),
+            ..TilingConfig::default()
+        });
+        assert_eq!(layout.len(), 2);
+        assert_eq!(layout[0].rect.x, 8);
+        assert_eq!(layout[1].rect.x, layout[0].rect.x + layout[0].rect.width + 8);
+        assert_eq!(layout[0].rect.width, 1137);
+    }
+
+    #[test]
+    fn floating_mode_does_not_assign_geometry() {
+        let layout = automatic_layout(area(), &[1, 2, 3], TilingConfig {
+            mode: TilingMode::Floating,
+            ..TilingConfig::default()
+        });
+        assert!(layout.is_empty());
+    }
+
+    #[test]
+    fn empty_or_too_small_work_areas_are_safe() {
+        assert!(automatic_layout(TileRect { x: 0, y: 0, width: 0, height: 10 }, &[1], TilingConfig::default()).is_empty());
+        assert!(automatic_layout(TileRect { x: 0, y: 0, width: 12, height: 12 }, &[1], TilingConfig::default()).is_empty());
+    }
+
+    #[test]
+    fn ratios_outside_the_safe_range_are_rejected() {
+        assert!(SplitRatio::new(99).is_none());
+        assert!(SplitRatio::new(901).is_none());
+        assert_eq!(SplitRatio::new(650).unwrap().per_mille(), 650);
+    }
+
+    #[test]
+    fn recursive_layout_keeps_all_windows_when_space_allows() {
+        let ids = [10, 11, 12, 13, 14];
+        let layout = automatic_layout(area(), &ids, TilingConfig::default());
+        assert_eq!(layout.iter().map(|tile| tile.window).collect::<Vec<_>>(), ids);
+        assert!(layout.iter().all(|tile| tile.rect.width > 0 && tile.rect.height > 0));
+    }
+}
