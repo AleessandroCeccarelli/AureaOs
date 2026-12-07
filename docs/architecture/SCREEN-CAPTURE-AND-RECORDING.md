@@ -216,3 +216,6 @@ The capture core now includes `CaptureFrameInbox`, a bounded, session-bound hand
 The worker can process the inbox through the same non-blocking lock. If authorization or sink processing moves the worker out of its Running state, the inbox is marked closed while the queue lock is still held, preventing a producer from racing in another frame after the worker has stopped. The inbox uses the existing bounded `CaptureFrameQueue`; it does not introduce a second queue or an unbounded channel.
 
 The desktop API re-exports the renderer-neutral frame, inbox and session types for a future compositor adapter. This establishes only the CPU-frame handoff boundary. The active Smithay GLES/DRM renderer still does not expose a capture-owned final-scene target or deliver readback bytes to this inbox. No GPU readback, compositor wiring, PNG output or media encoding is claimed.
+
+
+Worker shutdown must close the inbox before transitioning to `Stopped`. If the inbox lock is contended, shutdown reports that condition and remains retryable; it must not report a stopped worker while producers can still enqueue. Authorization or sink failures close the inbox under the same lock used for queue access, so no post-failure producer race can append frames.
