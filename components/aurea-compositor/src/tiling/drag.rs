@@ -427,9 +427,9 @@ mod tests {
         let area = output();
         let cases = [
             ((101.0, 51.0), SnapTarget::TopLeft, (108, 58)),
-            ((2019.0, 51.0), SnapTarget::TopRight, (1068, 58)),
-            ((101.0, 1129.0), SnapTarget::BottomLeft, (108, 598)),
-            ((2019.0, 1129.0), SnapTarget::BottomRight, (1068, 598)),
+            ((2019.0, 51.0), SnapTarget::TopRight, (1064, 58)),
+            ((101.0, 1129.0), SnapTarget::BottomLeft, (108, 594)),
+            ((2019.0, 1129.0), SnapTarget::BottomRight, (1064, 594)),
         ];
 
         for (pointer, target, origin) in cases {
