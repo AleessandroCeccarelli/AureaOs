@@ -46,6 +46,7 @@ impl PowerConfirmationController {
 pub enum DesktopPanelKind {
     Overview,
     AppExpose,
+    SnapLayouts,
     ContextMenu,
     SystemSettings,
     PowerConfirmation,
@@ -66,6 +67,7 @@ pub enum DesktopInteraction {
     },
     ShowOverview,
     ShowAppExpose,
+    ShowSnapLayouts,
     ShowContextMenu {
         position: DesktopPosition,
     },
@@ -246,6 +248,19 @@ impl DesktopInteractionSender {
                         .active_panel
                         .write()
                         .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+                    *self
+                        .context_menu_position
+                        .write()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+                    self.context_menu_open
+                        .store(false, std::sync::atomic::Ordering::Release);
+                }
+                DesktopInteraction::ShowSnapLayouts => {
+                    *self
+                        .active_panel
+                        .write()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner) =
+                        Some(DesktopPanelKind::SnapLayouts);
                     *self
                         .context_menu_position
                         .write()
@@ -453,6 +468,10 @@ mod tests {
         sender.send(DesktopInteraction::ShowAppExpose).unwrap();
         assert_eq!(sender.active_panel(), Some(DesktopPanelKind::AppExpose));
         assert_eq!(receiver.try_recv(), Ok(DesktopInteraction::ShowAppExpose));
+
+        sender.send(DesktopInteraction::ShowSnapLayouts).unwrap();
+        assert_eq!(sender.active_panel(), Some(DesktopPanelKind::SnapLayouts));
+        assert_eq!(receiver.try_recv(), Ok(DesktopInteraction::ShowSnapLayouts));
 
         let position = DesktopPosition { x: 80, y: 120 };
         sender
