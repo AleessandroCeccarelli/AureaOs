@@ -472,3 +472,10 @@ Added `gles/capture_readback.rs` and connected it to the per-output capture owne
 **One-shot Smithay GLES screenshot operation — 7 December 2026**
 
 Extended `GlesCaptureOutput` with an explicit `capture_frame` operation. It acquires/reuses a budgeted offscreen target, renders the already-prepared ordered scene, waits for Smithay's render synchronization, performs the synchronous RGBA8 readback and returns an owned, renderer-independent `CaptureFrame` with the supplied monotonic timestamp. The method is deliberately caller-driven: it is not called by the normal DRM frame loop, does not bypass permission checks, and requires the caller to verify the active session authorization and submit the result to that session's bounded inbox. Since pixel mapping may block, this remains a screenshot/correctness primitive and is not suitable for continuous recording. Updated the Smithay capture design document to reflect the implemented path and the remaining session/output-loop wiring. No tests, formatting, build, cargo check, CI or ISO build were run.
+
+
+**Authorization-checked Smithay output screenshot adapter — 7 December 2026**
+
+Added a separate DRM output capture adapter. It accepts only explicit screenshot requests targeting a display, checks the authenticated application's current screen-capture grant through AuthorizedCaptureProvider, prepares the same ordered GLES scene used by normal presentation, then renders and reads the scene through the output-local bounded offscreen target. Capture is not enabled by the normal DRM frame loop, and the synchronous mapping remains unsuitable for continuous recording.
+
+The adapter deliberately leaves display-ID routing, session association, bounded-inbox publication and screenshot completion to the capture service. Window/region cropping, portal UI, PNG encoding, PipeWire audio and recording-grade asynchronous readback remain outstanding. The application API now re-exports the renderer-neutral capture request and timestamp types needed by this integration. No tests, formatting, build, cargo check, CI or ISO build were run.
