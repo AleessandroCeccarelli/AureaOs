@@ -10,7 +10,13 @@
 mod api_version;
 mod capability;
 mod manifest;
+mod permission;
 
 pub use api_version::{ApiVersion, CURRENT_API_VERSION};
 pub use capability::{ApplicationCapability, PermissionGrant, PermissionScope};
 pub use manifest::{ApplicationId, ApplicationManifest, ManifestError};
+pub use permission::{
+    AuthenticatedApplication, CapabilityRequest, CapabilityRequestError, PermissionBroker,
+    PermissionBrokerError, PermissionDecision, PermissionGrantId, PermissionGrantRecord,
+    MAX_PERMISSION_PURPOSE_BYTES,
+};
