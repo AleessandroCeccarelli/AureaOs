@@ -37,6 +37,10 @@ pub(in crate::server) fn activate_discovered_devices(state: &mut WaylandState) {
         .collect::<Vec<_>>();
 
     let mut restored_nodes = HashSet::new();
+    // Keep devices whose resume failed in the normal deferred-recovery queue.
+    // Do this after the current activation pass so we do not immediately retry
+    // the same failing GPU twice in one event-loop callback.
+    let mut retry_after_activation = Vec::new();
 
     for node in existing_nodes {
         #[cfg(feature = "gles")]
@@ -48,6 +52,7 @@ pub(in crate::server) fn activate_discovered_devices(state: &mut WaylandState) {
             // could not be restored. Withdraw outputs only after retained
             // presenters have been safely disabled.
             withdraw_outputs_after_disable(state, node);
+            retry_after_activation.push(node);
             continue;
         }
         let restore_result = restore_before_publish(
@@ -67,6 +72,7 @@ pub(in crate::server) fn activate_discovered_devices(state: &mut WaylandState) {
                 // has been disabled. A failed disable keeps presenters and
                 // their GBM/GLES/DRM dependencies alive.
                 withdraw_outputs_after_disable(state, node);
+                retry_after_activation.push(node);
             }
         }
     }
@@ -125,6 +131,9 @@ pub(in crate::server) fn activate_discovered_devices(state: &mut WaylandState) {
     });
 
     state.udev_changed_devices = pending;
+    for node in retry_after_activation {
+        queue_changed_device(&mut state.udev_changed_devices, node);
+    }
 
     for (node, error) in failures {
         // A failed KMS restore or output reconciliation must not leave stale
