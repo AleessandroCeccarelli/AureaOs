@@ -41,7 +41,7 @@ use smithay::{
     input::pointer::{CursorImageStatus, CursorImageSurfaceData},
     reexports::wayland_server::{Resource, protocol::wl_surface::WlSurface},
     utils::{IsAlive, Logical, Physical, Point},
-    wayland::{compositor::with_states, shell::xdg::ToplevelSurface},
+    wayland::{compositor::with_states, shell::xdg::{ToplevelSurface, XdgToplevelSurfaceData}},
 };
 
 use crate::{input::cursor_trail::CursorTrailSample, window_manager::WindowManager};
@@ -87,10 +87,11 @@ pub struct TabGroupPresentation {
 }
 
 /// Output-independent geometry for one compositor-owned window caption.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub struct WindowChromePresentation {
     pub location: Point<i32, Logical>,
     pub size: smithay::utils::Size<i32, Logical>,
+    pub title: String,
 }
 
 /// One renderable Wayland surface buffer, preserving the scene's stacking order.
@@ -139,7 +140,16 @@ impl<'a> RenderScene<'a> {
             window_chrome: window_manager.visible_toplevels_with_location()
                 .filter_map(|(surface, location)| {
                     let size = Window::new_wayland_window(surface.clone()).geometry().size;
-                    (size.w > 0 && size.h > 0).then_some(WindowChromePresentation { location, size })
+                    (size.w > 0 && size.h > 0).then(|| {
+                        let title = with_states(surface.wl_surface(), |states| {
+                            states.data_map.get::<XdgToplevelSurfaceData>().and_then(|data| {
+                                data.lock()
+                                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                                    .title.clone()
+                            })
+                        }).unwrap_or_default();
+                        WindowChromePresentation { location, size, title }
+                    })
                 })
                 .collect(),
             tab_groups: window_manager.active_tab_group_layouts().into_iter()
