@@ -10,6 +10,8 @@
 pub enum CaptureError {
     InvalidRegion,
     PermissionDenied,
+    PermissionRevoked,
+    SourceShutdownFailed,
     SessionBusy,
     NoActiveSession,
     SessionIdExhausted,
@@ -20,6 +22,8 @@ impl std::fmt::Display for CaptureError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let message = match self {
             Self::InvalidRegion => "Capture region must have a non-zero size",
+            Self::PermissionRevoked => "Capture permission was revoked during the session",
+            Self::SourceShutdownFailed => "Capture sources could not be shut down safely",
             Self::PermissionDenied => {
                 "Capture permission was not granted for every requested source"
             }
