@@ -1182,3 +1182,10 @@ The shared window chrome follows familiar Windows caption conventions: Minimize,
 The compositor now has per-window minimized state, saved pre-maximize geometry, minimize/restore/maximize/restore/close APIs, output-work-area maximize sizing, and XDG handlers for client maximize, unmaximize and minimize requests. Minimized windows are excluded from the visible scene and normal tiling; maximized windows are excluded from normal tiling until restored. Close uses the standard XDG close event.
 
 The actual caption bar rendering, clickable button hit regions, hover/pressed feedback, title/icon presentation, Dock running-app restore entry and end-to-end user interaction are still pending. This is a functional state/API foundation, not a finished visible window frame. No tests, build, cargo check, CI or ISO build were run.
+
+
+## Window chrome follow-up — Dock restore bridge — 7 December 2026
+
+The compositor now exposes minimized-window snapshots with their workspace identities. The Dock-facing restore operation can locate a minimized surface, switch to its owning workspace, restore it, raise it, refocus it and request a new frame. Minimized surfaces remain alive and are omitted from normal scene composition and tiling. The minimize action remains compositor-owned (it is not an XDG toplevel request); client-requested maximize/unmaximize continue through XDG shell handling.
+
+The visible shared caption bar and its pointer hit map are still not complete. Fluent symbols are registered semantically, but the GLES title-bar asset loader and rendered controls must be implemented before the buttons appear on screen. No tests, build, cargo check, CI or ISO build were run.
