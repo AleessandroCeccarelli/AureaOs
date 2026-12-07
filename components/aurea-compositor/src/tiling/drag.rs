@@ -107,6 +107,99 @@ pub fn preview_at(
     Some(SnapPreview { target, rect })
 }
 
+/// A split preview produced when a dragged window is dropped over another
+/// tiled window. The target keeps one half and the dragged window receives
+/// the other half.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WindowSplitPreview {
+    pub target_rect: TileRect,
+    pub dragged_rect: TileRect,
+    pub axis: super::SplitAxis,
+}
+
+/// Computes a two-window split preview inside the target window's rectangle.
+///
+/// The pointer chooses the nearer horizontal or vertical half. The split is
+/// rejected when either resulting window would be smaller than the compositor
+/// minimum, keeping the preview consistent with XDG configure limits.
+pub fn split_preview_over_window(
+    pointer: (f64, f64),
+    target: TileRect,
+    gap: i32,
+    min_width: i32,
+    min_height: i32,
+) -> Option<WindowSplitPreview> {
+    if !pointer.0.is_finite()
+        || !pointer.1.is_finite()
+        || target.width <= 0
+        || target.height <= 0
+        || min_width <= 0
+        || min_height <= 0
+    {
+        return None;
+    }
+
+    let right = f64::from(target.x.saturating_add(target.width));
+    let bottom = f64::from(target.y.saturating_add(target.height));
+    if pointer.0 < f64::from(target.x)
+        || pointer.0 >= right
+        || pointer.1 < f64::from(target.y)
+        || pointer.1 >= bottom
+    {
+        return None;
+    }
+
+    let horizontal = ((pointer.0 - f64::from(target.x)) / f64::from(target.width) - 0.5).abs();
+    let vertical = ((pointer.1 - f64::from(target.y)) / f64::from(target.height) - 0.5).abs();
+    let gap = gap.clamp(0, 128);
+    let half_gap = gap / 2;
+
+    let (axis, first, second) = if horizontal >= vertical {
+        let available = target.width.saturating_sub(gap);
+        let first_width = available / 2;
+        let second_width = available.saturating_sub(first_width);
+        if first_width < min_width || second_width < min_width || target.height < min_height {
+            return None;
+        }
+        let first = TileRect::new(target.x, target.y, first_width, target.height)?;
+        let second = TileRect::new(
+            target.x.saturating_add(first_width).saturating_add(gap),
+            target.y,
+            second_width,
+            target.height,
+        )?;
+        (super::SplitAxis::Horizontal, first, second)
+    } else {
+        let available = target.height.saturating_sub(gap);
+        let first_height = available / 2;
+        let second_height = available.saturating_sub(first_height);
+        if first_height < min_height || second_height < min_height || target.width < min_width {
+            return None;
+        }
+        let first = TileRect::new(target.x, target.y, target.width, first_height)?;
+        let second = TileRect::new(
+            target.x,
+            target.y.saturating_add(first_height).saturating_add(gap),
+            target.width,
+            second_height,
+        )?;
+        (super::SplitAxis::Vertical, first, second)
+    };
+
+    let _ = half_gap;
+    let pointer_is_first = match axis {
+        super::SplitAxis::Horizontal => pointer.0 < f64::from(target.x) + f64::from(target.width) / 2.0,
+        super::SplitAxis::Vertical => pointer.1 < f64::from(target.y) + f64::from(target.height) / 2.0,
+    };
+    let (target_rect, dragged_rect) = if pointer_is_first {
+        (second, first)
+    } else {
+        (first, second)
+    };
+
+    Some(WindowSplitPreview { target_rect, dragged_rect, axis })
+}
+
 /// Geometry-only state for one compositor-owned move gesture.
 ///
 /// The compositor keeps the associated toplevel handle and pointer grab;
