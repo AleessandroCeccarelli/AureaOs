@@ -178,7 +178,7 @@ impl WindowManager {
             .filter_map(|group| {
                 let active_index = group.members.iter().position(|member| member == &group.active)?;
                 let window = self.toplevels.iter().find(|window| {
-                    window.mapped && window.surface.alive()
+                    window.mapped && !window.minimized && window.surface.alive()
                         && window.surface.wl_surface() == &group.active
                 })?;
                 let geometry = Window::new_wayland_window(window.surface.clone()).geometry();
@@ -397,6 +397,7 @@ impl WindowManager {
                     && window.workspace == self.active_workspace
                     && !window.floating
                     && !window.minimized
+                    && window.restore_geometry.is_none()
                     && self.is_active_tab_member(window.surface.wl_surface())
             })
             .collect();
