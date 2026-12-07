@@ -720,35 +720,39 @@ impl SmithayDrmOutput {
             return Ok(());
         }
 
-        let dim_key = DesktopIconTextureKey {
-            asset_id: "system:overview-dimmer",
-            revision: 1,
-            pixel_size: 256,
-        };
-        if !self.desktop_artwork_snapshots.contains_key(&dim_key) {
-            self.desktop_artwork_snapshots
-                .insert(dim_key, Some(panel_dimmer_snapshot()?));
-        }
-        let dim_snapshot = self
-            .desktop_artwork_snapshots
-            .get(&dim_key)
-            .and_then(Option::as_ref)
-            .ok_or_else(|| "Overview dimmer snapshot is unavailable".to_owned())?;
-        self.desktop_artwork_cache
-            .prepare(renderer, dim_key, dim_snapshot.clone())
-            .map_err(|error| error.to_string())?;
         let output_size = (
             i32::try_from(target.width()).map_err(|_| "Output width exceeds GLES bounds")?,
             i32::try_from(target.height()).map_err(|_| "Output height exceeds GLES bounds")?,
         );
-        if let Some(dimmer) = self.desktop_artwork_cache.render_element(
-            &dim_key,
-            (0.0, 0.0),
-            output_size,
-            target.effective_scale(),
-            smithay::backend::renderer::element::Kind::Unspecified,
-        ) {
-            elements.insert(0, dimmer.into());
+        // Snap Layouts is a lightweight placement aid, not a modal overview:
+        // keep the live desktop fully visible and do not dim application windows.
+        if panel != DesktopPanelKind::SnapLayouts {
+            let dim_key = DesktopIconTextureKey {
+                asset_id: "system:overview-dimmer",
+                revision: 1,
+                pixel_size: 256,
+            };
+            if !self.desktop_artwork_snapshots.contains_key(&dim_key) {
+                self.desktop_artwork_snapshots
+                    .insert(dim_key, Some(panel_dimmer_snapshot()?));
+            }
+            let dim_snapshot = self
+                .desktop_artwork_snapshots
+                .get(&dim_key)
+                .and_then(Option::as_ref)
+                .ok_or_else(|| "Overview dimmer snapshot is unavailable".to_owned())?;
+            self.desktop_artwork_cache
+                .prepare(renderer, dim_key, dim_snapshot.clone())
+                .map_err(|error| error.to_string())?;
+            if let Some(dimmer) = self.desktop_artwork_cache.render_element(
+                &dim_key,
+                (0.0, 0.0),
+                output_size,
+                target.effective_scale(),
+                smithay::backend::renderer::element::Kind::Unspecified,
+            ) {
+                elements.insert(0, dimmer.into());
+            }
         }
 
         let power_confirmation = scene.power_confirmation();
@@ -802,7 +806,7 @@ impl SmithayDrmOutput {
 
         let (width_ratio, height_ratio, max_width) = match panel {
             DesktopPanelKind::SystemSettings => (88_i32, 82_i32, 1280_i32),
-            DesktopPanelKind::SnapLayouts => (66_i32, 36_i32, 1100_i32),
+            DesktopPanelKind::SnapLayouts => (66_i32, 14_i32, 1100_i32),
             _ => (75_i32, 62_i32, 960_i32),
         };
         let panel_width = output_size
