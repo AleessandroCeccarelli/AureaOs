@@ -121,6 +121,8 @@ pub struct AureaCompositor {
     touch: Option<TouchHandle<Self>>,
     consumed_shortcut_keys: HashSet<Keycode>,
     window_manager: WindowManager,
+    /// Independent tiling preferences retained for each virtual workspace.
+    tiling_configs: [crate::tiling::TilingConfig; WindowManager::WORKSPACE_COUNT],
     /// Tracks nested XDG popup trees and protocol popup grabs.
     popup_manager: smithay::desktop::PopupManager,
     /// Monotonic origin for 32-bit Wayland frame callback timestamps.
@@ -234,6 +236,7 @@ impl AureaCompositor {
             touch: None,
             consumed_shortcut_keys: HashSet::new(),
             window_manager: WindowManager::new(),
+            tiling_configs: [crate::tiling::TilingConfig::default(); WindowManager::WORKSPACE_COUNT],
             popup_manager: smithay::desktop::PopupManager::default(),
             frame_callback_epoch: Instant::now(),
             pending_frame_callbacks: HashMap::new(),
