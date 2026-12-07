@@ -283,6 +283,7 @@ impl IccProfileManager for IccProfileCatalog {
             state.automatic_assignments.remove(&assignment.display_id);
         } else {
             state.assignments.remove(&assignment.display_id);
+            state.automatic_assignments.remove(&assignment.display_id);
         }
         Self::publish(&mut state);
         Ok(())
