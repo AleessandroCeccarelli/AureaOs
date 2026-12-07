@@ -101,6 +101,7 @@ impl AureaCompositor {
                 mode: match settings.mode {
                     aurea_desktop_api::tiling::TilingMode::Automatic => crate::tiling::TilingMode::Automatic,
                     aurea_desktop_api::tiling::TilingMode::Manual => crate::tiling::TilingMode::Manual,
+                    aurea_desktop_api::tiling::TilingMode::Stacking => crate::tiling::TilingMode::Stacking,
                     aurea_desktop_api::tiling::TilingMode::Floating => crate::tiling::TilingMode::Floating,
                 },
                 axis: match settings.axis {
@@ -146,6 +147,7 @@ impl AureaCompositor {
             mode: match config.mode {
                 crate::tiling::TilingMode::Automatic => aurea_desktop_api::tiling::TilingMode::Automatic,
                 crate::tiling::TilingMode::Manual => aurea_desktop_api::tiling::TilingMode::Manual,
+                crate::tiling::TilingMode::Stacking => aurea_desktop_api::tiling::TilingMode::Stacking,
                 crate::tiling::TilingMode::Floating => aurea_desktop_api::tiling::TilingMode::Floating,
             },
             axis: match config.axis {
