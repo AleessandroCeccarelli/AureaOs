@@ -28,4 +28,3 @@ impl EventBus {
         self.sender.send(event).map_err(|error| error.0)
     }
 }
-
