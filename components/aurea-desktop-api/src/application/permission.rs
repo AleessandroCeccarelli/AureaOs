@@ -162,6 +162,17 @@ pub trait PermissionBroker: Send + Sync {
         request: CapabilityRequest,
     ) -> Result<PermissionDecision, PermissionBrokerError>;
 
+    /// Checks current authorization for a protected operation.
+    ///
+    /// Implementations must re-check current policy and authoritative grant
+    /// storage on every call; a previous successful decision is not reusable
+    /// as proof of authorization.
+    fn has_active_grant(
+        &self,
+        caller: &AuthenticatedApplication,
+        capability: ApplicationCapability,
+    ) -> Result<bool, PermissionBrokerError>;
+
     fn list_grants(
         &self,
         caller: &AuthenticatedApplication,
