@@ -20,6 +20,9 @@ pub mod output;
 pub mod render;
 pub mod renderer;
 
+/// Pure, reusable window tiling geometry.
+pub mod tiling;
+
 #[cfg(feature = "drm")]
 pub mod drm;
 
