@@ -1144,3 +1144,17 @@ Non è stata eseguita validazione automatica o runtime per questa decisione docu
 Questo è il modello dati e il primo contratto compositor, non ancora l'esperienza completa. Le finestre del gruppo non sono ancora composte in un singolo tile visivo; la tab bar, le miniature, l'hit testing delle schede, l'attivazione da Overview/App Exposé e il drag-and-drop verso i gruppi restano da collegare. Non dichiarare i gruppi tabbed pronti all'uso finché queste parti non sono implementate.
 
 Nessun test, build, cargo check, CI o sessione grafica è stato eseguito.
+
+
+## Implementazione — gruppi tabbed integrati nel tiling e nella scena — 7 dicembre 2026
+
+Il secondo blocco collega il modello dei gruppi al layout e alla composizione Wayland:
+
+- Il calcolo del tiling riceve un solo membro per gruppo: quello attivo. Un gruppo occupa quindi una singola tessera logica.
+- Quando il compositor applica la geometria alla tessera, invia la stessa posizione e dimensione XDG a tutti i membri del gruppo. Il cambio di scheda non provoca salti geometrici tra finestre.
+- La scena di rendering usa un iteratore dedicato che include soltanto il membro attivo di ogni gruppo. L'iteratore completo delle finestre mappate resta disponibile per focus, gestione e future viste Overview/App Exposé.
+- Creazione e aggiunta di membri richiedono ora il ricalcolo del tiling e l'aggiornamento dei frame; l'attivazione di una scheda cambia il membro visibile e trasferisce il focus tramite l'API compositor già introdotta.
+
+Questo blocco realizza la semantica fondamentale di una tessera tabbed, ma non ancora la barra delle schede: disegno GLES della tab strip, icone/titoli, hit testing e input del puntatore restano da implementare. Anche Overview e App Exposé complete restano attività successive.
+
+Non sono stati eseguiti test, formattazione, build, cargo check, CI o build ISO, in linea con la richiesta di proseguire aggiungendo codice senza test intermedi.
