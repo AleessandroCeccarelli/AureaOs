@@ -72,6 +72,13 @@ impl GlesCaptureTarget {
     pub fn renderbuffer(&self) -> &GlesRenderbuffer {
         &self.renderbuffer
     }
+
+    /// Mutable access required by Smithay's Bind<GlesRenderbuffer> API.
+    /// The borrow keeps the target exclusively leased while its framebuffer
+    /// is bound and rendered; callers must finish the frame before returning.
+    pub fn renderbuffer_mut(&mut self) -> &mut GlesRenderbuffer {
+        &mut self.renderbuffer
+    }
 }
 
 /// Errors produced before or during offscreen renderbuffer allocation.
