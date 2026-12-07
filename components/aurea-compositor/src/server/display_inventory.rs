@@ -14,7 +14,7 @@ use std::sync::{
 use aurea_desktop_api::display::{
     DisplayCapabilities, DisplayConfiguration, DisplayConnector, DisplayDescriptor, DisplayEvent,
     DisplayId, DisplayLayout, DisplayManagementMode, DisplayManagerSnapshot, DisplayMode,
-    DisplayPhysicalSize, DisplaySinkChromaticities,
+    DisplayPhysicalSize,
     DisplayOutputConfiguration, DisplayPlacement, DisplayPosition, DisplayRefreshPolicy,
     DisplayScale,
 };
