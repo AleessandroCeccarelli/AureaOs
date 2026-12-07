@@ -126,6 +126,8 @@ A service provider implementation is private to the service or adapter. Applicat
 7. Publish SDK packaging, examples, compatibility guarantees and developer documentation.
 8. Add conformance tests and an application compatibility review process.
 
+The selected transport and method contracts are specified in [AureaOS D-Bus Service Interfaces](AUREAOS-DBUS-SERVICE-INTERFACES.md). That document is an implementation specification, not evidence that the services are already running.
+
 ## 10. Current implementation status
 
 Implemented:
