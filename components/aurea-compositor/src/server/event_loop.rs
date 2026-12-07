@@ -109,6 +109,7 @@ impl WaylandServer {
             touchpad_settings,
             pointer_settings,
             desktop_pointer_behavior,
+            TilingSettingsController::default(),
         )
     }
 
