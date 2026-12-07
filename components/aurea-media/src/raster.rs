@@ -80,7 +80,12 @@ fn expected_output_len(width: u32, height: u32) -> Result<usize, DecodeError> {
 
 fn map_decode_error(error: image::ImageError) -> DecodeError {
     match error {
-        image::ImageError::Limits(_) => DecodeError::OutputLimitExceeded,
+        image::ImageError::Limits(limit) => match limit.kind() {
+            image::error::LimitErrorKind::DimensionError => DecodeError::InvalidDimensions,
+            image::error::LimitErrorKind::InsufficientMemory => DecodeError::OutputLimitExceeded,
+            image::error::LimitErrorKind::Unsupported { .. } => DecodeError::DecoderFailure,
+            _ => DecodeError::DecoderFailure,
+        },
         image::ImageError::Unsupported(_) => DecodeError::UnsupportedFormat,
         image::ImageError::Decoding(_) | image::ImageError::IoError(_) => DecodeError::InvalidImage,
         image::ImageError::Encoding(_) => DecodeError::DecoderFailure,
