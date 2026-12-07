@@ -579,7 +579,6 @@ mod tests {
             display(3),
             Some(&recognized.id),
             None,
-            None,
         ).unwrap();
 
         assert_eq!(selected, Some(user.id.clone()));
@@ -598,7 +597,6 @@ mod tests {
                 display(4),
                 Some(&recognized.id),
                 Some(&aurea.id),
-                None,
             ).unwrap(),
             Some(recognized.id)
         );
@@ -607,26 +605,25 @@ mod tests {
                 display(5),
                 None,
                 Some(&aurea.id),
-                None,
             ).unwrap(),
             Some(aurea.id)
         );
     }
 
     #[test]
-    fn does_not_use_adobe_rgb_as_an_automatic_monitor_fallback() {
+    fn leaves_unknown_display_on_neutral_path_without_a_trusted_match() {
         let directory = TestDirectory::new();
         let catalog = catalog(&directory);
-        // Model an Adobe RGB file incorrectly labelled as a display-class
-        // profile: a generic working space must never become monitor calibration.
-        let adobe = catalog.import_profile(profile(b"mntr", 11)).unwrap();
+        // A generic working-space profile may be present in the catalog, but
+        // it is not a trusted monitor-specific or AureaOS display profile.
+        let working_space = catalog.import_profile(profile(b"spac", 11)).unwrap();
+        assert_eq!(
+            working_space.profile_class,
+            aurea_desktop_api::display::IccProfileClass::ColorSpace
+        );
 
         assert_eq!(
-            catalog.register_display_with_default_profile(
-                display(6),
-                None,
-                None,
-            ).unwrap(),
+            catalog.register_display_with_default_profile(display(6), None, None).unwrap(),
             None
         );
         assert!(catalog.snapshot().assignments.is_empty());
