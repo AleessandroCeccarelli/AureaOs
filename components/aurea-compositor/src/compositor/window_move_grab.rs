@@ -3,7 +3,7 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Alt+primary-button window movement integrated with Smithay's implicit click grab.
+//! Alt+primary-button window movement integrated with Smithay pointer grabs.
 //!
 //! The input path installs this grab only for Alt+left presses on mapped
 //! toplevels and only when no other pointer grab is active. Popup, client DnD,
@@ -26,7 +26,7 @@ use smithay::{
 use crate::tiling::{
     TileRect,
     drag::{
-        SnapPreview, WindowSplitPreview, controller::{DragUpdate, MoveDragController},
+        controller::{DragUpdate, MoveDragController},
         split_preview_over_window,
     },
 };
