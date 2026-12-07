@@ -19,6 +19,8 @@ pub enum TilingMode {
     Automatic,
     /// Apply the split proportions explicitly supplied by the user.
     Manual,
+    /// Keep windows at the same workspace size and position, preserving visual stacking.
+    Stacking,
     /// Do not alter window geometry.
     Floating,
 }
@@ -145,6 +147,10 @@ pub fn automatic_layout<Id: Copy>(
     };
 
     let mut result = Vec::with_capacity(windows.len());
+    if config.mode == TilingMode::Stacking {
+        result.extend(windows.iter().copied().map(|window| TileAssignment { window, rect: area }));
+        return result;
+    }
     if windows.len() == 1 {
         result.push(TileAssignment { window: windows[0], rect: area });
         return result;
@@ -315,6 +321,17 @@ mod tests {
             ..TilingConfig::default()
         });
         assert!(layout.is_empty());
+    }
+
+    #[test]
+    fn stacking_mode_overlaps_windows_without_changing_their_order() {
+        let ids = [3, 1, 2];
+        let layout = automatic_layout(area(), &ids, TilingConfig {
+            mode: TilingMode::Stacking,
+            ..TilingConfig::default()
+        });
+        assert_eq!(layout.iter().map(|tile| tile.window).collect::<Vec<_>>(), ids);
+        assert!(layout.iter().all(|tile| tile.rect == layout[0].rect));
     }
 
     #[test]
