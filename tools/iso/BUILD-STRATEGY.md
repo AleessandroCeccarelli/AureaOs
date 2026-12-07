@@ -75,7 +75,7 @@ For constrained hardware, the build uses one Cargo job and disables incremental 
 4. Run KIWI create and structural ISO validation.
 5. Verify the ISO checksum and source/build manifest.
 6. Inspect the EFI FAT image, generated GRUB menu, kernel command line, volume ID and `kiwi-live` initramfs with the structural validator.
-7. Boot the exact candidate in QEMU/OVMF UEFI.
+7. Boot the exact candidate in QEMU/OVMF UEFI with `bash tools/iso/test-uefi-boot.sh /path/to/AureaOS.iso`. The launcher verifies an adjacent checksum sidecar when present, uses a disposable OVMF variable store and starts a virtual display. This is a UEFI/Live startup diagnostic, not physical GPU acceptance.
 8. Boot the same checksum-verified candidate directly with Fedora Media Writer on the Lenovo.
 9. Confirm the native AureaOS desktop is visible.
 10. Continue pointer, touchpad, touchscreen, tablet, DRM/KMS and GLES2/EGL hardware tests.
