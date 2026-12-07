@@ -1063,6 +1063,7 @@ Commit artwork di riferimento: `01a2388`, `bcdc24c`, `14a8cb9`, `f1f1cef`, `4838
 - `components/aurea-compositor/src/compositor/window_move_grab.rs`: grab dedicato per Alt + clic sinistro su una finestra gestita, con soglia di attivazione, conservazione dell'offset del puntatore e gestione del rilascio.
 - `components/aurea-compositor/src/compositor/pointer_button.rs`: installazione del grab soltanto quando il puntatore non è già occupato; popup, resize e drag-and-drop delle applicazioni non vengono sostituiti.
 - `components/aurea-compositor/src/window_manager.rs`: stato floating per singola finestra. Una finestra staccata dal tiling resta esclusa dal successivo layout automatico; un drop di divisione la riaggancia al tiling.
+- `components/aurea-compositor/src/input/shortcuts/` e `compositor/keyboard_shortcuts.rs`: `Super+Ctrl+Shift+Freccia sinistra/destra` sposta la finestra attiva al workspace precedente/successivo, senza cambiare il workspace visualizzato.
 - `components/aurea-compositor/src/tiling/drag.rs`: snapshot immutabile della geometria di anteprima e transizione di opacità d'ingresso.
 - `components/aurea-compositor/src/gles/drag_preview.rs`: texture GLES riutilizzabile per riempimento traslucido blu Fluent e bordo delle zone di aggancio.
 - `components/aurea-compositor/src/render.rs`, `compositor/rendering.rs` e `server/event_loop.rs`: trasporto del preview nello snapshot di scena e richiesta di frame per la breve animazione d'ingresso.
@@ -1078,4 +1079,4 @@ Commit artwork di riferimento: `01a2388`, `bcdc24c`, `14a8cb9`, `f1f1cef`, `4838
 
 ### Stato di verifica
 
-Le modifiche sono state pubblicate su `main`. Per esplicita indicazione operativa non sono stati eseguiti rustfmt, Cargo check/build/test, CI, build ISO o prove hardware. Il comportamento descritto è quindi implementato nel sorgente ma non ancora verificato a runtime. Restano da sviluppare e integrare ulteriormente il trasferimento esplicito delle finestre tra workspace e l'interazione completa tra layout manuali, floating e riaggancio automatico.
+Le modifiche sono state pubblicate su `main`. Per esplicita indicazione operativa non sono stati eseguiti rustfmt, Cargo check/build/test, CI, build ISO o prove hardware. Il comportamento descritto è quindi implementato nel sorgente ma non ancora verificato a runtime. Il trasferimento esplicito della finestra attiva tra i quattro workspace è ora associato alle scorciatoie `Super+Ctrl+Shift+Freccia sinistra/destra`. Resta da completare e rifinire l'interazione completa tra layout manuali, floating e riaggancio automatico.
