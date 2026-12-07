@@ -44,7 +44,7 @@ pub use capture_guard::AuthorizedCaptureProvider;
 pub use capture_worker_authorizer::BrokerCaptureBatchAuthorizer;
 pub use aurea_capture::{
     AudioCaptureMode, CaptureFrame, CaptureFrameInbox, CaptureFrameSubmitError,
-    CaptureInboxError, CaptureKind, CaptureRequest, CaptureSessionId, CaptureSourceController,
+    CaptureInboxError, CaptureKind, CapturePixelFormat, CaptureRequest, CaptureSessionId, CaptureSourceController,
     CaptureSourceError, CaptureTarget, CaptureTimestamp, DisplayId,
 };
 
