@@ -82,6 +82,7 @@ impl WaylandServer {
             touchpad_settings,
             pointer_settings,
             desktop_pointer_behavior,
+            TilingSettingsController::default(),
         );
 
         let (event_loop, state) = parts?;
@@ -352,7 +353,8 @@ impl WaylandServer {
             while !shutdown.load(Ordering::Acquire) {
                 #[cfg(feature = "drm")]
                 {
-                    let adjustment = self.state.display_color.adjustment();
+                    self.state.compositor.sync_tiling_settings();
+                let adjustment = self.state.display_color.adjustment();
                     if adjustment != self.state.last_display_color_adjustment {
                         self.state.last_display_color_adjustment = adjustment;
                         self.state.compositor.request_all_output_frames();
