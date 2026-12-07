@@ -52,7 +52,7 @@ pub(crate) fn retile_active_workspace(compositor: &mut AureaCompositor) -> bool 
 
     let windows: Vec<(WlSurface, (i32, i32))> = compositor
         .window_manager
-        .mapped_toplevels_with_location()
+        .mapped_toplevels_for_tiling()
         .filter(|(surface, _)| {
             !surface
                 .current_state()
