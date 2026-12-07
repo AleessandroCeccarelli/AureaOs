@@ -418,3 +418,8 @@ This is orchestration code only. No concrete compositor frame source, PipeWire a
 **Bounded capture worker pump — 7 December 2026**
 
 The capture core now includes a caller-driven frame worker pump. It revalidates the session through an injected authorization gate before each batch, transfers frames in queue order to an injected sink, and processes no more than a configured number per pass. Authorization loss stops the pump distinctly from adapter or sink failure; remaining queued frames are retained when a sink fails. The pump does not create threads or block waiting for frames: a future capture service must schedule it on a dedicated worker and connect the permission-aware application adapter and real output pipeline. No tests, formatting, build, cargo check, CI or ISO build were run.
+
+
+**Broker-backed capture worker authorization — 7 December 2026**
+
+The desktop API now provides `BrokerCaptureBatchAuthorizer`, which rechecks the exact screen/audio capabilities selected by a capture request before each worker batch. Missing grants or broker failures cause source shutdown to be requested before the worker can accept more frames. The capture service still must synchronize an authorization-denied worker state with the session coordinator's `Revoked` state and stop scheduling batches; a failed source shutdown must remain fail-closed and be retried. No concrete compositor/PipeWire source, daemon scheduling, output sink, tests, formatting, build, cargo check, CI or ISO build are claimed.
