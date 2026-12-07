@@ -44,16 +44,19 @@ impl PermissionGrantId {
 pub struct AuthenticatedApplication {
     application_id: ApplicationId,
     session_id: String,
+    declared_capabilities: Vec<ApplicationCapability>,
 }
 
 impl AuthenticatedApplication {
     pub(crate) fn from_verified_transport(
         application_id: ApplicationId,
         session_id: String,
+        declared_capabilities: Vec<ApplicationCapability>,
     ) -> Self {
         Self {
             application_id,
             session_id,
+            declared_capabilities,
         }
     }
 
@@ -63,6 +66,11 @@ impl AuthenticatedApplication {
 
     pub fn session_id(&self) -> &str {
         &self.session_id
+    }
+
+    /// Capabilities declared by the trusted installed application manifest.
+    pub fn declares(&self, capability: ApplicationCapability) -> bool {
+        self.declared_capabilities.contains(&capability)
     }
 }
 
