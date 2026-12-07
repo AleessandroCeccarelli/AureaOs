@@ -80,7 +80,7 @@ pub fn readback_capture_target(
         .copy_framebuffer(&framebuffer, region, CAPTURE_TARGET_FORMAT)
         .map_err(|error| format!("Smithay capture framebuffer export failed: {error}"))?;
 
-    if mapping.format() != Fourcc::Abgr8888 {
+    if TextureMapping::format(&mapping) != Fourcc::Abgr8888 {
         return Err(format!(
             "Smithay capture readback returned unexpected pixel format {:?}",
             mapping.format()
