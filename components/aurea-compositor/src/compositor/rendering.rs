@@ -242,10 +242,34 @@ impl AureaCompositor {
                 target.height() as f32 / scale,
             );
             let dock_style = self.dock_presentation.style();
-            if dock_style.mode != aurea_desktop_api::desktop::DockPresentationMode::AutoHide {
-                self.dock_presentation.set_dock_visible(true);
-            }
             let now = std::time::Instant::now();
+            match dock_style.mode {
+                aurea_desktop_api::desktop::DockPresentationMode::AlwaysVisible => {
+                    self.dock_presentation.set_dock_visible(true);
+                }
+                aurea_desktop_api::desktop::DockPresentationMode::Intelligent => {
+                    let fullscreen = self.window_manager.active_window_is_fullscreen();
+                    let pointer_at_bottom_edge = self
+                        .seat
+                        .get_pointer()
+                        .map(|pointer| pointer.current_location())
+                        .zip(self.output_manager.logical_bounds(output_id).ok().flatten())
+                        .is_some_and(|(location, bounds)| {
+                            let origin = bounds.origin();
+                            let size = bounds.size();
+                            let left = origin.x as f64;
+                            let right = left + f64::from(size.width);
+                            let bottom = origin.y as f64 + f64::from(size.height);
+                            location.x >= left
+                                && location.x < right
+                                && location.y >= bottom - 2.0
+                                && location.y <= bottom
+                        });
+                    self.dock_presentation
+                        .set_dock_visible(!fullscreen || pointer_at_bottom_edge);
+                }
+                aurea_desktop_api::desktop::DockPresentationMode::AutoHide => {}
+            }
             let dock_motion = self.dock_presentation.dock_presentation(now);
             let dock = dock_style.presentation(output_size, dock_motion.visible);
             let scene = self
