@@ -121,6 +121,9 @@ fn is_valid_unique_sender(sender: &str) -> bool {
         && sender.starts_with(':')
         && sender.len() > 1
         && sender[1..].split('.').all(|part| {
-            !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit())
+            !part.is_empty()
+                && part.bytes().all(|byte| {
+                    byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_'
+                })
         })
 }
