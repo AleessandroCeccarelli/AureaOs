@@ -191,8 +191,7 @@ impl GrantRepository for InMemoryGrantRepository {
                 && record.has_valid_scope_binding()
                 && record.is_within_time_window(now_unix_seconds)
                 && match record.scope {
-                    super::PermissionScope::Persistent => session_id.is_none()
-                        || session_id.is_some(),
+                    super::PermissionScope::Persistent => true,
                     super::PermissionScope::Session => {
                         record.session_id.as_deref() == session_id
                     }
