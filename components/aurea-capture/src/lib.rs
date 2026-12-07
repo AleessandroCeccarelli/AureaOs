@@ -13,6 +13,7 @@ mod error;
 mod frame;
 mod frame_error;
 mod frame_queue;
+mod inbox;
 mod queue_error;
 mod request;
 mod runtime;
@@ -31,6 +32,7 @@ pub use runtime::{CaptureRuntime, CaptureRuntimeError, CaptureSourceController, 
 pub use frame::{CaptureFrame, CapturePixelFormat, CaptureTimestamp};
 pub use frame_error::CaptureFrameError;
 pub use frame_queue::CaptureFrameQueue;
+pub use inbox::{CaptureFrameInbox, CaptureFrameSubmitError, CaptureInboxError};
 pub use queue_error::CaptureQueueError;
 pub use worker::{
     CaptureBatchAuthorizer, CaptureBatchReport, CaptureFrameSink, CaptureFrameWorker,
