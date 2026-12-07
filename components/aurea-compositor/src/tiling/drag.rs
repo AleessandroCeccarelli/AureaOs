@@ -152,8 +152,6 @@ pub fn split_preview_over_window(
     let horizontal = ((pointer.0 - f64::from(target.x)) / f64::from(target.width) - 0.5).abs();
     let vertical = ((pointer.1 - f64::from(target.y)) / f64::from(target.height) - 0.5).abs();
     let gap = gap.clamp(0, 128);
-    let half_gap = gap / 2;
-
     let (axis, first, second) = if horizontal >= vertical {
         let available = target.width.saturating_sub(gap);
         let first_width = available / 2;
@@ -186,7 +184,6 @@ pub fn split_preview_over_window(
         (super::SplitAxis::Vertical, first, second)
     };
 
-    let _ = half_gap;
     let pointer_is_first = match axis {
         super::SplitAxis::Horizontal => pointer.0 < f64::from(target.x) + f64::from(target.width) / 2.0,
         super::SplitAxis::Vertical => pointer.1 < f64::from(target.y) + f64::from(target.height) / 2.0,
