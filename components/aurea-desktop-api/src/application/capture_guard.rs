@@ -89,6 +89,13 @@ impl AuthorizedCaptureProvider {
         coordinator: &mut CaptureCoordinator,
         sources: &dyn CaptureSourceController,
     ) -> Result<(), CaptureError> {
+        // Bind the checked request to the exact active session. Never allow a
+        // caller to revalidate a different source/audio request under this ID.
+        let active = coordinator.session().ok_or(CaptureError::NoActiveSession)?;
+        if active.id() != session_id || active.request() != request {
+            return Err(CaptureError::InvalidTransition);
+        }
+
         // Broker errors are treated exactly like a missing grant: fail closed.
         let screen_allowed = self
             .has_grant(caller, ApplicationCapability::ScreenCapture)
@@ -120,10 +127,13 @@ impl AuthorizedCaptureProvider {
             return Ok(());
         }
 
-        coordinator.revoke_authorization(session_id)?;
+        // Stop sources first. If shutdown fails, leave the coordinator state
+        // unchanged so the service can retry cleanup; it must not accept data
+        // while handling SourceShutdownFailed.
         sources
             .stop_sources(session_id)
             .map_err(|_| CaptureError::SourceShutdownFailed)?;
+        coordinator.revoke_authorization(session_id)?;
         Err(CaptureError::PermissionRevoked)
     }
 
