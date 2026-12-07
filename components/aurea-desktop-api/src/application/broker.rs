@@ -25,7 +25,7 @@ pub trait PermissionClock: Send + Sync {
 
 /// Source of unique broker-owned grant identifiers.
 pub trait GrantIdGenerator: Send + Sync {
-    fn next_id(&self) -> Result<PermissionGrantId, PermissionBrokerError>;
+    fn next_id(&self) -> Result<u128, PermissionBrokerError>;
 }
 
 /// AureaOS-owned user-consent surface adapter.
@@ -87,7 +87,7 @@ impl PermissionBrokerService {
         };
 
         let record = PermissionGrantRecord {
-            id: self.ids.next_id()?,
+            id: PermissionGrantId::from_broker(self.ids.next_id()?),
             application_id: caller.application_id().clone(),
             capability: request.capability,
             scope: request.scope,
