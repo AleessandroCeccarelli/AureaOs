@@ -21,7 +21,7 @@ use smithay::{
 };
 
 use crate::{
-    AureaCompositor, compositor::window_placement::center_first_mapped_window,
+    AureaCompositor,
     render::shm_surface::update_surface_tree_snapshots,
 };
 
@@ -93,13 +93,14 @@ impl CompositorHandler for AureaCompositor {
 
         if let Some(mapped) = self.window_manager().update_surface_buffer(surface, mapped) {
             if mapped {
-                center_first_mapped_window(self, surface);
+                crate::compositor::tiling::retile_active_workspace(self);
                 self.focus_surface_if_unset(surface.clone());
                 self.refresh_pointer_focus_at_current_location();
             } else {
                 self.forget_surface_tree_output_membership(surface);
                 let next_focus = self.window_manager().active_workspace_surface();
                 self.focus_surface(next_focus);
+                crate::compositor::tiling::retile_active_workspace(self);
             }
         }
 
