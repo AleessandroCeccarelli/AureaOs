@@ -200,3 +200,10 @@ This runtime does not create worker threads, schedule frames, acquire compositor
 The capture core now provides a caller-driven `CaptureFrameWorker` with a bounded per-call batch size. Before each batch it invokes an injected `CaptureBatchAuthorizer`; only then does it dequeue frames and pass owned frame data to an injected `CaptureFrameSink`. Queue order is preserved and the worker does not wait for new frames. Authorization loss has a distinct terminal worker state. Sink and authorization adapter failures stop further processing; frames not yet handed to the sink remain in the queue.
 
 This is deliberately a worker pump contract, not a background thread or executor. The future capture service must schedule calls away from the compositor/presentation path, implement an authorizer that delegates to `AuthorizedCaptureProvider::revalidate_session_for`, and provide concrete screenshot/video sinks. No compositor readback, PipeWire stream, PNG/GStreamer output or shell recording UI is connected by this module.
+
+
+### Broker-backed worker authorization adapter
+
+`aurea-desktop-api` now provides `BrokerCaptureBatchAuthorizer`. It checks the active screen grant and, for recordings, the exact system-audio and/or microphone grants selected by the immutable capture request before each worker batch. A missing grant stops the session's source controller before the worker is told authorization was denied. Broker errors also stop source access and fail closed.
+
+The adapter does not own the capture coordinator and therefore does not itself transition the session record to `Revoked`. The capture service must treat `AuthorizationDenied` as a revocation event, synchronize the session lifecycle through `CaptureRuntime::revoke` (or its equivalent owner-side transition), and must not schedule further batches. If source shutdown fails, the adapter reports the failure as unavailable; the service must retain the session as unsafe-to-resume and retry cleanup. This is a permission-to-worker bridge, not a running daemon or a concrete compositor/PipeWire source implementation.
