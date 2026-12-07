@@ -406,3 +406,10 @@ The capture lifecycle now has a distinct `Revoked` terminal state. `AuthorizedCa
 The capture core now distinguishes permission revocation from user cancellation and generic failure. `CaptureCoordinator::revoke_authorization` transitions an active, non-finalizing session to the terminal `Revoked` state. The desktop API exports `CaptureSourceController` and adds `AuthorizedCaptureProvider::revalidate_session_for`: it checks the screen grant and the requested audio grants again, fails closed on broker errors, marks the session revoked and synchronously delegates source shutdown. A source controller must close the screen/audio streams and release their handles before returning.
 
 This creates the authorization-to-lifecycle contract, but there is not yet a concrete PipeWire/compositor source controller or active capture worker invoking revalidation for each frame/audio batch. Revocation therefore becomes effective only when the future capture service wires these contracts into its runtime. No tests, formatting, build, cargo check, CI or ISO build were run.
+
+
+**Capture runtime orchestration — 7 December 2026**
+
+The `aurea-capture` crate now provides a backend-independent `CaptureRuntime` that sequences one interactive capture session and delegates source operations through the shared `CaptureSourceController` contract. It coordinates begin, grant application, source startup, pause, resume, stop/finalization, cancellation and permission revocation. Failed source startup triggers cleanup; source shutdown failures are surfaced rather than silently treated as success. The source adapter contract is shared with `aurea-desktop-api`, including typed source errors.
+
+This is orchestration code only. No concrete compositor frame source, PipeWire audio source, worker thread/task, PNG/video output, shell recording indicator or portal service is implemented or wired. No tests, formatting, build, cargo check, CI or ISO build were run.
