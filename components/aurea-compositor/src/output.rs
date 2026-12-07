@@ -71,6 +71,7 @@ pub struct DisplayOutput {
     transform: Transform,
     enabled: bool,
     physical_size_mm: Option<(u32, u32)>,
+    sink_hdr_advertised: Option<aurea_desktop_api::display::DisplayHdrCapabilities>,
 }
 
 impl DisplayOutput {
@@ -98,6 +99,7 @@ impl DisplayOutput {
             transform: Transform::Normal,
             enabled: true,
             physical_size_mm: None,
+            sink_hdr_advertised: None,
         })
     }
 
@@ -159,6 +161,21 @@ impl DisplayOutput {
     /// Attaches physical dimensions reported by the display discovery source.
     pub fn set_physical_size_mm(&mut self, size: Option<(u32, u32)>) {
         self.physical_size_mm = size;
+    }
+
+    /// Returns HDR/color features declared by the sink EDID.
+    pub fn sink_hdr_advertised(
+        &self,
+    ) -> Option<aurea_desktop_api::display::DisplayHdrCapabilities> {
+        self.sink_hdr_advertised
+    }
+
+    /// Attaches sink-only HDR declarations; this does not verify the active link.
+    pub fn set_sink_hdr_advertised(
+        &mut self,
+        capabilities: Option<aurea_desktop_api::display::DisplayHdrCapabilities>,
+    ) {
+        self.sink_hdr_advertised = capabilities;
     }
 
     /// Changes the current mode if it is supported by this output.
