@@ -1,0 +1,141 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Renderer-local translucent window snap and split preview textures.
+
+use smithay::backend::{
+    allocator::Fourcc,
+    renderer::{
+        element::{Kind, texture::{TextureBuffer, TextureRenderElement}},
+        gles::{GlesRenderer, GlesTexture},
+    },
+};
+use smithay::utils::{Size, Transform};
+
+use crate::{render::RenderScene, tiling::TileRect};
+
+/// A tiny solid-color texture reused for every drag-preview rectangle.
+#[derive(Default)]
+pub struct GlesDragPreviewCache {
+    texture: Option<TextureBuffer<GlesTexture>>,
+}
+
+impl GlesDragPreviewCache {
+    fn ensure_texture(&mut self, renderer: &mut GlesRenderer) -> Result<(), String> {
+        if self.texture.is_some() {
+            return Ok(());
+        }
+
+        // RGBA white; the render element controls the final Fluent-blue tint
+        // through a renderer-independent opacity pass.
+        let pixels = [255_u8, 255, 255, 255];
+        let texture = TextureBuffer::from_memory(
+            renderer,
+            &pixels,
+            Fourcc::Abgr8888,
+            (1, 1),
+            false,
+            1,
+            Transform::Normal,
+            None,
+        )
+        .map_err(|error| format!("AureaOS drag-preview texture upload failed: {error}"))?;
+        self.texture = Some(texture);
+        Ok(())
+    }
+
+    /// Builds translucent fill and crisp outline elements for the active preview.
+    ///
+    /// Geometry is supplied in global logical coordinates and clipped naturally
+    /// by the output compositor after conversion to output-local logical space.
+    pub fn render_elements(
+        &mut self,
+        renderer: &mut GlesRenderer,
+        scene: &RenderScene<'_>,
+        output_origin: (i32, i32),
+        output_scale: f64,
+    ) -> Result<Vec<TextureRenderElement<GlesTexture>>, String> {
+        let Some(preview) = scene.drag_preview() else {
+            return Ok(Vec::new());
+        };
+        if !output_scale.is_finite() || output_scale <= 0.0 {
+            return Ok(Vec::new());
+        }
+        self.ensure_texture(renderer)?;
+        let texture = self.texture.as_ref().expect("texture was prepared");
+        let opacity = preview.opacity(std::time::Instant::now());
+        let mut elements = Vec::with_capacity(10);
+
+        let mut append_rect = |rect: TileRect, alpha: f32| {
+            if rect.width <= 0 || rect.height <= 0 {
+                return;
+            }
+            let physical_location = (
+                f64::from(rect.x.saturating_sub(output_origin.0)) * output_scale,
+                f64::from(rect.y.saturating_sub(output_origin.1)) * output_scale,
+            );
+            let physical_size = (
+                (f64::from(rect.width) * output_scale).round().clamp(1.0, 16384.0) as i32,
+                (f64::from(rect.height) * output_scale).round().clamp(1.0, 16384.0) as i32,
+            );
+            let logical_location = (
+                physical_location.0 / output_scale,
+                physical_location.1 / output_scale,
+            );
+            let logical_size: Size<i32, smithay::utils::Logical> = (
+                (f64::from(physical_size.0) / output_scale).round() as i32,
+                (f64::from(physical_size.1) / output_scale).round() as i32,
+            ).into();
+            elements.push(TextureRenderElement::from_texture_buffer(
+                logical_location,
+                texture,
+                Some(alpha.clamp(0.0, 1.0)),
+                None,
+                Some(logical_size),
+                Kind::Unspecified,
+            ));
+        };
+
+        for rect in [Some(preview.primary), preview.secondary].into_iter().flatten() {
+            append_rect(rect, opacity * 0.72);
+
+            let border = 2_i32;
+            let bright = (opacity + 0.34).min(0.78);
+            if let Some(top) = TileRect::new(rect.x, rect.y, rect.width, border.min(rect.height)) {
+                append_rect(top, bright);
+            }
+            if rect.height > border {
+                if let Some(bottom) = TileRect::new(
+                    rect.x,
+                    rect.y.saturating_add(rect.height - border),
+                    rect.width,
+                    border,
+                ) {
+                    append_rect(bottom, bright);
+                }
+            }
+            if let Some(left) = TileRect::new(rect.x, rect.y, border.min(rect.width), rect.height) {
+                append_rect(left, bright);
+            }
+            if rect.width > border {
+                if let Some(right) = TileRect::new(
+                    rect.x.saturating_add(rect.width - border),
+                    rect.y,
+                    border,
+                    rect.height,
+                ) {
+                    append_rect(right, bright);
+                }
+            }
+        }
+
+        Ok(elements)
+    }
+
+    /// Releases the renderer-local texture when a DRM output is torn down.
+    pub fn clear(&mut self) {
+        self.texture = None;
+    }
+}
