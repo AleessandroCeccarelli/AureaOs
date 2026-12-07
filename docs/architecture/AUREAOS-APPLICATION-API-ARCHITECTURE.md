@@ -6,7 +6,7 @@
 - Platform: AureaOS Roma 1.0 on Fedora Linux 45, x86_64.
 - API source of truth: `components/aurea-desktop-api`.
 - First-party desktop implementation: Rust.
-- Application transport: not yet selected or implemented.
+- Application transport: D-Bus session bus selected as the desktop IPC transport; service implementations and identity binding remain unimplemented.
 - Permission broker: not yet implemented.
 - Public SDK packaging and compatibility guarantees: not yet released.
 
@@ -120,7 +120,7 @@ A service provider implementation is private to the service or adapter. Applicat
 1. Establish versioned Rust contract types and manifest validation.
 2. Document capability ownership and permission semantics.
 3. Define service-by-service typed request/response/event contracts.
-4. Select and document an authenticated IPC transport.
+4. Implement D-Bus service interfaces and authenticated caller identity binding.
 5. Implement the permission broker and service registry.
 6. Add first-party applications as API consumers.
 7. Publish SDK packaging, examples, compatibility guarantees and developer documentation.
@@ -132,13 +132,14 @@ Implemented:
 - application API version type and current version constant;
 - stable application ID validation;
 - capability and permission vocabulary;
-- serializable application manifest contract and validation.
+- serializable application manifest contract and validation;
+- typed notification-center, Do Not Disturb, window-management and mediated passkey/WebAuthn contracts;
+- D-Bus session bus selected as the IPC transport, with interface mapping documented.
 
 Not implemented:
 - external SDK release or language bindings;
 - on-disk manifest parser or installer integration;
-- IPC transport;
-- authenticated application identity at runtime;
+- D-Bus service implementation and authenticated application identity at runtime;
 - permission broker, grant persistence or revocation UI;
 - concrete external application service providers;
 - conformance test suite.
