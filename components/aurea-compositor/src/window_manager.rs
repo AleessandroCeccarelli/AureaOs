@@ -263,6 +263,26 @@ impl WindowManager {
         true
     }
 
+    /// Returns minimized windows belonging to the active workspace.
+    ///
+    /// The Dock consumes this stable snapshot to keep minimized applications
+    /// represented without exposing mutable compositor-owned window records.
+    pub fn minimized_toplevels(&self) -> Vec<WlSurface> {
+        self.toplevels.iter()
+            .filter(|window| window.surface.alive() && window.mapped
+                && window.workspace == self.active_workspace && window.minimized)
+            .map(|window| window.surface.wl_surface().clone())
+            .collect()
+    }
+
+    /// Returns all minimized windows across workspaces for the global Dock.
+    pub fn all_minimized_toplevels(&self) -> Vec<(usize, WlSurface)> {
+        self.toplevels.iter()
+            .filter(|window| window.surface.alive() && window.mapped && window.minimized)
+            .map(|window| (window.workspace, window.surface.wl_surface().clone()))
+            .collect()
+    }
+
     /// Reports whether a managed window is minimized.
     pub fn is_toplevel_minimized(&self, surface: &WlSurface) -> bool {
         self.toplevels.iter().any(|window| {
