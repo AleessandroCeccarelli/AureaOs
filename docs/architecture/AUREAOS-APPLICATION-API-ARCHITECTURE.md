@@ -71,6 +71,7 @@ The Rust `aurea_desktop_api::application` module defines:
 - `CapabilityPolicy`: deny-by-default rule evaluator that denies undeclared capabilities, requires consent by default and never auto-approves persistent requests.
 - `GrantRepository`: storage adapter boundary with application-scoped lookup, store, revocation and active-grant checks; session grants carry an explicit session binding. `InMemoryGrantRepository` is a process-local development adapter only; it is neither durable nor suitable as the production store.
 - `PermissionBrokerService`: orchestration of policy evaluation, active-grant reuse, explicit consent, grant creation, listing and revocation through injected trusted adapters. It also exposes an operation-time check that re-evaluates current policy and authoritative grant state; callers must use it at each protected service boundary.
+- `AuthorizedNotificationProvider`: authenticated notification entry point that checks the caller's current `notifications` grant before publishing or dismissing, then delegates to the notification backend. The backend must still enforce notification ownership and rate limits.
 - `AuthenticatedCallerResolver`: resolves a unique D-Bus message sender through bus-provided UID/PID credentials and trusted installed-application metadata; rejects ambiguous or unavailable identities.
 - Session lifecycle: the broker exposes an authenticated session-end operation that removes only that application's session-scoped grants and preserves persistent grants.
 
