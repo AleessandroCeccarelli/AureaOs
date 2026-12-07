@@ -183,7 +183,36 @@ impl AureaCompositor {
 
         let style = self.dock_presentation.style();
         let visible = match style.mode {
-            DockPresentationMode::AlwaysVisible | DockPresentationMode::Intelligent => true,
+            DockPresentationMode::AlwaysVisible => true,
+            DockPresentationMode::Intelligent => {
+                if !self.window_manager.active_window_is_fullscreen() {
+                    true
+                } else {
+                    self.output_manager
+                        .registry()
+                        .iter()
+                        .filter(|output| output.is_enabled())
+                        .filter_map(|output| {
+                            let bounds = self
+                                .output_manager
+                                .logical_bounds(output.id())
+                                .ok()
+                                .flatten()?;
+                            let origin = bounds.origin();
+                            let size = bounds.size();
+                            let bottom = origin.y as f64 + f64::from(size.height);
+                            let left = origin.x as f64;
+                            let right = left + f64::from(size.width);
+                            Some(
+                                location.x >= left
+                                    && location.x < right
+                                    && location.y >= bottom - 2.0
+                                    && location.y <= bottom,
+                            )
+                        })
+                        .any(|at_edge| at_edge)
+                }
+            }
             DockPresentationMode::AutoHide => self
                 .output_manager
                 .registry()
