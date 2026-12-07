@@ -1,0 +1,198 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — permission broker orchestration
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Storage- and transport-independent permission broker orchestration.
+//!
+//! The broker coordinates policy, consent and grant persistence. It is not a
+//! D-Bus service and must only be instantiated by a trusted system process
+//! after the caller has been authenticated by the transport adapter.
+
+use std::sync::Arc;
+
+use super::{
+    AuthenticatedApplication, CapabilityPolicy, CapabilityRequest, GrantRepository,
+    GrantRepositoryError, PermissionBroker, PermissionBrokerError, PermissionDecision,
+    PermissionGrantId, PermissionGrantRecord, PermissionScope, PolicyEvaluationError,
+    PolicyOutcome,
+};
+
+/// Trusted source of wall-clock timestamps used for grant metadata.
+pub trait PermissionClock: Send + Sync {
+    fn now_unix_seconds(&self) -> Result<u64, PermissionBrokerError>;
+}
+
+/// Source of unique broker-owned grant identifiers.
+pub trait GrantIdGenerator: Send + Sync {
+    fn next_id(&self) -> Result<PermissionGrantId, PermissionBrokerError>;
+}
+
+/// AureaOS-owned user-consent surface adapter.
+///
+/// The implementation must display the verified application name, requested
+/// capability, purpose and lifetime. It must not infer approval from a
+/// dismissed or unavailable dialog.
+pub trait PermissionConsent: Send + Sync {
+    fn request_consent(
+        &self,
+        caller: &AuthenticatedApplication,
+        request: &CapabilityRequest,
+    ) -> Result<ConsentDecision, PermissionBrokerError>;
+}
+
+/// Explicit outcome from the system consent interface.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ConsentDecision {
+    Approved,
+    Denied,
+    Cancelled,
+}
+
+/// Coordinates capability policy, user consent and durable grant storage.
+pub struct PermissionBrokerService {
+    policy: CapabilityPolicy,
+    repository: Arc<dyn GrantRepository>,
+    clock: Arc<dyn PermissionClock>,
+    ids: Arc<dyn GrantIdGenerator>,
+    consent: Arc<dyn PermissionConsent>,
+}
+
+impl PermissionBrokerService {
+    pub fn new(
+        policy: CapabilityPolicy,
+        repository: Arc<dyn GrantRepository>,
+        clock: Arc<dyn PermissionClock>,
+        ids: Arc<dyn GrantIdGenerator>,
+        consent: Arc<dyn PermissionConsent>,
+    ) -> Self {
+        Self {
+            policy,
+            repository,
+            clock,
+            ids,
+            consent,
+        }
+    }
+
+    fn issue_grant(
+        &self,
+        caller: &AuthenticatedApplication,
+        request: &CapabilityRequest,
+        now: u64,
+    ) -> Result<(), PermissionBrokerError> {
+        let session_id = match request.scope {
+            PermissionScope::Session => Some(caller.session_id().to_owned()),
+            PermissionScope::Persistent => None,
+        };
+
+        let record = PermissionGrantRecord {
+            id: self.ids.next_id()?,
+            application_id: caller.application_id().clone(),
+            capability: request.capability,
+            scope: request.scope,
+            session_id,
+            created_unix_seconds: now,
+            expires_unix_seconds: None,
+            revoked_unix_seconds: None,
+        };
+
+        if !record.has_valid_scope_binding() {
+            return Err(PermissionBrokerError::InvalidRequest);
+        }
+
+        self.repository.store(record).map_err(map_repository_error)
+    }
+}
+
+impl PermissionBroker for PermissionBrokerService {
+    fn request_capability(
+        &self,
+        caller: &AuthenticatedApplication,
+        request: CapabilityRequest,
+    ) -> Result<PermissionDecision, PermissionBrokerError> {
+        request.validate()?;
+
+        let outcome = self.policy.evaluate(caller, &request).map_err(|error| {
+            match error {
+                PolicyEvaluationError::InvalidRequest(_) => {
+                    PermissionBrokerError::InvalidRequest
+                }
+            }
+        })?;
+
+        match outcome {
+            PolicyOutcome::Denied => Ok(PermissionDecision::Denied),
+            PolicyOutcome::RequiresUserConsent => {
+                match self.consent.request_consent(caller, &request)? {
+                    ConsentDecision::Approved => {}
+                    ConsentDecision::Denied | ConsentDecision::Cancelled => {
+                        return Ok(PermissionDecision::Denied);
+                    }
+                }
+            }
+            PolicyOutcome::AutoGrantEligible => {}
+        }
+
+        let now = self.clock.now_unix_seconds()?;
+        let session_id = match request.scope {
+            PermissionScope::Session => Some(caller.session_id().as_str()),
+            PermissionScope::Persistent => None,
+        };
+
+        if self.repository.has_active_grant(
+            caller.application_id(),
+            request.capability,
+            session_id,
+            now,
+        ).map_err(map_repository_error)? {
+            return Ok(PermissionDecision::Granted);
+        }
+
+        self.issue_grant(caller, &request, now)?;
+        Ok(PermissionDecision::Granted)
+    }
+
+    fn list_grants(
+        &self,
+        caller: &AuthenticatedApplication,
+    ) -> Result<Vec<PermissionGrantRecord>, PermissionBrokerError> {
+        self.repository
+            .list_for_application(caller.application_id())
+            .map_err(map_repository_error)
+    }
+
+    fn revoke_grant(
+        &self,
+        caller: &AuthenticatedApplication,
+        grant_id: PermissionGrantId,
+    ) -> Result<(), PermissionBrokerError> {
+        let now = self.clock.now_unix_seconds()?;
+        let existing = self.repository
+            .find_for_application(caller.application_id(), grant_id)
+            .map_err(map_repository_error)?;
+
+        if existing.is_none() {
+            return Err(PermissionBrokerError::GrantNotFound);
+        }
+
+        let revoked = self.repository
+            .revoke(caller.application_id(), grant_id, now)
+            .map_err(map_repository_error)?;
+
+        if revoked {
+            Ok(())
+        } else {
+            Err(PermissionBrokerError::GrantNotFound)
+        }
+    }
+}
+
+fn map_repository_error(error: GrantRepositoryError) -> PermissionBrokerError {
+    match error {
+        GrantRepositoryError::Unavailable
+        | GrantRepositoryError::CorruptRecord
+        | GrantRepositoryError::TransactionFailed => PermissionBrokerError::StorageUnavailable,
+        GrantRepositoryError::PermissionDenied => PermissionBrokerError::PermissionDenied,
+    }
+}
