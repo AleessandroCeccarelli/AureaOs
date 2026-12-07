@@ -35,6 +35,14 @@ use super::AureaCompositor;
 
 const PRIMARY_BUTTON: u32 = 0x110;
 const MOVE_THRESHOLD: f64 = 6.0;
+const RESIZE_HIT_BAND: f64 = 10.0;
+
+#[derive(Debug, Clone, Copy)]
+struct TilingResizeGrab {
+    area: TileRect,
+    axis: crate::tiling::SplitAxis,
+    gap: i32,
+}
 
 /// State for one implicit click grab, optionally promoted to a compositor move.
 pub(crate) struct WindowMoveGrab {
@@ -44,6 +52,7 @@ pub(crate) struct WindowMoveGrab {
     pending_press: Option<ButtonEvent>,
     snap_preview: Option<SnapPreview>,
     split_preview: Option<(WlSurface, WindowSplitPreview)>,
+    resize: Option<TilingResizeGrab>,
 }
 
 impl WindowMoveGrab {
@@ -82,6 +91,69 @@ impl WindowMoveGrab {
             pending_press: None,
             snap_preview: None,
             split_preview: None,
+            resize: None,
+        }
+    }
+
+    /// Creates a divider-resize grab when the primary split of a manual
+    /// two-window layout is hit. Other layouts keep normal pointer ownership.
+    pub(crate) fn new_tiling_resize(
+        compositor: &AureaCompositor,
+        start_data: GrabStartData<AureaCompositor>,
+    ) -> Self {
+        let workspace = compositor.window_manager.active_workspace();
+        let config = compositor.tiling_configs[workspace];
+        let mut resize = None;
+
+        if config.mode == crate::tiling::TilingMode::Manual {
+            if let Some(area) = Self::output_at(compositor, start_data.location) {
+                let windows = compositor.window_manager.mapped_toplevels_for_tiling();
+                if windows.len() == 2 {
+                    let first = windows[0].0.wl_surface();
+                    let second = windows[1].0.wl_surface();
+                    if let (Some(((x1, y1), (w1, h1))), Some(((x2, y2), (w2, h2)))) = (
+                        compositor.window_manager.mapped_toplevel_drag_geometry(first),
+                        compositor.window_manager.mapped_toplevel_drag_geometry(second),
+                    ) {
+                        let gap = config.gap.clamp(0, 128);
+                        let on_area = |x: i32, y: i32| {
+                            x >= area.x && y >= area.y
+                                && x < area.x.saturating_add(area.width)
+                                && y < area.y.saturating_add(area.height)
+                        };
+                        let divider = match config.axis {
+                            crate::tiling::SplitAxis::Horizontal if on_area(x1, y1) && on_area(x2, y2) => {
+                                let edge = x1.saturating_add(w1);
+                                let center = (f64::from(edge) + f64::from(x2)) / 2.0;
+                                (start_data.location.x - center).abs() <= RESIZE_HIT_BAND
+                                    && (y1 - y2).abs() <= RESIZE_HIT_BAND as i32
+                                    && h1 > 0 && h2 > 0
+                            }
+                            crate::tiling::SplitAxis::Vertical if on_area(x1, y1) && on_area(x2, y2) => {
+                                let edge = y1.saturating_add(h1);
+                                let center = (f64::from(edge) + f64::from(y2)) / 2.0;
+                                (start_data.location.y - center).abs() <= RESIZE_HIT_BAND
+                                    && (x1 - x2).abs() <= RESIZE_HIT_BAND as i32
+                                    && w1 > 0 && w2 > 0
+                            }
+                            _ => false,
+                        };
+                        if divider {
+                            resize = Some(TilingResizeGrab { area, axis: config.axis, gap });
+                        }
+                    }
+                }
+            }
+        }
+
+        Self {
+            start_data,
+            surface: None,
+            drag: None,
+            pending_press: None,
+            snap_preview: None,
+            split_preview: None,
+            resize,
         }
     }
 
@@ -201,11 +273,42 @@ impl WindowMoveGrab {
         self.drag.is_some()
     }
 
+    pub(crate) fn is_tiling_resize(&self) -> bool {
+        self.resize.is_some()
+    }
+
+    fn update_tiling_resize(&self, compositor: &mut AureaCompositor, location: Point<f64, Logical>) {
+        let Some(resize) = self.resize else { return; };
+        let (position, extent, minimum) = match resize.axis {
+            crate::tiling::SplitAxis::Horizontal => (location.x, resize.area.x, crate::window_manager::WindowManager::MIN_WINDOW_WIDTH),
+            crate::tiling::SplitAxis::Vertical => (location.y, resize.area.y, crate::window_manager::WindowManager::MIN_WINDOW_HEIGHT),
+        };
+        let available = match resize.axis {
+            crate::tiling::SplitAxis::Horizontal => resize.area.width.saturating_sub(resize.gap.saturating_mul(3)),
+            crate::tiling::SplitAxis::Vertical => resize.area.height.saturating_sub(resize.gap.saturating_mul(3)),
+        };
+        if available < minimum.saturating_mul(2) { return; }
+        let inset_origin = extent.saturating_add(resize.gap);
+        let leading = (position - f64::from(inset_origin) - f64::from(resize.gap) / 2.0)
+            .round() as i32;
+        let raw = (i64::from(leading).saturating_mul(1000) / i64::from(available))
+            .clamp(0, 1000) as u16;
+        let min_ratio = ((i64::from(minimum) * 1000 + i64::from(available) - 1)
+            / i64::from(available)).clamp(100, 500) as u16;
+        let max_ratio = 1000u16.saturating_sub(min_ratio).min(900);
+        let ratio = raw.clamp(min_ratio, max_ratio);
+        let workspace = compositor.window_manager.active_workspace();
+        if compositor.set_workspace_tiling_ratio(workspace, ratio) {
+            compositor.request_all_output_frames();
+        }
+    }
+
     fn finish(&mut self, compositor: &mut AureaCompositor) {
         if let Some(drag) = &mut self.drag {
             drag.finish();
         }
         compositor.window_drag_preview = None;
+        self.resize = None;
     }
 }
 
@@ -217,7 +320,11 @@ impl PointerGrab<AureaCompositor> for WindowMoveGrab {
         _focus: Option<(WlSurface, Point<f64, Logical>)>,
         event: &MotionEvent,
     ) {
-        self.update_window(compositor, event.location);
+        if self.resize.is_some() {
+            self.update_tiling_resize(compositor, event.location);
+        } else {
+            self.update_window(compositor, event.location);
+        }
 
         // Keep the original implicit-click focus while the grab is active.
         // This preserves the established focus lifecycle for the seat.
@@ -240,6 +347,14 @@ impl PointerGrab<AureaCompositor> for WindowMoveGrab {
         handle: &mut PointerInnerHandle<'_, AureaCompositor>,
         event: &ButtonEvent,
     ) {
+        if self.resize.is_some() && event.button == PRIMARY_BUTTON {
+            handle.button(compositor, event);
+            if event.state == ButtonState::Released && handle.current_pressed().is_empty() {
+                handle.unset_grab(self, compositor, event.serial, event.time, true);
+            }
+            return;
+        }
+
         let is_move_button = self.drag.is_some() && event.button == PRIMARY_BUTTON;
         if is_move_button {
             match event.state {
