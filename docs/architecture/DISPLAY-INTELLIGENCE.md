@@ -245,8 +245,7 @@ initial surface creation.
 `OutputMode`; the output manager's mode changes are logical-only and are not
 transactionally applied to an existing KMS surface. Do not claim live mode
 switching, exact selection among colliding native timings, or rollback support
-until that path is implemented and tested. Refresh-rate precision remains
-limited by the current integer `vrefresh()` conversion.
+until that path is implemented and tested. DRM refresh rates are now calculated from the native pixel clock and timing totals, preserving fractional rates such as 59.94 Hz where the kernel exposes the underlying timing. Distinct native timings can still collapse to one logical mode when the public mode model cannot distinguish their full timing identity.
 
 
 ## Historical KMS mode staging implementation (2026-11-27)
