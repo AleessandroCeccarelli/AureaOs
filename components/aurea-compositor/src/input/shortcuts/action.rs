@@ -24,8 +24,6 @@ pub enum ShortcutAction {
     ToggleTilingSplitAxis,
     /// Restore an even 50/50 master split.
     ResetTilingMasterRatio,
-    /// Temporarily show the desktop and restore the previous visible windows on the next press.
-    ToggleShowDesktop,
     /// Open the desktop overview.
     ShowOverview,
     /// Open the overview of all application windows.
