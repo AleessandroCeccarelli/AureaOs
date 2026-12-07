@@ -235,6 +235,44 @@ impl AureaCompositor {
         true
     }
 
+    /// Creates a tab group from two tiled windows in the active workspace.
+    /// The compositor retains membership; presentation and tab hit testing are separate layers.
+    pub fn create_tiling_tab_group(&mut self, first: &WlSurface, second: &WlSurface) -> Option<u64> {
+        let id = self.window_manager.create_tab_group(first, second)?;
+        self.request_all_output_frames();
+        Some(id)
+    }
+
+    /// Adds an ungrouped tiled window to an existing active-workspace group.
+    pub fn add_window_to_tiling_tab_group(&mut self, group_id: u64, surface: &WlSurface) -> bool {
+        if !self.window_manager.add_to_tab_group(group_id, surface) { return false; }
+        self.request_all_output_frames();
+        true
+    }
+
+    /// Activates a tab and transfers keyboard focus to its window.
+    pub fn activate_tiling_tab(&mut self, group_id: u64, surface: &WlSurface) -> bool {
+        if !self.window_manager.activate_tab_group_member(group_id, surface) { return false; }
+        self.window_manager.raise_toplevel(surface);
+        self.focus_surface(Some(surface.clone()));
+        self.refresh_pointer_focus_at_current_location();
+        self.request_all_output_frames();
+        true
+    }
+
+    /// Removes a window from its tab group, dissolving groups with one member.
+    pub fn detach_window_from_tiling_tab_group(&mut self, surface: &WlSurface) -> bool {
+        if self.window_manager.detach_from_tab_group(surface).is_none() { return false; }
+        super::tiling::retile_active_workspace(self);
+        self.request_all_output_frames();
+        true
+    }
+
+    /// Returns tab-group snapshots for the active workspace.
+    pub fn active_tiling_tab_groups(&self) -> Vec<crate::window_manager::TilingTabGroup> {
+        self.window_manager.active_workspace_tab_groups().cloned().collect()
+    }
+
     /// Changes the wallpaper for one workspace without affecting the others.
     ///
     /// The render loop observes the new asset on its next frame and decodes it
