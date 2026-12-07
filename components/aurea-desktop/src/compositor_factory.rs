@@ -9,7 +9,7 @@ use std::io;
 
 use aurea_compositor::service::WaylandCompositorFactory;
 use aurea_desktop_api::{
-    CompositorFactory, CompositorService, ShutdownSignal,
+    CompositorFactory, CompositorService,
     desktop::DockPresentationController,
     desktop_interaction::DesktopInteractionSender,
     display::DisplayColorController,
