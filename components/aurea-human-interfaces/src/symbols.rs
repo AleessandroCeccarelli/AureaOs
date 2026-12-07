@@ -39,6 +39,9 @@ pub enum SymbolName {
     EditDelete,
     Desktop,
     WindowClose,
+    WindowMinimize,
+    WindowMaximize,
+    WindowRestore,
     Document,
     DocumentNew,
     DocumentSearch,
@@ -124,6 +127,9 @@ impl SymbolName {
             Self::EditDelete => ("Delete", "delete"),
             Self::Desktop => ("Desktop", "desktop"),
             Self::WindowClose => ("Dismiss", "dismiss"),
+            Self::WindowMinimize => ("Subtract", "subtract"),
+            Self::WindowMaximize => ("Maximize", "maximize"),
+            Self::WindowRestore => ("Window", "window"),
             Self::Document => ("Document", "document"),
             Self::DocumentNew => ("Document Add", "document_add"),
             Self::DocumentSearch => ("Document Search", "document_search"),
@@ -459,6 +465,18 @@ impl SymbolName {
             }
             ("Window", "window", SymbolVariant::Filled) => {
                 "Window/SVG/ic_fluent_window_24_filled.svg"
+            }
+            ("Subtract", "subtract", SymbolVariant::Regular) => {
+                "Subtract/SVG/ic_fluent_subtract_24_regular.svg"
+            }
+            ("Subtract", "subtract", SymbolVariant::Filled) => {
+                "Subtract/SVG/ic_fluent_subtract_24_filled.svg"
+            }
+            ("Maximize", "maximize", SymbolVariant::Regular) => {
+                "Maximize/SVG/ic_fluent_maximize_24_regular.svg"
+            }
+            ("Maximize", "maximize", SymbolVariant::Filled) => {
+                "Maximize/SVG/ic_fluent_maximize_24_filled.svg"
             }
             ("Zoom In", "zoom_in", SymbolVariant::Regular) => {
                 "Zoom In/SVG/ic_fluent_zoom_in_24_regular.svg"
