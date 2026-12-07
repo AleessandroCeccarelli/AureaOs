@@ -346,4 +346,32 @@ mod tests {
             SnapTarget::Left
         );
     }
+
+    #[test]
+    fn dropping_over_window_builds_adjacent_split_preview() {
+        let target = TileRect::new(100, 100, 1000, 700).unwrap();
+        let preview = split_preview_over_window((120.0, 400.0), target, 8, 320, 240).unwrap();
+        assert_eq!(preview.axis, super::super::SplitAxis::Horizontal);
+        assert_eq!(preview.dragged_rect.x, target.x);
+        assert!(preview.target_rect.x > preview.dragged_rect.x);
+        assert_eq!(
+            preview.target_rect.x,
+            preview.dragged_rect.x + preview.dragged_rect.width + 8
+        );
+    }
+
+    #[test]
+    fn dropping_over_window_rejects_too_small_split_geometry() {
+        let target = TileRect::new(100, 100, 500, 300).unwrap();
+        assert!(split_preview_over_window((110.0, 250.0), target, 8, 320, 240).is_none());
+    }
+
+    #[test]
+    fn dropping_over_window_selects_vertical_split_near_top_or_bottom() {
+        let target = TileRect::new(100, 100, 1000, 700).unwrap();
+        let preview = split_preview_over_window((600.0, 110.0), target, 8, 320, 240).unwrap();
+        assert_eq!(preview.axis, super::super::SplitAxis::Vertical);
+        assert_eq!(preview.dragged_rect.y, target.y);
+        assert!(preview.target_rect.y > preview.dragged_rect.y);
+    }
 }
