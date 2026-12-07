@@ -20,6 +20,17 @@ pub(super) fn resolve(keysym: u32, modifiers: ModifiersState) -> Option<Shortcut
         return Some(ShortcutAction::DismissPanel);
     }
 
+    // Match the Windows 11 Show Desktop binding without consuming
+    // Ctrl/Alt/Shift combinations intended for applications.
+    if keysym == keysyms::KEY_d
+        && modifiers.logo
+        && !modifiers.ctrl
+        && !modifiers.alt
+        && !modifiers.shift
+    {
+        return Some(ShortcutAction::ToggleShowDesktop);
+    }
+
     // The standalone Super key opens the application Launcher. Modified
     // Super combinations remain available to workspace and application shortcuts.
     if matches!(keysym, keysyms::KEY_Super_L | keysyms::KEY_Super_R)
