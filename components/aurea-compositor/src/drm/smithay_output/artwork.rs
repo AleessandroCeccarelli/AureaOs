@@ -115,6 +115,54 @@ impl SmithayDrmOutput {
             .prepare(renderer, key, snapshot.clone())
             .map_err(|error| format!("AureaOS Dock surface upload failed: {error}"))?;
 
+        // A soft offset shadow gives the floating Dock the same depth
+        // language as the Launcher without introducing a separate material.
+        let shadow_key = DesktopIconTextureKey {
+            asset_id: "system:aurea-dock-shadow",
+            revision: 1,
+            pixel_size: texture_width.max(texture_height),
+        };
+        if !self.desktop_artwork_snapshots.contains_key(&shadow_key) {
+            self.desktop_artwork_snapshots.insert(
+                shadow_key,
+                Some(dock_surface_snapshot(
+                    texture_width,
+                    texture_height,
+                    [0, 0, 0],
+                    [0, 0, 0],
+                    0.18,
+                    radius_x,
+                    radius_y,
+                )?),
+            );
+        }
+        let shadow = self
+            .desktop_artwork_snapshots
+            .get(&shadow_key)
+            .and_then(Option::as_ref)
+            .ok_or_else(|| "AureaOS Dock shadow snapshot is unavailable".to_owned())?;
+        self.desktop_artwork_cache
+            .prepare(renderer, shadow_key, shadow.clone())
+            .map_err(|error| format!("AureaOS Dock shadow upload failed: {error}"))?;
+        let shadow_location = (
+            f64::from(dock.surface.x * scale as f32),
+            f64::from((dock.surface.y + 5.0) * scale as f32 + offset_y * scale),
+        );
+        let shadow_size = (
+            i32::try_from(render_width + 8).map_err(|_| "Dock shadow width exceeds GLES bounds")?,
+            i32::try_from(render_height + 8).map_err(|_| "Dock shadow height exceeds GLES bounds")?,
+        );
+        if let Some(element) = self.desktop_artwork_cache.render_element_with_alpha(
+            &shadow_key,
+            shadow_location,
+            shadow_size,
+            scale,
+            motion_alpha,
+            smithay::backend::renderer::element::Kind::Unspecified,
+        ) {
+            elements.insert(0, element.into());
+        }
+
         let location = (
             f64::from(dock.surface.x) * scale,
             (f64::from(dock.surface.y) + offset_y) * scale,
