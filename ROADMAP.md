@@ -282,3 +282,15 @@ The first Fedora Linux 45 Live image was generated and structurally inspected, b
 
 Friday's work must begin by inspecting the existing ISO's initramfs read-only. Only after identifying the cause should the pipeline be changed. The fix must also preserve the workspace and caches after successful builds and validate initramfs contents, not merely the existence of an ISO file.
 
+### Window organization — Overview, App Exposé and tab groups
+
+The next window-management feature block follows the interaction principles of COSMIC while retaining AureaOS identity and its native Smithay/GLES2 compositor:
+
+1. Build the visual Overview opened with `Super+Tab`, showing all four workspaces as cards with their window thumbnails and tile/group structure.
+2. Build App Exposé opened with `Super+Ctrl+Down`, showing all mapped windows in the active workspace as selectable cards. Include inactive tabs from tab groups.
+3. Promote tabbed stacking from a layout preference into a first-class group node owned by the compositor. Each group has one active member, a tab strip, stable membership and workspace scope.
+4. Add pointer and keyboard interactions to create groups, switch tabs, detach members, activate windows from Overview/App Exposé and move windows between workspace cards.
+5. Keep Alt+Tab as the compact conventional window switcher. Overview, App Exposé and Launcher remain separate surfaces with distinct purposes.
+6. Implement Shell previews and controls as presentations of compositor-owned state; do not duplicate tiling geometry or group membership in Shell.
+
+The design contract is documented in `aurea-human-interfaces/DESKTOP-EXPERIENCE-SPEC.md`. These features are planned and are not represented as complete runtime functionality.
