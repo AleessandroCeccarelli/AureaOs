@@ -1326,6 +1326,31 @@ impl SmithayDrmOutput {
                 // immediately afterwards and remains the topmost scene item.
                 elements.insert(0, element.into());
             }
+
+            let label_key = context_menu_labels_key(scene.context_menu_theme(), scene.locale());
+            if !self.desktop_artwork_snapshots.contains_key(&label_key) {
+                self.desktop_artwork_snapshots.insert(
+                    label_key,
+                    Some(context_menu_labels_snapshot(scene.context_menu_theme(), scene.locale())?),
+                );
+            }
+            let labels = self
+                .desktop_artwork_snapshots
+                .get(&label_key)
+                .and_then(Option::as_ref)
+                .ok_or_else(|| "Context menu localized labels are unavailable".to_owned())?;
+            self.desktop_artwork_cache
+                .prepare(renderer, label_key, labels.clone())
+                .map_err(|error| format!("Context menu localized label upload failed: {error}"))?;
+            if let Some(element) = self.desktop_artwork_cache.render_element(
+                &label_key,
+                location,
+                size,
+                target.effective_scale(),
+                smithay::backend::renderer::element::Kind::Unspecified,
+            ) {
+                elements.insert(0, element.into());
+            }
         }
 
         Ok(())
@@ -1589,6 +1614,45 @@ fn panel_dimmer_snapshot() -> Result<ShmBufferSnapshot, String> {
     }
     ShmBufferSnapshot::from_rgba8(SIZE as u32, SIZE as u32, pixels)
         .map_err(|error| format!("AureaOS panel dimmer is invalid: {error}"))
+}
+
+fn context_menu_labels_key(theme: DesktopTheme, locale: Locale) -> DesktopIconTextureKey {
+    let locale_revision = locale
+        .language_tag()
+        .bytes()
+        .fold(0_u64, |hash, byte| hash.wrapping_mul(31).wrapping_add(u64::from(byte)));
+    let theme_revision = match theme {
+        DesktopTheme::Light => 1,
+        DesktopTheme::Dark => 2,
+    };
+    DesktopIconTextureKey {
+        asset_id: "system:context-menu-localized-labels",
+        revision: (locale_revision << 2) | theme_revision,
+        pixel_size: 256,
+    }
+}
+
+fn context_menu_labels_snapshot(
+    theme: DesktopTheme,
+    locale: Locale,
+) -> Result<ShmBufferSnapshot, String> {
+    const SIZE: usize = 256;
+    let foreground = match theme {
+        DesktopTheme::Light => [38, 52, 73],
+        DesktopTheme::Dark => [238, 244, 255],
+    };
+    let mut pixels = vec![0_u8; SIZE * SIZE * 4];
+    let labels = [
+        SettingsText::CreateFolder.resolve(locale),
+        SettingsText::UseAsWallpaper.resolve(locale),
+        SettingsText::DisplaySettings.resolve(locale),
+        SettingsText::Personalization.resolve(locale),
+    ];
+    for (label, baseline) in labels.into_iter().zip([39, 75, 111, 147]) {
+        draw_ui_text(&mut pixels, SIZE, SIZE, label, 48, baseline, 14.0, foreground)?;
+    }
+    ShmBufferSnapshot::from_rgba8(SIZE as u32, SIZE as u32, pixels)
+        .map_err(|error| format!("AureaOS localized context-menu labels are invalid: {error}"))
 }
 
 fn launcher_power_label_key(
