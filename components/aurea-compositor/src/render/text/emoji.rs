@@ -353,3 +353,31 @@ pub(super) fn blend_rgba_frame(
 
     Ok(())
 }
+
+
+impl AnimatedEmoji {
+    /// Composites the frame selected at elapsed time into the UI canvas.
+    ///
+    /// The decoded frame is borrowed; no per-frame pixel clone is performed.
+    pub(super) fn draw_at(
+        &self,
+        destination: &mut [u8],
+        canvas_width: usize,
+        canvas_height: usize,
+        elapsed: Duration,
+        left: i32,
+        top: i32,
+    ) -> Result<(), String> {
+        let frame = self.frame_at(elapsed);
+        blend_rgba_frame(
+            destination,
+            canvas_width,
+            canvas_height,
+            frame.pixels(),
+            frame.width() as usize,
+            frame.height() as usize,
+            left,
+            top,
+        )
+    }
+}
