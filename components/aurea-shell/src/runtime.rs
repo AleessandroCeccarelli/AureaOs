@@ -23,7 +23,7 @@ use aurea_desktop_api::desktop::{
 };
 use aurea_desktop_api::desktop_interaction::{
     DesktopInteraction, DesktopInteractionReceiver, DesktopSelectionController,
-    LocalePreferenceController, PowerConfirmationController, PowerConfirmationPresentation,
+    ActiveLocaleController, LocalePreferenceController, PowerConfirmationController, PowerConfirmationPresentation,
 };
 use aurea_desktop_api::input::{
     DesktopPointerBehaviorController, DesktopPointerBehaviorSettings, InputDeviceId,
@@ -59,6 +59,7 @@ pub struct ShellRuntime {
     desktop_selection: DesktopSelectionController,
     power_confirmation: PowerConfirmationController,
     locale_preference: LocalePreferenceController,
+    active_locale: ActiveLocaleController,
     power_request_receiver: Option<Receiver<PowerRequestSnapshot>>,
     pending_power_request: Option<PowerRequestSnapshot>,
     power_confirmation_handle: Option<ShellConfirmationHandle<LogindBackend>>,
@@ -145,6 +146,7 @@ impl ShellRuntime {
             desktop_selection: DesktopSelectionController::default(),
             power_confirmation: PowerConfirmationController::default(),
             locale_preference: LocalePreferenceController::default(),
+            active_locale: ActiveLocaleController::default(),
             power_request_receiver: None,
             pending_power_request: None,
             power_confirmation_handle: None,
@@ -298,6 +300,8 @@ impl ShellRuntime {
         self.desktop_selection = interactions.selection_controller();
         self.power_confirmation = interactions.power_confirmation_controller();
         self.locale_preference = interactions.locale_preference_controller();
+        self.active_locale = interactions.active_locale_controller();
+        self.active_locale.set(self.desktop.settings.locale().language_tag());
 
         while self.state() == ShellState::Running {
             match receiver.recv_timeout(Duration::from_millis(50)) {
@@ -629,6 +633,7 @@ impl ShellRuntime {
     pub fn set_locale_preference(&mut self, locale: Locale) -> std::io::Result<()> {
         LocalePreferencesStore::new()?.save(locale)?;
         self.desktop.settings.set_locale(locale);
+        self.active_locale.set(locale.language_tag());
         Ok(())
     }
 
