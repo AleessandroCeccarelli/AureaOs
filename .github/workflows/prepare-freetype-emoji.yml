@@ -49,7 +49,7 @@ jobs:
               path.write_text(content)
           PY
       - name: Resolve lockfile without upgrading unrelated dependencies
-        run: cargo update --workspace --package freetype-rs
+        run: cargo check -p aurea-compositor
       - name: Verify locked compositor build
         run: cargo check --locked -p aurea-compositor
       - name: Open dependency and lockfile pull request
