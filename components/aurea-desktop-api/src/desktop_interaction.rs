@@ -131,6 +131,41 @@ impl DesktopSelectionController {
     }
 }
 
+/// Observable state of the most recent interface-language request.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub enum LocalePreferenceStatus {
+    #[default]
+    Idle,
+    Pending { language_tag: String },
+    Saved { language_tag: String },
+    Failed { language_tag: String, reason: String },
+}
+
+/// Shared status channel for the future Settings language picker.
+#[derive(Debug, Clone, Default)]
+pub struct LocalePreferenceController {
+    status: std::sync::Arc<std::sync::RwLock<LocalePreferenceStatus>>,
+}
+
+impl LocalePreferenceController {
+    pub fn mark_pending(&self, language_tag: String) {
+        *self.status.write().unwrap_or_else(std::sync::PoisonError::into_inner) =
+            LocalePreferenceStatus::Pending { language_tag };
+    }
+
+    pub fn complete(&self, language_tag: String, result: Result<(), String>) {
+        let status = match result {
+            Ok(()) => LocalePreferenceStatus::Saved { language_tag },
+            Err(reason) => LocalePreferenceStatus::Failed { language_tag, reason },
+        };
+        *self.status.write().unwrap_or_else(std::sync::PoisonError::into_inner) = status;
+    }
+
+    pub fn snapshot(&self) -> LocalePreferenceStatus {
+        self.status.read().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
+    }
+}
+
 /// Sends semantic interactions from the compositor to the shell.
 #[derive(Clone)]
 pub struct DesktopInteractionSender {
@@ -140,6 +175,7 @@ pub struct DesktopInteractionSender {
     context_menu_position: std::sync::Arc<std::sync::RwLock<Option<DesktopPosition>>>,
     active_panel: std::sync::Arc<std::sync::RwLock<Option<DesktopPanelKind>>>,
     power_confirmation: PowerConfirmationController,
+    locale_preference: LocalePreferenceController,
 }
 
 impl DesktopInteractionSender {
@@ -151,9 +187,28 @@ impl DesktopInteractionSender {
         &self,
         language_tag: impl Into<String>,
     ) -> Result<(), SendError<DesktopInteraction>> {
-        self.send(DesktopInteraction::SetLocale {
-            language_tag: language_tag.into(),
-        })
+        let language_tag = language_tag.into();
+        self.locale_preference.mark_pending(language_tag.clone());
+        let result = self.send(DesktopInteraction::SetLocale {
+            language_tag: language_tag.clone(),
+        });
+        if result.is_err() {
+            self.locale_preference.complete(
+                language_tag,
+                Err("The AureaOS Shell is not available".to_owned()),
+            );
+        }
+        result
+    }
+
+    /// Returns the latest language preference request status.
+    pub fn locale_preference_status(&self) -> LocalePreferenceStatus {
+        self.locale_preference.snapshot()
+    }
+
+    /// Returns the shared locale preference status controller.
+    pub fn locale_preference_controller(&self) -> LocalePreferenceController {
+        self.locale_preference.clone()
     }
 
     /// Returns the shared desktop selection projection.
@@ -327,6 +382,7 @@ pub struct DesktopInteractionReceiver {
     receiver: Receiver<DesktopInteraction>,
     selection: DesktopSelectionController,
     power_confirmation: PowerConfirmationController,
+    locale_preference: LocalePreferenceController,
 }
 
 impl DesktopInteractionReceiver {
@@ -354,6 +410,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
     let context_menu_position = std::sync::Arc::new(std::sync::RwLock::new(None));
     let active_panel = std::sync::Arc::new(std::sync::RwLock::new(None));
     let power_confirmation = PowerConfirmationController::default();
+    let locale_preference = LocalePreferenceController::default();
     (
         DesktopInteractionSender {
             sender,
@@ -362,11 +419,13 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             context_menu_position: context_menu_position.clone(),
             active_panel: active_panel.clone(),
             power_confirmation: power_confirmation.clone(),
+            locale_preference: locale_preference.clone(),
         },
         DesktopInteractionReceiver {
             receiver,
             selection,
             power_confirmation,
+            locale_preference,
         },
     )
 }
