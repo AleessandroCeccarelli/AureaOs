@@ -119,7 +119,7 @@ done
     printf 'Source: Microsoft Fluent UI System Icons (MIT)\n'
     printf 'Actions: shutdown, restart, suspend\n'
     printf 'Symbols: Power (shutdown), Arrow Clockwise (restart), Pause (standby)\n'
-printf 'Locale: Italian default labels; runtime locale-aware artwork remains future work\n'
+printf 'Locale: symbols only; labels are rendered at runtime from shared catalogs\n'
     printf 'Sizes: %s\n' "${SIZES[*]}"
     printf 'Format: tightly packed RGBA8\n'
 } > "${OUTPUT_ROOT}/EXPORT-MANIFEST.txt"
