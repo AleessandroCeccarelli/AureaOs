@@ -339,6 +339,37 @@ mod tests {
     }
 
     #[test]
+    fn pointer_selection_accepts_valid_zone_and_window_indices() {
+        let zones = SnapLayoutPreset::FourAreas.zones(output(), 8).unwrap();
+        let offer = SnapAssistOffer {
+            zones: zones[1..].to_vec(),
+            windows: vec!["first".into(), "second".into()],
+        };
+        let mut selection = SnapAssistSelection::first(&offer).unwrap();
+
+        assert!(selection.select_zone(1, &offer));
+        assert_eq!(selection.zone_index(), 1);
+        assert!(selection.select_window(1, &offer));
+        assert_eq!(selection.window_index(), 1);
+        assert!(!selection.select_zone(99, &offer));
+        assert!(!selection.select_window(99, &offer));
+        assert_eq!(selection.zone_index(), 1);
+        assert_eq!(selection.window_index(), 1);
+    }
+
+    #[test]
+    fn selecting_the_current_pointer_target_does_not_report_a_change() {
+        let offer = SnapAssistOffer {
+            zones: SnapLayoutPreset::TwoColumns.zones(output(), 8).unwrap(),
+            windows: vec!["first".into()],
+        };
+        let mut selection = SnapAssistSelection::first(&offer).unwrap();
+
+        assert!(!selection.select_zone(0, &offer));
+        assert!(!selection.select_window(0, &offer));
+    }
+
+    #[test]
     fn selection_cannot_be_created_for_an_empty_offer() {
         let offer = SnapAssistOffer {
             zones: Vec::new(),
