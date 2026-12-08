@@ -538,3 +538,6 @@ Window-move and manual-divider resize grabs now capture the workspace in which t
 
 
 **Snap Assist output lifecycle — 8 December 2026:** after a successful transactional output reconciliation, the compositor now checks whether an enabled output still has the exact logical rectangle that owns the open offer. If the monitor is unplugged, disabled, or its logical geometry changes, Snap Assist is dismissed and surviving outputs are scheduled for redraw. Failed output publication keeps the previous topology and does not invalidate the offer. This source-only change has not been built or tested; Fedora validation remains scheduled after pull.
+
+
+**Snap Assist window-state reconciliation — 8 December 2026:** minimize, maximize/restore, explicit compositor resize, tab activation and tab detachment now reconcile an open offer immediately. This refreshes live candidate bounds after geometry changes and removes candidates that cease to be visible when a tab is switched or a window is minimized. The offer does not silently re-add newly visible windows after it was created, keeping its candidate set stable for the duration of the interaction. Source changes only; no formatting, tests, build, cargo check, CI or ISO run has been performed.
