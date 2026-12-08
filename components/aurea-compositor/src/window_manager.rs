@@ -450,6 +450,11 @@ impl WindowManager {
         }) else {
             return false;
         };
+        // A repeated Dock/window-manager request must not replay the minimize
+        // transition or trigger another workspace retile and focus handoff.
+        if window.minimized {
+            return false;
+        }
         window.minimized = true;
 
         // If the minimized surface was the visible tab, promote the first
