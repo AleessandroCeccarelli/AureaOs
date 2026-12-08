@@ -449,13 +449,15 @@ impl EmojiAnimationCache {
         }
         for (key, result) in completed {
             self.pending.remove(&key);
-            match result.and_then(|decoded| {
-                AnimatedEmoji::from_decoded(decoded)
-                    .map_err(|_| aurea_media::DecodeError::DecoderFailure)
-            }) {
-                Ok(animation) => {
-                    self.active.insert(key, animation);
-                }
+            match result {
+                Ok(decoded) => match AnimatedEmoji::from_decoded(decoded) {
+                    Ok(animation) => {
+                        self.active.insert(key, animation);
+                    }
+                    Err(error) => {
+                        tracing::warn!(emoji_key = %key, %error, "Animated emoji timeline rejected");
+                    }
+                },
                 Err(error) => {
                     tracing::warn!(emoji_key = %key, %error, "Animated emoji decode failed");
                 }
