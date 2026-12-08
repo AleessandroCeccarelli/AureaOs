@@ -4,7 +4,8 @@
 
 **Status:** Initial product direction  
 **Visual source of truth:** `design-system/tokens/index.css`  
-**Localization source:** `components/aurea-human-interfaces/src/localization.rs`
+**Locale registry:** `components/aurea-human-interfaces/src/localization.rs`  
+**Settings message catalogs:** `components/aurea-human-interfaces/src/localization/settings_text.rs`
 
 ## 1. Product direction
 
@@ -71,7 +72,7 @@ Initial locale set: Italian; English (United States and United Kingdom); German;
 
 - Every user-visible string uses a stable message identifier; translated text is never used as a program identifier.
 - Locale identity and persisted preferences use canonical BCP 47 tags. English (United States) and English (United Kingdom) remain distinct regional choices.
-- The initial locale registry recognizes all 12 listed locale choices. Until a complete translation catalog is supplied for a locale, the interface falls back consistently to US English rather than mixing languages.
+- The initial locale registry recognizes all 12 listed locale choices. Complete initial Settings message catalogs are supplied for Italian, US English, German, French, Spanish, Brazilian Portuguese, Dutch, Polish, Russian, Japanese and Simplified Chinese. UK English currently uses the US English catalog until regional wording is added.
 - Interface language is independent from keyboard layout; changing one must never silently change the other.
 - Right-to-left languages, including Arabic, are deferred until AureaOS has complete bidirectional text and mirrored-layout support. They are not included in the initial locale registry.
 - Locale tags are normalized by language, so regional variants such as `it_IT` and `en-GB` resolve correctly.
@@ -82,9 +83,10 @@ Initial locale set: Italian; English (United States and United Kingdom); German;
 
 ## 7. Implementation order
 
-1. Shared locale registry, canonical language tags and fallback behavior.
-2. Persisted language preference and host-locale detection for all supported locales.
-3. Native Settings window, sidebar, category navigation and search.
+1. Shared locale registry, canonical language tags and fallback behavior. (Implemented.)
+2. Persisted language preference and host-locale detection for all supported locales. (Implemented.)
+3. Initial Settings message catalogs for the selected languages. (Implemented; UK English uses the US English catalog for now.)
+4. Native Settings window, sidebar, category navigation and search.
 4. Connect existing appearance, pointer, touchpad, display and Night Light controls.
 5. Add service-backed Network, Bluetooth, Sound and Power sections as their services become available.
 6. Add accessibility, privacy/security and About details.
