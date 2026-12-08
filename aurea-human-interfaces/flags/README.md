@@ -1,6 +1,6 @@
 # AureaOS locale flag artwork
 
-The 12 4:3 SVG source flags in this directory are vendored from
+The 7 4:3 SVG source flags in this directory are vendored from
 [flag-icons](https://github.com/lipis/flag-icons), distributed under the
 MIT license. The upstream license is retained in `source/LICENSE`.
 
