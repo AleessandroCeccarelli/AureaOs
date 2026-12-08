@@ -8,9 +8,13 @@ Approved product direction and implementation contract. This document defines in
 
 ## Product direction
 
-Aurea Intelligence is the system-level AI orchestration service for AureaOS. It makes AI capabilities available consistently to Quaero, the desktop, first-party applications and authorized third-party applications.
+**Aurea Intelligence is not itself an AI model. It is AureaOS's stable system integration point (the host/runtime) into which AI provider modules are installed.** Its job is to connect the operating system and its applications to whichever AI module the user configures, while keeping the same system APIs, permissions, context rules and user experience.
 
-ChatGPT is the first planned remote provider. It is an adapter behind a provider-neutral contract, not the owner of the desktop and not a hard dependency for boot, login, input, search or basic desktop operation. Additional remote and local providers may be added without changing clients.
+ChatGPT is the first planned provider module. Tomorrow it could be replaced or joined by other remote providers or local models. Adding, removing or changing a provider must not require rewriting the desktop, Quaero or application integrations: clients talk only to Aurea Intelligence's provider-neutral contracts. Provider-specific protocols and SDKs remain inside their respective modules.
+
+Aurea Intelligence also separates AI-provider connectivity from operating-system capabilities. A provider module does not receive arbitrary access to the machine. When an operation needs files, microphone, screen content, clipboard or a desktop action, it requests the corresponding typed capability through AureaOS APIs and the system permission broker. AureaOS supplies only the authorized interface and scope. If access is not granted, unavailable or unsupported, the operation must report that clearly; the provider cannot bypass the boundary. This makes access behavior consistent across providers instead of depending on what an individual AI agent happens to be able to access.
+
+Aurea Intelligence is not a hard dependency for boot, login, input, search or basic desktop operation.
 
 Quaero owns the conversational/search experience. Aurea Intelligence owns provider selection, request lifecycle, context assembly, privacy policy, capability authorization and audit metadata. The compositor remains a renderer and input/window authority; it must never call a model or upload screen content itself.
 
@@ -35,14 +39,14 @@ Capabilities are separate. Dictation does not imply ambient microphone access. S
 
 ## Architecture and ownership
 
-Keep implementation modular. Proposed modules, initially within a small aurea-intelligence workspace component unless a concrete process boundary requires otherwise:
+Keep implementation modular. Aurea Intelligence is the stable host and contract boundary; provider modules are replaceable integrations, not owners of system resources. Proposed modules, initially within a small aurea-intelligence workspace component unless a concrete process boundary requires otherwise:
 
 - provider: provider-neutral request, response, streaming, capability and error contracts.
 - providers/chatgpt: ChatGPT API adapter, authentication integration and provider-specific protocol translation.
 - providers/local: future local inference adapter; no local model is required for the first integration.
 - orchestrator: provider selection, request lifecycle, retries, cancellation, timeouts and bounded concurrency.
 - context: typed context sources and explicit context assembly; no ambient unrestricted desktop scrape.
-- permissions: capability checks, consent, session grants, revocation and operation-time revalidation through the Aurea permission broker.
+- permissions: capability checks, consent, session grants, revocation and operation-time revalidation through the Aurea permission broker. This is the only route for provider modules to use protected OS capabilities; providers never receive ambient or unrestricted desktop access.
 - privacy: data classification, redaction, disclosure summary, retention policy and local/remote routing.
 - speech: microphone session, audio framing, speech recognition and text insertion adapters.
 - screen: user-selected screen/window capture, OCR and structured visual context.
@@ -54,7 +58,7 @@ Clients depend on aurea-desktop-api contracts, not provider SDKs. Provider-speci
 
 ## Provider contract
 
-A provider adapter exposes a stable asynchronous interface with provider identity and availability, supported modalities and model capabilities, request submission and streaming events, cancellation, typed errors, bounded request/response sizes, deadlines and usage metadata where available.
+A provider adapter exposes a stable asynchronous interface with provider identity and availability, supported modalities and model capabilities, request submission and streaming events, cancellation, typed errors, bounded request/response sizes, deadlines and usage metadata where available. The adapter contract concerns model inference only; it does not grant filesystem, screen, microphone, clipboard, network or desktop-control privileges. Those are separate AureaOS capabilities mediated by system-owned services and permissions.
 
 The orchestrator owns the request ID, cancellation token, deadline, selected provider, permission snapshot and provenance. Stream chunks are untrusted data and are rendered as text until a separate, explicitly authorized action is confirmed.
 
