@@ -81,12 +81,17 @@ impl SnapAssistSession {
 
     pub(super) fn presentation(&self) -> Option<crate::render::SnapAssistPresentation> {
         let selected_zone = *self.offer.zones.get(self.selection.zone_index())?;
-        let candidate_bounds = self.offer.windows.iter().filter_map(|id| {
-            self.candidates
-                .iter()
-                .find(|(candidate_id, _, _)| candidate_id == id)
-                .map(|(_, _, bounds)| *bounds)
-        }).collect();
+        let candidate_bounds = self
+            .offer
+            .windows
+            .iter()
+            .filter_map(|id| {
+                self.candidates
+                    .iter()
+                    .find(|(candidate_id, _, _)| candidate_id == id)
+                    .map(|(_, _, bounds)| *bounds)
+            })
+            .collect();
         Some(crate::render::SnapAssistPresentation {
             output: self.output,
             zones: self.offer.zones.clone(),
@@ -152,7 +157,9 @@ impl AureaCompositor {
         let candidate_surfaces: Vec<_> = visible
             .iter()
             .enumerate()
-            .map(|(index, (surface, bounds))| (format!("candidate-{index}"), surface.clone(), *bounds))
+            .map(|(index, (surface, bounds))| {
+                (format!("candidate-{index}"), surface.clone(), *bounds)
+            })
             .collect();
 
         let Some(dragged_index) = visible
@@ -175,15 +182,11 @@ impl AureaCompositor {
         );
         let retained_candidates = candidate_surfaces
             .into_iter()
-             .filter(|(id, _, _)| offer.windows.iter().any(|candidate| candidate == id))
+            .filter(|(id, _, _)| offer.windows.iter().any(|candidate| candidate == id))
             .collect();
 
-        self.snap_assist = SnapAssistSession::new(
-            output,
-            workspace,
-            offer,
-            retained_candidates,
-        );
+        self.snap_assist =
+            SnapAssistSession::new(output, workspace, offer, retained_candidates);
         self.request_all_output_frames();
     }
 }
