@@ -404,7 +404,7 @@ impl SettingsText {
             (Locale::Portuguese, Self::SearchPlaceholder) => "Pesquisar nas configurações",
             (Locale::Portuguese, Self::General) => "Geral",
             (Locale::Portuguese, Self::Appearance) => "Aparência",
-            (Locale::Portuguese, Self::DisplayVideo) => "Ecrã e vídeo",
+            (Locale::Portuguese, Self::DisplayVideo) => "Tela e vídeo",
             (Locale::Portuguese, Self::Network) => "Rede",
             (Locale::Portuguese, Self::BluetoothDevices) => "Bluetooth e dispositivos",
             (Locale::Portuguese, Self::Sound) => "Som",
@@ -664,6 +664,50 @@ mod tests {
         assert_eq!(Locale::EnglishUnitedStates.flag_asset_name(), "us");
         assert_eq!(Locale::EnglishUnitedKingdom.flag_asset_name(), "gb");
         assert_eq!(Locale::EnglishUnitedStates.native_name(), "English (United States)");
+    }
+
+    #[test]
+    fn translated_settings_catalogs_have_native_titles_and_category_labels() {
+        let locales = [
+            Locale::German,
+            Locale::French,
+            Locale::Spanish,
+            Locale::Portuguese,
+            Locale::Dutch,
+            Locale::Polish,
+            Locale::Russian,
+            Locale::Japanese,
+            Locale::ChineseSimplified,
+        ];
+
+        for locale in locales {
+            assert_ne!(
+                SettingsText::WindowTitle.resolve(locale),
+                "Settings",
+                "missing Settings title translation for {}",
+                locale.language_tag()
+            );
+            assert_ne!(
+                SettingsText::Network.resolve(locale),
+                "Network",
+                "missing Network translation for {}",
+                locale.language_tag()
+            );
+            assert_ne!(
+                SettingsText::PowerShutdown.resolve(locale),
+                "Shut down",
+                "missing power action translation for {}",
+                locale.language_tag()
+            );
+        }
+    }
+
+    #[test]
+    fn deferred_languages_fall_back_to_us_english() {
+        assert_eq!(
+            Locale::from_language_tag("ar-SA"),
+            Locale::EnglishUnitedStates
+        );
     }
 
     #[test]
