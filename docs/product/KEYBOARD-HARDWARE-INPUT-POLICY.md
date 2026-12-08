@@ -64,6 +64,14 @@ Brightness of the display and brightness of the keyboard are separate controls a
 - Treat vendor-specific keys as optional capabilities. Unknown events must not crash the compositor or be misinterpreted as ordinary text.
 - Do not promise support for a hardware feature that firmware handles internally and does not expose to the operating system.
 
+## Num Lock default
+
+- Num Lock is enabled by default when the AureaOS keyboard session is initialized.
+- The physical Num Lock key remains available and toggles between numeric keypad input and its standard navigation behavior.
+- Applying a keyboard layout must not silently leave Num Lock disabled; the default is re-applied after the keymap is replaced.
+- This default does not imply that every keyboard exposes a physical Num Lock LED. Hardware indicators are supported only when the device/backend exposes them.
+- Persisting an explicit user override across sessions belongs to the future keyboard-preferences store and must not be claimed until implemented.
+
 ## Configuration and user experience
 
 The future keyboard settings area should expose, as the corresponding services become available:
