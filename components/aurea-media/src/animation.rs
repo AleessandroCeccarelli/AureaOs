@@ -12,7 +12,7 @@ use std::{
     time::Duration,
 };
 
-use image::{AnimationDecoder, Frame};
+use image::{AnimationDecoder, Frame, ImageDecoder};
 use image::metadata::LoopCount;
 
 use crate::{DecodeError, DecodeLimits};
@@ -97,8 +97,12 @@ pub fn decode_animation(
     match format {
         AnimationFormat::Png => decode_apng(input, limits),
         AnimationFormat::WebP => {
-            let decoder = image::codecs::webp::WebPDecoder::new(Cursor::new(input))
+            let mut decoder = image::codecs::webp::WebPDecoder::new(Cursor::new(input))
                 .map_err(map_image_error)?;
+            if !decoder.has_animation() {
+                return Err(DecodeError::UnsupportedFormat);
+            }
+            decoder.set_limits(backend_limits(limits)).map_err(map_image_error)?;
             collect_frames(decoder, limits)
         }
     }
