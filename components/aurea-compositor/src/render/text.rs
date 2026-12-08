@@ -159,7 +159,12 @@ pub(crate) fn draw_ui_text(
     let expected_len = canvas_width.checked_mul(canvas_height)
         .and_then(|area| area.checked_mul(4))
         .ok_or_else(|| "Text canvas dimensions overflow".to_owned())?;
-    if canvas_width == 0 || canvas_height == 0 || pixels.len() != expected_len {
+    if canvas_width == 0
+        || canvas_height == 0
+        || canvas_width > i32::MAX as usize
+        || canvas_height > i32::MAX as usize
+        || pixels.len() != expected_len
+    {
         return Err("Text canvas has invalid RGBA dimensions".to_owned());
     }
     if !pixel_size.is_finite() || !(1.0..=256.0).contains(&pixel_size) {
@@ -191,8 +196,10 @@ pub(crate) fn draw_ui_text(
                 let glyph_index = u16::try_from(glyph_info.glyph_id)
                     .map_err(|_| "Shaper returned a glyph index outside font bounds".to_owned())?;
                 let (metrics, coverage) = font.rasterizer().rasterize_indexed(glyph_index, pixel_size);
-                let glyph_left = (pen_x + glyph_position.x_offset as f32 * scale).round() as i32 + metrics.xmin;
-                let glyph_baseline = baseline_y - (glyph_position.y_offset as f32 * scale).round() as i32;
+                let glyph_left = ((pen_x + glyph_position.x_offset as f32 * scale).round() as i32)
+                    .saturating_add(metrics.xmin);
+                let glyph_baseline = baseline_y
+                    .saturating_sub((glyph_position.y_offset as f32 * scale).round() as i32);
                 blend_glyph(pixels, canvas_width, canvas_height, &metrics, &coverage, glyph_left, glyph_baseline, color);
                 pen_x += glyph_position.x_advance as f32 * scale;
                 if !pen_x.is_finite() {
@@ -284,5 +291,15 @@ mod tests {
         let mut pixels = vec![0; 4];
         assert!(super::draw_ui_text(&mut pixels, 0, 1, "A", 0, 1, 12.0, [0; 3]).is_err());
         assert!(super::draw_ui_text(&mut pixels, 1, 1, "A", 0, 1, f32::NAN, [0; 3]).is_err());
+        assert!(super::draw_ui_text(
+            &mut pixels,
+            i32::MAX as usize + 1,
+            1,
+            "A",
+            0,
+            1,
+            12.0,
+            [0; 3],
+        ).is_err());
     }
 }
