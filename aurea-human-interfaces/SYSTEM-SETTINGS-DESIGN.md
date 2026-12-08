@@ -68,14 +68,14 @@ Light and Dark use the neutral Windows 11 color direction and shared Fluent-insp
 
 ## 6. Localization requirements
 
-Initial locale set: Italian; English (United States and United Kingdom); German; French; Spanish; Portuguese (Brazil); Dutch; Polish; Russian; Japanese; and Simplified Chinese.
+Initial locale set: Italian; English (United States and United Kingdom); German; French; Spanish; and Portuguese (Brazil).
 
 - Every user-visible string uses a stable message identifier; translated text is never used as a program identifier.
 - Locale identity and persisted preferences use canonical BCP 47 tags. English (United States) and English (United Kingdom) remain distinct regional choices.
-- The initial locale registry recognizes all 12 listed locale choices. Complete initial Settings message catalogs are supplied for Italian, US English, German, French, Spanish, Brazilian Portuguese, Dutch, Polish, Russian, Japanese and Simplified Chinese. UK English currently uses the US English catalog until regional wording is added.
+- The initial locale registry exposes seven choices across six widely used language variants: Italian, US English, UK English, German, French, Spanish and Brazilian Portuguese. UK English currently uses the US English catalog until regional wording is added. Dutch, Polish, Russian, Japanese and Simplified Chinese are deferred and resolve to the US English fallback.
 - Interface language is independent from keyboard layout; changing one must never silently change the other.
 - Right-to-left languages, including Arabic, are deferred until AureaOS has complete bidirectional text and mirrored-layout support. They are not included in the initial locale registry.
-- The compositor now loads a shared, immutable font set once and selects glyphs from the AureaOS Noto Sans UI face, Noto Sans Symbols 2 and Noto Sans Math fallback faces. This is character-level glyph fallback only: the current renderer still advances one Unicode scalar at a time and does not provide OpenType shaping, grapheme-cluster handling, bidirectional layout, color emoji rendering or CJK coverage. Japanese and Simplified Chinese catalogs therefore remain unvalidated for visual completeness until dedicated CJK fonts and a shaping/layout engine are integrated.
+- The compositor now loads a shared, immutable font set once and selects glyphs from the AureaOS Noto Sans UI face, Noto Sans Symbols 2 and Noto Sans Math fallback faces. This is character-level glyph fallback only: the current renderer still advances one Unicode scalar at a time and does not provide OpenType shaping, grapheme-cluster handling, bidirectional layout, color emoji rendering or CJK coverage. CJK languages are outside the initial supported set and will only be reconsidered after dedicated fonts and a shaping/layout engine are integrated.
 - Locale tags are normalized by language, so regional variants such as `it_IT` and `en-GB` resolve correctly.
 - Language changes update all first-party shell and application surfaces consistently.
 - Dates, times, numbers, units and sorting follow the active locale rather than manually concatenated strings.
@@ -88,7 +88,7 @@ Initial locale set: Italian; English (United States and United Kingdom); German;
 2. Persisted language preference and host-locale detection for all supported locales. (Implemented.)
 3. Initial Settings message catalogs for the selected languages. (Implemented; UK English uses the US English catalog for now.)
 4. Runtime locale propagation to Launcher power controls, Launcher headings/search placeholder, Overview, App Exposé, Snap Layouts, desktop context menu, workspace label, initial Settings scaffold and Power Confirmation artwork. (Implemented at source level.)
-5. Shared text layout, glyph shaping and font fallback for all supported writing systems, including Japanese and Simplified Chinese. (Pending.)
+5. Shared text layout, glyph shaping and font fallback for the six supported writing-system variants. (Pending.)
 6. Native Settings window, sidebar, category navigation and search.
 7. Connect existing appearance, pointer, touchpad, display and Night Light controls.
 8. Add service-backed Network, Bluetooth, Sound and Power sections as their services become available.
@@ -100,7 +100,7 @@ A section may be visible before every feature is implemented, but unavailable co
 
 - [ ] Settings follows the AureaOS theme tokens in Light and Dark.
 - [ ] The navigation and content hierarchy is familiar and easy to scan.
-- [x] Initial Settings message catalogs cover all current Settings identifiers for Italian, US English, German, French, Spanish, Brazilian Portuguese, Dutch, Polish, Russian, Japanese and Simplified Chinese. UK English currently falls back to the US English catalog.
+- [x] Initial Settings message catalogs cover all current Settings identifiers for Italian, US English, German, French, Spanish and Brazilian Portuguese. UK English currently falls back to the US English catalog.
 - [x] Current Launcher, Overview, App Exposé, Snap Layouts, desktop context menu, workspace label and Power Confirmation labels resolve through the active locale catalog.
 - [ ] Every future Settings label and every first-party application surface is connected to the shared locale at runtime.
 - [ ] The Settings language picker enumerates `Locale::SUPPORTED` and displays each `Locale::native_name()`.
