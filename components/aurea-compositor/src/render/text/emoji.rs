@@ -253,3 +253,36 @@ impl AnimatedEmoji {
         self.animation.frame_count()
     }
 }
+
+/// Draws a FreeType color-glyph bitmap using its baseline-relative bearings.
+///
+/// FreeType's bitmap_top is the distance from the baseline to the top edge;
+/// bitmap_left is the horizontal bearing. The bitmap remains premultiplied
+/// BGRA until the compositor's shared blending routine converts it to RGBA.
+pub(super) fn draw_color_glyph(
+    destination: &mut [u8],
+    canvas_width: usize,
+    canvas_height: usize,
+    source: &[u8],
+    source_width: usize,
+    source_height: usize,
+    pitch: isize,
+    bitmap_left: i32,
+    bitmap_top: i32,
+    baseline_x: i32,
+    baseline_y: i32,
+) -> Result<(), String> {
+    let left = baseline_x.saturating_add(bitmap_left);
+    let top = baseline_y.saturating_sub(bitmap_top);
+    blend_bgra_bitmap(
+        destination,
+        canvas_width,
+        canvas_height,
+        source,
+        source_width,
+        source_height,
+        pitch,
+        left,
+        top,
+    )
+}
