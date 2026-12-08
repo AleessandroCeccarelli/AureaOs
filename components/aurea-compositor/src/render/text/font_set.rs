@@ -5,11 +5,12 @@
 
 //! Process-wide, immutable font set for compositor-owned UI labels.
 //!
-//! Font loading is kept out of the per-label rasterization path. The current
-//! set provides a primary UI face plus monochrome symbol and math fallbacks.
-//! It is deliberately not advertised as a shaping engine or a CJK solution.
+//! Font discovery/loading is kept out of the per-label rasterization path.
+//! Font bytes are retained for Rustybuzz shaping while fontdue provides the
+//! glyph rasterizer. The set provides a primary UI face plus symbol and math
+//! fallbacks; it is not a complete bidirectional or CJK layout system.
 
-use std::{fs, path::Path};
+use std::{fs, path::Path, sync::Arc};
 
 use fontdue::{Font, FontSettings};
 
@@ -19,8 +20,13 @@ const FONT_PATHS: [&str; 3] = [
     "/usr/share/fonts/aureaos/noto-sans-math/NotoSansMath-Regular.ttf",
 ];
 
+pub(super) struct FontFace {
+    bytes: Arc<[u8]>,
+    rasterizer: Font,
+}
+
 pub(super) struct FontSet {
-    faces: Vec<Font>,
+    faces: Vec<FontFace>,
 }
 
 impl FontSet {
@@ -30,21 +36,41 @@ impl FontSet {
             .map(|path| {
                 let bytes = fs::read(Path::new(path))
                     .map_err(|error| format!("Unable to read AureaOS font {path}: {error}"))?;
-                Font::from_bytes(bytes, FontSettings::default())
-                    .map_err(|error| format!("Unable to parse AureaOS font {path}: {error:?}"))
+                let rasterizer = Font::from_bytes(bytes.clone(), FontSettings::default())
+                    .map_err(|error| format!("Unable to parse AureaOS font {path}: {error:?}"))?;
+
+                Ok(FontFace {
+                    bytes: Arc::from(bytes),
+                    rasterizer,
+                })
             })
-            .collect::<Result<Vec<_>, _>>()?;
+            .collect::<Result<Vec<_>, String>>()?;
 
         Ok(Self { faces })
     }
 
     /// Returns the first face containing a real glyph for this character.
     /// Glyph zero is the font's missing-character placeholder and is skipped.
-    pub(super) fn face_for(&self, character: char) -> &Font {
+    pub(super) fn face_index_for(&self, character: char) -> usize {
         self.faces
             .iter()
-            .find(|font| font.lookup_glyph_index(character) != 0)
-            .unwrap_or(&self.faces[0])
+            .position(|face| face.rasterizer.lookup_glyph_index(character) != 0)
+            .unwrap_or(0)
+    }
+
+    pub(super) fn face(&self, index: usize) -> &FontFace {
+        &self.faces[index]
+    }
+}
+
+impl FontFace {
+    pub(super) fn shaping_face(&self) -> Result<rustybuzz::Face<'_>, String> {
+        rustybuzz::Face::from_slice(&self.bytes, 0)
+            .ok_or_else(|| "Unable to create OpenType shaping face".to_owned())
+    }
+
+    pub(super) fn rasterizer(&self) -> &Font {
+        &self.rasterizer
     }
 }
 
