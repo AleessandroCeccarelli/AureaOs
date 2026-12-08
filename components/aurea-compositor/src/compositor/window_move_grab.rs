@@ -551,7 +551,7 @@ impl PointerGrab<AureaCompositor> for WindowMoveGrab {
                             );
                             if placed {
                                 if let Some((preset, output)) = snap_assist_target {
-                                    compositor.open_snap_assist(surface, preset, output, gap);
+                                    compositor.open_snap_assist(surface, preset, output, gap, rect);
                                 } else {
                                     compositor.request_all_output_frames();
                                 }
