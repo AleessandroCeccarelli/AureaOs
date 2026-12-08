@@ -49,12 +49,19 @@ impl FontSet {
         Ok(Self { faces })
     }
 
-    /// Returns the first face containing a real glyph for this character.
-    /// Glyph zero is the font's missing-character placeholder and is skipped.
-    pub(super) fn face_index_for(&self, character: char) -> usize {
+    /// Returns the first face containing every glyph in a grapheme cluster.
+    /// Keeping the cluster together lets the shaper position combining marks
+    /// with their base character instead of splitting them across fallback faces.
+    /// If no face covers the complete cluster, use the primary face's missing
+    /// glyph rather than breaking the cluster into visually unrelated pieces.
+    pub(super) fn face_index_for_grapheme(&self, grapheme: &str) -> usize {
         self.faces
             .iter()
-            .position(|face| face.rasterizer.lookup_glyph_index(character) != 0)
+            .position(|face| {
+                grapheme
+                    .chars()
+                    .all(|character| face.rasterizer.lookup_glyph_index(character) != 0)
+            })
             .unwrap_or(0)
     }
 
