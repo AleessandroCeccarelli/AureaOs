@@ -51,9 +51,16 @@ The accent is functional: it identifies interactive and selected states. It is n
 
 ## Surfaces, depth and materials
 
-Use neutral layered surfaces and restrained elevation to establish hierarchy. Window content should remain stable and readable; translucency and blur are reserved for floating shell surfaces, menus, notifications and quick settings.
+The Windows 11 visual language is the primary reference for AureaOS surfaces: quiet neutral layers, clear separation between desktop and windows, familiar rounded geometry, subtle borders and soft elevation. This applies equally to Light and Dark.
 
-A Mica-like neutral material may be used where the compositor can provide it reliably. It must degrade to an opaque neutral surface when blur, backdrop sampling or transparency is unavailable or disabled. Never rely on wallpaper color to provide text contrast.
+- **Mica-like surfaces:** use a restrained, wallpaper-aware neutral material for broad window and desktop surfaces when backdrop sampling is reliable.
+- **Acrylic-like surfaces:** use controlled translucency and blur for transient or floating UI such as menus, launcher panels, notifications, quick settings and the Dock.
+- **Opaque fallback:** when transparency is disabled, unsupported or too expensive, replace materials with the matching semantic opaque surface without changing layout or contrast.
+- **Layering:** desktop, normal windows, elevated dialogs, menus and shell overlays must have a consistent elevation order.
+- **Shadows:** use the shared soft and strong shadow tokens according to elevation. Keep shadows diffuse and theme-aware; do not use them as the only boundary cue.
+- **Borders and radii:** use shared subtle/strong borders and radius tokens. Do not introduce one-off corner shapes or arbitrary shadow recipes in individual apps.
+
+Never rely on wallpaper color or backdrop sampling to provide text contrast. Foreground colors must remain legible over every material in both themes.
 
 ## Text color and hierarchy
 
