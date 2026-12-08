@@ -68,10 +68,10 @@ Light and Dark use the neutral Windows 11 color direction and shared Fluent-insp
 
 ## 6. Localization requirements
 
-Initial locale set: Italian; English (United States and United Kingdom); German; French; Spanish; and Portuguese (`pt`, displayed as “Português”); the initial wording follows European Portuguese.
+Initial locale set: Italian; English (United States and United Kingdom); German; French; Spanish; and Portuguese (`pt`, displayed as “Português”); the initial wording follows European Portuguese. Italian is the first listed locale and the AureaOS default when no host locale is available.
 
 - Every user-visible string uses a stable message identifier; translated text is never used as a program identifier.
-- Locale identity and persisted preferences use canonical BCP 47 tags. English (United States) and English (United Kingdom) remain distinct regional choices.
+- Locale identity and persisted preferences use canonical BCP 47 tags. Italian is the product's default language when no host locale is available; an explicitly unknown or deferred host language falls back to US English. English (United States) and English (United Kingdom) remain distinct regional choices.
 - The initial locale registry exposes seven choices across seven supported locale entries: Italian, US English, UK English, German, French, Spanish and generic Portuguese (`pt`). The Portuguese catalog currently follows European Portuguese wording; `pt-PT` normalizes to `pt`, while `pt-BR` remains deferred until a Brazilian Portuguese catalog exists. UK English currently uses the US English catalog until regional wording is added. Dutch, Polish, Russian, Japanese and Simplified Chinese remain deferred; dormant catalog entries are retained for future work, but the public resolver forces these locale variants to the US English fallback until they are explicitly enabled.
 - Interface language is independent from keyboard layout; changing one must never silently change the other.
 - Right-to-left languages, including Arabic, are deferred until AureaOS has complete bidirectional text and mirrored-layout support. They are not included in the initial locale registry.
