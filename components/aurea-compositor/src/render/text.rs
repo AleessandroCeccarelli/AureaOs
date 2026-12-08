@@ -17,6 +17,7 @@
  //!
 //! #OgniGlifoAlSuoPosto: prima si rispettano i confini Unicode, poi si disegna.
 
+mod emoji;
 mod font_set;
 
 use std::ops::Range;
