@@ -977,7 +977,14 @@ impl SmithayDrmOutput {
                 .position(|id| id == &entry.0)
                 .map(|index| (entry, presentation.candidate_bounds[index]))
         }) {
-            let Ok(thumbnail) = snapshot.thumbnail(THUMBNAIL_MAX_WIDTH, THUMBNAIL_MAX_HEIGHT) else {
+            // Reserve a title strip above the preview and keep artwork
+            // inside the candidate's actual on-screen bounds.
+            let preview_width = bounds.width.min(THUMBNAIL_MAX_WIDTH as i32);
+            let preview_height = bounds.height.saturating_sub(36).min(THUMBNAIL_MAX_HEIGHT as i32);
+            if preview_width <= 0 || preview_height <= 0 {
+                continue;
+            }
+            let Ok(thumbnail) = snapshot.thumbnail(preview_width as u32, preview_height as u32) else {
                 continue;
             };
             let key = DesktopIconTextureKey {
@@ -993,7 +1000,7 @@ impl SmithayDrmOutput {
             let height = i32::try_from(thumbnail.height()).unwrap_or(THUMBNAIL_MAX_HEIGHT as i32);
             let location = (
                 f64::from(bounds.x.saturating_sub(presentation.output.x)) * scale,
-                f64::from(bounds.y.saturating_sub(presentation.output.y)) * scale,
+                f64::from(bounds.y.saturating_add(36).saturating_sub(presentation.output.y)) * scale,
             );
             if let Some(element) = self.desktop_artwork_cache.render_element(
                 &key,
