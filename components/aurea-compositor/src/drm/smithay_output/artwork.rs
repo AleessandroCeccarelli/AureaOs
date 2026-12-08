@@ -937,6 +937,74 @@ impl SmithayDrmOutput {
         Ok(())
     }
 
+    /// Draws compact, readable title plates for Snap Assist candidates.
+    pub(super) fn prepare_snap_assist_artwork(
+        &mut self,
+        renderer: &mut GlesRenderer,
+        scene: &RenderScene<'_>,
+        target: &RenderTarget,
+        elements: &mut Vec<AureaGlesRenderElement>,
+    ) -> Result<(), String> {
+        let Some(presentation) = scene.snap_assist() else {
+            self.desktop_artwork_cache.retain_asset_keys("system:snap-assist-title", &[]);
+            return Ok(());
+        };
+        let scale = target.effective_scale();
+        if !scale.is_finite() || scale <= 0.0 {
+            return Ok(());
+        }
+        let mut retained = Vec::new();
+        for (index, (bounds, title)) in presentation
+            .candidate_bounds
+            .iter()
+            .zip(presentation.candidate_titles.iter())
+            .enumerate()
+        {
+            if bounds.width <= 0 || bounds.height <= 0 {
+                continue;
+            }
+            let key = DesktopIconTextureKey {
+                asset_id: "system:snap-assist-title",
+                revision: title_revision(title, index),
+                pixel_size: 320,
+            };
+            if !self.desktop_artwork_snapshots.contains_key(&key) {
+                self.desktop_artwork_snapshots
+                    .insert(key, Some(snap_assist_title_snapshot(title)?));
+            }
+            let snapshot = self
+                .desktop_artwork_snapshots
+                .get(&key)
+                .and_then(Option::as_ref)
+                .ok_or_else(|| "Snap Assist title snapshot is unavailable".to_owned())?;
+            self.desktop_artwork_cache
+                .prepare(renderer, key, snapshot.clone())
+                .map_err(|error| error.to_string())?;
+            retained.push(key);
+
+            let width = bounds.width.min(320);
+            let height = bounds.height.min(36);
+            if let Some(element) = self.desktop_artwork_cache.render_element(
+                &key,
+                (
+                    f64::from(bounds.x.saturating_sub(presentation.output.x)) * scale,
+                    f64::from(bounds.y.saturating_sub(presentation.output.y)) * scale,
+                ),
+                (
+                    (f64::from(width) * scale).round().max(1.0) as i32,
+                    (f64::from(height) * scale).round().max(1.0) as i32,
+                ),
+                scale,
+                smithay::backend::renderer::element::Kind::Unspecified,
+            ) {
+                elements.insert(0, element.into());
+            }
+        }
+        self.desktop_artwork_cache
+            .retain_asset_keys("system:snap-assist-title", &retained);
+        Ok(())
+    }
+
     /// Uploads bounded snapshots of mapped application windows and draws them
     /// into the active panel using the shared preview layout and GLES cache.
     fn prepare_window_preview_artwork(
@@ -1314,6 +1382,37 @@ fn workspace_number_snapshot(workspace: u8) -> Result<ShmBufferSnapshot, String>
     }
     ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
         .map_err(|error| format!("AureaOS workspace OSD is invalid: {error}"))
+}
+
+fn title_revision(title: &str, index: usize) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    title.hash(&mut hasher);
+    index.hash(&mut hasher);
+    hasher.finish()
+}
+
+/// Rasterizes a compact Fluent-style title plate for one Snap Assist candidate.
+fn snap_assist_title_snapshot(title: &str) -> Result<ShmBufferSnapshot, String> {
+    const WIDTH: usize = 320;
+    const HEIGHT: usize = 36;
+    let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
+    for y in 0..HEIGHT {
+        for x in 0..WIDTH {
+            let alpha = if y < 1 || y + 1 == HEIGHT { 208 } else { 184 };
+            let offset = (y * WIDTH + x) * 4;
+            pixels[offset..offset + 4].copy_from_slice(&[18, 24, 34, alpha]);
+        }
+    }
+    let label = if title.chars().count() > 38 {
+        let shortened = title.chars().take(35).collect::<String>();
+        format!("{shortened}…")
+    } else {
+        title.to_owned()
+    };
+    draw_ui_text(&mut pixels, WIDTH, HEIGHT, &label, 12, 23, 12.0, [248, 250, 252])?;
+    ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
+        .map_err(|error| format!("AureaOS Snap Assist title artwork is invalid: {error}"))
 }
 
 /// Builds a full-output translucent black layer using premultiplied RGBA.
