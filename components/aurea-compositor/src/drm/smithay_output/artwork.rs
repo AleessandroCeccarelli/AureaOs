@@ -947,7 +947,14 @@ impl SmithayDrmOutput {
         elements: &mut Vec<AureaGlesRenderElement>,
     ) -> Result<(), String> {
         let Some(presentation) = scene.snap_assist() else {
-            self.desktop_artwork_cache.retain_asset_keys("system:snap-assist-title", &[]);
+            self.desktop_artwork_cache
+                .retain_asset_keys("system:snap-assist-title", &[]);
+            self.desktop_artwork_cache
+                .retain_asset_keys("system:snap-assist-thumbnail", &[]);
+            self.desktop_artwork_snapshots.retain(|key, _| {
+                key.asset_id != "system:snap-assist-title"
+                    && key.asset_id != "system:snap-assist-thumbnail"
+            });
             return Ok(());
         };
         if presentation.output.x != output_origin.0
