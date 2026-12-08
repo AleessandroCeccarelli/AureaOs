@@ -142,7 +142,7 @@ pub(crate) fn fluent_settings_symbol_asset(
     }
 }
 
-/// Resolves one labeled Launcher power control for the active theme and output density.
+/// Resolves one language-neutral Launcher power symbol for theme and output density.
 pub(crate) fn launcher_power_action_asset(
     action: PowerAction,
     theme: DesktopTheme,
