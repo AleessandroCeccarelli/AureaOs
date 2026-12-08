@@ -47,6 +47,8 @@ use smithay::{
     },
 };
 
+use aurea_human_interfaces::localization::Locale;
+
 use crate::{input::cursor_trail::CursorTrailSample, window_manager::WindowManager};
 
 /// Immutable desktop, context-menu, mapped-surface and pointer state for one rendering pass.
@@ -66,6 +68,7 @@ pub struct RenderScene<'a> {
     context_menu_theme: DesktopTheme,
     window_management: aurea_desktop_api::window_management::WindowManagementPreferences,
     active_workspace: usize,
+    locale: Locale,
     toplevels: Vec<RenderToplevel<'a>>,
     tab_groups: Vec<TabGroupPresentation>,
     window_chrome: Vec<WindowChromePresentation>,
@@ -163,6 +166,7 @@ impl<'a> RenderScene<'a> {
             window_management:
                 aurea_desktop_api::window_management::WindowManagementPreferences::default(),
             active_workspace: 0,
+            locale: Locale::default(),
             toplevels: window_manager
                 .visible_toplevels_with_location()
                 .map(|(surface, location)| RenderToplevel { surface, location })
@@ -318,6 +322,17 @@ impl<'a> RenderScene<'a> {
     /// Returns the active workspace captured for this frame.
     pub fn active_workspace(&self) -> usize {
         self.active_workspace
+    }
+
+    /// Adds the active first-party interface locale to this immutable frame.
+    pub fn with_locale_tag(mut self, language_tag: &str) -> Self {
+        self.locale = Locale::from_language_tag(language_tag);
+        self
+    }
+
+    /// Returns the active locale captured for this render frame.
+    pub fn locale(&self) -> Locale {
+        self.locale
     }
 
     /// Adds the immutable power-confirmation content captured for this frame.
