@@ -246,12 +246,20 @@ mod tests {
                     locale.language_tag()
                 );
             }
-            assert_ne!(
-                SettingsText::WindowTitle.resolve(locale),
-                "Settings",
-                "missing Settings title translation for {}",
-                locale.language_tag()
-            );
+            // US English is the source catalog, and UK English currently
+            // shares it. Only locales with independent catalogs must translate
+            // the title away from the source string.
+            if !matches!(
+                locale,
+                Locale::EnglishUnitedStates | Locale::EnglishUnitedKingdom
+            ) {
+                assert_ne!(
+                    SettingsText::WindowTitle.resolve(locale),
+                    "Settings",
+                    "missing Settings title translation for {}",
+                    locale.language_tag()
+                );
+            }
         }
     }
 
