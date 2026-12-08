@@ -9,7 +9,7 @@ use std::io;
 
 use smithay::{
     backend::input::{KeyState, Keycode},
-    input::keyboard::{FilterResult, XkbConfig},
+    input::keyboard::{FilterResult, ModifiersState, XkbConfig},
     reexports::wayland_server::protocol::wl_surface::WlSurface,
     utils::SERIAL_COUNTER,
 };
@@ -26,6 +26,8 @@ impl AureaCompositor {
                 .add_keyboard(XkbConfig::default(), 200, 25)
                 .map_err(io::Error::other)?;
         }
+
+        self.enable_num_lock_by_default();
 
         Ok(())
     }
@@ -50,7 +52,27 @@ impl AureaCompositor {
                     ..XkbConfig::default()
                 },
             )
-            .map_err(io::Error::other)
+            .map_err(io::Error::other)?;
+
+        // Replacing the XKB keymap also replaces its modifier state. Restore
+        // AureaOS's default Num Lock state after applying the selected layout.
+        self.enable_num_lock_by_default();
+
+        Ok(())
+    }
+
+    /// Starts each new keyboard session with the numeric keypad enabled.
+    ///
+    /// The physical Num Lock key remains fully functional: users can turn the
+    /// keypad navigation mode on or off at any time during the session.
+    fn enable_num_lock_by_default(&mut self) {
+        if let Some(keyboard) = self.seat.get_keyboard() {
+            keyboard.set_modifier_state(ModifiersState {
+                num_lock: true,
+                ..ModifiersState::default()
+            });
+            keyboard.advertise_modifier_state(self);
+        }
     }
 
     /// Feeds one backend key event through the compositor shortcut filter and
