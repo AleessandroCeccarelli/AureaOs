@@ -483,11 +483,8 @@ impl ShellRuntime {
                 self.desktop.panels.show_context_menu(position);
             }
             DesktopInteraction::SetLocale { language_tag } => {
-                let locale = Locale::from_language_tag(&language_tag);
-                if locale.language_tag() != language_tag {
-                    eprintln!("AureaOS: unsupported interface language tag: {language_tag}");
-                } else if let Err(error) = self.set_locale_preference(locale) {
-                    eprintln!("AureaOS: unable to persist interface language: {error}");
+                if let Err(error) = self.apply_locale_tag(&language_tag) {
+                    eprintln!("AureaOS: {error}");
                 }
             }
             DesktopInteraction::OpenSystemSettings => {
@@ -628,6 +625,18 @@ impl ShellRuntime {
         LocalePreferencesStore::new()?.save(locale)?;
         self.desktop.settings.set_locale(locale);
         Ok(())
+    }
+
+    /// Applies a locale received from a semantic desktop interaction.
+    ///
+    /// This small boundary is also the future Settings-panel integration point.
+    pub fn apply_locale_tag(&mut self, language_tag: &str) -> Result<(), String> {
+        let locale = Locale::from_language_tag(language_tag);
+        if locale.language_tag() != language_tag {
+            return Err(format!("unsupported AureaOS locale: {language_tag}"));
+        }
+        self.set_locale_preference(locale)
+            .map_err(|error| format!("unable to persist locale preference: {error}"))
     }
 
     /// Returns the current desktop presentation state.
