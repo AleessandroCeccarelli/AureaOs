@@ -27,7 +27,7 @@ that every Windows feature or application shortcut is implemented.
 | Super (tap/release) | Toggle Launcher | Start menu |
 | Super + Tab | Desktop/window Overview | Task View |
 | Super + Ctrl + Left / Right | Previous / next virtual workspace | Switch virtual desktop |
-| Super + Ctrl + Shift + Left / Right | Move active window to previous / next workspace | Move app between desktops (Task View equivalent) |
+| Super + Ctrl + Shift + Left / Right | Move active window to previous / next workspace | AureaOS extension; Windows offers moving windows through Task View |
 | Super + Z | Open Snap Layouts, when Snap is enabled | Snap layouts |
 | Super + Ctrl + Up | Overview | AureaOS extension |
 | Super + Ctrl + Down | App Exposé | AureaOS extension |
