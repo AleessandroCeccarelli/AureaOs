@@ -490,6 +490,22 @@ for theme in light dark; do
     done
 done
 
+# Bundle offline language flags as compact premultiplied RGBA assets.
+# SVG masters and their MIT license remain in Human Interfaces; no network or
+# SVG decoder is required by the installed desktop at runtime.
+bash "$SOURCE/tools/assets/render-locale-flags.sh"
+LOCALE_FLAG_SOURCE="$SOURCE/aurea-human-interfaces/flags/generated"
+LOCALE_FLAG_TARGET=/usr/share/aureaos/human-interfaces/flags
+LOCALE_FLAG_LICENSE_TARGET=/usr/share/licenses/aureaos-flag-icons
+install -d -m 0755 "$LOCALE_FLAG_TARGET" "$LOCALE_FLAG_LICENSE_TARGET"
+install -m 0644 "$SOURCE/aurea-human-interfaces/flags/source/LICENSE" "$LOCALE_FLAG_LICENSE_TARGET/LICENSE"
+for code in it us gb de fr es br nl pl ru jp cn sa; do
+    asset="$LOCALE_FLAG_SOURCE/$code-48.rgba"
+    [[ -s "$asset" ]] || fail "generated locale flag is missing: $code"
+    [[ "$(stat -c '%s' "$asset")" == 6912 ]] || fail "locale flag has an invalid byte length: $code"
+    install -m 0644 "$asset" "$LOCALE_FLAG_TARGET/"
+done
+
 for theme in AureaOS-Light AureaOS-Dark; do
     theme_root="/usr/share/icons/$theme"
     [[ -s "$theme_root/index.theme" ]] || fail "cursor theme index is missing: $theme"
