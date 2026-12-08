@@ -8,7 +8,6 @@
 use std::sync::mpsc::{self, Receiver, SendError, Sender, TryRecvError};
 
 use crate::desktop::DesktopContextMenuCommand;
-use aurea_human_interfaces::localization::Locale;
 pub use crate::power::{PowerAction, PowerRequestState};
 
 /// Immutable semantic content for the native power-confirmation surface.
@@ -75,7 +74,7 @@ pub enum DesktopInteraction {
     /// Opens the native System Settings surface.
     OpenSystemSettings,
     /// Applies a user-selected interface locale; keyboard layout is unaffected.
-    SetLocale { locale: Locale },
+    SetLocale { language_tag: String },
     /// Dismisses whichever transient desktop panel is currently active.
     DismissActivePanel,
     /// Toggles the application launcher from the Dock's Aurea mark.
