@@ -17,6 +17,7 @@ impl AureaCompositor {
         if !self.window_manager.minimize_toplevel(surface) {
             return false;
         }
+        self.reconcile_snap_assist_candidates();
         super::tiling::retile_active_workspace(self);
         self.focus_surface(self.window_manager.active_workspace_surface());
         self.refresh_pointer_focus_at_current_location();
@@ -60,6 +61,7 @@ impl AureaCompositor {
         if self.window_manager.is_toplevel_maximized(surface) {
             let restored = self.window_manager.restore_maximized_toplevel(surface);
             if restored {
+                self.reconcile_snap_assist_candidates();
                 super::tiling::retile_active_workspace(self);
                 self.request_all_output_frames();
             }
@@ -113,6 +115,7 @@ impl AureaCompositor {
         };
         let changed = self.window_manager.maximize_toplevel(surface, area);
         if changed {
+            self.reconcile_snap_assist_candidates();
             self.request_all_output_frames();
         }
         changed
@@ -465,7 +468,11 @@ impl AureaCompositor {
     /// The new dimensions are sent to the client through the XDG configure
     /// handshake. Returns false when the surface is not managed.
     pub fn resize_toplevel(&mut self, surface: &WlSurface, size: (i32, i32)) -> bool {
-        self.window_manager.resize_toplevel(surface, size)
+        let resized = self.window_manager.resize_toplevel(surface, size);
+        if resized {
+            self.reconcile_snap_assist_candidates();
+        }
+        resized
     }
 
     /// Moves a managed toplevel surface to a workspace by its zero-based index.
