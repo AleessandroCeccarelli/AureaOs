@@ -20,6 +20,9 @@ pub struct SnapBarCard {
 /// Output-local Snap Bar placement and its selectable cards.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SnapBarLayout {
+    /// Full logical output bounds used to calculate the selected preset.
+    pub output: TileRect,
+    /// Global logical bounds occupied by the floating bar.
     pub bounds: TileRect,
     pub cards: [SnapBarCard; 3],
 }
@@ -61,9 +64,24 @@ impl SnapBarLayout {
         });
 
         Some(Self {
+            output,
             bounds: TileRect::new(x, y, width, height)?,
             cards,
         })
+    }
+
+    /// Resolves a pointer sample to the selected preset and its primary zone.
+    ///
+    /// The same output snapshot used to position the bar is retained here, so
+    /// the drop path cannot accidentally calculate geometry against another
+    /// monitor when the pointer crosses an output boundary.
+    pub fn primary_zone_at(
+        &self,
+        pointer: (f64, f64),
+        gap: i32,
+    ) -> Option<(SnapLayoutPreset, TileRect)> {
+        let preset = self.preset_at(pointer)?;
+        Some((preset, preset.primary_zone(self.output, gap)?))
     }
 
     /// Returns the preset under a pointer in global logical coordinates.
@@ -111,6 +129,29 @@ mod tests {
             );
             assert_eq!(bar.preset_at(center), Some(card.preset));
         }
+    }
+
+    #[test]
+    fn selected_card_resolves_geometry_against_its_own_output() {
+        let output = TileRect::new(1920, 0, 1920, 1080).unwrap();
+        let bar = SnapBarLayout::centered_at_top(output, 24, 12).unwrap();
+        let card = bar.cards[1].rect;
+        let center = (
+            f64::from(card.x) + f64::from(card.width) / 2.0,
+            f64::from(card.y) + f64::from(card.height) / 2.0,
+        );
+
+        let (preset, zone) = bar.primary_zone_at(center, 8).unwrap();
+        assert_eq!(preset, SnapLayoutPreset::ThreeAreas);
+        assert_eq!(zone.x, output.x + 8);
+        assert_eq!(zone.y, output.y + 8);
+        assert_eq!(zone.width, 1264);
+    }
+
+    #[test]
+    fn pointer_outside_cards_does_not_resolve_a_drop_zone() {
+        let bar = SnapBarLayout::centered_at_top(output(), 24, 12).unwrap();
+        assert!(bar.primary_zone_at((0.0, 0.0), 8).is_none());
     }
 
     #[test]
