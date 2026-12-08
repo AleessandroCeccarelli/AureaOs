@@ -7,6 +7,7 @@
 //! Native codec integration is private; this crate owns no GPU resources.
 
 mod animation;
+mod animation_worker;
 mod decoder;
 mod error;
 mod heif;
@@ -16,6 +17,7 @@ mod raster;
 mod worker;
 
 pub use animation::{AnimationFormat, DecodedAnimation, DecodedFrame, MAX_ANIMATION_FRAMES, decode_animation};
+pub use animation_worker::{ANIMATION_DECODE_QUEUE_CAPACITY, AnimationDecodeWorker, AnimationWorkerError};
 pub use decoder::{DecodedImage, ImageFormat, PixelFormat, decode};
 pub use error::DecodeError;
 pub use heif::detect_container_format as detect_heif_format;
