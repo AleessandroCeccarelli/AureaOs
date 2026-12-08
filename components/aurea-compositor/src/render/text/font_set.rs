@@ -32,21 +32,30 @@ pub(super) struct FontSet {
 }
 
 impl FontSet {
-    fn load() -> Result<Self, String> {
-        let faces = FONT_PATHS
-            .iter()
-            .map(|path| {
-                let bytes = fs::read(Path::new(path))
-                    .map_err(|error| format!("Unable to read AureaOS font {path}: {error}"))?;
-                let rasterizer = Font::from_bytes(bytes.clone(), FontSettings::default())
-                    .map_err(|error| format!("Unable to parse AureaOS font {path}: {error:?}"))?;
+    fn load_face(path: &str) -> Result<FontFace, String> {
+        let bytes = fs::read(Path::new(path))
+            .map_err(|error| format!("Unable to read AureaOS font {path}: {error}"))?;
+        let rasterizer = Font::from_bytes(bytes.clone(), FontSettings::default())
+            .map_err(|error| format!("Unable to parse AureaOS font {path}: {error:?}"))?;
 
-                Ok(FontFace {
-                    bytes: Arc::from(bytes),
-                    rasterizer,
-                })
-            })
-            .collect::<Result<Vec<_>, String>>()?;
+        Ok(FontFace {
+            bytes: Arc::from(bytes),
+            rasterizer,
+        })
+    }
+
+    fn load() -> Result<Self, String> {
+        let primary_path = FONT_PATHS[0];
+        let primary = Self::load_face(primary_path)?;
+
+        // #PrimaLaStabilita: i fallback migliorano la copertura, non devono
+        // impedire al desktop di partire se un pacchetto opzionale manca.
+        let mut faces = vec![primary];
+        for path in FONT_PATHS.iter().skip(1) {
+            if let Ok(face) = Self::load_face(path) {
+                faces.push(face);
+            }
+        }
 
         Ok(Self { faces })
     }
