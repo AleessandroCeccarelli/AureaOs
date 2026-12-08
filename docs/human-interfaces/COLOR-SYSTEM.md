@@ -88,6 +88,17 @@ Use shared semantic radius, spacing, typography and shadow tokens. Keep window a
 
 First-party applications use the shared `AppearanceProvider` and `SemanticColorRole` contract from `aurea-desktop-api::appearance`. The semantic role maps to the canonical token name; applications must not copy palette values into private theme files. See [Application Appearance Contract](APPLICATION-APPEARANCE-CONTRACT.md) for lifecycle, subscription, accessibility and native-renderer integration rules.
 
+## Native renderer style API
+
+Native Rust components should use the shared Human Interfaces resolver instead of embedding shadow, radius or material constants:
+
+- `resolve_color` / `resolve_color_token` for solid semantic colors.
+- `resolve_shadow` with `ElevationRole` for theme-aware elevation.
+- `resolve_radius` with `RadiusRole` for canonical corner geometry.
+- `resolve_material` with `MaterialRole` for shared Mica-/Acrylic-like surface recipes, including solid layers, elevation, blur/saturation hints and an opaque fallback.
+
+These functions read the canonical CSS token file. A renderer remains responsible for drawing gradients, sampling/backdrop blur and compositing. If `reduced_transparency` is enabled, use the material's opaque fallback and do not apply backdrop blur. If a backend cannot provide the requested effect, use the same fallback rather than inventing a different surface.
+
 ## Source of truth
 
 The canonical color and surface values are in `aurea-human-interfaces/design-system/tokens/index.css`. Legacy theme files are compatibility wrappers only and must not define a competing palette.
