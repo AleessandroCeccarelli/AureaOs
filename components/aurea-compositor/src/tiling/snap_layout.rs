@@ -37,10 +37,18 @@ impl SnapLayoutPreset {
             output.height.saturating_sub(gap.saturating_mul(2)),
         )?;
         match self {
-            Self::TwoColumns | Self::ThreeAreas => TileRect::new(
+            Self::TwoColumns => TileRect::new(
                 inner.x,
                 inner.y,
                 inner.width.saturating_sub(gap) / 2,
+                inner.height,
+            ),
+            // Three-area layouts reserve a wide primary column on the left
+            // and two stacked secondary zones on the right.
+            Self::ThreeAreas => TileRect::new(
+                inner.x,
+                inner.y,
+                inner.width.saturating_sub(gap) * 2 / 3,
                 inner.height,
             ),
             Self::FourAreas => TileRect::new(
@@ -62,17 +70,32 @@ mod tests {
     }
 
     #[test]
-    fn two_column_and_three_area_presets_share_the_primary_leading_zone() {
-        let two = SnapLayoutPreset::TwoColumns
+    fn two_column_layout_uses_a_half_width_primary_zone() {
+        let zone = SnapLayoutPreset::TwoColumns
             .primary_zone(output(), 8)
             .unwrap();
-        let three = SnapLayoutPreset::ThreeAreas
+        assert_eq!(zone.x, 108);
+        assert_eq!(zone.y, 58);
+        assert_eq!(zone.width, 948);
+        assert_eq!(zone.height, 1064);
+    }
+
+    #[test]
+    fn three_area_layout_uses_a_wide_primary_column() {
+        let zone = SnapLayoutPreset::ThreeAreas
             .primary_zone(output(), 8)
             .unwrap();
-        assert_eq!(two, three);
-        assert_eq!(two.x, 108);
-        assert_eq!(two.y, 58);
-        assert_eq!(two.height, 1064);
+        assert_eq!(zone.x, 108);
+        assert_eq!(zone.y, 58);
+        assert_eq!(zone.width, 1264);
+        assert_eq!(zone.height, 1064);
+        assert!(
+            zone.width
+                > SnapLayoutPreset::TwoColumns
+                    .primary_zone(output(), 8)
+                    .unwrap()
+                    .width
+        );
     }
 
     #[test]
