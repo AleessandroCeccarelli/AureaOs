@@ -544,3 +544,6 @@ Window-move and manual-divider resize grabs now capture the workspace in which t
 
 
 **Snap Assist post-layout geometry consistency — 8 December 2026:** candidate reconciliation now runs after the final retile operation for minimize/restore, maximize/restore, active-workspace tiling preference changes, layout order swaps, tab-group creation/addition/detachment, and tab activation. This ordering matters because reconciliation must observe the geometry and visibility that will actually be rendered, not the pre-retile state. Source review only; the consolidated Fedora validation remains deferred.
+
+
+**Divider resize scheduling refinement — 8 December 2026:** manual split resizing now treats repeated pointer samples that resolve to the already active per-mille ratio as no-op updates. This prevents duplicate settings revisions, repeated retile/XDG configure work, and redundant frame scheduling while the pointer remains within the same effective split position. The resize grab now relies on the workspace tiling update as the single owner of retile and redraw scheduling. This is a source-level change only; no tests, formatting, build, CI, QEMU or ISO run was performed.
