@@ -17,8 +17,8 @@ impl AureaCompositor {
         if !self.window_manager.minimize_toplevel(surface) {
             return false;
         }
-        self.reconcile_snap_assist_candidates();
         super::tiling::retile_active_workspace(self);
+        self.reconcile_snap_assist_candidates();
         self.focus_surface(self.window_manager.active_workspace_surface());
         self.refresh_pointer_focus_at_current_location();
         self.request_all_output_frames();
@@ -50,6 +50,7 @@ impl AureaCompositor {
         }
         self.window_manager.raise_toplevel(surface);
         super::tiling::retile_active_workspace(self);
+        self.reconcile_snap_assist_candidates();
         self.focus_surface(Some(surface.clone()));
         self.refresh_pointer_focus_at_current_location();
         self.request_all_output_frames();
@@ -61,8 +62,8 @@ impl AureaCompositor {
         if self.window_manager.is_toplevel_maximized(surface) {
             let restored = self.window_manager.restore_maximized_toplevel(surface);
             if restored {
-                self.reconcile_snap_assist_candidates();
                 super::tiling::retile_active_workspace(self);
+                self.reconcile_snap_assist_candidates();
                 self.request_all_output_frames();
             }
             return restored;
@@ -115,8 +116,8 @@ impl AureaCompositor {
         };
         let changed = self.window_manager.maximize_toplevel(surface, area);
         if changed {
-            self.reconcile_snap_assist_candidates();
             self.request_all_output_frames();
+            self.reconcile_snap_assist_candidates();
         }
         changed
     }
@@ -271,6 +272,7 @@ impl AureaCompositor {
         // workspace layout edits still apply immediately through their own path.
         if active_changed && layout_preferences_changed {
             super::tiling::retile_active_workspace(self);
+            self.reconcile_snap_assist_candidates();
             self.request_all_output_frames();
         }
     }
