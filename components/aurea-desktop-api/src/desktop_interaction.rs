@@ -386,6 +386,11 @@ pub struct DesktopInteractionReceiver {
 }
 
 impl DesktopInteractionReceiver {
+    /// Returns the shared locale preference status controller.
+    pub fn locale_preference_controller(&self) -> LocalePreferenceController {
+        self.locale_preference.clone()
+    }
+
     /// Returns the shared desktop selection projection.
     pub fn selection_controller(&self) -> DesktopSelectionController {
         self.selection.clone()
@@ -441,6 +446,15 @@ mod tests {
         assert_eq!(
             receiver.try_recv(),
             Ok(DesktopInteraction::SetLocale { language_tag: "en-GB".to_owned() })
+        );
+        assert_eq!(
+            sender.locale_preference_status(),
+            LocalePreferenceStatus::Pending { language_tag: "en-GB".to_owned() }
+        );
+        receiver.locale_preference_controller().complete("en-GB".to_owned(), Ok(()));
+        assert_eq!(
+            sender.locale_preference_status(),
+            LocalePreferenceStatus::Saved { language_tag: "en-GB".to_owned() }
         );
     }
 
