@@ -253,10 +253,13 @@ mod tests {
 
     #[test]
     fn deferred_languages_fall_back_to_us_english() {
-        assert_eq!(
-            Locale::from_language_tag("ar-SA"),
-            Locale::EnglishUnitedStates
-        );
+        for tag in ["ar-SA", "nl-NL", "pl-PL", "ru-RU", "ja-JP", "zh-CN"] {
+            assert_eq!(
+                Locale::from_language_tag(tag),
+                Locale::EnglishUnitedStates,
+                "deferred locale {tag} must use the English fallback"
+            );
+        }
     }
 
     #[test]
