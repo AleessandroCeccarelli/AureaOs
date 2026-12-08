@@ -142,7 +142,7 @@ pub(crate) fn draw_ui_text(
 mod tests {
     #[test]
     fn recognizes_common_combining_diacritical_marks() {
-        for character in ['\\u{0301}', '\\u{0308}', '\\u{0327}', '\\u{1AB0}', '\\u{1DC0}'] {
+        for character in ['\u{0301}', '\u{0308}', '\u{0327}', '\u{1AB0}', '\u{1DC0}'] {
             assert!(super::is_combining_mark(character));
         }
         for character in ['A', 'é', 'ñ', 'ç'] {
