@@ -107,6 +107,7 @@ pub struct SnapAssistPresentation {
 /// Output-independent geometry for one compositor-owned window caption.
 #[derive(Clone, Debug)]
 pub struct WindowChromePresentation {
+    pub surface_id: String,
     pub location: Point<i32, Logical>,
     pub size: smithay::utils::Size<i32, Logical>,
     pub title: String,
@@ -119,6 +120,13 @@ pub enum OrderedSurfaceBufferSnapshot {
     Shm(SurfaceTreeSnapshot),
     /// Client DMA-BUF content requiring device import and producer synchronization.
     Dmabuf(surface_tree::SurfaceTreeDmabufSnapshot),
+}
+
+fn stable_surface_id(surface: &WlSurface) -> String {
+    use std::hash::{Hash, Hasher};
+    let mut identity = std::collections::hash_map::DefaultHasher::new();
+    surface.id().hash(&mut identity);
+    format!("{:016x}", identity.finish())
 }
 
 impl<'a> RenderScene<'a> {
@@ -177,6 +185,7 @@ impl<'a> RenderScene<'a> {
                         })
                         .unwrap_or_default();
                         WindowChromePresentation {
+                            surface_id: stable_surface_id(surface.wl_surface()),
                             location,
                             size,
                             title,
@@ -362,17 +371,12 @@ impl<'a> RenderScene<'a> {
     pub fn with_snap_assist(mut self, mut presentation: Option<SnapAssistPresentation>) -> Self {
         if let Some(presentation) = presentation.as_mut() {
             presentation.candidate_titles = presentation
-                .candidate_bounds
+                .candidate_ids
                 .iter()
-                .map(|bounds| {
+                .map(|surface_id| {
                     self.window_chrome
                         .iter()
-                        .find(|window| {
-                            window.location.x == bounds.x
-                                && window.location.y == bounds.y
-                                && window.size.w == bounds.width
-                                && window.size.h == bounds.height
-                        })
+                        .find(|window| &window.surface_id == surface_id)
                         .map(|window| window.title.clone())
                         .filter(|title| !title.trim().is_empty())
                         .unwrap_or_else(|| "Finestra".to_owned())
