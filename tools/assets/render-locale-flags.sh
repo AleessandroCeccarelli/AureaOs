@@ -13,7 +13,7 @@ SOURCE_ROOT="${REPO_ROOT}/aurea-human-interfaces/flags/source"
 OUTPUT_ROOT="${REPO_ROOT}/aurea-human-interfaces/flags/generated"
 PYTHON="${PYTHON:-python3}"
 RENDERER="${RSVG_CONVERT:-rsvg-convert}"
-FLAGS=(it us gb de fr es br)
+FLAGS=(it us gb de fr es pt)
 SIZE=48
 
 command -v "${RENDERER}" >/dev/null 2>&1 || {
