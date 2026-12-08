@@ -185,7 +185,16 @@ impl AnimationTimeline {
         self.frame_durations.len() - 1
     }
 
-    pub(super) fn next_frame_delay(&self, elapsed: Duration) -> Duration {
+    pub(super) fn next_frame_delay(&self, elapsed: Duration) -> Option<Duration> {
+        if let Some(total_loops) = self.total_loops {
+            let total_duration = self
+                .loop_duration_nanos
+                .saturating_mul(u128::from(total_loops.get()));
+            if elapsed.as_nanos() >= total_duration {
+                return None;
+            }
+        }
+
         let current = self.frame_at(elapsed);
         let frame_start = self.frame_durations[..current]
             .iter()
@@ -194,6 +203,8 @@ impl AnimationTimeline {
         let remaining = frame_start
             .saturating_add(self.frame_durations[current].as_nanos())
             .saturating_sub(within_frame);
-        Duration::from_nanos(remaining.min(u128::from(u64::MAX)) as u64)
+        Some(Duration::from_nanos(
+            remaining.min(u128::from(u64::MAX)) as u64,
+        ))
     }
 }
