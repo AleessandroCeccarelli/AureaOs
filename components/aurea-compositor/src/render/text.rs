@@ -6,8 +6,9 @@
 //! OpenType-shaped glyph rasterization for compositor-owned UI artwork.
 //!
 //! Font discovery/loading lives in the sibling font_set module so drawing a
-//! label never performs filesystem I/O. Rustybuzz shapes contiguous runs from
-//! the same fallback face; fontdue rasterizes the resulting glyph IDs.
+//! label never performs filesystem I/O. Fallback is selected per Unicode
+//! grapheme cluster so combining marks are not split across font faces.
+//! Rustybuzz shapes contiguous runs; fontdue rasterizes the resulting glyph IDs.
 //!
 //! This renderer currently lays out left-to-right runs. Full paragraph
 //! bidirectional reordering, line breaking and CJK font coverage remain
@@ -18,26 +19,28 @@ mod font_set;
 use std::ops::Range;
 
 use font_set::shared_font_set;
+use unicode_segmentation::UnicodeSegmentation;
 
 fn font_runs(
     text: &str,
-    mut face_index_for: impl FnMut(char) -> usize,
+    mut face_index_for: impl FnMut(&str) -> usize,
 ) -> Vec<(usize, Range<usize>)> {
     let mut runs = Vec::new();
     let mut current: Option<(usize, usize, usize)> = None;
 
-    for (byte_index, character) in text.char_indices() {
-        let face_index = face_index_for(character);
+    for (byte_index, grapheme) in text.grapheme_indices(true) {
+        let end = byte_index + grapheme.len();
+        let face_index = face_index_for(grapheme);
         match current {
             Some((current_face, start, _)) if current_face == face_index => {
-                current = Some((current_face, start, byte_index + character.len_utf8()));
+                current = Some((current_face, start, end));
             }
-            Some((current_face, start, end)) => {
-                runs.push((current_face, start..end));
-                current = Some((face_index, byte_index, byte_index + character.len_utf8()));
+            Some((current_face, start, previous_end)) => {
+                runs.push((current_face, start..previous_end));
+                current = Some((face_index, byte_index, end));
             }
             None => {
-                current = Some((face_index, byte_index, byte_index + character.len_utf8()));
+                current = Some((face_index, byte_index, end));
             }
         }
     }
@@ -124,7 +127,7 @@ pub(crate) fn draw_ui_text(
     }
 
     let fonts = shared_font_set()?;
-    let runs = font_runs(text, |character| fonts.face_index_for(character));
+    let runs = font_runs(text, |grapheme| fonts.face_index_for_grapheme(grapheme));
     let mut pen_x = origin_x as f32;
 
     for (face_index, byte_range) in runs {
@@ -188,14 +191,13 @@ pub(crate) fn draw_ui_text(
 #[cfg(test)]
 mod tests {
     #[test]
-    fn font_runs_preserve_utf8_boundaries_and_group_fallback_faces() {
-        let text = "Aé漢B";
-        let runs = super::font_runs(text, |character| match character {
-            '漢' => 1,
-            _ => 0,
+    fn font_runs_keep_combining_sequences_together_and_group_fallback_faces() {
+        let text = "Ae\u{301}漢B";
+        let runs = super::font_runs(text, |grapheme| {
+            if grapheme == "漢" { 1 } else { 0 }
         });
 
-        assert_eq!(runs, vec![(0, 0..3), (1, 3..6), (0, 6..7)]);
+        assert_eq!(runs, vec![(0, 0..4), (1, 4..7), (0, 7..8)]);
         for (_, range) in runs {
             assert!(text.is_char_boundary(range.start));
             assert!(text.is_char_boundary(range.end));
