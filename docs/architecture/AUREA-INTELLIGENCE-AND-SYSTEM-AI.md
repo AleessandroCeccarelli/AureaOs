@@ -20,7 +20,7 @@ Aurea Intelligence also separates AI-provider connectivity from operating-system
 
 Aurea Intelligence is not a hard dependency for boot, login, input, search or basic desktop operation.
 
-Quaero owns the conversational/search experience. Aurea Intelligence owns provider selection, request lifecycle, context assembly, privacy policy, capability authorization and audit metadata. The compositor remains a renderer and input/window authority; it must never call a model or upload screen content itself.
+Quaero owns the unified global search and conversational experience, including local/offline search, online tools and the chatbot surface (see [Quaero Unified Search and AI](QUAERO-UNIFIED-SEARCH-AND-AI.md)). Aurea Intelligence owns provider selection, request lifecycle, context assembly, privacy policy, capability authorization and audit metadata. The compositor remains a renderer and input/window authority; it must never call a model or upload screen content itself.
 
 ## System capabilities
 
