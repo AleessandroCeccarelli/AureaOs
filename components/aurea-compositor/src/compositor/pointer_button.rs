@@ -78,7 +78,11 @@ impl AureaCompositor {
         {
             let location = pointer.current_location();
             if button == BTN_LEFT {
-                self.select_snap_assist_at(location.x.round() as i32, location.y.round() as i32);
+                // A click outside every offered zone/window closes the chooser
+                // instead of leaving an invisible input grab over the desktop.
+                if !self.select_snap_assist_at(location.x.round() as i32, location.y.round() as i32) {
+                    self.dismiss_snap_assist();
+                }
             } else {
                 self.dismiss_snap_assist();
             }
