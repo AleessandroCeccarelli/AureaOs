@@ -15,10 +15,16 @@ use std::{
 };
 
 /// Bounded, per-key frame deadlines for compositor-owned animated artwork.
+/// The limit matches `EmojiAnimationCache::MAX_ENTRIES`.
 #[derive(Debug, Default)]
 pub(super) struct AnimationRedrawSchedule {
     deadlines: BTreeMap<String, Instant>,
 }
+
+impl AnimationRedrawSchedule {
+    const MAX_ENTRIES: usize = 16;
+}
+
 
 impl AnimationRedrawSchedule {
     /// Stores the next frame boundary for one animation.
@@ -26,7 +32,15 @@ impl AnimationRedrawSchedule {
     /// Replacing a key's deadline coalesces repeated draw requests and avoids
     /// accumulating stale wakeups while an animation remains visible.
     pub(super) fn schedule(&mut self, key: &str, delay: Duration, now: Instant) {
-        self.deadlines.insert(key.to_owned(), now + delay);
+        if !self.deadlines.contains_key(key) && self.deadlines.len() >= Self::MAX_ENTRIES {
+            return;
+        }
+        if let Some(deadline) = now.checked_add(delay) {
+            self.deadlines.insert(key.to_owned(), deadline);
+        } else {
+            // An unrepresentable deadline must never panic the compositor.
+            self.deadlines.remove(key);
+        }
     }
 
     /// Returns the earliest pending frame boundary.
