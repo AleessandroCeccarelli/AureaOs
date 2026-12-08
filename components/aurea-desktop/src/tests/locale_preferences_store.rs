@@ -30,8 +30,12 @@ impl Drop for TestDirectory {
 #[test]
 fn parses_only_supported_explicit_language_tags() {
     assert_eq!(parse_locale("locale=it-IT\n"), Some(Locale::Italian));
-    assert_eq!(parse_locale("locale=en-US\n"), Some(Locale::English));
-    assert_eq!(parse_locale("locale=fr-FR\n"), None);
+    assert_eq!(parse_locale("locale=en-US\n"), Some(Locale::EnglishUnitedStates));
+    assert_eq!(parse_locale("locale=en-GB\n"), Some(Locale::EnglishUnitedKingdom));
+    assert_eq!(parse_locale("locale=de-DE\n"), Some(Locale::German));
+    assert_eq!(parse_locale("locale=fr-FR\n"), Some(Locale::French));
+    assert_eq!(parse_locale("locale=ja-JP\n"), Some(Locale::Japanese));
+    assert_eq!(parse_locale("locale=zz-ZZ\n"), None);
 }
 
 #[test]
@@ -52,7 +56,7 @@ fn missing_preference_keeps_environment_locale_fallback_available() {
 }
 
 #[test]
-fn saves_and_reloads_both_supported_languages() {
+fn saves_and_reloads_supported_languages() {
     let directory = TestDirectory::new();
     let store = LocalePreferencesStore {
         path: directory.0.join("aureaos").join("locale.conf"),
@@ -60,8 +64,12 @@ fn saves_and_reloads_both_supported_languages() {
 
     store.save(Locale::Italian).unwrap();
     assert_eq!(store.load().unwrap(), Some(Locale::Italian));
-    store.save(Locale::English).unwrap();
-    assert_eq!(store.load().unwrap(), Some(Locale::English));
+    store.save(Locale::EnglishUnitedStates).unwrap();
+    assert_eq!(store.load().unwrap(), Some(Locale::EnglishUnitedStates));
+    for locale in Locale::SUPPORTED {
+        store.save(locale).unwrap();
+        assert_eq!(store.load().unwrap(), Some(locale));
+    }
 }
 
 #[cfg(unix)]
