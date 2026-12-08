@@ -1042,7 +1042,7 @@ The operating system must not be released with the Wallet missing, non-functiona
 
 ## 20. Current Project Status
 
-Aurea Wallet is currently in the planning and architectural design phase.
+Aurea Wallet is currently in the planning and architectural design phase. The shared desktop API contains an initial `credentials` contract for mediated WebAuthn assertions (`PasskeyAssertionRequest`, `PasskeyAssertion`, and `CredentialProvider`). This is only a request/result boundary: it is not a running authenticator, does not create/register passkeys, does not persist credentials, and does not provide a Secure Vault or browser integration.
 
 The following points describe the established product direction:
 
@@ -1065,7 +1065,7 @@ The following items remain unimplemented or undecided:
 - Authentication and unlocking mechanisms.
 - Credential Broker implementation.
 - Browser integration mechanism.
-- Passkey implementation.
+- Passkey registration/creation and a production authenticator implementation.
 - Password and payment-card storage.
 - Native graphical interface.
 - Backup and recovery implementation.
