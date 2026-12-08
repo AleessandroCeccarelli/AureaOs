@@ -87,9 +87,9 @@ Initial locale set: Italian; English (United States and United Kingdom); German;
 2. Persisted language preference and host-locale detection for all supported locales. (Implemented.)
 3. Initial Settings message catalogs for the selected languages. (Implemented; UK English uses the US English catalog for now.)
 4. Native Settings window, sidebar, category navigation and search.
-4. Connect existing appearance, pointer, touchpad, display and Night Light controls.
-5. Add service-backed Network, Bluetooth, Sound and Power sections as their services become available.
-6. Add accessibility, privacy/security and About details.
+5. Connect existing appearance, pointer, touchpad, display and Night Light controls.
+6. Add service-backed Network, Bluetooth, Sound and Power sections as their services become available.
+7. Add accessibility, privacy/security and About details.
 
 A section may be visible before every feature is implemented, but unavailable controls must be clearly marked and must not pretend to work.
 
