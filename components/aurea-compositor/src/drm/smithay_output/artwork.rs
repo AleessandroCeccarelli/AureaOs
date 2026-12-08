@@ -770,7 +770,7 @@ impl SmithayDrmOutput {
         let power_confirmation = scene.power_confirmation();
         let window_management_preferences = scene.window_management();
         let active_workspace = scene.active_workspace();
-        let panel_revision = if panel == DesktopPanelKind::SystemSettings {
+        let base_panel_revision = if panel == DesktopPanelKind::SystemSettings {
             ((active_workspace as u64) << 2)
                 | (window_management_preferences.snap_enabled as u64)
                 | ((window_management_preferences.automatic_tiling_enabled[active_workspace]
@@ -797,6 +797,12 @@ impl SmithayDrmOutput {
         } else {
             1
         };
+        let locale_revision = scene
+            .locale()
+            .language_tag()
+            .bytes()
+            .fold(0_u64, |hash, byte| hash.wrapping_mul(31).wrapping_add(u64::from(byte)));
+        let panel_revision = base_panel_revision ^ (locale_revision << 32);
         let panel_key = DesktopIconTextureKey {
             asset_id: match panel {
                 DesktopPanelKind::Overview => "system:overview-panel",
