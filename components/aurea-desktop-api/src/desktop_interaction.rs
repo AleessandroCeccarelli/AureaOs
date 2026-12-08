@@ -249,11 +249,6 @@ impl DesktopInteractionSender {
         self.active_locale.clone()
     }
 
-    /// Returns the shared active interface locale projection.
-    pub fn active_locale_controller(&self) -> ActiveLocaleController {
-        self.active_locale.clone()
-    }
-
     /// Returns the shared locale preference status controller.
     pub fn locale_preference_controller(&self) -> LocalePreferenceController {
         self.locale_preference.clone()
@@ -435,6 +430,11 @@ pub struct DesktopInteractionReceiver {
 }
 
 impl DesktopInteractionReceiver {
+    /// Returns the shared active interface locale projection.
+    pub fn active_locale_controller(&self) -> ActiveLocaleController {
+        self.active_locale.clone()
+    }
+
     /// Returns the shared locale preference status controller.
     pub fn locale_preference_controller(&self) -> LocalePreferenceController {
         self.locale_preference.clone()
