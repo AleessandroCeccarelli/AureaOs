@@ -80,6 +80,11 @@ impl SystemSettings {
         self.locale.native_name()
     }
 
+    /// Returns the bundled flag asset key for the active locale.
+    pub const fn locale_flag_asset_name(&self) -> &'static str {
+        self.locale.flag_asset_name()
+    }
+
     /// Returns whether the System Settings surface is requested.
     pub const fn is_open(&self) -> bool {
         self.open
