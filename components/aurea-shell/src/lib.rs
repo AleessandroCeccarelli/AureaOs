@@ -13,5 +13,6 @@ pub mod error;
 pub mod event;
 pub mod event_bus;
 pub mod runtime;
+pub mod locale_preferences_store;
 pub mod session;
 pub mod state;
