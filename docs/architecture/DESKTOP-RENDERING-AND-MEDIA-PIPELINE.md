@@ -120,3 +120,11 @@ That CI run did **not** execute the current KIWI prepare/create flow or boot an 
 6. Visible wallpaper, cursor movement, pointer input, Launcher/Dock and recovery-console checks on that machine.
 
 Only completed gates may be marked successful. A green Rust CI run is not an ISO build, a boot test or hardware certification.
+
+
+### Offline locale flag artwork
+
+- Source SVGs are vendored under `aurea-human-interfaces/flags/source/` from `lipis/flag-icons` under its MIT license; the upstream license is retained beside the sources.
+- `tools/assets/render-locale-flags.sh` rasterizes all 13 locale markers to 48×36 premultiplied RGBA8 during image construction.
+- Fedora `config.sh` installs the compact payloads under `/usr/share/aureaos/human-interfaces/flags/`; the running desktop does not need network access or an SVG decoder to display them.
+- The flags are supplemental visual cues. Locale names and canonical BCP 47 tags remain authoritative, including distinct US and UK English entries.
