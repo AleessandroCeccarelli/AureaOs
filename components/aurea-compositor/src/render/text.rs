@@ -13,6 +13,15 @@ mod font_set;
 
 use font_set::shared_font_set;
 
+/// Recognizes the Unicode combining-mark blocks needed by decomposed Latin
+/// accents and the common combining diacritical extensions.
+fn is_combining_mark(character: char) -> bool {
+    matches!(
+        character as u32,
+        0x0300..=0x036F | 0x1AB0..=0x1AFF | 0x1DC0..=0x1DFF | 0x20D0..=0x20FF | 0xFE20..=0xFE2F
+    )
+}
+
 /// Rasterizes a simple left-to-right text run into an existing transparent RGBA canvas.
 ///
 /// Each character uses the first installed AureaOS face containing its glyph.
@@ -42,25 +51,42 @@ pub(crate) fn draw_ui_text(
     let fonts = shared_font_set()?;
     let mut pen_x = origin_x;
     let mut previous: Option<(char, &fontdue::Font)> = None;
+    let mut previous_base: Option<(i32, i32)> = None;
     for character in text.chars() {
         let font = fonts.face_for(character);
+        let combining = is_combining_mark(character);
 
-        // Apply the font's legacy horizontal kerning only when adjacent
-        // characters resolve to the same face. Cross-face kerning would use
-        // unrelated glyph metrics and produce unpredictable spacing.
-        if let Some((previous_character, previous_font)) = previous {
-            if std::ptr::eq(previous_font, font) {
-                if let Some(kerning) =
-                    font.horizontal_kern(previous_character, character, pixel_size)
-                {
-                    pen_x = pen_x.saturating_add(kerning.round() as i32);
+        // Apply legacy kerning only between spacing characters from the same
+        // face. Combining marks are positioned over their base and never kerned.
+        if !combining {
+            if let Some((previous_character, previous_font)) = previous {
+                if std::ptr::eq(previous_font, font) {
+                    if let Some(kerning) =
+                        font.horizontal_kern(previous_character, character, pixel_size)
+                    {
+                        pen_x = pen_x.saturating_add(kerning.round() as i32);
+                    }
                 }
             }
         }
 
         let (metrics, coverage) = font.rasterize(character, pixel_size);
-        let glyph_left = pen_x.saturating_add(metrics.xmin);
-        let glyph_top = baseline_y
+        let (glyph_left, glyph_baseline) = if combining {
+            if let Some((base_left, base_advance)) = previous_base {
+                let centered = base_left
+                    .saturating_add((base_advance - metrics.width as i32) / 2)
+                    .saturating_add(metrics.xmin);
+                (
+                    centered,
+                    baseline_y.saturating_sub((pixel_size * 0.35).round() as i32),
+                )
+            } else {
+                (pen_x.saturating_add(metrics.xmin), baseline_y)
+            }
+        } else {
+            (pen_x.saturating_add(metrics.xmin), baseline_y)
+        };
+        let glyph_top = glyph_baseline
             .saturating_sub(metrics.ymin)
             .saturating_sub(metrics.height as i32);
 
@@ -94,8 +120,16 @@ pub(crate) fn draw_ui_text(
             }
         }
 
-        pen_x = pen_x.saturating_add(metrics.advance_width.round() as i32);
-        previous = Some((character, font));
+        if combining {
+            // Keep the base glyph's advance so decomposed accents do not add
+            // artificial whitespace to the following character.
+            previous = None;
+        } else {
+            let advance = metrics.advance_width.round() as i32;
+            previous_base = Some((pen_x, advance));
+            pen_x = pen_x.saturating_add(advance);
+            previous = Some((character, font));
+        }
         if pen_x >= canvas_width as i32 {
             break;
         }
@@ -106,6 +140,16 @@ pub(crate) fn draw_ui_text(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn recognizes_common_combining_diacritical_marks() {
+        for character in ['\\u{0301}', '\\u{0308}', '\\u{0327}', '\\u{1AB0}', '\\u{1DC0}'] {
+            assert!(super::is_combining_mark(character));
+        }
+        for character in ['A', 'é', 'ñ', 'ç'] {
+            assert!(!super::is_combining_mark(character));
+        }
+    }
+
     #[test]
     fn invalid_canvas_and_size_are_rejected_before_font_loading() {
         let mut pixels = vec![0; 4];
