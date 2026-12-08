@@ -5,7 +5,10 @@
 
 //! Captures same-output Snap Assist candidates from the live window manager.
 
-use smithay::reexports::wayland_server::{Resource, protocol::wl_surface::WlSurface};
+use smithay::{
+    reexports::wayland_server::{Resource, protocol::wl_surface::WlSurface},
+    utils::IsAlive,
+};
 
 use crate::tiling::{
     TileRect,
@@ -79,6 +82,32 @@ impl SnapAssistSession {
         None
     }
 
+    /// Removes candidates that have been unmapped, destroyed, or hidden by a
+    /// workspace change. The remaining offer keeps its zones and restarts
+    /// selection at the first still-valid candidate.
+    fn retain_visible_candidates(&mut self, visible: &[WlSurface]) -> bool {
+        let previous_count = self.candidates.len();
+        self.candidates.retain(|(_, surface, _)| {
+            surface.alive() && visible.iter().any(|candidate| candidate == surface)
+        });
+        let candidates_changed = self.candidates.len() != previous_count;
+        if !candidates_changed {
+            return false;
+        }
+
+        self.offer.windows.retain(|id| {
+            self.candidates
+                .iter()
+                .any(|(candidate_id, _, _)| candidate_id == id)
+        });
+        self.selection = SnapAssistSelection::first(&self.offer)
+            .unwrap_or(SnapAssistSelection {
+                zone_index: 0,
+                window_index: 0,
+            });
+        true
+    }
+
     pub(super) fn presentation(&self) -> Option<crate::render::SnapAssistPresentation> {
         let selected_zone = *self.offer.zones.get(self.selection.zone_index())?;
         let candidate_ids = self
@@ -127,6 +156,43 @@ fn contains(rect: TileRect, x: i32, y: i32) -> bool {
         && x < rect.x.saturating_add(rect.width)
         && y >= rect.y
         && y < rect.y.saturating_add(rect.height)
+}
+
+impl AureaCompositor {
+    /// Reconciles an open Snap Assist offer with the current workspace and
+    /// live mapped toplevel set. Stale Wayland surface handles never remain
+    /// selectable after an unmap, destroy, or workspace transition.
+    pub(super) fn reconcile_snap_assist_candidates(&mut self) -> bool {
+        let Some(session) = self.snap_assist.as_ref() else {
+            return false;
+        };
+        if session.workspace != self.window_manager.active_workspace() {
+            self.snap_assist = None;
+            self.request_all_output_frames();
+            return true;
+        }
+
+        let visible: Vec<WlSurface> = self
+            .window_manager
+            .visible_toplevels_with_location()
+            .map(|(toplevel, _)| toplevel.wl_surface().clone())
+            .collect();
+        let changed = self
+            .snap_assist
+            .as_mut()
+            .is_some_and(|session| session.retain_visible_candidates(&visible));
+        let no_longer_actionable = self
+            .snap_assist
+            .as_ref()
+            .is_some_and(|session| !session.offer.is_actionable());
+        if no_longer_actionable {
+            self.snap_assist = None;
+        }
+        if changed || no_longer_actionable {
+            self.request_all_output_frames();
+        }
+        changed || no_longer_actionable
+    }
 }
 
 impl AureaCompositor {
