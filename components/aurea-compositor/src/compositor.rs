@@ -64,6 +64,7 @@ mod desktop_selection;
 mod fractional_scale;
 mod frame_scheduling;
 mod keyboard;
+mod keyboard_num_lock_store;
 mod keyboard_shortcuts;
 mod output_configuration;
 mod output_publication;
@@ -122,6 +123,8 @@ pub struct AureaCompositor {
     seat: Seat<Self>,
     touch: Option<TouchHandle<Self>>,
     consumed_shortcut_keys: HashSet<Keycode>,
+    /// Durable default Num Lock preference, independent from the active XKB layout.
+    keyboard_num_lock_store: keyboard_num_lock_store::KeyboardNumLockStore,
     /// Super opens the Launcher only when released without forming a key chord.
     pending_launcher_key: Option<Keycode>,
     window_manager: WindowManager,
@@ -264,6 +267,7 @@ impl AureaCompositor {
             seat,
             touch: None,
             consumed_shortcut_keys: HashSet::new(),
+            keyboard_num_lock_store: keyboard_num_lock_store::KeyboardNumLockStore::default(),
             pending_launcher_key: None,
             window_manager: WindowManager::new(),
             tiling_configs: [crate::tiling::TilingConfig::default();
