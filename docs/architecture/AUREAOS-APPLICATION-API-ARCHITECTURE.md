@@ -30,6 +30,8 @@ The platform API is the supported boundary between applications and desktop serv
 | Audio, camera and screen capture | Aurea device/portal services (planned) | Request explicit capabilities and use approved media interfaces |
 | Network connectivity | Fedora NetworkManager, presented by Aurea Settings | Use supported connectivity operations; do not manage interfaces directly |
 | Search and application discovery | Quaero (planned) | Register searchable metadata through the approved index contract |
+| Spelling, dictionary and text assistance | Aurea Language Services (planned) | Use shared spelling, suggestions, dictionary lookup and language-aware text APIs; applications do not bundle competing dictionaries |
+| AI assistance and provider access | Aurea Intelligence (planned) | Use the shared provider-neutral AI API; provider accounts are configured once per user, not once per application |
 | Installation and updates | Aurea Store / Aurea Update (planned) | Use the system installation/update workflow |
 
 This table defines ownership and intended integration. It does not claim that every provider or service is implemented.
@@ -108,7 +110,19 @@ The current Rust type is the source contract for the first implementation. A can
 - Credentials: passkeys are mediated through a credential broker and standards-based authentication flow; applications never receive private keys or unrestricted credential database access.
 - File/device access: use scoped portals and established Fedora interfaces rather than broad filesystem or device access.
 
-## 7. Service contract design
+## 7.1 Shared language services (planned)
+
+AureaOS provides one system language service through `aurea-desktop-api`. First-party and authorized third-party applications use the same contracts instead of embedding separate spellcheckers or shipping duplicate dictionaries.
+
+The initial language-service contract covers the seven currently supported UI locales: Italian (`it-IT`), English (United States, `en-US`), English (United Kingdom, `en-GB`), German (`de-DE`), French (`fr-FR`), Spanish (`es-ES`) and Portuguese (Brazil, `pt-BR`). UI locale and text language remain distinct: an application may ask to check a passage in a language different from the system UI language.
+
+The service is designed to expose independent operations for word lookup/definitions, spelling checks, replacement suggestions, user-dictionary additions and removals, and language detection where reliable. Grammar/style suggestions may be added as a separately identified capability; they must not be presented as deterministic spelling results. Apps can request a specific locale or ask for the user's preferred writing language. Unknown or unavailable dictionaries return a typed unavailable-language result rather than silently pretending to check the text.
+
+Dictionary and spelling data should be local-first, versioned and updateable independently of applications. Personal words belong to the user's profile and are shared across applications subject to privacy settings. Applications receive results, not direct access to private dictionary files. Dictionary licensing, backend selection, morphology/grammar engines, packaging and user-dictionary synchronization require explicit review before implementation. No particular dictionary corpus or engine is selected by this contract.
+
+The service must support bounded requests, cancellation, locale-aware results and operation-time authorization where personal data or settings are modified. It must not send typed text to a remote AI provider for ordinary spellchecking. AI-assisted rewriting or explanation is a separate, explicit Aurea Intelligence operation.
+
+## 7.2 Service contract design
 
 System service APIs should follow a common pattern: typed and bounded requests, typed responses, stable errors, event subscriptions for state changes, authenticated caller identity, authorization at the service boundary, and explicit cancellation and resource cleanup.
 
@@ -149,6 +163,7 @@ Implemented:
 
 Not implemented:
 - external SDK release or language bindings;
+- shared dictionary/spellcheck service implementation, dictionary data packages, personal dictionary storage and app integrations;
 - on-disk manifest parser or installer integration;
 - D-Bus service implementation and authenticated application identity at runtime;
 - permission broker implementation, trusted runtime identity resolver, grant persistence or revocation UI;
