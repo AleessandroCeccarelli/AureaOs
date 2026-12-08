@@ -409,15 +409,40 @@ impl ShellRuntime {
         match receiver.try_recv() {
             Ok(result) => {
                 self.power_confirmation_in_progress = false;
-                if let Ok(snapshot) = &result {
-                    self.pending_power_request = Some(snapshot.clone());
+                match &result {
+                    Ok(snapshot) => {
+                        self.pending_power_request = Some(snapshot.clone());
+                        // A rejected operation must remain visible. Closing the
+                        // panel here made logind/Polkit failures look like a
+                        // successful click with no explanation.
+                        if matches!(
+                            snapshot.state,
+                            aurea_desktop_api::power::PowerRequestState::Accepted
+                                | aurea_desktop_api::power::PowerRequestState::Cancelled
+                        ) {
+                            self.desktop.panels.close();
+                        } else {
+                            self.desktop.panels.show(DesktopPanel::PowerConfirmation);
+                        }
+                    }
+                    Err(error) => {
+                        if let Some(request) = self.pending_power_request.as_mut() {
+                            request.state = aurea_desktop_api::power::PowerRequestState::Failed;
+                            request.detail = format!("Power operation failed: {error}");
+                        }
+                        self.desktop.panels.show(DesktopPanel::PowerConfirmation);
+                    }
                 }
-                self.desktop.panels.close();
                 self.last_power_result = Some(result);
                 self.power_result_receiver = None;
             }
             Err(mpsc::TryRecvError::Disconnected) => {
                 self.power_confirmation_in_progress = false;
+                if let Some(request) = self.pending_power_request.as_mut() {
+                    request.state = aurea_desktop_api::power::PowerRequestState::Failed;
+                    request.detail = "Power worker stopped before returning a result".into();
+                }
+                self.desktop.panels.show(DesktopPanel::PowerConfirmation);
                 self.power_result_receiver = None;
             }
             Err(mpsc::TryRecvError::Empty) => {}
