@@ -9,7 +9,7 @@ use std::io;
 
 use smithay::{
     backend::input::{KeyState, Keycode},
-    input::keyboard::{FilterResult, ModifiersState, XkbConfig},
+    input::keyboard::{FilterResult, KeyboardTarget, ModifiersState, XkbConfig},
     reexports::wayland_server::protocol::wl_surface::WlSurface,
     utils::SERIAL_COUNTER,
 };
@@ -71,7 +71,19 @@ impl AureaCompositor {
                 num_lock: self.keyboard_num_lock_store.enabled(),
                 ..ModifiersState::default()
             });
-            keyboard.advertise_modifier_state(self);
+
+            // Smithay 0.7.0 updates the XKB state but does not expose the
+            // newer KeyboardHandle::advertise_modifier_state helper. Notify
+            // the focused Wayland target directly using the public trait.
+            if let Some(focus) = keyboard.current_focus() {
+                let seat = self.seat.clone();
+                focus.modifiers(
+                    &seat,
+                    self,
+                    keyboard.modifier_state(),
+                    SERIAL_COUNTER.next_serial(),
+                );
+            }
         }
     }
 
