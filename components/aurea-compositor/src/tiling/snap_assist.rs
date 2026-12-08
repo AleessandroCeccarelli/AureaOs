@@ -186,8 +186,8 @@ fn substantially_overlaps(zone: TileRect, window: TileRect) -> bool {
         .y
         .saturating_add(zone.height)
         .min(window.y.saturating_add(window.height));
-    let overlap_width = right.saturating_sub(left);
-    let overlap_height = bottom.saturating_sub(top);
+    let overlap_width = right.saturating_sub(left).max(0);
+    let overlap_height = bottom.saturating_sub(top).max(0);
     let overlap_area = i64::from(overlap_width).saturating_mul(i64::from(overlap_height));
     let zone_area = i64::from(zone.width).saturating_mul(i64::from(zone.height));
 
