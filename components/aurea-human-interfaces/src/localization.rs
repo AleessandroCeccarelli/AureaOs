@@ -169,7 +169,7 @@ mod tests {
     }
 
     #[test]
-    fn translated_settings_catalogs_have_native_titles_and_category_labels() {
+    fn translated_settings_catalogs_cover_every_settings_message() {
         let locales = [
             Locale::German,
             Locale::French,
@@ -181,24 +181,60 @@ mod tests {
             Locale::Japanese,
             Locale::ChineseSimplified,
         ];
+        let messages = [
+            SettingsText::WindowTitle,
+            SettingsText::SearchPlaceholder,
+            SettingsText::General,
+            SettingsText::Appearance,
+            SettingsText::DisplayVideo,
+            SettingsText::Network,
+            SettingsText::BluetoothDevices,
+            SettingsText::Sound,
+            SettingsText::Power,
+            SettingsText::KeyboardMouseTouchpad,
+            SettingsText::WindowManagement,
+            SettingsText::WindowManagementDescription,
+            SettingsText::SnapEnabled,
+            SettingsText::SnapEnabledDescription,
+            SettingsText::AutomaticTilingEnabled,
+            SettingsText::AutomaticTilingEnabledDescription,
+            SettingsText::ActiveWorkspace,
+            SettingsText::TilingAutomatic,
+            SettingsText::TilingManual,
+            SettingsText::TilingFloating,
+            SettingsText::TilingSplitDirection,
+            SettingsText::TilingMasterRatio,
+            SettingsText::TilingGap,
+            SettingsText::PrivacySecurity,
+            SettingsText::Accessibility,
+            SettingsText::About,
+            SettingsText::Language,
+            SettingsText::LanguageDescription,
+            SettingsText::Italian,
+            SettingsText::EnglishUnitedStates,
+            SettingsText::EnglishUnitedKingdom,
+            SettingsText::PowerShutdown,
+            SettingsText::PowerRestart,
+            SettingsText::PowerSuspend,
+            SettingsText::ConfirmShutdown,
+            SettingsText::ConfirmRestart,
+            SettingsText::PowerUnavailable,
+            SettingsText::PowerRequestPending,
+            SettingsText::PowerRequestCancelled,
+        ];
 
         for locale in locales {
+            for message in messages {
+                assert!(
+                    !message.resolve(locale).is_empty(),
+                    "empty Settings translation for {}",
+                    locale.language_tag()
+                );
+            }
             assert_ne!(
                 SettingsText::WindowTitle.resolve(locale),
                 "Settings",
                 "missing Settings title translation for {}",
-                locale.language_tag()
-            );
-            assert_ne!(
-                SettingsText::Network.resolve(locale),
-                "Network",
-                "missing Network translation for {}",
-                locale.language_tag()
-            );
-            assert_ne!(
-                SettingsText::PowerShutdown.resolve(locale),
-                "Shut down",
-                "missing power action translation for {}",
                 locale.language_tag()
             );
         }
