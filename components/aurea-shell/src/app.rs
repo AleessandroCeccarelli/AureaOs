@@ -83,6 +83,7 @@ fn run_with_shutdown_handler(
         }
     }
     let (interaction_sender, interaction_receiver) = desktop_interaction_channel();
+    interaction_sender.active_locale_controller().set(config.locale.language_tag());
     runtime
         .desktop_state_mut()
         .settings
