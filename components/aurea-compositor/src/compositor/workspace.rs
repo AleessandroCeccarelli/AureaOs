@@ -270,10 +270,10 @@ impl AureaCompositor {
         self.window_management_revision = window_revision;
         self.tiling_settings_initialized = true;
 
-        // A preference toggle changes policy for future placement only.
-        // It must never rearrange windows that are already open. Explicit
-        // workspace layout edits still apply immediately through their own path.
-        if active_changed && layout_preferences_changed {
+        // Enabling Automatic Tiling applies the selected policy to the
+        // active workspace. Disabling it resolves to Floating without moving
+        // existing windows; a global Snap-only change leaves layouts untouched.
+        if active_changed {
             super::tiling::retile_active_workspace(self);
             self.reconcile_snap_assist_candidates();
             self.request_all_output_frames();
