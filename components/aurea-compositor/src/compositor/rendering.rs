@@ -149,6 +149,7 @@ impl AureaCompositor {
                 self.tiling_settings.window_management().snapshot(),
                 self.window_manager.active_workspace(),
             )
+            .with_locale_tag(&self.desktop_interactions.active_locale_controller().snapshot())
             .with_power_confirmation(self.desktop_interactions.power_confirmation())
             .with_context_menu(context_menu, self.desktop_manager.theme())
             .with_desktop({
