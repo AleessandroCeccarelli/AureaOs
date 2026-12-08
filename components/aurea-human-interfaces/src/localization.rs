@@ -129,7 +129,7 @@ impl Locale {
             "de" | "de-de" => Self::German,
             "fr" | "fr-fr" => Self::French,
             "es" | "es-es" => Self::Spanish,
-            "pt" | "pt-br" | "pt-pt" => Self::Portuguese,
+            "pt" | "pt-br" => Self::Portuguese,
             _ => Self::default(),
         }
     }
@@ -157,6 +157,8 @@ mod tests {
         assert_eq!(Locale::from_language_tag("POSIX"), Locale::EnglishUnitedStates);
         assert_eq!(Locale::from_language_tag("de_DE.UTF-8"), Locale::German);
         assert_eq!(Locale::from_language_tag("pt-BR"), Locale::Portuguese);
+        assert_eq!(Locale::from_language_tag("pt-PT"), Locale::EnglishUnitedStates);
+        assert_eq!(Locale::from_language_tag("pt_PT.UTF-8"), Locale::EnglishUnitedStates);
         assert_eq!(Locale::from_language_tag("zh_CN"), Locale::EnglishUnitedStates);
         assert_eq!(Locale::SUPPORTED.len(), 7);
         assert!(Locale::SUPPORTED.into_iter().all(Locale::is_supported));
