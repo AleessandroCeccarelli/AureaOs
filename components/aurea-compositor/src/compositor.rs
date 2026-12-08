@@ -78,6 +78,7 @@ mod pointer_placement;
 mod pointer_settings;
 pub(crate) mod popup_placement;
 mod rendering;
+mod snap_assist;
 mod surface_output_reconciliation;
 mod surface_output_tracking;
 #[cfg(feature = "drm")]
@@ -132,6 +133,8 @@ pub struct AureaCompositor {
     window_management_store: WindowManagementPreferencesStore,
     /// Immutable overlay geometry published by the active window-move grab.
     window_drag_preview: Option<crate::tiling::drag::DragPreview>,
+    /// Explicit same-output window choices retained after a Snap Bar placement.
+    snap_assist: Option<snap_assist::SnapAssistSession>,
     /// Tracks nested XDG popup trees and protocol popup grabs.
     popup_manager: smithay::desktop::PopupManager,
     /// Monotonic origin for 32-bit Wayland frame callback timestamps.
@@ -263,6 +266,7 @@ impl AureaCompositor {
             window_management_revision: tiling_settings.window_management().revision(),
             window_management_store,
             window_drag_preview: None,
+            snap_assist: None,
             tiling_settings,
             popup_manager: smithay::desktop::PopupManager::default(),
             frame_callback_epoch: Instant::now(),
