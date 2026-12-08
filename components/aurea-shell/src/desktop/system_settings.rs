@@ -136,9 +136,11 @@ mod tests {
 
     #[test]
     fn language_picker_uses_the_shared_supported_locale_registry() {
-        let settings = SystemSettings::default();
+        let mut settings = SystemSettings::default();
+        settings.set_locale(Locale::EnglishUnitedStates);
         assert_eq!(settings.supported_locales().len(), 13);
         assert_eq!(settings.locale_display_name(), "English (United States)");
+        assert_eq!(settings.locale_flag_asset_name(), "us");
     }
 
     #[test]
