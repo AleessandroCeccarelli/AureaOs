@@ -84,7 +84,24 @@ AureaOS is not a monochrome interface. Color is available for meaningful hierarc
 
 Use shared Human Interfaces controls and patterns whenever available. If a component does not yet exist, follow the same semantic roles and interaction rules and contribute the reusable component to Human Interfaces rather than creating an application-specific clone.
 
-Applications may have distinct layouts and content identities. They must still share system typography, semantic colors, focus behavior, control states, spacing rhythm and motion/accessibility policy.
+### Windows 11 continuity baseline
+
+Windows 11 is the primary visual continuity reference for the complete AureaOS desktop. This is a strong design target, not a requirement to copy Windows branding, proprietary artwork or exact screen layouts.
+
+Every first-party surface must feel like part of one coherent environment:
+
+- **Light and Dark themes:** both are first-class, fully designed schemes. Preserve the same hierarchy, recognizable accent behavior and component identity; do not create a simple color inversion.
+- **Color and typography:** use calm neutral foundations, familiar blue interactive emphasis, clear text hierarchy and restrained semantic status colors. Avoid monochrome interfaces and arbitrary decorative rainbow text.
+- **Surfaces and depth:** distinguish desktop, window, elevated content, menus and floating shell surfaces through coordinated fills, subtle borders and layered shadows.
+- **Materials and effects:** use Mica-like backdrop treatments for broad window surfaces and Acrylic-like translucency for transient or floating surfaces where the compositor supports them. Provide stable opaque fallbacks when transparency is disabled, unsupported or too expensive.
+- **Geometry:** use familiar rounded window and control shapes, consistent radii, spacing and alignment. Avoid mixing unrelated corner, border or elevation languages.
+- **Shadows:** use soft, layered elevation to communicate stacking and focus. Shadows must adapt to the theme and must not become harsh outlines or substitute for accessible boundaries.
+- **Motion:** transitions should be short, smooth and consistent across launcher, Dock, window management, menus, notifications and settings. Respect reduced-motion preferences.
+- **Interaction states:** hover, pressed, selected, focused, disabled and active states must be visually distinct and consistent across all applications.
+
+The same component must remain recognizably the same component in Light and Dark. A theme switch changes its materials and contrast, not its identity or layout.
+
+Applications may have distinct layouts and content identities. They must still share system typography, semantic colors, focus behavior, control states, spacing rhythm, elevation, materials and motion/accessibility policy.
 
 Brand artwork may use its approved identity colors. Brand colors do not become general-purpose text, button or status colors.
 
