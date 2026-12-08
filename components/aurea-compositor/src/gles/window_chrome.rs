@@ -18,6 +18,7 @@ use smithay::backend::{
     },
 };
 use smithay::utils::Transform;
+use unicode_segmentation::UnicodeSegmentation;
 
 use aurea_desktop_api::appearance::ColorScheme;
 use aurea_human_interfaces::resolve_color_token;
