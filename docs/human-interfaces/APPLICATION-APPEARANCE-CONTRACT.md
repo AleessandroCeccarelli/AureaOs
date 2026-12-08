@@ -90,9 +90,9 @@ Brand artwork may use its approved identity colors. Brand colors do not become g
 
 ## Current implementation boundary
 
-The Rust API currently defines `AppearanceSnapshot`, `AppearanceProvider`, `SemanticColorRole`, token-name mapping and form-role mapping. Human Interfaces owns the canonical CSS token file.
+The Rust API defines `AppearanceSnapshot`, `AppearanceProvider`, `AppearanceController`, `SemanticColorRole`, token-name mapping and form-role mapping. `AppearanceController::new` requires an initial resolved snapshot; `subscribe` immediately delivers that snapshot and then future changes; `publish` broadcasts only changed snapshots and prunes disconnected receivers. Human Interfaces owns the canonical CSS token file.
 
-The concrete system Appearance provider/service, its delivery to application processes, and a native renderer adapter that resolves token identifiers to concrete color values are separate integration tasks. A token identifier is not itself an RGBA value. Until that runtime bridge is connected, do not claim that every native application automatically receives live theme updates. Applications using the shared CSS token file can consume the semantic CSS variables directly.
+The in-process publisher is implemented, but the concrete system policy owner, persistence, delivery to separate application processes, and a native renderer adapter that resolves token identifiers to concrete color values are separate integration tasks. A token identifier is not itself an RGBA value. Until that runtime bridge is connected, do not claim that every native application automatically receives live theme updates. Applications using the shared CSS token file can consume the semantic CSS variables directly.
 
 ## Non-negotiable rule
 
