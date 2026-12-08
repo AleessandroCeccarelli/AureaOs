@@ -433,26 +433,31 @@ impl EmojiAnimationCache {
 
     /// Moves completed decodes into the active cache without blocking.
     pub(super) fn collect_ready(&mut self) {
-        let ready_keys = self.pending.iter()
-            .filter_map(|(key, receiver)| match receiver.try_recv() {
-                Ok(_) | Err(TryRecvError::Disconnected) => Some(key.clone()),
-                Err(TryRecvError::Empty) => None,
-            })
-            .collect::<Vec<_>>();
+        let mut completed = Vec::new();
+        let mut disconnected = Vec::new();
 
-        for key in ready_keys {
-            let Some(receiver) = self.pending.remove(&key) else {
-                continue;
-            };
-            let Ok(Ok(decoded)) = receiver.try_recv() else {
-                continue;
-            };
-            match AnimatedEmoji::from_decoded(decoded) {
+        for (key, receiver) in &self.pending {
+            match receiver.try_recv() {
+                Ok(result) => completed.push((key.clone(), result)),
+                Err(TryRecvError::Disconnected) => disconnected.push(key.clone()),
+                Err(TryRecvError::Empty) => {}
+            }
+        }
+
+        for key in disconnected {
+            self.pending.remove(&key);
+        }
+        for (key, result) in completed {
+            self.pending.remove(&key);
+            match result.and_then(|decoded| {
+                AnimatedEmoji::from_decoded(decoded)
+                    .map_err(|_| aurea_media::DecodeError::DecoderFailure)
+            }) {
                 Ok(animation) => {
                     self.active.insert(key, animation);
                 }
                 Err(error) => {
-                    tracing::warn!(emoji_key = %key, %error, "Animated emoji timeline rejected");
+                    tracing::warn!(emoji_key = %key, %error, "Animated emoji decode failed");
                 }
             }
         }
