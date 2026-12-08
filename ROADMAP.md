@@ -529,3 +529,6 @@ Window-move and manual-divider resize grabs now capture the workspace in which t
 - La creazione e l'estensione dei gruppi di schede rifiutano ora finestre minimizzate, oltre a richiedere superfici vive, mappate, non flottanti e appartenenti al workspace attivo.
 - Questo impedisce che una finestra rappresentata nel Dock venga inserita in un gruppo visibile prima del ripristino esplicito.
 - Verifica di compilazione e test rimandati al blocco consolidato su Fedora 45.
+
+
+**Snap Assist candidate lifecycle — 8 December 2026:** an open offer is now reconciled after Wayland surface commits and tab-group pruning. Unmapped, destroyed, or no-longer-visible candidates are removed from the offer; selection restarts on the first remaining candidate, and the panel closes automatically when no actionable candidate/zone pair remains. A workspace mismatch also closes the offer. This is a source change only; formatting, tests, build, cargo check, CI and ISO validation remain intentionally deferred until the consolidated Fedora pull.
