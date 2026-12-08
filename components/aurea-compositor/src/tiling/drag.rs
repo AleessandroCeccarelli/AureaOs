@@ -273,6 +273,8 @@ pub struct DragPreview {
     pub primary: TileRect,
     /// Other half of a window-to-window split, when present.
     pub secondary: Option<TileRect>,
+    /// Optional top-edge Snap Bar and the card currently under the pointer.
+    pub snap_bar: Option<(super::snap_bar::SnapBarLayout, Option<super::snap_layout::SnapLayoutPreset>)>,
     /// Monotonic time at which this preview geometry became active.
     pub started_at: std::time::Instant,
 }
@@ -282,6 +284,7 @@ impl DragPreview {
         Self {
             primary: rect,
             secondary: None,
+            snap_bar: None,
             started_at: std::time::Instant::now(),
         }
     }
@@ -290,6 +293,7 @@ impl DragPreview {
         Self {
             primary: preview.dragged_rect,
             secondary: Some(preview.target_rect),
+            snap_bar: None,
             started_at: std::time::Instant::now(),
         }
     }
