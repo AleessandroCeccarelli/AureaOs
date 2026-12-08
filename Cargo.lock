@@ -184,6 +184,7 @@ name = "aurea-compositor"
 version = "0.1.0"
 dependencies = [
  "aurea-desktop-api",
+ "aurea-human-interfaces",
  "aurea-media",
  "fontdue",
  "libc",
