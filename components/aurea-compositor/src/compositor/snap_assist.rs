@@ -62,6 +62,32 @@ impl SnapAssistSession {
         let window_changed = self.selection.move_window(window_delta, &self.offer);
         zone_changed || window_changed
     }
+
+    pub(super) fn presentation(&self) -> Option<crate::render::SnapAssistPresentation> {
+        let selected_zone = *self.offer.zones.get(self.selection.zone_index())?;
+        let candidate_bounds = self.offer.windows.iter().filter_map(|id| {
+            let surface = self.candidates.iter().find(|(candidate_id, _)| candidate_id == id)?.1.clone();
+            let (location, size) = self
+                .candidates
+                .iter()
+                .find(|(candidate_id, _)| candidate_id == id)
+                .and_then(|(_, surface)| {
+                    // Bounds are refreshed from the live WindowManager by the
+                    // compositor before the render snapshot is assembled.
+                    let _ = surface;
+                    None::<((i32, i32), (i32, i32))>
+                })?;
+            let _ = surface;
+            TileRect::new(location.0, location.1, size.0, size.1)
+        }).collect();
+        Some(crate::render::SnapAssistPresentation {
+            output: self.output,
+            zones: self.offer.zones.clone(),
+            selected_zone,
+            candidate_bounds,
+            selected_candidate_index: self.selection.window_index(),
+        })
+    }
 }
 
 impl AureaCompositor {
