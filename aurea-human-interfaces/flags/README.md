@@ -1,6 +1,6 @@
 # AureaOS locale flag artwork
 
-The 13 4:3 SVG source flags in this directory are vendored from
+The 12 4:3 SVG source flags in this directory are vendored from
 [flag-icons](https://github.com/lipis/flag-icons), distributed under the
 MIT license. The upstream license is retained in `source/LICENSE`.
 
@@ -18,10 +18,12 @@ MIT license. The upstream license is retained in `source/LICENSE`.
 | ru-RU | ru | Русский |
 | ja-JP | jp | 日本語 |
 | zh-CN | cn | 简体中文 |
-| ar-SA | sa | العربية |
 
 Flags are representative locale markers, not language identifiers. The UI must
 always show the native language name. US and UK English remain distinct.
+
+Arabic and other RTL languages are intentionally deferred until AureaOS has
+complete right-to-left layout and translation support.
 
 Run `tools/assets/render-locale-flags.sh` to generate 48×36 premultiplied RGBA8
 payloads in `generated/`. The Fedora KIWI hook installs those payloads for
