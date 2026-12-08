@@ -99,6 +99,7 @@ pub struct SnapAssistPresentation {
     pub zones: Vec<crate::tiling::TileRect>,
     pub selected_zone: crate::tiling::TileRect,
     pub candidate_bounds: Vec<crate::tiling::TileRect>,
+    pub candidate_ids: Vec<String>,
     pub candidate_titles: Vec<String>,
     pub selected_candidate_index: usize,
 }
