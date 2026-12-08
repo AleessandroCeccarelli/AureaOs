@@ -67,9 +67,13 @@ Light and Dark use the neutral Windows 11 color direction and shared Fluent-insp
 
 ## 6. Localization requirements
 
-Italian and English are the first supported interface languages.
+Initial locale set: Italian; English (United States and United Kingdom); German; French; Spanish; Portuguese (Brazil); Dutch; Polish; Russian; Japanese; Simplified Chinese; and Arabic.
 
 - Every user-visible string uses a stable message identifier; translated text is never used as a program identifier.
+- Locale identity and persisted preferences use canonical BCP 47 tags. English (United States) and English (United Kingdom) remain distinct regional choices.
+- The initial locale registry recognizes all 13 listed locale choices. Until a complete translation catalog is supplied for a locale, the interface falls back consistently to US English rather than mixing languages.
+- Interface language is independent from keyboard layout; changing one must never silently change the other.
+- Right-to-left layout and locale-specific formatting must be enabled as complete presentation capabilities before Arabic is considered fully localized.
 - Locale tags are normalized by language, so regional variants such as `it_IT` and `en-GB` resolve correctly.
 - Language changes update all first-party shell and application surfaces consistently.
 - Dates, times, numbers, units and sorting follow the active locale rather than manually concatenated strings.
@@ -78,8 +82,8 @@ Italian and English are the first supported interface languages.
 
 ## 7. Implementation order
 
-1. Shared localization primitives and Italian/English Settings labels.
-2. Persisted language preference and host-locale detection.
+1. Shared locale registry, canonical language tags and fallback behavior.
+2. Persisted language preference and host-locale detection for all supported locales.
 3. Native Settings window, sidebar, category navigation and search.
 4. Connect existing appearance, pointer, touchpad, display and Night Light controls.
 5. Add service-backed Network, Bluetooth, Sound and Power sections as their services become available.
@@ -91,7 +95,7 @@ A section may be visible before every feature is implemented, but unavailable co
 
 - [ ] Settings follows the AureaOS theme tokens in Light and Dark.
 - [ ] The navigation and content hierarchy is familiar and easy to scan.
-- [ ] Italian and English cover every visible Settings label.
+- [ ] Each locale has a complete translation catalog for every visible Settings label.
 - [ ] Switching language updates labels without changing the selected category.
 - [ ] Search and category navigation work with keyboard and pointer.
 - [ ] Existing settings APIs are connected to real controls.
