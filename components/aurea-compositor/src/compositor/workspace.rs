@@ -140,6 +140,8 @@ impl AureaCompositor {
         if previous_workspace == workspace {
             return false;
         }
+        // Snap Assist is scoped to the workspace that produced its candidates.
+        self.snap_assist = None;
         self.desktop_selections[previous_workspace] = self.desktop_selection.selected_item();
         if !self.window_manager.switch_workspace(workspace) {
             return false;
