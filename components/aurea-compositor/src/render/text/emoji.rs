@@ -107,3 +107,93 @@ pub(super) fn blend_bgra_bitmap(
 
     Ok(())
 }
+
+
+use std::num::NonZeroU32;
+use std::time::Duration;
+
+/// Playback clock for a decoded animated emoji.
+///
+/// A loop count of zero means infinite playback, matching animated WebP.
+/// Frame pixels and disposal/blend operations remain the decoder's concern;
+/// this type only selects which fully composed frame is visible at a time.
+pub(super) struct AnimationTimeline {
+    frame_durations: Vec<Duration>,
+    loop_duration_nanos: u128,
+    total_loops: Option<NonZeroU32>,
+}
+
+impl AnimationTimeline {
+    /// Builds a timeline from decoded frame delays and a total loop count.
+    ///
+    /// Very short or zero delays are clamped to 10 ms to avoid a busy frame
+    /// scheduler when an asset contains malformed or impractically short
+    /// timing values. A loop count of zero means repeat forever.
+    pub(super) fn new(
+        frame_durations: impl IntoIterator<Item = Duration>,
+        loop_count: u32,
+    ) -> Result<Self, String> {
+        const MIN_FRAME_DELAY: Duration = Duration::from_millis(10);
+
+        let frame_durations = frame_durations
+            .into_iter()
+            .map(|duration| duration.max(MIN_FRAME_DELAY))
+            .collect::<Vec<_>>();
+        if frame_durations.is_empty() {
+            return Err("Animated emoji has no frames".to_owned());
+        }
+
+        let loop_duration_nanos = frame_durations.iter().fold(0_u128, |total, duration| {
+            total.saturating_add(duration.as_nanos())
+        });
+        if loop_duration_nanos == 0 {
+            return Err("Animated emoji has an invalid timeline".to_owned());
+        }
+
+        Ok(Self {
+            frame_durations,
+            loop_duration_nanos,
+            total_loops: NonZeroU32::new(loop_count),
+        })
+    }
+
+    /// Returns the frame visible after the supplied playback time.
+    ///
+    /// Once a finite animation completes, its final frame remains visible.
+    /// The caller owns scheduling and should request another redraw at the
+    /// next frame boundary; this clock deliberately creates no timer/thread.
+    pub(super) fn frame_at(&self, elapsed: Duration) -> usize {
+        let elapsed_nanos = elapsed.as_nanos();
+        if let Some(total_loops) = self.total_loops {
+            let total_duration = self
+                .loop_duration_nanos
+                .saturating_mul(u128::from(total_loops.get()));
+            if elapsed_nanos >= total_duration {
+                return self.frame_durations.len() - 1;
+            }
+        }
+
+        let position = elapsed_nanos % self.loop_duration_nanos;
+        let mut frame_end = 0_u128;
+        for (index, duration) in self.frame_durations.iter().enumerate() {
+            frame_end = frame_end.saturating_add(duration.as_nanos());
+            if position < frame_end {
+                return index;
+            }
+        }
+
+        self.frame_durations.len() - 1
+    }
+
+    pub(super) fn next_frame_delay(&self, elapsed: Duration) -> Duration {
+        let current = self.frame_at(elapsed);
+        let frame_start = self.frame_durations[..current]
+            .iter()
+            .fold(0_u128, |total, duration| total.saturating_add(duration.as_nanos()));
+        let within_frame = elapsed.as_nanos() % self.loop_duration_nanos;
+        let remaining = frame_start
+            .saturating_add(self.frame_durations[current].as_nanos())
+            .saturating_sub(within_frame);
+        Duration::from_nanos(remaining.min(u128::from(u64::MAX)) as u64)
+    }
+}
