@@ -117,11 +117,9 @@ impl SnapAssistSession {
                 .iter()
                 .any(|(candidate_id, _, _)| candidate_id == id)
         });
-        self.selection = SnapAssistSelection::first(&self.offer)
-            .unwrap_or(SnapAssistSelection {
-                zone_index: 0,
-                window_index: 0,
-            });
+        if let Some(selection) = SnapAssistSelection::first(&self.offer) {
+            self.selection = selection;
+        }
         true
     }
 
