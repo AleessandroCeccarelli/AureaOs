@@ -36,6 +36,7 @@ drm = [
 aurea-desktop-api = { path = "../aurea-desktop-api" }
 aurea-human-interfaces = { path = "../aurea-human-interfaces" }
 aurea-media = { path = "../aurea-media" }
+freetype-rs = "=0.38.0"
 fontdue = { version = "=0.9.3", default-features = false, features = ["std", "simd"] }
 rustybuzz = { version = "=0.14.1", default-features = false, features = ["std"] }
 unicode-segmentation = "=1.12.0"
