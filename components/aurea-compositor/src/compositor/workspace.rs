@@ -323,6 +323,7 @@ impl AureaCompositor {
         self.tiling_settings_revision = self.tiling_settings.revision();
         if workspace == self.window_manager.active_workspace() {
             super::tiling::retile_active_workspace(self);
+            self.reconcile_snap_assist_candidates();
             self.request_all_output_frames();
         }
         true
@@ -385,6 +386,7 @@ impl AureaCompositor {
             return false;
         }
         super::tiling::retile_active_workspace(self);
+        self.reconcile_snap_assist_candidates();
         self.request_all_output_frames();
         true
     }
@@ -398,6 +400,7 @@ impl AureaCompositor {
     ) -> Option<u64> {
         let id = self.window_manager.create_tab_group(first, second)?;
         super::tiling::retile_active_workspace(self);
+        self.reconcile_snap_assist_candidates();
         self.request_all_output_frames();
         Some(id)
     }
@@ -408,6 +411,7 @@ impl AureaCompositor {
             return false;
         }
         super::tiling::retile_active_workspace(self);
+        self.reconcile_snap_assist_candidates();
         self.request_all_output_frames();
         true
     }
