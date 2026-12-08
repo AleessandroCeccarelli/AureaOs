@@ -1,0 +1,99 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# AureaOS Application Appearance Contract
+
+## Purpose
+
+Every first-party application and system surface must share the visual language owned by AureaOS Human Interfaces. Applications request system appearance through `aurea-desktop-api::appearance`; Human Interfaces owns the canonical visual values and presentation rules.
+
+This contract is shared, not copied. An application must not introduce a competing global palette or silently override the user's system appearance.
+
+## Ownership
+
+- **AureaOS Human Interfaces** owns canonical color values, semantic token definitions, typography, spacing, radii, surfaces, component behavior and accessibility guidance.
+- **Aurea Desktop API** owns renderer-independent identifiers and contracts: theme preference, resolved scheme, semantic color roles, form roles and accessibility state.
+- **Shell / Appearance service** owns user preferences, automatic theme policy, persistence and publication of appearance changes.
+- **Applications** consume the published appearance and request semantic roles. They do not own system-wide palette decisions.
+- **Compositor / renderer adapters** translate semantic presentation into backend-specific drawing without changing the meaning of a token.
+
+## Requesting appearance
+
+A compatible application should receive an `AppearanceProvider` from its host during construction or service setup. It must:
+
+1. Read `snapshot()` before its first themed frame.
+2. Use `snapshot.color_scheme` and the accessibility flags to select the matching presentation.
+3. Subscribe once and retain the receiver for subsequent changes.
+4. Rebuild only affected style resources when a new snapshot arrives.
+5. Apply the same update atomically to all windows and popups belonging to the application.
+6. Release the receiver when the application or view is disposed.
+
+The provider is read-only for applications. Theme changes are requested through the system settings/service API, never by mutating a local copy and pretending it is the system state.
+
+## Semantic color rules
+
+Use `SemanticColorRole::token_name()` to identify the canonical Human Interfaces token. The role is stable; its concrete color value may evolve with the palette and theme.
+
+| Content / purpose | Semantic role |
+| --- | --- |
+| Main text | `PrimaryText` |
+| Supporting text | `SecondaryText` |
+| Metadata and tertiary labels | `MutedText` |
+| Links and text actions | `LinkText` |
+| Text on primary action buttons | `TextOnAccent` / `PrimaryButtonText` |
+| Main desktop, window and panel backgrounds | `DesktopSurface`, `WindowSurface`, `PanelSurface` |
+| Raised content | `ElevatedSurface`, `StrongSurface` |
+| Primary action / selected state | `PrimaryAccent` |
+| Strong action emphasis | `StrongAccent` |
+| Subtle selection / hover | `SoftAccent` |
+| Keyboard focus | `Focus` |
+| Success, warning and critical state | `Success`, `Warning`, `Critical` |
+| Controls and primary buttons | `ControlFill*`, `ControlBorder*`, `PrimaryButton*` |
+| Shared shell surfaces | `DockSurface*`, `PanelSurfaceStrong`, `NotificationSurface`, `GlassSurface` |
+
+### Colored text
+
+AureaOS is not a monochrome interface. Color is available for meaningful hierarchy and communication:
+
+- Ordinary body text uses `PrimaryText`; supporting copy uses `SecondaryText`; metadata uses `MutedText`.
+- Links and actionable inline text use `LinkText`, with hover, pressed and focus feedback.
+- Success, warning and critical colors are reserved for corresponding states. Pair them with an icon, label or shape; never communicate meaning through color alone.
+- The interactive accent may highlight selected values or important actions. Do not color entire paragraphs or large surfaces with the accent.
+- Do not use status colors as decorative brand colors.
+- Text placed on a filled control must use that control's paired foreground role, not an assumed black or white value.
+- Disabled content must remain perceivable and must not be represented only by lowering opacity until it becomes unreadable.
+
+## Theme behavior
+
+- Support `System`, `Light` and `Dark` preferences through the shared contract.
+- `System` follows the resolved system scheme; applications must not independently guess from the clock, wallpaper or display temperature.
+- Light and Dark preserve the same hierarchy and semantic meaning. Do not invert colors mechanically.
+- Theme updates must not reset navigation, user input, selection, scroll position or application state.
+- Avoid flashing the old theme during a transition; update related surfaces and text together.
+- Do not assume fixed hex values, RGB values, corner radii or opacity. Consume semantic tokens.
+
+## Accessibility and contrast
+
+- Respect `high_contrast`, `reduced_motion` and `reduced_transparency` from the appearance snapshot.
+- Maintain readable foreground/background contrast in both schemes and in every interactive state.
+- Focus must be visible and distinct from hover and selection.
+- Never rely on color alone for status, errors, selection or validation.
+- Reduced transparency replaces glass surfaces with opaque semantic surfaces; it must not remove content or borders needed for comprehension.
+- Reduced motion removes or simplifies nonessential transitions without changing their result.
+
+## Components and visual consistency
+
+Use shared Human Interfaces controls and patterns whenever available. If a component does not yet exist, follow the same semantic roles and interaction rules and contribute the reusable component to Human Interfaces rather than creating an application-specific clone.
+
+Applications may have distinct layouts and content identities. They must still share system typography, semantic colors, focus behavior, control states, spacing rhythm and motion/accessibility policy.
+
+Brand artwork may use its approved identity colors. Brand colors do not become general-purpose text, button or status colors.
+
+## Current implementation boundary
+
+The Rust API currently defines `AppearanceSnapshot`, `AppearanceProvider`, `SemanticColorRole`, token-name mapping and form-role mapping. Human Interfaces owns the canonical CSS token file.
+
+The concrete system Appearance provider/service, its delivery to application processes, and a native renderer adapter that resolves token identifiers to concrete color values are separate integration tasks. A token identifier is not itself an RGBA value. Until that runtime bridge is connected, do not claim that every native application automatically receives live theme updates. Applications using the shared CSS token file can consume the semantic CSS variables directly.
+
+## Non-negotiable rule
+
+**An application may choose its layout; it may not invent a second AureaOS design system.**
