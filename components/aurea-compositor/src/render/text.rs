@@ -11,7 +11,9 @@
 //! Rustybuzz shapes contiguous runs; fontdue rasterizes the resulting glyph IDs.
 //!
 //! Unicode Bidirectional Algorithm resolves paragraph direction and visual
-//! run order before Rustybuzz shapes each directional run.
+//! run order before Rustybuzz shapes each directional run. The current layer
+//! does not yet implement UAX #9 L3 combining-mark reordering or L4 mirroring;
+//! RTL support is therefore an internal foundation, not a user-facing feature.
 
 mod font_set;
 
@@ -232,6 +234,22 @@ mod tests {
         assert_eq!(super::bidi_visual_runs(ltr), vec![(0..ltr.len(), super::TextDirection::LeftToRight)]);
     }
 
+    #[test]
+    fn bidi_runs_preserve_utf8_boundaries_across_paragraphs_and_numbers() {
+        let text = concat!["אבג 123", "\\n", "AureaOS"];
+        let runs = super::bidi_visual_runs(text);
+        assert!(runs.len() >= 2);
+        for (range, _) in runs {
+            assert!(text.is_char_boundary(range.start));
+            assert!(text.is_char_boundary(range.end));
+            assert!(range.start < range.end);
+        }
+    }
+
+    #[test]
+    fn bidi_empty_input_has_no_visual_runs() {
+        assert!(super::bidi_visual_runs("").is_empty());
+    }
     #[test]
     fn rtl_fallback_runs_are_visited_in_visual_order() {
         let text = "אב漢";
