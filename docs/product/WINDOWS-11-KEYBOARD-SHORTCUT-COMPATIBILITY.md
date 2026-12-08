@@ -54,6 +54,20 @@ working until the corresponding AureaOS action and end-to-end behavior exist:
 | Super + Shift + Left / Right | Move window to adjacent monitor | Not implemented as a keyboard action |
 | Super + V | Clipboard history | Clipboard-history UI not implemented |
 | Super + Shift + S | Screen capture UI | Not bound as a global shortcut |
+| Super + A | Quick Settings | Quick Settings panel not implemented |
+| Super + N | Notification center and calendar | Notification/calendar surface not implemented |
+| Super + S | Search | Launcher search is presentational; global search action not wired |
+| Super + M | Minimize all windows | Not implemented |
+| Super + Home | Minimize all windows except the active one | Not implemented |
+| Super + Shift + M | Restore minimized windows | Not implemented |
+| Super + P | Display projection settings | Display projection UI not implemented |
+| Super + K | Cast/connect to a wireless display | Wireless display workflow not implemented |
+| Super + Space | Switch input language/layout | Keyboard layout service exists; global cycling shortcut not bound |
+| Super + . | Emoji and symbols picker | Emoji picker not implemented |
+| Super + 0–9 | Activate Dock-pinned application by position | Dock app activation by numeric shortcut not implemented |
+| Super + T | Focus/cycle Dock applications | Dock keyboard focus/cycling not implemented |
+| Super + Shift + Up | Stretch active window vertically | Not implemented as a keyboard action |
+| Super + Alt + Up / Down | Snap active window to top / bottom half | Not implemented as a keyboard action |
 
 ## Design and implementation constraints
 
