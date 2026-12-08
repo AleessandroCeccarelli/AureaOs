@@ -7,7 +7,7 @@
 name = "aurea-media"
 version = "0.1.0"
 edition = "2024"
-description = "Backend-independent still-image decoding service for AureaOS"
+description = "Backend-independent still and animated image decoding service for AureaOS"
 license = "GPL-3.0-or-later"
 
 [features]
