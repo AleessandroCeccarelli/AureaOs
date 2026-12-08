@@ -33,9 +33,10 @@ pub struct SnapAssistOffer {
 impl SnapAssistOffer {
     /// Builds an offer from compositor-filtered visible windows.
     ///
-    /// The occupied list should include the just-snapped window and every
-    /// other visible window on this output. Candidates may include the
-    /// snapped window; it is excluded by dragged_window_id.
+    /// The occupied list contains windows that must reserve their zones;
+    /// normally this is the just-snapped window, while other visible windows
+    /// remain eligible candidates that can be moved into the free zones.
+    /// Candidates may include the snapped window; it is excluded by dragged_window_id.
     pub fn new(
         preset: SnapLayoutPreset,
         output: TileRect,
