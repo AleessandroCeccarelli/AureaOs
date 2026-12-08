@@ -943,12 +943,18 @@ impl SmithayDrmOutput {
         renderer: &mut GlesRenderer,
         scene: &RenderScene<'_>,
         target: &RenderTarget,
+        output_origin: (i32, i32),
         elements: &mut Vec<AureaGlesRenderElement>,
     ) -> Result<(), String> {
         let Some(presentation) = scene.snap_assist() else {
             self.desktop_artwork_cache.retain_asset_keys("system:snap-assist-title", &[]);
             return Ok(());
         };
+        if presentation.output.x != output_origin.0
+            || presentation.output.y != output_origin.1
+        {
+            return Ok(());
+        }
         let scale = target.effective_scale();
         if !scale.is_finite() || scale <= 0.0 {
             return Ok(());
