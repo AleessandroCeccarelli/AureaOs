@@ -1,0 +1,131 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Captures same-output Snap Assist candidates from the live window manager.
+
+use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
+
+use crate::tiling::{
+    TileRect,
+    snap_assist::{SnapAssistOffer, SnapAssistSelection, SnapAssistWindow},
+    snap_layout::SnapLayoutPreset,
+};
+
+use super::AureaCompositor;
+
+/// A compositor-owned offer retained after a successful Snap Bar placement.
+///
+/// Surface handles are kept separately from the pure offer model. The model
+/// carries stable per-offer IDs; this session resolves those IDs back to
+/// Wayland surfaces only when a later input action commits a placement.
+pub(super) struct SnapAssistSession {
+    pub(super) output: TileRect,
+    pub(super) workspace: usize,
+    pub(super) offer: SnapAssistOffer,
+    pub(super) selection: SnapAssistSelection,
+    candidates: Vec<(String, WlSurface)>,
+}
+
+impl SnapAssistSession {
+    fn new(
+        output: TileRect,
+        workspace: usize,
+        offer: SnapAssistOffer,
+        candidates: Vec<(String, WlSurface)>,
+    ) -> Option<Self> {
+        let selection = SnapAssistSelection::first(&offer)?;
+        Some(Self {
+            output,
+            workspace,
+            offer,
+            selection,
+            candidates,
+        })
+    }
+
+    /// Resolves the selected candidate without exposing internal surface storage.
+    pub(super) fn selected_surface_and_zone(&self) -> Option<(WlSurface, TileRect)> {
+        let (candidate_id, zone) = self.offer_selection()?;
+        let surface = self
+            .candidates
+            .iter()
+            .find(|(id, _)| id == candidate_id)?
+            .1
+            .clone();
+        Some((surface, zone))
+    }
+
+    fn offer_selection(&self) -> Option<(&str, TileRect)> {
+        self.selection.placement(&self.offer)
+    }
+}
+
+impl AureaCompositor {
+    /// Captures the visible, mapped, non-minimized active-workspace windows
+    /// intersecting the output and publishes an explicit Snap Assist offer.
+    pub(super) fn open_snap_assist(
+        &mut self,
+        dragged_surface: &WlSurface,
+        preset: SnapLayoutPreset,
+        output: TileRect,
+        gap: i32,
+    ) {
+        let workspace = self.window_manager.active_workspace();
+        let visible: Vec<_> = self
+            .window_manager
+            .visible_toplevels_with_location()
+            .filter_map(|(toplevel, _)| {
+                let surface = toplevel.wl_surface().clone();
+                let (location, size) = self
+                    .window_manager
+                    .mapped_toplevel_drag_geometry(&surface)?;
+                let bounds = TileRect::new(location.0, location.1, size.0, size.1)?;
+                Some((surface, bounds))
+            })
+            .collect();
+
+        let occupied: Vec<_> = visible.iter().map(|(_, bounds)| *bounds).collect();
+        let candidates: Vec<_> = visible
+            .iter()
+            .enumerate()
+            .map(|(index, (surface, bounds))| SnapAssistWindow {
+                id: format!("candidate-{index}"),
+                bounds: *bounds,
+            })
+            .collect();
+        let candidate_surfaces: Vec<_> = visible
+            .iter()
+            .enumerate()
+            .map(|(index, (surface, _))| (format!("candidate-{index}"), surface.clone()))
+            .collect();
+
+        let dragged_id = visible
+            .iter()
+            .position(|(surface, _)| surface == dragged_surface)
+            .map(|index| format!("candidate-{index}"))
+            .unwrap_or_default();
+
+        let offer = SnapAssistOffer::new(
+            preset,
+            output,
+            gap,
+            &occupied,
+            &candidates,
+            &dragged_id,
+        );
+        let retained_candidates = candidate_surfaces
+            .into_iter()
+            .filter(|(id, _)| offer.windows.iter().any(|candidate| candidate == id))
+            .collect();
+
+        self.snap_assist = SnapAssistSession::new(
+            output,
+            workspace,
+            offer,
+            retained_candidates,
+        );
+        self.request_all_output_frames();
+    }
+}
