@@ -27,8 +27,10 @@ done
 
 power_source="${SYMBOL_ROOT}/Power/SVG/ic_fluent_power_24_regular.svg"
 restart_source="${SYMBOL_ROOT}/Arrow Clockwise/SVG/ic_fluent_arrow_clockwise_24_regular.svg"
+standby_source="${SYMBOL_ROOT}/Pause/SVG/ic_fluent_pause_24_regular.svg"
 [[ -s "${power_source}" ]] || { printf 'Missing Fluent Power source.\n' >&2; exit 1; }
 [[ -s "${restart_source}" ]] || { printf 'Missing Fluent Arrow Clockwise source.\n' >&2; exit 1; }
+[[ -s "${standby_source}" ]] || { printf 'Missing Fluent Pause source.\n' >&2; exit 1; }
 
 extract_path() {
     sed -n 's/.*<path d="\([^"]*\)".*/\1/p' "$1" | head -n 1
@@ -36,7 +38,8 @@ extract_path() {
 
 power_path="$(extract_path "${power_source}")"
 restart_path="$(extract_path "${restart_source}")"
-[[ -n "${power_path}" && -n "${restart_path}" ]] || {
+standby_path="$(extract_path "${standby_source}")"
+[[ -n "${power_path}" && -n "${restart_path}" && -n "${standby_path}" ]] || {
     printf 'Unable to read Fluent power-action path data.\n' >&2
     exit 1
 }
@@ -84,16 +87,14 @@ SVG
 for theme in light dark; do
     render_button shutdown "Spegni" "${power_path}" "${theme}"
     render_button restart "Riavvia" "${restart_path}" "${theme}"
-    # The curated Fluent set has no dedicated suspend glyph. Reuse the neutral
-    # Power symbol and disambiguate it with the explicit Standby label.
-    render_button suspend "Standby" "${power_path}" "${theme}"
+    render_button suspend "Standby" "${standby_path}" "${theme}"
 done
 
 {
     printf 'AureaOS Launcher power controls\n'
     printf 'Source: Microsoft Fluent UI System Icons (MIT)\n'
     printf 'Actions: shutdown, restart, suspend\n'
-    printf 'Suspend symbol: shared Power glyph; Standby label disambiguates the action\n'
+    printf 'Symbols: Power (shutdown), Arrow Clockwise (restart), Pause (standby)\n'
 printf 'Locale: Italian default labels; runtime locale-aware artwork remains future work\n'
     printf 'Sizes: %s\n' "${SIZES[*]}"
     printf 'Format: tightly packed RGBA8\n'
