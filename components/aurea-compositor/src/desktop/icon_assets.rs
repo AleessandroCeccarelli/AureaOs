@@ -180,6 +180,32 @@ pub(crate) fn launcher_power_action_asset(
     }
 }
 
+/// Resolves the large, unlabeled Fluent glyph used by the power confirmation surface.
+pub(crate) fn power_confirmation_symbol_asset(
+    action: PowerAction,
+    theme: DesktopTheme,
+) -> DesktopIconAssetDescriptor {
+    let (theme_name, asset_id) = match theme {
+        DesktopTheme::Light => ("light", "system:power-confirmation-symbol:light"),
+        DesktopTheme::Dark => ("dark", "system:power-confirmation-symbol:dark"),
+    };
+    let action_name = action_name(action);
+    DesktopIconAssetDescriptor {
+        key: DesktopIconTextureKey {
+            asset_id: match action {
+                PowerAction::Shutdown => "system:power-confirmation-symbol:shutdown",
+                PowerAction::Restart => "system:power-confirmation-symbol:restart",
+                PowerAction::Suspend => "system:power-confirmation-symbol:suspend",
+            },
+            revision: 1,
+            pixel_size: 192,
+        },
+        relative_path: format!(
+            "symbols/generated/launcher-power-actions/confirmation-{action_name}-{theme_name}-192.rgba"
+        ),
+    }
+}
+
 const fn action_name(action: PowerAction) -> &'static str {
     match action {
         PowerAction::Shutdown => "shutdown",
