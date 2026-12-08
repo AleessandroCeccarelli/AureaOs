@@ -40,6 +40,10 @@ pub enum SemanticColorRole {
     PrimaryText,
     SecondaryText,
     MutedText,
+    /// Hyperlinks and other text actions; use sparingly, not for ordinary body copy.
+    LinkText,
+    /// Foreground content placed on the primary action surface.
+    TextOnAccent,
     PrimaryAccent,
     StrongAccent,
     SoftAccent,
@@ -49,6 +53,20 @@ pub enum SemanticColorRole {
     Success,
     Warning,
     Critical,
+    ControlFill,
+    ControlFillHover,
+    ControlFillPressed,
+    ControlBorder,
+    ControlBorderHover,
+    PrimaryButtonFill,
+    PrimaryButtonHover,
+    PrimaryButtonPressed,
+    PrimaryButtonText,
+    DockSurface,
+    DockSurfaceStrong,
+    PanelSurfaceStrong,
+    NotificationSurface,
+    GlassSurface,
 }
 
 impl SemanticColorRole {
@@ -63,6 +81,8 @@ impl SemanticColorRole {
             Self::PrimaryText => "--aurea-text-primary",
             Self::SecondaryText => "--aurea-text-secondary",
             Self::MutedText => "--aurea-text-muted",
+            Self::LinkText => "--aurea-accent-primary",
+            Self::TextOnAccent => "--aurea-button-primary-text",
             Self::PrimaryAccent => "--aurea-accent-primary",
             Self::StrongAccent => "--aurea-accent-strong",
             Self::SoftAccent => "--aurea-accent-soft",
@@ -72,6 +92,20 @@ impl SemanticColorRole {
             Self::Success => "--aurea-success",
             Self::Warning => "--aurea-warning",
             Self::Critical => "--aurea-critical",
+            Self::ControlFill => "--aurea-control-fill",
+            Self::ControlFillHover => "--aurea-control-fill-hover",
+            Self::ControlFillPressed => "--aurea-control-fill-pressed",
+            Self::ControlBorder => "--aurea-control-border",
+            Self::ControlBorderHover => "--aurea-control-border-hover",
+            Self::PrimaryButtonFill => "--aurea-button-primary-fill",
+            Self::PrimaryButtonHover => "--aurea-button-primary-hover",
+            Self::PrimaryButtonPressed => "--aurea-button-primary-pressed",
+            Self::PrimaryButtonText => "--aurea-button-primary-text",
+            Self::DockSurface => "--aurea-dock-bg",
+            Self::DockSurfaceStrong => "--aurea-dock-bg-strong",
+            Self::PanelSurfaceStrong => "--aurea-panel-bg",
+            Self::NotificationSurface => "--aurea-notification-bg",
+            Self::GlassSurface => "--aurea-glass-fill",
         }
     }
 }
