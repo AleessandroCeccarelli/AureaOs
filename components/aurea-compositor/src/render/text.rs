@@ -43,7 +43,6 @@ fn is_emoji_grapheme(grapheme: &str) -> bool {
                 | 0x2600..=0x27BF
                 | 0x2300..=0x23FF
                 | 0x2B00..=0x2BFF
-                | 0x1F1E6..=0x1F1FF
                 | 0x0030..=0x0039
                 | 0x0023
                 | 0x002A
@@ -461,7 +460,9 @@ impl EmojiRenderer {
         )?;
         match delay {
             Some(delay) => self.redraw_schedule.schedule(key, delay, std::time::Instant::now()),
-            None => self.redraw_schedule.cancel(key),
+            None => {
+                self.redraw_schedule.cancel(key);
+            }
         }
         Ok(delay)
     }
