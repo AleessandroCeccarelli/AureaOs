@@ -25,7 +25,7 @@ pub(super) struct SnapAssistSession {
     pub(super) workspace: usize,
     pub(super) offer: SnapAssistOffer,
     pub(super) selection: SnapAssistSelection,
-    candidates: Vec<(String, WlSurface)>,
+    candidates: Vec<(String, WlSurface, TileRect)>,
 }
 
 impl SnapAssistSession {
@@ -51,7 +51,7 @@ impl SnapAssistSession {
         let surface = self
             .candidates
             .iter()
-            .find(|(id, _)| id == candidate_id)?
+            .find(|(id, _, _)| id == candidate_id)?
             .1
             .clone();
         Some((surface, zone))
@@ -66,19 +66,10 @@ impl SnapAssistSession {
     pub(super) fn presentation(&self) -> Option<crate::render::SnapAssistPresentation> {
         let selected_zone = *self.offer.zones.get(self.selection.zone_index())?;
         let candidate_bounds = self.offer.windows.iter().filter_map(|id| {
-            let surface = self.candidates.iter().find(|(candidate_id, _)| candidate_id == id)?.1.clone();
-            let (location, size) = self
-                .candidates
+            self.candidates
                 .iter()
-                .find(|(candidate_id, _)| candidate_id == id)
-                .and_then(|(_, surface)| {
-                    // Bounds are refreshed from the live WindowManager by the
-                    // compositor before the render snapshot is assembled.
-                    let _ = surface;
-                    None::<((i32, i32), (i32, i32))>
-                })?;
-            let _ = surface;
-            TileRect::new(location.0, location.1, size.0, size.1)
+                .find(|(candidate_id, _, _)| candidate_id == id)
+                .map(|(_, _, bounds)| *bounds)
         }).collect();
         Some(crate::render::SnapAssistPresentation {
             output: self.output,
@@ -133,7 +124,7 @@ impl AureaCompositor {
         let candidate_surfaces: Vec<_> = visible
             .iter()
             .enumerate()
-            .map(|(index, (surface, _))| (format!("candidate-{index}"), surface.clone()))
+            .map(|(index, (surface, bounds))| (format!("candidate-{index}"), surface.clone(), *bounds))
             .collect();
 
         let Some(dragged_index) = visible
@@ -156,7 +147,7 @@ impl AureaCompositor {
         );
         let retained_candidates = candidate_surfaces
             .into_iter()
-            .filter(|(id, _)| offer.windows.iter().any(|candidate| candidate == id))
+             .filter(|(id, _, _)| offer.windows.iter().any(|candidate| candidate == id))
             .collect();
 
         self.snap_assist = SnapAssistSession::new(
