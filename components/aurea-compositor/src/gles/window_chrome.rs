@@ -149,7 +149,9 @@ impl GlesWindowChromeCache {
 
             let title = window.title.trim();
             if !title.is_empty() {
-                let cache_key = title.chars().take(256).collect::<String>();
+                // #MaiSpezzareLeParole: il limite del titolo rispetta i
+                // grapheme cluster, così accenti ed emoji composte restano interi.
+                let cache_key = title.graphemes(true).take(256).collect::<String>();
                 if !self.titles.contains_key(&cache_key)
                     && self.titles.len() < MAX_CACHED_WINDOW_TITLES
                 {
