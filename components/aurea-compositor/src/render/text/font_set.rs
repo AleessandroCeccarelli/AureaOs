@@ -52,8 +52,15 @@ impl FontSet {
         // impedire al desktop di partire se un pacchetto opzionale manca.
         let mut faces = vec![primary];
         for path in FONT_PATHS.iter().skip(1) {
-            if let Ok(face) = Self::load_face(path) {
-                faces.push(face);
+            match Self::load_face(path) {
+                Ok(face) => faces.push(face),
+                Err(error) => {
+                    tracing::warn!(
+                        font_path = *path,
+                        %error,
+                        "Optional AureaOS font fallback unavailable"
+                    );
+                }
             }
         }
 
