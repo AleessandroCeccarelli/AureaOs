@@ -139,19 +139,29 @@ impl AureaCompositor {
 
                 if state == KeyState::Pressed && compositor.snap_assist.is_some() {
                     let keysym = key.modified_sym().raw();
-                    let handled = match keysym {
-                        0xff1b => compositor.dismiss_snap_assist(),
-                        0xff0d | 0xff8d | 0x20 => compositor.apply_snap_assist_selection(),
-                        0xff51 => compositor.move_snap_assist_focus(-1, 0),
-                        0xff53 => compositor.move_snap_assist_focus(1, 0),
-                        0xff52 => compositor.move_snap_assist_focus(0, -1),
-                        0xff54 => compositor.move_snap_assist_focus(0, 1),
-                        _ => true,
-                    };
-                    if handled {
-                        compositor.consumed_shortcut_keys.insert(keycode);
-                        return FilterResult::Intercept(());
+                    match keysym {
+                        0xff1b => {
+                            compositor.dismiss_snap_assist();
+                        }
+                        0xff0d | 0xff8d | 0x20 => {
+                            compositor.apply_snap_assist_selection();
+                        }
+                        0xff51 => {
+                            compositor.move_snap_assist_focus(-1, 0);
+                        }
+                        0xff53 => {
+                            compositor.move_snap_assist_focus(1, 0);
+                        }
+                        0xff52 => {
+                            compositor.move_snap_assist_focus(0, -1);
+                        }
+                        0xff54 => {
+                            compositor.move_snap_assist_focus(0, 1);
+                        }
+                        _ => {}
                     }
+                    compositor.consumed_shortcut_keys.insert(keycode);
+                    return FilterResult::Intercept(());
                 }
 
                 if state == KeyState::Pressed
