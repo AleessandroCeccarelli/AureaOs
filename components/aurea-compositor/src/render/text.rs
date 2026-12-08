@@ -33,6 +33,12 @@ use unicode_segmentation::UnicodeSegmentation;
 /// indicators and ZWJ sequences stay together and are never split into
 /// monochrome glyph runs merely because their constituent scalars differ.
 fn is_emoji_grapheme(grapheme: &str) -> bool {
+    // VS15 explicitly requests text presentation, even for characters that
+    // also have an emoji presentation in the Unicode data.
+    if grapheme.chars().any(|character| character as u32 == 0xFE0E) {
+        return false;
+    }
+
     let mut has_emoji_base = false;
     let mut has_joiner_or_selector = false;
     for character in grapheme.chars() {
@@ -270,6 +276,23 @@ pub(crate) fn draw_ui_text(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn emoji_presentation_selectors_are_respected() {
+        assert!(!super::is_emoji_grapheme("©"));
+        assert!(super::is_emoji_grapheme("©️"));
+        assert!(!super::is_emoji_grapheme("©︎"));
+        assert!(super::is_emoji_grapheme("™️"));
+    }
+
+    #[test]
+    fn keycaps_flags_and_zwj_sequences_are_classified_as_single_emoji_runs() {
+        for grapheme in ["1️⃣", "🇮🇹", "👩‍💻", "👨‍👩‍👧‍👦", "👍🏽"] {
+            assert!(super::is_emoji_grapheme(grapheme), "{grapheme}");
+        }
+        assert!(!super::is_emoji_grapheme("A"));
+        assert!(!super::is_emoji_grapheme("e\u{301}"));
+    }
+
     #[test]
     fn font_runs_keep_combining_sequences_together_and_group_fallback_faces() {
         let text = "Ae\u{301}漢B";
