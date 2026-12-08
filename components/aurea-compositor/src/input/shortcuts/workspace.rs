@@ -41,6 +41,16 @@ pub(super) fn resolve(keysym: u32, modifiers: ModifiersState) -> Option<Shortcut
         return Some(ShortcutAction::ShowOverview);
     }
 
+    // Standalone Super is resolved on key release by the keyboard input path.
+    // The initial key-down is held pending so modified chords remain available.
+    if matches!(keysym, keysyms::KEY_Super_L | keysyms::KEY_Super_R)
+        && !modifiers.ctrl
+        && !modifiers.alt
+        && !modifiers.shift
+    {
+        return Some(ShortcutAction::ToggleLauncher);
+    }
+
     if modifiers.logo && modifiers.ctrl && modifiers.shift && !modifiers.alt {
         return match keysym {
             keysyms::KEY_Left => Some(ShortcutAction::MoveActiveWindowToPreviousWorkspace),
