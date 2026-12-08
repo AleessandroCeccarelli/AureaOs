@@ -133,6 +133,15 @@ impl AureaCompositor {
 }
 
 impl AureaCompositor {
+    /// Dismisses the current offer without changing any window geometry.
+    pub(super) fn dismiss_snap_assist(&mut self) -> bool {
+        let dismissed = self.snap_assist.take().is_some();
+        if dismissed {
+            self.request_all_output_frames();
+        }
+        dismissed
+    }
+
     /// Moves keyboard focus through the current offer without committing it.
     pub(super) fn move_snap_assist_focus(
         &mut self,
