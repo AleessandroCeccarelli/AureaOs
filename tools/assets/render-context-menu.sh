@@ -4,8 +4,8 @@
 # AureaOS
 # Copyright (C) 2026 Alessandro Ceccarelli
 #
-# Export the canonical context-menu SVG masters to bounded RGBA8 assets.
-# Typography is resolved from the Noto Sans font retained in Human Interfaces.
+# Export the language-neutral context-menu SVG masters to bounded RGBA8 assets.
+# Localized labels are rendered by the compositor from the shared message catalog.
 
 set -euo pipefail
 
@@ -15,8 +15,6 @@ REPO_ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd)"
 readonly REPO_ROOT
 readonly SOURCE_ROOT="${REPO_ROOT}/aurea-human-interfaces/icons/source/system/context-menu"
 readonly OUTPUT_ROOT="${REPO_ROOT}/aurea-human-interfaces/icons/generated/context-menu"
-readonly FONT_ROOT="${REPO_ROOT}/aurea-human-interfaces/fonts/source/google-fonts/noto-sans"
-readonly FONT_FILE="${FONT_ROOT}/NotoSans-Variable.ttf"
 readonly SIZE=256
 
 RENDERER="${RSVG_CONVERT:-rsvg-convert}"
@@ -31,11 +29,6 @@ if ! command -v "${PYTHON}" >/dev/null 2>&1; then
     printf 'Context-menu export requires Python 3.\n' >&2
     exit 1
 fi
-if [[ ! -s "${FONT_FILE}" ]]; then
-    printf 'Bundled Noto Sans font is missing: %s\n' "${FONT_FILE}" >&2
-    exit 1
-fi
-
 # Capture the complete output before selecting the first line. Piping this
 # Rust-based renderer to `head` closes stdout early; with pipefail enabled,
 # librsvg panics on the broken pipe and exits 101 even though --version worked.
@@ -48,31 +41,13 @@ renderer_version_output="$("${RENDERER}" --version 2>&1)" || {
 renderer_version="${renderer_version_output%%$'\n'*}"
 temporary_dir="$(mktemp -d)"
 trap 'rm -rf -- "${temporary_dir}"' EXIT
-mkdir -p -- "${OUTPUT_ROOT}" "${temporary_dir}/font-cache"
-
-# Give fontconfig the repository-owned font without installing or copying it
-# into the host. Keep the host's normal font configuration as a fallback.
-fontconfig_file="${temporary_dir}/fonts.conf"
-cat > "${fontconfig_file}" <<EOF
-<?xml version="1.0"?>
-<!DOCTYPE fontconfig SYSTEM "fonts.dtd">
-<fontconfig>
-  <include ignore_missing="yes">/etc/fonts/fonts.conf</include>
-  <dir>${FONT_ROOT}</dir>
-  <cachedir>${temporary_dir}/font-cache</cachedir>
-</fontconfig>
-EOF
-
-export FONTCONFIG_FILE="${fontconfig_file}"
-export FONTCONFIG_PATH="/etc/fonts"
+mkdir -p -- "${OUTPUT_ROOT}"
 
 manifest="${OUTPUT_ROOT}/EXPORT-MANIFEST.txt"
 {
     printf 'AureaOS desktop context-menu RGBA8 assets\n'
     printf 'Renderer: %s\n' "${renderer_version}"
-    printf 'Font family: bundled Noto Sans Variable (Google Fonts / SIL OFL 1.1)\n'
-    printf 'Font source: aurea-human-interfaces/fonts/source/google-fonts/noto-sans/NotoSans-Variable.ttf\n'
-    printf 'Font role: host-side SVG rasterization only; no runtime font dependency\n'
+    printf 'Labels: omitted from artwork; rendered at runtime from locale catalogs\n'
     printf 'Dimensions: %s x %s\n' "${SIZE}" "${SIZE}"
     printf 'Format: tightly packed premultiplied RGBA8, row-major, no row padding\n'
 } > "${manifest}"
