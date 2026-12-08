@@ -74,6 +74,7 @@ unsquashfs -no-progress -no-xattrs -d "$TEMP/rootfs" "$TEMP/squashfs.img" \
     etc/systemd/system/getty@tty2.service.d/override.conf \
     etc/systemd/system/default.target \
     etc/sudoers.d/aurea-recovery etc/passwd etc/group \
+    usr/lib64/security/pam_permit.so usr/lib64/security/pam_systemd.so \
     etc/profile.d/aurea-recovery.sh \
     etc/plymouth/plymouthd.conf \
     usr/share/plymouth/themes/aureaos/aureaos.plymouth \
