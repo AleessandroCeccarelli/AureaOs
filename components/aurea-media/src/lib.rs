@@ -6,6 +6,7 @@
 //! Backend-independent image decoding contracts for AureaOS.
 //! Native codec integration is private; this crate owns no GPU resources.
 
+mod animation;
 mod decoder;
 mod error;
 mod heif;
@@ -14,6 +15,7 @@ mod limits;
 mod raster;
 mod worker;
 
+pub use animation::{AnimationFormat, DecodedAnimation, DecodedFrame, MAX_ANIMATION_FRAMES, decode_animation};
 pub use decoder::{DecodedImage, ImageFormat, PixelFormat, decode};
 pub use error::DecodeError;
 pub use heif::detect_container_format as detect_heif_format;
