@@ -286,3 +286,70 @@ pub(super) fn draw_color_glyph(
         top,
     )
 }
+
+/// Composites a straight-alpha RGBA animation frame into the premultiplied
+/// compositor canvas. Decoded media frames are not FreeType BGRA bitmaps.
+pub(super) fn blend_rgba_frame(
+    destination: &mut [u8],
+    canvas_width: usize,
+    canvas_height: usize,
+    source: &[u8],
+    source_width: usize,
+    source_height: usize,
+    left: i32,
+    top: i32,
+) -> Result<(), String> {
+    let destination_len = canvas_width
+        .checked_mul(canvas_height)
+        .and_then(|area| area.checked_mul(4))
+        .ok_or_else(|| "Emoji canvas dimensions overflow".to_owned())?;
+    let source_len = source_width
+        .checked_mul(source_height)
+        .and_then(|area| area.checked_mul(4))
+        .ok_or_else(|| "Emoji frame dimensions overflow".to_owned())?;
+    if canvas_width == 0
+        || canvas_height == 0
+        || canvas_width > i32::MAX as usize
+        || canvas_height > i32::MAX as usize
+        || destination.len() != destination_len
+        || source.len() != source_len
+    {
+        return Err("Emoji frame or canvas has invalid RGBA dimensions".to_owned());
+    }
+
+    for source_y in 0..source_height {
+        let target_y = top.saturating_add(source_y as i32);
+        if !(0..canvas_height as i32).contains(&target_y) {
+            continue;
+        }
+        for source_x in 0..source_width {
+            let target_x = left.saturating_add(source_x as i32);
+            if !(0..canvas_width as i32).contains(&target_x) {
+                continue;
+            }
+
+            let source_offset = (source_y * source_width + source_x) * 4;
+            let alpha = u16::from(source[source_offset + 3]);
+            if alpha == 0 {
+                continue;
+            }
+
+            let target_offset = (target_y as usize * canvas_width + target_x as usize) * 4;
+            let inverse_alpha = 255 - alpha;
+            for channel in 0..3 {
+                let straight = u16::from(source[source_offset + channel]);
+                let premultiplied = straight * alpha / 255;
+                let existing = u16::from(destination[target_offset + channel]);
+                destination[target_offset + channel] = (premultiplied
+                    + existing * inverse_alpha / 255)
+                    .min(255) as u8;
+            }
+            let existing_alpha = u16::from(destination[target_offset + 3]);
+            destination[target_offset + 3] = (alpha
+                + existing_alpha * inverse_alpha / 255)
+                .min(255) as u8;
+        }
+    }
+
+    Ok(())
+}
