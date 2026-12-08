@@ -75,6 +75,9 @@ pub enum SettingsText {
 impl SettingsText {
     /// Returns the localized text for this stable message identifier.
     pub const fn resolve(self, locale: Locale) -> &'static str {
+        if !locale.is_supported() {
+            return self.resolve(Locale::EnglishUnitedStates);
+        }
         match (locale, self) {
             (Locale::Italian, Self::WindowTitle) => "Impostazioni",
             (Locale::Italian, Self::SearchPlaceholder) => "Cerca nelle impostazioni",
