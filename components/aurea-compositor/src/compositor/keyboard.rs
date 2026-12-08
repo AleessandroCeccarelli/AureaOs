@@ -27,7 +27,7 @@ impl AureaCompositor {
                 .map_err(io::Error::other)?;
         }
 
-        self.enable_num_lock_by_default();
+        self.apply_saved_num_lock_state();
 
         Ok(())
     }
@@ -56,16 +56,16 @@ impl AureaCompositor {
 
         // Replacing the XKB keymap also replaces its modifier state. Restore
         // AureaOS's default Num Lock state after applying the selected layout.
-        self.enable_num_lock_by_default();
+        self.apply_saved_num_lock_state();
 
         Ok(())
     }
 
-    /// Starts each new keyboard session with the numeric keypad enabled.
+    /// Applies the saved Num Lock preference to the active XKB keyboard state.
     ///
-    /// The physical Num Lock key remains fully functional: users can turn the
-    /// keypad navigation mode on or off at any time during the session.
-    fn enable_num_lock_by_default(&mut self) {
+    /// A missing preference defaults to numeric input enabled. The physical
+    /// Num Lock key remains fully functional and can change the saved choice.
+    fn apply_saved_num_lock_state(&mut self) {
         if let Some(keyboard) = self.seat.get_keyboard() {
             keyboard.set_modifier_state(ModifiersState {
                 num_lock: self.keyboard_num_lock_store.enabled(),
