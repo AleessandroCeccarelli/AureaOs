@@ -5,7 +5,7 @@
 
 //! Captures same-output Snap Assist candidates from the live window manager.
 
-use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
+use smithay::reexports::wayland_server::{Resource, protocol::wl_surface::WlSurface};
 
 use crate::tiling::{
     TileRect,
@@ -81,6 +81,22 @@ impl SnapAssistSession {
 
     pub(super) fn presentation(&self) -> Option<crate::render::SnapAssistPresentation> {
         let selected_zone = *self.offer.zones.get(self.selection.zone_index())?;
+        let candidate_ids = self
+            .offer
+            .windows
+            .iter()
+            .filter_map(|id| {
+                self.candidates
+                    .iter()
+                    .find(|(candidate_id, _, _)| candidate_id == id)
+                    .map(|(_, surface, _)| {
+                        use std::hash::{Hash, Hasher};
+                        let mut identity = std::collections::hash_map::DefaultHasher::new();
+                        surface.id().hash(&mut identity);
+                        format!("{:016x}", identity.finish())
+                    })
+            })
+            .collect();
         let candidate_bounds = self
             .offer
             .windows
@@ -97,6 +113,7 @@ impl SnapAssistSession {
             zones: self.offer.zones.clone(),
             selected_zone,
             candidate_bounds,
+            candidate_ids,
             candidate_titles: Vec::new(),
             selected_candidate_index: self.selection.window_index(),
         })
