@@ -21,4 +21,7 @@ pub use controls::{ControlId, ControlRole, ControlState, FocusOrder, Widget};
 pub use geometry::{Insets, Point, Rect, Size};
 pub use layout::{PersonalizationLayout, Viewport};
 pub use symbols::{SymbolName, SymbolSource, SymbolVariant};
-pub use theme::{RgbaColor, resolve_color, resolve_color_token};
+pub use theme::{
+    ElevationRole, MaterialRole, MaterialStyle, RadiusRole, RgbaColor, ShadowStyle,
+    resolve_color, resolve_color_token, resolve_material, resolve_radius, resolve_shadow,
+};
