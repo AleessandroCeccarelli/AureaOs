@@ -185,18 +185,22 @@ pub(crate) fn power_confirmation_symbol_asset(
     action: PowerAction,
     theme: DesktopTheme,
 ) -> DesktopIconAssetDescriptor {
-    let (theme_name, asset_id) = match theme {
-        DesktopTheme::Light => ("light", "system:power-confirmation-symbol:light"),
-        DesktopTheme::Dark => ("dark", "system:power-confirmation-symbol:dark"),
+    let theme_name = match theme {
+        DesktopTheme::Light => "light",
+        DesktopTheme::Dark => "dark",
     };
     let action_name = action_name(action);
+    let asset_id = match (action, theme) {
+        (PowerAction::Shutdown, DesktopTheme::Light) => "system:power-confirmation-symbol:shutdown:light",
+        (PowerAction::Shutdown, DesktopTheme::Dark) => "system:power-confirmation-symbol:shutdown:dark",
+        (PowerAction::Restart, DesktopTheme::Light) => "system:power-confirmation-symbol:restart:light",
+        (PowerAction::Restart, DesktopTheme::Dark) => "system:power-confirmation-symbol:restart:dark",
+        (PowerAction::Suspend, DesktopTheme::Light) => "system:power-confirmation-symbol:suspend:light",
+        (PowerAction::Suspend, DesktopTheme::Dark) => "system:power-confirmation-symbol:suspend:dark",
+    };
     DesktopIconAssetDescriptor {
         key: DesktopIconTextureKey {
-            asset_id: match action {
-                PowerAction::Shutdown => "system:power-confirmation-symbol:shutdown",
-                PowerAction::Restart => "system:power-confirmation-symbol:restart",
-                PowerAction::Suspend => "system:power-confirmation-symbol:suspend",
-            },
+            asset_id,
             revision: 1,
             pixel_size: 192,
         },
