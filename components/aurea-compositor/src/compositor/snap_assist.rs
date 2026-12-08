@@ -137,7 +137,10 @@ impl AureaCompositor {
             })
             .collect();
 
-        let occupied: Vec<_> = visible.iter().map(|(_, bounds)| *bounds).collect();
+        // Only the just-placed window reserves its zone. Other visible
+        // windows are candidates to move into the remaining free zones, so
+        // their current locations must not suppress the suggestions.
+        let occupied = [snapped_bounds];
         let candidates: Vec<_> = visible
             .iter()
             .enumerate()
