@@ -353,6 +353,8 @@ This is a contract foundation, not a released external SDK. An authenticated IPC
 
 ## System service contracts — 7 December 2026
 
+**Shared application appearance publisher — 8 December 2026:** `aurea-desktop-api::appearance` now includes an initialized in-process `AppearanceController`. It delivers the current snapshot immediately to new subscribers, broadcasts only effective changes, and prunes disconnected receivers. This is the shared in-process contract, not yet the cross-process D-Bus service or the Human Interfaces native token-to-color renderer adapter.
+
 The shared API now includes typed contracts for the notification center (including Do Not Disturb policy), application window-management requests, and mediated WebAuthn/passkey assertions. Appearance and accessibility continue to use the existing shared `AppearanceProvider` contract. The credential API exposes only WebAuthn assertion response data and never private key material. The service implementations, user-facing consent surfaces and runtime authorization remain separate work.
 
 **IPC decision:** AureaOS selects the D-Bus session bus for desktop application-to-service communication, consistent with the Fedora/Linux desktop service environment. The service must derive caller identity from trusted bus/OS credentials and system application metadata; it must never trust an application ID supplied in a method argument. The D-Bus interface definitions and runtime service are the next implementation block. No tests, formatting, build, cargo check, CI or ISO build were run.
