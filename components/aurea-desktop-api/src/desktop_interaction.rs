@@ -8,7 +8,6 @@
 use std::sync::mpsc::{self, Receiver, SendError, Sender, TryRecvError};
 
 use crate::desktop::DesktopContextMenuCommand;
-pub use aurea_human_interfaces::localization::Locale;
 pub use crate::power::{PowerAction, PowerRequestState};
 
 /// Immutable semantic content for the native power-confirmation surface.
@@ -135,31 +134,31 @@ impl DesktopSelectionController {
 /// Shared active interface locale sampled by compositor render frames.
 #[derive(Debug, Clone)]
 pub struct ActiveLocaleController {
-    locale: std::sync::Arc<std::sync::RwLock<aurea_human_interfaces::localization::Locale>>,
+    language_tag: std::sync::Arc<std::sync::RwLock<String>>,
 }
 
 impl Default for ActiveLocaleController {
     fn default() -> Self {
-        Self::new(aurea_human_interfaces::localization::Locale::default())
+        Self::new("en-US")
     }
 }
 
 impl ActiveLocaleController {
     /// Creates a locale projection with the supplied initial language.
-    pub fn new(locale: aurea_human_interfaces::localization::Locale) -> Self {
+    pub fn new(language_tag: impl Into<String>) -> Self {
         Self {
-            locale: std::sync::Arc::new(std::sync::RwLock::new(locale)),
+            language_tag: std::sync::Arc::new(std::sync::RwLock::new(language_tag.into())),
         }
     }
 
     /// Publishes the active locale after Shell has accepted and persisted it.
-    pub fn set(&self, locale: aurea_human_interfaces::localization::Locale) {
-        *self.locale.write().unwrap_or_else(std::sync::PoisonError::into_inner) = locale;
+    pub fn set(&self, language_tag: impl Into<String>) {
+        *self.language_tag.write().unwrap_or_else(std::sync::PoisonError::into_inner) = language_tag.into();
     }
 
     /// Returns an owned locale snapshot without exposing the lock.
-    pub fn snapshot(&self) -> aurea_human_interfaces::localization::Locale {
-        *self.locale.read().unwrap_or_else(std::sync::PoisonError::into_inner)
+    pub fn snapshot(&self) -> String {
+        self.language_tag.read().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
     }
 }
 
@@ -498,11 +497,11 @@ mod tests {
         let shell_locale = receiver.active_locale_controller();
         let compositor_locale = sender.active_locale_controller();
 
-        shell_locale.set(Locale::Italian);
-        assert_eq!(compositor_locale.snapshot(), Locale::Italian);
+        shell_locale.set("it-IT");
+        assert_eq!(compositor_locale.snapshot(), "it-IT");
 
-        compositor_locale.set(Locale::EnglishUnitedKingdom);
-        assert_eq!(shell_locale.snapshot(), Locale::EnglishUnitedKingdom);
+        compositor_locale.set("en-GB");
+        assert_eq!(shell_locale.snapshot(), "en-GB");
     }
 
     #[test]
