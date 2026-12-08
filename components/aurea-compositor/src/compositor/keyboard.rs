@@ -68,7 +68,7 @@ impl AureaCompositor {
     fn enable_num_lock_by_default(&mut self) {
         if let Some(keyboard) = self.seat.get_keyboard() {
             keyboard.set_modifier_state(ModifiersState {
-                num_lock: true,
+                num_lock: self.keyboard_num_lock_store.enabled(),
                 ..ModifiersState::default()
             });
             keyboard.advertise_modifier_state(self);
@@ -83,6 +83,7 @@ impl AureaCompositor {
         };
 
         let serial = SERIAL_COUNTER.next_serial();
+        let mut num_lock_toggled = false;
 
         keyboard.input(
             self,
@@ -91,6 +92,9 @@ impl AureaCompositor {
             serial,
             time_millis,
             |compositor, modifiers, key| {
+                if state == KeyState::Pressed && key.modified_sym().raw() == 0xff7f {
+                    num_lock_toggled = true;
+                }
                 let keysym = key.modified_sym().raw();
                 let is_super_key = matches!(keysym, 0xffeb | 0xffec);
 
@@ -230,6 +234,15 @@ impl AureaCompositor {
                 FilterResult::Forward
             },
         );
+
+        // Persist only the explicit physical Num Lock toggle, never on every
+        // key event. Disk I/O stays outside the XKB filter closure.
+        if num_lock_toggled {
+            let enabled = keyboard.modifier_state().num_lock;
+            if let Err(error) = self.keyboard_num_lock_store.set(enabled) {
+                tracing::warn!(%error, "Unable to persist Num Lock preference");
+            }
+        }
     }
 
     /// Focuses a mapped surface only when no client currently owns keyboard focus.
