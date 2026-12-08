@@ -24,6 +24,7 @@ use super::AureaCompositor;
 /// carries stable per-offer IDs; this session resolves those IDs back to
 /// Wayland surfaces only when a later input action commits a placement.
 pub(super) struct SnapAssistSession {
+    pub(super) output_id: crate::output::OutputId,
     pub(super) output: TileRect,
     pub(super) workspace: usize,
     pub(super) offer: SnapAssistOffer,
@@ -33,6 +34,7 @@ pub(super) struct SnapAssistSession {
 
 impl SnapAssistSession {
     fn new(
+        output_id: crate::output::OutputId,
         output: TileRect,
         workspace: usize,
         offer: SnapAssistOffer,
@@ -40,6 +42,7 @@ impl SnapAssistSession {
     ) -> Option<Self> {
         let selection = SnapAssistSelection::first(&offer)?;
         Some(Self {
+            output_id,
             output,
             workspace,
             offer,
@@ -180,27 +183,29 @@ impl AureaCompositor {
             return false;
         };
 
-        let output_still_matches = self
-            .output_manager
-            .registry()
-            .iter()
-            .filter(|output| output.is_enabled())
-            .filter_map(|output| {
-                let bounds = self
-                    .output_manager
-                    .logical_bounds(output.id())
-                    .ok()
-                    .flatten()?;
-                let origin = bounds.origin();
-                let size = bounds.size();
-                TileRect::new(
-                    i32::try_from(origin.x).ok()?,
-                    i32::try_from(origin.y).ok()?,
-                    size.width,
-                    size.height,
-                )
-            })
-            .any(|bounds| bounds == session_output);
+        let session_output_id = self.snap_assist.as_ref().map(|session| session.output_id);
+        let output_still_matches = session_output_id.is_some_and(|output_id| {
+            self.output_manager
+                .registry()
+                .get(output_id)
+                .filter(|output| output.is_enabled())
+                .and_then(|output| {
+                    let bounds = self
+                        .output_manager
+                        .logical_bounds(output.id())
+                        .ok()
+                        .flatten()?;
+                    let origin = bounds.origin();
+                    let size = bounds.size();
+                    TileRect::new(
+                        i32::try_from(origin.x).ok()?,
+                        i32::try_from(origin.y).ok()?,
+                        size.width,
+                        size.height,
+                    )
+                })
+                == Some(session_output)
+        });
 
         if output_still_matches {
             return false;
@@ -265,6 +270,36 @@ impl AureaCompositor {
         gap: i32,
         snapped_bounds: TileRect,
     ) {
+        let matching_outputs: Vec<_> = self
+            .output_manager
+            .registry()
+            .iter()
+            .filter(|candidate| candidate.is_enabled())
+            .filter_map(|candidate| {
+                let bounds = self
+                    .output_manager
+                    .logical_bounds(candidate.id())
+                    .ok()
+                    .flatten()?;
+                let origin = bounds.origin();
+                let size = bounds.size();
+                let rect = TileRect::new(
+                    i32::try_from(origin.x).ok()?,
+                    i32::try_from(origin.y).ok()?,
+                    size.width,
+                    size.height,
+                )?;
+                (rect == output).then_some(candidate.id())
+            })
+            .collect();
+        // Identical logical rectangles cannot identify an owning monitor
+        // safely; do not create an offer whose lifecycle would be ambiguous.
+        let [output_id] = matching_outputs.as_slice() else {
+            self.snap_assist = None;
+            self.request_all_output_frames();
+            return;
+        };
+        let output_id = *output_id;
         let workspace = self.window_manager.active_workspace();
         let visible: Vec<_> = self
             .window_manager
@@ -329,7 +364,7 @@ impl AureaCompositor {
             .collect();
 
         self.snap_assist =
-            SnapAssistSession::new(output, workspace, offer, retained_candidates);
+            SnapAssistSession::new(output_id, output, workspace, offer, retained_candidates);
         self.request_all_output_frames();
     }
 }
@@ -394,6 +429,26 @@ impl AureaCompositor {
             self.snap_assist = Some(session);
             return false;
         };
+        let output_is_current = self
+            .output_manager
+            .registry()
+            .get(session.output_id)
+            .filter(|output| output.is_enabled())
+            .and_then(|output| {
+                let bounds = self
+                    .output_manager
+                    .logical_bounds(output.id())
+                    .ok()
+                    .flatten()?;
+                let origin = bounds.origin();
+                let size = bounds.size();
+                TileRect::new(origin.x, origin.y, size.width, size.height)
+            })
+            == Some(session.output);
+        if !output_is_current {
+            self.request_all_output_frames();
+            return false;
+        }
         let still_visible = self
             .window_manager
             .visible_toplevels_with_location()
@@ -411,7 +466,7 @@ impl AureaCompositor {
                     && session.output.y < bounds.y.saturating_add(bounds.height)
             });
 
-        if !still_visible || !still_on_output {
+        if !still_visible || !still_on_output || !output_is_current {
             self.request_all_output_frames();
             return false;
         }
