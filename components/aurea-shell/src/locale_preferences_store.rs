@@ -5,6 +5,7 @@
 
 //! Atomic persistence for the active AureaOS interface locale.
 
+use aurea_human_interfaces::localization::Locale;
 use std::{
     fs::{self, OpenOptions},
     io::{self, Write},
@@ -13,8 +14,6 @@ use std::{
 };
 
 static NEXT_TEMPORARY_ID: AtomicU64 = AtomicU64::new(0);
-
-use aurea_human_interfaces::localization::Locale;
 
 /// Stores the explicit interface locale in the per-user AureaOS config.
 pub struct LocalePreferencesStore {
@@ -29,14 +28,18 @@ impl LocalePreferencesStore {
             _ => {
                 let home = std::env::var_os("HOME")
                     .filter(|value| !value.is_empty())
-                    .ok_or_else(|| io::Error::new(
-                        io::ErrorKind::NotFound,
-                        "neither XDG_CONFIG_HOME nor HOME is set",
-                    ))?;
+                    .ok_or_else(|| {
+                        io::Error::new(
+                            io::ErrorKind::NotFound,
+                            "neither XDG_CONFIG_HOME nor HOME is set",
+                        )
+                    })?;
                 PathBuf::from(home).join(".config")
             }
         };
-        Ok(Self { path: config_home.join("aureaos").join("locale.conf") })
+        Ok(Self {
+            path: config_home.join("aureaos").join("locale.conf"),
+        })
     }
 
     /// Loads an explicit preference. None means use the host environment locale.
@@ -46,18 +49,22 @@ impl LocalePreferencesStore {
             Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
             Err(error) => return Err(error),
         };
-        parse_locale(&content).map(Some).ok_or_else(|| io::Error::new(
-            io::ErrorKind::InvalidData,
-            "invalid AureaOS locale configuration",
-        ))
+        parse_locale(&content).map(Some).ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::InvalidData,
+                "invalid AureaOS locale configuration",
+            )
+        })
     }
 
     /// Persists an explicit locale with a private atomic file replacement.
     pub fn save(&self, locale: Locale) -> io::Result<()> {
-        let parent = self.path.parent().ok_or_else(|| io::Error::new(
-            io::ErrorKind::InvalidInput,
-            "locale config path has no parent",
-        ))?;
+        let parent = self.path.parent().ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "locale config path has no parent",
+            )
+        })?;
         fs::create_dir_all(parent)?;
         let temporary_id = NEXT_TEMPORARY_ID.fetch_add(1, Ordering::Relaxed);
         let temporary = self
@@ -153,7 +160,7 @@ mod tests {
         assert!(parse_locale("locale=zz-ZZ\n").is_none());
         assert_eq!(
             parse_locale("locale=en-GB\n"),
-            Some(aurea_human_interfaces::localization::Locale::EnglishUnitedKingdom)
+            Some(Locale::EnglishUnitedKingdom)
         );
     }
 }
