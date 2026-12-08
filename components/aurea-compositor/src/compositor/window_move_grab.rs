@@ -425,9 +425,9 @@ impl WindowMoveGrab {
         let max_ratio = 1000u16.saturating_sub(min_ratio).min(900);
         let ratio = raw.clamp(min_ratio, max_ratio);
         let workspace = compositor.window_manager.active_workspace();
-        if compositor.set_workspace_tiling_ratio(workspace, ratio) {
-            compositor.request_all_output_frames();
-        }
+        // set_workspace_tiling_ratio owns the retile and frame scheduling;
+        // do not enqueue a second redraw for the same pointer sample.
+        compositor.set_workspace_tiling_ratio(workspace, ratio);
     }
 
     fn finish(&mut self, compositor: &mut AureaCompositor) {
