@@ -12,7 +12,8 @@ use std::{
     time::Duration,
 };
 
-use image::{AnimationDecoder, Frame, LoopCount};
+use image::{AnimationDecoder, Frame};
+use image::metadata::LoopCount;
 
 use crate::{DecodeError, DecodeLimits};
 
