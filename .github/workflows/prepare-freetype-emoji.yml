@@ -45,7 +45,7 @@ jobs:
           if 'freetype-rs = "=0.38.0"' not in content:
               if marker not in content:
                   raise SystemExit('Could not locate compositor dependency insertion point')
-              content = content.replace(marker, 'freetype-rs = "=0.38.0"\\n' + marker, 1)
+              content = content.replace(marker, 'freetype-rs = "=0.38.0"\n' + marker, 1)
               path.write_text(content)
           PY
       - name: Resolve lockfile without upgrading unrelated dependencies
@@ -56,6 +56,7 @@ jobs:
         uses: peter-evans/create-pull-request@v7
         with:
           branch: automation/freetype-color-emoji
+          base: ${{ inputs.target_ref }}
           delete-branch: false
           commit-message: "feat(compositor): add FreeType color emoji dependency"
           title: "Add FreeType support for color emoji"
