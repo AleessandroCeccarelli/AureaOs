@@ -208,3 +208,48 @@ impl AnimationTimeline {
         ))
     }
 }
+
+/// Animated color emoji owned by the text renderer.
+///
+/// The media service performs decoding on its worker; this adapter keeps the
+/// resulting frames and exposes only the frame selected by the playback clock.
+pub(super) struct AnimatedEmoji {
+    animation: aurea_media::DecodedAnimation,
+    timeline: AnimationTimeline,
+}
+
+impl AnimatedEmoji {
+    pub(super) fn from_decoded(
+        animation: aurea_media::DecodedAnimation,
+    ) -> Result<Self, String> {
+        let loop_count = animation
+            .total_plays()
+            .map_or(0, |count| count.get());
+        let timeline = AnimationTimeline::new(
+            animation.frames().iter().map(|frame| frame.delay()),
+            loop_count,
+        )?;
+        Ok(Self {
+            animation,
+            timeline,
+        })
+    }
+
+    /// Current fully composed frame, without copying its pixel buffer.
+    pub(super) fn frame_at(
+        &self,
+        elapsed: Duration,
+    ) -> &aurea_media::DecodedFrame {
+        let index = self.timeline.frame_at(elapsed);
+        &self.animation.frames()[index]
+    }
+
+    /// Delay until the next frame boundary; None means playback is complete.
+    pub(super) fn next_frame_delay(&self, elapsed: Duration) -> Option<Duration> {
+        self.timeline.next_frame_delay(elapsed)
+    }
+
+    pub(super) fn frame_count(&self) -> usize {
+        self.animation.frame_count()
+    }
+}
