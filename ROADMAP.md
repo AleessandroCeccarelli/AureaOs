@@ -541,3 +541,6 @@ Window-move and manual-divider resize grabs now capture the workspace in which t
 
 
 **Snap Assist window-state reconciliation — 8 December 2026:** minimize, maximize/restore, explicit compositor resize, tab activation and tab detachment now reconcile an open offer immediately. This refreshes live candidate bounds after geometry changes and removes candidates that cease to be visible when a tab is switched or a window is minimized. The offer does not silently re-add newly visible windows after it was created, keeping its candidate set stable for the duration of the interaction. Source changes only; no formatting, tests, build, cargo check, CI or ISO run has been performed.
+
+
+**Snap Assist post-layout geometry consistency — 8 December 2026:** candidate reconciliation now runs after the final retile operation for minimize/restore, maximize/restore, active-workspace tiling preference changes, layout order swaps, tab-group creation/addition/detachment, and tab activation. This ordering matters because reconciliation must observe the geometry and visibility that will actually be rendered, not the pre-retile state. Source review only; the consolidated Fedora validation remains deferred.
