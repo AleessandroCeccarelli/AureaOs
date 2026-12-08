@@ -9,6 +9,8 @@
 //! Font bytes are retained for Rustybuzz shaping while fontdue provides the
 //! glyph rasterizer. The set provides a primary UI face plus symbol and math
 //! fallbacks; it is not a complete bidirectional or CJK layout system.
+//!
+//! #NienteBacchetteMagiche: un font mancante non si materializza per simpatia.
 
 use std::{fs, path::Path, sync::Arc};
 
