@@ -346,7 +346,9 @@ impl WindowMoveGrab {
         // never reaches its settled opacity during a continuous drag.
         let preview_geometry_changed = match (compositor.window_drag_preview, next_preview) {
             (Some(current), Some(next)) => {
-                current.primary != next.primary || current.secondary != next.secondary
+                current.primary != next.primary
+                    || current.secondary != next.secondary
+                    || current.snap_bar != next.snap_bar
             }
             (None, None) => false,
             _ => true,
