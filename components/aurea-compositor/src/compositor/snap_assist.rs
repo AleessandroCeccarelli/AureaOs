@@ -63,6 +63,22 @@ impl SnapAssistSession {
         zone_changed || window_changed
     }
 
+    pub(super) fn select_at(&mut self, x: i32, y: i32) -> Option<bool> {
+        if let Some((index, _)) = self.candidates.iter().enumerate().find(|(_, (_, _, bounds))| {
+            contains(*bounds, x, y)
+        }) {
+            self.selection.select_window(index, &self.offer);
+            return Some(true);
+        }
+        if let Some((index, _)) = self.offer.zones.iter().enumerate().find(|(_, zone)| {
+            contains(**zone, x, y)
+        }) {
+            self.selection.select_zone(index, &self.offer);
+            return Some(false);
+        }
+        None
+    }
+
     pub(super) fn presentation(&self) -> Option<crate::render::SnapAssistPresentation> {
         let selected_zone = *self.offer.zones.get(self.selection.zone_index())?;
         let candidate_bounds = self.offer.windows.iter().filter_map(|id| {
@@ -79,6 +95,15 @@ impl SnapAssistSession {
             selected_candidate_index: self.selection.window_index(),
         })
     }
+}
+
+fn contains(rect: TileRect, x: i32, y: i32) -> bool {
+    rect.width > 0
+        && rect.height > 0
+        && x >= rect.x
+        && x < rect.x.saturating_add(rect.width)
+        && y >= rect.y
+        && y < rect.y.saturating_add(rect.height)
 }
 
 impl AureaCompositor {
@@ -161,6 +186,26 @@ impl AureaCompositor {
 }
 
 impl AureaCompositor {
+    /// Routes a pointer hit to a zone or commits the selected candidate.
+    ///
+    /// Clicking a free zone changes the destination; clicking a candidate
+    /// applies that candidate to the currently selected zone.
+    pub(super) fn select_snap_assist_at(&mut self, x: i32, y: i32) -> bool {
+        let Some(select_candidate) = self
+            .snap_assist
+            .as_mut()
+            .and_then(|session| session.select_at(x, y))
+        else {
+            return false;
+        };
+        if select_candidate {
+            self.apply_snap_assist_selection()
+        } else {
+            self.request_all_output_frames();
+            true
+        }
+    }
+
     /// Dismisses the current offer without changing any window geometry.
     pub(super) fn dismiss_snap_assist(&mut self) -> bool {
         let dismissed = self.snap_assist.take().is_some();
