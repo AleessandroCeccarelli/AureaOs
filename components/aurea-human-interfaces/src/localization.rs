@@ -54,7 +54,7 @@ impl Locale {
             Self::German => "de-DE",
             Self::French => "fr-FR",
             Self::Spanish => "es-ES",
-            Self::Portuguese => "pt-BR",
+            Self::Portuguese => "pt",
             Self::Dutch => "nl-NL",
             Self::Polish => "pl-PL",
             Self::Russian => "ru-RU",
@@ -72,7 +72,7 @@ impl Locale {
             Self::German => "Deutsch",
             Self::French => "Français",
             Self::Spanish => "Español",
-            Self::Portuguese => "Português (Brasil)",
+            Self::Portuguese => "Português",
             Self::Dutch => "Nederlands",
             Self::Polish => "Polski",
             Self::Russian => "Русский",
@@ -93,7 +93,7 @@ impl Locale {
             Self::German => "de",
             Self::French => "fr",
             Self::Spanish => "es",
-            Self::Portuguese => "br",
+            Self::Portuguese => "pt",
             Self::Dutch => "nl",
             Self::Polish => "pl",
             Self::Russian => "ru",
@@ -129,7 +129,7 @@ impl Locale {
             "de" | "de-de" => Self::German,
             "fr" | "fr-fr" => Self::French,
             "es" | "es-es" => Self::Spanish,
-            "pt" | "pt-br" => Self::Portuguese,
+            "pt" | "pt-pt" => Self::Portuguese,
             _ => Self::default(),
         }
     }
@@ -156,7 +156,13 @@ mod tests {
         assert_eq!(Locale::from_language_tag("C"), Locale::EnglishUnitedStates);
         assert_eq!(Locale::from_language_tag("POSIX"), Locale::EnglishUnitedStates);
         assert_eq!(Locale::from_language_tag("de_DE.UTF-8"), Locale::German);
-        assert_eq!(Locale::from_language_tag("pt-BR"), Locale::Portuguese);
+        assert_eq!(Locale::from_language_tag("pt"), Locale::Portuguese);
+        assert_eq!(Locale::from_language_tag("pt-PT"), Locale::Portuguese);
+        assert_eq!(Locale::from_language_tag("pt_PT.UTF-8"), Locale::Portuguese);
+        assert_eq!(Locale::from_language_tag("pt-BR"), Locale::EnglishUnitedStates);
+        assert_eq!(Locale::Portuguese.language_tag(), "pt");
+        assert_eq!(Locale::Portuguese.native_name(), "Português");
+        assert_eq!(Locale::Portuguese.flag_asset_name(), "pt");
         assert_eq!(Locale::from_language_tag("pt-PT"), Locale::EnglishUnitedStates);
         assert_eq!(Locale::from_language_tag("pt_PT.UTF-8"), Locale::EnglishUnitedStates);
         assert_eq!(Locale::from_language_tag("zh_CN"), Locale::EnglishUnitedStates);
