@@ -201,3 +201,242 @@ fn parse_alpha(value: &str) -> Option<u8> {
     }
     Some((parsed * 255.0).round() as u8)
 }
+
+
+/// Semantic elevation levels shared by windows, panels and transient surfaces.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ElevationRole {
+    /// Subtle lift for ordinary floating windows and cards.
+    Soft,
+    /// Strong lift for dialogs, menus and foreground overlays.
+    Strong,
+    /// Snap-layout surface elevation.
+    SnapBar,
+    /// Notification elevation.
+    Notification,
+}
+
+/// A parsed CSS box-shadow value in logical pixels.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ShadowStyle {
+    pub offset_x: f32,
+    pub offset_y: f32,
+    pub blur_radius: f32,
+    pub spread_radius: f32,
+    pub color: RgbaColor,
+}
+
+/// Resolves a semantic shadow for the active color scheme.
+pub fn resolve_shadow(role: ElevationRole, scheme: ColorScheme) -> Option<ShadowStyle> {
+    let token = match role {
+        ElevationRole::Soft => "--aurea-shadow-soft",
+        ElevationRole::Strong => "--aurea-shadow-strong",
+        ElevationRole::SnapBar => "--aurea-snap-bar-shadow",
+        ElevationRole::Notification => "--aurea-notification-shadow",
+    };
+    let value = token_value(token, scheme)?;
+    parse_shadow(&value)
+}
+
+/// Shared semantic corner radii.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RadiusRole {
+    Window,
+    Panel,
+    Dock,
+    Control,
+    Notification,
+}
+
+/// Resolves a canonical corner radius in logical pixels.
+pub fn resolve_radius(role: RadiusRole) -> Option<f32> {
+    let token = match role {
+        RadiusRole::Window => "--aurea-window-radius",
+        RadiusRole::Panel => "--aurea-panel-radius",
+        RadiusRole::Dock => "--aurea-dock-radius",
+        RadiusRole::Control => "--aurea-control-radius",
+        RadiusRole::Notification => "--aurea-notification-radius",
+    };
+    parse_px(&token_value(token, ColorScheme::Light)?)
+}
+
+/// Materials used by shared desktop surfaces.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MaterialRole {
+    /// Broad, calm window surface inspired by Mica.
+    WindowMica,
+    /// Floating translucent surface inspired by Acrylic.
+    FloatingAcrylic,
+    Dock,
+    Notification,
+    SnapBar,
+}
+
+/// Renderer-independent description of a surface material.
+///
+/// Blur and saturation are hints: a renderer may implement them using its
+/// compositor capabilities. When reduced transparency is active, callers
+/// should use the opaque fallback returned by `opaque_fallback`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MaterialStyle {
+    pub fill: Option<RgbaColor>,
+    pub border: Option<RgbaColor>,
+    pub highlight: Option<RgbaColor>,
+    pub shadow: Option<ShadowStyle>,
+    pub backdrop_blur_px: Option<f32>,
+    pub saturation_percent: Option<f32>,
+    pub radius_px: Option<f32>,
+    pub opaque_fallback: Option<RgbaColor>,
+}
+
+/// Resolves a shared material recipe for the requested theme.
+///
+/// Complex fills such as gradients intentionally remain the renderer's
+/// responsibility; this recipe exposes the solid layers and effect hints.
+pub fn resolve_material(role: MaterialRole, scheme: ColorScheme) -> Option<MaterialStyle> {
+    let (fill_token, border_token, highlight_token, backdrop_token, shadow, radius, fallback) =
+        match role {
+            MaterialRole::WindowMica => (
+                "--aurea-surface-panel",
+                "--aurea-border-subtle",
+                "--aurea-glass-highlight",
+                "--aurea-glass-backdrop",
+                Some(ElevationRole::Soft),
+                Some(RadiusRole::Window),
+                "--aurea-surface-window",
+            ),
+            MaterialRole::FloatingAcrylic => (
+                "--aurea-glass-fill",
+                "--aurea-glass-border",
+                "--aurea-glass-highlight",
+                "--aurea-glass-backdrop",
+                Some(ElevationRole::Strong),
+                Some(RadiusRole::Panel),
+                "--aurea-surface-window",
+            ),
+            MaterialRole::Dock => (
+                "--aurea-dock-bg",
+                "--aurea-dock-border",
+                "--aurea-glass-highlight",
+                "--aurea-glass-backdrop",
+                Some(ElevationRole::Soft),
+                Some(RadiusRole::Dock),
+                "--aurea-surface-window",
+            ),
+            MaterialRole::Notification => (
+                "--aurea-notification-bg",
+                "--aurea-notification-border",
+                "--aurea-notification-highlight",
+                "--aurea-notification-backdrop",
+                Some(ElevationRole::Notification),
+                Some(RadiusRole::Notification),
+                "--aurea-surface-window",
+            ),
+            MaterialRole::SnapBar => (
+                "--aurea-snap-bar-bg",
+                "--aurea-snap-bar-border",
+                "--aurea-snap-preview-hover",
+                "--aurea-notification-backdrop",
+                Some(ElevationRole::SnapBar),
+                Some(RadiusRole::Panel),
+                "--aurea-surface-elevated",
+            ),
+        };
+
+    let fill = resolve_color_token(fill_token, scheme);
+    let border = resolve_color_token(border_token, scheme);
+    let highlight = resolve_color_token(highlight_token, scheme);
+    let (backdrop_blur_px, saturation_percent) =
+        parse_backdrop(&token_value(backdrop_token, scheme).unwrap_or_default());
+
+    Some(MaterialStyle {
+        fill,
+        border,
+        highlight,
+        shadow: shadow.and_then(|value| resolve_shadow(value, scheme)),
+        backdrop_blur_px,
+        saturation_percent,
+        radius_px: radius.and_then(resolve_radius),
+        opaque_fallback: resolve_color_token(fallback, scheme),
+    })
+}
+
+fn token_value(token: &str, scheme: ColorScheme) -> Option<String> {
+    if !token.starts_with("--aurea-") {
+        return None;
+    }
+    let definitions = parse_color_definitions(TOKENS, scheme);
+    let mut value = definitions.get(token)?.clone();
+    for _ in 0..8 {
+        let Some(inner) = value.strip_prefix("var(").and_then(|v| v.strip_suffix(')')) else {
+            return Some(value);
+        };
+        let reference = inner.split(',').next()?.trim();
+        value = definitions.get(reference)?.clone();
+    }
+    None
+}
+
+fn parse_px(value: &str) -> Option<f32> {
+    value.trim().strip_suffix("px")?.trim().parse().ok()
+}
+
+fn parse_shadow(value: &str) -> Option<ShadowStyle> {
+    let mut parts = Vec::new();
+    let mut depth = 0i32;
+    let mut start = None;
+    for (index, ch) in value.char_indices() {
+        if ch == '(' {
+            if depth == 0 { start = Some(index); }
+            depth += 1;
+        } else if ch == ')' {
+            depth -= 1;
+            if depth == 0 {
+                let begin = start.take()?;
+                parts.push(value[begin..=index].to_owned());
+            }
+        } else if ch.is_whitespace() && depth == 0 {
+            if let Some(begin) = start.take() {
+                parts.push(value[begin..index].to_owned());
+            }
+        } else if start.is_none() {
+            start = Some(index);
+        }
+    }
+    if let Some(begin) = start {
+        parts.push(value[begin..].trim().to_owned());
+    }
+
+    let dimensions: Vec<f32> = parts.iter()
+        .filter_map(|part| parse_px(part))
+        .collect();
+    let color = parts.iter()
+        .find_map(|part| parse_color(part))
+        .or_else(|| {
+            // The final token can be an rgba() expression already retained
+            // by the parenthesis-aware splitter.
+            parts.last().and_then(|part| parse_color(part))
+        })?;
+
+    if dimensions.len() < 2 { return None; }
+    Some(ShadowStyle {
+        offset_x: dimensions[0],
+        offset_y: dimensions[1],
+        blur_radius: *dimensions.get(2).unwrap_or(&0.0),
+        spread_radius: *dimensions.get(3).unwrap_or(&0.0),
+        color,
+    })
+}
+
+fn parse_backdrop(value: &str) -> (Option<f32>, Option<f32>) {
+    let mut blur = None;
+    let mut saturation = None;
+    for part in value.split_whitespace() {
+        if let Some(inner) = part.strip_prefix("blur(").and_then(|v| v.strip_suffix(')')) {
+            blur = parse_px(inner);
+        } else if let Some(inner) = part.strip_prefix("saturate(").and_then(|v| v.strip_suffix("%)")) {
+            saturation = inner.parse().ok();
+        }
+    }
+    (blur, saturation)
+}
