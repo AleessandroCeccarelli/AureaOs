@@ -106,6 +106,7 @@ impl AureaCompositor {
         // A successful hot-plug, unplug, or mode change alters the visible
         // desktop even when pointer recentering is skipped (for example while
         // a client owns an active pointer grab).
+        self.reconcile_snap_assist_output();
         self.refresh_pointer_focus_at_current_location();
         self.reconstrain_reactive_popups();
         self.request_all_output_frames();
