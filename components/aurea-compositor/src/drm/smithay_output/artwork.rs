@@ -20,6 +20,7 @@ use crate::{
         DesktopIconTextureKey, DesktopTheme, aurea_launcher_mark_asset,
         colosseum_launcher_relief_asset, desktop_context_menu_asset, desktop_icon_asset,
         desktop_item_geometries, fluent_settings_symbol_asset, launcher_power_action_asset,
+        power_confirmation_symbol_asset,
         load_desktop_icon_snapshot,
     },
     render::{RenderScene, shm_buffer::ShmBufferSnapshot, text::draw_ui_text},
@@ -268,6 +269,15 @@ impl SmithayDrmOutput {
                     let descriptor = launcher_power_action_asset(action, theme, scale);
                     self.preload_asset_snapshot(&root, &descriptor);
                 }
+            }
+
+            for action in [
+                PowerAction::Shutdown,
+                PowerAction::Restart,
+                PowerAction::Suspend,
+            ] {
+                let descriptor = power_confirmation_symbol_asset(action, theme);
+                self.preload_asset_snapshot(&root, &descriptor);
             }
 
             let descriptor = desktop_context_menu_asset(theme);
@@ -853,6 +863,42 @@ impl SmithayDrmOutput {
             smithay::backend::renderer::element::Kind::Unspecified,
         ) {
             elements.insert(0, panel_element.into());
+        }
+
+        if panel == DesktopPanelKind::PowerConfirmation {
+            if let Some(request) = power_confirmation {
+                let descriptor =
+                    power_confirmation_symbol_asset(request.action, scene.context_menu_theme());
+                let key = descriptor.key;
+                if let Some(snapshot) = self
+                    .desktop_artwork_snapshots
+                    .get(&key)
+                    .and_then(Option::as_ref)
+                {
+                    self.desktop_artwork_cache
+                        .prepare(renderer, key, snapshot.clone())
+                        .map_err(|error| {
+                            format!("Fluent power confirmation symbol upload failed: {error}")
+                        })?;
+                    let symbol_size = (
+                        (44.0 * target.effective_scale()).round() as i32,
+                        (44.0 * target.effective_scale()).round() as i32,
+                    );
+                    let symbol_location = (
+                        location.0 + f64::from(panel_width) * (106.0 / 256.0),
+                        location.1 + f64::from(panel_height) * (12.0 / 160.0),
+                    );
+                    if let Some(symbol) = self.desktop_artwork_cache.render_element(
+                        &key,
+                        symbol_location,
+                        symbol_size,
+                        target.effective_scale(),
+                        smithay::backend::renderer::element::Kind::Unspecified,
+                    ) {
+                        elements.insert(0, symbol.into());
+                    }
+                }
+            }
         }
 
         if panel == DesktopPanelKind::SystemSettings {
@@ -1711,16 +1757,16 @@ fn overview_panel_snapshot(
             )?;
         }
         DesktopPanelKind::PowerConfirmation => {
-            let (title, question) = match power_confirmation {
+            use aurea_desktop_api::power::{PowerAction, PowerRequestState};
+            let (title, question, foreground, secondary) = match power_confirmation {
                 Some(request) => {
-                    use aurea_desktop_api::power::{PowerAction, PowerRequestState};
                     let title = match request.action {
-                        PowerAction::Shutdown => "Spegni AureaOS",
-                        PowerAction::Restart => "Riavvia AureaOS",
-                        PowerAction::Suspend => "Sospendi AureaOS",
+                        PowerAction::Shutdown => "Arrestare il sistema?",
+                        PowerAction::Restart => "Riavviare il sistema?",
+                        PowerAction::Suspend => "Sospendere il sistema?",
                     };
                     let question = match request.state {
-                        PowerRequestState::AwaitingConfirmation => "Vuoi procedere?",
+                        PowerRequestState::AwaitingConfirmation => "Confermi questa operazione?",
                         PowerRequestState::Processing => "Operazione in corso...",
                         PowerRequestState::Accepted => "Operazione accettata",
                         PowerRequestState::Cancelled => "Operazione annullata",
@@ -1728,53 +1774,21 @@ fn overview_panel_snapshot(
                         PowerRequestState::Failed => "Operazione non riuscita",
                         PowerRequestState::Expired => "Richiesta scaduta",
                     };
-                    (title, question)
+                    (title, question, [38, 48, 62], [82, 88, 98])
                 }
-                None => ("Gestione alimentazione", "Richiesta non disponibile"),
+                None => ("Gestione alimentazione", "Richiesta non disponibile", [38, 48, 62], [82, 88, 98]),
             };
-            draw_ui_text(
-                &mut pixels,
-                WIDTH,
-                HEIGHT,
-                title,
-                42,
-                38,
-                12.0,
-                [38, 48, 62],
-            )?;
-            draw_ui_text(
-                &mut pixels,
-                WIDTH,
-                HEIGHT,
-                question,
-                48,
-                88,
-                10.0,
-                [52, 52, 52],
-            )?;
+            // Spacious centered hierarchy: the Fluent glyph is composited as a
+            // separate high-resolution element above this quiet neutral surface.
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, title, 28, 82, 13.0, foreground)?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, question, 38, 101, 9.0, secondary)?;
             if power_confirmation.is_some_and(|request| {
-                request.state == aurea_desktop_api::power::PowerRequestState::AwaitingConfirmation
+                request.state == PowerRequestState::AwaitingConfirmation
             }) {
-                draw_ui_text(
-                    &mut pixels,
-                    WIDTH,
-                    HEIGHT,
-                    "Conferma",
-                    58,
-                    131,
-                    9.0,
-                    [255, 255, 255],
-                )?;
-                draw_ui_text(
-                    &mut pixels,
-                    WIDTH,
-                    HEIGHT,
-                    "Annulla",
-                    164,
-                    131,
-                    9.0,
-                    [38, 48, 62],
-                )?;
+                fill_panel_rect(&mut pixels, 24, 119, 124, 151, [0, 120, 212, 255]);
+                fill_panel_rect(&mut pixels, 132, 119, 232, 151, [220, 220, 220, 255]);
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Esegui", 56, 139, 10.0, [255, 255, 255])?;
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Annulla", 160, 139, 10.0, foreground)?;
             }
         }
         DesktopPanelKind::ContextMenu => {}
