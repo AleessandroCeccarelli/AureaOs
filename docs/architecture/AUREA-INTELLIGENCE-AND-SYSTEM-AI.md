@@ -12,6 +12,10 @@ Approved product direction and implementation contract. This document defines in
 
 ChatGPT is the first planned provider module. Tomorrow it could be replaced or joined by other remote providers or local models. Adding, removing or changing a provider must not require rewriting the desktop, Quaero or application integrations: clients talk only to Aurea Intelligence's provider-neutral contracts. Provider-specific protocols and SDKs remain inside their respective modules.
 
+Provider setup is per user and system-wide. The user connects/configures a provider once in Aurea Settings; Aurea Intelligence stores the resulting protected provider credential/profile through the user-scoped Aurea credential service and makes the configured provider available to all authorized clients. Quaero, the desktop assistant/chatbot and first-party applications do not each implement their own login or store provider secrets. They invoke the same orchestrator and inherit the same account status, quota/error reporting and user privacy controls. A user may configure more than one provider and select a default or a per-task provider without changing application code.
+
+The shared setup experience must not falsely imply that every provider's consumer subscription grants API access. Authentication, subscription entitlement, API usage and billing are provider-specific and must be explained during connection. AureaOS unifies configuration and access; it cannot manufacture provider entitlements.
+
 Aurea Intelligence also separates AI-provider connectivity from operating-system capabilities. A provider module does not receive arbitrary access to the machine. When an operation needs files, microphone, screen content, clipboard or a desktop action, it requests the corresponding typed capability through AureaOS APIs and the system permission broker. AureaOS supplies only the authorized interface and scope. If access is not granted, unavailable or unsupported, the operation must report that clearly; the provider cannot bypass the boundary. This makes access behavior consistent across providers instead of depending on what an individual AI agent happens to be able to access.
 
 Aurea Intelligence is not a hard dependency for boot, login, input, search or basic desktop operation.
@@ -42,6 +46,7 @@ Capabilities are separate. Dictation does not imply ambient microphone access. S
 Keep implementation modular. Aurea Intelligence is the stable host and contract boundary; provider modules are replaceable integrations, not owners of system resources. Proposed modules, initially within a small aurea-intelligence workspace component unless a concrete process boundary requires otherwise:
 
 - provider: provider-neutral request, response, streaming, capability and error contracts.
+- account: per-user provider profiles, protected credentials, connection status, default-provider selection and entitlement metadata, shared by every authorized AureaOS client.
 - providers/chatgpt: ChatGPT API adapter, authentication integration and provider-specific protocol translation.
 - providers/local: future local inference adapter; no local model is required for the first integration.
 - orchestrator: provider selection, request lifecycle, retries, cancellation, timeouts and bounded concurrency.
@@ -141,9 +146,10 @@ AI surfaces follow Aurea Human Interfaces and the active locale; they must not b
 
 ## Acceptance criteria
 
-- [ ] Desktop and first-party applications use the same provider-neutral service contracts.
+- [ ] Desktop, Quaero/chatbot and first-party applications use the same provider-neutral service contracts and per-user provider connection; no app-specific provider login is required.
 - [ ] ChatGPT is an adapter, not a hard dependency or system identity.
 - [ ] No credentials are embedded in ISO, repository or application bundles.
+- [ ] Provider connection is configured once per user and reused by all authorized clients through Aurea Intelligence.
 - [ ] Each modality has a separate capability grant and clear user-initiated activation.
 - [ ] Screen and microphone use existing approved capture/portal boundaries.
 - [ ] Context is disclosed before remote transmission and can be removed.
