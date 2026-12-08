@@ -11,6 +11,9 @@ use std::{
     time::Duration,
 };
 
+use aurea_human_interfaces::localization::Locale;
+use crate::locale_preferences_store::LocalePreferencesStore;
+
 use aurea_power_manager::{
     LogindBackend, PowerManagerError, PowerRequestSnapshot, ShellConfirmationHandle,
 };
@@ -479,6 +482,11 @@ impl ShellRuntime {
             DesktopInteraction::ShowContextMenu { position } => {
                 self.desktop.panels.show_context_menu(position);
             }
+            DesktopInteraction::SetLocale { locale } => {
+                if let Err(error) = self.set_locale_preference(locale) {
+                    eprintln!("AureaOS: unable to persist interface language: {error}");
+                }
+            }
             DesktopInteraction::OpenSystemSettings => {
                 self.desktop.launcher.close();
                 self.desktop.settings.open();
@@ -607,6 +615,16 @@ impl ShellRuntime {
     /// the shell's semantic Empty/PartiallyFull/Full state.
     pub fn set_trash_contents(&mut self, state: crate::desktop::TrashContentsState) {
         self.desktop.set_trash_contents(state);
+    }
+
+    /// Applies and persists a user-selected interface language.
+    ///
+    /// This is the stable Shell entry point for the future macOS-style Settings
+    /// language control. It deliberately does not touch keyboard layout state.
+    pub fn set_locale_preference(&mut self, locale: Locale) -> std::io::Result<()> {
+        LocalePreferencesStore::new()?.save(locale)?;
+        self.desktop.settings.set_locale(locale);
+        Ok(())
     }
 
     /// Returns the current desktop presentation state.
