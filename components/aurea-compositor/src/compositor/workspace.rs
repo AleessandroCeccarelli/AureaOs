@@ -209,13 +209,15 @@ impl AureaCompositor {
     pub(crate) fn sync_tiling_settings(&mut self) {
         let revision = self.tiling_settings.revision();
         let window_revision = self.tiling_settings.window_management().revision();
-        if revision == self.tiling_settings_revision
+        if self.tiling_settings_initialized
+            && revision == self.tiling_settings_revision
             && window_revision == self.window_management_revision
         {
             return;
         }
 
-        let layout_preferences_changed = revision != self.tiling_settings_revision;
+        let layout_preferences_changed =
+            !self.tiling_settings_initialized || revision != self.tiling_settings_revision;
         let snapshot = self.tiling_settings.snapshot();
         let window_preferences = self.tiling_settings.window_management().snapshot();
         let mut active_changed = false;
@@ -266,6 +268,7 @@ impl AureaCompositor {
         }
         self.tiling_settings_revision = revision;
         self.window_management_revision = window_revision;
+        self.tiling_settings_initialized = true;
 
         // A preference toggle changes policy for future placement only.
         // It must never rearrange windows that are already open. Explicit
