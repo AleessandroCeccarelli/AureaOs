@@ -143,6 +143,19 @@ pub struct DesktopInteractionSender {
 }
 
 impl DesktopInteractionSender {
+    /// Requests an interface language change using its canonical BCP 47 tag.
+    ///
+    /// The Shell validates and persists the tag. This is the integration point
+    /// used by the future System Settings language picker.
+    pub fn set_locale(
+        &self,
+        language_tag: impl Into<String>,
+    ) -> Result<(), SendError<DesktopInteraction>> {
+        self.send(DesktopInteraction::SetLocale {
+            language_tag: language_tag.into(),
+        })
+    }
+
     /// Returns the shared desktop selection projection.
     pub fn selection_controller(&self) -> DesktopSelectionController {
         self.selection.clone()
