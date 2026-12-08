@@ -41,8 +41,23 @@ pub(crate) fn draw_ui_text(
 
     let fonts = shared_font_set()?;
     let mut pen_x = origin_x;
+    let mut previous: Option<(char, &fontdue::Font)> = None;
     for character in text.chars() {
         let font = fonts.face_for(character);
+
+        // Apply the font's legacy horizontal kerning only when adjacent
+        // characters resolve to the same face. Cross-face kerning would use
+        // unrelated glyph metrics and produce unpredictable spacing.
+        if let Some((previous_character, previous_font)) = previous {
+            if std::ptr::eq(previous_font, font) {
+                if let Some(kerning) =
+                    font.horizontal_kern(previous_character, character, pixel_size)
+                {
+                    pen_x = pen_x.saturating_add(kerning.round() as i32);
+                }
+            }
+        }
+
         let (metrics, coverage) = font.rasterize(character, pixel_size);
         let glyph_left = pen_x.saturating_add(metrics.xmin);
         let glyph_top = baseline_y
@@ -80,6 +95,7 @@ pub(crate) fn draw_ui_text(
         }
 
         pen_x = pen_x.saturating_add(metrics.advance_width.round() as i32);
+        previous = Some((character, font));
         if pen_x >= canvas_width as i32 {
             break;
         }
