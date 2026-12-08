@@ -294,6 +294,12 @@ impl AureaCompositor {
         let Some(current) = self.tiling_configs.get_mut(workspace) else {
             return false;
         };
+        // Pointer-driven divider motion can deliver many samples with the
+        // same per-mille ratio. Treat them as successful no-ops so we do not
+        // publish duplicate settings revisions or send redundant XDG configures.
+        if *current == config {
+            return true;
+        }
         *current = config;
         let shared = aurea_desktop_api::tiling::WorkspaceTilingSettings {
             mode: match config.mode {
