@@ -716,11 +716,16 @@ impl SmithayDrmOutput {
                 elements.insert(0, element.into());
             }
 
-            let label_key = launcher_power_label_key(action, scene.context_menu_theme(), scene.locale());
+            let label_key =
+                launcher_power_label_key(action, scene.context_menu_theme(), scene.locale());
             if !self.desktop_artwork_snapshots.contains_key(&label_key) {
                 self.desktop_artwork_snapshots.insert(
                     label_key,
-                    Some(launcher_power_label_snapshot(action, scene.context_menu_theme(), scene.locale())?),
+                    Some(launcher_power_label_snapshot(
+                        action,
+                        scene.context_menu_theme(),
+                        scene.locale(),
+                    )?),
                 );
             }
             let label_snapshot = self
@@ -1327,11 +1332,15 @@ impl SmithayDrmOutput {
                 elements.insert(0, element.into());
             }
 
-            let label_key = context_menu_labels_key(scene.context_menu_theme(), scene.locale());
+            let label_key =
+                context_menu_labels_key(scene.context_menu_theme(), scene.locale());
             if !self.desktop_artwork_snapshots.contains_key(&label_key) {
                 self.desktop_artwork_snapshots.insert(
                     label_key,
-                    Some(context_menu_labels_snapshot(scene.context_menu_theme(), scene.locale())?),
+                    Some(context_menu_labels_snapshot(
+                        scene.context_menu_theme(),
+                        scene.locale(),
+                    )?),
                 );
             }
             let labels = self
@@ -1822,7 +1831,16 @@ fn overview_panel_snapshot(
                 8.0,
                 text,
             )?;
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, SettingsText::ThreeAreas.resolve(locale), 105, 148, 8.0, text)?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                SettingsText::ThreeAreas.resolve(locale),
+                105,
+                148,
+                8.0,
+                text,
+            )?;
             draw_ui_text(
                 &mut pixels,
                 WIDTH,
@@ -1895,7 +1913,16 @@ fn overview_panel_snapshot(
                 8.0,
                 foreground,
             )?;
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, SettingsText::SnapEnabled.resolve(locale), 98, 72, 8.0, foreground)?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                SettingsText::SnapEnabled.resolve(locale),
+                98,
+                72,
+                8.0,
+                foreground,
+            )?;
             draw_ui_text(
                 &mut pixels,
                 WIDTH,
@@ -1906,7 +1933,11 @@ fn overview_panel_snapshot(
                 8.0,
                 foreground,
             )?;
-            let workspace_label = format!("{} {}", SettingsText::ActiveWorkspace.resolve(locale), active_workspace + 1);
+            let workspace_label = format!(
+                "{} {}",
+                SettingsText::ActiveWorkspace.resolve(locale),
+                active_workspace + 1
+            );
             draw_ui_text(
                 &mut pixels,
                 WIDTH,
@@ -1939,13 +1970,27 @@ fn overview_panel_snapshot(
                         ),
                     };
                     let question = match request.state {
-                        PowerRequestState::AwaitingConfirmation => SettingsText::ConfirmAction.resolve(locale),
-                        PowerRequestState::Processing => SettingsText::PowerRequestPending.resolve(locale),
-                        PowerRequestState::Accepted => SettingsText::PowerRequestAccepted.resolve(locale),
-                        PowerRequestState::Cancelled => SettingsText::PowerRequestCancelled.resolve(locale),
-                        PowerRequestState::Denied => SettingsText::PowerRequestDenied.resolve(locale),
-                        PowerRequestState::Failed => SettingsText::PowerRequestFailed.resolve(locale),
-                        PowerRequestState::Expired => SettingsText::PowerRequestExpired.resolve(locale),
+                        PowerRequestState::AwaitingConfirmation => {
+                            SettingsText::ConfirmAction.resolve(locale)
+                        },
+                        PowerRequestState::Processing => {
+                            SettingsText::PowerRequestPending.resolve(locale)
+                        },
+                        PowerRequestState::Accepted => {
+                            SettingsText::PowerRequestAccepted.resolve(locale)
+                        },
+                        PowerRequestState::Cancelled => {
+                            SettingsText::PowerRequestCancelled.resolve(locale)
+                        },
+                        PowerRequestState::Denied => {
+                            SettingsText::PowerRequestDenied.resolve(locale)
+                        },
+                        PowerRequestState::Failed => {
+                            SettingsText::PowerRequestFailed.resolve(locale)
+                        },
+                        PowerRequestState::Expired => {
+                            SettingsText::PowerRequestExpired.resolve(locale)
+                        },
                     };
                     (title, question, confirm_label)
                 }
@@ -1964,8 +2009,26 @@ fn overview_panel_snapshot(
             }) {
                 fill_panel_rect(&mut pixels, 24, 119, 124, 151, [0, 120, 212, 255]);
                 fill_panel_rect(&mut pixels, 132, 119, 232, 151, [220, 220, 220, 255]);
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, confirm_label, 56, 139, 10.0, [255, 255, 255])?;
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, SettingsText::Cancel.resolve(locale), 160, 139, 10.0, foreground)?;
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    confirm_label,
+                    56,
+                    139,
+                    10.0,
+                    [255, 255, 255],
+                )?;
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    SettingsText::Cancel.resolve(locale),
+                    160,
+                    139,
+                    10.0,
+                    foreground,
+                )?;
             }
         }
         DesktopPanelKind::ContextMenu => {}
@@ -1979,7 +2042,10 @@ fn overview_panel_snapshot(
 /// Builds the first real Launcher content layer without inventing app entries.
 /// Search and section labels are visual scaffolding until Shell input and Quaero
 /// provide live state; no result or favorite is fabricated here.
-fn launcher_content_snapshot(theme: DesktopTheme, locale: Locale) -> Result<ShmBufferSnapshot, String> {
+fn launcher_content_snapshot(
+    theme: DesktopTheme,
+    locale: Locale,
+) -> Result<ShmBufferSnapshot, String> {
     const WIDTH: usize = 256;
     const HEIGHT: usize = 192;
     let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
