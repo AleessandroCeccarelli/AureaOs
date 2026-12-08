@@ -61,6 +61,65 @@ impl SnapAssistOffer {
     }
 }
 
+
+/// Keyboard/pointer selection state for one immutable Snap Assist offer.
+///
+/// Indices are kept rather than references so the presentation layer can
+/// rebuild labels or thumbnails without changing the selection contract.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SnapAssistSelection {
+    zone_index: usize,
+    window_index: usize,
+}
+
+impl SnapAssistSelection {
+    /// Starts at the first available zone and first eligible window.
+    pub fn first(offer: &SnapAssistOffer) -> Option<Self> {
+        offer.is_actionable().then_some(Self {
+            zone_index: 0,
+            window_index: 0,
+        })
+    }
+
+    /// Currently focused zone index.
+    pub fn zone_index(self) -> usize {
+        self.zone_index
+    }
+
+    /// Currently focused candidate index.
+    pub fn window_index(self) -> usize {
+        self.window_index
+    }
+
+    /// Moves focus through zones, wrapping at either end.
+    pub fn move_zone(&mut self, delta: isize, offer: &SnapAssistOffer) -> bool {
+        move_index(&mut self.zone_index, delta, offer.zones.len())
+    }
+
+    /// Moves focus through candidate windows, wrapping at either end.
+    pub fn move_window(&mut self, delta: isize, offer: &SnapAssistOffer) -> bool {
+        move_index(&mut self.window_index, delta, offer.windows.len())
+    }
+
+    /// Resolves the focused pair into a concrete placement request.
+    pub fn placement(self, offer: &SnapAssistOffer) -> Option<(&str, TileRect)> {
+        Some((
+            offer.windows.get(self.window_index)?.as_str(),
+            *offer.zones.get(self.zone_index)?,
+        ))
+    }
+}
+
+fn move_index(index: &mut usize, delta: isize, length: usize) -> bool {
+    if length == 0 {
+        return false;
+    }
+    let next = (*index as isize + delta).rem_euclid(length as isize) as usize;
+    let changed = next != *index;
+    *index = next;
+    changed
+}
+
 /// Returns preset zones that are not already substantially occupied.
 ///
 /// A zone is considered occupied when an existing window covers at least
@@ -229,6 +288,43 @@ mod tests {
         assert_eq!(offer.zones, vec![zones[1]]);
         assert_eq!(offer.windows, vec!["candidate"]);
         assert!(offer.is_actionable());
+    }
+
+
+    #[test]
+    fn keyboard_selection_wraps_and_resolves_explicit_placement() {
+        let zones = SnapLayoutPreset::FourAreas.zones(output(), 8).unwrap();
+        let candidates = vec![
+            SnapAssistWindow {
+                id: "first".into(),
+                bounds: zones[0],
+            },
+            SnapAssistWindow {
+                id: "second".into(),
+                bounds: zones[1],
+            },
+        ];
+        let offer = SnapAssistOffer {
+            zones: zones[1..].to_vec(),
+            windows: candidates.iter().map(|candidate| candidate.id.clone()).collect(),
+        };
+        let mut selection = SnapAssistSelection::first(&offer).unwrap();
+        assert_eq!(selection.placement(&offer), Some(("first", zones[1])));
+        assert!(selection.move_zone(-1, &offer));
+        assert_eq!(selection.zone_index(), 2);
+        assert!(selection.move_window(1, &offer));
+        assert_eq!(selection.placement(&offer), Some(("second", zones[3])));
+        assert!(!selection.move_window(2, &offer));
+        assert_eq!(selection.window_index(), 1);
+    }
+
+    #[test]
+    fn selection_cannot_be_created_for_an_empty_offer() {
+        let offer = SnapAssistOffer {
+            zones: Vec::new(),
+            windows: vec!["window".into()],
+        };
+        assert!(SnapAssistSelection::first(&offer).is_none());
     }
 
     #[test]
