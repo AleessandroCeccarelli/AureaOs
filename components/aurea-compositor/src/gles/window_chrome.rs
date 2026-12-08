@@ -19,7 +19,10 @@ use smithay::backend::{
 };
 use smithay::utils::Transform;
 
-use crate::render::RenderScene;
+use aurea_desktop_api::appearance::ColorScheme;
+use aurea_human_interfaces::resolve_color_token;
+
+use crate::{desktop::DesktopTheme, render::RenderScene};
 
 const MAX_CACHED_WINDOW_TITLES: usize = 128;
 
@@ -27,6 +30,8 @@ const MAX_CACHED_WINDOW_TITLES: usize = 128;
 #[derive(Default)]
 pub struct GlesWindowChromeCache {
     background: Option<TextureBuffer<GlesTexture>>,
+    border: Option<TextureBuffer<GlesTexture>>,
+    active_scheme: Option<ColorScheme>,
     minimize: Option<TextureBuffer<GlesTexture>>,
     maximize: Option<TextureBuffer<GlesTexture>>,
     close: Option<TextureBuffer<GlesTexture>>,
@@ -34,11 +39,11 @@ pub struct GlesWindowChromeCache {
 }
 
 impl GlesWindowChromeCache {
-    fn icon_pixels(kind: u8) -> Vec<u8> {
+    fn icon_pixels(kind: u8, color: [u8; 3]) -> Vec<u8> {
         let mut pixels = vec![0_u8; 24 * 24 * 4];
         let mut put = |x: usize, y: usize| {
             let offset = (y * 24 + x) * 4;
-            pixels[offset..offset + 4].copy_from_slice(&[245, 245, 245, 255]);
+            pixels[offset..offset + 4].copy_from_slice(&[color[0], color[1], color[2], 255]);
         };
         match kind {
             0 => {
@@ -66,12 +71,39 @@ impl GlesWindowChromeCache {
         pixels
     }
 
-    fn ensure(&mut self, renderer: &mut GlesRenderer) -> Result<(), String> {
+    fn ensure(
+        &mut self,
+        renderer: &mut GlesRenderer,
+        scheme: ColorScheme,
+    ) -> Result<(), String> {
+        if self.active_scheme != Some(scheme) {
+            self.background = None;
+            self.border = None;
+            self.minimize = None;
+            self.maximize = None;
+            self.close = None;
+            self.titles.clear();
+            self.active_scheme = Some(scheme);
+        }
+
+        let surface = resolve_color_token("--aurea-surface-panel", scheme)
+            .unwrap_or_else(|| match scheme {
+                ColorScheme::Light => aurea_human_interfaces::RgbaColor::opaque(249, 249, 249),
+                ColorScheme::Dark => aurea_human_interfaces::RgbaColor::opaque(43, 43, 43),
+            });
+        let foreground = resolve_color_token("--aurea-text-primary", scheme)
+            .unwrap_or_else(|| match scheme {
+                ColorScheme::Light => aurea_human_interfaces::RgbaColor::opaque(26, 26, 26),
+                ColorScheme::Dark => aurea_human_interfaces::RgbaColor::opaque(245, 245, 245),
+            });
+        let border = resolve_color_token("--aurea-border-subtle", scheme)
+            .unwrap_or_else(|| aurea_human_interfaces::RgbaColor::opaque(128, 128, 128));
+
         if self.background.is_none() {
             self.background = Some(
                 TextureBuffer::from_memory(
                     renderer,
-                    &[34, 38, 46, 245],
+                    &[surface.red, surface.green, surface.blue, surface.alpha],
                     Fourcc::Abgr8888,
                     (1, 1),
                     false,
@@ -80,6 +112,21 @@ impl GlesWindowChromeCache {
                     None,
                 )
                 .map_err(|error| format!("Window caption background upload failed: {error}"))?,
+            );
+        }
+        if self.border.is_none() {
+            self.border = Some(
+                TextureBuffer::from_memory(
+                    renderer,
+                    &[border.red, border.green, border.blue, border.alpha],
+                    Fourcc::Abgr8888,
+                    (1, 1),
+                    false,
+                    1,
+                    Transform::Normal,
+                    None,
+                )
+                .map_err(|error| format!("Window caption border upload failed: {error}"))?,
             );
         }
         for (slot, kind) in [
@@ -91,7 +138,7 @@ impl GlesWindowChromeCache {
                 slot.replace(
                     TextureBuffer::from_memory(
                         renderer,
-                        &Self::icon_pixels(kind),
+                        &Self::icon_pixels(kind, [foreground.red, foreground.green, foreground.blue]),
                         Fourcc::Abgr8888,
                         (24, 24),
                         false,
@@ -120,7 +167,17 @@ impl GlesWindowChromeCache {
         if scene.window_chrome().is_empty() {
             return Ok(Vec::new());
         }
-        self.ensure(renderer)?;
+        let scheme = match scene.context_menu_theme() {
+            DesktopTheme::Light => ColorScheme::Light,
+            DesktopTheme::Dark => ColorScheme::Dark,
+        };
+        self.ensure(renderer, scheme)?;
+        let foreground = resolve_color_token("--aurea-text-primary", scheme)
+            .unwrap_or_else(|| match scheme {
+                ColorScheme::Light => aurea_human_interfaces::RgbaColor::opaque(26, 26, 26),
+                ColorScheme::Dark => aurea_human_interfaces::RgbaColor::opaque(245, 245, 245),
+            });
+        let border = self.border.as_ref().expect("caption border prepared");
         let background = self
             .background
             .as_ref()
@@ -147,6 +204,15 @@ impl GlesWindowChromeCache {
                 Kind::Unspecified,
             ));
 
+            elements.push(TextureRenderElement::from_texture_buffer(
+                (f64::from(x), f64::from(y + height - 1)),
+                border,
+                Some(1.0),
+                None,
+                Some((window.size.w, 1).into()),
+                Kind::Unspecified,
+            ));
+
             let title = window.title.trim();
             if !title.is_empty() {
                 // #MaiSpezzareLeParole: il limite del titolo rispetta i
@@ -164,7 +230,7 @@ impl GlesWindowChromeCache {
                         0,
                         23,
                         13.0,
-                        [245, 245, 245],
+                        [foreground.red, foreground.green, foreground.blue],
                     )?;
                     let texture = TextureBuffer::from_memory(
                         renderer,
