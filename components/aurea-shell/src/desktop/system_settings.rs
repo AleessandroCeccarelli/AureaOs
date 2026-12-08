@@ -70,6 +70,16 @@ impl Default for SystemSettings {
 }
 
 impl SystemSettings {
+    /// Returns the locale choices exposed by the shared Human Interfaces registry.
+    pub const fn supported_locales() -> &'static [Locale] {
+        &Locale::SUPPORTED
+    }
+
+    /// Returns the active locale's native display name for a language picker.
+    pub const fn locale_display_name(&self) -> &'static str {
+        self.locale.native_name()
+    }
+
     /// Returns whether the System Settings surface is requested.
     pub const fn is_open(&self) -> bool {
         self.open
@@ -111,5 +121,27 @@ impl SystemSettings {
     /// Closes Settings without discarding the user's current section.
     pub fn close(&mut self) {
         self.open = false;
+    }
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn language_picker_uses_the_shared_supported_locale_registry() {
+        let settings = SystemSettings::default();
+        assert_eq!(settings.supported_locales().len(), 13);
+        assert_eq!(settings.locale_display_name(), "English (United States)");
+    }
+
+    #[test]
+    fn changing_locale_does_not_change_the_selected_settings_category() {
+        let mut settings = SystemSettings::default();
+        settings.open_category(SettingsCategory::KeyboardMouseTouchpad);
+        settings.set_locale(Locale::Italian);
+        assert_eq!(settings.locale(), Locale::Italian);
+        assert_eq!(settings.category(), SettingsCategory::KeyboardMouseTouchpad);
     }
 }
