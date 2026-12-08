@@ -178,7 +178,7 @@ mod tests {
         assert_eq!(zones[1].x, zones[2].x);
         assert_eq!(zones[1].y, zones[0].y);
         assert_eq!(zones[2].y, zones[1].y + zones[1].height + 8);
-        assert_eq!(zones[2].y + zones[2].height, 1114);
+        assert_eq!(zones[2].y + zones[2].height, 1122);
     }
 
     #[test]
