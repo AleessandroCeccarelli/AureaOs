@@ -219,7 +219,7 @@ impl AureaCompositor {
     /// Reconciles an open Snap Assist offer with the current workspace and
     /// live mapped toplevel set. Stale Wayland surface handles never remain
     /// selectable after an unmap, destroy, or workspace transition.
-    pub(super) fn reconcile_snap_assist_candidates(&mut self) -> bool {
+    pub(crate) fn reconcile_snap_assist_candidates(&mut self) -> bool {
         let Some(session) = self.snap_assist.as_ref() else {
             return false;
         };
