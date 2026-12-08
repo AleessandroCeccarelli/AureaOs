@@ -153,10 +153,15 @@ mod tests {
     fn supported_languages_are_recognized_and_unknown_languages_fall_back_to_english() {
         assert_eq!(Locale::from_language_tag("fr-FR"), Locale::French);
         assert_eq!(Locale::from_language_tag(""), Locale::EnglishUnitedStates);
+        assert_eq!(Locale::from_language_tag("C"), Locale::EnglishUnitedStates);
+        assert_eq!(Locale::from_language_tag("POSIX"), Locale::EnglishUnitedStates);
         assert_eq!(Locale::from_language_tag("de_DE.UTF-8"), Locale::German);
         assert_eq!(Locale::from_language_tag("pt-BR"), Locale::Portuguese);
         assert_eq!(Locale::from_language_tag("zh_CN"), Locale::EnglishUnitedStates);
         assert_eq!(Locale::SUPPORTED.len(), 7);
+        assert!(Locale::SUPPORTED.into_iter().all(Locale::is_supported));
+        assert!(!Locale::Japanese.is_supported());
+        assert!(!Locale::ChineseSimplified.is_supported());
         assert_eq!(Locale::EnglishUnitedKingdom.language_tag(), "en-GB");
         assert_eq!(Locale::from_language_tag("en_GB.UTF-8"), Locale::EnglishUnitedKingdom);
         assert_eq!(Locale::from_language_tag("it_IT@euro"), Locale::Italian);
