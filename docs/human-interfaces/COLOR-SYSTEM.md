@@ -55,6 +55,12 @@ Use neutral layered surfaces and restrained elevation to establish hierarchy. Wi
 
 A Mica-like neutral material may be used where the compositor can provide it reliably. It must degrade to an opaque neutral surface when blur, backdrop sampling or transparency is unavailable or disabled. Never rely on wallpaper color to provide text contrast.
 
+## Text color and hierarchy
+
+AureaOS is intentionally not monochrome. Text uses semantic roles according to purpose: primary for normal content, secondary for supporting explanations, muted for metadata, and the interactive accent for links or actionable inline text. Success, warning and critical colors are reserved for actual status communication. Accent and status colors must not be used as decoration for long body copy or entire content regions. Text on a filled action uses its paired foreground token (`--aurea-button-primary-text`).
+
+Colored text must remain readable in both themes and all interaction states. Links need a non-color cue such as underline on hover/focus or a clear interactive affordance. Status text must be paired with an icon, label or other non-color cue.
+
 ## Status colors
 
 Success, warning and critical colors communicate state only. They must be paired with labels, icons or other non-color cues and must not be confused with the primary interactive accent.
@@ -70,6 +76,10 @@ Use shared semantic radius, spacing, typography and shadow tokens. Keep window a
 - Selected, hover, pressed and focus states remain distinguishable without color alone.
 - Respect reduced-transparency and reduced-motion preferences.
 - Prefer opaque neutral surfaces when transparency harms readability or performance.
+
+## Application consumption
+
+First-party applications use the shared `AppearanceProvider` and `SemanticColorRole` contract from `aurea-desktop-api::appearance`. The semantic role maps to the canonical token name; applications must not copy palette values into private theme files. See [Application Appearance Contract](APPLICATION-APPEARANCE-CONTRACT.md) for lifecycle, subscription, accessibility and native-renderer integration rules.
 
 ## Source of truth
 
