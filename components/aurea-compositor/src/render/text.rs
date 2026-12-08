@@ -10,15 +10,15 @@
 //! grapheme cluster so combining marks are not split across font faces.
 //! Rustybuzz shapes contiguous runs; fontdue rasterizes the resulting glyph IDs.
 //!
-//! This renderer currently lays out left-to-right runs. Full paragraph
-//! bidirectional reordering, line breaking and CJK font coverage remain
-//! responsibilities for a later text-layout layer.
+//! Unicode Bidirectional Algorithm resolves paragraph direction and visual
+//! run order before Rustybuzz shapes each directional run.
 
 mod font_set;
 
 use std::ops::Range;
 
 use font_set::shared_font_set;
+use unicode_bidi::BidiInfo;
 use unicode_segmentation::UnicodeSegmentation;
 
 fn font_runs(
@@ -49,6 +49,51 @@ fn font_runs(
         runs.push((face_index, start..end));
     }
 
+    runs
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum TextDirection {
+    LeftToRight,
+    RightToLeft,
+}
+
+impl TextDirection {
+    fn rustybuzz(self) -> rustybuzz::Direction {
+        match self {
+            Self::LeftToRight => rustybuzz::Direction::LeftToRight,
+            Self::RightToLeft => rustybuzz::Direction::RightToLeft,
+        }
+    }
+}
+
+/// Returns paragraph runs in visual order while retaining logical byte ranges.
+fn bidi_visual_runs(text: &str) -> Vec<(Range<usize>, TextDirection)> {
+    let bidi = BidiInfo::new(text, None);
+    let mut visual = Vec::new();
+    for paragraph in &bidi.paragraphs {
+        let (_, runs) = bidi.visual_runs(paragraph, paragraph.range.clone());
+        for run in runs {
+            let direction = if bidi.levels[run.start].is_rtl() {
+                TextDirection::RightToLeft
+            } else {
+                TextDirection::LeftToRight
+            };
+            visual.push((run, direction));
+        }
+    }
+    visual
+}
+
+fn directional_font_runs(
+    text: &str,
+    direction: TextDirection,
+    face_index_for: impl FnMut(&str) -> usize,
+) -> Vec<(usize, Range<usize>)> {
+    let mut runs = font_runs(text, face_index_for);
+    if direction == TextDirection::RightToLeft {
+        runs.reverse();
+    }
     runs
 }
 
@@ -97,11 +142,8 @@ fn blend_glyph(
     }
 }
 
-/// Rasterizes shaped left-to-right text into an existing transparent RGBA canvas.
-///
-/// Each contiguous run is shaped with the first installed AureaOS face
-/// containing its characters. OpenType substitutions, kerning, advances and
-/// glyph positioning are applied before fontdue rasterizes the glyph IDs.
+/// Rasterizes bidirectional text into an existing transparent RGBA canvas.
+/// `origin_x` is the directional start edge: left edge for LTR and right edge for RTL.
 pub(crate) fn draw_ui_text(
     pixels: &mut [u8],
     canvas_width: usize,
@@ -112,8 +154,7 @@ pub(crate) fn draw_ui_text(
     pixel_size: f32,
     color: [u8; 3],
 ) -> Result<(), String> {
-    let expected_len = canvas_width
-        .checked_mul(canvas_height)
+    let expected_len = canvas_width.checked_mul(canvas_height)
         .and_then(|area| area.checked_mul(4))
         .ok_or_else(|| "Text canvas dimensions overflow".to_owned())?;
     if canvas_width == 0 || canvas_height == 0 || pixels.len() != expected_len {
@@ -122,69 +163,46 @@ pub(crate) fn draw_ui_text(
     if !pixel_size.is_finite() || !(1.0..=256.0).contains(&pixel_size) {
         return Err("Text size is outside the supported range".to_owned());
     }
-    if text.is_empty() {
-        return Ok(());
-    }
+    if text.is_empty() { return Ok(()); }
 
     let fonts = shared_font_set()?;
-    let runs = font_runs(text, |grapheme| fonts.face_index_for_grapheme(grapheme));
     let mut pen_x = origin_x as f32;
-
-    for (face_index, byte_range) in runs {
-        let font = fonts.face(face_index);
-        let face = font.shaping_face()?;
-        let units_per_em = face.units_per_em();
-        if units_per_em <= 0 {
-            return Err("Font has an invalid units-per-em value".to_owned());
-        }
-        let scale = pixel_size / units_per_em as f32;
-
-        let mut buffer = rustybuzz::UnicodeBuffer::new();
-        buffer.push_str(&text[byte_range]);
-        buffer.set_direction(rustybuzz::Direction::LeftToRight);
-        buffer.guess_segment_properties();
-        let shaped = rustybuzz::shape(&face, &[], buffer);
-
-        for (glyph_info, glyph_position) in shaped
-            .glyph_infos()
-            .iter()
-            .zip(shaped.glyph_positions())
-        {
-            let glyph_index = u16::try_from(glyph_info.glyph_id)
-                .map_err(|_| "Shaper returned a glyph index outside font bounds".to_owned())?;
-            let (metrics, coverage) = font
-                .rasterizer()
-                .rasterize_indexed(glyph_index, pixel_size);
-
-            let glyph_left = (pen_x + glyph_position.x_offset as f32 * scale).round() as i32
-                + metrics.xmin;
-            let glyph_baseline =
-                baseline_y - (glyph_position.y_offset as f32 * scale).round() as i32;
-            blend_glyph(
-                pixels,
-                canvas_width,
-                canvas_height,
-                &metrics,
-                &coverage,
-                glyph_left,
-                glyph_baseline,
-                color,
-            );
-
-            pen_x += glyph_position.x_advance as f32 * scale;
-            if !pen_x.is_finite() {
-                return Err("Shaped text advance is not finite".to_owned());
+    for (byte_range, direction) in bidi_visual_runs(text) {
+        let paragraph_run = &text[byte_range];
+        let face_runs = directional_font_runs(paragraph_run, direction, |grapheme| {
+            fonts.face_index_for_grapheme(grapheme)
+        });
+        for (face_index, local_range) in face_runs {
+            let font = fonts.face(face_index);
+            let face = font.shaping_face()?;
+            let units_per_em = face.units_per_em();
+            if units_per_em <= 0 {
+                return Err("Font has an invalid units-per-em value".to_owned());
             }
-            if pen_x >= canvas_width as f32 {
-                break;
+            let scale = pixel_size / units_per_em as f32;
+            let mut buffer = rustybuzz::UnicodeBuffer::new();
+            buffer.push_str(&paragraph_run[local_range]);
+            buffer.set_direction(direction.rustybuzz());
+            buffer.guess_segment_properties();
+            let shaped = rustybuzz::shape(&face, &[], buffer);
+            for (glyph_info, glyph_position) in shaped.glyph_infos().iter().zip(shaped.glyph_positions()) {
+                let glyph_index = u16::try_from(glyph_info.glyph_id)
+                    .map_err(|_| "Shaper returned a glyph index outside font bounds".to_owned())?;
+                let (metrics, coverage) = font.rasterizer().rasterize_indexed(glyph_index, pixel_size);
+                let glyph_left = (pen_x + glyph_position.x_offset as f32 * scale).round() as i32 + metrics.xmin;
+                let glyph_baseline = baseline_y - (glyph_position.y_offset as f32 * scale).round() as i32;
+                blend_glyph(pixels, canvas_width, canvas_height, &metrics, &coverage, glyph_left, glyph_baseline, color);
+                pen_x += glyph_position.x_advance as f32 * scale;
+                if !pen_x.is_finite() {
+                    return Err("Shaped text advance is not finite".to_owned());
+                }
+                if (direction == TextDirection::LeftToRight && pen_x >= canvas_width as f32)
+                    || (direction == TextDirection::RightToLeft && pen_x < 0.0) { break; }
             }
         }
-
-        if pen_x >= canvas_width as f32 {
-            break;
-        }
+        if (direction == TextDirection::LeftToRight && pen_x >= canvas_width as f32)
+            || (direction == TextDirection::RightToLeft && pen_x < 0.0) { break; }
     }
-
     Ok(())
 }
 
@@ -204,6 +222,22 @@ mod tests {
         }
     }
 
+    #[test]
+    fn bidi_resolves_mixed_direction_runs_and_preserves_ltr_order() {
+        let mixed = concat!["אבג", " ", "abc"];
+        let runs = super::bidi_visual_runs(mixed);
+        assert!(runs.iter().any(|(_, d)| *d == super::TextDirection::RightToLeft));
+        assert!(runs.iter().any(|(_, d)| *d == super::TextDirection::LeftToRight));
+        let ltr = "AureaOS desktop";
+        assert_eq!(super::bidi_visual_runs(ltr), vec![(0..ltr.len(), super::TextDirection::LeftToRight)]);
+    }
+
+    #[test]
+    fn rtl_fallback_runs_are_visited_in_visual_order() {
+        let text = "אב漢";
+        let runs = super::directional_font_runs(text, super::TextDirection::RightToLeft, |g| if g == "漢" { 1 } else { 0 });
+        assert_eq!(runs, vec![(1, 4..7), (0, 0..4)]);
+    }
     #[test]
     fn empty_text_does_not_require_font_loading() {
         let mut pixels = vec![0; 4];
