@@ -499,7 +499,7 @@ LOCALE_FLAG_TARGET=/usr/share/aureaos/human-interfaces/flags
 LOCALE_FLAG_LICENSE_TARGET=/usr/share/licenses/aureaos-flag-icons
 install -d -m 0755 "$LOCALE_FLAG_TARGET" "$LOCALE_FLAG_LICENSE_TARGET"
 install -m 0644 "$SOURCE/aurea-human-interfaces/flags/source/LICENSE" "$LOCALE_FLAG_LICENSE_TARGET/LICENSE"
-for code in it us gb de fr es br nl pl ru jp cn sa; do
+for code in it us gb de fr es br nl pl ru jp cn; do
     asset="$LOCALE_FLAG_SOURCE/$code-48.rgba"
     [[ -s "$asset" ]] || fail "generated locale flag is missing: $code"
     [[ "$(stat -c '%s' "$asset")" == 6912 ]] || fail "locale flag has an invalid byte length: $code"
