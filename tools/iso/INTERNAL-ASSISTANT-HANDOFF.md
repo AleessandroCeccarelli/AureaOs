@@ -1118,10 +1118,11 @@ The current release task is the Fedora 45 Live ISO boot and visible AureaOS desk
 - Artwork source: retained Microsoft Fluent Power and Arrow Clockwise SVGs. The curated Fluent subset has no dedicated computer-suspend glyph; Standby intentionally uses the generic Power glyph with its explicit label. Do not substitute Fluent Sleep, which depicts sleep sounds/music.
 - Generator: `tools/assets/render-launcher-power-actions.sh`; RGBA assets are installed by `tools/iso/fedora/config.sh` under `/usr/share/aureaos/human-interfaces/symbols/generated/launcher-power-actions`.
 - Compositor: `artwork.rs` draws the three 84-logical-pixel controls in a horizontal lower-right row and scales them with the Launcher transition. `pointer_button.rs` hit-tests the same animated geometry and sends `PowerActionRequested`.
-- Shell: `power_actions.rs` maps Shutdown/Restart/Suspend to `systemctl --no-block poweroff/reboot/suspend`. This is a systemd-logind request, not a command executed by the compositor. Failures are logged; a successful process exit has not yet been verified on hardware.
-- The controls have pointer activation only. Keyboard focus/navigation, accessible focus feedback, confirmation policy, and full modal dismissal behavior remain outstanding.
-
-No grouped rustfmt, Cargo check/tests, CI, ISO build, QEMU run or physical hardware validation has yet been performed for this power-control block.
+- Shell: `app.rs` starts the in-process Power1 D-Bus adapter and retains the private `ShellConfirmationHandle`; `runtime.rs` creates the request, presents the confirmation panel, and dispatches explicit confirmation on a worker thread. `LogindBackend` calls systemd-logind over the system bus with interactive authorization. The compositor never invokes a power command.
+- If the system bus/Power1 startup fails, the desktop continues and power actions remain disabled. A failed backend result is now retained in the visible confirmation panel instead of being silently dismissed; the obsolete unused fail-closed `power_actions.rs` stub has been removed.
+- Pointer activation and confirmation/cancellation hit targets exist. Keyboard focus/navigation and accessible focus feedback remain outstanding.
+- Source-level regression tests cover failed backend feedback and a disconnected worker. They have been added but have not yet been run in this work block.
+- The end-to-end chain, Polkit authorization and actual shutdown/reboot/suspend behavior still require validation on the Fedora Live ISO and physical Lenovo. Never test destructive power actions on the developer workstation.
 
 ### Explicitly not complete
 
