@@ -73,7 +73,7 @@ Initial locale set: Italian; English (United States and United Kingdom); German;
 - Locale identity and persisted preferences use canonical BCP 47 tags. English (United States) and English (United Kingdom) remain distinct regional choices.
 - The initial locale registry recognizes all 13 listed locale choices. Until a complete translation catalog is supplied for a locale, the interface falls back consistently to US English rather than mixing languages.
 - Interface language is independent from keyboard layout; changing one must never silently change the other.
-- Right-to-left layout and locale-specific formatting must be enabled as complete presentation capabilities before Arabic is considered fully localized.
+- Arabic is marked as right-to-left in the shared locale registry. Renderers must mirror layout, alignment, navigation and bidirectional text before Arabic is considered fully localized; the direction flag alone is not full RTL support.
 - Locale tags are normalized by language, so regional variants such as `it_IT` and `en-GB` resolve correctly.
 - Language changes update all first-party shell and application surfaces consistently.
 - Dates, times, numbers, units and sorting follow the active locale rather than manually concatenated strings.
@@ -96,6 +96,9 @@ A section may be visible before every feature is implemented, but unavailable co
 - [ ] Settings follows the AureaOS theme tokens in Light and Dark.
 - [ ] The navigation and content hierarchy is familiar and easy to scan.
 - [ ] Each locale has a complete translation catalog for every visible Settings label.
+- [ ] The Settings language picker enumerates `Locale::SUPPORTED` and displays each `Locale::native_name()`.
+- [ ] Selecting a language updates the active shell locale and persists the canonical tag without changing keyboard layout.
+- [ ] RTL locales mirror layout and text direction across every first-party surface.
 - [ ] Switching language updates labels without changing the selected category.
 - [ ] Search and category navigation work with keyboard and pointer.
 - [ ] Existing settings APIs are connected to real controls.
