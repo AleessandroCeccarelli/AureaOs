@@ -8,6 +8,7 @@
 use std::sync::mpsc::{self, Receiver, SendError, Sender, TryRecvError};
 
 use crate::desktop::DesktopContextMenuCommand;
+pub use Locale;
 pub use crate::power::{PowerAction, PowerRequestState};
 
 /// Immutable semantic content for the native power-confirmation surface.
@@ -490,6 +491,19 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn active_locale_projection_is_shared_between_shell_and_compositor() {
+        let (sender, receiver) = desktop_interaction_channel();
+        let shell_locale = receiver.active_locale_controller();
+        let compositor_locale = sender.active_locale_controller();
+
+        shell_locale.set(Locale::Italian);
+        assert_eq!(compositor_locale.snapshot(), Locale::Italian);
+
+        compositor_locale.set(Locale::EnglishUnitedKingdom);
+        assert_eq!(shell_locale.snapshot(), Locale::EnglishUnitedKingdom);
+    }
 
     #[test]
     fn locale_selection_is_delivered_as_a_canonical_tag() {
