@@ -75,6 +75,7 @@ Initial locale set: Italian; English (United States and United Kingdom); German;
 - The initial locale registry recognizes all 12 listed locale choices. Complete initial Settings message catalogs are supplied for Italian, US English, German, French, Spanish, Brazilian Portuguese, Dutch, Polish, Russian, Japanese and Simplified Chinese. UK English currently uses the US English catalog until regional wording is added.
 - Interface language is independent from keyboard layout; changing one must never silently change the other.
 - Right-to-left languages, including Arabic, are deferred until AureaOS has complete bidirectional text and mirrored-layout support. They are not included in the initial locale registry.
+- The current compositor text rasterizer is intentionally limited to simple left-to-right runs and does not yet provide shaping or fallback-font runs. Japanese and Simplified Chinese catalogs exist, but those glyphs are not considered visually validated until the shared text-layout and CJK font-fallback work is complete.
 - Locale tags are normalized by language, so regional variants such as `it_IT` and `en-GB` resolve correctly.
 - Language changes update all first-party shell and application surfaces consistently.
 - Dates, times, numbers, units and sorting follow the active locale rather than manually concatenated strings.
@@ -87,10 +88,11 @@ Initial locale set: Italian; English (United States and United Kingdom); German;
 2. Persisted language preference and host-locale detection for all supported locales. (Implemented.)
 3. Initial Settings message catalogs for the selected languages. (Implemented; UK English uses the US English catalog for now.)
 4. Runtime locale propagation to Launcher power controls, Launcher headings/search placeholder, Overview, App Exposé, Snap Layouts, desktop context menu, workspace label, initial Settings scaffold and Power Confirmation artwork. (Implemented at source level.)
-5. Native Settings window, sidebar, category navigation and search.
-6. Connect existing appearance, pointer, touchpad, display and Night Light controls.
-7. Add service-backed Network, Bluetooth, Sound and Power sections as their services become available.
-8. Add accessibility, privacy/security and About details.
+5. Shared text layout, glyph shaping and font fallback for all supported writing systems, including Japanese and Simplified Chinese. (Pending.)
+6. Native Settings window, sidebar, category navigation and search.
+7. Connect existing appearance, pointer, touchpad, display and Night Light controls.
+8. Add service-backed Network, Bluetooth, Sound and Power sections as their services become available.
+9. Add accessibility, privacy/security and About details.
 
 A section may be visible before every feature is implemented, but unavailable controls must be clearly marked and must not pretend to work.
 
