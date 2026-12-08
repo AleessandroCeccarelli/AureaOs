@@ -225,6 +225,23 @@ mod tests {
     }
 
     #[test]
+    fn font_runs_keep_emoji_zwj_sequences_and_regional_flags_atomic() {
+        let text = "A👩‍💻🇮🇹B";
+        let mut observed = Vec::new();
+        let runs = super::font_runs(text, |grapheme| {
+            observed.push(grapheme.to_owned());
+            if grapheme == "👩‍💻" || grapheme == "🇮🇹" { 1 } else { 0 }
+        });
+
+        assert_eq!(observed, vec!["A", "👩‍💻", "🇮🇹", "B"]);
+        assert_eq!(runs, vec![(0, 0..1), (1, 1..19), (0, 19..20)]);
+        for (_, range) in runs {
+            assert!(text.is_char_boundary(range.start));
+            assert!(text.is_char_boundary(range.end));
+        }
+    }
+
+    #[test]
     fn bidi_resolves_mixed_direction_runs_and_preserves_ltr_order() {
         let mixed = concat!["אבג", " ", "abc"];
         let runs = super::bidi_visual_runs(mixed);
