@@ -33,7 +33,7 @@ impl SnapAssistSession {
         output: TileRect,
         workspace: usize,
         offer: SnapAssistOffer,
-        candidates: Vec<(String, WlSurface)>,
+        candidates: Vec<(String, WlSurface, TileRect)>,
     ) -> Option<Self> {
         let selection = SnapAssistSelection::first(&offer)?;
         Some(Self {
