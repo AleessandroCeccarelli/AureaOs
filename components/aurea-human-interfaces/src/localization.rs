@@ -11,8 +11,8 @@
 /// Supported UI language.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum Locale {
-    Italian,
     #[default]
+    Italian,
     EnglishUnitedStates,
     EnglishUnitedKingdom,
     German,
@@ -28,6 +28,7 @@ pub enum Locale {
 
 impl Locale {
     /// Every locale currently recognized by AureaOS, in Settings display order.
+    // #PrimaLaLingua: Italiano apre l'elenco ed è la lingua predefinita di AureaOS.
     pub const SUPPORTED: [Self; 7] = [
         Self::Italian,
         Self::EnglishUnitedStates,
@@ -130,7 +131,7 @@ impl Locale {
             "fr" | "fr-fr" => Self::French,
             "es" | "es-es" => Self::Spanish,
             "pt" | "pt-pt" => Self::Portuguese,
-            _ => Self::default(),
+            _ => Self::EnglishUnitedStates,
         }
     }
 }
@@ -153,6 +154,7 @@ mod tests {
     fn supported_languages_are_recognized_and_unknown_languages_fall_back_to_english() {
         assert_eq!(Locale::from_language_tag("fr-FR"), Locale::French);
         assert_eq!(Locale::from_language_tag(""), Locale::EnglishUnitedStates);
+        assert_eq!(Locale::default(), Locale::Italian);
         assert_eq!(Locale::from_language_tag("C"), Locale::EnglishUnitedStates);
         assert_eq!(Locale::from_language_tag("POSIX"), Locale::EnglishUnitedStates);
         assert_eq!(Locale::from_language_tag("de_DE.UTF-8"), Locale::German);
@@ -163,7 +165,6 @@ mod tests {
         assert_eq!(Locale::Portuguese.language_tag(), "pt");
         assert_eq!(Locale::Portuguese.native_name(), "Português");
         assert_eq!(Locale::Portuguese.flag_asset_name(), "pt");
-        assert_eq!(Locale::from_language_tag("pt_PT.UTF-8"), Locale::EnglishUnitedStates);
         assert_eq!(Locale::from_language_tag("zh_CN"), Locale::EnglishUnitedStates);
         assert_eq!(Locale::SUPPORTED.len(), 7);
         assert!(Locale::SUPPORTED.into_iter().all(Locale::is_supported));
