@@ -24,6 +24,7 @@ pub(crate) use icon_assets::desktop_context_menu_asset;
 pub(crate) use icon_assets::desktop_icon_asset;
 pub(crate) use icon_assets::fluent_settings_symbol_asset;
 pub(crate) use icon_assets::launcher_power_action_asset;
+pub(crate) use icon_assets::power_confirmation_symbol_asset;
 pub(crate) use icon_assets::{DesktopIconAssetDescriptor, DesktopIconTextureKey};
 pub(crate) use item_geometry::{DESKTOP_ICON_LOGICAL_SIZE, desktop_item_geometries};
 pub use items_snapshot::DesktopItemsSnapshot;
