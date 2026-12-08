@@ -47,7 +47,7 @@ impl SnapAssistSession {
 
     /// Resolves the selected candidate without exposing internal surface storage.
     pub(super) fn selected_surface_and_zone(&self) -> Option<(WlSurface, TileRect)> {
-        let (candidate_id, zone) = self.offer_selection()?;
+        let (candidate_id, zone) = self.selection.placement(&self.offer)?;
         let surface = self
             .candidates
             .iter()
@@ -57,8 +57,10 @@ impl SnapAssistSession {
         Some((surface, zone))
     }
 
-    fn offer_selection(&self) -> Option<(&str, TileRect)> {
-        self.selection.placement(&self.offer)
+    pub(super) fn move_focus(&mut self, zone_delta: isize, window_delta: isize) -> bool {
+        let zone_changed = self.selection.move_zone(zone_delta, &self.offer);
+        let window_changed = self.selection.move_window(window_delta, &self.offer);
+        zone_changed || window_changed
     }
 }
 
@@ -127,5 +129,68 @@ impl AureaCompositor {
             retained_candidates,
         );
         self.request_all_output_frames();
+    }
+}
+
+impl AureaCompositor {
+    /// Moves keyboard focus through the current offer without committing it.
+    pub(super) fn move_snap_assist_focus(
+        &mut self,
+        zone_delta: isize,
+        window_delta: isize,
+    ) -> bool {
+        let changed = self
+            .snap_assist
+            .as_mut()
+            .is_some_and(|session| session.move_focus(zone_delta, window_delta));
+        if changed {
+            self.request_all_output_frames();
+        }
+        changed
+    }
+
+    /// Applies the currently focused window/zone pair if the offer is still valid.
+    pub(super) fn apply_snap_assist_selection(&mut self) -> bool {
+        let Some(session) = self.snap_assist.take() else {
+            return false;
+        };
+        if session.workspace != self.window_manager.active_workspace() {
+            self.request_all_output_frames();
+            return false;
+        }
+
+        let Some((surface, zone)) = session.selected_surface_and_zone() else {
+            self.snap_assist = Some(session);
+            return false;
+        };
+        let still_visible = self
+            .window_manager
+            .visible_toplevels_with_location()
+            .any(|(toplevel, _)| toplevel.wl_surface() == &surface);
+        let still_on_output = self
+            .window_manager
+            .mapped_toplevel_drag_geometry(&surface)
+            .and_then(|(location, size)| {
+                TileRect::new(location.0, location.1, size.0, size.1)
+            })
+            .is_some_and(|bounds| {
+                bounds.x < session.output.x.saturating_add(session.output.width)
+                    && session.output.x < bounds.x.saturating_add(bounds.width)
+                    && bounds.y < session.output.y.saturating_add(session.output.height)
+                    && session.output.y < bounds.y.saturating_add(bounds.height)
+            });
+
+        if !still_visible || !still_on_output {
+            self.request_all_output_frames();
+            return false;
+        }
+
+        let applied = self.window_manager.set_toplevel_geometry(
+            &surface,
+            (zone.x, zone.y),
+            (zone.width, zone.height),
+        );
+        self.request_all_output_frames();
+        applied
     }
 }
