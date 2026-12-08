@@ -16,6 +16,7 @@ pub enum DecodeError {
     InvalidDimensions,
     PixelLimitExceeded,
     OutputLimitExceeded,
+    FrameLimitExceeded,
     AllocationFailed,
     DecoderFailure,
 }
@@ -31,6 +32,7 @@ impl fmt::Display for DecodeError {
             Self::InvalidDimensions => "decoded image dimensions are invalid",
             Self::PixelLimitExceeded => "decoded image exceeds the pixel-count limit",
             Self::OutputLimitExceeded => "decoded image exceeds the output-memory limit",
+            Self::FrameLimitExceeded => "animated image exceeds the frame-count limit",
             Self::AllocationFailed => "unable to allocate decoded image memory",
             Self::DecoderFailure => "image decoder failed",
         })
