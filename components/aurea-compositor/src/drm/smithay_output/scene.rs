@@ -59,6 +59,14 @@ impl SmithayDrmOutput {
             elements.insert(0, element.into());
         }
 
+        let snap_assist_elements = self
+            .drag_preview_cache
+            .render_snap_assist_elements(renderer, scene, output_origin, scale)
+            .map_err(|error| format!("AureaOS Snap Assist composition failed: {error}"))?;
+        for element in snap_assist_elements.into_iter().rev() {
+            elements.insert(0, element.into());
+        }
+
         // Tab strips are compositor chrome: keep them above application
         // buffers and drag previews, but below the native pointer image.
         let tab_elements = self
