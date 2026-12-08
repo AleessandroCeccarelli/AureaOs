@@ -75,7 +75,7 @@ Initial locale set: Italian; English (United States and United Kingdom); German;
 - The initial locale registry exposes seven choices across six widely used language variants: Italian, US English, UK English, German, French, Spanish and Brazilian Portuguese. UK English currently uses the US English catalog until regional wording is added. Dutch, Polish, Russian, Japanese and Simplified Chinese remain deferred; dormant catalog entries are retained for future work, but the public resolver forces these locale variants to the US English fallback until they are explicitly enabled.
 - Interface language is independent from keyboard layout; changing one must never silently change the other.
 - Right-to-left languages, including Arabic, are deferred until AureaOS has complete bidirectional text and mirrored-layout support. They are not included in the initial locale registry.
-- The compositor now loads a shared, immutable font set once and selects glyphs from the AureaOS Noto Sans UI face, Noto Sans Symbols 2 and Noto Sans Math fallback faces. It applies legacy horizontal kerning from the selected face when adjacent characters use that same face, and positions common Unicode combining diacritical marks over the preceding base glyph without adding advance width. This is a limited Latin-accent improvement, not full Unicode shaping: there is no OpenType GPOS shaping, complete grapheme-cluster handling, bidirectional layout, color emoji rendering or CJK coverage. CJK languages are outside the initial supported set and will only be reconsidered after dedicated fonts and a shaping/layout engine are integrated.
+- The compositor loads one shared immutable font set containing Noto Sans UI, Noto Sans Symbols 2 and Noto Sans Math. Font bytes are retained for shaping, while fontdue rasterizes the glyph IDs produced by Rustybuzz. Contiguous text runs are shaped per selected fallback face, applying OpenType substitutions, kerning, advances and glyph positioning before rasterization. The renderer currently forces left-to-right layout; paragraph-level bidirectional reordering, complete mixed-script fallback, line breaking, color emoji rendering and CJK font coverage are not implemented. RTL locales remain deferred until a complete layout layer is available.
 - Locale tags normalize POSIX encoding suffixes, modifiers and underscore separators, so values such as `it_IT.UTF-8`, `it_IT@euro` and `en-GB` resolve correctly. Unsupported or deferred locales always resolve to US English, even if a dormant translation catalog exists.
 - Language changes update all first-party shell and application surfaces consistently.
 - Dates, times, numbers, units and sorting follow the active locale rather than manually concatenated strings.
@@ -88,11 +88,12 @@ Initial locale set: Italian; English (United States and United Kingdom); German;
 2. Persisted language preference and host-locale detection for all supported locales. (Implemented.)
 3. Initial Settings message catalogs for the selected languages. (Implemented; UK English uses the US English catalog for now.)
 4. Runtime locale propagation to Launcher power controls, Launcher headings/search placeholder, Overview, App Exposé, Snap Layouts, desktop context menu, workspace label, initial Settings scaffold and Power Confirmation artwork. (Implemented at source level.)
-5. Shared text layout, glyph shaping and font fallback for the six supported writing-system variants. (Pending.)
-6. Native Settings window, sidebar, category navigation and search.
-7. Connect existing appearance, pointer, touchpad, display and Night Light controls.
-8. Add service-backed Network, Bluetooth, Sound and Power sections as their services become available.
-9. Add accessibility, privacy/security and About details.
+5. Shared font loading, fallback selection and OpenType shaping for left-to-right runs. (Implemented at source level; compilation and visual verification pending.)
+6. Complete bidirectional paragraph layout, mixed-script fallback and broader script coverage.
+7. Native Settings window, sidebar, category navigation and search.
+8. Connect existing appearance, pointer, touchpad, display and Night Light controls.
+9. Add service-backed Network, Bluetooth, Sound and Power sections as their services become available.
+10. Add accessibility, privacy/security and About details.
 
 A section may be visible before every feature is implemented, but unavailable controls must be clearly marked and must not pretend to work.
 
