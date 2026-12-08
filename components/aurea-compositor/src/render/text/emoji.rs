@@ -381,3 +381,115 @@ impl AnimatedEmoji {
         )
     }
 }
+
+
+use std::collections::HashMap;
+use std::sync::mpsc::{Receiver, TryRecvError};
+
+/// Bounded owner for decoded animated emoji used by compositor artwork.
+///
+/// The cache deliberately has a small fixed entry budget. The media worker
+/// owns decoding; this type only receives completed sequences and schedules
+/// their frame boundaries when the caller asks for a draw.
+pub(super) struct EmojiAnimationCache {
+    worker: aurea_media::AnimationDecodeWorker,
+    pending: HashMap<String, Receiver<Result<aurea_media::DecodedAnimation, aurea_media::DecodeError>>>,
+    active: HashMap<String, AnimatedEmoji>,
+}
+
+impl EmojiAnimationCache {
+    const MAX_ENTRIES: usize = 16;
+
+    pub(super) fn new() -> std::io::Result<Self> {
+        Ok(Self {
+            worker: aurea_media::AnimationDecodeWorker::new()?,
+            pending: HashMap::new(),
+            active: HashMap::new(),
+        })
+    }
+
+    /// Requests one animation once; repeated requests reuse pending or cached data.
+    pub(super) fn request(
+        &mut self,
+        key: impl Into<String>,
+        format: aurea_media::AnimationFormat,
+        encoded: Vec<u8>,
+        limits: aurea_media::DecodeLimits,
+    ) -> Result<(), String> {
+        let key = key.into();
+        if self.active.contains_key(&key) || self.pending.contains_key(&key) {
+            return Ok(());
+        }
+        if self.active.len() + self.pending.len() >= Self::MAX_ENTRIES {
+            return Err("Animated emoji cache is full".to_owned());
+        }
+
+        let receiver = self.worker
+            .try_submit(format, encoded, limits)
+            .map_err(|error| error.to_string())?;
+        self.pending.insert(key, receiver);
+        Ok(())
+    }
+
+    /// Moves completed decodes into the active cache without blocking.
+    pub(super) fn collect_ready(&mut self) {
+        let ready_keys = self.pending.iter()
+            .filter_map(|(key, receiver)| match receiver.try_recv() {
+                Ok(_) | Err(TryRecvError::Disconnected) => Some(key.clone()),
+                Err(TryRecvError::Empty) => None,
+            })
+            .collect::<Vec<_>>();
+
+        for key in ready_keys {
+            let Some(receiver) = self.pending.remove(&key) else {
+                continue;
+            };
+            let Ok(Ok(decoded)) = receiver.try_recv() else {
+                continue;
+            };
+            match AnimatedEmoji::from_decoded(decoded) {
+                Ok(animation) => {
+                    self.active.insert(key, animation);
+                }
+                Err(error) => {
+                    tracing::warn!(emoji_key = %key, %error, "Animated emoji timeline rejected");
+                }
+            }
+        }
+    }
+
+    /// Draws a cached animation, returning its next frame delay when present.
+    pub(super) fn draw(
+        &self,
+        key: &str,
+        destination: &mut [u8],
+        canvas_width: usize,
+        canvas_height: usize,
+        elapsed: Duration,
+        left: i32,
+        top: i32,
+    ) -> Result<Option<Duration>, String> {
+        let Some(animation) = self.active.get(key) else {
+            return Ok(None);
+        };
+        animation.draw_at(
+            destination,
+            canvas_width,
+            canvas_height,
+            elapsed,
+            left,
+            top,
+        )?;
+        Ok(animation.next_frame_delay(elapsed))
+    }
+
+    /// Drops an entry and releases all decoded frame memory.
+    pub(super) fn remove(&mut self, key: &str) {
+        self.active.remove(key);
+        self.pending.remove(key);
+    }
+
+    pub(super) fn active_len(&self) -> usize {
+        self.active.len()
+    }
+}
