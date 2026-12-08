@@ -63,9 +63,22 @@ fn parse_color_definitions(
 
     let mut values = HashMap::new();
     let mut in_dark = false;
+    let mut media_depth = 0usize;
 
     for raw_line in source.lines() {
         let line = raw_line.trim();
+
+        // Media-query overrides depend on runtime accessibility settings and
+        // must not leak into the base Light/Dark palette resolver.
+        if media_depth > 0 {
+            media_depth += line.matches('{').count();
+            media_depth = media_depth.saturating_sub(line.matches('}').count());
+            continue;
+        }
+        if line.starts_with("@media") {
+            media_depth = line.matches('{').count().max(1);
+            continue;
+        }
 
         if line.starts_with(":root[data-theme='dark']") {
             in_dark = true;
