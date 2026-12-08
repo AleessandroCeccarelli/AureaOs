@@ -28,7 +28,7 @@ pub enum Locale {
 
 impl Locale {
     /// Every locale currently recognized by AureaOS, in Settings display order.
-    pub const SUPPORTED: [Self; 12] = [
+    pub const SUPPORTED: [Self; 7] = [
         Self::Italian,
         Self::EnglishUnitedStates,
         Self::EnglishUnitedKingdom,
@@ -36,11 +36,6 @@ impl Locale {
         Self::French,
         Self::Spanish,
         Self::Portuguese,
-        Self::Dutch,
-        Self::Polish,
-        Self::Russian,
-        Self::Japanese,
-        Self::ChineseSimplified,
     ];
 
     /// Returns the canonical BCP 47 language tag used for persistence.
@@ -128,11 +123,6 @@ impl Locale {
             "fr" | "fr-fr" => Self::French,
             "es" | "es-es" => Self::Spanish,
             "pt" | "pt-br" | "pt-pt" => Self::Portuguese,
-            "nl" | "nl-nl" => Self::Dutch,
-            "pl" | "pl-pl" => Self::Polish,
-            "ru" | "ru-ru" => Self::Russian,
-            "ja" | "ja-jp" => Self::Japanese,
-            "zh" | "zh-cn" | "zh-hans" => Self::ChineseSimplified,
             _ => Self::default(),
         }
     }
@@ -158,8 +148,8 @@ mod tests {
         assert_eq!(Locale::from_language_tag(""), Locale::EnglishUnitedStates);
         assert_eq!(Locale::from_language_tag("de_DE.UTF-8"), Locale::German);
         assert_eq!(Locale::from_language_tag("pt-BR"), Locale::Portuguese);
-        assert_eq!(Locale::from_language_tag("zh_CN"), Locale::ChineseSimplified);
-        assert_eq!(Locale::SUPPORTED.len(), 12);
+        assert_eq!(Locale::from_language_tag("zh_CN"), Locale::EnglishUnitedStates);
+        assert_eq!(Locale::SUPPORTED.len(), 7);
         assert_eq!(Locale::EnglishUnitedKingdom.language_tag(), "en-GB");
         assert_eq!(Locale::from_language_tag("en_GB.UTF-8"), Locale::EnglishUnitedKingdom);
         assert_eq!(Locale::from_language_tag("ar-SA"), Locale::EnglishUnitedStates);
