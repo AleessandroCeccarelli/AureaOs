@@ -84,10 +84,35 @@ SVG
     done
 }
 
+render_confirmation_symbol() {
+    local action="$1" path_data="$2" theme="$3"
+    local foreground themed_svg png rgba
+    if [[ "${theme}" == dark ]]; then foreground="#f5f5f5"; else foreground="#1a1a1a"; fi
+    themed_svg="${temporary_dir}/confirmation-${action}-${theme}.svg"
+    cat > "${themed_svg}" <<SVG
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+  <g transform="translate(72 72) scale(2)" fill="${foreground}">
+    <path d="${path_data}"/>
+  </g>
+</svg>
+SVG
+    png="${temporary_dir}/confirmation-${action}-${theme}.png"
+    rgba="${OUTPUT_ROOT}/confirmation-${action}-${theme}-192.rgba"
+    "${RENDERER}" --format=png --width=192 --height=192 "${themed_svg}" --output="${png}"
+    "${PYTHON}" "${SCRIPT_DIR}/png_to_rgba.py" "${png}" "${rgba}"
+    [[ "$(stat -c '%s' "${rgba}")" == "$((192 * 192 * 4))" ]] || {
+        printf 'Invalid confirmation symbol byte count: %s\n' "${rgba}" >&2
+        exit 1
+    }
+}
+
 for theme in light dark; do
     render_button shutdown "Spegni" "${power_path}" "${theme}"
     render_button restart "Riavvia" "${restart_path}" "${theme}"
     render_button suspend "Standby" "${standby_path}" "${theme}"
+    render_confirmation_symbol shutdown "${power_path}" "${theme}"
+    render_confirmation_symbol restart "${restart_path}" "${theme}"
+    render_confirmation_symbol suspend "${standby_path}" "${theme}"
 done
 
 {
