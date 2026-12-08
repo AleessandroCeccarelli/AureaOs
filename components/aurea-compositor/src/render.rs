@@ -99,6 +99,7 @@ pub struct SnapAssistPresentation {
     pub zones: Vec<crate::tiling::TileRect>,
     pub selected_zone: crate::tiling::TileRect,
     pub candidate_bounds: Vec<crate::tiling::TileRect>,
+    pub candidate_titles: Vec<String>,
     pub selected_candidate_index: usize,
 }
 
@@ -357,7 +358,26 @@ impl<'a> RenderScene<'a> {
     }
 
     /// Adds the current Snap Assist chooser geometry to this render snapshot.
-    pub fn with_snap_assist(mut self, presentation: Option<SnapAssistPresentation>) -> Self {
+    pub fn with_snap_assist(mut self, mut presentation: Option<SnapAssistPresentation>) -> Self {
+        if let Some(presentation) = presentation.as_mut() {
+            presentation.candidate_titles = presentation
+                .candidate_bounds
+                .iter()
+                .map(|bounds| {
+                    self.window_chrome
+                        .iter()
+                        .find(|window| {
+                            window.location.x == bounds.x
+                                && window.location.y == bounds.y
+                                && window.size.w == bounds.width
+                                && window.size.h == bounds.height
+                        })
+                        .map(|window| window.title.clone())
+                        .filter(|title| !title.trim().is_empty())
+                        .unwrap_or_else(|| "Finestra".to_owned())
+                })
+                .collect();
+        }
         self.snap_assist = presentation;
         self
     }
