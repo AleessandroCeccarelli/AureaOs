@@ -231,7 +231,7 @@ This rule is an architectural constraint for new code and refactoring, not a for
 
 ## Desktop engineering checkpoint — 4 December 2026
 
-The active desktop source includes the full-width floating Dock plate, Aurea launcher mark, Launcher panel attached to the mark and extending rightward, theme-aware materials, 12 logical-pixel shared corner radius, offset shadow and approved Colosseum PNG Launcher artwork. The Launcher has static search-field artwork and the headings “Preferiti” and “Tutte le applicazioni”. These are visual scaffolding only: there is no search input handling, Quaero integration, app grid, favorites or real application discovery.
+The active desktop source includes the full-width floating Dock plate, Aurea launcher mark, Launcher panel attached to the mark and extending rightward, theme-aware materials, 12 logical-pixel shared corner radius, offset shadow and approved Colosseum PNG Launcher artwork. The Launcher search placeholder and section headings are now rendered from the active locale catalog, alongside localized Overview, App Exposé, Snap Layouts, context-menu and power surfaces. These remain visual scaffolding only: there is no search input handling, Quaero integration, app grid, favorites or real application discovery.
 
 The Launcher power controls (Spegni, Riavvia, Standby) have source-level pointer hit testing and semantic Shell actions routed through the systemd/logind adapter. They still require ISO and physical interaction validation. The agreed quick-link column — Settings at the bottom, Quaero above it, Fides at the top — is a design decision, not an implemented feature. Quaero and Fides are intentionally not developed yet.
 
