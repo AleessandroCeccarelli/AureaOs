@@ -206,6 +206,119 @@ impl GlesDragPreviewCache {
         Ok(elements)
     }
 
+    /// Renders the active Snap Assist zones and candidate-window outlines.
+    ///
+    /// The chooser is deliberately output-scoped: secondary outputs receive no
+    /// overlay, while the selected zone and candidate receive stronger borders.
+    pub fn render_snap_assist_elements(
+        &mut self,
+        renderer: &mut GlesRenderer,
+        scene: &RenderScene<'_>,
+        output_origin: (i32, i32),
+        output_scale: f64,
+    ) -> Result<Vec<TextureRenderElement<GlesTexture>>, String> {
+        let Some(presentation) = scene.snap_assist() else {
+            return Ok(Vec::new());
+        };
+        if !output_scale.is_finite() || output_scale <= 0.0 {
+            return Ok(Vec::new());
+        }
+        let output = presentation.output;
+        if output.x != output_origin.0
+            || output.y != output_origin.1
+        {
+            return Ok(Vec::new());
+        }
+        self.ensure_texture(renderer)?;
+        let texture = self.texture.as_ref().expect("texture was prepared");
+        let mut elements = Vec::new();
+        let mut append_rect = |rect: TileRect, alpha: f32| {
+            if rect.width <= 0 || rect.height <= 0 {
+                return;
+            }
+            let location = (
+                f64::from(rect.x.saturating_sub(output_origin.0)),
+                f64::from(rect.y.saturating_sub(output_origin.1)),
+            );
+            let size: Size<i32, smithay::utils::Logical> =
+                (rect.width.max(1), rect.height.max(1)).into();
+            elements.push(TextureRenderElement::from_texture_buffer(
+                location,
+                texture,
+                Some(alpha.clamp(0.0, 1.0)),
+                None,
+                Some(size),
+                Kind::Unspecified,
+            ));
+        };
+
+        // Tint each available zone, with a stronger fill for the keyboard focus.
+        for zone in &presentation.zones {
+            append_rect(
+                *zone,
+                if *zone == presentation.selected_zone { 0.26 } else { 0.12 },
+            );
+        }
+
+        // Candidate windows are outlined in their current locations. The
+        // selected candidate gets a stronger frame so keyboard focus is clear.
+        for (index, bounds) in presentation.candidate_bounds.iter().enumerate() {
+            let selected = index == presentation.selected_candidate_index;
+            let border = if selected { 5 } else { 2 };
+            let alpha = if selected { 0.98 } else { 0.58 };
+            for edge in [
+                TileRect::new(bounds.x, bounds.y, bounds.width, border.min(bounds.height)),
+                TileRect::new(
+                    bounds.x,
+                    bounds.y.saturating_add(bounds.height.saturating_sub(border)),
+                    bounds.width,
+                    border.min(bounds.height),
+                ),
+                TileRect::new(bounds.x, bounds.y, border.min(bounds.width), bounds.height),
+                TileRect::new(
+                    bounds.x.saturating_add(bounds.width.saturating_sub(border)),
+                    bounds.y,
+                    border.min(bounds.width),
+                    bounds.height,
+                ),
+            ]
+            .into_iter()
+            .flatten()
+            {
+                append_rect(edge, alpha);
+            }
+        }
+
+        // A crisp outline around the active target keeps the intended drop
+        // destination visible even when the client has not acknowledged XDG
+        // configure yet.
+        let zone = presentation.selected_zone;
+        let border = 5;
+        for edge in [
+            TileRect::new(zone.x, zone.y, zone.width, border.min(zone.height)),
+            TileRect::new(
+                zone.x,
+                zone.y.saturating_add(zone.height.saturating_sub(border)),
+                zone.width,
+                border.min(zone.height),
+            ),
+            TileRect::new(zone.x, zone.y, border.min(zone.width), zone.height),
+            TileRect::new(
+                zone.x.saturating_add(zone.width.saturating_sub(border)),
+                zone.y,
+                border.min(zone.width),
+                zone.height,
+            ),
+        ]
+        .into_iter()
+        .flatten()
+        {
+            append_rect(edge, 1.0);
+        }
+
+        Ok(elements)
+    }
+
     /// Releases the renderer-local texture when a DRM output is torn down.
     pub fn clear(&mut self) {
         self.texture = None;
