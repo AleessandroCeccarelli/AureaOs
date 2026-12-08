@@ -3,24 +3,21 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Small, deterministic glyph rasterization for compositor-owned UI artwork.
+//! Deterministic glyph rasterization for compositor-owned UI artwork.
 //!
-//! The font files are supplied by AureaOS Human Interfaces and installed into
-//! the image at a stable path. Fedora provides the system/runtime foundation;
-//! it does not choose the typeface used by this renderer.
+//! Font discovery/loading lives in the sibling font_set module so drawing a
+//! label never performs filesystem I/O. This is still a simple character-run
+//! renderer: it does not perform shaping, bidirectional layout or CJK layout.
 
-use std::{fs, path::Path};
+mod font_set;
 
-use fontdue::{Font, FontSettings};
+use font_set::shared_font_set;
 
-const UI_FONT_PATH: &str = "/usr/share/fonts/aureaos/noto-sans/NotoSans-Variable.ttf";
-
-/// Rasterizes one left-to-right text run into an existing transparent RGBA canvas.
+/// Rasterizes a simple left-to-right text run into an existing transparent RGBA canvas.
 ///
-/// This deliberately handles simple UI labels only. Full Unicode shaping,
-/// bidirectional layout, fallback runs and emoji presentation belong to the
-/// future shared text-layout service; this function never pretends to provide
-/// those capabilities.
+/// Each character uses the first installed AureaOS face containing its glyph.
+/// The current fallback chain covers the UI face, monochrome symbols and math;
+/// missing glyphs fall back to the primary face's replacement glyph.
 pub(crate) fn draw_ui_text(
     pixels: &mut [u8],
     canvas_width: usize,
@@ -42,13 +39,10 @@ pub(crate) fn draw_ui_text(
         return Err("Text size is outside the supported range".to_owned());
     }
 
-    let font_data = fs::read(Path::new(UI_FONT_PATH))
-        .map_err(|error| format!("Unable to read AureaOS UI font: {error}"))?;
-    let font = Font::from_bytes(font_data, FontSettings::default())
-        .map_err(|error| format!("Unable to parse AureaOS UI font: {error:?}"))?;
-
+    let fonts = shared_font_set()?;
     let mut pen_x = origin_x;
     for character in text.chars() {
+        let font = fonts.face_for(character);
         let (metrics, coverage) = font.rasterize(character, pixel_size);
         let glyph_left = pen_x.saturating_add(metrics.xmin);
         let glyph_top = baseline_y
@@ -92,4 +86,21 @@ pub(crate) fn draw_ui_text(
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn font_set_is_shared_between_label_rasterizations() {
+        let first = super::shared_font_set().unwrap() as *const _;
+        let second = super::shared_font_set().unwrap() as *const _;
+        assert_eq!(first, second);
+    }
+
+    #[test]
+    fn invalid_canvas_and_size_are_rejected_before_font_loading() {
+        let mut pixels = vec![0; 4];
+        assert!(super::draw_ui_text(&mut pixels, 0, 1, "A", 0, 1, 12.0, [0; 3]).is_err());
+        assert!(super::draw_ui_text(&mut pixels, 1, 1, "A", 0, 1, f32::NAN, [0; 3]).is_err());
+    }
 }
