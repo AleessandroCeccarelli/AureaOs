@@ -149,6 +149,23 @@ impl GlesDragPreviewCache {
             for card in bar.cards {
                 let active = Some(card.preset) == selected;
                 append_rect(card.rect, if active { 0.62 } else { 0.30 });
+
+                // Render a miniature arrangement inside each card. Reuse the
+                // exact preset geometry so the visual proportions match the
+                // layout that will be applied when the user releases the drag.
+                if let Some(inset) = TileRect::new(
+                    card.rect.x.saturating_add(18),
+                    card.rect.y.saturating_add(14),
+                    card.rect.width.saturating_sub(36),
+                    card.rect.height.saturating_sub(28),
+                ) {
+                    if let Some(zones) = card.preset.zones(inset, 4) {
+                        for zone in zones {
+                            append_rect(zone, if active { 0.88 } else { 0.66 });
+                        }
+                    }
+                }
+
                 let border = if active { 3 } else { 1 };
                 let edge_alpha = if active { 0.92 } else { 0.48 };
                 if let Some(top) = TileRect::new(
