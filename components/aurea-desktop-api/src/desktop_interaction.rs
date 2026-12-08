@@ -131,6 +131,37 @@ impl DesktopSelectionController {
     }
 }
 
+/// Shared active interface locale sampled by compositor render frames.
+#[derive(Debug, Clone)]
+pub struct ActiveLocaleController {
+    locale: std::sync::Arc<std::sync::RwLock<aurea_human_interfaces::localization::Locale>>,
+}
+
+impl Default for ActiveLocaleController {
+    fn default() -> Self {
+        Self::new(aurea_human_interfaces::localization::Locale::default())
+    }
+}
+
+impl ActiveLocaleController {
+    /// Creates a locale projection with the supplied initial language.
+    pub fn new(locale: aurea_human_interfaces::localization::Locale) -> Self {
+        Self {
+            locale: std::sync::Arc::new(std::sync::RwLock::new(locale)),
+        }
+    }
+
+    /// Publishes the active locale after Shell has accepted and persisted it.
+    pub fn set(&self, locale: aurea_human_interfaces::localization::Locale) {
+        *self.locale.write().unwrap_or_else(std::sync::PoisonError::into_inner) = locale;
+    }
+
+    /// Returns an owned locale snapshot without exposing the lock.
+    pub fn snapshot(&self) -> aurea_human_interfaces::localization::Locale {
+        *self.locale.read().unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+}
+
 /// Observable state of the most recent interface-language request.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum LocalePreferenceStatus {
@@ -182,6 +213,7 @@ pub struct DesktopInteractionSender {
     active_panel: std::sync::Arc<std::sync::RwLock<Option<DesktopPanelKind>>>,
     power_confirmation: PowerConfirmationController,
     locale_preference: LocalePreferenceController,
+    active_locale: ActiveLocaleController,
 }
 
 impl DesktopInteractionSender {
@@ -210,6 +242,16 @@ impl DesktopInteractionSender {
     /// Returns the latest language preference request status.
     pub fn locale_preference_status(&self) -> LocalePreferenceStatus {
         self.locale_preference.snapshot()
+    }
+
+    /// Returns the shared active interface locale projection.
+    pub fn active_locale_controller(&self) -> ActiveLocaleController {
+        self.active_locale.clone()
+    }
+
+    /// Returns the shared active interface locale projection.
+    pub fn active_locale_controller(&self) -> ActiveLocaleController {
+        self.active_locale.clone()
     }
 
     /// Returns the shared locale preference status controller.
@@ -389,6 +431,7 @@ pub struct DesktopInteractionReceiver {
     selection: DesktopSelectionController,
     power_confirmation: PowerConfirmationController,
     locale_preference: LocalePreferenceController,
+    active_locale: ActiveLocaleController,
 }
 
 impl DesktopInteractionReceiver {
@@ -422,6 +465,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
     let active_panel = std::sync::Arc::new(std::sync::RwLock::new(None));
     let power_confirmation = PowerConfirmationController::default();
     let locale_preference = LocalePreferenceController::default();
+    let active_locale = ActiveLocaleController::default();
     (
         DesktopInteractionSender {
             sender,
@@ -431,12 +475,14 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             active_panel: active_panel.clone(),
             power_confirmation: power_confirmation.clone(),
             locale_preference: locale_preference.clone(),
+            active_locale: active_locale.clone(),
         },
         DesktopInteractionReceiver {
             receiver,
             selection,
             power_confirmation,
             locale_preference,
+            active_locale,
         },
     )
 }
