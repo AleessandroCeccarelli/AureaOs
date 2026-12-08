@@ -419,6 +419,7 @@ impl AureaCompositor {
             return false;
         }
         self.window_manager.raise_toplevel(surface);
+        self.reconcile_snap_assist_candidates();
         self.focus_surface(Some(surface.clone()));
         self.refresh_pointer_focus_at_current_location();
         self.request_all_output_frames();
@@ -430,6 +431,7 @@ impl AureaCompositor {
         if self.window_manager.detach_from_tab_group(surface).is_none() {
             return false;
         }
+        self.reconcile_snap_assist_candidates();
         super::tiling::retile_active_workspace(self);
         self.request_all_output_frames();
         true
