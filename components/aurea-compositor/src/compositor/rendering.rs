@@ -174,6 +174,11 @@ impl AureaCompositor {
             )
             .with_workspace_transition(self.workspace_transition_progress())
             .with_drag_preview(self.window_drag_preview)
+            .with_snap_assist(
+                self.snap_assist
+                    .as_ref()
+                    .and_then(snap_assist::SnapAssistSession::presentation),
+            )
             .with_cursor(
                 &self.cursor_image,
                 pointer_location,
