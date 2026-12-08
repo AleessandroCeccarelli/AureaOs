@@ -37,6 +37,7 @@ const RESIZE_HIT_BAND: f64 = 10.0;
 
 #[derive(Debug, Clone, Copy)]
 struct TilingResizeGrab {
+    output_id: crate::output::OutputId,
     area: TileRect,
     axis: crate::tiling::SplitAxis,
     gap: i32,
@@ -179,11 +180,17 @@ impl WindowMoveGrab {
                             }
                         };
                         if divider {
-                            resize = Some(TilingResizeGrab {
-                                area,
-                                axis: config.axis,
-                                gap,
-                            });
+                            if let Some((output_id, current_area)) =
+                                Self::output_at_with_id(compositor, start_data.location)
+                                && current_area == area
+                            {
+                                resize = Some(TilingResizeGrab {
+                                    output_id,
+                                    area,
+                                    axis: config.axis,
+                                    gap,
+                                });
+                            }
                         }
                     }
                 }
@@ -205,8 +212,11 @@ impl WindowMoveGrab {
         }
     }
 
-    /// Resolves the logical output rectangle under the current pointer sample.
-    fn output_at(compositor: &AureaCompositor, location: Point<f64, Logical>) -> Option<TileRect> {
+    /// Resolves the logical output identity and rectangle under the pointer.
+    fn output_at_with_id(
+        compositor: &AureaCompositor,
+        location: Point<f64, Logical>,
+    ) -> Option<(crate::output::OutputId, TileRect)> {
         compositor
             .output_manager
             .registry()
@@ -227,8 +237,37 @@ impl WindowMoveGrab {
                     && location.x < f64::from(right)
                     && location.y >= f64::from(rect.y)
                     && location.y < f64::from(bottom))
-                .then_some(rect)
+                .then_some((output.id(), rect))
             })
+    }
+
+    /// Resolves only the rectangle when output identity is not retained.
+    fn output_at(compositor: &AureaCompositor, location: Point<f64, Logical>) -> Option<TileRect> {
+        Self::output_at_with_id(compositor, location).map(|(_, bounds)| bounds)
+    }
+
+    /// Confirms that a resize grab still belongs to the same enabled output
+    /// with exactly the same logical geometry after hotplug or mode changes.
+    fn resize_output_is_current(
+        compositor: &AureaCompositor,
+        resize: TilingResizeGrab,
+    ) -> bool {
+        compositor
+            .output_manager
+            .registry()
+            .iter()
+            .find(|output| output.id() == resize.output_id && output.is_enabled())
+            .and_then(|output| {
+                let bounds = compositor
+                    .output_manager
+                    .logical_bounds(output.id())
+                    .ok()
+                    .flatten()?;
+                let origin = bounds.origin();
+                let size = bounds.size();
+                TileRect::new(origin.x, origin.y, size.width, size.height)
+            })
+            == Some(resize.area)
     }
 
     /// Finds the topmost mapped toplevel under the pointer, excluding the
@@ -389,6 +428,11 @@ impl WindowMoveGrab {
         let Some(resize) = self.resize else {
             return;
         };
+        if !Self::resize_output_is_current(compositor, resize) {
+            self.cancelled = true;
+            self.finish(compositor);
+            return;
+        }
         let (position, extent, minimum) = match resize.axis {
             crate::tiling::SplitAxis::Horizontal => (
                 location.x,
