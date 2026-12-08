@@ -28,7 +28,7 @@ jobs:
     steps:
       - name: Install build dependencies
         run: |
-          dnf -y install git cargo rust gcc make pkgconf-pkg-config freetype-devel libjpeg-turbo-devel python3
+          dnf -y install git cargo rust gcc make pkgconf-pkg-config freetype-devel turbojpeg-devel python3
       - name: Check out selected branch
         uses: actions/checkout@v6
         with:
