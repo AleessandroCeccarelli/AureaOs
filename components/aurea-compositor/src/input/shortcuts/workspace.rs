@@ -30,14 +30,15 @@ pub(super) fn resolve(keysym: u32, modifiers: ModifiersState) -> Option<Shortcut
         return Some(ShortcutAction::ShowSnapLayouts);
     }
 
-    // The standalone Super key opens the application Launcher. Modified
-    // Super combinations remain available to workspace and application shortcuts.
-    if matches!(keysym, keysyms::KEY_Super_L | keysyms::KEY_Super_R)
+    // Windows 11 Task View equivalent. The standalone Super key is handled
+    // on release by the keyboard input path, so chords never open the Launcher.
+    if keysym == keysyms::KEY_Tab
+        && modifiers.logo
         && !modifiers.ctrl
         && !modifiers.alt
         && !modifiers.shift
     {
-        return Some(ShortcutAction::ToggleLauncher);
+        return Some(ShortcutAction::ShowOverview);
     }
 
     if modifiers.logo && modifiers.ctrl && modifiers.shift && !modifiers.alt {
