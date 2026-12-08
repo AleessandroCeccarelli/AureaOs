@@ -23,7 +23,7 @@ use smithay::{
 use crate::tiling::{
     TileRect,
     drag::{
-        SnapPreview, WindowSplitPreview,
+        SnapPreview, SnapTarget, WindowSplitPreview,
         controller::{DragUpdate, MoveDragController},
         split_preview_over_window,
     },
@@ -50,6 +50,8 @@ pub(crate) struct WindowMoveGrab {
     pending_press: Option<ButtonEvent>,
     snap_preview: Option<SnapPreview>,
     split_preview: Option<(WlSurface, WindowSplitPreview)>,
+    snap_bar: Option<crate::tiling::snap_bar::SnapBarLayout>,
+    selected_snap_preset: Option<crate::tiling::snap_layout::SnapLayoutPreset>,
     resize: Option<TilingResizeGrab>,
     workspace: usize,
     cancelled: bool,
@@ -110,6 +112,8 @@ impl WindowMoveGrab {
             pending_press: None,
             snap_preview: None,
             split_preview: None,
+            snap_bar: None,
+            selected_snap_preset: None,
             resize: None,
             workspace: compositor.window_manager.active_workspace(),
             cancelled: false,
@@ -193,6 +197,8 @@ impl WindowMoveGrab {
             pending_press: None,
             snap_preview: None,
             split_preview: None,
+            snap_bar: None,
+            selected_snap_preset: None,
             resize,
             workspace: compositor.window_manager.active_workspace(),
             cancelled: false,
@@ -266,6 +272,8 @@ impl WindowMoveGrab {
             self.surface = None;
             self.snap_preview = None;
             self.split_preview = None;
+            self.snap_bar = None;
+            self.selected_snap_preset = None;
             return;
         }
         if self.cancelled {
@@ -293,6 +301,17 @@ impl WindowMoveGrab {
             .snapshot()
             .snap_enabled;
         self.snap_preview = snap_enabled.then_some(snap).flatten();
+        self.snap_bar = self
+            .snap_preview
+            .filter(|preview| preview.target == SnapTarget::Top)
+            .and_then(|_| output)
+            .and_then(|bounds| {
+                crate::tiling::snap_bar::SnapBarLayout::centered_at_top(bounds, 24, 12)
+            });
+        self.selected_snap_preset = self
+            .snap_bar
+            .as_ref()
+            .and_then(|bar| bar.preset_at((location.x, location.y)));
         self.split_preview = if snap_enabled && self.snap_preview.is_none() {
             Self::split_target_at(compositor, location, surface).and_then(|(target, rect)| {
                 let preview = split_preview_over_window(
@@ -309,7 +328,12 @@ impl WindowMoveGrab {
         };
         let next_preview = self
             .snap_preview
-            .map(|preview| crate::tiling::drag::DragPreview::snap(preview.rect))
+            .map(|preview| {
+                let drag_preview = crate::tiling::drag::DragPreview::snap(preview.rect);
+                self.snap_bar.map_or(drag_preview, |bar| {
+                    drag_preview.with_snap_bar(bar, self.selected_snap_preset)
+                })
+            })
             .or_else(|| {
                 self.split_preview
                     .as_ref()
@@ -466,6 +490,8 @@ impl PointerGrab<AureaCompositor> for WindowMoveGrab {
             self.surface = None;
             self.snap_preview = None;
             self.split_preview = None;
+            self.snap_bar = None;
+            self.selected_snap_preset = None;
             self.resize = None;
         }
         if self.cancelled && event.button == PRIMARY_BUTTON {
@@ -504,10 +530,23 @@ impl PointerGrab<AureaCompositor> for WindowMoveGrab {
                         if let (Some(surface), Some(preview)) =
                             (self.surface.as_ref(), self.snap_preview.take())
                         {
+                            let selected_zone = self
+                                .snap_bar
+                                .as_ref()
+                                .zip(self.selected_snap_preset)
+                                .and_then(|(bar, preset)| {
+                                    preset.primary_zone(
+                                        bar.output,
+                                        compositor.tiling_configs
+                                            [compositor.window_manager.active_workspace()]
+                                        .gap,
+                                    )
+                                });
+                            let rect = selected_zone.unwrap_or(preview.rect);
                             compositor.window_manager.set_toplevel_geometry(
                                 surface,
-                                (preview.rect.x, preview.rect.y),
-                                (preview.rect.width, preview.rect.height),
+                                (rect.x, rect.y),
+                                (rect.width, rect.height),
                             );
                             compositor.request_all_output_frames();
                         } else if let (Some(surface), Some((target, preview))) =
