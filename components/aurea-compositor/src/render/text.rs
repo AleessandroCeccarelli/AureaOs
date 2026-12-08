@@ -234,7 +234,7 @@ mod tests {
         });
 
         assert_eq!(observed, vec!["A", "👩‍💻", "🇮🇹", "B"]);
-        assert_eq!(runs, vec![(0, 0..1), (1, 1..19), (0, 19..20)]);
+        assert_eq!(runs, vec![(0, 0..1), (1, 1..20), (0, 20..21)]);
         for (_, range) in runs {
             assert!(text.is_char_boundary(range.start));
             assert!(text.is_char_boundary(range.end));
