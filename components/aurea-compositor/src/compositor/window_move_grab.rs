@@ -532,25 +532,30 @@ impl PointerGrab<AureaCompositor> for WindowMoveGrab {
                         if let (Some(surface), Some(preview)) =
                             (self.surface.as_ref(), self.snap_preview.take())
                         {
-                            let selected_zone = self
+                            let snap_assist_target = self
                                 .snap_bar
                                 .as_ref()
                                 .zip(self.selected_snap_preset)
-                                .and_then(|(bar, preset)| {
-                                    preset.primary_zone(
-                                        bar.output,
-                                        compositor.tiling_configs
-                                            [compositor.window_manager.active_workspace()]
-                                        .gap,
-                                    )
-                                });
+                                .map(|(bar, preset)| (preset, bar.output));
+                            let gap = compositor.tiling_configs
+                                [compositor.window_manager.active_workspace()]
+                            .gap;
+                            let selected_zone = snap_assist_target.and_then(|(preset, output)| {
+                                preset.primary_zone(output, gap)
+                            });
                             let rect = selected_zone.unwrap_or(preview.rect);
-                            compositor.window_manager.set_toplevel_geometry(
+                            let placed = compositor.window_manager.set_toplevel_geometry(
                                 surface,
                                 (rect.x, rect.y),
                                 (rect.width, rect.height),
                             );
-                            compositor.request_all_output_frames();
+                            if placed {
+                                if let Some((preset, output)) = snap_assist_target {
+                                    compositor.open_snap_assist(surface, preset, output, gap);
+                                } else {
+                                    compositor.request_all_output_frames();
+                                }
+                            }
                         } else if let (Some(surface), Some((target, preview))) =
                             (self.surface.as_ref(), self.split_preview.take())
                         {
