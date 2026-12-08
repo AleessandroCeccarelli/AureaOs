@@ -68,7 +68,7 @@ Light and Dark use the neutral Windows 11 color direction and shared Fluent-insp
 
 ## 6. Localization requirements
 
-Initial locale set: Italian; English (United States and United Kingdom); German; French; Spanish; and Portuguese (Brazil).
+Initial locale set: Italian; English (United States and United Kingdom); German; French; Spanish; and Portuguese (Brazil). Portuguese (Portugal) is deferred and falls back to US English until a dedicated regional catalog is available.
 
 - Every user-visible string uses a stable message identifier; translated text is never used as a program identifier.
 - Locale identity and persisted preferences use canonical BCP 47 tags. English (United States) and English (United Kingdom) remain distinct regional choices.
