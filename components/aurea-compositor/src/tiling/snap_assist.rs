@@ -101,6 +101,26 @@ impl SnapAssistSelection {
         move_index(&mut self.window_index, delta, offer.windows.len())
     }
 
+    /// Selects a zone by index when it belongs to the current offer.
+    pub fn select_zone(&mut self, index: usize, offer: &SnapAssistOffer) -> bool {
+        if index >= offer.zones.len() {
+            return false;
+        }
+        let changed = self.zone_index != index;
+        self.zone_index = index;
+        changed
+    }
+
+    /// Selects a candidate by index when it belongs to the current offer.
+    pub fn select_window(&mut self, index: usize, offer: &SnapAssistOffer) -> bool {
+        if index >= offer.windows.len() {
+            return false;
+        }
+        let changed = self.window_index != index;
+        self.window_index = index;
+        changed
+    }
+
     /// Resolves the focused pair into a concrete placement request.
     pub fn placement(self, offer: &SnapAssistOffer) -> Option<(&str, TileRect)> {
         Some((
