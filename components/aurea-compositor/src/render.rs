@@ -849,6 +849,16 @@ mod cursor_scene_tests {
     use crate::window_manager::WindowManager;
 
     #[test]
+    fn active_locale_is_carried_into_the_immutable_render_scene() {
+        let windows = WindowManager::new();
+        let scene = RenderScene::from_window_manager(&windows).with_locale_tag("it-IT");
+        assert_eq!(scene.locale(), Locale::Italian);
+
+        let scene = scene.with_locale_tag("en-GB");
+        assert_eq!(scene.locale(), Locale::EnglishUnitedKingdom);
+    }
+
+    #[test]
     fn default_named_cursor_is_present_in_the_scene_at_the_pointer_location() {
         let windows = WindowManager::new();
         let pointer = Point::<f64, Logical>::from((640.0, 360.0));
