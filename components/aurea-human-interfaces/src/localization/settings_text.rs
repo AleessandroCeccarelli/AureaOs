@@ -7,7 +7,7 @@
 
 use super::Locale;
 
-/// Stable message identifiers used by the System Settings interface.
+/// Stable message identifiers shared by first-party desktop surfaces.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SettingsText {
     WindowTitle,
