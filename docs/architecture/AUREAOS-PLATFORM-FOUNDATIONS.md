@@ -38,6 +38,8 @@ The Live ISO uses KIWI NG to generate the UEFI GRUB2 boot layout. The KIWI Live 
 Keep APIs small and explicit. The desktop composition root may host session-scoped services initially. A permanent daemon or privileged service needs a concrete lifecycle, isolation or multi-client justification.
 
 ## Quaero and Aurea Intelligence
+
+The detailed system-AI integration contract, including ChatGPT as the first provider, dictation, screen context, OCR, read-aloud, summaries, typed actions and modality-specific permissions, is maintained in [Aurea Intelligence — System AI Architecture](AUREA-INTELLIGENCE-AND-SYSTEM-AI.md). It is an architecture baseline, not a claim that those runtime features are implemented.
 Quaero is the system-wide search and assistant experience. Its direction is a ChatGPT-like conversational interface available at OS level and integrated with Aurea Intelligence, not merely a search box.
 
 It should understand natural-language requests involving authorized system capabilities: applications, files, settings, help and eventually permitted actions. Results and actions retain provenance and permission checks.
