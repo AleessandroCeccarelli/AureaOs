@@ -1758,12 +1758,12 @@ fn overview_panel_snapshot(
         }
         DesktopPanelKind::PowerConfirmation => {
             use aurea_desktop_api::power::{PowerAction, PowerRequestState};
-            let (title, question, foreground, secondary) = match power_confirmation {
+            let (title, question, confirm_label, foreground, secondary) = match power_confirmation {
                 Some(request) => {
-                    let title = match request.action {
-                        PowerAction::Shutdown => "Arrestare il sistema?",
-                        PowerAction::Restart => "Riavviare il sistema?",
-                        PowerAction::Suspend => "Sospendere il sistema?",
+                    let (title, confirm_label) = match request.action {
+                        PowerAction::Shutdown => ("Arrestare il sistema?", "Arresta"),
+                        PowerAction::Restart => ("Riavviare il sistema?", "Riavvia"),
+                        PowerAction::Suspend => ("Sospendere il sistema?", "Sospendi"),
                     };
                     let question = match request.state {
                         PowerRequestState::AwaitingConfirmation => "Confermi questa operazione?",
@@ -1774,9 +1774,9 @@ fn overview_panel_snapshot(
                         PowerRequestState::Failed => "Operazione non riuscita",
                         PowerRequestState::Expired => "Richiesta scaduta",
                     };
-                    (title, question, [38, 48, 62], [82, 88, 98])
+                    (title, question, confirm_label, [38, 48, 62], [82, 88, 98])
                 }
-                None => ("Gestione alimentazione", "Richiesta non disponibile", [38, 48, 62], [82, 88, 98]),
+                None => ("Gestione alimentazione", "Richiesta non disponibile", "Esegui", [38, 48, 62], [82, 88, 98]),
             };
             // Spacious centered hierarchy: the Fluent glyph is composited as a
             // separate high-resolution element above this quiet neutral surface.
@@ -1787,7 +1787,7 @@ fn overview_panel_snapshot(
             }) {
                 fill_panel_rect(&mut pixels, 24, 119, 124, 151, [0, 120, 212, 255]);
                 fill_panel_rect(&mut pixels, 132, 119, 232, 151, [220, 220, 220, 255]);
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Esegui", 56, 139, 10.0, [255, 255, 255])?;
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, confirm_label, 56, 139, 10.0, [255, 255, 255])?;
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Annulla", 160, 139, 10.0, foreground)?;
             }
         }
