@@ -104,3 +104,15 @@ A section may be visible before every feature is implemented, but unavailable co
 - [ ] Existing settings APIs are connected to real controls.
 - [ ] Unsupported services are represented honestly.
 - [ ] Reduced motion, reduced transparency, focus and text scaling are respected.
+
+
+## Locale preference integration contract
+
+The macOS-inspired System Settings visual surface is a separate future UI task. Locale selection must use the existing Shell service rather than introducing persistence inside the renderer:
+
+- Enumerate `Locale::SUPPORTED` and show `Locale::native_name()` as the primary label.
+- Resolve the flag artwork key with `Locale::flag_asset_name()`; load the offline premultiplied RGBA asset from `/usr/share/aureaos/human-interfaces/flags/{code}-48.rgba`.
+- Treat flags as supplementary visual cues. Never use a flag instead of the language name, and keep US and UK English as separate choices.
+- Submit `DesktopInteractionSender::set_locale(locale.language_tag())`. The Shell validates the canonical tag, updates `SystemSettings` immediately, and persists it in `~/.config/aureaos/locale.conf`.
+- Locale selection must not modify the independent keyboard-layout preference.
+- The panel must surface a persistence error rather than showing a selection as saved when the Shell rejected the request.
