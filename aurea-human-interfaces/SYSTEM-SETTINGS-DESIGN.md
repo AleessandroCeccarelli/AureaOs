@@ -68,11 +68,11 @@ Light and Dark use the neutral Windows 11 color direction and shared Fluent-insp
 
 ## 6. Localization requirements
 
-Initial locale set: Italian; English (United States and United Kingdom); German; French; Spanish; and Portuguese (Brazil). Portuguese (Portugal) is deferred and falls back to US English until a dedicated regional catalog is available.
+Initial locale set: Italian; English (United States and United Kingdom); German; French; Spanish; and Portuguese (`pt`, displayed as “Português”); the initial wording follows European Portuguese.
 
 - Every user-visible string uses a stable message identifier; translated text is never used as a program identifier.
 - Locale identity and persisted preferences use canonical BCP 47 tags. English (United States) and English (United Kingdom) remain distinct regional choices.
-- The initial locale registry exposes seven choices across six widely used language variants: Italian, US English, UK English, German, French, Spanish and Brazilian Portuguese. UK English currently uses the US English catalog until regional wording is added. Dutch, Polish, Russian, Japanese and Simplified Chinese remain deferred; dormant catalog entries are retained for future work, but the public resolver forces these locale variants to the US English fallback until they are explicitly enabled.
+- The initial locale registry exposes seven choices across seven supported locale entries: Italian, US English, UK English, German, French, Spanish and generic Portuguese (`pt`). The Portuguese catalog currently follows European Portuguese wording; `pt-PT` normalizes to `pt`, while `pt-BR` remains deferred until a Brazilian Portuguese catalog exists. UK English currently uses the US English catalog until regional wording is added. Dutch, Polish, Russian, Japanese and Simplified Chinese remain deferred; dormant catalog entries are retained for future work, but the public resolver forces these locale variants to the US English fallback until they are explicitly enabled.
 - Interface language is independent from keyboard layout; changing one must never silently change the other.
 - Right-to-left languages, including Arabic, are deferred until AureaOS has complete bidirectional text and mirrored-layout support. They are not included in the initial locale registry.
 - The compositor loads one shared immutable font set containing Noto Sans UI, Noto Sans Symbols 2 and Noto Sans Math. Font bytes are retained for shaping, while fontdue rasterizes the glyph IDs produced by Rustybuzz. Fallback selection is performed per Unicode grapheme cluster, so a base character and its combining marks stay together on one face; contiguous clusters using the same face are shaped as a run, applying OpenType substitutions, kerning, advances and glyph positioning before rasterization. The renderer resolves paragraph embedding levels and visual run order with the Unicode Bidirectional Algorithm, then shapes each directional run with Rustybuzz. RTL fallback-face runs are traversed in visual order. This is an internal foundation only: `unicode-bidi` visual runs do not implement UAX #9 L3 combining-mark reordering or L4 mirrored glyph substitution, and the pinned Rustybuzz 0.14.1 is based on HarfBuzz 4.3.0. Full line breaking, complete mixed-script fallback, color emoji rendering and CJK font coverage remain unimplemented. RTL locales must remain disabled until these gaps, font coverage, layout mirroring and visual tests are completed.
@@ -101,7 +101,7 @@ A section may be visible before every feature is implemented, but unavailable co
 
 - [ ] Settings follows the AureaOS theme tokens in Light and Dark.
 - [ ] The navigation and content hierarchy is familiar and easy to scan.
-- [x] Initial Settings message catalogs cover all current Settings identifiers for Italian, US English, German, French, Spanish and Brazilian Portuguese. UK English currently falls back to the US English catalog.
+- [x] Initial Settings message catalogs cover all current Settings identifiers for Italian, US English, German, French, Spanish and Portuguese (`pt`). UK English currently falls back to the US English catalog.
 - [x] Current Launcher, Overview, App Exposé, Snap Layouts, desktop context menu, workspace label and Power Confirmation labels resolve through the active locale catalog.
 - [ ] Every future Settings label and every first-party application surface is connected to the shared locale at runtime.
 - [ ] The Settings language picker enumerates `Locale::SUPPORTED` and displays each `Locale::native_name()`.
