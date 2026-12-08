@@ -86,6 +86,10 @@ impl FontSet {
     pub(super) fn face(&self, index: usize) -> &FontFace {
         &self.faces[index]
     }
+
+    pub(super) fn len(&self) -> usize {
+        self.faces.len()
+    }
 }
 
 impl FontFace {
