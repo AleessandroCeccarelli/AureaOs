@@ -69,9 +69,45 @@ impl AureaCompositor {
             serial,
             time_millis,
             |compositor, modifiers, key| {
+                let keysym = key.modified_sym().raw();
+                let is_super_key = matches!(keysym, 0xffeb | 0xffec);
+
+                // A standalone Super tap opens the Launcher on release. If
+                // another key is pressed first, the pending tap is cancelled
+                // and Super remains available as a normal chord modifier.
+                if state == KeyState::Released
+                    && compositor.pending_launcher_key == Some(keycode)
+                {
+                    compositor.pending_launcher_key = None;
+                    compositor.consumed_shortcut_keys.remove(&keycode);
+                    let _ = compositor.desktop_interactions.send(
+                        aurea_desktop_api::desktop_interaction::DesktopInteraction::ToggleLauncher,
+                    );
+                    return FilterResult::Intercept(());
+                }
+
                 if state == KeyState::Released && compositor.consumed_shortcut_keys.remove(&keycode)
                 {
                     return FilterResult::Intercept(());
+                }
+
+                if state == KeyState::Pressed
+                    && is_super_key
+                    && !modifiers.ctrl
+                    && !modifiers.alt
+                    && !modifiers.shift
+                {
+                    compositor.pending_launcher_key = Some(keycode);
+                    compositor.consumed_shortcut_keys.insert(keycode);
+                    return FilterResult::Intercept(());
+                }
+
+                if state == KeyState::Pressed
+                    && compositor.pending_launcher_key.is_some()
+                    && compositor.pending_launcher_key != Some(keycode)
+                {
+                    // Any intervening key means this is a chord, not a tap.
+                    compositor.pending_launcher_key = None;
                 }
 
                 if state == KeyState::Pressed
