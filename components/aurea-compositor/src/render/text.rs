@@ -175,6 +175,13 @@ pub(crate) fn draw_ui_text(
     if text.is_empty() { return Ok(()); }
 
     let fonts = shared_font_set()?;
+
+    // #UnaVoltaSola: prepara i face OpenType una volta per etichetta,
+    // non a ogni cambio di run o di font durante lo stesso disegno.
+    let shaping_faces = (0..fonts.len())
+        .map(|index| fonts.face(index).shaping_face())
+        .collect::<Result<Vec<_>, _>>()?;
+
     let mut pen_x = origin_x as f32;
     for (byte_range, direction) in bidi_visual_runs(text) {
         let paragraph_run = &text[byte_range];
@@ -183,7 +190,7 @@ pub(crate) fn draw_ui_text(
         });
         for (face_index, local_range) in face_runs {
             let font = fonts.face(face_index);
-            let face = font.shaping_face()?;
+            let face = &shaping_faces[face_index];
             let units_per_em = face.units_per_em();
             if units_per_em <= 0 {
                 return Err("Font has an invalid units-per-em value".to_owned());
