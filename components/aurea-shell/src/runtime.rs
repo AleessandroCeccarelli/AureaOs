@@ -23,7 +23,7 @@ use aurea_desktop_api::desktop::{
 };
 use aurea_desktop_api::desktop_interaction::{
     DesktopInteraction, DesktopInteractionReceiver, DesktopSelectionController,
-    PowerConfirmationController, PowerConfirmationPresentation,
+    LocalePreferenceController, PowerConfirmationController, PowerConfirmationPresentation,
 };
 use aurea_desktop_api::input::{
     DesktopPointerBehaviorController, DesktopPointerBehaviorSettings, InputDeviceId,
@@ -58,6 +58,7 @@ pub struct ShellRuntime {
     pending_desktop_interactions: VecDeque<DesktopInteraction>,
     desktop_selection: DesktopSelectionController,
     power_confirmation: PowerConfirmationController,
+    locale_preference: LocalePreferenceController,
     power_request_receiver: Option<Receiver<PowerRequestSnapshot>>,
     pending_power_request: Option<PowerRequestSnapshot>,
     power_confirmation_handle: Option<ShellConfirmationHandle<LogindBackend>>,
@@ -143,6 +144,7 @@ impl ShellRuntime {
             pending_desktop_interactions: VecDeque::new(),
             desktop_selection: DesktopSelectionController::default(),
             power_confirmation: PowerConfirmationController::default(),
+            locale_preference: LocalePreferenceController::default(),
             power_request_receiver: None,
             pending_power_request: None,
             power_confirmation_handle: None,
@@ -295,6 +297,7 @@ impl ShellRuntime {
     ) -> Result<(), ShellError> {
         self.desktop_selection = interactions.selection_controller();
         self.power_confirmation = interactions.power_confirmation_controller();
+        self.locale_preference = interactions.locale_preference_controller();
 
         while self.state() == ShellState::Running {
             match receiver.recv_timeout(Duration::from_millis(50)) {
@@ -483,9 +486,11 @@ impl ShellRuntime {
                 self.desktop.panels.show_context_menu(position);
             }
             DesktopInteraction::SetLocale { language_tag } => {
-                if let Err(error) = self.apply_locale_tag(&language_tag) {
+                let result = self.apply_locale_tag(&language_tag);
+                if let Err(error) = &result {
                     eprintln!("AureaOS: {error}");
                 }
+                self.locale_preference.complete(language_tag, result);
             }
             DesktopInteraction::OpenSystemSettings => {
                 self.desktop.launcher.close();
