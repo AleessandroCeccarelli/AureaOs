@@ -9,7 +9,10 @@ use std::{
     fs::{self, OpenOptions},
     io::{self, Write},
     path::PathBuf,
+    sync::atomic::{AtomicU64, Ordering},
 };
+
+static NEXT_TEMPORARY_ID: AtomicU64 = AtomicU64::new(0);
 
 use aurea_human_interfaces::localization::Locale;
 
@@ -56,7 +59,8 @@ impl LocalePreferencesStore {
             "locale config path has no parent",
         ))?;
         fs::create_dir_all(parent)?;
-        let temporary = self.path.with_extension(format!("conf.{}.{}.tmp", std::process::id(), std::thread::current().name().unwrap_or("shell")));
+        let temporary_id = NEXT_TEMPORARY_ID.fetch_add(1, Ordering::Relaxed);
+        let temporary = self.path.with_extension(format!("conf.{}.{temporary_id}.tmp", std::process::id()));
         let mut options = OpenOptions::new();
         options.write(true).create_new(true);
         #[cfg(unix)]
