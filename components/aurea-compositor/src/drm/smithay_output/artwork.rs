@@ -1002,6 +1002,8 @@ impl SmithayDrmOutput {
         }
         self.desktop_artwork_cache
             .retain_asset_keys("system:snap-assist-title", &retained);
+        self.desktop_artwork_snapshots
+            .retain(|key, _| key.asset_id != "system:snap-assist-title" || retained.contains(key));
         Ok(())
     }
 
