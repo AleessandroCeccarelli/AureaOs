@@ -154,7 +154,8 @@ pub enum SettingsText {
     Language,
     LanguageDescription,
     Italian,
-    English,
+    EnglishUnitedStates,
+    EnglishUnitedKingdom,
     PowerShutdown,
     PowerRestart,
     PowerSuspend,
@@ -206,7 +207,8 @@ impl SettingsText {
                 "Lingua utilizzata nell'interfaccia di AureaOS"
             }
             (Locale::Italian, Self::Italian) => "Italiano",
-            (Locale::Italian, Self::EnglishUnitedStates) => "Inglese",
+            (Locale::Italian, Self::EnglishUnitedStates) => "Inglese (Stati Uniti)",
+            (Locale::Italian, Self::EnglishUnitedKingdom) => "Inglese (Regno Unito)",
             (Locale::Italian, Self::PowerShutdown) => "Spegni",
             (Locale::Italian, Self::PowerRestart) => "Riavvia",
             (Locale::Italian, Self::PowerSuspend) => "Standby",
@@ -255,7 +257,8 @@ impl SettingsText {
                 "Language used by the AureaOS interface"
             }
             (Locale::EnglishUnitedStates, Self::Italian) => "Italian",
-            (Locale::EnglishUnitedStates, Self::EnglishUnitedStates) => "English",
+            (Locale::EnglishUnitedStates, Self::EnglishUnitedStates) => "English (United States)",
+            (Locale::EnglishUnitedStates, Self::EnglishUnitedKingdom) => "English (United Kingdom)",
             (Locale::EnglishUnitedStates, Self::PowerShutdown) => "Shut down",
             (Locale::EnglishUnitedStates, Self::PowerRestart) => "Restart",
             (Locale::EnglishUnitedStates, Self::PowerSuspend) => "Sleep",
