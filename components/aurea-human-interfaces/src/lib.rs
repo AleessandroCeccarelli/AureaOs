@@ -15,8 +15,10 @@ pub mod layout;
 pub mod localization;
 pub mod settings;
 pub mod symbols;
+pub mod theme;
 
 pub use controls::{ControlId, ControlRole, ControlState, FocusOrder, Widget};
 pub use geometry::{Insets, Point, Rect, Size};
 pub use layout::{PersonalizationLayout, Viewport};
 pub use symbols::{SymbolName, SymbolSource, SymbolVariant};
+pub use theme::{RgbaColor, resolve_color, resolve_color_token};
