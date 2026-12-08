@@ -313,3 +313,62 @@ mod tests {
         ).is_err());
     }
 }
+
+
+/// Composites one already-decoded animated emoji into a compositor-owned
+/// RGBA canvas and returns the delay until its next frame boundary.
+///
+/// Decoding and animation ownership stay outside this function: callers
+/// submit work to aurea-media's bounded worker, retain the returned
+/// AnimatedEmoji, and schedule only the returned delay.
+pub(crate) fn draw_animated_emoji(
+    emoji: &emoji::AnimatedEmoji,
+    pixels: &mut [u8],
+    canvas_width: usize,
+    canvas_height: usize,
+    elapsed: std::time::Duration,
+    left: i32,
+    top: i32,
+) -> Result<Option<std::time::Duration>, String> {
+    emoji.draw_at(
+        pixels,
+        canvas_width,
+        canvas_height,
+        elapsed,
+        left,
+        top,
+    )?;
+    Ok(emoji.next_frame_delay(elapsed))
+}
+
+/// Composites one FreeType color glyph at its text baseline.
+///
+/// This stays separate from Rustybuzz/fontdue monochrome shaping so color
+/// bitmaps are never accidentally converted to grayscale coverage.
+pub(crate) fn draw_color_emoji_glyph(
+    pixels: &mut [u8],
+    canvas_width: usize,
+    canvas_height: usize,
+    bitmap: &[u8],
+    bitmap_width: usize,
+    bitmap_rows: usize,
+    pitch: isize,
+    bitmap_left: i32,
+    bitmap_top: i32,
+    baseline_x: i32,
+    baseline_y: i32,
+) -> Result<(), String> {
+    emoji::draw_color_glyph(
+        pixels,
+        canvas_width,
+        canvas_height,
+        bitmap,
+        bitmap_width,
+        bitmap_rows,
+        pitch,
+        bitmap_left,
+        bitmap_top,
+        baseline_x,
+        baseline_y,
+    )
+}
