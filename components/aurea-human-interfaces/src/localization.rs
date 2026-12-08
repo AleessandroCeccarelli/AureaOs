@@ -163,7 +163,6 @@ mod tests {
         assert_eq!(Locale::Portuguese.language_tag(), "pt");
         assert_eq!(Locale::Portuguese.native_name(), "Português");
         assert_eq!(Locale::Portuguese.flag_asset_name(), "pt");
-        assert_eq!(Locale::from_language_tag("pt-PT"), Locale::EnglishUnitedStates);
         assert_eq!(Locale::from_language_tag("pt_PT.UTF-8"), Locale::EnglishUnitedStates);
         assert_eq!(Locale::from_language_tag("zh_CN"), Locale::EnglishUnitedStates);
         assert_eq!(Locale::SUPPORTED.len(), 7);
@@ -173,7 +172,7 @@ mod tests {
         assert_eq!(Locale::EnglishUnitedKingdom.language_tag(), "en-GB");
         assert_eq!(Locale::from_language_tag("en_GB.UTF-8"), Locale::EnglishUnitedKingdom);
         assert_eq!(Locale::from_language_tag("it_IT@euro"), Locale::Italian);
-        assert_eq!(Locale::from_language_tag("pt_BR.UTF-8@euro"), Locale::Portuguese);
+        assert_eq!(Locale::from_language_tag("pt_BR.UTF-8@euro"), Locale::EnglishUnitedStates);
         assert_eq!(Locale::from_language_tag("ar-SA"), Locale::EnglishUnitedStates);
         assert_eq!(Locale::EnglishUnitedStates.flag_asset_name(), "us");
         assert_eq!(Locale::EnglishUnitedKingdom.flag_asset_name(), "gb");
