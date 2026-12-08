@@ -86,10 +86,11 @@ Initial locale set: Italian; English (United States and United Kingdom); German;
 1. Shared locale registry, canonical language tags and fallback behavior. (Implemented.)
 2. Persisted language preference and host-locale detection for all supported locales. (Implemented.)
 3. Initial Settings message catalogs for the selected languages. (Implemented; UK English uses the US English catalog for now.)
-4. Native Settings window, sidebar, category navigation and search.
-5. Connect existing appearance, pointer, touchpad, display and Night Light controls.
-6. Add service-backed Network, Bluetooth, Sound and Power sections as their services become available.
-7. Add accessibility, privacy/security and About details.
+4. Runtime locale propagation to Launcher power controls and the initial Settings and Power Confirmation artwork. (Implemented.)
+5. Native Settings window, sidebar, category navigation and search.
+6. Connect existing appearance, pointer, touchpad, display and Night Light controls.
+7. Add service-backed Network, Bluetooth, Sound and Power sections as their services become available.
+8. Add accessibility, privacy/security and About details.
 
 A section may be visible before every feature is implemented, but unavailable controls must be clearly marked and must not pretend to work.
 
@@ -97,7 +98,8 @@ A section may be visible before every feature is implemented, but unavailable co
 
 - [ ] Settings follows the AureaOS theme tokens in Light and Dark.
 - [ ] The navigation and content hierarchy is familiar and easy to scan.
-- [ ] Each locale has a complete translation catalog for every visible Settings label.
+- [x] Initial Settings message catalogs cover all current Settings identifiers for Italian, US English, German, French, Spanish, Brazilian Portuguese, Dutch, Polish, Russian, Japanese and Simplified Chinese. UK English currently falls back to the US English catalog.
+- [ ] Every future Settings label and every first-party surface is connected to the shared locale at runtime.
 - [ ] The Settings language picker enumerates `Locale::SUPPORTED` and displays each `Locale::native_name()`.
 - [ ] Selecting a language updates the active shell locale and persists the canonical tag without changing keyboard layout.
 - [ ] Future RTL locales mirror layout and text direction across every first-party surface before being enabled.
