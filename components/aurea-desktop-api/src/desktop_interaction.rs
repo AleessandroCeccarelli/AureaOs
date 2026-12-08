@@ -376,6 +376,16 @@ mod tests {
     use super::*;
 
     #[test]
+    fn locale_selection_is_delivered_as_a_canonical_tag() {
+        let (sender, receiver) = desktop_interaction_channel();
+        sender.set_locale("en-GB").unwrap();
+        assert_eq!(
+            receiver.try_recv(),
+            Ok(DesktopInteraction::SetLocale { language_tag: "en-GB".to_owned() })
+        );
+    }
+
+    #[test]
     fn channel_delivers_interactions_in_order() {
         let (sender, receiver) = desktop_interaction_channel();
         sender
