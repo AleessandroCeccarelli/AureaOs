@@ -12,6 +12,7 @@ use aurea_desktop_api::{
     desktop_interaction::{DesktopPanelKind, PowerAction},
 };
 use smithay::backend::renderer::gles::GlesRenderer;
+use aurea_human_interfaces::localization::{Locale, SettingsText};
 
 use aurea_desktop_api::desktop::DesktopTrashState;
 
@@ -817,6 +818,7 @@ impl SmithayDrmOutput {
                     scene.context_menu_theme(),
                     window_management_preferences,
                     active_workspace,
+                    scene.locale(),
                 )?),
             );
         }
@@ -1561,6 +1563,7 @@ fn overview_panel_snapshot(
     theme: DesktopTheme,
     window_management: aurea_desktop_api::window_management::WindowManagementPreferences,
     active_workspace: usize,
+    locale: Locale,
 ) -> Result<ShmBufferSnapshot, String> {
     const WIDTH: usize = 256;
     const HEIGHT: usize = 160;
@@ -1717,7 +1720,7 @@ fn overview_panel_snapshot(
                 &mut pixels,
                 WIDTH,
                 HEIGHT,
-                "Impostazioni",
+                SettingsText::WindowTitle.resolve(locale),
                 92,
                 40,
                 12.0,
@@ -1727,24 +1730,24 @@ fn overview_panel_snapshot(
                 &mut pixels,
                 WIDTH,
                 HEIGHT,
-                "Gestione finestre",
+                SettingsText::WindowManagement.resolve(locale),
                 92,
                 58,
                 8.0,
                 foreground,
             )?;
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Snap", 98, 72, 8.0, foreground)?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, SettingsText::SnapEnabled.resolve(locale), 98, 72, 8.0, foreground)?;
             draw_ui_text(
                 &mut pixels,
                 WIDTH,
                 HEIGHT,
-                "Tiling automatico",
+                SettingsText::AutomaticTilingEnabled.resolve(locale),
                 98,
                 102,
                 8.0,
                 foreground,
             )?;
-            let workspace_label = format!("Desktop {}", active_workspace + 1);
+            let workspace_label = format!("{} {}", SettingsText::ActiveWorkspace.resolve(locale), active_workspace + 1);
             draw_ui_text(
                 &mut pixels,
                 WIDTH,
@@ -1758,25 +1761,40 @@ fn overview_panel_snapshot(
         }
         DesktopPanelKind::PowerConfirmation => {
             use aurea_desktop_api::power::{PowerAction, PowerRequestState};
-            let (title, question, confirm_label, foreground, secondary) = match power_confirmation {
+            let foreground = [38, 48, 62];
+            let secondary = [82, 88, 98];
+            let (title, question, confirm_label) = match power_confirmation {
                 Some(request) => {
                     let (title, confirm_label) = match request.action {
-                        PowerAction::Shutdown => ("Arrestare il sistema?", "Arresta"),
-                        PowerAction::Restart => ("Riavviare il sistema?", "Riavvia"),
-                        PowerAction::Suspend => ("Sospendere il sistema?", "Sospendi"),
+                        PowerAction::Shutdown => (
+                            SettingsText::ConfirmShutdown.resolve(locale),
+                            SettingsText::PowerShutdown.resolve(locale),
+                        ),
+                        PowerAction::Restart => (
+                            SettingsText::ConfirmRestart.resolve(locale),
+                            SettingsText::PowerRestart.resolve(locale),
+                        ),
+                        PowerAction::Suspend => (
+                            SettingsText::ConfirmSuspend.resolve(locale),
+                            SettingsText::PowerSuspend.resolve(locale),
+                        ),
                     };
                     let question = match request.state {
-                        PowerRequestState::AwaitingConfirmation => "Confermi questa operazione?",
-                        PowerRequestState::Processing => "Operazione in corso...",
-                        PowerRequestState::Accepted => "Operazione accettata",
-                        PowerRequestState::Cancelled => "Operazione annullata",
-                        PowerRequestState::Denied => "Operazione non autorizzata",
-                        PowerRequestState::Failed => "Operazione non riuscita",
-                        PowerRequestState::Expired => "Richiesta scaduta",
+                        PowerRequestState::AwaitingConfirmation => SettingsText::ConfirmAction.resolve(locale),
+                        PowerRequestState::Processing => SettingsText::PowerRequestPending.resolve(locale),
+                        PowerRequestState::Accepted => SettingsText::PowerRequestAccepted.resolve(locale),
+                        PowerRequestState::Cancelled => SettingsText::PowerRequestCancelled.resolve(locale),
+                        PowerRequestState::Denied => SettingsText::PowerRequestDenied.resolve(locale),
+                        PowerRequestState::Failed => SettingsText::PowerRequestFailed.resolve(locale),
+                        PowerRequestState::Expired => SettingsText::PowerRequestExpired.resolve(locale),
                     };
-                    (title, question, confirm_label, [38, 48, 62], [82, 88, 98])
+                    (title, question, confirm_label)
                 }
-                None => ("Gestione alimentazione", "Richiesta non disponibile", "Esegui", [38, 48, 62], [82, 88, 98]),
+                None => (
+                    SettingsText::Power.resolve(locale),
+                    SettingsText::PowerUnavailable.resolve(locale),
+                    SettingsText::PowerShutdown.resolve(locale),
+                ),
             };
             // Spacious centered hierarchy: the Fluent glyph is composited as a
             // separate high-resolution element above this quiet neutral surface.
@@ -1788,7 +1806,7 @@ fn overview_panel_snapshot(
                 fill_panel_rect(&mut pixels, 24, 119, 124, 151, [0, 120, 212, 255]);
                 fill_panel_rect(&mut pixels, 132, 119, 232, 151, [220, 220, 220, 255]);
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, confirm_label, 56, 139, 10.0, [255, 255, 255])?;
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Annulla", 160, 139, 10.0, foreground)?;
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, SettingsText::Cancel.resolve(locale), 160, 139, 10.0, foreground)?;
             }
         }
         DesktopPanelKind::ContextMenu => {}
