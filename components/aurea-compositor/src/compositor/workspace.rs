@@ -140,12 +140,13 @@ impl AureaCompositor {
         if previous_workspace == workspace {
             return false;
         }
-        // Snap Assist is scoped to the workspace that produced its candidates.
-        self.snap_assist = None;
         self.desktop_selections[previous_workspace] = self.desktop_selection.selected_item();
         if !self.window_manager.switch_workspace(workspace) {
             return false;
         }
+        // Snap Assist is scoped to the workspace that produced its candidates.
+        // Clear it only after the window manager has accepted the transition.
+        self.snap_assist = None;
         // Keep desktop appearance and visible application surfaces on the
         // same workspace identity before scheduling the next frame.
         if !self.desktop_manager.switch_workspace(workspace) {
@@ -479,6 +480,9 @@ impl AureaCompositor {
             return false;
         }
 
+        // Moving a proposed window away from the active workspace invalidates
+        // its Snap Assist candidate; reconcile before the next scene is drawn.
+        self.reconcile_snap_assist_candidates();
         self.focus_surface(self.window_manager.active_workspace_surface());
         self.refresh_pointer_focus_at_current_location();
         self.request_all_output_frames();
