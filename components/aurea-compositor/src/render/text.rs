@@ -236,7 +236,7 @@ mod tests {
 
     #[test]
     fn bidi_runs_preserve_utf8_boundaries_across_paragraphs_and_numbers() {
-        let text = concat!["אבג 123", "\\n", "AureaOS"];
+        let text = concat!["אבג 123", "\n", "AureaOS"];
         let runs = super::bidi_visual_runs(text);
         assert!(runs.len() >= 2);
         for (range, _) in runs {
