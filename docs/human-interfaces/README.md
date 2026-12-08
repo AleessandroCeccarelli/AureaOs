@@ -71,6 +71,10 @@ Changes to visual values should be made consistently across the token system rat
 
 The future shared UI library should consume these foundations instead of duplicating design decisions in each component. The desktop API exposes the resolved system theme and semantic color-token identifiers; Human Interfaces remains the owner of actual visual values and reusable presentation components.
 
+## Application integration contract
+
+All first-party applications must follow the [Application Appearance Contract](APPLICATION-APPEARANCE-CONTRACT.md). They request the resolved theme and accessibility state through `aurea-desktop-api::appearance::AppearanceProvider`, then consume semantic color roles owned by Human Interfaces. Applications must not define private system palettes or hard-code theme colors.
+
 ## Color direction
 
 AureaOS follows Windows 11 color continuity: neutral light and dark surfaces, graphite text, subtle neutral borders and a familiar blue interactive accent. Large interface surfaces remain neutral; blue is reserved for actions, selection, links and focus. Brand artwork may retain its own approved identity colors, but warm gold is not a general-purpose UI accent.
