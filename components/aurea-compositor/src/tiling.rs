@@ -12,6 +12,7 @@
 pub mod drag;
 pub mod snap_layout;
 pub mod snap_bar;
+pub mod snap_assist;
 
 /// Window placement policy selected for a workspace.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
