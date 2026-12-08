@@ -193,7 +193,7 @@ struct AppearanceState {
 ///
 /// This is an in-process contract. Cross-process delivery remains the
 /// responsibility of the desktop service transport.
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct AppearanceController {
     state: Arc<Mutex<AppearanceState>>,
 }
