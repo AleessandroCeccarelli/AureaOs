@@ -15,13 +15,13 @@ use aurea_desktop_api::{
     desktop::DockPresentationController, desktop_interaction::desktop_interaction_channel,
     display::DisplayColorController, keyboard::KeyboardLayoutId, tiling::TilingSettingsController,
 };
+use aurea_desktop_api::input::{
+    desktop_pointer_behavior_channel, pointer_settings_channel, touchpad_settings_channel,
+};
 #[cfg(feature = "drm")]
 use aurea_desktop_api::{
     desktop_interaction::DesktopInteractionSender,
-    input::{
-        DesktopPointerBehaviorCommand, PointerSettingsCommand, TouchpadSettingsCommand,
-        desktop_pointer_behavior_channel, pointer_settings_channel, touchpad_settings_channel,
-    },
+    input::{DesktopPointerBehaviorCommand, PointerSettingsCommand, TouchpadSettingsCommand},
 };
 use smithay::reexports::calloop::EventLoop;
 #[cfg(feature = "drm")]
