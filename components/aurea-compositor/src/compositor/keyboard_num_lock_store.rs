@@ -9,7 +9,10 @@ use std::{
     fs::{self, OpenOptions},
     io::{self, Write},
     path::{Path, PathBuf},
+    sync::atomic::{AtomicU64, Ordering},
 };
+
+static NEXT_TEMP_ID: AtomicU64 = AtomicU64::new(0);
 
 /// Stores the user's Num Lock preference separately from the keyboard layout.
 pub(super) struct KeyboardNumLockStore {
@@ -84,31 +87,44 @@ fn persist(path: &Path, enabled: bool) -> io::Result<()> {
         io::Error::new(io::ErrorKind::InvalidInput, "Num Lock settings path has no parent")
     })?;
     fs::create_dir_all(parent)?;
-    let temporary = path.with_extension(format!("conf.{}.tmp", std::process::id()));
-    let mut options = OpenOptions::new();
-    options.create(true).truncate(true).write(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o600);
-    }
-    let mut file = options.open(&temporary)?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        file.set_permissions(fs::Permissions::from_mode(0o600))?;
-    }
-    writeln!(file, "enabled={enabled}")?;
-    file.sync_all()?;
-    drop(file);
-    if let Err(error) = fs::rename(&temporary, path) {
+    // A unique same-directory file prevents concurrent writers from truncating
+    // one another's temporary data and keeps the final rename atomic.
+    let temporary = path.with_extension(format!(
+        "conf.{}.{}.tmp",
+        std::process::id(),
+        NEXT_TEMP_ID.fetch_add(1, Ordering::Relaxed)
+    ));
+
+    let result = (|| {
+        let mut options = OpenOptions::new();
+        options.create_new(true).write(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
+        }
+
+        let mut file = options.open(&temporary)?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            file.set_permissions(fs::Permissions::from_mode(0o600))?;
+        }
+        writeln!(file, "enabled={enabled}")?;
+        file.sync_all()?;
+        drop(file);
+
+        fs::rename(&temporary, path)?;
+        if let Ok(directory) = OpenOptions::new().read(true).open(parent) {
+            let _ = directory.sync_all();
+        }
+        Ok(())
+    })();
+
+    if result.is_err() {
         let _ = fs::remove_file(&temporary);
-        return Err(error);
     }
-    if let Ok(directory) = OpenOptions::new().read(true).open(parent) {
-        let _ = directory.sync_all();
-    }
-    Ok(())
+    result
 }
 
 #[cfg(test)]
