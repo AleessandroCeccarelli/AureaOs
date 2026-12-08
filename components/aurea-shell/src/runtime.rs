@@ -489,12 +489,12 @@ impl ShellRuntime {
             DesktopInteraction::ShowContextMenu { position } => {
                 self.desktop.panels.show_context_menu(position);
             }
-            DesktopInteraction::SetLocale { language_tag } => {
-                let result = self.apply_locale_tag(&language_tag);
+            DesktopInteraction::SetLocale { ref language_tag } => {
+                let result = self.apply_locale_tag(language_tag);
                 if let Err(error) = &result {
                     eprintln!("AureaOS: {error}");
                 }
-                self.locale_preference.complete(language_tag, result);
+                self.locale_preference.complete(language_tag.clone(), result);
             }
             DesktopInteraction::OpenSystemSettings => {
                 self.desktop.launcher.close();
