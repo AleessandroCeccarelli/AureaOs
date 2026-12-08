@@ -20,12 +20,11 @@ pub enum SnapLayoutPreset {
 }
 
 impl SnapLayoutPreset {
-    /// Returns the primary zone for the selected layout.
+    /// Returns every placement zone in visual order (left-to-right, top-to-bottom).
     ///
-    /// The two-column and three-area layouts share a large leading zone.
-    /// The four-area layout uses the upper-left quadrant. Remaining zones are
-    /// intentionally left untouched for explicit placement or Snap Assist.
-    pub fn primary_zone(self, output: TileRect, gap: i32) -> Option<TileRect> {
+    /// The first zone is always the primary zone used by the initial Snap
+    /// placement. Remaining zones are candidates for explicit Snap Assist.
+    pub fn zones(self, output: TileRect, gap: i32) -> Option<Vec<TileRect>> {
         if output.width <= 0 || output.height <= 0 {
             return None;
         }
@@ -36,28 +35,68 @@ impl SnapLayoutPreset {
             output.width.saturating_sub(gap.saturating_mul(2)),
             output.height.saturating_sub(gap.saturating_mul(2)),
         )?;
-        match self {
-            Self::TwoColumns => TileRect::new(
-                inner.x,
-                inner.y,
-                inner.width.saturating_sub(gap) / 2,
-                inner.height,
-            ),
-            // Three-area layouts reserve a wide primary column on the left
-            // and two stacked secondary zones on the right.
-            Self::ThreeAreas => TileRect::new(
-                inner.x,
-                inner.y,
-                inner.width.saturating_sub(gap) * 2 / 3,
-                inner.height,
-            ),
-            Self::FourAreas => TileRect::new(
-                inner.x,
-                inner.y,
-                inner.width.saturating_sub(gap) / 2,
-                inner.height.saturating_sub(gap) / 2,
-            ),
-        }
+
+        let zones = match self {
+            Self::TwoColumns => {
+                let available = inner.width.saturating_sub(gap);
+                let leading = available / 2;
+                let trailing = available.saturating_sub(leading);
+                vec![
+                    TileRect::new(inner.x, inner.y, leading, inner.height)?,
+                    TileRect::new(
+                        inner.x.saturating_add(leading).saturating_add(gap),
+                        inner.y,
+                        trailing,
+                        inner.height,
+                    )?,
+                ]
+            }
+            Self::ThreeAreas => {
+                let available = inner.width.saturating_sub(gap);
+                let primary = available.saturating_mul(2) / 3;
+                let secondary = available.saturating_sub(primary);
+                let right_x = inner.x.saturating_add(primary).saturating_add(gap);
+                let available_height = inner.height.saturating_sub(gap);
+                let top = available_height / 2;
+                let bottom = available_height.saturating_sub(top);
+                vec![
+                    TileRect::new(inner.x, inner.y, primary, inner.height)?,
+                    TileRect::new(right_x, inner.y, secondary, top)?,
+                    TileRect::new(
+                        right_x,
+                        inner.y.saturating_add(top).saturating_add(gap),
+                        secondary,
+                        bottom,
+                    )?,
+                ]
+            }
+            Self::FourAreas => {
+                let available_width = inner.width.saturating_sub(gap);
+                let left = available_width / 2;
+                let right = available_width.saturating_sub(left);
+                let available_height = inner.height.saturating_sub(gap);
+                let top = available_height / 2;
+                let bottom = available_height.saturating_sub(top);
+                let right_x = inner.x.saturating_add(left).saturating_add(gap);
+                let bottom_y = inner.y.saturating_add(top).saturating_add(gap);
+                vec![
+                    TileRect::new(inner.x, inner.y, left, top)?,
+                    TileRect::new(right_x, inner.y, right, top)?,
+                    TileRect::new(inner.x, bottom_y, left, bottom)?,
+                    TileRect::new(right_x, bottom_y, right, bottom)?,
+                ]
+            }
+        };
+
+        zones.iter().all(|zone| zone.width > 0 && zone.height > 0).then_some(zones)
+    }
+
+    /// Returns the primary zone for the selected layout.
+    ///
+    /// The first zone is the initial placement; remaining zones are reserved
+    /// for later explicit placement or Snap Assist.
+    pub fn primary_zone(self, output: TileRect, gap: i32) -> Option<TileRect> {
+        self.zones(output, gap)?.into_iter().next()
     }
 }
 
@@ -119,6 +158,39 @@ mod tests {
                     .unwrap()
                     .height
         );
+    }
+
+    #[test]
+    fn exposes_all_two_column_zones_without_overlap() {
+        let zones = SnapLayoutPreset::TwoColumns.zones(output(), 8).unwrap();
+        assert_eq!(zones.len(), 2);
+        assert_eq!(zones[0].x, 108);
+        assert_eq!(zones[1].x, zones[0].x + zones[0].width + 8);
+        assert_eq!(zones[1].x + zones[1].width, 2012);
+        assert_eq!(zones[0].height, zones[1].height);
+    }
+
+    #[test]
+    fn exposes_three_area_primary_and_stacked_secondary_zones() {
+        let zones = SnapLayoutPreset::ThreeAreas.zones(output(), 8).unwrap();
+        assert_eq!(zones.len(), 3);
+        assert_eq!(zones[0].width, 1264);
+        assert_eq!(zones[1].x, zones[2].x);
+        assert_eq!(zones[1].y, zones[0].y);
+        assert_eq!(zones[2].y, zones[1].y + zones[1].height + 8);
+        assert_eq!(zones[2].y + zones[2].height, 1114);
+    }
+
+    #[test]
+    fn exposes_four_quadrants_in_reading_order() {
+        let zones = SnapLayoutPreset::FourAreas.zones(output(), 8).unwrap();
+        assert_eq!(zones.len(), 4);
+        assert_eq!(zones[0].x, zones[2].x);
+        assert_eq!(zones[1].x, zones[3].x);
+        assert_eq!(zones[0].y, zones[1].y);
+        assert_eq!(zones[2].y, zones[3].y);
+        assert!(zones[1].x > zones[0].x);
+        assert!(zones[2].y > zones[0].y);
     }
 
     #[test]
