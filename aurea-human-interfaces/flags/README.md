@@ -12,7 +12,7 @@ MIT license. The upstream license is retained in `source/LICENSE`.
 | de-DE | de | Deutsch |
 | fr-FR | fr | Français |
 | es-ES | es | Español |
-| pt-BR | br | Português (Brasil) |
+| pt | pt | Português |
 | nl-NL | nl | Nederlands |
 | pl-PL | pl | Polski |
 | ru-RU | ru | Русский |
@@ -20,7 +20,7 @@ MIT license. The upstream license is retained in `source/LICENSE`.
 | zh-CN | cn | 简体中文 |
 
 Flags are representative locale markers, not language identifiers. The UI must
-always show the native language name. US and UK English remain distinct.
+always show the native language name. US and UK English remain distinct. Portuguese uses a language-level `pt` identifier and a generic display name; the current catalog follows European Portuguese wording. The Portuguese flag is only a visual hint, not a regional locale identifier.
 
 Arabic and other RTL languages are intentionally deferred until AureaOS has
 complete right-to-left layout and translation support.
