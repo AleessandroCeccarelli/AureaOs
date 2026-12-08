@@ -629,18 +629,24 @@ impl SmithayDrmOutput {
 
         // Render the Launcher structure above the approved Colosseum photograph.
         // This is intentionally presentation-only until Shell input and Quaero are wired.
+        let locale_revision = scene
+            .locale()
+            .language_tag()
+            .bytes()
+            .fold(0_u64, |hash, byte| hash.wrapping_mul(31).wrapping_add(u64::from(byte)));
         let content_key = DesktopIconTextureKey {
             asset_id: "system:aurea-launcher-content",
-            revision: match scene.context_menu_theme() {
-                DesktopTheme::Light => 1,
-                DesktopTheme::Dark => 2,
-            },
+            revision: (locale_revision << 2)
+                | match scene.context_menu_theme() {
+                    DesktopTheme::Light => 1,
+                    DesktopTheme::Dark => 2,
+                },
             pixel_size: 256,
         };
         if !self.desktop_artwork_snapshots.contains_key(&content_key) {
             self.desktop_artwork_snapshots.insert(
                 content_key,
-                Some(launcher_content_snapshot(scene.context_menu_theme())?),
+                Some(launcher_content_snapshot(scene.context_menu_theme(), scene.locale())?),
             );
         }
         let content_snapshot = self
@@ -1909,7 +1915,7 @@ fn overview_panel_snapshot(
 /// Builds the first real Launcher content layer without inventing app entries.
 /// Search and section labels are visual scaffolding until Shell input and Quaero
 /// provide live state; no result or favorite is fabricated here.
-fn launcher_content_snapshot(theme: DesktopTheme) -> Result<ShmBufferSnapshot, String> {
+fn launcher_content_snapshot(theme: DesktopTheme, locale: Locale) -> Result<ShmBufferSnapshot, String> {
     const WIDTH: usize = 256;
     const HEIGHT: usize = 192;
     let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
@@ -1936,7 +1942,7 @@ fn launcher_content_snapshot(theme: DesktopTheme) -> Result<ShmBufferSnapshot, S
         &mut pixels,
         WIDTH,
         HEIGHT,
-        "Cerca applicazioni e impostazioni",
+        SettingsText::LauncherSearchPlaceholder.resolve(locale),
         29,
         39,
         8.0,
@@ -1947,7 +1953,7 @@ fn launcher_content_snapshot(theme: DesktopTheme) -> Result<ShmBufferSnapshot, S
         &mut pixels,
         WIDTH,
         HEIGHT,
-        "Preferiti",
+        SettingsText::Favorites.resolve(locale),
         20,
         76,
         10.0,
@@ -1958,7 +1964,7 @@ fn launcher_content_snapshot(theme: DesktopTheme) -> Result<ShmBufferSnapshot, S
         &mut pixels,
         WIDTH,
         HEIGHT,
-        "Tutte le applicazioni",
+        SettingsText::AllApplications.resolve(locale),
         20,
         108,
         10.0,
