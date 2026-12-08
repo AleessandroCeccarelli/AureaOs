@@ -103,11 +103,15 @@ impl AureaCompositor {
             .map(|(index, (surface, _))| (format!("candidate-{index}"), surface.clone()))
             .collect();
 
-        let dragged_id = visible
+        let Some(dragged_index) = visible
             .iter()
             .position(|(surface, _)| surface == dragged_surface)
-            .map(|index| format!("candidate-{index}"))
-            .unwrap_or_default();
+        else {
+            self.snap_assist = None;
+            self.request_all_output_frames();
+            return;
+        };
+        let dragged_id = format!("candidate-{dragged_index}");
 
         let offer = SnapAssistOffer::new(
             preset,
