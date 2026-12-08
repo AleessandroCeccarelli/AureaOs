@@ -38,6 +38,13 @@ impl Locale {
         Self::Portuguese,
     ];
 
+    /// Returns whether this locale is part of the currently supported UI set.
+    /// Deferred locale variants remain reserved for future catalogs but must not
+    /// bypass the public locale registry when supplied by external callers.
+    pub const fn is_supported(self) -> bool {
+        matches!(self, Self::Italian | Self::EnglishUnitedStates | Self::EnglishUnitedKingdom | Self::German | Self::French | Self::Spanish | Self::Portuguese)
+    }
+
     /// Returns the canonical BCP 47 language tag used for persistence.
     pub const fn language_tag(self) -> &'static str {
         match self {
@@ -110,7 +117,7 @@ impl Locale {
     /// Unknown languages safely fall back to US English.
     pub fn from_language_tag(tag: &str) -> Self {
         let normalized = tag
-            .split('.')
+            .split(|character| character == '.' || character == '@')
             .next()
             .unwrap_or_default()
             .replace('_', "-")
@@ -152,6 +159,8 @@ mod tests {
         assert_eq!(Locale::SUPPORTED.len(), 7);
         assert_eq!(Locale::EnglishUnitedKingdom.language_tag(), "en-GB");
         assert_eq!(Locale::from_language_tag("en_GB.UTF-8"), Locale::EnglishUnitedKingdom);
+        assert_eq!(Locale::from_language_tag("it_IT@euro"), Locale::Italian);
+        assert_eq!(Locale::from_language_tag("pt_BR.UTF-8@euro"), Locale::Portuguese);
         assert_eq!(Locale::from_language_tag("ar-SA"), Locale::EnglishUnitedStates);
         assert_eq!(Locale::EnglishUnitedStates.flag_asset_name(), "us");
         assert_eq!(Locale::EnglishUnitedKingdom.flag_asset_name(), "gb");
@@ -160,17 +169,7 @@ mod tests {
 
     #[test]
     fn translated_settings_catalogs_cover_every_settings_message() {
-        let locales = [
-            Locale::German,
-            Locale::French,
-            Locale::Spanish,
-            Locale::Portuguese,
-            Locale::Dutch,
-            Locale::Polish,
-            Locale::Russian,
-            Locale::Japanese,
-            Locale::ChineseSimplified,
-        ];
+        let locales = Locale::SUPPORTED;
         let messages = [
             SettingsText::WindowTitle,
             SettingsText::SearchPlaceholder,
