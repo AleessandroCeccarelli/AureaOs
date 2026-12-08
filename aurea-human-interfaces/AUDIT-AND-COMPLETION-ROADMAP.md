@@ -37,7 +37,7 @@ The hierarchy is documented in [Human Interfaces](README.md) and [Design System]
 | Fides folders | v5 family with 14 semantic locations, light/dark variants, open/drop states and SVG sprite | Runtime loading and visual validation in Fides |
 | Symbols | Curated Fluent UI subset: 89 concepts and 178 SVG variants | Verify semantic mappings; define API, packaging, fallback and loader |
 | Cursors | Nine original SVG masters; generated AureaOS-Light and AureaOS-Dark Xcursor themes are built into the Fedora image; Smithay GLES presenter loads themed frames asynchronously and has a built-in arrow fallback | Validate pointer visibility, hotspot, scaling and animation on physical DRM/GLES hardware |
-| Fonts | Noto Sans, Noto Color Emoji, Noto Sans Math, Noto Sans Symbols 2 and Source Code Pro with upstream notices | Validate temporary fallback coverage and runtime packaging; proprietary Aurea Sans is deferred |
+| Fonts | Noto Sans, Noto Color Emoji, Noto Sans Math, Noto Sans Symbols 2 and Source Code Pro with upstream notices; shared outline-font shaping and grapheme-safe fallback are implemented in the compositor | Complete the dedicated Noto Color Emoji color-glyph rasterization/compositing path; validate broad emoji sequences, fallback coverage, scaling and runtime packaging; proprietary Aurea Sans is deferred |
 | Sounds | 16 original procedural source effects plus review preview, manifest, usage guide and license | Runtime OGA conversion, event completion, listening review and shell integration |
 | Wallpapers | Nine wallpaper images | Validate dimensions, image quality, focal points and multi-display crops |
 | Illustrations | Three original SVG illustrations | Add only when a real product flow requires them |
