@@ -372,3 +372,64 @@ pub(crate) fn draw_color_emoji_glyph(
         baseline_y,
     )
 }
+
+
+/// Compositor-side owner for bounded animated emoji decoding and playback.
+///
+/// Call `collect_ready` from the normal compositor dispatch path, then
+/// `draw` only for visible emoji. The returned delay is the sole animation
+/// redraw deadline; no timer or background rendering thread is created here.
+pub(crate) struct EmojiRenderer {
+    cache: emoji::EmojiAnimationCache,
+}
+
+impl EmojiRenderer {
+    pub(crate) fn new() -> std::io::Result<Self> {
+        Ok(Self {
+            cache: emoji::EmojiAnimationCache::new()?,
+        })
+    }
+
+    pub(crate) fn request(
+        &mut self,
+        key: impl Into<String>,
+        format: aurea_media::AnimationFormat,
+        encoded: Vec<u8>,
+        limits: aurea_media::DecodeLimits,
+    ) -> Result<(), String> {
+        self.cache.request(key, format, encoded, limits)
+    }
+
+    pub(crate) fn collect_ready(&mut self) {
+        self.cache.collect_ready();
+    }
+
+    pub(crate) fn draw(
+        &self,
+        key: &str,
+        pixels: &mut [u8],
+        canvas_width: usize,
+        canvas_height: usize,
+        elapsed: std::time::Duration,
+        left: i32,
+        top: i32,
+    ) -> Result<Option<std::time::Duration>, String> {
+        self.cache.draw(
+            key,
+            pixels,
+            canvas_width,
+            canvas_height,
+            elapsed,
+            left,
+            top,
+        )
+    }
+
+    pub(crate) fn remove(&mut self, key: &str) {
+        self.cache.remove(key);
+    }
+
+    pub(crate) fn active_len(&self) -> usize {
+        self.cache.active_len()
+    }
+}
