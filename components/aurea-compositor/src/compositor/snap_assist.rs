@@ -85,13 +85,27 @@ impl SnapAssistSession {
     /// Removes candidates that have been unmapped, destroyed, or hidden by a
     /// workspace change. The remaining offer keeps its zones and restarts
     /// selection at the first still-valid candidate.
-    fn retain_visible_candidates(&mut self, visible: &[WlSurface]) -> bool {
-        let previous_count = self.candidates.len();
-        self.candidates.retain(|(_, surface, _)| {
-            surface.alive() && visible.iter().any(|candidate| candidate == surface)
-        });
-        let candidates_changed = self.candidates.len() != previous_count;
-        if !candidates_changed {
+    fn retain_visible_candidates(&mut self, visible: &[(WlSurface, TileRect)]) -> bool {
+        let previous = std::mem::take(&mut self.candidates);
+        let mut refreshed = Vec::with_capacity(previous.len());
+        let mut changed = false;
+
+        for (id, surface, old_bounds) in previous {
+            if !surface.alive() {
+                changed = true;
+                continue;
+            }
+            if let Some((_, bounds)) = visible.iter().find(|(candidate, _)| candidate == &surface)
+            {
+                changed |= old_bounds != *bounds;
+                refreshed.push((id, surface, *bounds));
+            } else {
+                changed = true;
+            }
+        }
+
+        self.candidates = refreshed;
+        if !changed {
             return false;
         }
 
@@ -172,10 +186,17 @@ impl AureaCompositor {
             return true;
         }
 
-        let visible: Vec<WlSurface> = self
+        let visible: Vec<(WlSurface, TileRect)> = self
             .window_manager
             .visible_toplevels_with_location()
-            .map(|(toplevel, _)| toplevel.wl_surface().clone())
+            .filter_map(|(toplevel, _)| {
+                let surface = toplevel.wl_surface().clone();
+                let (location, size) = self
+                    .window_manager
+                    .mapped_toplevel_drag_geometry(&surface)?;
+                let bounds = TileRect::new(location.0, location.1, size.0, size.1)?;
+                Some((surface, bounds))
+            })
             .collect();
         let changed = self
             .snap_assist
