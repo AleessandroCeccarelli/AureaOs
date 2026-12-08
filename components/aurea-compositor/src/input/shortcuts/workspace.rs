@@ -83,3 +83,115 @@ pub(super) fn resolve(keysym: u32, modifiers: ModifiersState) -> Option<Shortcut
         _ => None,
     }
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use smithay::input::keyboard::keysyms;
+
+    fn modifiers(
+        logo: bool,
+        ctrl: bool,
+        alt: bool,
+        shift: bool,
+    ) -> ModifiersState {
+        ModifiersState {
+            logo,
+            ctrl,
+            alt,
+            shift,
+            ..ModifiersState::default()
+        }
+    }
+
+    #[test]
+    fn standalone_super_resolves_to_launcher() {
+        let no_modifiers = modifiers(false, false, false, false);
+
+        assert_eq!(
+            resolve(keysyms::KEY_Super_L, no_modifiers),
+            Some(ShortcutAction::ToggleLauncher)
+        );
+        assert_eq!(
+            resolve(keysyms::KEY_Super_R, no_modifiers),
+            Some(ShortcutAction::ToggleLauncher)
+        );
+    }
+
+    #[test]
+    fn super_tab_opens_overview_without_triggering_launcher() {
+        assert_eq!(
+            resolve(
+                keysyms::KEY_Tab,
+                modifiers(true, false, false, false)
+            ),
+            Some(ShortcutAction::ShowOverview)
+        );
+    }
+
+    #[test]
+    fn super_z_opens_snap_layouts() {
+        assert_eq!(
+            resolve(
+                keysyms::KEY_z,
+                modifiers(true, false, false, false)
+            ),
+            Some(ShortcutAction::ShowSnapLayouts)
+        );
+    }
+
+    #[test]
+    fn super_ctrl_arrows_switch_virtual_workspaces() {
+        assert_eq!(
+            resolve(
+                keysyms::KEY_Left,
+                modifiers(true, true, false, false)
+            ),
+            Some(ShortcutAction::PreviousWorkspace)
+        );
+        assert_eq!(
+            resolve(
+                keysyms::KEY_Right,
+                modifiers(true, true, false, false)
+            ),
+            Some(ShortcutAction::NextWorkspace)
+        );
+    }
+
+    #[test]
+    fn modified_super_variants_do_not_resolve_to_launcher() {
+        assert_eq!(
+            resolve(
+                keysyms::KEY_Super_L,
+                modifiers(false, true, false, false)
+            ),
+            None
+        );
+        assert_eq!(
+            resolve(
+                keysyms::KEY_Super_R,
+                modifiers(false, false, true, false)
+            ),
+            None
+        );
+    }
+
+    #[test]
+    fn ordinary_application_shortcuts_are_not_intercepted() {
+        assert_eq!(
+            resolve(
+                keysyms::KEY_c,
+                modifiers(false, true, false, false)
+            ),
+            None
+        );
+        assert_eq!(
+            resolve(
+                keysyms::KEY_v,
+                modifiers(false, true, false, false)
+            ),
+            None
+        );
+    }
+}
