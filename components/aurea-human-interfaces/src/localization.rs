@@ -26,14 +26,6 @@ pub enum Locale {
     ChineseSimplified,
 }
 
-/// Reading direction for a localized interface.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-pub enum TextDirection {
-    #[default]
-    LeftToRight,
-    RightToLeft,
-}
-
 impl Locale {
     /// Every locale currently recognized by AureaOS, in Settings display order.
     pub const SUPPORTED: [Self; 12] = [
@@ -105,16 +97,6 @@ impl Locale {
             Self::Russian => "ru",
             Self::Japanese => "jp",
             Self::ChineseSimplified => "cn",
-        }
-    }
-
-    /// Returns the text direction required by this locale.
-    ///
-    /// This is a presentation hint; renderers must still implement mirrored
-    /// layout and bidirectional text before claiming full RTL support.
-    pub const fn text_direction(self) -> TextDirection {
-        match self {
-            _ => TextDirection::LeftToRight,
         }
     }
 
