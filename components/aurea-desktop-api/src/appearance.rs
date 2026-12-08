@@ -8,7 +8,10 @@
 //! Actual color values remain owned by AureaOS Human Interfaces tokens. This
 //! contract exposes stable semantic roles, not duplicated palette literals.
 
-use std::sync::mpsc::Receiver;
+use std::sync::{
+    Arc, Mutex,
+    mpsc::{self, Receiver, Sender},
+};
 
 /// System-managed environmental adaptation, separate from the Light/Dark theme.
 pub mod lumen;
@@ -165,6 +168,168 @@ pub struct AppearanceSnapshot {
 /// Implementations must provide an initial snapshot and notify subscribers
 /// whenever the resolved appearance or an accessibility preference changes.
 pub trait AppearanceProvider: Send + Sync {
+    /// Returns the most recently published system appearance.
     fn snapshot(&self) -> AppearanceSnapshot;
+
+    /// Subscribes to appearance changes and immediately receives the current snapshot.
+    ///
+    /// The initial value closes the race between reading `snapshot()` and
+    /// registering for updates. Consumers may therefore subscribe first and
+    /// use the first received value as their initial state.
     fn subscribe(&self) -> Receiver<AppearanceSnapshot>;
+}
+
+#[derive(Default)]
+struct AppearanceState {
+    snapshot: Option<AppearanceSnapshot>,
+    subscribers: Vec<Sender<AppearanceSnapshot>>,
+}
+
+/// In-process publisher for the system appearance contract.
+///
+/// The shell or appearance service owns this controller and publishes resolved
+/// snapshots. Applications receive read-only subscriptions through
+/// `AppearanceProvider`; they cannot mutate system appearance themselves.
+///
+/// This is an in-process contract. Cross-process delivery remains the
+/// responsibility of the desktop service transport.
+#[derive(Clone, Default)]
+pub struct AppearanceController {
+    state: Arc<Mutex<AppearanceState>>,
+}
+
+impl AppearanceController {
+    /// Creates a controller with the supplied initial system snapshot.
+    pub fn new(initial: AppearanceSnapshot) -> Self {
+        Self {
+            state: Arc::new(Mutex::new(AppearanceState {
+                snapshot: Some(initial),
+                subscribers: Vec::new(),
+            })),
+        }
+    }
+
+    /// Publishes a fully resolved system snapshot to every active subscriber.
+    ///
+    /// Returns `true` only when the effective state changed. Disconnected
+    /// subscribers are pruned during publication.
+    pub fn publish(&self, snapshot: AppearanceSnapshot) -> bool {
+        let mut state = self
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+
+        if state.snapshot == Some(snapshot) {
+            return false;
+        }
+
+        state.snapshot = Some(snapshot);
+        state
+            .subscribers
+            .retain(|subscriber| subscriber.send(snapshot).is_ok());
+        true
+    }
+}
+
+impl AppearanceProvider for AppearanceController {
+    fn snapshot(&self) -> AppearanceSnapshot {
+        let state = self
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+
+        state
+            .snapshot
+            .expect("AppearanceController must be initialized with a snapshot")
+    }
+
+    fn subscribe(&self) -> Receiver<AppearanceSnapshot> {
+        let (sender, receiver) = mpsc::channel();
+        let mut state = self
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+
+        // A subscriber always receives the current value before later updates.
+        if let Some(snapshot) = state.snapshot {
+            let _ = sender.send(snapshot);
+        }
+        state.subscribers.push(sender);
+        receiver
+    }
+}
+
+impl Default for ThemePreference {
+    fn default() -> Self {
+        Self::System
+    }
+}
+
+impl Default for ColorScheme {
+    fn default() -> Self {
+        Self::Light
+    }
+}
+
+impl Default for AppearanceSnapshot {
+    fn default() -> Self {
+        Self {
+            preference: ThemePreference::System,
+            color_scheme: ColorScheme::Light,
+            palette: PaletteId::Aurea,
+            form: FormProfile::Aurea,
+            reduced_motion: false,
+            reduced_transparency: false,
+            high_contrast: false,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{
+        AppearanceController, AppearanceProvider, AppearanceSnapshot, ColorScheme,
+        ThemePreference,
+    };
+
+    #[test]
+    fn subscribers_receive_initial_snapshot_and_subsequent_changes() {
+        let controller = AppearanceController::new(AppearanceSnapshot::default());
+        let receiver = controller.subscribe();
+
+        assert_eq!(receiver.recv().unwrap(), AppearanceSnapshot::default());
+
+        let updated = AppearanceSnapshot {
+            preference: ThemePreference::Dark,
+            color_scheme: ColorScheme::Dark,
+            ..AppearanceSnapshot::default()
+        };
+        assert!(controller.publish(updated));
+        assert_eq!(receiver.recv().unwrap(), updated);
+        assert_eq!(controller.snapshot(), updated);
+    }
+
+    #[test]
+    fn publishing_an_unchanged_snapshot_does_not_emit_redundant_updates() {
+        let initial = AppearanceSnapshot::default();
+        let controller = AppearanceController::new(initial);
+        let receiver = controller.subscribe();
+
+        assert!(!controller.publish(initial));
+        assert_eq!(receiver.try_iter().count(), 1);
+    }
+
+    #[test]
+    fn disconnected_subscribers_are_pruned_on_publication() {
+        let controller = AppearanceController::new(AppearanceSnapshot::default());
+        let receiver = controller.subscribe();
+        drop(receiver);
+
+        let updated = AppearanceSnapshot {
+            high_contrast: true,
+            ..AppearanceSnapshot::default()
+        };
+        assert!(controller.publish(updated));
+        assert_eq!(controller.state.lock().unwrap().subscribers.len(), 0);
+    }
 }
