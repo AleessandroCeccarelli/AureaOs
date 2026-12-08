@@ -238,7 +238,7 @@ impl AureaCompositor {
         let mut seat_state = SeatState::new();
         let seat = seat_state.new_wl_seat(display, "seat0");
 
-        Self {
+        let mut compositor = Self {
             dock_presentation,
             compositor_state,
             display_handle: display.clone(),
@@ -309,6 +309,11 @@ impl AureaCompositor {
             cursor_asset_warmup_until: None,
             pointer_recenter_pending: false,
         }
+        // Import persisted workspace layouts before the first event-loop sync.
+        // The revision counters are initialized from the current controller,
+        // so relying on change detection here would skip this initial snapshot.
+        compositor.sync_tiling_settings();
+        compositor
     }
 
     /// Returns the Smithay shared-memory protocol state.
