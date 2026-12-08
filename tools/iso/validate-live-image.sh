@@ -72,6 +72,7 @@ unsquashfs -no-progress -no-xattrs -d "$TEMP/rootfs" "$TEMP/squashfs.img" \
     etc/pam.d/aurea-desktop etc/os-release etc/systemd/system/multi-user.target.wants/aurea-desktop.service \
     etc/systemd/system/getty@tty1.service \
     etc/systemd/system/getty@tty2.service.d/override.conf \
+    etc/systemd/system/getty.target.wants/getty@tty2.service \
     etc/systemd/system/default.target \
     etc/sudoers.d/aurea-recovery etc/passwd etc/group \
     usr/lib64/security/pam_permit.so usr/lib64/security/pam_systemd.so \
