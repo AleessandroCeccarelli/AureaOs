@@ -532,3 +532,6 @@ Window-move and manual-divider resize grabs now capture the workspace in which t
 
 
 **Snap Assist candidate lifecycle — 8 December 2026:** an open offer is now reconciled after Wayland surface commits and tab-group pruning. Unmapped, destroyed, or no-longer-visible candidates are removed from the offer; surviving candidates have their current geometry refreshed so pointer hit targets and placement never rely on stale bounds. Selection restarts on the first remaining candidate, and the panel closes automatically when no actionable candidate/zone pair remains. A workspace mismatch also closes the offer. This is a source change only; formatting, tests, build, cargo check, CI and ISO validation remain intentionally deferred until the consolidated Fedora pull.
+
+
+**Snap Assist workspace transition safety — 8 December 2026:** workspace switching now preserves an open Snap Assist offer when the window manager rejects the requested transition, and clears it only after the workspace change succeeds. Moving a proposed toplevel to another workspace immediately reconciles the offer, removing that candidate or dismissing the panel when no valid choices remain. Source changes only; consolidated Fedora validation remains deferred until pull.
