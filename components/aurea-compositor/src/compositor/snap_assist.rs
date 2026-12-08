@@ -173,6 +173,44 @@ fn contains(rect: TileRect, x: i32, y: i32) -> bool {
 }
 
 impl AureaCompositor {
+    /// Dismisses an offer when its owning logical output disappears or changes
+    /// geometry during a committed output reconciliation.
+    pub(super) fn reconcile_snap_assist_output(&mut self) -> bool {
+        let Some(session_output) = self.snap_assist.as_ref().map(|session| session.output) else {
+            return false;
+        };
+
+        let output_still_matches = self
+            .output_manager
+            .registry()
+            .iter()
+            .filter(|output| output.is_enabled())
+            .filter_map(|output| {
+                let bounds = self
+                    .output_manager
+                    .logical_bounds(output.id())
+                    .ok()
+                    .flatten()?;
+                let origin = bounds.origin();
+                let size = bounds.size();
+                TileRect::new(
+                    i32::try_from(origin.x).ok()?,
+                    i32::try_from(origin.y).ok()?,
+                    size.width,
+                    size.height,
+                )
+            })
+            .any(|bounds| bounds == session_output);
+
+        if output_still_matches {
+            return false;
+        }
+
+        self.snap_assist = None;
+        self.request_all_output_frames();
+        true
+    }
+
     /// Reconciles an open Snap Assist offer with the current workspace and
     /// live mapped toplevel set. Stale Wayland surface handles never remain
     /// selectable after an unmap, destroy, or workspace transition.
