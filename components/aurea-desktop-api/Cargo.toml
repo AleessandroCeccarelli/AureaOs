@@ -13,5 +13,4 @@ license = "GPL-3.0-or-later"
 
 [dependencies]
 aurea-capture = { path = "../aurea-capture" }
-aurea-human-interfaces = { path = "../aurea-human-interfaces" }
 serde = { version = "1", features = ["derive"] }
