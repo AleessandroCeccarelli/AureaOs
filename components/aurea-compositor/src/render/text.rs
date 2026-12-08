@@ -15,7 +15,7 @@
 //! does not yet implement UAX #9 L3 combining-mark reordering or L4 mirroring;
 //! RTL support is therefore an internal foundation, not a user-facing feature.
  //!
- //! #OgniGlifoAlSuoPosto: prima si rispettano i confini Unicode, poi si disegna.
+//! #OgniGlifoAlSuoPosto: prima si rispettano i confini Unicode, poi si disegna.
 
 mod font_set;
 
