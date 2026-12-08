@@ -8,7 +8,7 @@
 use std::sync::mpsc::{self, Receiver, SendError, Sender, TryRecvError};
 
 use crate::desktop::DesktopContextMenuCommand;
-pub use Locale;
+pub use aurea_human_interfaces::localization::Locale;
 pub use crate::power::{PowerAction, PowerRequestState};
 
 /// Immutable semantic content for the native power-confirmation surface.
