@@ -80,9 +80,7 @@ impl AureaCompositor {
                 {
                     compositor.pending_launcher_key = None;
                     compositor.consumed_shortcut_keys.remove(&keycode);
-                    let _ = compositor.desktop_interactions.send(
-                        aurea_desktop_api::desktop_interaction::DesktopInteraction::ToggleLauncher,
-                    );
+                    let _ = compositor.handle_keyboard_shortcut(key.modified_sym(), *modifiers);
                     return FilterResult::Intercept(());
                 }
 
