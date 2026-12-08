@@ -13,15 +13,73 @@
 pub enum Locale {
     Italian,
     #[default]
-    English,
+    EnglishUnitedStates,
+    EnglishUnitedKingdom,
+    German,
+    French,
+    Spanish,
+    Portuguese,
+    Dutch,
+    Polish,
+    Russian,
+    Japanese,
+    ChineseSimplified,
+    Arabic,
 }
 
 impl Locale {
-    /// Returns the canonical BCP 47 language tag.
+    /// Every locale currently recognized by AureaOS, in Settings display order.
+    pub const SUPPORTED: [Self; 13] = [
+        Self::Italian,
+        Self::EnglishUnitedStates,
+        Self::EnglishUnitedKingdom,
+        Self::German,
+        Self::French,
+        Self::Spanish,
+        Self::Portuguese,
+        Self::Dutch,
+        Self::Polish,
+        Self::Russian,
+        Self::Japanese,
+        Self::ChineseSimplified,
+        Self::Arabic,
+    ];
+
+    /// Returns the canonical BCP 47 language tag used for persistence.
     pub const fn language_tag(self) -> &'static str {
         match self {
             Self::Italian => "it-IT",
-            Self::English => "en-US",
+            Self::EnglishUnitedStates => "en-US",
+            Self::EnglishUnitedKingdom => "en-GB",
+            Self::German => "de-DE",
+            Self::French => "fr-FR",
+            Self::Spanish => "es-ES",
+            Self::Portuguese => "pt-BR",
+            Self::Dutch => "nl-NL",
+            Self::Polish => "pl-PL",
+            Self::Russian => "ru-RU",
+            Self::Japanese => "ja-JP",
+            Self::ChineseSimplified => "zh-CN",
+            Self::Arabic => "ar-SA",
+        }
+    }
+
+    /// Returns the language's native display name.
+    pub const fn native_name(self) -> &'static str {
+        match self {
+            Self::Italian => "Italiano",
+            Self::EnglishUnitedStates => "English (United States)",
+            Self::EnglishUnitedKingdom => "English (United Kingdom)",
+            Self::German => "Deutsch",
+            Self::French => "Français",
+            Self::Spanish => "Español",
+            Self::Portuguese => "Português (Brasil)",
+            Self::Dutch => "Nederlands",
+            Self::Polish => "Polski",
+            Self::Russian => "Русский",
+            Self::Japanese => "日本語",
+            Self::ChineseSimplified => "简体中文",
+            Self::Arabic => "العربية",
         }
     }
 
@@ -36,20 +94,29 @@ impl Locale {
             .unwrap_or_default()
     }
 
-    /// Resolves a system language tag to one of the currently supported locales.
-    ///
-    /// Regional variants are accepted; unsupported languages use English until
-    /// an explicit supported-language preference is selected.
+    /// Resolves a language tag by language and recognized regional preference.
+    /// Unknown languages safely fall back to US English.
     pub fn from_language_tag(tag: &str) -> Self {
-        let language = tag
-            .split(['-', '_', '.'])
+        let normalized = tag
+            .split('.')
             .next()
             .unwrap_or_default()
+            .replace('_', "-")
             .to_ascii_lowercase();
-
-        match language.as_str() {
-            "it" => Self::Italian,
-            "en" => Self::English,
+        match normalized.as_str() {
+            "it" | "it-it" => Self::Italian,
+            "en-gb" | "en-uk" => Self::EnglishUnitedKingdom,
+            "en" | "en-us" => Self::EnglishUnitedStates,
+            "de" | "de-de" => Self::German,
+            "fr" | "fr-fr" => Self::French,
+            "es" | "es-es" => Self::Spanish,
+            "pt" | "pt-br" | "pt-pt" => Self::Portuguese,
+            "nl" | "nl-nl" => Self::Dutch,
+            "pl" | "pl-pl" => Self::Polish,
+            "ru" | "ru-ru" => Self::Russian,
+            "ja" | "ja-jp" => Self::Japanese,
+            "zh" | "zh-cn" | "zh-hans" => Self::ChineseSimplified,
+            "ar" | "ar-sa" => Self::Arabic,
             _ => Self::default(),
         }
     }
@@ -139,7 +206,7 @@ impl SettingsText {
                 "Lingua utilizzata nell'interfaccia di AureaOS"
             }
             (Locale::Italian, Self::Italian) => "Italiano",
-            (Locale::Italian, Self::English) => "Inglese",
+            (Locale::Italian, Self::EnglishUnitedStates) => "Inglese",
             (Locale::Italian, Self::PowerShutdown) => "Spegni",
             (Locale::Italian, Self::PowerRestart) => "Riavvia",
             (Locale::Italian, Self::PowerSuspend) => "Standby",
@@ -151,52 +218,55 @@ impl SettingsText {
             (Locale::Italian, Self::PowerRequestPending) => "Richiesta di alimentazione in corso",
             (Locale::Italian, Self::PowerRequestCancelled) => "Operazione annullata",
 
-            (Locale::English, Self::WindowTitle) => "Settings",
-            (Locale::English, Self::SearchPlaceholder) => "Search settings",
-            (Locale::English, Self::General) => "General",
-            (Locale::English, Self::Appearance) => "Appearance",
-            (Locale::English, Self::DisplayVideo) => "Display & Video",
-            (Locale::English, Self::Network) => "Network",
-            (Locale::English, Self::BluetoothDevices) => "Bluetooth & Devices",
-            (Locale::English, Self::Sound) => "Sound",
-            (Locale::English, Self::Power) => "Power",
-            (Locale::English, Self::KeyboardMouseTouchpad) => "Keyboard & Touchpad",
-            (Locale::English, Self::WindowManagement) => "Windows & Tiling",
-            (Locale::English, Self::WindowManagementDescription) => {
+            (Locale::EnglishUnitedStates, Self::WindowTitle) => "Settings",
+            (Locale::EnglishUnitedStates, Self::SearchPlaceholder) => "Search settings",
+            (Locale::EnglishUnitedStates, Self::General) => "General",
+            (Locale::EnglishUnitedStates, Self::Appearance) => "Appearance",
+            (Locale::EnglishUnitedStates, Self::DisplayVideo) => "Display & Video",
+            (Locale::EnglishUnitedStates, Self::Network) => "Network",
+            (Locale::EnglishUnitedStates, Self::BluetoothDevices) => "Bluetooth & Devices",
+            (Locale::EnglishUnitedStates, Self::Sound) => "Sound",
+            (Locale::EnglishUnitedStates, Self::Power) => "Power",
+            (Locale::EnglishUnitedStates, Self::KeyboardMouseTouchpad) => "Keyboard & Touchpad",
+            (Locale::EnglishUnitedStates, Self::WindowManagement) => "Windows & Tiling",
+            (Locale::EnglishUnitedStates, Self::WindowManagementDescription) => {
                 "Arrange windows and customize each workspace"
             }
-            (Locale::English, Self::SnapEnabled) => "Snap layouts",
-            (Locale::English, Self::SnapEnabledDescription) => {
+            (Locale::EnglishUnitedStates, Self::SnapEnabled) => "Snap layouts",
+            (Locale::EnglishUnitedStates, Self::SnapEnabledDescription) => {
                 "Enable edge snapping and window layout suggestions"
             }
-            (Locale::English, Self::AutomaticTilingEnabled) => "Automatic tiling",
-            (Locale::English, Self::AutomaticTilingEnabledDescription) => {
+            (Locale::EnglishUnitedStates, Self::AutomaticTilingEnabled) => "Automatic tiling",
+            (Locale::EnglishUnitedStates, Self::AutomaticTilingEnabledDescription) => {
                 "Automatically arrange windows in the active workspace"
             }
-            (Locale::English, Self::ActiveWorkspace) => "Active workspace",
-            (Locale::English, Self::TilingAutomatic) => "Automatic",
-            (Locale::English, Self::TilingManual) => "Manual",
-            (Locale::English, Self::TilingFloating) => "Floating windows",
-            (Locale::English, Self::TilingSplitDirection) => "Split direction",
-            (Locale::English, Self::TilingMasterRatio) => "Master ratio",
-            (Locale::English, Self::TilingGap) => "Window gap",
-            (Locale::English, Self::PrivacySecurity) => "Privacy & Security",
-            (Locale::English, Self::Accessibility) => "Accessibility",
-            (Locale::English, Self::About) => "About",
-            (Locale::English, Self::Language) => "Language",
-            (Locale::English, Self::LanguageDescription) => {
+            (Locale::EnglishUnitedStates, Self::ActiveWorkspace) => "Active workspace",
+            (Locale::EnglishUnitedStates, Self::TilingAutomatic) => "Automatic",
+            (Locale::EnglishUnitedStates, Self::TilingManual) => "Manual",
+            (Locale::EnglishUnitedStates, Self::TilingFloating) => "Floating windows",
+            (Locale::EnglishUnitedStates, Self::TilingSplitDirection) => "Split direction",
+            (Locale::EnglishUnitedStates, Self::TilingMasterRatio) => "Master ratio",
+            (Locale::EnglishUnitedStates, Self::TilingGap) => "Window gap",
+            (Locale::EnglishUnitedStates, Self::PrivacySecurity) => "Privacy & Security",
+            (Locale::EnglishUnitedStates, Self::Accessibility) => "Accessibility",
+            (Locale::EnglishUnitedStates, Self::About) => "About",
+            (Locale::EnglishUnitedStates, Self::Language) => "Language",
+            (Locale::EnglishUnitedStates, Self::LanguageDescription) => {
                 "Language used by the AureaOS interface"
             }
-            (Locale::English, Self::Italian) => "Italian",
-            (Locale::English, Self::English) => "English",
-            (Locale::English, Self::PowerShutdown) => "Shut down",
-            (Locale::English, Self::PowerRestart) => "Restart",
-            (Locale::English, Self::PowerSuspend) => "Sleep",
-            (Locale::English, Self::ConfirmShutdown) => "Shut down AureaOS?",
-            (Locale::English, Self::ConfirmRestart) => "Restart AureaOS?",
-            (Locale::English, Self::PowerUnavailable) => "Power service unavailable",
-            (Locale::English, Self::PowerRequestPending) => "Power request in progress",
-            (Locale::English, Self::PowerRequestCancelled) => "Operation cancelled",
+            (Locale::EnglishUnitedStates, Self::Italian) => "Italian",
+            (Locale::EnglishUnitedStates, Self::EnglishUnitedStates) => "English",
+            (Locale::EnglishUnitedStates, Self::PowerShutdown) => "Shut down",
+            (Locale::EnglishUnitedStates, Self::PowerRestart) => "Restart",
+            (Locale::EnglishUnitedStates, Self::PowerSuspend) => "Sleep",
+            (Locale::EnglishUnitedStates, Self::ConfirmShutdown) => "Shut down AureaOS?",
+            (Locale::EnglishUnitedStates, Self::ConfirmRestart) => "Restart AureaOS?",
+            (Locale::EnglishUnitedStates, Self::PowerUnavailable) => "Power service unavailable",
+            (Locale::EnglishUnitedStates, Self::PowerRequestPending) => "Power request in progress",
+            (Locale::EnglishUnitedStates, Self::PowerRequestCancelled) => "Operation cancelled",
+            // Until a locale has a complete catalog, use the complete English
+            // catalog rather than mixing translated and untranslated labels.
+            (_, text) => text.resolve(Locale::EnglishUnitedStates),
         }
     }
 }
@@ -208,13 +278,18 @@ mod tests {
     #[test]
     fn regional_language_tags_resolve_to_supported_languages() {
         assert_eq!(Locale::from_language_tag("it_IT.UTF-8"), Locale::Italian);
-        assert_eq!(Locale::from_language_tag("en-GB"), Locale::English);
+        assert_eq!(Locale::from_language_tag("en-GB"), Locale::EnglishUnitedKingdom);
     }
 
     #[test]
-    fn unsupported_languages_fall_back_to_english() {
-        assert_eq!(Locale::from_language_tag("fr-FR"), Locale::English);
-        assert_eq!(Locale::from_language_tag(""), Locale::English);
+    fn supported_languages_are_recognized_and_unknown_languages_fall_back_to_english() {
+        assert_eq!(Locale::from_language_tag("fr-FR"), Locale::French);
+        assert_eq!(Locale::from_language_tag(""), Locale::EnglishUnitedStates);
+        assert_eq!(Locale::from_language_tag("de_DE.UTF-8"), Locale::German);
+        assert_eq!(Locale::from_language_tag("pt-BR"), Locale::Portuguese);
+        assert_eq!(Locale::from_language_tag("zh_CN"), Locale::ChineseSimplified);
+        assert_eq!(Locale::SUPPORTED.len(), 13);
+        assert_eq!(Locale::EnglishUnitedKingdom.language_tag(), "en-GB");
     }
 
     #[test]
@@ -224,17 +299,17 @@ mod tests {
             "Impostazioni"
         );
         assert_eq!(
-            SettingsText::WindowTitle.resolve(Locale::English),
+            SettingsText::WindowTitle.resolve(Locale::EnglishUnitedStates),
             "Settings"
         );
         assert_eq!(SettingsText::Network.resolve(Locale::Italian), "Rete");
-        assert_eq!(SettingsText::Network.resolve(Locale::English), "Network");
+        assert_eq!(SettingsText::Network.resolve(Locale::EnglishUnitedStates), "Network");
         assert_eq!(
             SettingsText::WindowManagement.resolve(Locale::Italian),
             "Finestre e tiling"
         );
         assert_eq!(
-            SettingsText::WindowManagement.resolve(Locale::English),
+            SettingsText::WindowManagement.resolve(Locale::EnglishUnitedStates),
             "Windows & Tiling"
         );
         assert_eq!(
@@ -242,13 +317,13 @@ mod tests {
             "Spegni"
         );
         assert_eq!(
-            SettingsText::PowerShutdown.resolve(Locale::English),
+            SettingsText::PowerShutdown.resolve(Locale::EnglishUnitedStates),
             "Shut down"
         );
         assert_eq!(
             SettingsText::PowerSuspend.resolve(Locale::Italian),
             "Standby"
         );
-        assert_eq!(SettingsText::PowerSuspend.resolve(Locale::English), "Sleep");
+        assert_eq!(SettingsText::PowerSuspend.resolve(Locale::EnglishUnitedStates), "Sleep");
     }
 }
