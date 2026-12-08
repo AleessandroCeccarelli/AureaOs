@@ -564,12 +564,18 @@ impl WindowManager {
         let Some(window) = self.toplevels.iter_mut().find(|window| {
             window.surface.alive()
                 && window.mapped
+                && !window.minimized
                 && window.workspace == self.active_workspace
                 && window.surface.wl_surface() == surface
         }) else {
             return false;
         };
-        if window.restore_geometry.is_none() {
+        // Do not resend maximize configures when the window is already
+        // maximized; its saved geometry is the authoritative restore state.
+        if window.restore_geometry.is_some() {
+            return false;
+        }
+        {
             let geometry = Window::new_wayland_window(window.surface.clone()).geometry();
             window.restore_geometry = Some((window.location, geometry.size));
         }
@@ -586,11 +592,13 @@ impl WindowManager {
 
     /// Restores a maximized window to the geometry saved before maximization.
     pub fn restore_maximized_toplevel(&mut self, surface: &WlSurface) -> bool {
-        let Some(window) = self
-            .toplevels
-            .iter_mut()
-            .find(|window| window.surface.alive() && window.surface.wl_surface() == surface)
-        else {
+        let Some(window) = self.toplevels.iter_mut().find(|window| {
+            window.surface.alive()
+                && window.mapped
+                && !window.minimized
+                && window.workspace == self.active_workspace
+                && window.surface.wl_surface() == surface
+        }) else {
             return false;
         };
         let Some((location, size)) = window.restore_geometry.take() else {
