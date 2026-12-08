@@ -56,7 +56,7 @@ impl LocalePreferencesStore {
             "locale config path has no parent",
         ))?;
         fs::create_dir_all(parent)?;
-        let temporary = self.path.with_extension(format!("conf.{}.tmp", std::process::id()));
+        let temporary = self.path.with_extension(format!("conf.{}.{}.tmp", std::process::id(), std::thread::current().name().unwrap_or("shell")));
         let mut options = OpenOptions::new();
         options.write(true).create_new(true);
         #[cfg(unix)]
