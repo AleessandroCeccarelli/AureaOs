@@ -60,7 +60,9 @@ impl LocalePreferencesStore {
         ))?;
         fs::create_dir_all(parent)?;
         let temporary_id = NEXT_TEMPORARY_ID.fetch_add(1, Ordering::Relaxed);
-        let temporary = self.path.with_extension(format!("conf.{}.{temporary_id}.tmp", std::process::id()));
+        let temporary = self
+            .path
+            .with_extension(format!("conf.{}.{temporary_id}.tmp", std::process::id()));
         let mut options = OpenOptions::new();
         options.write(true).create_new(true);
         #[cfg(unix)]
@@ -69,7 +71,8 @@ impl LocalePreferencesStore {
             options.mode(0o600);
         }
         let mut file = options.open(&temporary)?;
-        let result = file.write_all(format!("locale={}\n", locale.language_tag()).as_bytes())
+        let result = file
+            .write_all(format!("locale={}\n", locale.language_tag()).as_bytes())
             .and_then(|()| file.sync_all());
         if let Err(error) = result {
             let _ = fs::remove_file(&temporary);
@@ -102,8 +105,12 @@ fn parse_locale(content: &str) -> Option<Locale> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use std::{fs, path::PathBuf, sync::atomic::{AtomicU64, Ordering}};
+    use super::{parse_locale, LocalePreferencesStore};
+    use std::{
+        fs,
+        path::PathBuf,
+        sync::atomic::{AtomicU64, Ordering},
+    };
 
     static NEXT_DIRECTORY: AtomicU64 = AtomicU64::new(0);
 
@@ -112,7 +119,10 @@ mod tests {
     impl TestDirectory {
         fn new() -> Self {
             let id = NEXT_DIRECTORY.fetch_add(1, Ordering::Relaxed);
-            let path = std::env::temp_dir().join(format!("aurea-shell-locale-{}-{id}", std::process::id()));
+            let path = std::env::temp_dir().join(format!(
+                "aurea-shell-locale-{}-{id}",
+                std::process::id()
+            ));
             let _ = fs::remove_dir_all(&path);
             fs::create_dir_all(&path).unwrap();
             Self(path)
@@ -120,13 +130,17 @@ mod tests {
     }
 
     impl Drop for TestDirectory {
-        fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); }
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
     }
 
     #[test]
     fn every_supported_locale_round_trips() {
         let directory = TestDirectory::new();
-        let store = LocalePreferencesStore { path: directory.0.join("aureaos/locale.conf") };
+        let store = LocalePreferencesStore {
+            path: directory.0.join("aureaos/locale.conf"),
+        };
         for locale in Locale::SUPPORTED {
             store.save(locale).unwrap();
             assert_eq!(store.load().unwrap(), Some(locale));
@@ -136,6 +150,9 @@ mod tests {
     #[test]
     fn rejects_unknown_locale_tags() {
         assert!(parse_locale("locale=zz-ZZ\n").is_none());
-        assert_eq!(parse_locale("locale=en-GB\n"), Some(Locale::EnglishUnitedKingdom));
+        assert_eq!(
+            parse_locale("locale=en-GB\n"),
+            Some(aurea_human_interfaces::localization::Locale::EnglishUnitedKingdom)
+        );
     }
 }
