@@ -106,6 +106,7 @@ fn parse_locale(content: &str) -> Option<Locale> {
 #[cfg(test)]
 mod tests {
     use super::{parse_locale, LocalePreferencesStore};
+    use aurea_human_interfaces::localization::Locale;
     use std::{
         fs,
         path::PathBuf,
