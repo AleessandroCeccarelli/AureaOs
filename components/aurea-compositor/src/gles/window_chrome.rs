@@ -284,6 +284,8 @@ impl GlesWindowChromeCache {
     /// Releases caption textures before the owning EGL context is destroyed.
     pub fn clear(&mut self) {
         self.background = None;
+        self.border = None;
+        self.active_scheme = None;
         self.minimize = None;
         self.maximize = None;
         self.close = None;
