@@ -535,3 +535,6 @@ Window-move and manual-divider resize grabs now capture the workspace in which t
 
 
 **Snap Assist workspace transition safety — 8 December 2026:** workspace switching now preserves an open Snap Assist offer when the window manager rejects the requested transition, and clears it only after the workspace change succeeds. Moving a proposed toplevel to another workspace immediately reconciles the offer, removing that candidate or dismissing the panel when no valid choices remain. Source changes only; consolidated Fedora validation remains deferred until pull.
+
+
+**Snap Assist output lifecycle — 8 December 2026:** after a successful transactional output reconciliation, the compositor now checks whether an enabled output still has the exact logical rectangle that owns the open offer. If the monitor is unplugged, disabled, or its logical geometry changes, Snap Assist is dismissed and surviving outputs are scheduled for redraw. Failed output publication keeps the previous topology and does not invalidate the offer. This source-only change has not been built or tested; Fedora validation remains scheduled after pull.
