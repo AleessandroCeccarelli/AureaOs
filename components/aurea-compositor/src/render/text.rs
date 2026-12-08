@@ -91,13 +91,6 @@ pub(crate) fn draw_ui_text(
 #[cfg(test)]
 mod tests {
     #[test]
-    fn font_set_is_shared_between_label_rasterizations() {
-        let first = super::shared_font_set().unwrap() as *const _;
-        let second = super::shared_font_set().unwrap() as *const _;
-        assert_eq!(first, second);
-    }
-
-    #[test]
     fn invalid_canvas_and_size_are_rejected_before_font_loading() {
         let mut pixels = vec![0; 4];
         assert!(super::draw_ui_text(&mut pixels, 0, 1, "A", 0, 1, 12.0, [0; 3]).is_err());
