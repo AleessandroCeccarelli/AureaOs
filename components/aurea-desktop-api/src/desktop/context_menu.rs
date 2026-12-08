@@ -17,7 +17,7 @@ pub enum DesktopContextMenuCommand {
 }
 
 impl DesktopContextMenuCommand {
-    /// Returns the user-facing Italian label for this command.
+    /// Returns the legacy Italian fallback label. The compositor resolves visible text through Human Interfaces catalogs.
     pub const fn label(self) -> &'static str {
         match self {
             Self::CreateFolder => "Crea cartella",
