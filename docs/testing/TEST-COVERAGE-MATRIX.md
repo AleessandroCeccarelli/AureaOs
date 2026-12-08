@@ -16,7 +16,7 @@ Fedora development machine; no result is implied by the presence of a test.
 | `aurea-color` | `tests/storage.rs` | Exact round-trip, content deduplication, invalid/oversized input, tampering, missing entries, removal and symlink protection |
 | `aurea-color` | `tests/profile_catalog.rs` | Import lifecycle, idempotency, system protection, export, assignment policy, subscriptions, removal constraints and neutral fallback |
 | `aurea-desktop-api` | `tests/power.rs` | Stable identifiers and complete request-state transition matrix |
-| `aurea-desktop` | `tests/locale_preferences_store.rs` | Supported locales, malformed/duplicate values, missing file, persistence and Unix permissions |
+| `aurea-shell` | `locale_preferences_store.rs` | Supported locale round-trip, unknown tags and private atomic persistence |
 | `aurea-desktop` | `tests/keyboard_layout_store.rs` | Layout and variant parsing, invalid fields, missing file and persistence |
 | `aurea-desktop` | `tests/color_configuration_manager.rs` | Display/configuration validation, assignment lifecycle, disconnect/reconnect and persistence |
 | `aurea-media` | `tests/decoder.rs` | Empty/oversized input, PNG decode, RGBA output, dimension/pixel/output limits and malformed data |
