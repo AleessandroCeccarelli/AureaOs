@@ -959,6 +959,54 @@ impl SmithayDrmOutput {
         if !scale.is_finite() || scale <= 0.0 {
             return Ok(());
         }
+        const THUMBNAIL_MAX_WIDTH: u32 = 160;
+        const THUMBNAIL_MAX_HEIGHT: u32 = 90;
+        let snapshots = scene.window_preview_snapshots(256, 256);
+        let mut retained_previews = Vec::new();
+        for ((candidate_id, revision, snapshot), bounds) in snapshots.iter().filter_map(|entry| {
+            presentation
+                .candidate_ids
+                .iter()
+                .position(|id| id == &entry.0)
+                .map(|index| (entry, presentation.candidate_bounds[index]))
+        }) {
+            let Ok(thumbnail) = snapshot.thumbnail(THUMBNAIL_MAX_WIDTH, THUMBNAIL_MAX_HEIGHT) else {
+                continue;
+            };
+            let key = DesktopIconTextureKey {
+                asset_id: "system:snap-assist-thumbnail",
+                revision: snap_assist_preview_revision(candidate_id, *revision),
+                pixel_size: THUMBNAIL_MAX_WIDTH,
+            };
+            self.desktop_artwork_cache
+                .prepare(renderer, key, thumbnail.clone())
+                .map_err(|error| error.to_string())?;
+            retained_previews.push(key);
+            let width = i32::try_from(thumbnail.width()).unwrap_or(THUMBNAIL_MAX_WIDTH as i32);
+            let height = i32::try_from(thumbnail.height()).unwrap_or(THUMBNAIL_MAX_HEIGHT as i32);
+            let location = (
+                f64::from(bounds.x.saturating_sub(presentation.output.x)) * scale,
+                f64::from(bounds.y.saturating_sub(presentation.output.y)) * scale,
+            );
+            if let Some(element) = self.desktop_artwork_cache.render_element(
+                &key,
+                location,
+                (
+                    (f64::from(width) * scale).round().max(1.0) as i32,
+                    (f64::from(height) * scale).round().max(1.0) as i32,
+                ),
+                scale,
+                smithay::backend::renderer::element::Kind::Unspecified,
+            ) {
+                elements.insert(0, element.into());
+            }
+        }
+        self.desktop_artwork_cache
+            .retain_asset_keys("system:snap-assist-thumbnail", &retained_previews);
+        self.desktop_artwork_snapshots.retain(|key, _| {
+            key.asset_id != "system:snap-assist-thumbnail" || retained_previews.contains(key)
+        });
+
         let mut retained = Vec::new();
         for (index, (bounds, title)) in presentation
             .candidate_bounds
@@ -1390,6 +1438,14 @@ fn workspace_number_snapshot(workspace: u8) -> Result<ShmBufferSnapshot, String>
     }
     ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
         .map_err(|error| format!("AureaOS workspace OSD is invalid: {error}"))
+}
+
+fn snap_assist_preview_revision(candidate_id: &str, revision: u64) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    candidate_id.hash(&mut hasher);
+    revision.hash(&mut hasher);
+    hasher.finish()
 }
 
 fn title_revision(title: &str, index: usize) -> u64 {
