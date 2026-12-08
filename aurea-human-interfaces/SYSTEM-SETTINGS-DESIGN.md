@@ -67,13 +67,13 @@ Light and Dark use the neutral Windows 11 color direction and shared Fluent-insp
 
 ## 6. Localization requirements
 
-Initial locale set: Italian; English (United States and United Kingdom); German; French; Spanish; Portuguese (Brazil); Dutch; Polish; Russian; Japanese; Simplified Chinese; and Arabic.
+Initial locale set: Italian; English (United States and United Kingdom); German; French; Spanish; Portuguese (Brazil); Dutch; Polish; Russian; Japanese; and Simplified Chinese.
 
 - Every user-visible string uses a stable message identifier; translated text is never used as a program identifier.
 - Locale identity and persisted preferences use canonical BCP 47 tags. English (United States) and English (United Kingdom) remain distinct regional choices.
-- The initial locale registry recognizes all 13 listed locale choices. Until a complete translation catalog is supplied for a locale, the interface falls back consistently to US English rather than mixing languages.
+- The initial locale registry recognizes all 12 listed locale choices. Until a complete translation catalog is supplied for a locale, the interface falls back consistently to US English rather than mixing languages.
 - Interface language is independent from keyboard layout; changing one must never silently change the other.
-- Arabic is marked as right-to-left in the shared locale registry. Renderers must mirror layout, alignment, navigation and bidirectional text before Arabic is considered fully localized; the direction flag alone is not full RTL support.
+- Right-to-left languages, including Arabic, are deferred until AureaOS has complete bidirectional text and mirrored-layout support. They are not included in the initial locale registry.
 - Locale tags are normalized by language, so regional variants such as `it_IT` and `en-GB` resolve correctly.
 - Language changes update all first-party shell and application surfaces consistently.
 - Dates, times, numbers, units and sorting follow the active locale rather than manually concatenated strings.
@@ -98,7 +98,7 @@ A section may be visible before every feature is implemented, but unavailable co
 - [ ] Each locale has a complete translation catalog for every visible Settings label.
 - [ ] The Settings language picker enumerates `Locale::SUPPORTED` and displays each `Locale::native_name()`.
 - [ ] Selecting a language updates the active shell locale and persists the canonical tag without changing keyboard layout.
-- [ ] RTL locales mirror layout and text direction across every first-party surface.
+- [ ] Future RTL locales mirror layout and text direction across every first-party surface before being enabled.
 - [ ] Switching language updates labels without changing the selected category.
 - [ ] Search and category navigation work with keyboard and pointer.
 - [ ] Existing settings APIs are connected to real controls.
