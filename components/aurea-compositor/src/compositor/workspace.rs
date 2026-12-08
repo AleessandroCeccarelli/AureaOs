@@ -216,8 +216,6 @@ impl AureaCompositor {
             return;
         }
 
-        let layout_preferences_changed =
-            !self.tiling_settings_initialized || revision != self.tiling_settings_revision;
         let snapshot = self.tiling_settings.snapshot();
         let window_preferences = self.tiling_settings.window_management().snapshot();
         let mut active_changed = false;
