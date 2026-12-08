@@ -177,7 +177,7 @@ impl AureaCompositor {
             .with_snap_assist(
                 self.snap_assist
                     .as_ref()
-                    .and_then(snap_assist::SnapAssistSession::presentation),
+                    .and_then(super::snap_assist::SnapAssistSession::presentation),
             )
             .with_cursor(
                 &self.cursor_image,
