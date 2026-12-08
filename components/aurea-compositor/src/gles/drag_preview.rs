@@ -142,6 +142,50 @@ impl GlesDragPreviewCache {
             }
         }
 
+        // Snap Bar cards share the drag-preview material and output transform.
+        // A brighter selected card gives immediate pointer feedback without
+        // introducing a second texture cache or renderer-specific UI state.
+        if let Some((bar, selected)) = preview.snap_bar {
+            for card in bar.cards {
+                let active = Some(card.preset) == selected;
+                append_rect(card.rect, if active { 0.62 } else { 0.30 });
+                let border = if active { 3 } else { 1 };
+                let edge_alpha = if active { 0.92 } else { 0.48 };
+                if let Some(top) = TileRect::new(
+                    card.rect.x,
+                    card.rect.y,
+                    card.rect.width,
+                    border.min(card.rect.height),
+                ) {
+                    append_rect(top, edge_alpha);
+                }
+                if let Some(bottom) = TileRect::new(
+                    card.rect.x,
+                    card.rect.y.saturating_add(card.rect.height.saturating_sub(border)),
+                    card.rect.width,
+                    border.min(card.rect.height),
+                ) {
+                    append_rect(bottom, edge_alpha);
+                }
+                if let Some(left) = TileRect::new(
+                    card.rect.x,
+                    card.rect.y,
+                    border.min(card.rect.width),
+                    card.rect.height,
+                ) {
+                    append_rect(left, edge_alpha);
+                }
+                if let Some(right) = TileRect::new(
+                    card.rect.x.saturating_add(card.rect.width.saturating_sub(border)),
+                    card.rect.y,
+                    border.min(card.rect.width),
+                    card.rect.height,
+                ) {
+                    append_rect(right, edge_alpha);
+                }
+            }
+        }
+
         Ok(elements)
     }
 
