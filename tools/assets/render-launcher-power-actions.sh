@@ -49,7 +49,7 @@ trap 'rm -rf -- "${temporary_dir}"' EXIT
 mkdir -p -- "${OUTPUT_ROOT}"
 
 render_button() {
-    local action="$1" label="$2" path_data="$3" theme="$4"
+    local action="$1" path_data="$2" theme="$3"
     local foreground background border themed_svg
     if [[ "${theme}" == dark ]]; then
         foreground="#f5f5f5"
@@ -68,7 +68,6 @@ render_button() {
   <g transform="translate(36 17)" fill="${foreground}">
     <path d="${path_data}"/>
   </g>
-  <text x="48" y="73" text-anchor="middle" font-family="Noto Sans, sans-serif" font-size="12" font-weight="500" fill="${foreground}">${label}</text>
 </svg>
 SVG
 
@@ -107,9 +106,9 @@ SVG
 }
 
 for theme in light dark; do
-    render_button shutdown "Spegni" "${power_path}" "${theme}"
-    render_button restart "Riavvia" "${restart_path}" "${theme}"
-    render_button suspend "Standby" "${standby_path}" "${theme}"
+    render_button shutdown "${power_path}" "${theme}"
+    render_button restart "${restart_path}" "${theme}"
+    render_button suspend "${standby_path}" "${theme}"
     render_confirmation_symbol shutdown "${power_path}" "${theme}"
     render_confirmation_symbol restart "${restart_path}" "${theme}"
     render_confirmation_symbol suspend "${standby_path}" "${theme}"
