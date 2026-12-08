@@ -97,6 +97,7 @@ impl SnapAssistSession {
             zones: self.offer.zones.clone(),
             selected_zone,
             candidate_bounds,
+            candidate_titles: Vec::new(),
             selected_candidate_index: self.selection.window_index(),
         })
     }
