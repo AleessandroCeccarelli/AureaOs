@@ -297,7 +297,7 @@ impl SettingsText {
             (Locale::Portuguese, Self::SearchPlaceholder) => "Pesquisar nas configurações",
             (Locale::Portuguese, Self::General) => "Geral",
             (Locale::Portuguese, Self::Appearance) => "Aparência",
-            (Locale::Portuguese, Self::DisplayVideo) => "Tela e vídeo",
+            (Locale::Portuguese, Self::DisplayVideo) => "Ecrã e vídeo",
             (Locale::Portuguese, Self::Network) => "Rede",
             (Locale::Portuguese, Self::BluetoothDevices) => "Bluetooth e dispositivos",
             (Locale::Portuguese, Self::Sound) => "Som",
