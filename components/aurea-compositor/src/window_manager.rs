@@ -406,6 +406,21 @@ impl WindowManager {
 
     /// Sets whether a managed window is detached from the workspace tiling tree.
     pub fn set_toplevel_floating(&mut self, surface: &WlSurface, floating: bool) -> bool {
+        let Some(index) = self
+            .toplevels
+            .iter()
+            .position(|window| window.surface.wl_surface() == surface && window.surface.alive())
+        else {
+            return false;
+        };
+
+        // Pointer motion can request the same floating state on every sample.
+        // Keep this transition idempotent and avoid repeatedly touching tab
+        // group membership after the first detach.
+        if self.toplevels[index].floating == floating {
+            return true;
+        }
+
         // Detaching a tab from tiling must also detach it from its tab group.
         // Otherwise the remaining group can retain an active member that is
         // excluded from the tile list, making the entire group disappear.
@@ -413,14 +428,7 @@ impl WindowManager {
             self.detach_from_tab_group(surface);
         }
 
-        let Some(window) = self
-            .toplevels
-            .iter_mut()
-            .find(|window| window.surface.wl_surface() == surface && window.surface.alive())
-        else {
-            return false;
-        };
-        window.floating = floating;
+        self.toplevels[index].floating = floating;
         true
     }
 
