@@ -121,7 +121,7 @@ Place three compact, labeled power controls in a horizontal row at the bottom-ri
 2. **Riavvia** — request system restart.
 3. **Standby** — request suspend-to-RAM (system sleep), not hibernation.
 
-Use the retained Microsoft Fluent Power symbol for shutdown and Arrow Clockwise for restart. The curated Fluent subset has no dedicated computer-suspend symbol; Standby therefore uses the neutral Power glyph with its explicit text label. Do not repurpose the Fluent Sleep symbol, whose artwork represents sleep sounds/music.
+Use three distinct retained Microsoft Fluent symbols for the Launcher power controls: Power for shutdown, Arrow Clockwise for restart, and Pause for Standby. Do not repurpose the Fluent Sleep symbol, whose artwork represents sleep sounds/music. The confirmation surface repeats the selected action's Fluent glyph at large scale, centered above the action-specific title and the two Annulla / Arresta-Riavvia-Sospendi buttons.
 
 The compositor owns only drawing and pointer hit-testing. It sends a semantic power-action request to Aurea Shell; Shell invokes the systemd-logind operation through `systemctl --no-block`, without a shell command string. Never report success when the request is rejected. Keyboard access and an accessible focus/confirmation flow remain required before release.
 
