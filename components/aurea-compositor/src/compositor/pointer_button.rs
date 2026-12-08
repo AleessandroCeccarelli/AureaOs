@@ -70,6 +70,23 @@ impl AureaCompositor {
             return;
         };
 
+        // Snap Assist owns primary/secondary pointer input while its offer
+        // is visible. A zone click changes destination; a window click commits.
+        if state == ButtonState::Pressed
+            && is_desktop_context_button(button)
+            && self.snap_assist.is_some()
+        {
+            let location = pointer.current_location();
+            if button == BTN_LEFT {
+                self.select_snap_assist_at(location.x.round() as i32, location.y.round() as i32);
+            } else {
+                self.dismiss_snap_assist();
+            }
+            self.desktop_panel_consumed_buttons.insert((device, button));
+            self.request_all_output_frames();
+            return;
+        }
+
         // Desktop menus own only primary/secondary clicks. Auxiliary mouse
         // buttons (including browser back/forward) must always reach clients.
         if state == ButtonState::Pressed
