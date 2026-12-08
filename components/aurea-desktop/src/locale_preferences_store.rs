@@ -98,11 +98,11 @@ fn parse_locale(content: &str) -> Option<Locale> {
         if key != "locale" || locale.is_some() {
             return None;
         }
-        locale = Some(match value {
-            "it-IT" => Locale::Italian,
-            "en-US" => Locale::English,
-            _ => return None,
-        });
+        let parsed = Locale::from_language_tag(value);
+        if parsed.language_tag() != value {
+            return None;
+        }
+        locale = Some(parsed);
     }
     locale
 }
