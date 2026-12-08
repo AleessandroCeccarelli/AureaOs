@@ -35,6 +35,7 @@ drm = [
 
 [dependencies]
 aurea-desktop-api = { path = "../aurea-desktop-api" }
+aurea-human-interfaces = { path = "../aurea-human-interfaces" }
 aurea-media = { path = "../aurea-media" }
 fontdue = { version = "=0.9.3", default-features = false, features = ["std", "simd"] }
 tracing = "0.1"
