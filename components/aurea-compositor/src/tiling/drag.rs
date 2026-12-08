@@ -298,6 +298,16 @@ impl DragPreview {
         }
     }
 
+    /// Attaches the top-edge Snap Bar and its current hover selection.
+    pub fn with_snap_bar(
+        mut self,
+        layout: super::snap_bar::SnapBarLayout,
+        selected: Option<super::snap_layout::SnapLayoutPreset>,
+    ) -> Self {
+        self.snap_bar = Some((layout, selected));
+        self
+    }
+
     /// Soft entrance pulse used by the output renderer.
     pub fn opacity(self, now: std::time::Instant) -> f32 {
         let elapsed = now.saturating_duration_since(self.started_at).as_secs_f32();
