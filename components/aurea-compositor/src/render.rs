@@ -62,6 +62,7 @@ pub struct RenderScene<'a> {
     workspace_osd: Option<u8>,
     workspace_transition: Option<(f64, i8)>,
     drag_preview: Option<crate::tiling::drag::DragPreview>,
+    snap_assist: Option<SnapAssistPresentation>,
     context_menu_theme: DesktopTheme,
     window_management: aurea_desktop_api::window_management::WindowManagementPreferences,
     active_workspace: usize,
@@ -89,6 +90,16 @@ pub struct TabGroupPresentation {
     pub size: smithay::utils::Size<i32, Logical>,
     pub member_count: usize,
     pub active_index: usize,
+}
+
+/// Immutable geometry for the post-snap candidate and zone chooser.
+#[derive(Clone, Debug)]
+pub struct SnapAssistPresentation {
+    pub output: crate::tiling::TileRect,
+    pub zones: Vec<crate::tiling::TileRect>,
+    pub selected_zone: crate::tiling::TileRect,
+    pub candidate_bounds: Vec<crate::tiling::TileRect>,
+    pub selected_candidate_index: usize,
 }
 
 /// Output-independent geometry for one compositor-owned window caption.
@@ -137,6 +148,7 @@ impl<'a> RenderScene<'a> {
             workspace_osd: None,
             workspace_transition: None,
             drag_preview: None,
+            snap_assist: None,
             context_menu_theme: DesktopTheme::Light,
             window_management:
                 aurea_desktop_api::window_management::WindowManagementPreferences::default(),
@@ -342,6 +354,17 @@ impl<'a> RenderScene<'a> {
     /// Returns the drag preview captured for this frame.
     pub fn drag_preview(&self) -> Option<crate::tiling::drag::DragPreview> {
         self.drag_preview
+    }
+
+    /// Adds the current Snap Assist chooser geometry to this render snapshot.
+    pub fn with_snap_assist(mut self, presentation: Option<SnapAssistPresentation>) -> Self {
+        self.snap_assist = presentation;
+        self
+    }
+
+    /// Returns the Snap Assist chooser geometry when an offer is active.
+    pub fn snap_assist(&self) -> Option<&SnapAssistPresentation> {
+        self.snap_assist.as_ref()
     }
 
     /// Returns the physical horizontal offset for the incoming workspace scene.
