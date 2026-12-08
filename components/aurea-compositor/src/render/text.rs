@@ -19,8 +19,6 @@ use std::ops::Range;
 
 use font_set::shared_font_set;
 
-/// Groups adjacent characters that resolve to the same fallback face.
-/// Ranges are UTF-8 byte offsets and can be used directly for string slicing.
 fn font_runs(
     text: &str,
     mut face_index_for: impl FnMut(char) -> usize,
@@ -36,18 +34,10 @@ fn font_runs(
             }
             Some((current_face, start, end)) => {
                 runs.push((current_face, start..end));
-                current = Some((
-                    face_index,
-                    byte_index,
-                    byte_index + character.len_utf8(),
-                ));
+                current = Some((face_index, byte_index, byte_index + character.len_utf8()));
             }
             None => {
-                current = Some((
-                    face_index,
-                    byte_index,
-                    byte_index + character.len_utf8(),
-                ));
+                current = Some((face_index, byte_index, byte_index + character.len_utf8()));
             }
         }
     }
@@ -107,8 +97,8 @@ fn blend_glyph(
 /// Rasterizes shaped left-to-right text into an existing transparent RGBA canvas.
 ///
 /// Each contiguous run is shaped with the first installed AureaOS face
-/// containing its characters. OpenType glyph substitutions, kerning and
-/// positioning are applied before fontdue rasterizes the resulting glyph IDs.
+/// containing its characters. OpenType substitutions, kerning, advances and
+/// glyph positioning are applied before fontdue rasterizes the glyph IDs.
 pub(crate) fn draw_ui_text(
     pixels: &mut [u8],
     canvas_width: usize,
@@ -148,6 +138,7 @@ pub(crate) fn draw_ui_text(
 
         let mut buffer = rustybuzz::UnicodeBuffer::new();
         buffer.push_str(&text[byte_range]);
+        buffer.set_direction(rustybuzz::Direction::LeftToRight);
         buffer.guess_segment_properties();
         let shaped = rustybuzz::shape(&face, &[], buffer);
 
