@@ -24,7 +24,6 @@ pub enum Locale {
     Russian,
     Japanese,
     ChineseSimplified,
-    Arabic,
 }
 
 /// Reading direction for a localized interface.
@@ -37,7 +36,7 @@ pub enum TextDirection {
 
 impl Locale {
     /// Every locale currently recognized by AureaOS, in Settings display order.
-    pub const SUPPORTED: [Self; 13] = [
+    pub const SUPPORTED: [Self; 12] = [
         Self::Italian,
         Self::EnglishUnitedStates,
         Self::EnglishUnitedKingdom,
@@ -50,7 +49,6 @@ impl Locale {
         Self::Russian,
         Self::Japanese,
         Self::ChineseSimplified,
-        Self::Arabic,
     ];
 
     /// Returns the canonical BCP 47 language tag used for persistence.
@@ -68,7 +66,6 @@ impl Locale {
             Self::Russian => "ru-RU",
             Self::Japanese => "ja-JP",
             Self::ChineseSimplified => "zh-CN",
-            Self::Arabic => "ar-SA",
         }
     }
 
@@ -87,7 +84,6 @@ impl Locale {
             Self::Russian => "Русский",
             Self::Japanese => "日本語",
             Self::ChineseSimplified => "简体中文",
-            Self::Arabic => "العربية",
         }
     }
 
@@ -109,7 +105,6 @@ impl Locale {
             Self::Russian => "ru",
             Self::Japanese => "jp",
             Self::ChineseSimplified => "cn",
-            Self::Arabic => "sa",
         }
     }
 
@@ -119,7 +114,6 @@ impl Locale {
     /// layout and bidirectional text before claiming full RTL support.
     pub const fn text_direction(self) -> TextDirection {
         match self {
-            Self::Arabic => TextDirection::RightToLeft,
             _ => TextDirection::LeftToRight,
         }
     }
@@ -157,7 +151,6 @@ impl Locale {
             "ru" | "ru-ru" => Self::Russian,
             "ja" | "ja-jp" => Self::Japanese,
             "zh" | "zh-cn" | "zh-hans" => Self::ChineseSimplified,
-            "ar" | "ar-sa" => Self::Arabic,
             _ => Self::default(),
         }
     }
@@ -317,7 +310,7 @@ impl SettingsText {
 
 #[cfg(test)]
 mod tests {
-    use super::{Locale, SettingsText, TextDirection};
+    use super::{Locale, SettingsText};
 
     #[test]
     fn regional_language_tags_resolve_to_supported_languages() {
@@ -332,9 +325,8 @@ mod tests {
         assert_eq!(Locale::from_language_tag("de_DE.UTF-8"), Locale::German);
         assert_eq!(Locale::from_language_tag("pt-BR"), Locale::Portuguese);
         assert_eq!(Locale::from_language_tag("zh_CN"), Locale::ChineseSimplified);
-        assert_eq!(Locale::SUPPORTED.len(), 13);
+        assert_eq!(Locale::SUPPORTED.len(), 12);
         assert_eq!(Locale::EnglishUnitedKingdom.language_tag(), "en-GB");
-        assert_eq!(Locale::Arabic.text_direction(), TextDirection::RightToLeft);
         assert_eq!(Locale::EnglishUnitedStates.flag_asset_name(), "us");
         assert_eq!(Locale::EnglishUnitedKingdom.flag_asset_name(), "gb");
         assert_eq!(Locale::Japanese.text_direction(), TextDirection::LeftToRight);
