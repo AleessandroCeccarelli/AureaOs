@@ -103,6 +103,7 @@ impl CompositorHandler for AureaCompositor {
         // Prune stale tab handles before selecting the next keyboard focus:
         // otherwise the old active-tab reference can hide every sibling.
         let tab_groups_changed = self.window_manager().remove_dead_toplevels();
+        self.reconcile_snap_assist_candidates();
         if tab_groups_changed && mapped.is_none() {
             crate::compositor::tiling::retile_active_workspace(self);
         }
