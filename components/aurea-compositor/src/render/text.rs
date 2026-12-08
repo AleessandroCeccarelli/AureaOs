@@ -27,31 +27,64 @@ use font_set::shared_font_set;
 use unicode_bidi::BidiInfo;
 use unicode_segmentation::UnicodeSegmentation;
 
+/// Returns whether a grapheme cluster belongs to the emoji presentation path.
+///
+/// Classification is cluster-aware: variation selectors, keycaps, regional
+/// indicators and ZWJ sequences stay together and are never split into
+/// monochrome glyph runs merely because their constituent scalars differ.
+fn is_emoji_grapheme(grapheme: &str) -> bool {
+    let mut has_emoji_base = false;
+    let mut has_joiner_or_selector = false;
+    for character in grapheme.chars() {
+        let scalar = character as u32;
+        has_emoji_base |= matches!(
+            scalar,
+            0x1F000..=0x1FAFF
+                | 0x2600..=0x27BF
+                | 0x2300..=0x23FF
+                | 0x2B00..=0x2BFF
+                | 0x1F1E6..=0x1F1FF
+                | 0x0030..=0x0039
+                | 0x0023
+                | 0x002A
+        );
+        has_joiner_or_selector |= matches!(
+            scalar,
+            0x200D | 0xFE0E | 0xFE0F | 0x20E3 | 0x1F3FB..=0x1F3FF
+        );
+    }
+    has_emoji_base && (has_joiner_or_selector || grapheme.chars().any(|c| (c as u32) >= 0x1F000)
+        || grapheme.chars().count() > 1)
+}
+
 fn font_runs(
     text: &str,
     mut face_index_for: impl FnMut(&str) -> usize,
 ) -> Vec<(usize, Range<usize>)> {
     let mut runs = Vec::new();
-    let mut current: Option<(usize, usize, usize)> = None;
+    let mut current: Option<(usize, bool, usize, usize)> = None;
 
     for (byte_index, grapheme) in text.grapheme_indices(true) {
         let end = byte_index + grapheme.len();
         let face_index = face_index_for(grapheme);
+        let emoji = is_emoji_grapheme(grapheme);
         match current {
-            Some((current_face, start, _)) if current_face == face_index => {
-                current = Some((current_face, start, end));
+            Some((current_face, current_emoji, start, _))
+                if current_face == face_index && current_emoji == emoji =>
+            {
+                current = Some((current_face, current_emoji, start, end));
             }
-            Some((current_face, start, previous_end)) => {
+            Some((current_face, _, start, previous_end)) => {
                 runs.push((current_face, start..previous_end));
-                current = Some((face_index, byte_index, end));
+                current = Some((face_index, emoji, byte_index, end));
             }
             None => {
-                current = Some((face_index, byte_index, end));
+                current = Some((face_index, emoji, byte_index, end));
             }
         }
     }
 
-    if let Some((face_index, start, end)) = current {
+    if let Some((face_index, _, start, end)) = current {
         runs.push((face_index, start..end));
     }
 
