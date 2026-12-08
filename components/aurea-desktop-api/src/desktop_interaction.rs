@@ -148,11 +148,13 @@ pub struct LocalePreferenceController {
 }
 
 impl LocalePreferenceController {
+    /// Marks a locale request as queued for Shell processing.
     pub fn mark_pending(&self, language_tag: String) {
         *self.status.write().unwrap_or_else(std::sync::PoisonError::into_inner) =
             LocalePreferenceStatus::Pending { language_tag };
     }
 
+    /// Publishes the final persistence result for a locale request.
     pub fn complete(&self, language_tag: String, result: Result<(), String>) {
         let status = match result {
             Ok(()) => LocalePreferenceStatus::Saved { language_tag },
@@ -161,8 +163,12 @@ impl LocalePreferenceController {
         *self.status.write().unwrap_or_else(std::sync::PoisonError::into_inner) = status;
     }
 
+    /// Returns an owned snapshot of the latest locale request status.
     pub fn snapshot(&self) -> LocalePreferenceStatus {
-        self.status.read().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
+        self.status
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
     }
 }
 
@@ -455,6 +461,21 @@ mod tests {
         assert_eq!(
             sender.locale_preference_status(),
             LocalePreferenceStatus::Saved { language_tag: "en-GB".to_owned() }
+        );
+    }
+
+    #[test]
+    fn locale_selection_reports_failure_when_shell_is_unavailable() {
+        let (sender, receiver) = desktop_interaction_channel();
+        drop(receiver);
+
+        assert!(sender.set_locale("it-IT").is_err());
+        assert_eq!(
+            sender.locale_preference_status(),
+            LocalePreferenceStatus::Failed {
+                language_tag: "it-IT".to_owned(),
+                reason: "The AureaOS Shell is not available".to_owned(),
+            }
         );
     }
 
