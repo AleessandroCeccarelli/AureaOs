@@ -91,6 +91,28 @@ impl Locale {
         }
     }
 
+    /// Returns the ISO 3166-1 alpha-2 asset key for the locale's representative flag.
+    ///
+    /// Flags are visual aids only; native language names remain the authoritative
+    /// labels, especially for regional variants such as US and UK English.
+    pub const fn flag_asset_name(self) -> &'static str {
+        match self {
+            Self::Italian => "it",
+            Self::EnglishUnitedStates => "us",
+            Self::EnglishUnitedKingdom => "gb",
+            Self::German => "de",
+            Self::French => "fr",
+            Self::Spanish => "es",
+            Self::Portuguese => "br",
+            Self::Dutch => "nl",
+            Self::Polish => "pl",
+            Self::Russian => "ru",
+            Self::Japanese => "jp",
+            Self::ChineseSimplified => "cn",
+            Self::Arabic => "sa",
+        }
+    }
+
     /// Returns the text direction required by this locale.
     ///
     /// This is a presentation hint; renderers must still implement mirrored
@@ -313,6 +335,8 @@ mod tests {
         assert_eq!(Locale::SUPPORTED.len(), 13);
         assert_eq!(Locale::EnglishUnitedKingdom.language_tag(), "en-GB");
         assert_eq!(Locale::Arabic.text_direction(), TextDirection::RightToLeft);
+        assert_eq!(Locale::EnglishUnitedStates.flag_asset_name(), "us");
+        assert_eq!(Locale::EnglishUnitedKingdom.flag_asset_name(), "gb");
         assert_eq!(Locale::Japanese.text_direction(), TextDirection::LeftToRight);
         assert_eq!(Locale::EnglishUnitedStates.native_name(), "English (United States)");
     }
