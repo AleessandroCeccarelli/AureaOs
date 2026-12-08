@@ -21,6 +21,7 @@ use crate::drm::{DrmSession, device::DrmDeviceError, device_manager::ManagedDrmD
 use super::state::WaylandState;
 
 /// Unregisters and drops notifier sources before their DRM file contexts close.
+#[cfg(feature = "drm")]
 fn remove_notifier_sources<K: Eq + Hash, T: 'static>(
     notifiers: &mut HashMap<K, RegistrationToken>,
     handle: &LoopHandle<'_, T>,
