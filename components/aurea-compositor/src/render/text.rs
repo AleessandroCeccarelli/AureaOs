@@ -43,6 +43,16 @@ fn is_emoji_grapheme(grapheme: &str) -> bool {
                 | 0x2600..=0x27BF
                 | 0x2300..=0x23FF
                 | 0x2B00..=0x2BFF
+                | 0x00A9
+                | 0x00AE
+                | 0x203C
+                | 0x2049
+                | 0x2122
+                | 0x2139
+                | 0x3030
+                | 0x303D
+                | 0x3297
+                | 0x3299
                 | 0x0030..=0x0039
                 | 0x0023
                 | 0x002A
@@ -59,7 +69,7 @@ fn is_emoji_grapheme(grapheme: &str) -> bool {
 fn font_runs(
     text: &str,
     mut face_index_for: impl FnMut(&str) -> usize,
-) -> Vec<(usize, Range<usize>)> {
+) -> Vec<(usize, bool, Range<usize>)> {
     let mut runs = Vec::new();
     let mut current: Option<(usize, bool, usize, usize)> = None;
 
@@ -73,8 +83,8 @@ fn font_runs(
             {
                 current = Some((current_face, current_emoji, start, end));
             }
-            Some((current_face, _, start, previous_end)) => {
-                runs.push((current_face, start..previous_end));
+            Some((current_face, current_emoji, start, previous_end)) => {
+                runs.push((current_face, current_emoji, start..previous_end));
                 current = Some((face_index, emoji, byte_index, end));
             }
             None => {
@@ -83,8 +93,8 @@ fn font_runs(
         }
     }
 
-    if let Some((face_index, _, start, end)) = current {
-        runs.push((face_index, start..end));
+    if let Some((face_index, emoji, start, end)) = current {
+        runs.push((face_index, emoji, start..end));
     }
 
     runs
@@ -127,7 +137,7 @@ fn directional_font_runs(
     text: &str,
     direction: TextDirection,
     face_index_for: impl FnMut(&str) -> usize,
-) -> Vec<(usize, Range<usize>)> {
+) -> Vec<(usize, bool, Range<usize>)> {
     let mut runs = font_runs(text, face_index_for);
     if direction == TextDirection::RightToLeft {
         runs.reverse();
@@ -222,7 +232,7 @@ pub(crate) fn draw_ui_text(
         let face_runs = directional_font_runs(paragraph_run, direction, |grapheme| {
             fonts.face_index_for_grapheme(grapheme)
         });
-        for (face_index, local_range) in face_runs {
+        for (face_index, _is_emoji, local_range) in face_runs {
             let font = fonts.face(face_index);
             let face = &shaping_faces[face_index];
             let units_per_em = face.units_per_em();
@@ -267,7 +277,7 @@ mod tests {
             if grapheme == "漢" { 1 } else { 0 }
         });
 
-        assert_eq!(runs, vec![(0, 0..4), (1, 4..7), (0, 7..8)]);
+        assert_eq!(runs, vec![(0, false, 0..4), (1, false, 4..7), (0, false, 7..8)]);
         for (_, range) in runs {
             assert!(text.is_char_boundary(range.start));
             assert!(text.is_char_boundary(range.end));
@@ -284,7 +294,7 @@ mod tests {
         });
 
         assert_eq!(observed, vec!["A", "👩‍💻", "🇮🇹", "B"]);
-        assert_eq!(runs, vec![(0, 0..1), (1, 1..20), (0, 20..21)]);
+        assert_eq!(runs, vec![(0, false, 0..1), (1, true, 1..20), (0, false, 20..21)]);
         for (_, range) in runs {
             assert!(text.is_char_boundary(range.start));
             assert!(text.is_char_boundary(range.end));
@@ -321,7 +331,7 @@ mod tests {
     fn rtl_fallback_runs_are_visited_in_visual_order() {
         let text = "אב漢";
         let runs = super::directional_font_runs(text, super::TextDirection::RightToLeft, |g| if g == "漢" { 1 } else { 0 });
-        assert_eq!(runs, vec![(1, 4..7), (0, 0..4)]);
+        assert_eq!(runs, vec![(1, false, 4..7), (0, false, 0..4)]);
     }
     #[test]
     fn empty_text_does_not_require_font_loading() {
