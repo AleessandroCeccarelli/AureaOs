@@ -27,6 +27,14 @@ pub enum Locale {
     Arabic,
 }
 
+/// Reading direction for a localized interface.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum TextDirection {
+    #[default]
+    LeftToRight,
+    RightToLeft,
+}
+
 impl Locale {
     /// Every locale currently recognized by AureaOS, in Settings display order.
     pub const SUPPORTED: [Self; 13] = [
@@ -80,6 +88,17 @@ impl Locale {
             Self::Japanese => "日本語",
             Self::ChineseSimplified => "简体中文",
             Self::Arabic => "العربية",
+        }
+    }
+
+    /// Returns the text direction required by this locale.
+    ///
+    /// This is a presentation hint; renderers must still implement mirrored
+    /// layout and bidirectional text before claiming full RTL support.
+    pub const fn text_direction(self) -> TextDirection {
+        match self {
+            Self::Arabic => TextDirection::RightToLeft,
+            _ => TextDirection::LeftToRight,
         }
     }
 
@@ -276,7 +295,7 @@ impl SettingsText {
 
 #[cfg(test)]
 mod tests {
-    use super::{Locale, SettingsText};
+    use super::{Locale, SettingsText, TextDirection};
 
     #[test]
     fn regional_language_tags_resolve_to_supported_languages() {
@@ -293,6 +312,9 @@ mod tests {
         assert_eq!(Locale::from_language_tag("zh_CN"), Locale::ChineseSimplified);
         assert_eq!(Locale::SUPPORTED.len(), 13);
         assert_eq!(Locale::EnglishUnitedKingdom.language_tag(), "en-GB");
+        assert_eq!(Locale::Arabic.text_direction(), TextDirection::RightToLeft);
+        assert_eq!(Locale::Japanese.text_direction(), TextDirection::LeftToRight);
+        assert_eq!(Locale::EnglishUnitedStates.native_name(), "English (United States)");
     }
 
     #[test]
