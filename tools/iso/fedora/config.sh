@@ -462,6 +462,13 @@ for theme in light dark; do
             install -m 0644 "$asset" "$LAUNCHER_POWER_TARGET/"
         done
     done
+    for action in shutdown restart suspend; do
+        asset="$LAUNCHER_POWER_SOURCE/confirmation-$action-$theme-192.rgba"
+        expected_bytes=$((192 * 192 * 4))
+        [[ -s "$asset" ]] || fail "Power confirmation symbol is missing: $action/$theme"
+        [[ "$(stat -c '%s' "$asset")" == "$expected_bytes" ]] || fail "Power confirmation symbol has an invalid byte length: $action/$theme"
+        install -m 0644 "$asset" "$LAUNCHER_POWER_TARGET/"
+    done
 done
 
 # Generate the six approved Trash SVG variants as bounded RGBA8 runtime
