@@ -92,7 +92,7 @@ fn saved_language_preference_is_private_to_the_user() {
 fn malformed_persisted_preference_is_reported_as_invalid_data() {
     let directory = TestDirectory::new();
     let path = directory.0.join("locale.conf");
-    fs::write(&path, "locale=de-DE\n").unwrap();
+    fs::write(&path, "locale=zz-ZZ\n").unwrap();
     let store = LocalePreferencesStore { path };
 
     assert_eq!(
