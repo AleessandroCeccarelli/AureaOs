@@ -90,7 +90,7 @@ impl AureaCompositor {
         let candidates: Vec<_> = visible
             .iter()
             .enumerate()
-            .map(|(index, (surface, bounds))| SnapAssistWindow {
+            .map(|(index, (_surface, bounds))| SnapAssistWindow {
                 id: format!("candidate-{index}"),
                 bounds: *bounds,
             })
