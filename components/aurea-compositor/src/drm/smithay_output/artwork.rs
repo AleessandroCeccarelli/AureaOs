@@ -709,6 +709,32 @@ impl SmithayDrmOutput {
             ) {
                 elements.insert(0, element.into());
             }
+
+            let label_key = launcher_power_label_key(action, scene.context_menu_theme(), scene.locale());
+            if !self.desktop_artwork_snapshots.contains_key(&label_key) {
+                self.desktop_artwork_snapshots.insert(
+                    label_key,
+                    Some(launcher_power_label_snapshot(action, scene.context_menu_theme(), scene.locale())?),
+                );
+            }
+            let label_snapshot = self
+                .desktop_artwork_snapshots
+                .get(&label_key)
+                .and_then(Option::as_ref)
+                .ok_or_else(|| "Launcher power label snapshot is unavailable".to_owned())?;
+            self.desktop_artwork_cache
+                .prepare(renderer, label_key, label_snapshot.clone())
+                .map_err(|error| format!("Launcher power label upload failed: {error}"))?;
+            if let Some(element) = self.desktop_artwork_cache.render_element_with_alpha(
+                &label_key,
+                button_location,
+                button_size_physical,
+                scale,
+                opacity,
+                smithay::backend::renderer::element::Kind::Unspecified,
+            ) {
+                elements.insert(0, element.into());
+            }
         }
         Ok(())
     }
@@ -1557,6 +1583,63 @@ fn panel_dimmer_snapshot() -> Result<ShmBufferSnapshot, String> {
     }
     ShmBufferSnapshot::from_rgba8(SIZE as u32, SIZE as u32, pixels)
         .map_err(|error| format!("AureaOS panel dimmer is invalid: {error}"))
+}
+
+fn launcher_power_label_key(
+    action: PowerAction,
+    theme: DesktopTheme,
+    locale: Locale,
+) -> DesktopIconTextureKey {
+    let action_name = match action {
+        PowerAction::Shutdown => "shutdown",
+        PowerAction::Restart => "restart",
+        PowerAction::Suspend => "suspend",
+    };
+    let theme_name = match theme {
+        DesktopTheme::Light => "light",
+        DesktopTheme::Dark => "dark",
+    };
+    let revision = locale
+        .language_tag()
+        .bytes()
+        .fold(0_u64, |hash, byte| hash.wrapping_mul(31).wrapping_add(u64::from(byte)));
+    let asset_id = match (action_name, theme_name) {
+        ("shutdown", "light") => "system:launcher-power-label:shutdown:light",
+        ("shutdown", "dark") => "system:launcher-power-label:shutdown:dark",
+        ("restart", "light") => "system:launcher-power-label:restart:light",
+        ("restart", "dark") => "system:launcher-power-label:restart:dark",
+        ("suspend", "light") => "system:launcher-power-label:suspend:light",
+        ("suspend", "dark") => "system:launcher-power-label:suspend:dark",
+        _ => unreachable!("power action and theme mapping is exhaustive"),
+    };
+    DesktopIconTextureKey {
+        asset_id,
+        revision,
+        pixel_size: 96,
+    }
+}
+
+fn launcher_power_label_snapshot(
+    action: PowerAction,
+    theme: DesktopTheme,
+    locale: Locale,
+) -> Result<ShmBufferSnapshot, String> {
+    const SIZE: usize = 96;
+    let label = match action {
+        PowerAction::Shutdown => SettingsText::PowerShutdown.resolve(locale),
+        PowerAction::Restart => SettingsText::PowerRestart.resolve(locale),
+        PowerAction::Suspend => SettingsText::PowerSuspend.resolve(locale),
+    };
+    let foreground = match theme {
+        DesktopTheme::Light => [26, 26, 26],
+        DesktopTheme::Dark => [245, 245, 245],
+    };
+    let mut pixels = vec![0_u8; SIZE * SIZE * 4];
+    let estimated_width = (label.chars().count() as i32 * 7).min(SIZE as i32);
+    let origin_x = ((SIZE as i32 - estimated_width) / 2).max(0);
+    draw_ui_text(&mut pixels, SIZE, SIZE, label, origin_x, 82, 11.0, foreground)?;
+    ShmBufferSnapshot::from_rgba8(SIZE as u32, SIZE as u32, pixels)
+        .map_err(|error| format!("AureaOS Launcher power label is invalid: {error}"))
 }
 
 /// Builds a neutral panel plate. Real application thumbnails are supplied
