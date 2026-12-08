@@ -122,6 +122,8 @@ pub struct AureaCompositor {
     seat: Seat<Self>,
     touch: Option<TouchHandle<Self>>,
     consumed_shortcut_keys: HashSet<Keycode>,
+    /// Super opens the Launcher only when released without forming a key chord.
+    pending_launcher_key: Option<Keycode>,
     window_manager: WindowManager,
     /// Independent tiling preferences retained for each virtual workspace.
     tiling_configs: [crate::tiling::TilingConfig; WindowManager::WORKSPACE_COUNT],
@@ -262,6 +264,7 @@ impl AureaCompositor {
             seat,
             touch: None,
             consumed_shortcut_keys: HashSet::new(),
+            pending_launcher_key: None,
             window_manager: WindowManager::new(),
             tiling_configs: [crate::tiling::TilingConfig::default();
                 WindowManager::WORKSPACE_COUNT],
