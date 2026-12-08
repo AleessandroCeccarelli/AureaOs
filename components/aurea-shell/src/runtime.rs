@@ -482,8 +482,11 @@ impl ShellRuntime {
             DesktopInteraction::ShowContextMenu { position } => {
                 self.desktop.panels.show_context_menu(position);
             }
-            DesktopInteraction::SetLocale { locale } => {
-                if let Err(error) = self.set_locale_preference(locale) {
+            DesktopInteraction::SetLocale { language_tag } => {
+                let locale = Locale::from_language_tag(&language_tag);
+                if locale.language_tag() != language_tag {
+                    eprintln!("AureaOS: unsupported interface language tag: {language_tag}");
+                } else if let Err(error) = self.set_locale_preference(locale) {
                     eprintln!("AureaOS: unable to persist interface language: {error}");
                 }
             }
