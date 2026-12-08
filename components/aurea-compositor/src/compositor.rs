@@ -129,6 +129,9 @@ pub struct AureaCompositor {
     tiling_settings: aurea_desktop_api::tiling::TilingSettingsController,
     tiling_settings_revision: u64,
     window_management_revision: u64,
+    /// Forces the first shared-settings snapshot to be imported even when
+    /// the controller's initial revision counters already match.
+    tiling_settings_initialized: bool,
     /// Durable user preferences for global Snap and per-workspace automatic Tiling.
     window_management_store: WindowManagementPreferencesStore,
     /// Immutable overlay geometry published by the active window-move grab.
@@ -264,6 +267,7 @@ impl AureaCompositor {
                 WindowManager::WORKSPACE_COUNT],
             tiling_settings_revision: tiling_settings.revision(),
             window_management_revision: tiling_settings.window_management().revision(),
+            tiling_settings_initialized: false,
             window_management_store,
             window_drag_preview: None,
             snap_assist: None,
