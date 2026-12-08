@@ -312,7 +312,7 @@ impl AureaCompositor {
             // The DRM builder starts this only after outputs are ready.
             cursor_asset_warmup_until: None,
             pointer_recenter_pending: false,
-        }
+        };
         // Import persisted workspace layouts before the first event-loop sync.
         // The revision counters are initialized from the current controller,
         // so relying on change detection here would skip this initial snapshot.
