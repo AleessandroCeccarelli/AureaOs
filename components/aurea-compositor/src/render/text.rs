@@ -17,6 +17,7 @@
  //!
 //! #OgniGlifoAlSuoPosto: prima si rispettano i confini Unicode, poi si disegna.
 
+mod animation_schedule;
 mod emoji;
 mod font_set;
 
@@ -381,12 +382,14 @@ pub(crate) fn draw_color_emoji_glyph(
 /// redraw deadline; no timer or background rendering thread is created here.
 pub(crate) struct EmojiRenderer {
     cache: emoji::EmojiAnimationCache,
+    redraw_schedule: animation_schedule::AnimationRedrawSchedule,
 }
 
 impl EmojiRenderer {
     pub(crate) fn new() -> std::io::Result<Self> {
         Ok(Self {
             cache: emoji::EmojiAnimationCache::new()?,
+            redraw_schedule: animation_schedule::AnimationRedrawSchedule::default(),
         })
     }
 
@@ -405,7 +408,7 @@ impl EmojiRenderer {
     }
 
     pub(crate) fn draw(
-        &self,
+        &mut self,
         key: &str,
         pixels: &mut [u8],
         canvas_width: usize,
@@ -414,7 +417,7 @@ impl EmojiRenderer {
         left: i32,
         top: i32,
     ) -> Result<Option<std::time::Duration>, String> {
-        self.cache.draw(
+        let delay = self.cache.draw(
             key,
             pixels,
             canvas_width,
@@ -422,11 +425,32 @@ impl EmojiRenderer {
             elapsed,
             left,
             top,
-        )
+        )?;
+        match delay {
+            Some(delay) => self.redraw_schedule.schedule(key, delay, std::time::Instant::now()),
+            None => self.redraw_schedule.cancel(key),
+        }
+        Ok(delay)
+    }
+
+    /// Returns the next animation deadline without creating a timer or thread.
+    /// The compositor event loop owns waiting and requests a frame when due.
+    pub(crate) fn next_redraw_deadline(&self) -> Option<std::time::Instant> {
+        self.redraw_schedule.next_deadline()
+    }
+
+    /// Removes and returns animation keys whose frame deadlines have elapsed.
+    /// Callers should request a frame only when at least one key is visible.
+    pub(crate) fn take_due_redraws(
+        &mut self,
+        now: std::time::Instant,
+    ) -> Vec<String> {
+        self.redraw_schedule.take_due(now)
     }
 
     pub(crate) fn remove(&mut self, key: &str) {
         self.cache.remove(key);
+        self.redraw_schedule.cancel(key);
     }
 
     pub(crate) fn active_len(&self) -> usize {
