@@ -70,7 +70,7 @@ Brightness of the display and brightness of the keyboard are separate controls a
 - The physical Num Lock key remains available and toggles between numeric keypad input and its standard navigation behavior.
 - Applying a keyboard layout must not silently leave Num Lock disabled; the default is re-applied after the keymap is replaced.
 - This default does not imply that every keyboard exposes a physical Num Lock LED. Hardware indicators are supported only when the device/backend exposes them.
-- Persisting an explicit user override across sessions belongs to the future keyboard-preferences store and must not be claimed until implemented.
+- An explicit user change made with the physical Num Lock key is saved in the per-user `keyboard-num-lock.conf` preference and restored at the next keyboard-session initialization.
 
 ## Configuration and user experience
 
