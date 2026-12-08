@@ -73,6 +73,7 @@ impl AureaCompositor {
         preset: SnapLayoutPreset,
         output: TileRect,
         gap: i32,
+        snapped_bounds: TileRect,
     ) {
         let workspace = self.window_manager.active_workspace();
         let visible: Vec<_> = self
@@ -83,7 +84,13 @@ impl AureaCompositor {
                 let (location, size) = self
                     .window_manager
                     .mapped_toplevel_drag_geometry(&surface)?;
-                let bounds = TileRect::new(location.0, location.1, size.0, size.1)?;
+                let bounds = if surface == *dragged_surface {
+                    // XDG configure is asynchronous: the client's committed
+                    // geometry may still describe its pre-snap position here.
+                    snapped_bounds
+                } else {
+                    TileRect::new(location.0, location.1, size.0, size.1)?
+                };
                 Some((surface, bounds))
             })
             .collect();
