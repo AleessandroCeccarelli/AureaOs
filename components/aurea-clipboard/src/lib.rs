@@ -643,6 +643,40 @@ mod tests {
     }
 
     #[test]
+    fn shell_subscribers_receive_client_lifecycle_and_permission_events() {
+        let service = ClipboardService::new();
+        let events = service.subscribe_client_events();
+        let client = service.register_client().unwrap();
+
+        assert_eq!(
+            events.recv_timeout(Duration::from_secs(1)).unwrap(),
+            ClipboardClientEvent::Connected { client }
+        );
+
+        service
+            .set_client_permissions(
+                client,
+                ClipboardPermission::Denied,
+                ClipboardPermission::Granted,
+            )
+            .unwrap();
+        assert_eq!(
+            events.recv_timeout(Duration::from_secs(1)).unwrap(),
+            ClipboardClientEvent::PermissionsChanged {
+                client,
+                read: ClipboardPermission::Denied,
+                write: ClipboardPermission::Granted,
+            }
+        );
+
+        service.unregister_client(client);
+        assert_eq!(
+            events.recv_timeout(Duration::from_secs(1)).unwrap(),
+            ClipboardClientEvent::Disconnected { client }
+        );
+    }
+
+    #[test]
     fn clipboard_clients_receive_isolated_default_permissions() {
         let service = ClipboardService::new();
         let writer = service.register_client().unwrap();
