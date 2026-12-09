@@ -29,7 +29,7 @@ struct SharedInputMethod {
     connection: Option<Connection>,
     proxy: Option<ZwpInputMethodV2>,
     active: bool,
-    done_serial: Option<u32>,
+    done_serial: u32,
     availability: Option<InputMethodAvailabilityController>,
 }
 
@@ -118,14 +118,8 @@ impl InputMethodClient {
         let Some(connection) = state.connection.as_ref() else {
             return false;
         };
-        let Some(done_serial) = state.done_serial else {
-            // Activate can arrive before the first state batch is complete.
-            // Never send a commit with a guessed or stale serial.
-            return false;
-        };
-
         proxy.commit_string(text.to_owned());
-        proxy.commit(done_serial);
+        proxy.commit(state.done_serial);
         if connection.flush().is_ok() {
             return true;
         }
@@ -134,7 +128,7 @@ impl InputMethodClient {
         // deliver input. Publish that immediately instead of waiting for the
         // worker's next dispatch to discover the closed socket.
         state.active = false;
-        state.done_serial = None;
+        state.done_serial = 0;
         state.proxy = None;
         state.connection = None;
         if let Some(availability) = &state.availability {
@@ -223,7 +217,7 @@ impl Dispatch<ZwpInputMethodV2, ClientState> for () {
         match event {
             zwp_input_method_v2::Event::Activate => {
                 shared.active = true;
-                shared.done_serial = None;
+                shared.done_serial = 0;
                 if let Some(availability) = &shared.availability {
                     availability.set(InputMethodAvailability::Active);
                 }
@@ -235,11 +229,10 @@ impl Dispatch<ZwpInputMethodV2, ClientState> for () {
                     availability.set(InputMethodAvailability::Inactive);
                 }
             }
-            zwp_input_method_v2::Event::Done { serial } => {
-                // The protocol supplies the exact text-input serial. It is
-                // not an event counter: commit(serial) must echo this value
-                // so the focused client can validate the transaction.
-                shared.done_serial = Some(serial);
+            zwp_input_method_v2::Event::Done => {
+                // input-method-v2 defines commit(serial) as the number of
+                // done events received from this input-method object.
+                shared.done_serial = shared.done_serial.wrapping_add(1);
             }
             zwp_input_method_v2::Event::Unavailable => {
                 state.unavailable = true;
