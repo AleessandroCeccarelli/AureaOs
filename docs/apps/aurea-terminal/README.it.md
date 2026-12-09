@@ -1,0 +1,56 @@
+# Aurea Terminal
+
+> Documentazione in evoluzione — AureaOS
+
+## Presentazione
+
+Aurea Terminal è il terminale nativo di AureaOS. È progettato per offrire un ambiente da riga di comando moderno, integrato con il desktop e coerente con l'identità visiva e tecnica del sistema.
+
+L'obiettivo è combinare la continuità d'uso dei terminali Unix con un'esperienza grafica curata, accessibile e affidabile. L'interfaccia e i menu dell'applicazione saranno documentati qui quando il loro comportamento e la loro struttura saranno completati.
+
+## Come lo abbiamo pensato
+
+L'architettura è modulare: ogni componente ha una responsabilità precisa e non lega il modello del terminale al toolkit grafico o al compositor.
+
+- **Core e sessione PTY**: avvio e gestione del processo shell, input/output asincroni e ridimensionamento.
+- **VT**: interpretazione incrementale delle sequenze del terminale.
+- **Screen**: griglia di celle, attributi, colori, scrollback, selezione, ricerca e metadati.
+- **Runtime**: coordinamento tra sessione, parser e modello dello schermo.
+- **Completion**: motore di completamento a provider, con confini di sicurezza espliciti.
+
+## Funzioni presenti nell'architettura
+
+- Avvio della shell configurata dall'utente, con fallback controllato.
+- Gestione PTY e code I/O limitate, per evitare crescita incontrollata della memoria.
+- Elaborazione non bloccante e a budget degli eventi ricevuti.
+- Ridimensionamento della griglia e del PTY in base alla geometria.
+- Input Unicode e codifica dei tasti, mantenendo Super riservato alle scorciatoie del desktop.
+- Incolla con supporto alla modalità bracketed-paste.
+- Parser VT incrementale, capace di ricevere sequenze divise tra più blocchi.
+- Colori e attributi del testo, modalità alternate screen e scrollback con limiti di memoria.
+- Ricerca, selezione ed esportazione del testo.
+- Metadati OSC per titolo, nome, directory di lavoro e collegamenti ipertestuali. I collegamenti non vengono aperti automaticamente.
+- Cronologia di sessione in memoria, limitata e con filtri prudenziali per evitare di conservare comandi che sembrano contenere segreti.
+- Completamento locale di comandi e percorsi tramite provider.
+
+## Come si usa
+
+Questa sezione sarà completata insieme all'interfaccia e ai menu definitivi. La documentazione operativa descriverà, con passaggi e scorciatoie verificate:
+
+1. Apertura e chiusura del terminale e gestione delle schede.
+2. Esecuzione dei comandi e interazione con la shell.
+3. Copia, selezione e incolla tramite gli appunti di AureaOS.
+4. Ricerca nel testo e navigazione nello scrollback.
+5. Completamento dei comandi e dei percorsi.
+6. Preferenze, aspetto, comportamento e scorciatoie da tastiera.
+7. Gestione delle sessioni e dei processi.
+
+Non vengono documentati comandi o voci di menu come disponibili finché non sono implementati nell'applicazione.
+
+## Stato e verifiche
+
+Il codice è in sviluppo sul branch `feature/aurea-terminal-development`. Le funzionalità descritte rappresentano le capacità presenti nei componenti del progetto, non una certificazione di collaudo finale. La verifica integrata, i test e le eventuali correzioni saranno eseguiti al completamento del blocco Terminal.
+
+## Struttura della documentazione
+
+La documentazione di ogni applicazione AureaOS vive in `docs/apps/<nome-app>/` e viene mantenuta in italiano e inglese. Questa cartella conterrà anche guide operative e note specifiche dell'applicazione quando saranno necessarie.
