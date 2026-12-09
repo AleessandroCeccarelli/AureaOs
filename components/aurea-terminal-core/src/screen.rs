@@ -141,6 +141,43 @@ impl TerminalScreen {
         self.cells[start..end].fill(Cell::default());
     }
 
+    pub fn erase_line(&mut self, mode: usize) {
+        let start = self.cursor_row * self.columns;
+        let cursor = start + self.cursor_column;
+        let end = start + self.columns;
+        match mode {
+            0 => self.cells[cursor..end].fill(Cell::default()),
+            1 => self.cells[start..=cursor].fill(Cell::default()),
+            2 => self.cells[start..end].fill(Cell::default()),
+            _ => {}
+        }
+    }
+
+    pub fn erase_display(&mut self, mode: usize) {
+        let cursor = self.cursor_row * self.columns + self.cursor_column;
+        match mode {
+            0 => self.cells[cursor..].fill(Cell::default()),
+            1 => self.cells[..=cursor].fill(Cell::default()),
+            2 | 3 => self.clear_screen(),
+            _ => {}
+        }
+    }
+
+    pub fn reverse_index(&mut self) {
+        if self.cursor_row == 0 {
+            self.cells.copy_within(0..self.cells.len().saturating_sub(self.columns), self.columns);
+            self.cells[..self.columns].fill(Cell::default());
+        } else {
+            self.cursor_row -= 1;
+        }
+    }
+
+    pub fn reset(&mut self) {
+        self.clear_screen();
+        self.style = CellStyle::default();
+        self.saved_cursor = (0, 0);
+    }
+
     pub fn set_style(&mut self, style: CellStyle) { self.style = style; }
     pub fn style(&self) -> CellStyle { self.style }
 
