@@ -162,6 +162,14 @@ The following families are the intended common platform surface. This list defin
 | Media and capture | Shared media capabilities and separately authorized capture sessions | Query supported formats/capabilities and request scoped operations |
 | Application integration | App identity, launch, file associations and portal grants | Use standard desktop metadata and permission-mediated operations |
 
+### Clipboard contract
+
+The public Rust contract lives in `aurea-desktop-api::clipboard`. It defines MIME-typed offers, opaque offer generations, explicit read/write permission states, typed failures and bounded incremental read streams. Payload bytes are never included in clipboard snapshots or diagnostic metadata.
+
+The provider is the single authority for clipboard ownership, user consent, history policy, source lifetime and revocation. An offer identifier is only a freshness token; it is not proof of permission. Every read and write must authenticate the requesting client and enforce the current policy. A stale offer must fail explicitly.
+
+Transfers use chunks no larger than 64 KiB and a bounded queue of eight chunks. Producers use non-blocking admission and handle backpressure or disconnection explicitly. Consumers perform stream reads on worker threads, not on the graphical event loop. Providers must signal completion or a typed failure; they must never silently truncate data. This transport-neutral contract does not itself implement the Wayland data-device bridge, clipboard history UI, portal/IPC endpoint or a running provider; those integrations remain separate implementation work.
+
 ### Text and emoji contract
 
 Emoji is a system capability, not a feature owned by the picker. The picker is one client of the catalog and selection service. First-party applications must be able to use the same search, category, variant and recents semantics without opening the picker. The selected emoji can be returned as data to the requesting application, or inserted through the trusted text service when the application has an active, authorized text-input target.

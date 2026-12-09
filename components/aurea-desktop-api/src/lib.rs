@@ -13,6 +13,7 @@ pub mod ai;
 pub mod appearance;
 pub mod application;
 pub mod calendar;
+pub mod clipboard;
 pub mod credentials;
 pub mod desktop;
 pub mod desktop_interaction;

@@ -1,0 +1,345 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Desktop API
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Shared, technology-independent clipboard contracts.
+//!
+//! The system clipboard provider owns selection state, authorization, history
+//! policy and native Wayland data-source lifetimes. Applications exchange
+//! MIME-typed data through bounded streams; large transfers must run off the UI
+//! event loop and must never be silently truncated.
+
+use std::sync::mpsc::{self, Receiver, SyncSender, TryRecvError, TrySendError};
+use std::time::Duration;
+
+/// Maximum number of MIME representations in one clipboard offer.
+pub const MAX_CLIPBOARD_MIME_TYPES: usize = 32;
+/// Maximum UTF-8 length of one MIME type identifier.
+pub const MAX_CLIPBOARD_MIME_TYPE_BYTES: usize = 255;
+/// Maximum size of one transfer chunk.
+pub const MAX_CLIPBOARD_CHUNK_BYTES: usize = 64 * 1024;
+/// Bounded in-flight chunks per transfer (at most 512 KiB per direction).
+pub const CLIPBOARD_TRANSFER_QUEUE_CHUNKS: usize = 8;
+
+/// Opaque generation-aware identity for the current clipboard offer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct ClipboardOfferId(u64);
+
+impl ClipboardOfferId {
+    /// Creates an identifier assigned by the trusted clipboard provider.
+    pub fn from_provider(value: u64) -> Self {
+        Self(value)
+    }
+
+    pub fn value(self) -> u64 {
+        self.0
+    }
+}
+
+/// Validated MIME type offered by a clipboard source.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct ClipboardMimeType(String);
+
+impl ClipboardMimeType {
+    pub fn new(value: impl Into<String>) -> Result<Self, ClipboardError> {
+        let value = value.into();
+        let media_type = value.split(';').next().unwrap_or_default();
+        let mut parts = media_type.split('/');
+        let valid_media_type = matches!(
+            (parts.next(), parts.next(), parts.next()),
+            (Some(kind), Some(subtype), None) if !kind.is_empty() && !subtype.is_empty()
+        );
+        if value.is_empty()
+            || value.len() > MAX_CLIPBOARD_MIME_TYPE_BYTES
+            || value.bytes().any(|byte| byte.is_ascii_control() || byte.is_ascii_whitespace())
+            || !valid_media_type
+        {
+            return Err(ClipboardError::InvalidMimeType);
+        }
+        Ok(Self(value))
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+/// Current clipboard permission state for one operation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ClipboardPermission {
+    /// The provider may perform the requested operation.
+    Granted,
+    /// User consent is required before access can proceed.
+    PromptRequired,
+    /// Access was explicitly denied or revoked.
+    Denied,
+    /// No clipboard provider is currently available.
+    Unavailable,
+}
+
+/// Public metadata for the active clipboard selection.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ClipboardOffer {
+    id: ClipboardOfferId,
+    mime_types: Vec<ClipboardMimeType>,
+}
+
+impl ClipboardOffer {
+    pub fn new(
+        id: ClipboardOfferId,
+        mime_types: Vec<ClipboardMimeType>,
+    ) -> Result<Self, ClipboardError> {
+        validate_mime_types(&mime_types)?;
+        Ok(Self { id, mime_types })
+    }
+
+    pub fn id(&self) -> ClipboardOfferId {
+        self.id
+    }
+
+    pub fn mime_types(&self) -> &[ClipboardMimeType] {
+        &self.mime_types
+    }
+
+    pub fn supports(&self, mime_type: &ClipboardMimeType) -> bool {
+        self.mime_types.contains(mime_type)
+    }
+}
+
+/// Read-only snapshot; it contains metadata, never clipboard payload bytes.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ClipboardSnapshot {
+    pub offer: Option<ClipboardOffer>,
+    pub read_permission: ClipboardPermission,
+    pub write_permission: ClipboardPermission,
+}
+
+/// Typed failures shared by clipboard clients and providers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ClipboardError {
+    InvalidMimeType,
+    InvalidOffer,
+    DuplicateMimeType,
+    UnsupportedMimeType,
+    PermissionRequired,
+    PermissionDenied,
+    OfferChanged,
+    TransferTooLarge,
+    ChunkTooLarge,
+    TransferClosed,
+    ProviderUnavailable,
+    TransportFailure,
+}
+
+/// One bounded event in an incremental clipboard transfer.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ClipboardTransferEvent {
+    Chunk(Vec<u8>),
+    Finished,
+    Failed(ClipboardError),
+}
+
+/// Consumer side of a bounded clipboard read stream.
+pub struct ClipboardReadStream {
+    receiver: Receiver<ClipboardTransferEvent>,
+}
+
+impl ClipboardReadStream {
+    /// Polls without blocking the caller's event loop.
+    pub fn try_recv(&self) -> Result<ClipboardTransferEvent, TryRecvError> {
+        self.receiver.try_recv()
+    }
+
+    /// Waits on a worker thread, never on a graphical event loop.
+    pub fn recv_timeout(
+        &self,
+        timeout: Duration,
+    ) -> Result<ClipboardTransferEvent, mpsc::RecvTimeoutError> {
+        self.receiver.recv_timeout(timeout)
+    }
+}
+
+/// Provider-side sender for an incremental clipboard read stream.
+pub struct ClipboardTransferSender {
+    sender: SyncSender<ClipboardTransferEvent>,
+}
+
+impl ClipboardTransferSender {
+    /// Attempts to send one bounded chunk without blocking.
+    pub fn try_send_chunk(&self, bytes: Vec<u8>) -> Result<(), ClipboardError> {
+        if bytes.is_empty() || bytes.len() > MAX_CLIPBOARD_CHUNK_BYTES {
+            return Err(ClipboardError::ChunkTooLarge);
+        }
+        self.sender
+            .try_send(ClipboardTransferEvent::Chunk(bytes))
+            .map_err(map_send_error)
+    }
+
+    pub fn finish(self) -> Result<(), ClipboardError> {
+        self.sender
+            .try_send(ClipboardTransferEvent::Finished)
+            .map_err(map_send_error)
+    }
+
+    pub fn fail(self, error: ClipboardError) -> Result<(), ClipboardError> {
+        self.sender
+            .try_send(ClipboardTransferEvent::Failed(error))
+            .map_err(map_send_error)
+    }
+}
+
+fn map_send_error<T>(error: TrySendError<T>) -> ClipboardError {
+    match error {
+        TrySendError::Full(_) => ClipboardError::TransportFailure,
+        TrySendError::Disconnected(_) => ClipboardError::TransferClosed,
+    }
+}
+
+/// Creates a bounded stream for one MIME representation.
+pub fn clipboard_read_stream() -> (ClipboardTransferSender, ClipboardReadStream) {
+    let (sender, receiver) = mpsc::sync_channel(CLIPBOARD_TRANSFER_QUEUE_CHUNKS);
+    (
+        ClipboardTransferSender { sender },
+        ClipboardReadStream { receiver },
+    )
+}
+
+/// Application-facing provider contract.
+///
+/// Implementations must authenticate the caller and enforce user consent,
+/// focus/source policy and revocation. An offer ID is a freshness token, not
+/// an authorization credential. Providers must reject stale IDs and must not
+/// expose clipboard contents through snapshots, logs or diagnostic telemetry.
+pub trait ClipboardProvider: Send + Sync {
+    fn snapshot(&self) -> ClipboardSnapshot;
+
+    /// Starts an asynchronous, bounded read of one offered representation.
+    ///
+    /// The provider writes chunks from a worker/native transfer source. The
+    /// caller consumes the returned stream on a worker and handles completion
+    /// or failure explicitly; no silent truncation is permitted.
+    fn read(
+        &self,
+        offer: ClipboardOfferId,
+        mime_type: &ClipboardMimeType,
+    ) -> Result<ClipboardReadStream, ClipboardError>;
+
+    /// Replaces the active selection with a new MIME offer.
+    ///
+    /// The provider becomes responsible for serving its representations and
+    /// for releasing the source when it is superseded, cleared or revoked.
+    fn write(&self, offer: ClipboardWriteOffer) -> Result<ClipboardOfferId, ClipboardError>;
+
+    fn clear(&self) -> Result<(), ClipboardError>;
+}
+
+/// A new clipboard selection supplied by an authorized application.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ClipboardWriteOffer {
+    mime_types: Vec<ClipboardMimeType>,
+}
+
+impl ClipboardWriteOffer {
+    pub fn new(mime_types: Vec<ClipboardMimeType>) -> Result<Self, ClipboardError> {
+        validate_mime_types(&mime_types)?;
+        Ok(Self { mime_types })
+    }
+
+    pub fn mime_types(&self) -> &[ClipboardMimeType] {
+        &self.mime_types
+    }
+}
+
+fn validate_mime_types(mime_types: &[ClipboardMimeType]) -> Result<(), ClipboardError> {
+    if mime_types.is_empty() || mime_types.len() > MAX_CLIPBOARD_MIME_TYPES {
+        return Err(ClipboardError::InvalidOffer);
+    }
+    for (index, mime) in mime_types.iter().enumerate() {
+        if mime_types[..index].contains(mime) {
+            return Err(ClipboardError::DuplicateMimeType);
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mime_types_are_validated_and_preserved() {
+        let mime = ClipboardMimeType::new("text/plain;charset=utf-8").unwrap();
+        assert_eq!(mime.as_str(), "text/plain;charset=utf-8");
+        assert_eq!(
+            ClipboardMimeType::new("text plain"),
+            Err(ClipboardError::InvalidMimeType)
+        );
+        assert_eq!(
+            ClipboardMimeType::new("text/"),
+            Err(ClipboardError::InvalidMimeType)
+        );
+    }
+
+    #[test]
+    fn offers_reject_empty_duplicate_and_oversized_mime_lists() {
+        let plain = ClipboardMimeType::new("text/plain").unwrap();
+        assert_eq!(
+            ClipboardOffer::new(ClipboardOfferId::from_provider(1), vec![]),
+            Err(ClipboardError::InvalidOffer)
+        );
+        assert_eq!(
+            ClipboardWriteOffer::new(vec![plain.clone(), plain]),
+            Err(ClipboardError::DuplicateMimeType)
+        );
+        let mimes = (0..=MAX_CLIPBOARD_MIME_TYPES)
+            .map(|index| ClipboardMimeType::new(format!("application/x-{index}")).unwrap())
+            .collect();
+        assert_eq!(
+            ClipboardWriteOffer::new(mimes),
+            Err(ClipboardError::InvalidOffer)
+        );
+    }
+
+    #[test]
+    fn bounded_stream_delivers_chunks_and_explicit_completion() {
+        let (sender, stream) = clipboard_read_stream();
+        sender.try_send_chunk(b"hello".to_vec()).unwrap();
+        sender.finish().unwrap();
+        assert_eq!(
+            stream.recv_timeout(Duration::from_secs(1)).unwrap(),
+            ClipboardTransferEvent::Chunk(b"hello".to_vec())
+        );
+        assert_eq!(
+            stream.recv_timeout(Duration::from_secs(1)).unwrap(),
+            ClipboardTransferEvent::Finished
+        );
+    }
+
+    #[test]
+    fn stream_rejects_empty_and_oversized_chunks() {
+        let (sender, _stream) = clipboard_read_stream();
+        assert_eq!(sender.try_send_chunk(vec![]), Err(ClipboardError::ChunkTooLarge));
+        assert_eq!(
+            sender.try_send_chunk(vec![0; MAX_CLIPBOARD_CHUNK_BYTES + 1]),
+            Err(ClipboardError::ChunkTooLarge)
+        );
+    }
+
+    #[test]
+    fn transfer_backpressure_is_bounded_and_disconnect_is_reported() {
+        let (sender, stream) = clipboard_read_stream();
+        for _ in 0..CLIPBOARD_TRANSFER_QUEUE_CHUNKS {
+            sender.try_send_chunk(vec![1]).unwrap();
+        }
+        assert_eq!(
+            sender.try_send_chunk(vec![2]),
+            Err(ClipboardError::TransportFailure)
+        );
+        drop(stream);
+        assert_eq!(
+            sender.try_send_chunk(vec![3]),
+            Err(ClipboardError::TransferClosed)
+        );
+    }
+}
