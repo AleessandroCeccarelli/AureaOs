@@ -84,14 +84,36 @@ struct CurrentToken<'a> {
 /// Quoted and escaped tokens are left to shell-native completion providers.
 fn current_unquoted_token(prefix: &str) -> Option<CurrentToken<'_>> {
     let mut start = 0;
+    let mut quote = None;
+    let mut escaped = false;
+
     for (index, character) in prefix.char_indices() {
-        if character.is_whitespace() {
-            start = index + character.len_utf8();
-        } else if matches!(character as u32, 34 | 36 | 39 | 92 | 96) {
-            return None;
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        if character == '\\\\' && quote != Some('\'') {
+            escaped = true;
+            continue;
+        }
+        if let Some(active_quote) = quote {
+            if character == active_quote {
+                quote = None;
+            }
+            continue;
+        }
+        match character {
+            '\'' | '"' => quote = Some(character),
+            value if value.is_whitespace() => start = index + value.len_utf8(),
+            _ => {}
         }
     }
-    Some(CurrentToken { value: &prefix[start..], start })
+
+    let value = &prefix[start..];
+    if value.chars().any(|character| matches!(character as u32, 34 | 36 | 39 | 92 | 96)) {
+        return None;
+    }
+    Some(CurrentToken { value, start })
 }
 
 fn split_path_prefix(value: &str) -> (&str, &str) {
