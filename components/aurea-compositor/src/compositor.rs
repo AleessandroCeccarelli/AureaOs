@@ -493,6 +493,15 @@ impl AureaCompositor {
         }
     }
 
+    /// Pauses frame scheduling for an asset while its owning surface is hidden.
+    ///
+    /// Decoded pixels remain cached; the next visible draw registers a new deadline.
+    pub fn set_animated_media_visible(&mut self, key: &str, visible: bool) {
+        if let Some(renderer) = self.animated_media.as_mut() {
+            renderer.set_visible(key, visible);
+        }
+    }
+
     /// Collects completed decodes and schedules frames only for assets drawn visibly.
     pub fn poll_animated_media(&mut self) -> bool {
         let Some(renderer) = self.animated_media.as_mut() else {
