@@ -14,7 +14,7 @@ use std::thread;
 use std::time::Duration;
 use std::sync::{Arc, Mutex};
 
-use crate::{PtyPair, SessionError, SessionResult, TerminalSize};
+use crate::{PtyPair, SessionError, SessionResult, TerminalGeometry, TerminalSize};
 
 const OUTPUT_CHUNK_BYTES: usize = 8 * 1024;
 const OUTPUT_QUEUE_DEPTH: usize = 64;
@@ -134,6 +134,14 @@ impl TerminalSession {
     pub fn resize(&self, size: TerminalSize) -> SessionResult<()> {
         self.pty.resize(size)?;
         Ok(())
+    }
+
+    /// Apply geometry derived from the renderer's physical surface and cell metrics.
+    ///
+    /// TIOCSWINSZ updates both character and pixel dimensions and lets the
+    /// kernel notify the foreground process group about the new terminal size.
+    pub fn resize_to_geometry(&self, geometry: TerminalGeometry) -> SessionResult<()> {
+        self.resize(geometry.terminal_size())
     }
 
     /// Poll the child without blocking the UI thread.
