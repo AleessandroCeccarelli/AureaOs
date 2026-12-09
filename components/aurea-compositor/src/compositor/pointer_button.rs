@@ -119,7 +119,11 @@ impl AureaCompositor {
                         let row = ((artwork_y - 104.0) / 28.0) as usize;
                         let query = self.desktop_interactions.emoji_picker_search_controller().query();
                         let recents = self.desktop_interactions.emoji_picker_recents_controller().snapshot();
-                        aurea_desktop_api::emoji::picker_entries(&query, &recents)
+                        aurea_desktop_api::emoji::picker_entries_for_category(
+                            &query,
+                            &self.desktop_interactions.emoji_picker_search_controller().category(),
+                            &recents,
+                        )
                             .get(row * 6 + column)
                             .map(|entry| entry.glyph.to_owned())
                     } else {
