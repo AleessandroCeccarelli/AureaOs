@@ -93,6 +93,13 @@ fn draw_text_grapheme(
         let (metrics, coverage) = selected.rasterizer.rasterize_indexed(glyph, pixel_size);
         let left = (pen_x + position.x_offset as f32 * scale).round() as i32 + metrics.xmin;
         let glyph_baseline = baseline.saturating_sub((position.y_offset as f32 * scale).round() as i32);
+        let coverage = if style.foreground.alpha == 255 {
+            coverage
+        } else {
+            coverage.into_iter().map(|value| {
+                (u16::from(value) * u16::from(style.foreground.alpha) / 255) as u8
+            }).collect()
+        };
         super::blend_glyph(pixels, canvas_width, canvas_height, &metrics, &coverage, left, glyph_baseline, [style.foreground.red, style.foreground.green, style.foreground.blue]);
         pen_x += position.x_advance as f32 * scale;
     }
