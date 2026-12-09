@@ -377,7 +377,7 @@ impl ClipboardProvider for ClipboardService {
         state.clients.insert(
             id,
             ClientPermissions {
-                read: ClipboardPermission::PromptRequired,
+                read: ClipboardPermission::Granted,
                 write: ClipboardPermission::Granted,
             },
         );
@@ -421,7 +421,9 @@ impl ClipboardProvider for ClipboardService {
             if current.read == read && current.write == write {
                 return Ok(false);
             }
-            let permissions = state.clients.get_mut(&client).expect("validated client");
+            let Some(permissions) = state.clients.get_mut(&client) else {
+                return Err(ClipboardError::PermissionDenied);
+            };
             permissions.read = read;
             permissions.write = write;
             let revoked_offer = if write != ClipboardPermission::Granted
@@ -618,13 +620,23 @@ mod tests {
         let writer = service.register_client().unwrap();
         let reader = service.register_client().unwrap();
 
-        assert!(!service.client_can_read(writer));
-        assert!(!service.client_can_read(reader));
+        assert!(service.client_can_read(writer));
+        assert!(service.client_can_read(reader));
 
         let offer_id = service
             .write_for(writer, offer(), Arc::new(BytesSource(b"private".to_vec())))
             .unwrap();
 
+        assert_eq!(
+            service.set_client_permissions(
+                reader,
+                ClipboardPermission::Denied,
+                ClipboardPermission::Granted,
+            ),
+            Ok(true)
+        );
+        assert!(!service.client_can_read(reader));
+        assert!(service.client_can_read(writer));
         assert_eq!(
             service.set_client_permissions(
                 reader,
@@ -634,7 +646,6 @@ mod tests {
             Ok(true)
         );
         assert!(service.client_can_read(reader));
-        assert!(!service.client_can_read(writer));
 
         service.unregister_client(writer);
         assert!(service.snapshot().offer.is_none());
