@@ -27,11 +27,7 @@ unsafe extern "C" {
     fn xkb_compose_state_unref(state: *mut c_void);
     fn xkb_compose_state_feed(state: *mut c_void, keysym: u32) -> c_int;
     fn xkb_compose_state_get_status(state: *mut c_void) -> c_int;
-    fn xkb_compose_state_get_utf8(
-        state: *mut c_void,
-        buffer: *mut c_char,
-        size: usize,
-    ) -> isize;
+    fn xkb_compose_state_get_utf8(state: *mut c_void, buffer: *mut c_char, size: usize) -> isize;
     fn xkb_compose_state_reset(state: *mut c_void);
 }
 
@@ -62,15 +58,18 @@ impl XkbComposeState {
         let locale = std::env::var("LC_ALL")
             .ok()
             .filter(|value| !value.is_empty())
-            .or_else(|| std::env::var("LC_CTYPE").ok().filter(|value| !value.is_empty()))
+            .or_else(|| {
+                std::env::var("LC_CTYPE")
+                    .ok()
+                    .filter(|value| !value.is_empty())
+            })
             .or_else(|| std::env::var("LANG").ok().filter(|value| !value.is_empty()))
             .unwrap_or_else(|| "C.UTF-8".to_owned());
         let locale = CString::new(locale).ok()?;
 
         let context = NonNull::new(unsafe { xkb_context_new(0) })?;
-        let table_ptr = unsafe {
-            xkb_compose_table_new_from_locale(context.as_ptr(), locale.as_ptr(), 0)
-        };
+        let table_ptr =
+            unsafe { xkb_compose_table_new_from_locale(context.as_ptr(), locale.as_ptr(), 0) };
         let Some(table) = NonNull::new(table_ptr) else {
             unsafe { xkb_context_unref(context.as_ptr()) };
             return None;
@@ -85,7 +84,11 @@ impl XkbComposeState {
             return None;
         };
 
-        Some(Self { context, table, state })
+        Some(Self {
+            context,
+            table,
+            state,
+        })
     }
 
     /// Resets a pending dead-key sequence without replacing its locale table.
@@ -141,7 +144,6 @@ impl XkbComposeState {
             _ => ComposeResult::Unhandled,
         }
     }
-
 }
 
 impl Drop for XkbComposeState {

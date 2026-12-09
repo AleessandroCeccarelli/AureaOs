@@ -10,9 +10,9 @@
 //! The compositor applies those rectangles; the shell owns user preferences.
 
 pub mod drag;
-pub mod snap_layout;
-pub mod snap_bar;
 pub mod snap_assist;
+pub mod snap_bar;
+pub mod snap_layout;
 
 /// Window placement policy selected for a workspace.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

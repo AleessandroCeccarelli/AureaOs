@@ -88,7 +88,10 @@ impl SnapLayoutPreset {
             }
         };
 
-        zones.iter().all(|zone| zone.width > 0 && zone.height > 0).then_some(zones)
+        zones
+            .iter()
+            .all(|zone| zone.width > 0 && zone.height > 0)
+            .then_some(zones)
     }
 
     /// Returns the primary zone for the selected layout.

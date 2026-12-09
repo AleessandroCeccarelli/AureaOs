@@ -56,11 +56,7 @@ impl EmojiService {
 }
 
 /// Returns the canonical picker page for a supplied recent-use snapshot.
-pub fn picker_page(
-    query: &str,
-    category: &str,
-    recents: &[String],
-) -> Vec<&'static EmojiEntry> {
+pub fn picker_page(query: &str, category: &str, recents: &[String]) -> Vec<&'static EmojiEntry> {
     emoji::picker_entries_for_category(query, category, recents)
 }
 

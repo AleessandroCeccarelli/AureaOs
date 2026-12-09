@@ -112,8 +112,14 @@ pub struct DictionaryDefinition {
 /// A user-approved personal dictionary mutation.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum PersonalDictionaryChange {
-    Add { word: String, language: WritingLanguage },
-    Remove { word: String, language: WritingLanguage },
+    Add {
+        word: String,
+        language: WritingLanguage,
+    },
+    Remove {
+        word: String,
+        language: WritingLanguage,
+    },
 }
 
 /// Explicit service failures; unavailable language data must not look like a

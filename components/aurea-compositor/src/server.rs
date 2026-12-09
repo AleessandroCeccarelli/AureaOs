@@ -10,12 +10,12 @@ mod client;
 #[cfg(feature = "drm")]
 mod display_configuration;
 mod display_events;
-mod text_insertion;
 #[cfg(feature = "drm")]
 mod display_inventory;
 #[cfg(feature = "drm")]
 mod display_manager;
 mod event_loop;
+mod text_insertion;
 
 #[cfg(feature = "drm")]
 mod drm_surface_lifecycle;

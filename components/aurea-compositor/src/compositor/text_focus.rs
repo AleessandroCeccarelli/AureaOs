@@ -7,8 +7,8 @@
 
 use smithay::{
     input::{Seat, SeatHandler},
-    reexports::wayland_server::backend::ObjectId,
     reexports::wayland_server::Resource,
+    reexports::wayland_server::backend::ObjectId,
     wayland::text_input::TextInputSeat,
 };
 

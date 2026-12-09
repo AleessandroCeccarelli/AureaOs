@@ -13,11 +13,11 @@ use std::{
 #[cfg(feature = "drm")]
 use aurea_desktop_api::display::DisplayColorAdjustment;
 use aurea_desktop_api::display::DisplayColorController;
-use aurea_desktop_api::text_services::TextInsertionReceiver;
 #[cfg(feature = "drm")]
 use aurea_desktop_api::input::{
     DesktopPointerBehaviorCommand, PointerSettingsCommand, TouchpadSettingsCommand,
 };
+use aurea_desktop_api::text_services::TextInsertionReceiver;
 #[cfg(feature = "drm")]
 use std::sync::mpsc::Receiver;
 

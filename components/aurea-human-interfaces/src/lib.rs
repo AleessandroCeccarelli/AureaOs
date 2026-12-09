@@ -22,6 +22,6 @@ pub use geometry::{Insets, Point, Rect, Size};
 pub use layout::{PersonalizationLayout, Viewport};
 pub use symbols::{SymbolName, SymbolSource, SymbolVariant};
 pub use theme::{
-    ElevationRole, MaterialRole, MaterialStyle, RadiusRole, RgbaColor, ShadowStyle,
-    resolve_color, resolve_color_token, resolve_material, resolve_radius, resolve_shadow,
+    ElevationRole, MaterialRole, MaterialStyle, RadiusRole, RgbaColor, ShadowStyle, resolve_color,
+    resolve_color_token, resolve_material, resolve_radius, resolve_shadow,
 };

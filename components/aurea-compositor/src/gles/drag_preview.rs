@@ -178,7 +178,9 @@ impl GlesDragPreviewCache {
                 }
                 if let Some(bottom) = TileRect::new(
                     card.rect.x,
-                    card.rect.y.saturating_add(card.rect.height.saturating_sub(border)),
+                    card.rect
+                        .y
+                        .saturating_add(card.rect.height.saturating_sub(border)),
                     card.rect.width,
                     border.min(card.rect.height),
                 ) {
@@ -193,7 +195,9 @@ impl GlesDragPreviewCache {
                     append_rect(left, edge_alpha);
                 }
                 if let Some(right) = TileRect::new(
-                    card.rect.x.saturating_add(card.rect.width.saturating_sub(border)),
+                    card.rect
+                        .x
+                        .saturating_add(card.rect.width.saturating_sub(border)),
                     card.rect.y,
                     border.min(card.rect.width),
                     card.rect.height,
@@ -224,9 +228,7 @@ impl GlesDragPreviewCache {
             return Ok(Vec::new());
         }
         let output = presentation.output;
-        if output.x != output_origin.0
-            || output.y != output_origin.1
-        {
+        if output.x != output_origin.0 || output.y != output_origin.1 {
             return Ok(Vec::new());
         }
         self.ensure_texture(renderer)?;
@@ -256,7 +258,11 @@ impl GlesDragPreviewCache {
         for zone in &presentation.zones {
             append_rect(
                 *zone,
-                if *zone == presentation.selected_zone { 0.26 } else { 0.12 },
+                if *zone == presentation.selected_zone {
+                    0.26
+                } else {
+                    0.12
+                },
             );
         }
 
@@ -270,7 +276,9 @@ impl GlesDragPreviewCache {
                 TileRect::new(bounds.x, bounds.y, bounds.width, border.min(bounds.height)),
                 TileRect::new(
                     bounds.x,
-                    bounds.y.saturating_add(bounds.height.saturating_sub(border)),
+                    bounds
+                        .y
+                        .saturating_add(bounds.height.saturating_sub(border)),
                     bounds.width,
                     border.min(bounds.height),
                 ),

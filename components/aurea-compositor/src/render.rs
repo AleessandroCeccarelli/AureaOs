@@ -24,7 +24,9 @@ use aurea_desktop_api::{
     desktop::{
         DesktopContextMenuLayout, DockMotionPresentation, DockPresentation, LauncherPresentation,
     },
-    desktop_interaction::{DesktopPanelKind, InputMethodAvailability, PowerConfirmationPresentation},
+    desktop_interaction::{
+        DesktopPanelKind, InputMethodAvailability, PowerConfirmationPresentation,
+    },
 };
 
 use crate::desktop::{DesktopItemsSnapshot, DesktopSnapshot, DesktopTheme};
@@ -321,7 +323,10 @@ impl<'a> RenderScene<'a> {
     }
 
     /// Captures whether the focused application can receive inserted text.
-    pub fn with_emoji_picker_input_availability(mut self, availability: InputMethodAvailability) -> Self {
+    pub fn with_emoji_picker_input_availability(
+        mut self,
+        availability: InputMethodAvailability,
+    ) -> Self {
         self.emoji_picker_input_availability = availability;
         self
     }

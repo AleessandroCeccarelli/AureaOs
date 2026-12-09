@@ -42,12 +42,7 @@ pub(super) fn resolve(keysym: u32, modifiers: ModifiersState) -> Option<Shortcut
     }
 
     // Super+. opens the system Emoji picker without consuming ordinary period input.
-    if keysym == 0x002e
-        && modifiers.logo
-        && !modifiers.ctrl
-        && !modifiers.alt
-        && !modifiers.shift
-    {
+    if keysym == 0x002e && modifiers.logo && !modifiers.ctrl && !modifiers.alt && !modifiers.shift {
         return Some(ShortcutAction::ToggleEmojiPicker);
     }
 
@@ -94,18 +89,12 @@ pub(super) fn resolve(keysym: u32, modifiers: ModifiersState) -> Option<Shortcut
     }
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use smithay::input::keyboard::keysyms;
 
-    fn modifiers(
-        logo: bool,
-        ctrl: bool,
-        alt: bool,
-        shift: bool,
-    ) -> ModifiersState {
+    fn modifiers(logo: bool, ctrl: bool, alt: bool, shift: bool) -> ModifiersState {
         ModifiersState {
             logo,
             ctrl,
@@ -132,10 +121,7 @@ mod tests {
     #[test]
     fn super_tab_opens_overview_without_triggering_launcher() {
         assert_eq!(
-            resolve(
-                keysyms::KEY_Tab,
-                modifiers(true, false, false, false)
-            ),
+            resolve(keysyms::KEY_Tab, modifiers(true, false, false, false)),
             Some(ShortcutAction::ShowOverview)
         );
     }
@@ -143,10 +129,7 @@ mod tests {
     #[test]
     fn super_z_opens_snap_layouts() {
         assert_eq!(
-            resolve(
-                keysyms::KEY_z,
-                modifiers(true, false, false, false)
-            ),
+            resolve(keysyms::KEY_z, modifiers(true, false, false, false)),
             Some(ShortcutAction::ShowSnapLayouts)
         );
     }
@@ -154,17 +137,11 @@ mod tests {
     #[test]
     fn super_ctrl_arrows_switch_virtual_workspaces() {
         assert_eq!(
-            resolve(
-                keysyms::KEY_Left,
-                modifiers(true, true, false, false)
-            ),
+            resolve(keysyms::KEY_Left, modifiers(true, true, false, false)),
             Some(ShortcutAction::PreviousWorkspace)
         );
         assert_eq!(
-            resolve(
-                keysyms::KEY_Right,
-                modifiers(true, true, false, false)
-            ),
+            resolve(keysyms::KEY_Right, modifiers(true, true, false, false)),
             Some(ShortcutAction::NextWorkspace)
         );
     }
@@ -172,17 +149,11 @@ mod tests {
     #[test]
     fn modified_super_variants_do_not_resolve_to_launcher() {
         assert_eq!(
-            resolve(
-                keysyms::KEY_Super_L,
-                modifiers(false, true, false, false)
-            ),
+            resolve(keysyms::KEY_Super_L, modifiers(false, true, false, false)),
             None
         );
         assert_eq!(
-            resolve(
-                keysyms::KEY_Super_R,
-                modifiers(false, false, true, false)
-            ),
+            resolve(keysyms::KEY_Super_R, modifiers(false, false, true, false)),
             None
         );
     }
@@ -190,17 +161,11 @@ mod tests {
     #[test]
     fn ordinary_application_shortcuts_are_not_intercepted() {
         assert_eq!(
-            resolve(
-                keysyms::KEY_c,
-                modifiers(false, true, false, false)
-            ),
+            resolve(keysyms::KEY_c, modifiers(false, true, false, false)),
             None
         );
         assert_eq!(
-            resolve(
-                keysyms::KEY_v,
-                modifiers(false, true, false, false)
-            ),
+            resolve(keysyms::KEY_v, modifiers(false, true, false, false)),
             None
         );
     }

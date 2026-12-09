@@ -23,7 +23,12 @@ pub struct RgbaColor {
 
 impl RgbaColor {
     pub const fn new(red: u8, green: u8, blue: u8, alpha: u8) -> Self {
-        Self { red, green, blue, alpha }
+        Self {
+            red,
+            green,
+            blue,
+            alpha,
+        }
     }
 
     pub const fn opaque(red: u8, green: u8, blue: u8) -> Self {
@@ -171,17 +176,8 @@ fn parse_hex(hex: &str) -> Option<RgbaColor> {
                 .collect::<Option<_>>()?;
             Some(RgbaColor::opaque(digits[0], digits[1], digits[2]))
         }
-        6 => Some(RgbaColor::opaque(
-            pair(0)?,
-            pair(2)?,
-            pair(4)?,
-        )),
-        8 => Some(RgbaColor::new(
-            pair(0)?,
-            pair(2)?,
-            pair(4)?,
-            pair(6)?,
-        )),
+        6 => Some(RgbaColor::opaque(pair(0)?, pair(2)?, pair(4)?)),
+        8 => Some(RgbaColor::new(pair(0)?, pair(2)?, pair(4)?, pair(6)?)),
         _ => None,
     }
 }
@@ -201,7 +197,6 @@ fn parse_alpha(value: &str) -> Option<u8> {
     }
     Some((parsed * 255.0).round() as u8)
 }
-
 
 /// Semantic elevation levels shared by windows, panels and transient surfaces.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -387,7 +382,9 @@ fn parse_shadow(value: &str) -> Option<ShadowStyle> {
     let mut start = None;
     for (index, ch) in value.char_indices() {
         if ch == '(' {
-            if depth == 0 { start = Some(index); }
+            if depth == 0 {
+                start = Some(index);
+            }
             depth += 1;
         } else if ch == ')' {
             depth -= 1;
@@ -407,10 +404,9 @@ fn parse_shadow(value: &str) -> Option<ShadowStyle> {
         parts.push(value[begin..].trim().to_owned());
     }
 
-    let dimensions: Vec<f32> = parts.iter()
-        .filter_map(|part| parse_px(part))
-        .collect();
-    let color = parts.iter()
+    let dimensions: Vec<f32> = parts.iter().filter_map(|part| parse_px(part)).collect();
+    let color = parts
+        .iter()
         .find_map(|part| parse_color(part))
         .or_else(|| {
             // The final token can be an rgba() expression already retained
@@ -418,7 +414,9 @@ fn parse_shadow(value: &str) -> Option<ShadowStyle> {
             parts.last().and_then(|part| parse_color(part))
         })?;
 
-    if dimensions.len() < 2 { return None; }
+    if dimensions.len() < 2 {
+        return None;
+    }
     Some(ShadowStyle {
         offset_x: dimensions[0],
         offset_y: dimensions[1],
@@ -434,7 +432,10 @@ fn parse_backdrop(value: &str) -> (Option<f32>, Option<f32>) {
     for part in value.split_whitespace() {
         if let Some(inner) = part.strip_prefix("blur(").and_then(|v| v.strip_suffix(')')) {
             blur = parse_px(inner);
-        } else if let Some(inner) = part.strip_prefix("saturate(").and_then(|v| v.strip_suffix("%)")) {
+        } else if let Some(inner) = part
+            .strip_prefix("saturate(")
+            .and_then(|v| v.strip_suffix("%)"))
+        {
             saturation = inner.parse().ok();
         }
     }

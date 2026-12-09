@@ -305,10 +305,8 @@ impl Default for AppearanceSnapshot {
 #[cfg(test)]
 mod tests {
     use super::{
-        AppearanceController, AppearanceProvider, AppearanceSnapshot, ColorScheme,
-        ThemePreference,
+        AppearanceController, AppearanceProvider, AppearanceSnapshot, ColorScheme, ThemePreference,
     };
-
 
     #[test]
     fn accessibility_projection_updates_only_visual_accessibility_fields() {
@@ -341,9 +339,8 @@ mod tests {
             high_contrast: true,
             ..AppearanceSnapshot::default()
         };
-        let resolved = appearance.apply_accessibility(
-            &crate::accessibility::AccessibilitySnapshot::default(),
-        );
+        let resolved =
+            appearance.apply_accessibility(&crate::accessibility::AccessibilitySnapshot::default());
 
         assert!(!resolved.reduced_motion);
         assert!(!resolved.reduced_transparency);

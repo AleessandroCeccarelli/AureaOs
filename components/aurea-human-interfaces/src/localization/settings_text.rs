@@ -187,11 +187,17 @@ impl SettingsText {
             (Locale::German, Self::Power) => "Energie",
             (Locale::German, Self::KeyboardMouseTouchpad) => "Tastatur und Touchpad",
             (Locale::German, Self::WindowManagement) => "Fenster und Kacheln",
-            (Locale::German, Self::WindowManagementDescription) => "Fenster anordnen und Arbeitsbereiche anpassen",
+            (Locale::German, Self::WindowManagementDescription) => {
+                "Fenster anordnen und Arbeitsbereiche anpassen"
+            }
             (Locale::German, Self::SnapEnabled) => "Fenster andocken",
-            (Locale::German, Self::SnapEnabledDescription) => "Andocken am Bildschirmrand und Fensterlayouts aktivieren",
+            (Locale::German, Self::SnapEnabledDescription) => {
+                "Andocken am Bildschirmrand und Fensterlayouts aktivieren"
+            }
             (Locale::German, Self::AutomaticTilingEnabled) => "Automatische Fensteranordnung",
-            (Locale::German, Self::AutomaticTilingEnabledDescription) => "Fenster im aktiven Arbeitsbereich automatisch anordnen",
+            (Locale::German, Self::AutomaticTilingEnabledDescription) => {
+                "Fenster im aktiven Arbeitsbereich automatisch anordnen"
+            }
             (Locale::German, Self::ActiveWorkspace) => "Aktiver Arbeitsbereich",
             (Locale::German, Self::TilingAutomatic) => "Automatisch",
             (Locale::German, Self::TilingManual) => "Manuell",
@@ -226,11 +232,17 @@ impl SettingsText {
             (Locale::French, Self::Power) => "Alimentation",
             (Locale::French, Self::KeyboardMouseTouchpad) => "Clavier et pavé tactile",
             (Locale::French, Self::WindowManagement) => "Fenêtres et disposition",
-            (Locale::French, Self::WindowManagementDescription) => "Organisez les fenêtres et personnalisez les espaces de travail",
+            (Locale::French, Self::WindowManagementDescription) => {
+                "Organisez les fenêtres et personnalisez les espaces de travail"
+            }
             (Locale::French, Self::SnapEnabled) => "Ancrage des fenêtres",
-            (Locale::French, Self::SnapEnabledDescription) => "Activer l’ancrage aux bords et les dispositions des fenêtres",
+            (Locale::French, Self::SnapEnabledDescription) => {
+                "Activer l’ancrage aux bords et les dispositions des fenêtres"
+            }
             (Locale::French, Self::AutomaticTilingEnabled) => "Disposition automatique",
-            (Locale::French, Self::AutomaticTilingEnabledDescription) => "Organiser automatiquement les fenêtres dans l’espace de travail actif",
+            (Locale::French, Self::AutomaticTilingEnabledDescription) => {
+                "Organiser automatiquement les fenêtres dans l’espace de travail actif"
+            }
             (Locale::French, Self::ActiveWorkspace) => "Espace de travail actif",
             (Locale::French, Self::TilingAutomatic) => "Automatique",
             (Locale::French, Self::TilingManual) => "Manuel",
@@ -242,7 +254,9 @@ impl SettingsText {
             (Locale::French, Self::Accessibility) => "Accessibilité",
             (Locale::French, Self::About) => "À propos",
             (Locale::French, Self::Language) => "Langue",
-            (Locale::French, Self::LanguageDescription) => "Langue utilisée dans l’interface d’AureaOS",
+            (Locale::French, Self::LanguageDescription) => {
+                "Langue utilisée dans l’interface d’AureaOS"
+            }
             (Locale::French, Self::Italian) => "Italien",
             (Locale::French, Self::EnglishUnitedStates) => "Anglais (États-Unis)",
             (Locale::French, Self::EnglishUnitedKingdom) => "Anglais (Royaume-Uni)",
@@ -265,11 +279,17 @@ impl SettingsText {
             (Locale::Spanish, Self::Power) => "Energía",
             (Locale::Spanish, Self::KeyboardMouseTouchpad) => "Teclado y panel táctil",
             (Locale::Spanish, Self::WindowManagement) => "Ventanas y organización",
-            (Locale::Spanish, Self::WindowManagementDescription) => "Organiza las ventanas y personaliza los espacios de trabajo",
+            (Locale::Spanish, Self::WindowManagementDescription) => {
+                "Organiza las ventanas y personaliza los espacios de trabajo"
+            }
             (Locale::Spanish, Self::SnapEnabled) => "Ajustar ventanas",
-            (Locale::Spanish, Self::SnapEnabledDescription) => "Activar el ajuste a los bordes y los diseños de ventanas",
+            (Locale::Spanish, Self::SnapEnabledDescription) => {
+                "Activar el ajuste a los bordes y los diseños de ventanas"
+            }
             (Locale::Spanish, Self::AutomaticTilingEnabled) => "Organización automática",
-            (Locale::Spanish, Self::AutomaticTilingEnabledDescription) => "Organizar automáticamente las ventanas del espacio de trabajo activo",
+            (Locale::Spanish, Self::AutomaticTilingEnabledDescription) => {
+                "Organizar automáticamente las ventanas del espacio de trabajo activo"
+            }
             (Locale::Spanish, Self::ActiveWorkspace) => "Espacio de trabajo activo",
             (Locale::Spanish, Self::TilingAutomatic) => "Automático",
             (Locale::Spanish, Self::TilingManual) => "Manual",
@@ -304,11 +324,17 @@ impl SettingsText {
             (Locale::Portuguese, Self::Power) => "Energia",
             (Locale::Portuguese, Self::KeyboardMouseTouchpad) => "Teclado e touchpad",
             (Locale::Portuguese, Self::WindowManagement) => "Janelas e organização",
-            (Locale::Portuguese, Self::WindowManagementDescription) => "Organize as janelas e personalize os espaços de trabalho",
+            (Locale::Portuguese, Self::WindowManagementDescription) => {
+                "Organize as janelas e personalize os espaços de trabalho"
+            }
             (Locale::Portuguese, Self::SnapEnabled) => "Ajustar janelas",
-            (Locale::Portuguese, Self::SnapEnabledDescription) => "Ativar o encaixe nas bordas e os layouts de janelas",
+            (Locale::Portuguese, Self::SnapEnabledDescription) => {
+                "Ativar o encaixe nas bordas e os layouts de janelas"
+            }
             (Locale::Portuguese, Self::AutomaticTilingEnabled) => "Organização automática",
-            (Locale::Portuguese, Self::AutomaticTilingEnabledDescription) => "Organizar automaticamente as janelas no espaço de trabalho ativo",
+            (Locale::Portuguese, Self::AutomaticTilingEnabledDescription) => {
+                "Organizar automaticamente as janelas no espaço de trabalho ativo"
+            }
             (Locale::Portuguese, Self::ActiveWorkspace) => "Espaço de trabalho ativo",
             (Locale::Portuguese, Self::TilingAutomatic) => "Automático",
             (Locale::Portuguese, Self::TilingManual) => "Manual",
@@ -320,7 +346,9 @@ impl SettingsText {
             (Locale::Portuguese, Self::Accessibility) => "Acessibilidade",
             (Locale::Portuguese, Self::About) => "Sobre",
             (Locale::Portuguese, Self::Language) => "Idioma",
-            (Locale::Portuguese, Self::LanguageDescription) => "Idioma utilizado na interface do AureaOS",
+            (Locale::Portuguese, Self::LanguageDescription) => {
+                "Idioma utilizado na interface do AureaOS"
+            }
             (Locale::Portuguese, Self::Italian) => "Italiano",
             (Locale::Portuguese, Self::EnglishUnitedStates) => "Inglês (Estados Unidos)",
             (Locale::Portuguese, Self::EnglishUnitedKingdom) => "Inglês (Reino Unido)",
@@ -343,11 +371,17 @@ impl SettingsText {
             (Locale::Dutch, Self::Power) => "Energie",
             (Locale::Dutch, Self::KeyboardMouseTouchpad) => "Toetsenbord en touchpad",
             (Locale::Dutch, Self::WindowManagement) => "Vensters en indeling",
-            (Locale::Dutch, Self::WindowManagementDescription) => "Orden vensters en pas werkruimten aan",
+            (Locale::Dutch, Self::WindowManagementDescription) => {
+                "Orden vensters en pas werkruimten aan"
+            }
             (Locale::Dutch, Self::SnapEnabled) => "Vensters vastmaken",
-            (Locale::Dutch, Self::SnapEnabledDescription) => "Vastmaken aan schermranden en vensterindelingen inschakelen",
+            (Locale::Dutch, Self::SnapEnabledDescription) => {
+                "Vastmaken aan schermranden en vensterindelingen inschakelen"
+            }
             (Locale::Dutch, Self::AutomaticTilingEnabled) => "Automatische indeling",
-            (Locale::Dutch, Self::AutomaticTilingEnabledDescription) => "Vensters automatisch indelen in de actieve werkruimte",
+            (Locale::Dutch, Self::AutomaticTilingEnabledDescription) => {
+                "Vensters automatisch indelen in de actieve werkruimte"
+            }
             (Locale::Dutch, Self::ActiveWorkspace) => "Actieve werkruimte",
             (Locale::Dutch, Self::TilingAutomatic) => "Automatisch",
             (Locale::Dutch, Self::TilingManual) => "Handmatig",
@@ -382,11 +416,17 @@ impl SettingsText {
             (Locale::Polish, Self::Power) => "Zasilanie",
             (Locale::Polish, Self::KeyboardMouseTouchpad) => "Klawiatura i panel dotykowy",
             (Locale::Polish, Self::WindowManagement) => "Okna i układ",
-            (Locale::Polish, Self::WindowManagementDescription) => "Rozmieszczaj okna i dostosowuj obszary robocze",
+            (Locale::Polish, Self::WindowManagementDescription) => {
+                "Rozmieszczaj okna i dostosowuj obszary robocze"
+            }
             (Locale::Polish, Self::SnapEnabled) => "Przyciąganie okien",
-            (Locale::Polish, Self::SnapEnabledDescription) => "Włącz przyciąganie do krawędzi i układy okien",
+            (Locale::Polish, Self::SnapEnabledDescription) => {
+                "Włącz przyciąganie do krawędzi i układy okien"
+            }
             (Locale::Polish, Self::AutomaticTilingEnabled) => "Automatyczne rozmieszczanie",
-            (Locale::Polish, Self::AutomaticTilingEnabledDescription) => "Automatycznie rozmieszczaj okna w aktywnym obszarze roboczym",
+            (Locale::Polish, Self::AutomaticTilingEnabledDescription) => {
+                "Automatycznie rozmieszczaj okna w aktywnym obszarze roboczym"
+            }
             (Locale::Polish, Self::ActiveWorkspace) => "Aktywny obszar roboczy",
             (Locale::Polish, Self::TilingAutomatic) => "Automatycznie",
             (Locale::Polish, Self::TilingManual) => "Ręcznie",
@@ -421,11 +461,17 @@ impl SettingsText {
             (Locale::Russian, Self::Power) => "Питание",
             (Locale::Russian, Self::KeyboardMouseTouchpad) => "Клавиатура и сенсорная панель",
             (Locale::Russian, Self::WindowManagement) => "Окна и раскладка",
-            (Locale::Russian, Self::WindowManagementDescription) => "Расположение окон и настройка рабочих пространств",
+            (Locale::Russian, Self::WindowManagementDescription) => {
+                "Расположение окон и настройка рабочих пространств"
+            }
             (Locale::Russian, Self::SnapEnabled) => "Привязка окон",
-            (Locale::Russian, Self::SnapEnabledDescription) => "Включить привязку к краям и макеты окон",
+            (Locale::Russian, Self::SnapEnabledDescription) => {
+                "Включить привязку к краям и макеты окон"
+            }
             (Locale::Russian, Self::AutomaticTilingEnabled) => "Автоматическая раскладка",
-            (Locale::Russian, Self::AutomaticTilingEnabledDescription) => "Автоматически располагать окна в активном рабочем пространстве",
+            (Locale::Russian, Self::AutomaticTilingEnabledDescription) => {
+                "Автоматически располагать окна в активном рабочем пространстве"
+            }
             (Locale::Russian, Self::ActiveWorkspace) => "Активное рабочее пространство",
             (Locale::Russian, Self::TilingAutomatic) => "Автоматически",
             (Locale::Russian, Self::TilingManual) => "Вручную",
@@ -460,11 +506,17 @@ impl SettingsText {
             (Locale::Japanese, Self::Power) => "電源",
             (Locale::Japanese, Self::KeyboardMouseTouchpad) => "キーボードとタッチパッド",
             (Locale::Japanese, Self::WindowManagement) => "ウィンドウと配置",
-            (Locale::Japanese, Self::WindowManagementDescription) => "ウィンドウを整理し、ワークスペースをカスタマイズします",
+            (Locale::Japanese, Self::WindowManagementDescription) => {
+                "ウィンドウを整理し、ワークスペースをカスタマイズします"
+            }
             (Locale::Japanese, Self::SnapEnabled) => "ウィンドウのスナップ",
-            (Locale::Japanese, Self::SnapEnabledDescription) => "画面端へのスナップとウィンドウレイアウトを有効にします",
+            (Locale::Japanese, Self::SnapEnabledDescription) => {
+                "画面端へのスナップとウィンドウレイアウトを有効にします"
+            }
             (Locale::Japanese, Self::AutomaticTilingEnabled) => "自動配置",
-            (Locale::Japanese, Self::AutomaticTilingEnabledDescription) => "アクティブなワークスペースのウィンドウを自動的に配置します",
+            (Locale::Japanese, Self::AutomaticTilingEnabledDescription) => {
+                "アクティブなワークスペースのウィンドウを自動的に配置します"
+            }
             (Locale::Japanese, Self::ActiveWorkspace) => "アクティブなワークスペース",
             (Locale::Japanese, Self::TilingAutomatic) => "自動",
             (Locale::Japanese, Self::TilingManual) => "手動",
@@ -476,7 +528,9 @@ impl SettingsText {
             (Locale::Japanese, Self::Accessibility) => "アクセシビリティ",
             (Locale::Japanese, Self::About) => "このシステムについて",
             (Locale::Japanese, Self::Language) => "言語",
-            (Locale::Japanese, Self::LanguageDescription) => "AureaOS インターフェースで使用する言語",
+            (Locale::Japanese, Self::LanguageDescription) => {
+                "AureaOS インターフェースで使用する言語"
+            }
             (Locale::Japanese, Self::Italian) => "イタリア語",
             (Locale::Japanese, Self::EnglishUnitedStates) => "英語（米国）",
             (Locale::Japanese, Self::EnglishUnitedKingdom) => "英語（英国）",
@@ -499,11 +553,17 @@ impl SettingsText {
             (Locale::ChineseSimplified, Self::Power) => "电源",
             (Locale::ChineseSimplified, Self::KeyboardMouseTouchpad) => "键盘和触摸板",
             (Locale::ChineseSimplified, Self::WindowManagement) => "窗口与布局",
-            (Locale::ChineseSimplified, Self::WindowManagementDescription) => "排列窗口并自定义工作区",
+            (Locale::ChineseSimplified, Self::WindowManagementDescription) => {
+                "排列窗口并自定义工作区"
+            }
             (Locale::ChineseSimplified, Self::SnapEnabled) => "窗口贴靠",
-            (Locale::ChineseSimplified, Self::SnapEnabledDescription) => "启用屏幕边缘贴靠和窗口布局",
+            (Locale::ChineseSimplified, Self::SnapEnabledDescription) => {
+                "启用屏幕边缘贴靠和窗口布局"
+            }
             (Locale::ChineseSimplified, Self::AutomaticTilingEnabled) => "自动排列",
-            (Locale::ChineseSimplified, Self::AutomaticTilingEnabledDescription) => "自动排列当前工作区中的窗口",
+            (Locale::ChineseSimplified, Self::AutomaticTilingEnabledDescription) => {
+                "自动排列当前工作区中的窗口"
+            }
             (Locale::ChineseSimplified, Self::ActiveWorkspace) => "当前工作区",
             (Locale::ChineseSimplified, Self::TilingAutomatic) => "自动",
             (Locale::ChineseSimplified, Self::TilingManual) => "手动",
@@ -670,22 +730,32 @@ impl SettingsText {
             (Locale::ChineseSimplified, Self::TwoColumns) => "两列",
             (Locale::ChineseSimplified, Self::ThreeAreas) => "三个区域",
             (Locale::ChineseSimplified, Self::FourAreas) => "四个区域",
-            (Locale::Italian, Self::LauncherSearchPlaceholder) => "Cerca applicazioni e impostazioni",
+            (Locale::Italian, Self::LauncherSearchPlaceholder) => {
+                "Cerca applicazioni e impostazioni"
+            }
             (Locale::Italian, Self::Favorites) => "Preferiti",
             (Locale::Italian, Self::AllApplications) => "Tutte le applicazioni",
-            (Locale::EnglishUnitedStates, Self::LauncherSearchPlaceholder) => "Search apps and settings",
+            (Locale::EnglishUnitedStates, Self::LauncherSearchPlaceholder) => {
+                "Search apps and settings"
+            }
             (Locale::EnglishUnitedStates, Self::Favorites) => "Favorites",
             (Locale::EnglishUnitedStates, Self::AllApplications) => "All apps",
             (Locale::German, Self::LauncherSearchPlaceholder) => "Apps und Einstellungen suchen",
             (Locale::German, Self::Favorites) => "Favoriten",
             (Locale::German, Self::AllApplications) => "Alle Apps",
-            (Locale::French, Self::LauncherSearchPlaceholder) => "Rechercher des applications et des réglages",
+            (Locale::French, Self::LauncherSearchPlaceholder) => {
+                "Rechercher des applications et des réglages"
+            }
             (Locale::French, Self::Favorites) => "Favoris",
             (Locale::French, Self::AllApplications) => "Toutes les applications",
-            (Locale::Spanish, Self::LauncherSearchPlaceholder) => "Buscar aplicaciones y configuración",
+            (Locale::Spanish, Self::LauncherSearchPlaceholder) => {
+                "Buscar aplicaciones y configuración"
+            }
             (Locale::Spanish, Self::Favorites) => "Favoritos",
             (Locale::Spanish, Self::AllApplications) => "Todas las aplicaciones",
-            (Locale::Portuguese, Self::LauncherSearchPlaceholder) => "Pesquisar aplicações e definições",
+            (Locale::Portuguese, Self::LauncherSearchPlaceholder) => {
+                "Pesquisar aplicações e definições"
+            }
             (Locale::Portuguese, Self::Favorites) => "Favoritos",
             (Locale::Portuguese, Self::AllApplications) => "Todas as aplicações",
             (Locale::Dutch, Self::LauncherSearchPlaceholder) => "Apps en instellingen zoeken",

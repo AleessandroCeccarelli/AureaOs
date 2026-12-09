@@ -72,11 +72,7 @@ impl GlesWindowChromeCache {
         pixels
     }
 
-    fn ensure(
-        &mut self,
-        renderer: &mut GlesRenderer,
-        scheme: ColorScheme,
-    ) -> Result<(), String> {
+    fn ensure(&mut self, renderer: &mut GlesRenderer, scheme: ColorScheme) -> Result<(), String> {
         if self.active_scheme != Some(scheme) {
             self.background = None;
             self.border = None;
@@ -87,13 +83,13 @@ impl GlesWindowChromeCache {
             self.active_scheme = Some(scheme);
         }
 
-        let surface = resolve_color_token("--aurea-surface-panel", scheme)
-            .unwrap_or_else(|| match scheme {
+        let surface =
+            resolve_color_token("--aurea-surface-panel", scheme).unwrap_or_else(|| match scheme {
                 ColorScheme::Light => aurea_human_interfaces::RgbaColor::opaque(249, 249, 249),
                 ColorScheme::Dark => aurea_human_interfaces::RgbaColor::opaque(43, 43, 43),
             });
-        let foreground = resolve_color_token("--aurea-text-primary", scheme)
-            .unwrap_or_else(|| match scheme {
+        let foreground =
+            resolve_color_token("--aurea-text-primary", scheme).unwrap_or_else(|| match scheme {
                 ColorScheme::Light => aurea_human_interfaces::RgbaColor::opaque(26, 26, 26),
                 ColorScheme::Dark => aurea_human_interfaces::RgbaColor::opaque(245, 245, 245),
             });
@@ -139,7 +135,10 @@ impl GlesWindowChromeCache {
                 slot.replace(
                     TextureBuffer::from_memory(
                         renderer,
-                        &Self::icon_pixels(kind, [foreground.red, foreground.green, foreground.blue]),
+                        &Self::icon_pixels(
+                            kind,
+                            [foreground.red, foreground.green, foreground.blue],
+                        ),
                         Fourcc::Abgr8888,
                         (24, 24),
                         false,
@@ -173,8 +172,8 @@ impl GlesWindowChromeCache {
             DesktopTheme::Dark => ColorScheme::Dark,
         };
         self.ensure(renderer, scheme)?;
-        let foreground = resolve_color_token("--aurea-text-primary", scheme)
-            .unwrap_or_else(|| match scheme {
+        let foreground =
+            resolve_color_token("--aurea-text-primary", scheme).unwrap_or_else(|| match scheme {
                 ColorScheme::Light => aurea_human_interfaces::RgbaColor::opaque(26, 26, 26),
                 ColorScheme::Dark => aurea_human_interfaces::RgbaColor::opaque(245, 245, 245),
             });

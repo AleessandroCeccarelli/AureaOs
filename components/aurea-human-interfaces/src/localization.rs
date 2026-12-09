@@ -43,7 +43,16 @@ impl Locale {
     /// Deferred locale variants remain reserved for future catalogs but must not
     /// bypass the public locale registry when supplied by external callers.
     pub const fn is_supported(self) -> bool {
-        matches!(self, Self::Italian | Self::EnglishUnitedStates | Self::EnglishUnitedKingdom | Self::German | Self::French | Self::Spanish | Self::Portuguese)
+        matches!(
+            self,
+            Self::Italian
+                | Self::EnglishUnitedStates
+                | Self::EnglishUnitedKingdom
+                | Self::German
+                | Self::French
+                | Self::Spanish
+                | Self::Portuguese
+        )
     }
 
     /// Returns the canonical BCP 47 language tag used for persistence.
@@ -147,7 +156,10 @@ mod tests {
     #[test]
     fn regional_language_tags_resolve_to_supported_languages() {
         assert_eq!(Locale::from_language_tag("it_IT.UTF-8"), Locale::Italian);
-        assert_eq!(Locale::from_language_tag("en-GB"), Locale::EnglishUnitedKingdom);
+        assert_eq!(
+            Locale::from_language_tag("en-GB"),
+            Locale::EnglishUnitedKingdom
+        );
     }
 
     #[test]
@@ -156,28 +168,49 @@ mod tests {
         assert_eq!(Locale::from_language_tag(""), Locale::EnglishUnitedStates);
         assert_eq!(Locale::default(), Locale::Italian);
         assert_eq!(Locale::from_language_tag("C"), Locale::EnglishUnitedStates);
-        assert_eq!(Locale::from_language_tag("POSIX"), Locale::EnglishUnitedStates);
+        assert_eq!(
+            Locale::from_language_tag("POSIX"),
+            Locale::EnglishUnitedStates
+        );
         assert_eq!(Locale::from_language_tag("de_DE.UTF-8"), Locale::German);
         assert_eq!(Locale::from_language_tag("pt"), Locale::Portuguese);
         assert_eq!(Locale::from_language_tag("pt-PT"), Locale::Portuguese);
         assert_eq!(Locale::from_language_tag("pt_PT.UTF-8"), Locale::Portuguese);
-        assert_eq!(Locale::from_language_tag("pt-BR"), Locale::EnglishUnitedStates);
+        assert_eq!(
+            Locale::from_language_tag("pt-BR"),
+            Locale::EnglishUnitedStates
+        );
         assert_eq!(Locale::Portuguese.language_tag(), "pt");
         assert_eq!(Locale::Portuguese.native_name(), "Português");
         assert_eq!(Locale::Portuguese.flag_asset_name(), "pt");
-        assert_eq!(Locale::from_language_tag("zh_CN"), Locale::EnglishUnitedStates);
+        assert_eq!(
+            Locale::from_language_tag("zh_CN"),
+            Locale::EnglishUnitedStates
+        );
         assert_eq!(Locale::SUPPORTED.len(), 7);
         assert!(Locale::SUPPORTED.into_iter().all(Locale::is_supported));
         assert!(!Locale::Japanese.is_supported());
         assert!(!Locale::ChineseSimplified.is_supported());
         assert_eq!(Locale::EnglishUnitedKingdom.language_tag(), "en-GB");
-        assert_eq!(Locale::from_language_tag("en_GB.UTF-8"), Locale::EnglishUnitedKingdom);
+        assert_eq!(
+            Locale::from_language_tag("en_GB.UTF-8"),
+            Locale::EnglishUnitedKingdom
+        );
         assert_eq!(Locale::from_language_tag("it_IT@euro"), Locale::Italian);
-        assert_eq!(Locale::from_language_tag("pt_BR.UTF-8@euro"), Locale::EnglishUnitedStates);
-        assert_eq!(Locale::from_language_tag("ar-SA"), Locale::EnglishUnitedStates);
+        assert_eq!(
+            Locale::from_language_tag("pt_BR.UTF-8@euro"),
+            Locale::EnglishUnitedStates
+        );
+        assert_eq!(
+            Locale::from_language_tag("ar-SA"),
+            Locale::EnglishUnitedStates
+        );
         assert_eq!(Locale::EnglishUnitedStates.flag_asset_name(), "us");
         assert_eq!(Locale::EnglishUnitedKingdom.flag_asset_name(), "gb");
-        assert_eq!(Locale::EnglishUnitedStates.native_name(), "English (United States)");
+        assert_eq!(
+            Locale::EnglishUnitedStates.native_name(),
+            "English (United States)"
+        );
     }
 
     #[test]
@@ -293,7 +326,10 @@ mod tests {
             "Settings"
         );
         assert_eq!(SettingsText::Network.resolve(Locale::Italian), "Rete");
-        assert_eq!(SettingsText::Network.resolve(Locale::EnglishUnitedStates), "Network");
+        assert_eq!(
+            SettingsText::Network.resolve(Locale::EnglishUnitedStates),
+            "Network"
+        );
         assert_eq!(
             SettingsText::WindowManagement.resolve(Locale::Italian),
             "Finestre e tiling"
@@ -314,6 +350,9 @@ mod tests {
             SettingsText::PowerSuspend.resolve(Locale::Italian),
             "Standby"
         );
-        assert_eq!(SettingsText::PowerSuspend.resolve(Locale::EnglishUnitedStates), "Sleep");
+        assert_eq!(
+            SettingsText::PowerSuspend.resolve(Locale::EnglishUnitedStates),
+            "Sleep"
+        );
     }
 }

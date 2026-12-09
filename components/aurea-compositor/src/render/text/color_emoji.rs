@@ -17,10 +17,9 @@ use std::{
     sync::{Arc, OnceLock},
 };
 
-use freetype::{Library, face::LoadFlag, bitmap::PixelMode};
+use freetype::{Library, bitmap::PixelMode, face::LoadFlag};
 
-const COLOR_EMOJI_FONT: &str =
-    "/usr/share/fonts/aureaos/noto-color-emoji/NotoColorEmoji.ttf";
+const COLOR_EMOJI_FONT: &str = "/usr/share/fonts/aureaos/noto-color-emoji/NotoColorEmoji.ttf";
 
 static FONT_BYTES: OnceLock<Result<Arc<[u8]>, String>> = OnceLock::new();
 
@@ -46,8 +45,8 @@ struct ColorEmojiFace {
 
 impl ColorEmojiFace {
     fn new() -> Result<Self, String> {
-        let library = Library::init()
-            .map_err(|error| format!("Unable to initialize FreeType: {error}"))?;
+        let library =
+            Library::init().map_err(|error| format!("Unable to initialize FreeType: {error}"))?;
         let face = library
             .new_face(COLOR_EMOJI_FONT, 0)
             .map_err(|error| format!("Unable to open Noto Color Emoji: {error}"))?;
@@ -114,11 +113,7 @@ pub(super) fn draw_run(
             .map_err(|error| format!("Unable to size Noto Color Emoji: {error}"))?;
 
         let mut pen_x = origin_x;
-        for (info, position) in shaped
-            .glyph_infos()
-            .iter()
-            .zip(shaped.glyph_positions())
-        {
+        for (info, position) in shaped.glyph_infos().iter().zip(shaped.glyph_positions()) {
             let glyph_id = info.glyph_id;
             renderer
                 .face

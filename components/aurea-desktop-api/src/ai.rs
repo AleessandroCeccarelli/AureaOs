@@ -22,9 +22,9 @@ impl AiProviderId {
         let value = value.into();
         if value.is_empty()
             || value.len() > 128
-            || !value
-                .bytes()
-                .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || b".-_".contains(&byte))
+            || !value.bytes().all(|byte| {
+                byte.is_ascii_lowercase() || byte.is_ascii_digit() || b".-_".contains(&byte)
+            })
             || value.starts_with('.')
             || value.ends_with('.')
             || value.contains("..")

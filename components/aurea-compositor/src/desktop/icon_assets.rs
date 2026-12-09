@@ -191,12 +191,24 @@ pub(crate) fn power_confirmation_symbol_asset(
     };
     let action_name = action_name(action);
     let asset_id = match (action, theme) {
-        (PowerAction::Shutdown, DesktopTheme::Light) => "system:power-confirmation-symbol:shutdown:light",
-        (PowerAction::Shutdown, DesktopTheme::Dark) => "system:power-confirmation-symbol:shutdown:dark",
-        (PowerAction::Restart, DesktopTheme::Light) => "system:power-confirmation-symbol:restart:light",
-        (PowerAction::Restart, DesktopTheme::Dark) => "system:power-confirmation-symbol:restart:dark",
-        (PowerAction::Suspend, DesktopTheme::Light) => "system:power-confirmation-symbol:suspend:light",
-        (PowerAction::Suspend, DesktopTheme::Dark) => "system:power-confirmation-symbol:suspend:dark",
+        (PowerAction::Shutdown, DesktopTheme::Light) => {
+            "system:power-confirmation-symbol:shutdown:light"
+        }
+        (PowerAction::Shutdown, DesktopTheme::Dark) => {
+            "system:power-confirmation-symbol:shutdown:dark"
+        }
+        (PowerAction::Restart, DesktopTheme::Light) => {
+            "system:power-confirmation-symbol:restart:light"
+        }
+        (PowerAction::Restart, DesktopTheme::Dark) => {
+            "system:power-confirmation-symbol:restart:dark"
+        }
+        (PowerAction::Suspend, DesktopTheme::Light) => {
+            "system:power-confirmation-symbol:suspend:light"
+        }
+        (PowerAction::Suspend, DesktopTheme::Dark) => {
+            "system:power-confirmation-symbol:suspend:dark"
+        }
     };
     DesktopIconAssetDescriptor {
         key: DesktopIconTextureKey {

@@ -6,14 +6,10 @@
 //! Decodifica animazioni raster in frame RGBA completi.
 //! #UnFotogrammaAllaVolta: memoria e numero di frame restano sotto controllo.
 
-use std::{
-    io::Cursor,
-    num::NonZeroU32,
-    time::Duration,
-};
+use std::{io::Cursor, num::NonZeroU32, time::Duration};
 
-use image::{AnimationDecoder, Frame, ImageDecoder};
 use image::metadata::LoopCount;
+use image::{AnimationDecoder, Frame, ImageDecoder};
 
 use crate::{DecodeError, DecodeLimits};
 
@@ -104,24 +100,26 @@ pub fn decode_animation(
             if !decoder.has_animation() {
                 return Err(DecodeError::UnsupportedFormat);
             }
-            decoder.set_limits(backend_limits(limits)).map_err(map_image_error)?;
+            decoder
+                .set_limits(backend_limits(limits))
+                .map_err(map_image_error)?;
             collect_frames(decoder, limits)
         }
         AnimationFormat::Gif => {
-            let mut decoder = image::codecs::gif::GifDecoder::new(Cursor::new(input))
+            let mut decoder =
+                image::codecs::gif::GifDecoder::new(Cursor::new(input)).map_err(map_image_error)?;
+            decoder
+                .set_limits(backend_limits(limits))
                 .map_err(map_image_error)?;
-            decoder.set_limits(backend_limits(limits)).map_err(map_image_error)?;
             collect_frames(decoder, limits)
         }
     }
 }
 
 fn decode_apng(input: &[u8], limits: DecodeLimits) -> Result<DecodedAnimation, DecodeError> {
-    let decoder = image::codecs::png::PngDecoder::with_limits(
-        Cursor::new(input),
-        backend_limits(limits),
-    )
-    .map_err(map_image_error)?;
+    let decoder =
+        image::codecs::png::PngDecoder::with_limits(Cursor::new(input), backend_limits(limits))
+            .map_err(map_image_error)?;
 
     if !decoder.is_apng().map_err(map_image_error)? {
         return Err(DecodeError::UnsupportedFormat);
@@ -131,10 +129,7 @@ fn decode_apng(input: &[u8], limits: DecodeLimits) -> Result<DecodedAnimation, D
     collect_frames(decoder, limits)
 }
 
-fn collect_frames<'a, D>(
-    decoder: D,
-    limits: DecodeLimits,
-) -> Result<DecodedAnimation, DecodeError>
+fn collect_frames<'a, D>(decoder: D, limits: DecodeLimits) -> Result<DecodedAnimation, DecodeError>
 where
     D: AnimationDecoder<'a>,
 {
@@ -217,7 +212,9 @@ fn validate_dimensions(width: u32, height: u32, limits: DecodeLimits) -> Result<
         return Err(DecodeError::PixelLimitExceeded);
     }
 
-    let bytes = pixels.checked_mul(4).ok_or(DecodeError::InvalidDimensions)?;
+    let bytes = pixels
+        .checked_mul(4)
+        .ok_or(DecodeError::InvalidDimensions)?;
     if bytes > limits.max_output_bytes() as u64 {
         return Err(DecodeError::OutputLimitExceeded);
     }

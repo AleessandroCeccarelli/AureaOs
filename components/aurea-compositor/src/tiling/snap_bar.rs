@@ -38,7 +38,10 @@ impl SnapBarLayout {
         }
         let margin = margin.clamp(0, 64);
         let gap = gap.clamp(4, 24);
-        let width = output.width.saturating_sub(margin.saturating_mul(2)).min(900);
+        let width = output
+            .width
+            .saturating_sub(margin.saturating_mul(2))
+            .min(900);
         let height = 112.min(output.height.saturating_sub(margin));
         if width < 3 * 120 + 2 * gap || height < 88 {
             return None;
@@ -164,12 +167,8 @@ mod tests {
     #[test]
     fn narrow_or_short_outputs_do_not_produce_an_unusable_bar() {
         assert!(
-            SnapBarLayout::centered_at_top(
-                TileRect::new(0, 0, 360, 240).unwrap(),
-                24,
-                12
-            )
-            .is_none()
+            SnapBarLayout::centered_at_top(TileRect::new(0, 0, 360, 240).unwrap(), 24, 12)
+                .is_none()
         );
     }
 }

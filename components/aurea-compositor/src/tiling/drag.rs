@@ -74,7 +74,11 @@ pub fn preview_at(pointer: (f64, f64), output: TileRect, gap: i32) -> Option<Sna
             (SnapTarget::Left, left_distance, f64::from(output.width)),
             (SnapTarget::Right, right_distance, f64::from(output.width)),
             (SnapTarget::Top, top_distance, f64::from(output.height)),
-            (SnapTarget::Bottom, bottom_distance, f64::from(output.height)),
+            (
+                SnapTarget::Bottom,
+                bottom_distance,
+                f64::from(output.height),
+            ),
         ]
         .into_iter()
         .filter(|(_, distance, _)| *distance <= band)
@@ -105,13 +109,19 @@ pub fn preview_at(pointer: (f64, f64), output: TileRect, gap: i32) -> Option<Sna
         ),
         SnapTarget::BottomLeft => TileRect::new(
             output.x.saturating_add(gap),
-            output.y.saturating_add(half_height).saturating_add(half_gap),
+            output
+                .y
+                .saturating_add(half_height)
+                .saturating_add(half_gap),
             half_width.saturating_sub(gap + half_gap),
             half_height.saturating_sub(gap + half_gap),
         ),
         SnapTarget::BottomRight => TileRect::new(
             output.x.saturating_add(half_width).saturating_add(half_gap),
-            output.y.saturating_add(half_height).saturating_add(half_gap),
+            output
+                .y
+                .saturating_add(half_height)
+                .saturating_add(half_gap),
             half_width.saturating_sub(gap + half_gap),
             half_height.saturating_sub(gap + half_gap),
         ),
@@ -274,7 +284,10 @@ pub struct DragPreview {
     /// Other half of a window-to-window split, when present.
     pub secondary: Option<TileRect>,
     /// Optional top-edge Snap Bar and the card currently under the pointer.
-    pub snap_bar: Option<(super::snap_bar::SnapBarLayout, Option<super::snap_layout::SnapLayoutPreset>)>,
+    pub snap_bar: Option<(
+        super::snap_bar::SnapBarLayout,
+        Option<super::snap_layout::SnapLayoutPreset>,
+    )>,
     /// Monotonic time at which this preview geometry became active.
     pub started_at: std::time::Instant,
 }

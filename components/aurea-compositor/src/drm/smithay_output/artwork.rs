@@ -11,8 +11,8 @@ use aurea_desktop_api::{
     desktop::{DesktopPoint, DesktopRect, DesktopWindowPreviewInput, DesktopWindowPreviewLayout},
     desktop_interaction::{DesktopPanelKind, PowerAction},
 };
-use smithay::backend::renderer::gles::GlesRenderer;
 use aurea_human_interfaces::localization::{Locale, SettingsText};
+use smithay::backend::renderer::gles::GlesRenderer;
 
 use aurea_desktop_api::desktop::DesktopTrashState;
 
@@ -21,8 +21,7 @@ use crate::{
         DesktopIconTextureKey, DesktopTheme, aurea_launcher_mark_asset,
         colosseum_launcher_relief_asset, desktop_context_menu_asset, desktop_icon_asset,
         desktop_item_geometries, fluent_settings_symbol_asset, launcher_power_action_asset,
-        power_confirmation_symbol_asset,
-        load_desktop_icon_snapshot,
+        load_desktop_icon_snapshot, power_confirmation_symbol_asset,
     },
     render::{RenderScene, shm_buffer::ShmBufferSnapshot, text::draw_ui_text},
     renderer::RenderTarget,
@@ -633,7 +632,9 @@ impl SmithayDrmOutput {
             .locale()
             .language_tag()
             .bytes()
-            .fold(0_u64, |hash, byte| hash.wrapping_mul(31).wrapping_add(u64::from(byte)));
+            .fold(0_u64, |hash, byte| {
+                hash.wrapping_mul(31).wrapping_add(u64::from(byte))
+            });
         let content_key = DesktopIconTextureKey {
             asset_id: "system:aurea-launcher-content",
             revision: (locale_revision << 2)
@@ -646,7 +647,10 @@ impl SmithayDrmOutput {
         if !self.desktop_artwork_snapshots.contains_key(&content_key) {
             self.desktop_artwork_snapshots.insert(
                 content_key,
-                Some(launcher_content_snapshot(scene.context_menu_theme(), scene.locale())?),
+                Some(launcher_content_snapshot(
+                    scene.context_menu_theme(),
+                    scene.locale(),
+                )?),
             );
         }
         let content_snapshot = self
@@ -838,34 +842,53 @@ impl SmithayDrmOutput {
             .locale()
             .language_tag()
             .bytes()
-            .fold(0_u64, |hash, byte| hash.wrapping_mul(31).wrapping_add(u64::from(byte)));
-        let emoji_query_revision = scene.emoji_picker_query().bytes().fold(
-            0_u64,
-            |hash, byte| hash.wrapping_mul(31).wrapping_add(u64::from(byte)),
-        );
-        let category_revision = scene.emoji_picker_category().bytes().fold(
-            0_u64,
-            |hash, byte| hash.wrapping_mul(37).wrapping_add(u64::from(byte)),
-        );
-        let recents_revision = scene.emoji_picker_recents().iter().flat_map(|glyph| glyph.bytes()).fold(
-            0_u64,
-            |hash, byte| hash.wrapping_mul(31).wrapping_add(u64::from(byte)),
-        );
+            .fold(0_u64, |hash, byte| {
+                hash.wrapping_mul(31).wrapping_add(u64::from(byte))
+            });
+        let emoji_query_revision = scene
+            .emoji_picker_query()
+            .bytes()
+            .fold(0_u64, |hash, byte| {
+                hash.wrapping_mul(31).wrapping_add(u64::from(byte))
+            });
+        let category_revision = scene
+            .emoji_picker_category()
+            .bytes()
+            .fold(0_u64, |hash, byte| {
+                hash.wrapping_mul(37).wrapping_add(u64::from(byte))
+            });
+        let recents_revision = scene
+            .emoji_picker_recents()
+            .iter()
+            .flat_map(|glyph| glyph.bytes())
+            .fold(0_u64, |hash, byte| {
+                hash.wrapping_mul(31).wrapping_add(u64::from(byte))
+            });
         let input_availability = scene.emoji_picker_input_availability();
         let input_availability_revision = if panel == DesktopPanelKind::EmojiPicker {
             match input_availability {
-                aurea_desktop_api::desktop_interaction::InputMethodAvailability::Unavailable => 0_u64,
+                aurea_desktop_api::desktop_interaction::InputMethodAvailability::Unavailable => {
+                    0_u64
+                }
                 aurea_desktop_api::desktop_interaction::InputMethodAvailability::Inactive => 1_u64,
                 aurea_desktop_api::desktop_interaction::InputMethodAvailability::Active => 2_u64,
             }
-        } else { 0 };
+        } else {
+            0
+        };
         let selection_revision = if panel == DesktopPanelKind::EmojiPicker {
             (scene.emoji_picker_selected_index() as u64).rotate_left(17)
                 ^ (scene.emoji_picker_selected_variant_index() as u64).rotate_left(29)
         } else {
             0
         };
-        let panel_revision = base_panel_revision ^ (locale_revision << 32) ^ emoji_query_revision ^ recents_revision ^ category_revision ^ selection_revision ^ (input_availability_revision << 48);
+        let panel_revision = base_panel_revision
+            ^ (locale_revision << 32)
+            ^ emoji_query_revision
+            ^ recents_revision
+            ^ category_revision
+            ^ selection_revision
+            ^ (input_availability_revision << 48);
         let panel_key = DesktopIconTextureKey {
             asset_id: match panel {
                 DesktopPanelKind::Overview => "system:overview-panel",
@@ -1082,9 +1105,7 @@ impl SmithayDrmOutput {
             });
             return Ok(());
         };
-        if presentation.output.x != output_origin.0
-            || presentation.output.y != output_origin.1
-        {
+        if presentation.output.x != output_origin.0 || presentation.output.y != output_origin.1 {
             return Ok(());
         }
         let scale = target.effective_scale();
@@ -1105,11 +1126,15 @@ impl SmithayDrmOutput {
             // Reserve a title strip above the preview and keep artwork
             // inside the candidate's actual on-screen bounds.
             let preview_width = bounds.width.min(THUMBNAIL_MAX_WIDTH as i32);
-            let preview_height = bounds.height.saturating_sub(36).min(THUMBNAIL_MAX_HEIGHT as i32);
+            let preview_height = bounds
+                .height
+                .saturating_sub(36)
+                .min(THUMBNAIL_MAX_HEIGHT as i32);
             if preview_width <= 0 || preview_height <= 0 {
                 continue;
             }
-            let Ok(thumbnail) = snapshot.thumbnail(preview_width as u32, preview_height as u32) else {
+            let Ok(thumbnail) = snapshot.thumbnail(preview_width as u32, preview_height as u32)
+            else {
                 continue;
             };
             let key = DesktopIconTextureKey {
@@ -1125,7 +1150,12 @@ impl SmithayDrmOutput {
             let height = i32::try_from(thumbnail.height()).unwrap_or(THUMBNAIL_MAX_HEIGHT as i32);
             let location = (
                 f64::from(bounds.x.saturating_sub(presentation.output.x)) * scale,
-                f64::from(bounds.y.saturating_add(36).saturating_sub(presentation.output.y)) * scale,
+                f64::from(
+                    bounds
+                        .y
+                        .saturating_add(36)
+                        .saturating_sub(presentation.output.y),
+                ) * scale,
             );
             if let Some(element) = self.desktop_artwork_cache.render_element(
                 &key,
@@ -1366,8 +1396,7 @@ impl SmithayDrmOutput {
                 elements.insert(0, element.into());
             }
 
-            let label_key =
-                context_menu_labels_key(scene.context_menu_theme(), scene.locale());
+            let label_key = context_menu_labels_key(scene.context_menu_theme(), scene.locale());
             if !self.desktop_artwork_snapshots.contains_key(&label_key) {
                 self.desktop_artwork_snapshots.insert(
                     label_key,
@@ -1642,7 +1671,16 @@ fn snap_assist_title_snapshot(title: &str) -> Result<ShmBufferSnapshot, String> 
     } else {
         title.to_owned()
     };
-    draw_ui_text(&mut pixels, WIDTH, HEIGHT, &label, 12, 23, 12.0, [248, 250, 252])?;
+    draw_ui_text(
+        &mut pixels,
+        WIDTH,
+        HEIGHT,
+        &label,
+        12,
+        23,
+        12.0,
+        [248, 250, 252],
+    )?;
     ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
         .map_err(|error| format!("AureaOS Snap Assist title artwork is invalid: {error}"))
 }
@@ -1660,10 +1698,9 @@ fn panel_dimmer_snapshot() -> Result<ShmBufferSnapshot, String> {
 }
 
 fn context_menu_labels_key(theme: DesktopTheme, locale: Locale) -> DesktopIconTextureKey {
-    let locale_revision = locale
-        .language_tag()
-        .bytes()
-        .fold(0_u64, |hash, byte| hash.wrapping_mul(31).wrapping_add(u64::from(byte)));
+    let locale_revision = locale.language_tag().bytes().fold(0_u64, |hash, byte| {
+        hash.wrapping_mul(31).wrapping_add(u64::from(byte))
+    });
     let theme_revision = match theme {
         DesktopTheme::Light => 1,
         DesktopTheme::Dark => 2,
@@ -1692,7 +1729,16 @@ fn context_menu_labels_snapshot(
         SettingsText::Personalization.resolve(locale),
     ];
     for (label, baseline) in labels.into_iter().zip([39, 75, 111, 147]) {
-        draw_ui_text(&mut pixels, SIZE, SIZE, label, 48, baseline, 14.0, foreground)?;
+        draw_ui_text(
+            &mut pixels,
+            SIZE,
+            SIZE,
+            label,
+            48,
+            baseline,
+            14.0,
+            foreground,
+        )?;
     }
     ShmBufferSnapshot::from_rgba8(SIZE as u32, SIZE as u32, pixels)
         .map_err(|error| format!("AureaOS localized context-menu labels are invalid: {error}"))
@@ -1712,10 +1758,9 @@ fn launcher_power_label_key(
         DesktopTheme::Light => "light",
         DesktopTheme::Dark => "dark",
     };
-    let revision = locale
-        .language_tag()
-        .bytes()
-        .fold(0_u64, |hash, byte| hash.wrapping_mul(31).wrapping_add(u64::from(byte)));
+    let revision = locale.language_tag().bytes().fold(0_u64, |hash, byte| {
+        hash.wrapping_mul(31).wrapping_add(u64::from(byte))
+    });
     let asset_id = match (action_name, theme_name) {
         ("shutdown", "light") => "system:launcher-power-label:shutdown:light",
         ("shutdown", "dark") => "system:launcher-power-label:shutdown:dark",
@@ -1750,7 +1795,16 @@ fn launcher_power_label_snapshot(
     let mut pixels = vec![0_u8; SIZE * SIZE * 4];
     let estimated_width = (label.chars().count() as i32 * 7).min(SIZE as i32);
     let origin_x = ((SIZE as i32 - estimated_width) / 2).max(0);
-    draw_ui_text(&mut pixels, SIZE, SIZE, label, origin_x, 82, 11.0, foreground)?;
+    draw_ui_text(
+        &mut pixels,
+        SIZE,
+        SIZE,
+        label,
+        origin_x,
+        82,
+        11.0,
+        foreground,
+    )?;
     ShmBufferSnapshot::from_rgba8(SIZE as u32, SIZE as u32, pixels)
         .map_err(|error| format!("AureaOS Launcher power label is invalid: {error}"))
 }
@@ -2011,7 +2065,16 @@ fn overview_panel_snapshot(
                 DesktopTheme::Light => [232, 235, 239, 255],
                 DesktopTheme::Dark => [58, 61, 66, 255],
             };
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Emoji", 24, 34, 13.0, foreground)?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                "Emoji",
+                24,
+                34,
+                13.0,
+                foreground,
+            )?;
             fill_panel_rect(&mut pixels, 22, 44, 234, 70, field);
             // The picker is a modal keyboard target while visible. A restrained
             // accent outline makes its search field's active focus explicit.
@@ -2034,31 +2097,45 @@ fn overview_panel_snapshot(
             };
             // Keep the tail visible while typing so the insertion point
             // always corresponds to the text shown in the field.
-            let visible_query: String = unicode_segmentation::UnicodeSegmentation::graphemes(
-                emoji_query, true,
-            )
-            .rev()
-            .take(30)
-            .collect::<Vec<_>>()
-            .into_iter()
-            .rev()
-            .collect();
+            let visible_query: String =
+                unicode_segmentation::UnicodeSegmentation::graphemes(emoji_query, true)
+                    .rev()
+                    .take(30)
+                    .collect::<Vec<_>>()
+                    .into_iter()
+                    .rev()
+                    .collect();
             let query_display = if emoji_query.is_empty() {
                 query_placeholder.to_owned()
             } else {
                 visible_query
             };
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, &query_display, 32, 61, 8.0, secondary)?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                &query_display,
+                32,
+                61,
+                8.0,
+                secondary,
+            )?;
             // Keep the caret aligned with the visible grapheme tail and away
             // from the trailing clear affordance; no animation timer needed.
             if !emoji_query.is_empty() {
-                let visible_graphemes = unicode_segmentation::UnicodeSegmentation::graphemes(
-                    emoji_query, true,
-                )
-                .count()
-                .min(30);
+                let visible_graphemes =
+                    unicode_segmentation::UnicodeSegmentation::graphemes(emoji_query, true)
+                        .count()
+                        .min(30);
                 let caret_x = (32 + visible_graphemes as i32 * 5).min(207);
-                fill_panel_rect(&mut pixels, caret_x as usize, 51, (caret_x + 1) as usize, 64, focus_accent);
+                fill_panel_rect(
+                    &mut pixels,
+                    caret_x as usize,
+                    51,
+                    (caret_x + 1) as usize,
+                    64,
+                    focus_accent,
+                );
             }
             if !emoji_query.is_empty() {
                 // A visible clear control makes search recovery discoverable
@@ -2070,48 +2147,64 @@ fn overview_panel_snapshot(
                 fill_panel_rect(&mut pixels, 220, 58, 222, 60, secondary_rgba);
                 fill_panel_rect(&mut pixels, 224, 58, 226, 60, secondary_rgba);
             }
-            let results: Vec<_> = aurea_text_services::emoji::picker_page(emoji_query, emoji_category, emoji_recents)
-                .into_iter()
-                .map(|entry| entry.glyph)
-                .collect();
-            let category_label = aurea_text_services::emoji::category_label(
-                emoji_category,
-                locale.language_tag(),
-            );
+            let results: Vec<_> =
+                aurea_text_services::emoji::picker_page(emoji_query, emoji_category, emoji_recents)
+                    .into_iter()
+                    .map(|entry| entry.glyph)
+                    .collect();
+            let category_label =
+                aurea_text_services::emoji::category_label(emoji_category, locale.language_tag());
             // Show a "recent" heading only when the visible twelve-cell
             // page can actually be filled by the recent history. Otherwise
             // the grid also contains catalog defaults, so keep the honest
             // category label while still placing recents first.
-            let section_label = if emoji_query.is_empty()
-                && emoji_category == "all"
-                && emoji_recents.len() >= 12
-            {
-                match locale.language_tag().split('-').next().unwrap_or("en") {
-                    "it" => "Usate di recente",
-                    "de" => "Zuletzt verwendet",
-                    "fr" => "Récemment utilisés",
-                    "es" => "Usados recientemente",
-                    "pt" => "Usados recentemente",
-                    _ => "Recently used",
-                }
-            } else {
-                category_label
-            };
+            let section_label =
+                if emoji_query.is_empty() && emoji_category == "all" && emoji_recents.len() >= 12 {
+                    match locale.language_tag().split('-').next().unwrap_or("en") {
+                        "it" => "Usate di recente",
+                        "de" => "Zuletzt verwendet",
+                        "fr" => "Récemment utilisés",
+                        "es" => "Usados recientemente",
+                        "pt" => "Usados recentemente",
+                        _ => "Recently used",
+                    }
+                } else {
+                    category_label
+                };
             // Compact category navigation: arrows remain mouse-operable and
             // the position indicator makes the active group discoverable.
             fill_panel_rect(&mut pixels, 18, 76, 40, 100, field);
             fill_panel_rect(&mut pixels, 216, 76, 238, 100, field);
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, "<", 26, 92, 10.0, foreground)?;
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, ">", 223, 92, 10.0, foreground)?;
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, section_label, 48, 92, 6.6, foreground)?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                section_label,
+                48,
+                92,
+                6.6,
+                foreground,
+            )?;
             let category_position = aurea_desktop_api::emoji::EMOJI_CATEGORIES
                 .iter()
                 .position(|category| category.id == emoji_category)
-                .unwrap_or(0) + 1;
+                .unwrap_or(0)
+                + 1;
             let category_total = aurea_desktop_api::emoji::EMOJI_CATEGORIES.len();
             fill_panel_rect(&mut pixels, 188, 81, 189, 95, border);
             let position_label = format!("{category_position:02}/{category_total:02}");
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, &position_label, 193, 92, 5.0, secondary)?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                &position_label,
+                193,
+                92,
+                5.0,
+                secondary,
+            )?;
             // Keep the hint limited to insertion until the verified Unicode
             // variant dataset is imported; do not advertise unavailable choices.
             let navigation_hint = match language {
@@ -2154,8 +2247,26 @@ fn overview_panel_snapshot(
                     DesktopTheme::Dark => [238, 174, 104],
                 },
             };
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, input_status, 20, 143, 5.2, status_color)?;
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, navigation_hint, 20, 153, 4.8, secondary)?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                input_status,
+                20,
+                143,
+                5.2,
+                status_color,
+            )?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                navigation_hint,
+                20,
+                153,
+                4.8,
+                secondary,
+            )?;
             if results.is_empty() {
                 let empty_label = match language {
                     "it" => "Nessuna emoji trovata",
@@ -2165,9 +2276,23 @@ fn overview_panel_snapshot(
                     "pt" => "Nenhum emoji encontrado",
                     _ => "No matching emoji",
                 };
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, empty_label, 32, 124, 9.0, secondary)?;
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    empty_label,
+                    32,
+                    124,
+                    9.0,
+                    secondary,
+                )?;
             } else {
-                for (index, glyph) in results.iter().enumerate().skip((emoji_selected_index / 12) * 12).take(12) {
+                for (index, glyph) in results
+                    .iter()
+                    .enumerate()
+                    .skip((emoji_selected_index / 12) * 12)
+                    .take(12)
+                {
                     let page_index = index % 12;
                     let x = 28 + (page_index % 6) * 36;
                     let y = 116 + (page_index / 6) * 28;
@@ -2192,7 +2317,16 @@ fn overview_panel_snapshot(
                     } else {
                         glyph
                     };
-                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, displayed_glyph, x as i32, y as i32, 16.0, foreground)?;
+                    draw_ui_text(
+                        &mut pixels,
+                        WIDTH,
+                        HEIGHT,
+                        displayed_glyph,
+                        x as i32,
+                        y as i32,
+                        16.0,
+                        foreground,
+                    )?;
                 }
             }
         }
@@ -2219,25 +2353,25 @@ fn overview_panel_snapshot(
                     let question = match request.state {
                         PowerRequestState::AwaitingConfirmation => {
                             SettingsText::ConfirmAction.resolve(locale)
-                        },
+                        }
                         PowerRequestState::Processing => {
                             SettingsText::PowerRequestPending.resolve(locale)
-                        },
+                        }
                         PowerRequestState::Accepted => {
                             SettingsText::PowerRequestAccepted.resolve(locale)
-                        },
+                        }
                         PowerRequestState::Cancelled => {
                             SettingsText::PowerRequestCancelled.resolve(locale)
-                        },
+                        }
                         PowerRequestState::Denied => {
                             SettingsText::PowerRequestDenied.resolve(locale)
-                        },
+                        }
                         PowerRequestState::Failed => {
                             SettingsText::PowerRequestFailed.resolve(locale)
-                        },
+                        }
                         PowerRequestState::Expired => {
                             SettingsText::PowerRequestExpired.resolve(locale)
-                        },
+                        }
                     };
                     (title, question, confirm_label)
                 }
@@ -2250,10 +2384,19 @@ fn overview_panel_snapshot(
             // Spacious centered hierarchy: the Fluent glyph is composited as a
             // separate high-resolution element above this quiet neutral surface.
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, title, 28, 82, 13.0, foreground)?;
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, question, 38, 101, 9.0, secondary)?;
-            if power_confirmation.is_some_and(|request| {
-                request.state == PowerRequestState::AwaitingConfirmation
-            }) {
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                question,
+                38,
+                101,
+                9.0,
+                secondary,
+            )?;
+            if power_confirmation
+                .is_some_and(|request| request.state == PowerRequestState::AwaitingConfirmation)
+            {
                 fill_panel_rect(&mut pixels, 24, 119, 124, 151, [0, 120, 212, 255]);
                 fill_panel_rect(&mut pixels, 132, 119, 232, 151, [220, 220, 220, 255]);
                 draw_ui_text(

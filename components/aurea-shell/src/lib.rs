@@ -6,14 +6,14 @@
 //! Shell lifecycle and event coordination for AureaOS.
 
 pub mod app;
-mod input_method;
 pub mod config;
 pub mod desktop;
 pub mod dispatcher;
 pub mod error;
 pub mod event;
 pub mod event_bus;
-pub mod runtime;
+mod input_method;
 pub mod locale_preferences_store;
+pub mod runtime;
 pub mod session;
 pub mod state;

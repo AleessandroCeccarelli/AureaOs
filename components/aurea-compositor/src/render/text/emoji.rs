@@ -87,27 +87,21 @@ pub(super) fn blend_bgra_bitmap(
                 continue;
             }
 
-            let destination_offset =
-                (target_y as usize * canvas_width + target_x as usize) * 4;
+            let destination_offset = (target_y as usize * canvas_width + target_x as usize) * 4;
             let inverse_alpha = 255 - alpha;
             for (channel, source_channel) in [(0, red), (1, green), (2, blue)] {
-                let destination_channel =
-                    u16::from(destination[destination_offset + channel]);
-                destination[destination_offset + channel] = (source_channel
-                    + destination_channel * inverse_alpha / 255)
-                    .min(255) as u8;
+                let destination_channel = u16::from(destination[destination_offset + channel]);
+                destination[destination_offset + channel] =
+                    (source_channel + destination_channel * inverse_alpha / 255).min(255) as u8;
             }
-            let destination_alpha =
-                u16::from(destination[destination_offset + 3]);
-            destination[destination_offset + 3] = (alpha
-                + destination_alpha * inverse_alpha / 255)
-                .min(255) as u8;
+            let destination_alpha = u16::from(destination[destination_offset + 3]);
+            destination[destination_offset + 3] =
+                (alpha + destination_alpha * inverse_alpha / 255).min(255) as u8;
         }
     }
 
     Ok(())
 }
-
 
 use std::num::NonZeroU32;
 use std::time::Duration;
@@ -198,13 +192,15 @@ impl AnimationTimeline {
         let current = self.frame_at(elapsed);
         let frame_start = self.frame_durations[..current]
             .iter()
-            .fold(0_u128, |total, duration| total.saturating_add(duration.as_nanos()));
+            .fold(0_u128, |total, duration| {
+                total.saturating_add(duration.as_nanos())
+            });
         let within_frame = elapsed.as_nanos() % self.loop_duration_nanos;
         let remaining = frame_start
             .saturating_add(self.frame_durations[current].as_nanos())
             .saturating_sub(within_frame);
         Some(Duration::from_nanos(
-            remaining.min(u128::from(u64::MAX)) as u64,
+            remaining.min(u128::from(u64::MAX)) as u64
         ))
     }
 }
@@ -219,12 +215,8 @@ pub(super) struct AnimatedMedia {
 }
 
 impl AnimatedMedia {
-    pub(super) fn from_decoded(
-        animation: aurea_media::DecodedAnimation,
-    ) -> Result<Self, String> {
-        let loop_count = animation
-            .total_plays()
-            .map_or(0, |count| count.get());
+    pub(super) fn from_decoded(animation: aurea_media::DecodedAnimation) -> Result<Self, String> {
+        let loop_count = animation.total_plays().map_or(0, |count| count.get());
         let timeline = AnimationTimeline::new(
             animation.frames().iter().map(|frame| frame.delay()),
             loop_count,
@@ -236,10 +228,7 @@ impl AnimatedMedia {
     }
 
     /// Current fully composed frame, without copying its pixel buffer.
-    pub(super) fn frame_at(
-        &self,
-        elapsed: Duration,
-    ) -> &aurea_media::DecodedFrame {
+    pub(super) fn frame_at(&self, elapsed: Duration) -> &aurea_media::DecodedFrame {
         let index = self.timeline.frame_at(elapsed);
         &self.animation.frames()[index]
     }
@@ -340,20 +329,17 @@ pub(super) fn blend_rgba_frame(
                 let straight = u16::from(source[source_offset + channel]);
                 let premultiplied = straight * alpha / 255;
                 let existing = u16::from(destination[target_offset + channel]);
-                destination[target_offset + channel] = (premultiplied
-                    + existing * inverse_alpha / 255)
-                    .min(255) as u8;
+                destination[target_offset + channel] =
+                    (premultiplied + existing * inverse_alpha / 255).min(255) as u8;
             }
             let existing_alpha = u16::from(destination[target_offset + 3]);
-            destination[target_offset + 3] = (alpha
-                + existing_alpha * inverse_alpha / 255)
-                .min(255) as u8;
+            destination[target_offset + 3] =
+                (alpha + existing_alpha * inverse_alpha / 255).min(255) as u8;
         }
     }
 
     Ok(())
 }
-
 
 impl AnimatedMedia {
     /// Composites the frame selected at elapsed time into the UI canvas.
@@ -382,7 +368,6 @@ impl AnimatedMedia {
     }
 }
 
-
 use std::collections::HashMap;
 use std::sync::mpsc::{Receiver, TryRecvError};
 
@@ -393,7 +378,8 @@ use std::sync::mpsc::{Receiver, TryRecvError};
 /// their frame boundaries when the caller asks for a draw.
 pub(super) struct AnimatedMediaCache {
     worker: aurea_media::AnimationDecodeWorker,
-    pending: HashMap<String, Receiver<Result<aurea_media::DecodedAnimation, aurea_media::DecodeError>>>,
+    pending:
+        HashMap<String, Receiver<Result<aurea_media::DecodedAnimation, aurea_media::DecodeError>>>,
     active: HashMap<String, AnimatedMedia>,
 }
 
@@ -424,7 +410,8 @@ impl AnimatedMediaCache {
             return Err("Animated media cache is full".to_owned());
         }
 
-        let receiver = self.worker
+        let receiver = self
+            .worker
             .try_submit(format, encoded, limits)
             .map_err(|error| error.to_string())?;
         self.pending.insert(key, receiver);
@@ -479,14 +466,7 @@ impl AnimatedMediaCache {
         let Some(animation) = self.active.get(key) else {
             return Ok(None);
         };
-        animation.draw_at(
-            destination,
-            canvas_width,
-            canvas_height,
-            elapsed,
-            left,
-            top,
-        )?;
+        animation.draw_at(destination, canvas_width, canvas_height, elapsed, left, top)?;
         Ok(animation.next_frame_delay(elapsed))
     }
 

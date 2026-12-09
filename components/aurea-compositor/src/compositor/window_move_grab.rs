@@ -248,10 +248,7 @@ impl WindowMoveGrab {
 
     /// Confirms that a resize grab still belongs to the same enabled output
     /// with exactly the same logical geometry after hotplug or mode changes.
-    fn resize_output_is_current(
-        compositor: &AureaCompositor,
-        resize: TilingResizeGrab,
-    ) -> bool {
+    fn resize_output_is_current(compositor: &AureaCompositor, resize: TilingResizeGrab) -> bool {
         compositor
             .output_manager
             .registry()
@@ -584,9 +581,8 @@ impl PointerGrab<AureaCompositor> for WindowMoveGrab {
                             let gap = compositor.tiling_configs
                                 [compositor.window_manager.active_workspace()]
                             .gap;
-                            let selected_zone = snap_assist_target.and_then(|(preset, output)| {
-                                preset.primary_zone(output, gap)
-                            });
+                            let selected_zone = snap_assist_target
+                                .and_then(|(preset, output)| preset.primary_zone(output, gap));
                             let rect = selected_zone.unwrap_or(preview.rect);
                             let placed = compositor.window_manager.set_toplevel_geometry(
                                 surface,

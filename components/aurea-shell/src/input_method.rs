@@ -19,7 +19,7 @@ use std::{
 
 use wayland_client::{
     Connection, Dispatch, EventQueue, QueueHandle,
-    globals::{registry_queue_init, GlobalList, GlobalListContents},
+    globals::{GlobalList, GlobalListContents, registry_queue_init},
     protocol::{wl_registry, wl_seat::WlSeat},
 };
 use wayland_protocols_misc::zwp_input_method_v2::client::{
@@ -51,7 +51,10 @@ pub(crate) struct InputMethodClient {
 impl InputMethodClient {
     /// Connects to the compositor's private input-method endpoint and waits
     /// until the protocol objects have been initialized.
-    pub(crate) fn spawn(stream: UnixStream, availability: InputMethodAvailabilityController) -> io::Result<Self> {
+    pub(crate) fn spawn(
+        stream: UnixStream,
+        availability: InputMethodAvailabilityController,
+    ) -> io::Result<Self> {
         let wake_stream = stream.try_clone()?;
         let shared = Arc::new(Mutex::new(SharedInputMethod::default()));
         let worker_shared = Arc::clone(&shared);
@@ -68,9 +71,12 @@ impl InputMethodClient {
                     availability: worker_availability.clone(),
                     shared: Arc::clone(&worker_shared),
                 };
-                if let Err(error) =
-                    run_client(stream, worker_shared, worker_availability, ready_sender.clone())
-                {
+                if let Err(error) = run_client(
+                    stream,
+                    worker_shared,
+                    worker_availability,
+                    ready_sender.clone(),
+                ) {
                     let _ = ready_sender.send(Err(error.to_string()));
                 }
             })?;
@@ -141,13 +147,15 @@ impl InputMethodClient {
         }
         TextInsertionOutcome::TransportFailure
     }
-
 }
 
 impl Drop for InputMethodClient {
     fn drop(&mut self) {
         {
-            let mut state = self.shared.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            let mut state = self
+                .shared
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             state.stopping = true;
             state.active = false;
             state.proxy = None;
@@ -178,8 +186,7 @@ impl Drop for InputMethodAvailabilityReset {
         state.active = false;
         state.proxy = None;
         state.connection = None;
-        self.availability
-            .set(InputMethodAvailability::Unavailable);
+        self.availability.set(InputMethodAvailability::Unavailable);
     }
 }
 
@@ -196,7 +203,8 @@ impl Dispatch<wl_registry::WlRegistry, GlobalListContents> for ClientState {
         _data: &GlobalListContents,
         _conn: &Connection,
         _qh: &QueueHandle<ClientState>,
-    ) {}
+    ) {
+    }
 }
 
 impl Dispatch<WlSeat, ()> for ClientState {
@@ -320,7 +328,9 @@ fn run_client(
         shared,
         unavailable: false,
     };
-    queue.roundtrip(&mut client_state).map_err(io::Error::other)?;
+    queue
+        .roundtrip(&mut client_state)
+        .map_err(io::Error::other)?;
     if client_state.unavailable {
         return Err(io::Error::other(
             "compositor withdrew the private input-method capability",

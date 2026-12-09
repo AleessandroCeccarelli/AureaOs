@@ -70,15 +70,22 @@ impl SnapAssistSession {
     }
 
     pub(super) fn select_at(&mut self, x: i32, y: i32) -> Option<bool> {
-        if let Some((index, _)) = self.candidates.iter().enumerate().find(|(_, (_, _, bounds))| {
-            contains(*bounds, x, y)
-        }) {
+        if let Some((index, _)) = self
+            .candidates
+            .iter()
+            .enumerate()
+            .find(|(_, (_, _, bounds))| contains(*bounds, x, y))
+        {
             self.selection.select_window(index, &self.offer);
             return Some(true);
         }
-        if let Some((index, _)) = self.offer.zones.iter().enumerate().find(|(_, zone)| {
-            contains(**zone, x, y)
-        }) {
+        if let Some((index, _)) = self
+            .offer
+            .zones
+            .iter()
+            .enumerate()
+            .find(|(_, zone)| contains(**zone, x, y))
+        {
             self.selection.select_zone(index, &self.offer);
             return Some(false);
         }
@@ -98,8 +105,7 @@ impl SnapAssistSession {
                 changed = true;
                 continue;
             }
-            if let Some((_, bounds)) = visible.iter().find(|(candidate, _)| candidate == &surface)
-            {
+            if let Some((_, bounds)) = visible.iter().find(|(candidate, _)| candidate == &surface) {
                 changed |= old_bounds != *bounds;
                 refreshed.push((id, surface, *bounds));
             } else {
@@ -348,14 +354,7 @@ impl AureaCompositor {
         };
         let dragged_id = format!("candidate-{dragged_index}");
 
-        let offer = SnapAssistOffer::new(
-            preset,
-            output,
-            gap,
-            &occupied,
-            &candidates,
-            &dragged_id,
-        );
+        let offer = SnapAssistOffer::new(preset, output, gap, &occupied, &candidates, &dragged_id);
         let retained_candidates = candidate_surfaces
             .into_iter()
             .filter(|(id, _, _)| offer.windows.iter().any(|candidate| candidate == id))
@@ -454,9 +453,7 @@ impl AureaCompositor {
         let still_on_output = self
             .window_manager
             .mapped_toplevel_drag_geometry(&surface)
-            .and_then(|(location, size)| {
-                TileRect::new(location.0, location.1, size.0, size.1)
-            })
+            .and_then(|(location, size)| TileRect::new(location.0, location.1, size.0, size.1))
             .is_some_and(|bounds| {
                 bounds.x < session.output.x.saturating_add(session.output.width)
                     && session.output.x < bounds.x.saturating_add(bounds.width)

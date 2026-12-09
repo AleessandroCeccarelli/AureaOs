@@ -25,13 +25,25 @@ impl Default for KeyboardNumLockStore {
     fn default() -> Self {
         match default_path() {
             Some(path) => match load(&path) {
-                Ok(enabled) => Self { path: Some(path), enabled, writable: true },
+                Ok(enabled) => Self {
+                    path: Some(path),
+                    enabled,
+                    writable: true,
+                },
                 Err(error) => {
                     tracing::warn!(path = %path.display(), %error, "Num Lock preference opened read-only");
-                    Self { path: Some(path), enabled: true, writable: false }
+                    Self {
+                        path: Some(path),
+                        enabled: true,
+                        writable: false,
+                    }
                 }
             },
-            None => Self { path: None, enabled: true, writable: true },
+            None => Self {
+                path: None,
+                enabled: true,
+                writable: true,
+            },
         }
     }
 }
@@ -78,13 +90,19 @@ fn load(path: &Path) -> io::Result<bool> {
     match content.trim() {
         "enabled=true" => Ok(true),
         "enabled=false" => Ok(false),
-        _ => Err(io::Error::new(io::ErrorKind::InvalidData, "invalid Num Lock preference")),
+        _ => Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "invalid Num Lock preference",
+        )),
     }
 }
 
 fn persist(path: &Path, enabled: bool) -> io::Result<()> {
     let parent = path.parent().ok_or_else(|| {
-        io::Error::new(io::ErrorKind::InvalidInput, "Num Lock settings path has no parent")
+        io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "Num Lock settings path has no parent",
+        )
     })?;
     fs::create_dir_all(parent)?;
     // A unique same-directory file prevents concurrent writers from truncating

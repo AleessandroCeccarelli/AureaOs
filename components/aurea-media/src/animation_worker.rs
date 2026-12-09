@@ -13,9 +13,7 @@ use std::{
     thread,
 };
 
-use crate::{
-    AnimationFormat, DecodeError, DecodeLimits, DecodedAnimation, decode_animation,
-};
+use crate::{AnimationFormat, DecodeError, DecodeLimits, DecodedAnimation, decode_animation};
 
 /// Una richiesta in attesa, oltre a quella eventualmente in elaborazione.
 pub const ANIMATION_DECODE_QUEUE_CAPACITY: usize = 1;

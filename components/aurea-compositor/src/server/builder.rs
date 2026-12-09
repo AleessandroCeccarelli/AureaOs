@@ -5,6 +5,7 @@
 
 //! Wayland server construction and backend initialization.
 
+use aurea_desktop_api::text_services::TextInsertionReceiver;
 use aurea_desktop_api::{
     desktop::DockPresentationController,
     desktop_interaction::DesktopInteractionSender,
@@ -13,7 +14,6 @@ use aurea_desktop_api::{
     tiling::TilingSettingsController,
 };
 use std::{os::unix::net::UnixStream, sync::mpsc::Receiver};
-use aurea_desktop_api::text_services::TextInsertionReceiver;
 
 use std::{
     io,

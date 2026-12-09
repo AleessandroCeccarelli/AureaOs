@@ -127,9 +127,7 @@ pub struct TextInsertionResponse {
 
 impl TextInsertionResponse {
     /// Retrieves a completed result without blocking the Shell event loop.
-    pub fn try_recv(
-        &self,
-    ) -> Result<TextInsertionOutcome, std::sync::mpsc::TryRecvError> {
+    pub fn try_recv(&self) -> Result<TextInsertionOutcome, std::sync::mpsc::TryRecvError> {
         self.receiver.try_recv()
     }
 
@@ -140,7 +138,8 @@ impl TextInsertionResponse {
     ) -> Result<TextInsertionOutcome, std::sync::mpsc::RecvTimeoutError> {
         match self.receiver.recv_timeout(timeout) {
             Err(error @ std::sync::mpsc::RecvTimeoutError::Timeout) => {
-                self.cancelled.store(true, std::sync::atomic::Ordering::Release);
+                self.cancelled
+                    .store(true, std::sync::atomic::Ordering::Release);
                 Err(error)
             }
             result => result,
@@ -150,7 +149,8 @@ impl TextInsertionResponse {
 
 impl Drop for TextInsertionResponse {
     fn drop(&mut self) {
-        self.cancelled.store(true, std::sync::atomic::Ordering::Release);
+        self.cancelled
+            .store(true, std::sync::atomic::Ordering::Release);
     }
 }
 
@@ -200,9 +200,7 @@ pub struct TextInsertionReceiver {
 
 impl TextInsertionReceiver {
     /// Retrieves one queued request without waiting on the compositor thread.
-    pub fn try_recv(
-        &self,
-    ) -> Result<TextInsertionCommand, std::sync::mpsc::TryRecvError> {
+    pub fn try_recv(&self) -> Result<TextInsertionCommand, std::sync::mpsc::TryRecvError> {
         self.receiver.try_recv()
     }
 }
@@ -233,7 +231,10 @@ impl TextTargetGeneration {
     ///
     /// Callers outside the compositor must treat the token as opaque.
     pub fn from_compositor(keyboard_focus: u64, text_input: u64) -> Self {
-        Self { keyboard_focus, text_input }
+        Self {
+            keyboard_focus,
+            text_input,
+        }
     }
 
     /// Returns whether this token still identifies the same target.
@@ -245,9 +246,9 @@ impl TextTargetGeneration {
 #[cfg(test)]
 mod tests {
     use super::{
-        text_insertion_channel, MAX_PENDING_TEXT_INSERTIONS, MAX_TEXT_INSERTION_BYTES,
-        TextInputAvailability,
+        MAX_PENDING_TEXT_INSERTIONS, MAX_TEXT_INSERTION_BYTES, TextInputAvailability,
         TextInsertionError, TextInsertionOutcome, TextInsertionRequest, TextTargetGeneration,
+        text_insertion_channel,
     };
 
     #[test]
@@ -259,7 +260,10 @@ mod tests {
 
     #[test]
     fn text_insertion_request_rejects_empty_oversized_and_nul_text() {
-        assert_eq!(TextInsertionRequest::new(""), Err(TextInsertionError::Empty));
+        assert_eq!(
+            TextInsertionRequest::new(""),
+            Err(TextInsertionError::Empty)
+        );
         assert_eq!(
             TextInsertionRequest::new("a".repeat(MAX_TEXT_INSERTION_BYTES + 1)),
             Err(TextInsertionError::TooLarge)
@@ -292,7 +296,9 @@ mod tests {
         command.complete(TextInsertionOutcome::Accepted);
 
         assert_eq!(
-            response.recv_timeout(std::time::Duration::from_secs(1)).unwrap(),
+            response
+                .recv_timeout(std::time::Duration::from_secs(1))
+                .unwrap(),
             TextInsertionOutcome::Accepted
         );
     }
@@ -356,8 +362,17 @@ mod tests {
 
     #[test]
     fn text_input_states_and_delivery_outcomes_are_explicit() {
-        assert_eq!(TextInputAvailability::default(), TextInputAvailability::Unavailable);
-        assert_ne!(TextInputAvailability::Inactive, TextInputAvailability::Active);
-        assert_ne!(TextInsertionOutcome::StaleTarget, TextInsertionOutcome::Accepted);
+        assert_eq!(
+            TextInputAvailability::default(),
+            TextInputAvailability::Unavailable
+        );
+        assert_ne!(
+            TextInputAvailability::Inactive,
+            TextInputAvailability::Active
+        );
+        assert_ne!(
+            TextInsertionOutcome::StaleTarget,
+            TextInsertionOutcome::Accepted
+        );
     }
 }

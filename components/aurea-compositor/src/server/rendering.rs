@@ -76,9 +76,7 @@ pub(super) fn render_pending_outputs(state: &mut WaylandState) -> io::Result<()>
                 );
             }
             Err(error) => {
-                message.push_str(&format!(
-                    "; KMS mode rollback could not complete: {error}"
-                ));
+                message.push_str(&format!("; KMS mode rollback could not complete: {error}"));
                 if let Some(transaction) = state.pending_display_configuration.take() {
                     transaction.complete(Err(message.clone()));
                 }

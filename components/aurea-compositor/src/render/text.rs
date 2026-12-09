@@ -14,7 +14,7 @@
 //! run order before Rustybuzz shapes each directional run. The current layer
 //! does not yet implement UAX #9 L3 combining-mark reordering or L4 mirroring;
 //! RTL support is therefore an internal foundation, not a user-facing feature.
- //!
+//!
 //! #OgniGlifoAlSuoPosto: prima si rispettano i confini Unicode, poi si disegna.
 
 mod animation_schedule;
@@ -69,8 +69,10 @@ fn is_emoji_grapheme(grapheme: &str) -> bool {
             0x200D | 0xFE0E | 0xFE0F | 0x20E3 | 0x1F3FB..=0x1F3FF
         );
     }
-    has_emoji_base && (has_joiner_or_selector || grapheme.chars().any(|c| (c as u32) >= 0x1F000)
-        || grapheme.chars().count() > 1)
+    has_emoji_base
+        && (has_joiner_or_selector
+            || grapheme.chars().any(|c| (c as u32) >= 0x1F000)
+            || grapheme.chars().count() > 1)
 }
 
 fn font_runs(
@@ -209,7 +211,8 @@ pub(crate) fn draw_ui_text(
     pixel_size: f32,
     color: [u8; 3],
 ) -> Result<(), String> {
-    let expected_len = canvas_width.checked_mul(canvas_height)
+    let expected_len = canvas_width
+        .checked_mul(canvas_height)
         .and_then(|area| area.checked_mul(4))
         .ok_or_else(|| "Text canvas dimensions overflow".to_owned())?;
     if canvas_width == 0
@@ -223,7 +226,9 @@ pub(crate) fn draw_ui_text(
     if !pixel_size.is_finite() || !(1.0..=256.0).contains(&pixel_size) {
         return Err("Text size is outside the supported range".to_owned());
     }
-    if text.is_empty() { return Ok(()); }
+    if text.is_empty() {
+        return Ok(());
+    }
 
     let fonts = shared_font_set()?;
 
@@ -271,25 +276,43 @@ pub(crate) fn draw_ui_text(
             buffer.set_direction(direction.rustybuzz());
             buffer.guess_segment_properties();
             let shaped = rustybuzz::shape(&face, &[], buffer);
-            for (glyph_info, glyph_position) in shaped.glyph_infos().iter().zip(shaped.glyph_positions()) {
+            for (glyph_info, glyph_position) in
+                shaped.glyph_infos().iter().zip(shaped.glyph_positions())
+            {
                 let glyph_index = u16::try_from(glyph_info.glyph_id)
                     .map_err(|_| "Shaper returned a glyph index outside font bounds".to_owned())?;
-                let (metrics, coverage) = font.rasterizer().rasterize_indexed(glyph_index, pixel_size);
+                let (metrics, coverage) =
+                    font.rasterizer().rasterize_indexed(glyph_index, pixel_size);
                 let glyph_left = ((pen_x + glyph_position.x_offset as f32 * scale).round() as i32)
                     .saturating_add(metrics.xmin);
                 let glyph_baseline = baseline_y
                     .saturating_sub((glyph_position.y_offset as f32 * scale).round() as i32);
-                blend_glyph(pixels, canvas_width, canvas_height, &metrics, &coverage, glyph_left, glyph_baseline, color);
+                blend_glyph(
+                    pixels,
+                    canvas_width,
+                    canvas_height,
+                    &metrics,
+                    &coverage,
+                    glyph_left,
+                    glyph_baseline,
+                    color,
+                );
                 pen_x += glyph_position.x_advance as f32 * scale;
                 if !pen_x.is_finite() {
                     return Err("Shaped text advance is not finite".to_owned());
                 }
                 if (direction == TextDirection::LeftToRight && pen_x >= canvas_width as f32)
-                    || (direction == TextDirection::RightToLeft && pen_x < 0.0) { break; }
+                    || (direction == TextDirection::RightToLeft && pen_x < 0.0)
+                {
+                    break;
+                }
             }
         }
         if (direction == TextDirection::LeftToRight && pen_x >= canvas_width as f32)
-            || (direction == TextDirection::RightToLeft && pen_x < 0.0) { break; }
+            || (direction == TextDirection::RightToLeft && pen_x < 0.0)
+        {
+            break;
+        }
     }
     Ok(())
 }
@@ -306,7 +329,8 @@ mod tests {
 
     #[test]
     fn keycaps_flags_and_zwj_sequences_are_classified_as_single_emoji_runs() {
-        for grapheme in ["1️⃣", "🇮🇹", "👩‍💻", "👨‍👩‍👧‍👦", "👍🏽"] {
+        for grapheme in ["1️⃣", "🇮🇹", "👩‍💻", "👨‍👩‍👧‍👦", "👍🏽"]
+        {
             assert!(super::is_emoji_grapheme(grapheme), "{grapheme}");
         }
         assert!(!super::is_emoji_grapheme("A"));
@@ -316,11 +340,12 @@ mod tests {
     #[test]
     fn font_runs_keep_combining_sequences_together_and_group_fallback_faces() {
         let text = "Ae\u{301}漢B";
-        let runs = super::font_runs(text, |grapheme| {
-            if grapheme == "漢" { 1 } else { 0 }
-        });
+        let runs = super::font_runs(text, |grapheme| if grapheme == "漢" { 1 } else { 0 });
 
-        assert_eq!(runs, vec![(0, false, 0..4), (1, false, 4..7), (0, false, 7..8)]);
+        assert_eq!(
+            runs,
+            vec![(0, false, 0..4), (1, false, 4..7), (0, false, 7..8)]
+        );
         for (_, _, range) in runs {
             assert!(text.is_char_boundary(range.start));
             assert!(text.is_char_boundary(range.end));
@@ -333,11 +358,18 @@ mod tests {
         let mut observed = Vec::new();
         let runs = super::font_runs(text, |grapheme| {
             observed.push(grapheme.to_owned());
-            if grapheme == "👩‍💻" || grapheme == "🇮🇹" { 1 } else { 0 }
+            if grapheme == "👩‍💻" || grapheme == "🇮🇹" {
+                1
+            } else {
+                0
+            }
         });
 
         assert_eq!(observed, vec!["A", "👩‍💻", "🇮🇹", "B"]);
-        assert_eq!(runs, vec![(0, false, 0..1), (1, true, 1..20), (0, false, 20..21)]);
+        assert_eq!(
+            runs,
+            vec![(0, false, 0..1), (1, true, 1..20), (0, false, 20..21)]
+        );
         for (_, _, range) in runs {
             assert!(text.is_char_boundary(range.start));
             assert!(text.is_char_boundary(range.end));
@@ -348,10 +380,19 @@ mod tests {
     fn bidi_resolves_mixed_direction_runs_and_preserves_ltr_order() {
         let mixed = concat!["אבג", " ", "abc"];
         let runs = super::bidi_visual_runs(mixed);
-        assert!(runs.iter().any(|(_, d)| *d == super::TextDirection::RightToLeft));
-        assert!(runs.iter().any(|(_, d)| *d == super::TextDirection::LeftToRight));
+        assert!(
+            runs.iter()
+                .any(|(_, d)| *d == super::TextDirection::RightToLeft)
+        );
+        assert!(
+            runs.iter()
+                .any(|(_, d)| *d == super::TextDirection::LeftToRight)
+        );
         let ltr = "AureaOS desktop";
-        assert_eq!(super::bidi_visual_runs(ltr), vec![(0..ltr.len(), super::TextDirection::LeftToRight)]);
+        assert_eq!(
+            super::bidi_visual_runs(ltr),
+            vec![(0..ltr.len(), super::TextDirection::LeftToRight)]
+        );
     }
 
     #[test]
@@ -373,7 +414,9 @@ mod tests {
     #[test]
     fn rtl_fallback_runs_are_visited_in_visual_order() {
         let text = "אב漢";
-        let runs = super::directional_font_runs(text, super::TextDirection::RightToLeft, |g| if g == "漢" { 1 } else { 0 });
+        let runs = super::directional_font_runs(text, super::TextDirection::RightToLeft, |g| {
+            if g == "漢" { 1 } else { 0 }
+        });
         assert_eq!(runs, vec![(1, false, 4..7), (0, false, 0..4)]);
     }
     #[test]
@@ -387,19 +430,21 @@ mod tests {
         let mut pixels = vec![0; 4];
         assert!(super::draw_ui_text(&mut pixels, 0, 1, "A", 0, 1, 12.0, [0; 3]).is_err());
         assert!(super::draw_ui_text(&mut pixels, 1, 1, "A", 0, 1, f32::NAN, [0; 3]).is_err());
-        assert!(super::draw_ui_text(
-            &mut pixels,
-            i32::MAX as usize + 1,
-            1,
-            "A",
-            0,
-            1,
-            12.0,
-            [0; 3],
-        ).is_err());
+        assert!(
+            super::draw_ui_text(
+                &mut pixels,
+                i32::MAX as usize + 1,
+                1,
+                "A",
+                0,
+                1,
+                12.0,
+                [0; 3],
+            )
+            .is_err()
+        );
     }
 }
-
 
 /// Composites one already-decoded animated media into a compositor-owned
 /// RGBA canvas and returns the delay until its next frame boundary.
@@ -416,14 +461,7 @@ pub(crate) fn draw_animated_media(
     left: i32,
     top: i32,
 ) -> Result<Option<std::time::Duration>, String> {
-    emoji.draw_at(
-        pixels,
-        canvas_width,
-        canvas_height,
-        elapsed,
-        left,
-        top,
-    )?;
+    emoji.draw_at(pixels, canvas_width, canvas_height, elapsed, left, top)?;
     Ok(emoji.next_frame_delay(elapsed))
 }
 
@@ -458,7 +496,6 @@ pub(crate) fn draw_color_emoji_glyph(
         baseline_y,
     )
 }
-
 
 /// Compositor-side owner for bounded animated media decoding and playback.
 ///
@@ -502,17 +539,13 @@ impl AnimatedMediaRenderer {
         left: i32,
         top: i32,
     ) -> Result<Option<std::time::Duration>, String> {
-        let delay = self.cache.draw(
-            key,
-            pixels,
-            canvas_width,
-            canvas_height,
-            elapsed,
-            left,
-            top,
-        )?;
+        let delay =
+            self.cache
+                .draw(key, pixels, canvas_width, canvas_height, elapsed, left, top)?;
         match delay {
-            Some(delay) => self.redraw_schedule.schedule(key, delay, std::time::Instant::now()),
+            Some(delay) => self
+                .redraw_schedule
+                .schedule(key, delay, std::time::Instant::now()),
             None => {
                 self.redraw_schedule.cancel(key);
             }
@@ -528,10 +561,7 @@ impl AnimatedMediaRenderer {
 
     /// Removes and returns animation keys whose frame deadlines have elapsed.
     /// Callers should request a frame only when at least one key is visible.
-    pub(crate) fn take_due_redraws(
-        &mut self,
-        now: std::time::Instant,
-    ) -> Vec<String> {
+    pub(crate) fn take_due_redraws(&mut self, now: std::time::Instant) -> Vec<String> {
         self.redraw_schedule.take_due(now)
     }
 

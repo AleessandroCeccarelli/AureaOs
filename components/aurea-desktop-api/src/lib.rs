@@ -8,8 +8,8 @@
 //! This crate contains technology-independent interfaces.
 //! It must not depend on the shell, compositor or graphics backends.
 
-pub mod ai;
 pub mod accessibility;
+pub mod ai;
 pub mod appearance;
 pub mod application;
 pub mod calendar;
@@ -25,9 +25,9 @@ pub mod language;
 pub mod notes;
 pub mod notifications;
 pub mod power;
+pub mod text_services;
 pub mod tiling;
 pub mod time;
-pub mod text_services;
 pub mod window_management;
 pub mod windows;
 
@@ -79,9 +79,7 @@ pub trait CompositorService: 'static {
     /// Implementations that do not provide a native trusted input method may
     /// return None. The stream is a capability and must not be published to
     /// ordinary application clients.
-    fn take_trusted_input_method_connection(
-        &mut self,
-    ) -> Option<std::os::unix::net::UnixStream> {
+    fn take_trusted_input_method_connection(&mut self) -> Option<std::os::unix::net::UnixStream> {
         None
     }
 

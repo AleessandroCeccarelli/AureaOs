@@ -11,13 +11,13 @@ use std::{
     time::{Duration, Instant},
 };
 
-use aurea_human_interfaces::localization::Locale;
-use aurea_desktop_api::text_services::{
-    TextInsertionController, TextInsertionOutcome, TextInsertionRequest, TextInsertionResponse,
-    MAX_PENDING_TEXT_INSERTIONS,
-};
-use crate::locale_preferences_store::LocalePreferencesStore;
 use crate::input_method::InputMethodClient;
+use crate::locale_preferences_store::LocalePreferencesStore;
+use aurea_desktop_api::text_services::{
+    MAX_PENDING_TEXT_INSERTIONS, TextInsertionController, TextInsertionOutcome,
+    TextInsertionRequest, TextInsertionResponse,
+};
+use aurea_human_interfaces::localization::Locale;
 use aurea_text_services::TextServices;
 
 use aurea_power_manager::{
@@ -28,8 +28,9 @@ use aurea_desktop_api::desktop::{
     DockPresentationController, DockPresentationMode, DockPresentationStyle,
 };
 use aurea_desktop_api::desktop_interaction::{
-    DesktopInteraction, DesktopInteractionReceiver, DesktopSelectionController,
-    ActiveLocaleController, LocalePreferenceController, PowerConfirmationController, PowerConfirmationPresentation,
+    ActiveLocaleController, DesktopInteraction, DesktopInteractionReceiver,
+    DesktopSelectionController, LocalePreferenceController, PowerConfirmationController,
+    PowerConfirmationPresentation,
 };
 use aurea_desktop_api::input::{
     DesktopPointerBehaviorController, DesktopPointerBehaviorSettings, InputDeviceId,
@@ -76,7 +77,8 @@ pub struct ShellRuntime {
     text_insertion_controller: Option<TextInsertionController>,
     pending_text_insertions: VecDeque<(String, Instant, TextInsertionResponse)>,
     text_services: TextServices,
-    emoji_recents_controller: Option<aurea_desktop_api::desktop_interaction::EmojiPickerRecentsController>,
+    emoji_recents_controller:
+        Option<aurea_desktop_api::desktop_interaction::EmojiPickerRecentsController>,
 }
 
 impl ShellRuntime {
@@ -181,10 +183,7 @@ impl ShellRuntime {
     }
 
     /// Attaches the compositor-owned text insertion capability.
-    pub(crate) fn attach_text_insertion_controller(
-        &mut self,
-        controller: TextInsertionController,
-    ) {
+    pub(crate) fn attach_text_insertion_controller(&mut self, controller: TextInsertionController) {
         self.text_insertion_controller = Some(controller);
     }
 
@@ -382,7 +381,8 @@ impl ShellRuntime {
         self.power_confirmation = interactions.power_confirmation_controller();
         self.locale_preference = interactions.locale_preference_controller();
         self.active_locale = interactions.active_locale_controller();
-        self.active_locale.set(self.desktop.settings.locale().language_tag());
+        self.active_locale
+            .set(self.desktop.settings.locale().language_tag());
 
         while self.state() == ShellState::Running {
             match receiver.recv_timeout(Duration::from_millis(50)) {
@@ -572,7 +572,9 @@ impl ShellRuntime {
                 Ok(outcome) => {
                     eprintln!("AureaOS: Emoji Picker text insertion failed: {outcome:?}");
                 }
-                Err(mpsc::TryRecvError::Empty) => pending.push_back((glyph, submitted_at, response)),
+                Err(mpsc::TryRecvError::Empty) => {
+                    pending.push_back((glyph, submitted_at, response))
+                }
                 Err(mpsc::TryRecvError::Disconnected) => {
                     eprintln!("AureaOS: compositor closed a pending text insertion response");
                 }
@@ -607,7 +609,8 @@ impl ShellRuntime {
                 if let Err(error) = &result {
                     eprintln!("AureaOS: {error}");
                 }
-                self.locale_preference.complete(language_tag.clone(), result);
+                self.locale_preference
+                    .complete(language_tag.clone(), result);
             }
             DesktopInteraction::OpenSystemSettings => {
                 self.desktop.launcher.close();
@@ -628,14 +631,19 @@ impl ShellRuntime {
                     self.desktop.panels.show(DesktopPanel::EmojiPicker);
                 }
             }
-            DesktopInteraction::CommitInputText { ref selection, target } => {
+            DesktopInteraction::CommitInputText {
+                ref selection,
+                target,
+            } => {
                 // A queued selection becomes stale when the user dismisses
                 // the picker before the Shell drains the interaction channel.
                 if self.desktop.panels.active() == Some(DesktopPanel::EmojiPicker) {
                     match TextInsertionRequest::new(selection.glyph()) {
                         Ok(request) => {
                             let Some(controller) = self.text_insertion_controller.clone() else {
-                                eprintln!("AureaOS: compositor text insertion service is unavailable");
+                                eprintln!(
+                                    "AureaOS: compositor text insertion service is unavailable"
+                                );
                                 return;
                             };
                             if self.pending_text_insertions.len() >= MAX_PENDING_TEXT_INSERTIONS {
@@ -645,14 +653,22 @@ impl ShellRuntime {
                             let glyph = request.text().to_owned();
                             match controller.submit(request, target) {
                                 Ok(response) => {
-                                    self.pending_text_insertions.push_back((glyph, Instant::now(), response));
+                                    self.pending_text_insertions.push_back((
+                                        glyph,
+                                        Instant::now(),
+                                        response,
+                                    ));
                                 }
                                 Err(outcome) => {
-                                    eprintln!("AureaOS: Emoji Picker text insertion could not be queued: {outcome:?}");
+                                    eprintln!(
+                                        "AureaOS: Emoji Picker text insertion could not be queued: {outcome:?}"
+                                    );
                                 }
                             }
                         }
-                        Err(error) => eprintln!("AureaOS: invalid text insertion request: {error:?}"),
+                        Err(error) => {
+                            eprintln!("AureaOS: invalid text insertion request: {error:?}")
+                        }
                     }
                 }
             }
@@ -833,7 +849,6 @@ impl Default for ShellRuntime {
         Self::new()
     }
 }
-
 
 #[cfg(test)]
 mod power_result_tests {

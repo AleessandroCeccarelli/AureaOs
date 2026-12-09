@@ -112,7 +112,7 @@ fn parse_locale(content: &str) -> Option<Locale> {
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_locale, LocalePreferencesStore};
+    use super::{LocalePreferencesStore, parse_locale};
     use aurea_human_interfaces::localization::Locale;
     use std::{
         fs,
@@ -127,10 +127,8 @@ mod tests {
     impl TestDirectory {
         fn new() -> Self {
             let id = NEXT_DIRECTORY.fetch_add(1, Ordering::Relaxed);
-            let path = std::env::temp_dir().join(format!(
-                "aurea-shell-locale-{}-{id}",
-                std::process::id()
-            ));
+            let path = std::env::temp_dir()
+                .join(format!("aurea-shell-locale-{}-{id}", std::process::id()));
             let _ = fs::remove_dir_all(&path);
             fs::create_dir_all(&path).unwrap();
             Self(path)

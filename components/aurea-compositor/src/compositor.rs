@@ -25,16 +25,17 @@ use smithay::{
     },
     output::Output,
     reexports::wayland_server::{
-        backend::ClientId, DisplayHandle, Resource,
+        DisplayHandle, Resource,
+        backend::ClientId,
         protocol::{wl_callback::WlCallback, wl_shm::Format, wl_surface::WlSurface},
     },
     utils::IsAlive,
     wayland::{
         compositor::{CompositorState, SurfaceAttributes, with_states},
+        input_method::{InputMethodHandler, InputMethodManagerState, PopupSurface},
         shell::xdg::XdgShellState,
         shm::ShmState,
         tablet_manager::{TabletManagerState, TabletSeatHandler},
-        input_method::{InputMethodHandler, InputMethodManagerState, PopupSurface},
         text_input::TextInputManagerState,
     },
 };
@@ -90,8 +91,8 @@ mod surface_output_tracking;
 mod tablet;
 mod tablet_calibration;
 mod tablet_output_mapping;
-pub(crate) mod tiling;
 mod text_focus;
+pub(crate) mod tiling;
 mod touchscreen;
 mod window_move_grab;
 pub(crate) mod window_placement;

@@ -69,16 +69,46 @@ pub struct EmojiCategory {
 /// Unicode Emoji 18.0 / CLDR top-level groups, in the official picker order.
 /// "all" is an AureaOS convenience view, not a Unicode category.
 pub const EMOJI_CATEGORIES: &[EmojiCategory] = &[
-    EmojiCategory { id: "all", label: "All" },
-    EmojiCategory { id: "smileys-emotion", label: "Smileys & Emotion" },
-    EmojiCategory { id: "people-body", label: "People & Body" },
-    EmojiCategory { id: "animals-nature", label: "Animals & Nature" },
-    EmojiCategory { id: "food-drink", label: "Food & Drink" },
-    EmojiCategory { id: "travel-places", label: "Travel & Places" },
-    EmojiCategory { id: "activities", label: "Activities" },
-    EmojiCategory { id: "objects", label: "Objects" },
-    EmojiCategory { id: "symbols", label: "Symbols" },
-    EmojiCategory { id: "flags", label: "Flags" },
+    EmojiCategory {
+        id: "all",
+        label: "All",
+    },
+    EmojiCategory {
+        id: "smileys-emotion",
+        label: "Smileys & Emotion",
+    },
+    EmojiCategory {
+        id: "people-body",
+        label: "People & Body",
+    },
+    EmojiCategory {
+        id: "animals-nature",
+        label: "Animals & Nature",
+    },
+    EmojiCategory {
+        id: "food-drink",
+        label: "Food & Drink",
+    },
+    EmojiCategory {
+        id: "travel-places",
+        label: "Travel & Places",
+    },
+    EmojiCategory {
+        id: "activities",
+        label: "Activities",
+    },
+    EmojiCategory {
+        id: "objects",
+        label: "Objects",
+    },
+    EmojiCategory {
+        id: "symbols",
+        label: "Symbols",
+    },
+    EmojiCategory {
+        id: "flags",
+        label: "Flags",
+    },
 ];
 
 // The catalog is generated from pinned Unicode and CLDR source data.
@@ -89,34 +119,88 @@ include!("emoji_catalog_generated.rs");
 fn category_search_terms(category_id: &str) -> &'static [&'static str] {
     match category_id {
         "smileys-emotion" => &[
-            "smileys", "emotion", "emotions", "faccine", "emozioni",
-            "gesichter", "emotionen", "caras", "emociones", "visages",
-            "rostos", "emocoes",
+            "smileys",
+            "emotion",
+            "emotions",
+            "faccine",
+            "emozioni",
+            "gesichter",
+            "emotionen",
+            "caras",
+            "emociones",
+            "visages",
+            "rostos",
+            "emocoes",
         ],
         "people-body" => &[
-            "people", "person", "body", "persone", "corpo", "menschen",
-            "körper", "koerper", "personas", "cuerpo", "personnes",
-            "personne", "corps", "pessoas", "pessoa",
+            "people",
+            "person",
+            "body",
+            "persone",
+            "corpo",
+            "menschen",
+            "körper",
+            "koerper",
+            "personas",
+            "cuerpo",
+            "personnes",
+            "personne",
+            "corps",
+            "pessoas",
+            "pessoa",
         ],
         "animals-nature" => &[
-            "animals", "nature", "animali", "natura", "tiere", "natur",
-            "animales", "naturaleza", "animaux", "nature", "animais",
+            "animals",
+            "nature",
+            "animali",
+            "natura",
+            "tiere",
+            "natur",
+            "animales",
+            "naturaleza",
+            "animaux",
+            "nature",
+            "animais",
         ],
         "food-drink" => &[
-            "food", "drink", "cibo", "bevande", "essen", "trinken",
-            "comida", "bebida", "bebidas", "nourriture", "boissons", "alimentos", "alimento",
+            "food",
+            "drink",
+            "cibo",
+            "bevande",
+            "essen",
+            "trinken",
+            "comida",
+            "bebida",
+            "bebidas",
+            "nourriture",
+            "boissons",
+            "alimentos",
+            "alimento",
         ],
         "travel-places" => &[
-            "travel", "places", "viaggi", "luoghi", "reisen", "orte",
-            "viajes", "lugares", "voyages", "lieux", "viagens",
+            "travel", "places", "viaggi", "luoghi", "reisen", "orte", "viajes", "lugares",
+            "voyages", "lieux", "viagens",
         ],
         "activities" => &[
-            "activities", "attività", "attivita", "aktivitäten", "actividades",
-            "activités", "activites", "atividades",
+            "activities",
+            "attività",
+            "attivita",
+            "aktivitäten",
+            "actividades",
+            "activités",
+            "activites",
+            "atividades",
         ],
         "objects" => &["objects", "oggetti", "objekte", "objetos"],
         "symbols" => &["symbols", "simboli", "symbole", "símbolos", "simbolos"],
-        "flags" => &["flags", "bandiere", "flaggen", "banderas", "drapeaux", "bandeiras"],
+        "flags" => &[
+            "flags",
+            "bandiere",
+            "flaggen",
+            "banderas",
+            "drapeaux",
+            "bandeiras",
+        ],
         _ => &[],
     }
 }
@@ -158,8 +242,7 @@ struct NormalizedEmojiSearchEntry {
 }
 
 fn normalized_emoji_search_index() -> &'static [NormalizedEmojiSearchEntry] {
-    static INDEX: std::sync::OnceLock<Vec<NormalizedEmojiSearchEntry>> =
-        std::sync::OnceLock::new();
+    static INDEX: std::sync::OnceLock<Vec<NormalizedEmojiSearchEntry>> = std::sync::OnceLock::new();
     INDEX.get_or_init(|| {
         EMOJI_CATALOG
             .iter()
@@ -223,18 +306,13 @@ pub fn search_emoji(query: &str) -> impl Iterator<Item = &'static EmojiEntry> {
                     .or_else(|| search_field_score(&fields.category, term, 12))
                     .unwrap_or(usize::MAX);
                 best = best.min(
-                    search_field_score(&fields.category_label, term, 14)
-                        .unwrap_or(usize::MAX),
+                    search_field_score(&fields.category_label, term, 14).unwrap_or(usize::MAX),
                 );
                 for alias in &fields.aliases {
-                    best = best.min(
-                        search_field_score(alias, term, 16).unwrap_or(usize::MAX),
-                    );
+                    best = best.min(search_field_score(alias, term, 16).unwrap_or(usize::MAX));
                 }
                 for keyword in &fields.keywords {
-                    best = best.min(
-                        search_field_score(keyword, term, 4).unwrap_or(usize::MAX),
-                    );
+                    best = best.min(search_field_score(keyword, term, 4).unwrap_or(usize::MAX));
                 }
                 if best == usize::MAX {
                     return None;
@@ -249,7 +327,6 @@ pub fn search_emoji(query: &str) -> impl Iterator<Item = &'static EmojiEntry> {
         .into_iter()
         .map(|(_, entry_index)| &EMOJI_CATALOG[entry_index])
 }
-
 
 /// Returns Unicode-defined variants belonging to a base emoji.
 pub fn emoji_variants(base_glyph: &str) -> impl Iterator<Item = &'static EmojiVariant> {
@@ -274,13 +351,90 @@ pub fn category_label(category_id: &str, language_tag: &str) -> &'static str {
         .position(|category| category.id == category_id)
         .unwrap_or(0);
     const LABELS: [[&str; 10]; 7] = [
-        ["Tutte", "Faccine ed emozioni", "Persone e corpo", "Animali e natura", "Cibo e bevande", "Viaggi e luoghi", "Attività", "Oggetti", "Simboli", "Bandiere"],
-        ["All", "Smileys & Emotion", "People & Body", "Animals & Nature", "Food & Drink", "Travel & Places", "Activities", "Objects", "Symbols", "Flags"],
-        ["Alle", "Smileys & Emotion", "Menschen & Körper", "Tiere & Natur", "Essen & Trinken", "Reisen & Orte", "Aktivitäten", "Objekte", "Symbole", "Flaggen"],
-        ["Tout", "Smileys et émotions", "Personnes et corps", "Animaux et nature", "Nourriture et boissons", "Voyages et lieux", "Activités", "Objets", "Symboles", "Drapeaux"],
-        ["Todas", "Caras y emociones", "Personas y cuerpo", "Animales y naturaleza", "Comida y bebida", "Viajes y lugares", "Actividades", "Objetos", "Símbolos", "Banderas"],
-        ["Tudo", "Smileys e emoções", "Pessoas e corpo", "Animais e natureza", "Comida e bebida", "Viagens e lugares", "Atividades", "Objetos", "Símbolos", "Bandeiras"],
-        ["All", "Smileys & Emotion", "People & Body", "Animals & Nature", "Food & Drink", "Travel & Places", "Activities", "Objects", "Symbols", "Flags"],
+        [
+            "Tutte",
+            "Faccine ed emozioni",
+            "Persone e corpo",
+            "Animali e natura",
+            "Cibo e bevande",
+            "Viaggi e luoghi",
+            "Attività",
+            "Oggetti",
+            "Simboli",
+            "Bandiere",
+        ],
+        [
+            "All",
+            "Smileys & Emotion",
+            "People & Body",
+            "Animals & Nature",
+            "Food & Drink",
+            "Travel & Places",
+            "Activities",
+            "Objects",
+            "Symbols",
+            "Flags",
+        ],
+        [
+            "Alle",
+            "Smileys & Emotion",
+            "Menschen & Körper",
+            "Tiere & Natur",
+            "Essen & Trinken",
+            "Reisen & Orte",
+            "Aktivitäten",
+            "Objekte",
+            "Symbole",
+            "Flaggen",
+        ],
+        [
+            "Tout",
+            "Smileys et émotions",
+            "Personnes et corps",
+            "Animaux et nature",
+            "Nourriture et boissons",
+            "Voyages et lieux",
+            "Activités",
+            "Objets",
+            "Symboles",
+            "Drapeaux",
+        ],
+        [
+            "Todas",
+            "Caras y emociones",
+            "Personas y cuerpo",
+            "Animales y naturaleza",
+            "Comida y bebida",
+            "Viajes y lugares",
+            "Actividades",
+            "Objetos",
+            "Símbolos",
+            "Banderas",
+        ],
+        [
+            "Tudo",
+            "Smileys e emoções",
+            "Pessoas e corpo",
+            "Animais e natureza",
+            "Comida e bebida",
+            "Viagens e lugares",
+            "Atividades",
+            "Objetos",
+            "Símbolos",
+            "Bandeiras",
+        ],
+        [
+            "All",
+            "Smileys & Emotion",
+            "People & Body",
+            "Animals & Nature",
+            "Food & Drink",
+            "Travel & Places",
+            "Activities",
+            "Objects",
+            "Symbols",
+            "Flags",
+        ],
     ];
     let locale_index = match language.as_str() {
         "it" => 0,
@@ -296,10 +450,7 @@ pub fn category_label(category_id: &str, language_tag: &str) -> &'static str {
 
 /// Builds the exact visible picker order: matching search results, or recent
 /// emoji followed by the remaining catalog when the query is empty.
-pub fn picker_entries<'a>(
-    query: &str,
-    recents: &'a [String],
-) -> Vec<&'static EmojiEntry> {
+pub fn picker_entries<'a>(query: &str, recents: &'a [String]) -> Vec<&'static EmojiEntry> {
     picker_entries_for_category(query, "all", recents)
 }
 
@@ -311,7 +462,10 @@ pub fn picker_entries_for_category(
 ) -> Vec<&'static EmojiEntry> {
     let matches_category = |entry: &&EmojiEntry| category == "all" || entry.category == category;
     if !query.trim().is_empty() {
-        return search_emoji(query).filter(matches_category).take(12).collect();
+        return search_emoji(query)
+            .filter(matches_category)
+            .take(12)
+            .collect();
     }
 
     let mut entries: Vec<&'static EmojiEntry> = Vec::with_capacity(12);
@@ -338,14 +492,13 @@ pub fn picker_entries_for_category(
     entries
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::{category_label, emoji_variants, search_emoji};
 
     #[test]
     fn emoji_selection_accepts_only_catalog_entries_and_defined_variants() {
-        use super::{EmojiSelection, EMOJI_CATALOG};
+        use super::{EMOJI_CATALOG, EmojiSelection};
 
         let known = EMOJI_CATALOG.first().expect("bootstrap catalog entry");
         let selection = EmojiSelection::from_glyph(known.glyph).expect("known emoji");
@@ -358,7 +511,10 @@ mod tests {
         assert_eq!(category_label("all", "it-IT"), "Tutte");
         assert_eq!(category_label("flags", "it-IT"), "Bandiere");
         assert_eq!(category_label("people-body", "de-DE"), "Menschen & Körper");
-        assert_eq!(category_label("food-drink", "fr-FR"), "Nourriture et boissons");
+        assert_eq!(
+            category_label("food-drink", "fr-FR"),
+            "Nourriture et boissons"
+        );
         assert_eq!(category_label("activities", "es-ES"), "Actividades");
         assert_eq!(category_label("objects", "pt"), "Objetos");
         assert_eq!(category_label("flags", "en-GB"), "Flags");

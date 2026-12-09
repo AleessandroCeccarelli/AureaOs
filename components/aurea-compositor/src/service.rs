@@ -150,9 +150,7 @@ struct WaylandCompositorService {
 }
 
 impl CompositorService for WaylandCompositorService {
-    fn take_trusted_input_method_connection(
-        &mut self,
-    ) -> Option<std::os::unix::net::UnixStream> {
+    fn take_trusted_input_method_connection(&mut self) -> Option<std::os::unix::net::UnixStream> {
         self.server.take_trusted_input_method_connection()
     }
 

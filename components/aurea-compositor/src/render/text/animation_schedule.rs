@@ -25,7 +25,6 @@ impl AnimationRedrawSchedule {
     const MAX_ENTRIES: usize = 16;
 }
 
-
 impl AnimationRedrawSchedule {
     /// Stores the next frame boundary for one animation.
     ///

@@ -44,7 +44,9 @@ pub(super) fn process_requests(state: &mut WaylandState) {
     };
 
     for (request, outcome) in replies {
-        let outcome = if flush_failed && outcome == aurea_desktop_api::text_services::TextInsertionOutcome::Accepted {
+        let outcome = if flush_failed
+            && outcome == aurea_desktop_api::text_services::TextInsertionOutcome::Accepted
+        {
             aurea_desktop_api::text_services::TextInsertionOutcome::TransportFailure
         } else {
             outcome

@@ -145,17 +145,47 @@ impl AureaCompositor {
             .and_then(|anchor| self.context_menu_layout(anchor));
         RenderScene::from_window_manager(&self.window_manager)
             .with_active_panel(self.desktop_interactions.active_panel())
-            .with_emoji_picker_query(self.desktop_interactions.emoji_picker_search_controller().query())
-            .with_emoji_picker_category(self.desktop_interactions.emoji_picker_search_controller().category().to_owned())
-            .with_emoji_picker_recents(self.desktop_interactions.emoji_picker_recents_controller().snapshot())
-            .with_emoji_picker_selected_index(self.desktop_interactions.emoji_picker_search_controller().selected_index())
-            .with_emoji_picker_selected_variant_index(self.desktop_interactions.emoji_picker_search_controller().selected_variant_index())
-            .with_emoji_picker_input_availability(self.desktop_interactions.input_method_availability_controller().snapshot())
+            .with_emoji_picker_query(
+                self.desktop_interactions
+                    .emoji_picker_search_controller()
+                    .query(),
+            )
+            .with_emoji_picker_category(
+                self.desktop_interactions
+                    .emoji_picker_search_controller()
+                    .category()
+                    .to_owned(),
+            )
+            .with_emoji_picker_recents(
+                self.desktop_interactions
+                    .emoji_picker_recents_controller()
+                    .snapshot(),
+            )
+            .with_emoji_picker_selected_index(
+                self.desktop_interactions
+                    .emoji_picker_search_controller()
+                    .selected_index(),
+            )
+            .with_emoji_picker_selected_variant_index(
+                self.desktop_interactions
+                    .emoji_picker_search_controller()
+                    .selected_variant_index(),
+            )
+            .with_emoji_picker_input_availability(
+                self.desktop_interactions
+                    .input_method_availability_controller()
+                    .snapshot(),
+            )
             .with_window_management(
                 self.tiling_settings.window_management().snapshot(),
                 self.window_manager.active_workspace(),
             )
-            .with_locale_tag(&self.desktop_interactions.active_locale_controller().snapshot())
+            .with_locale_tag(
+                &self
+                    .desktop_interactions
+                    .active_locale_controller()
+                    .snapshot(),
+            )
             .with_power_confirmation(self.desktop_interactions.power_confirmation())
             .with_context_menu(context_menu, self.desktop_manager.theme())
             .with_desktop({

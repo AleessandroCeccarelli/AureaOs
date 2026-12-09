@@ -62,7 +62,6 @@ impl SnapAssistOffer {
     }
 }
 
-
 /// Keyboard/pointer selection state for one immutable Snap Assist offer.
 ///
 /// Indices are kept rather than references so the presentation layer can
@@ -156,7 +155,11 @@ pub fn unused_zones(
         .zones(output, gap)
         .unwrap_or_default()
         .into_iter()
-        .filter(|zone| !occupied.iter().any(|window| substantially_overlaps(*zone, *window)))
+        .filter(|zone| {
+            !occupied
+                .iter()
+                .any(|window| substantially_overlaps(*zone, *window))
+        })
         .collect()
 }
 
@@ -205,35 +208,20 @@ mod tests {
     #[test]
     fn keeps_only_the_unoccupied_two_column_zone() {
         let zones = SnapLayoutPreset::TwoColumns.zones(output(), 8).unwrap();
-        let available = unused_zones(
-            SnapLayoutPreset::TwoColumns,
-            output(),
-            8,
-            &[zones[0]],
-        );
+        let available = unused_zones(SnapLayoutPreset::TwoColumns, output(), 8, &[zones[0]]);
         assert_eq!(available, vec![zones[1]]);
     }
 
     #[test]
     fn keeps_both_secondary_zones_after_three_area_primary_placement() {
         let zones = SnapLayoutPreset::ThreeAreas.zones(output(), 8).unwrap();
-        let available = unused_zones(
-            SnapLayoutPreset::ThreeAreas,
-            output(),
-            8,
-            &[zones[0]],
-        );
+        let available = unused_zones(SnapLayoutPreset::ThreeAreas, output(), 8, &[zones[0]]);
         assert_eq!(available, zones[1..]);
     }
 
     #[test]
     fn identifies_all_free_quadrants_when_no_window_is_present() {
-        let available = unused_zones(
-            SnapLayoutPreset::FourAreas,
-            output(),
-            8,
-            &[],
-        );
+        let available = unused_zones(SnapLayoutPreset::FourAreas, output(), 8, &[]);
         assert_eq!(available.len(), 4);
     }
 
@@ -311,7 +299,6 @@ mod tests {
         assert!(offer.is_actionable());
     }
 
-
     #[test]
     fn keyboard_selection_wraps_and_resolves_explicit_placement() {
         let zones = SnapLayoutPreset::FourAreas.zones(output(), 8).unwrap();
@@ -327,7 +314,10 @@ mod tests {
         ];
         let offer = SnapAssistOffer {
             zones: zones[1..].to_vec(),
-            windows: candidates.iter().map(|candidate| candidate.id.clone()).collect(),
+            windows: candidates
+                .iter()
+                .map(|candidate| candidate.id.clone())
+                .collect(),
         };
         let mut selection = SnapAssistSelection::first(&offer).unwrap();
         assert_eq!(selection.placement(&offer), Some(("first", zones[1])));
