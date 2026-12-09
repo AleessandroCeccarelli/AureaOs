@@ -225,8 +225,11 @@ impl Dispatch<ZwpInputMethodV2, ClientState> for () {
                     availability.set(InputMethodAvailability::Inactive);
                 }
             }
-            zwp_input_method_v2::Event::Done => {
-                shared.done_serial = shared.done_serial.wrapping_add(1);
+            zwp_input_method_v2::Event::Done { serial } => {
+                // The protocol supplies the exact text-input serial. It is
+                // not an event counter: commit(serial) must echo this value
+                // so the focused client can validate the transaction.
+                shared.done_serial = serial;
             }
             zwp_input_method_v2::Event::Unavailable => {
                 state.unavailable = true;
