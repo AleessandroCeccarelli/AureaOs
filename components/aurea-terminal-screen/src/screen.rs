@@ -93,6 +93,8 @@ impl TerminalScreen {
         self.bracketed_paste = false;
         self.grid.reset();
         if let Some(inactive) = &mut self.inactive_grid { inactive.reset(); }
+        // RIS resets terminal presentation metadata as well as screen modes.
+        self.metadata = TerminalMetadata::default();
     }
 
     /// Apply one parsed protocol action to the terminal screen state.
