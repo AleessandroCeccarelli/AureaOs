@@ -159,7 +159,8 @@ pub fn search_emoji(query: &str) -> impl Iterator<Item = &'static EmojiEntry> {
 
             for term in &terms {
                 let mut best = search_field_score(&glyph, term, 0)
-                    .or_else(|| search_field_score(&category_id, term, 12));
+                    .or_else(|| search_field_score(&category_id, term, 12))
+                    .unwrap_or(usize::MAX);
                 if let Some(label) = category_label.as_deref() {
                     best = best.min(search_field_score(label, term, 14).unwrap_or(usize::MAX));
                 }
