@@ -4,6 +4,7 @@
 // Copyright (C) 2026 Alessandro Ceccarelli
 
 use crate::TerminalSize;
+use std::collections::VecDeque;
 use unicode_segmentation::UnicodeSegmentation;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -91,7 +92,7 @@ pub struct TerminalScreen {
     cursor_row: usize,
     saved_cursor: (usize, usize),
     style: CellStyle,
-    scrollback: Vec<Vec<Cell>>,
+    scrollback: VecDeque<Vec<Cell>>,
     scrollback_limit: usize,
 }
 
@@ -107,7 +108,7 @@ impl TerminalScreen {
             cursor_row: 0,
             saved_cursor: (0, 0),
             style: CellStyle::default(),
-            scrollback: Vec::new(),
+            scrollback: VecDeque::new(),
             scrollback_limit,
         }
     }
@@ -122,6 +123,10 @@ impl TerminalScreen {
     }
 
     pub fn scrollback_len(&self) -> usize { self.scrollback.len() }
+
+    pub fn scrollback_line(&self, index: usize) -> Option<&[Cell]> {
+        self.scrollback.get(index).map(Vec::as_slice)
+    }
 
     pub fn resize(&mut self, size: TerminalSize) {
         let columns = size.columns() as usize;
@@ -179,6 +184,7 @@ impl TerminalScreen {
         }
 
         let index = self.cursor_row * self.columns + self.cursor_column;
+        self.clear_overlapping_grapheme(self.cursor_column, self.cursor_row);
         self.cells[index] = Cell {
             grapheme: character.to_string(),
             width: width as u8,
@@ -186,6 +192,7 @@ impl TerminalScreen {
             style: self.style,
         };
         if width == 2 && self.cursor_column + 1 < self.columns {
+            self.clear_overlapping_grapheme(self.cursor_column + 1, self.cursor_row);
             self.cells[index + 1] = Cell {
                 grapheme: String::new(),
                 width: 0,
@@ -194,6 +201,17 @@ impl TerminalScreen {
             };
         }
         self.cursor_column += width;
+    }
+
+    fn clear_overlapping_grapheme(&mut self, column: usize, row: usize) {
+        if column >= self.columns || row >= self.rows { return; }
+        let index = row * self.columns + column;
+        if self.cells[index].continuation && column > 0 {
+            self.cells[index - 1] = Cell::default();
+        } else if self.cells[index].width == 2 && column + 1 < self.columns {
+            self.cells[index + 1] = Cell::default();
+        }
+        self.cells[index] = Cell::default();
     }
 
     pub fn carriage_return(&mut self) { self.cursor_column = 0; }
@@ -275,7 +293,7 @@ impl TerminalScreen {
         if self.scrollback_limit > 0 {
             self.scrollback.push(first);
             if self.scrollback.len() > self.scrollback_limit {
-                self.scrollback.remove(0);
+                self.scrollback.pop_front();
             }
         }
         self.cells.copy_within(self.columns.., 0);
@@ -347,4 +365,26 @@ mod tests {
         assert_eq!(screen.cell(0, 0).unwrap().grapheme, "👍🏻");
         assert_eq!(screen.cursor(), (2, 0));
     }
+    #[test]
+    fn overwriting_wide_grapheme_clears_its_continuation() {
+        let mut screen = screen();
+        screen.put_char('界');
+        screen.move_cursor(0, 0);
+        screen.put_char('A');
+        assert_eq!(screen.cell(0, 0).unwrap().grapheme, "A");
+        assert!(!screen.cell(1, 0).unwrap().continuation);
+        assert_eq!(screen.cell(1, 0).unwrap().grapheme, " ");
+    }
+
+    #[test]
+    fn overwriting_continuation_clears_previous_wide_base() {
+        let mut screen = screen();
+        screen.put_char('界');
+        screen.move_cursor(0, 1);
+        screen.put_char('B');
+        assert_eq!(screen.cell(0, 0).unwrap().grapheme, " ");
+        assert_eq!(screen.cell(1, 0).unwrap().grapheme, "B");
+        assert!(!screen.cell(1, 0).unwrap().continuation);
+    }
+
 }
