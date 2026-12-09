@@ -233,10 +233,26 @@ impl AureaCompositor {
                             // letters, punctuation and other Unicode characters.
                             // Dead-key composition remains owned by the active
                             // XKB keymap and is intentionally not approximated here.
-                            if let Some(character) = keysym_to_unicode(raw) {
+                            // Keep compose state local to the picker. Normal application
+                            // text continues through the regular Wayland/XKB path.
+                            let composed = compositor
+                                .emoji_compose
+                                .as_mut()
+                                .map(|compose| compose.feed(raw));
+                            let text = match composed {
+                                Some(super::keyboard_compose::ComposeResult::Pending) => None,
+                                Some(super::keyboard_compose::ComposeResult::Composed(text)) => Some(text),
+                                Some(super::keyboard_compose::ComposeResult::Cancelled) => {
+                                    keysym_to_unicode(raw).map(|character| character.to_string())
+                                }
+                                Some(super::keyboard_compose::ComposeResult::Unhandled) | None => {
+                                    keysym_to_unicode(raw).map(|character| character.to_string())
+                                }
+                            };
+                            if let Some(text) = text {
                                 let mut query = search.query();
-                                if query.chars().count() < 64 {
-                                    query.extend(character.to_lowercase());
+                                if query.chars().count() + text.chars().count() <= 64 {
+                                    query.extend(text.chars().flat_map(char::to_lowercase));
                                     search.set_query(query);
                                 }
                             }
