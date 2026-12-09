@@ -1972,10 +1972,10 @@ fn overview_panel_snapshot(
             fill_panel_rect(&mut pixels, 22, 44, 234, 70, field);
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Search emoji, GIFs and stickers", 32, 61, 8.0, secondary)?;
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Frequently used", 24, 88, 9.0, foreground)?;
-            for (index, glyph) in ["😀", "😂", "🥰", "👍", "❤️", "🎉", "😎", "🤔", "🙌", "😭", "🔥", "🚀"].iter().enumerate() {
+            for (index, entry) in aurea_desktop_api::emoji::EMOJI_CATALOG.iter().enumerate() {
                 let x = 28 + (index % 6) * 36;
                 let y = 116 + (index / 6) * 28;
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, glyph, x, y, 16.0, foreground)?;
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, entry.glyph, x, y, 16.0, foreground)?;
             }
         }
         DesktopPanelKind::PowerConfirmation => {
