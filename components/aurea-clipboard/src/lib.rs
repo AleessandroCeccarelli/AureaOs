@@ -125,7 +125,7 @@ impl ClipboardProvider for ClipboardService {
             .name("aurea-clipboard-read".to_owned())
             .spawn(move || {
                 let failure_sender = sender.clone();
-                match source.stream(mime_type, sender) {
+                match source.stream(&mime_type, sender) {
                     Ok(()) => {
                         let _ = failure_sender.finish();
                     }
@@ -145,18 +145,34 @@ impl ClipboardProvider for ClipboardService {
         offer: ClipboardWriteOffer,
         source: Arc<dyn ClipboardWriteSource>,
     ) -> Result<ClipboardOfferId, ClipboardError> {
-        let mut state = self.state.write().unwrap_or_else(std::sync::PoisonError::into_inner);
-        Self::permission_error(state.write_permission)?;
-        let id = self.next_id();
-        let metadata = ClipboardOffer::new(id, offer.mime_types().to_vec())?;
-        state.active = Some(ActiveOffer { id, metadata, source });
-        Ok(id)
+        let previous = {
+            let mut state = self.state.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+            Self::permission_error(state.write_permission)?;
+            let id = self.next_id();
+            let metadata = ClipboardOffer::new(id, offer.mime_types().to_vec())?;
+            let previous = state.active.replace(ActiveOffer { id, metadata, source });
+            (id, previous)
+        };
+
+        // Never invoke application-owned callbacks while holding service state.
+        if let Some(previous) = previous.1 {
+            previous.source.cancel();
+        }
+        Ok(previous.0)
     }
 
     fn clear(&self) -> Result<(), ClipboardError> {
-        let mut state = self.state.write().unwrap_or_else(std::sync::PoisonError::into_inner);
-        Self::permission_error(state.write_permission)?;
-        state.active = None;
+        let previous = {
+            let mut state = self.state.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+            Self::permission_error(state.write_permission)?;
+            state.active.take()
+        };
+
+        // Cancellation may call into an application or protocol adapter.
+        // Keep it outside the lock to avoid re-entrant deadlocks.
+        if let Some(previous) = previous {
+            previous.source.cancel();
+        }
         Ok(())
     }
 }
@@ -178,7 +194,7 @@ mod tests {
             for chunk in self.0.chunks(MAX_CLIPBOARD_CHUNK_BYTES) {
                 sink.send_chunk(chunk.to_vec())?;
             }
-            sink.finish()
+            Ok(())
         }
     }
 
