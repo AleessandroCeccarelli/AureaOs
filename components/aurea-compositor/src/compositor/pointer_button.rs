@@ -125,7 +125,7 @@ impl AureaCompositor {
                     } else {
                         None
                     };
-                    let selected = if button == BTN_LEFT
+                    let selected = if is_desktop_context_button(button)
                         && (18.0..234.0).contains(&artwork_x)
                         && (104.0..160.0).contains(&artwork_y)
                     {
@@ -138,8 +138,27 @@ impl AureaCompositor {
                             &recents,
                         );
                         let index = row * 6 + column;
-                        search.set_selected_index(index, results.len());
-                        results.get(index).map(|entry| entry.glyph.to_owned())
+                        if search.selected_index() != index {
+                            search.set_selected_index(index, results.len());
+                        }
+                        if let Some(entry) = results.get(index) {
+                            if button == BTN_RIGHT {
+                                let variant_count =
+                                    aurea_desktop_api::emoji::emoji_variants(entry.glyph).count();
+                                search.move_variant_selection(1, variant_count);
+                                None
+                            } else {
+                                Some(
+                                    aurea_desktop_api::emoji::emoji_variants(entry.glyph)
+                                        .nth(search.selected_variant_index())
+                                        .map(|variant| variant.glyph)
+                                        .unwrap_or(entry.glyph)
+                                        .to_owned(),
+                                )
+                            }
+                        } else {
+                            None
+                        }
                     } else {
                         None
                     };
@@ -154,16 +173,15 @@ impl AureaCompositor {
                         .emoji_picker_search_controller()
                         .cycle_category(backwards);
                 }
-                if let Some(text) = selected_text {
-                    self.desktop_interactions
-                        .emoji_picker_search_controller()
-                        .set_selected_index(0, 12);
-                    if self
-                        .desktop_interactions
-                        .send(DesktopInteraction::CommitInputText { text })
-                        .is_err()
-                    {
-                        tracing::debug!("Shell input-method receiver is no longer available");
+                if button == BTN_LEFT {
+                    if let Some(text) = selected_text {
+                        if self
+                            .desktop_interactions
+                            .send(DesktopInteraction::CommitInputText { text })
+                            .is_err()
+                        {
+                            tracing::debug!("Shell input-method receiver is no longer available");
+                        }
                     }
                 }
                 self.desktop_panel_consumed_buttons.insert((device, button));
