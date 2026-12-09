@@ -12,6 +12,7 @@ use std::{
 };
 
 use aurea_human_interfaces::localization::Locale;
+use aurea_desktop_api::text_services::{TextInsertionOutcome, TextInsertionRequest};
 use crate::locale_preferences_store::LocalePreferencesStore;
 use crate::input_method::InputMethodClient;
 use crate::emoji_recents_store::EmojiRecentsStore;
@@ -183,20 +184,24 @@ impl ShellRuntime {
     /// The input-method protocol rejects this operation while no application
     /// text input is active. The caller must not fall back to synthetic keys or
     /// implicit clipboard insertion.
-    pub fn commit_text_from_input_panel(&mut self, text: &str) -> bool {
-        let committed = self
+    pub fn commit_text_from_input_panel(
+        &mut self,
+        request: &TextInsertionRequest,
+    ) -> TextInsertionOutcome {
+        let outcome = self
             .input_method_client
             .as_ref()
-            .is_some_and(|client| client.commit_text(text));
-        if committed {
-            if let Err(error) = self.emoji_recents.record(text) {
+            .map(|client| client.commit_text(request))
+            .unwrap_or(TextInsertionOutcome::Unavailable);
+        if outcome == TextInsertionOutcome::Accepted {
+            if let Err(error) = self.emoji_recents.record(request.text()) {
                 eprintln!("AureaOS: unable to persist Emoji Picker recent item: {error}");
             }
             if let Some(controller) = &self.emoji_recents_controller {
                 controller.set_entries(self.emoji_recents.entries().iter().cloned());
             }
         }
-        committed
+        outcome
     }
 
     /// Returns recently inserted emoji, most recent first.
@@ -572,12 +577,28 @@ impl ShellRuntime {
                 // A queued selection becomes stale when the user dismisses
                 // the picker before the Shell drains the interaction channel.
                 // Never let that delayed action insert text after dismissal.
-                if self.desktop.panels.active() == Some(DesktopPanel::EmojiPicker)
-                    && !self.commit_text_from_input_panel(selection.glyph())
-                {
-                    eprintln!(
-                        "AureaOS: input-panel text was not committed because no text input is active"
-                    );
+                if self.desktop.panels.active() == Some(DesktopPanel::EmojiPicker) {
+                    match TextInsertionRequest::new(selection.glyph()) {
+                        Ok(request) => match self.commit_text_from_input_panel(&request) {
+                            TextInsertionOutcome::Accepted => {}
+                            TextInsertionOutcome::InactiveTarget => eprintln!(
+                                "AureaOS: Emoji Picker needs an active text-input target"
+                            ),
+                            TextInsertionOutcome::Unavailable => eprintln!(
+                                "AureaOS: text insertion service is unavailable"
+                            ),
+                            TextInsertionOutcome::PermissionDenied => eprintln!(
+                                "AureaOS: text insertion was denied by policy"
+                            ),
+                            TextInsertionOutcome::StaleTarget => eprintln!(
+                                "AureaOS: text insertion target changed before delivery"
+                            ),
+                            TextInsertionOutcome::TransportFailure => eprintln!(
+                                "AureaOS: text insertion transport failed"
+                            ),
+                        },
+                        Err(error) => eprintln!("AureaOS: invalid text insertion request: {error:?}"),
+                    }
                 }
             }
             DesktopInteraction::ConfirmPowerRequest => {
