@@ -151,7 +151,7 @@ impl AureaCompositor {
                             search.category(),
                             &recents,
                         );
-                        let index = row * 6 + column;
+                        let index = (search.selected_index() / 12) * 12 + row * 6 + column;
                         if search.selected_index() != index {
                             search.set_selected_index(index, results.len());
                         }
