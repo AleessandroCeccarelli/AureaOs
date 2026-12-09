@@ -5,7 +5,6 @@
 
 //! Fixed-size terminal grid and primitive cursor/scroll operations.
 
-use unicode_segmentation::UnicodeSegmentation;
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 use crate::{Cell, CellAttributes, CellWidth, Cursor, Scrollback};
@@ -90,7 +89,8 @@ impl Grid {
             self.cursor.wrap_pending = false;
         }
 
-        let width = UnicodeWidthStr::width(character.encode_utf8(&mut [0; 4]));
+        let mut encoded = [0_u8; 4];
+        let width = UnicodeWidthStr::width(character.encode_utf8(&mut encoded));
         let width = width.clamp(1, 2);
         if width == 2 && self.cursor.column + 1 >= self.columns {
             if self.wraparound {
@@ -121,17 +121,31 @@ impl Grid {
         }
     }
 
+    fn previous_cell_column(&self) -> Option<usize> {
+        let candidate = if self.cursor.wrap_pending {
+            self.cursor.column
+        } else {
+            self.cursor.column.checked_sub(1)?
+        };
+        let cell = self.cell(self.cursor.row, candidate)?;
+        if cell.width == CellWidth::Continuation {
+            candidate.checked_sub(1)
+        } else {
+            Some(candidate)
+        }
+    }
+
     fn previous_ends_joiner(&self) -> bool {
-        if self.cursor.column == 0 && !self.cursor.wrap_pending { return false; }
-        let column = if self.cursor.wrap_pending { self.cursor.column } else { self.cursor.column - 1 };
-        self.cell(self.cursor.row, column).is_some_and(|cell| cell.text.ends_with('\u{200d}'))
+        self.previous_cell_column()
+            .and_then(|column| self.cell(self.cursor.row, column))
+            .is_some_and(|cell| cell.text.ends_with('\u{200d}'))
     }
 
     fn is_regional_pair(&self, character: char) -> bool {
         let code = character as u32;
         let is_regional = (0x1F1E6..=0x1F1FF).contains(&code);
-        if !is_regional || self.cursor.column == 0 { return false; }
-        let previous = self.cell(self.cursor.row, self.cursor.column - 1);
+        if !is_regional { return false; }
+        let previous = self.previous_cell_column().and_then(|column| self.cell(self.cursor.row, column));
         previous.is_some_and(|cell| {
             cell.text.chars().count() == 1
                 && cell.text.chars().next().is_some_and(|c| (0x1F1E6..=0x1F1FF).contains(&(c as u32)))
@@ -139,7 +153,7 @@ impl Grid {
     }
 
     fn append_to_previous(&mut self, character: char) {
-        let column = if self.cursor.wrap_pending { self.cursor.column } else { self.cursor.column.saturating_sub(1) };
+        let Some(column) = self.previous_cell_column() else { return; };
         let row = self.cursor.row;
         if let Some(cell) = self.cells.get_mut(row * self.columns + column) {
             if cell.width != CellWidth::Continuation {
@@ -218,6 +232,8 @@ impl Grid {
         self.origin_mode = enabled;
         self.move_cursor(0, 0);
     }
+
+    pub fn set_cursor_visible(&mut self, visible: bool) { self.cursor.visible = visible; }
 
     pub fn set_wraparound(&mut self, enabled: bool) {
         self.wraparound = enabled;

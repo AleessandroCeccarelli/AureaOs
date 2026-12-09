@@ -79,8 +79,14 @@ impl TerminalScreen {
     }
 
     fn csi(&mut self, params: &[Vec<u16>], intermediates: &[u8], action: char) {
-        if !intermediates.is_empty() { return; }
         let values: Vec<u16> = params.iter().map(|group| group.first().copied().unwrap_or(0)).collect();
+        if intermediates == [b'?'] {
+            if action == 'h' || action == 'l' {
+                self.private_modes(&values, action == 'h');
+            }
+            return;
+        }
+        if !intermediates.is_empty() { return; }
         let first = values.first().copied().unwrap_or(0);
         let count = usize::from(if first == 0 { 1 } else { first }).min(1000);
         match action {
@@ -99,7 +105,10 @@ impl TerminalScreen {
             }
             'J' => self.grid.erase_display(first),
             'K' => self.grid.erase_line(first),
-            'm' => self.sgr(&values),
+            'm' => {
+                let sgr_values: Vec<u16> = params.iter().flat_map(|group| group.iter().copied()).collect();
+                self.sgr(&sgr_values);
+            },
             'r' => {
                 let top = usize::from(values.first().copied().unwrap_or(1).max(1) - 1);
                 let bottom = usize::from(values.get(1).copied().unwrap_or(self.rows() as u16).max(1) - 1);
@@ -108,6 +117,17 @@ impl TerminalScreen {
             's' => self.grid.save_cursor(),
             'u' => self.grid.restore_cursor(),
             _ => {}
+        }
+    }
+
+    fn private_modes(&mut self, values: &[u16], enabled: bool) {
+        for mode in values {
+            match mode {
+                6 => self.grid.set_origin_mode(enabled),
+                7 => self.grid.set_wraparound(enabled),
+                25 => self.grid.set_cursor_visible(enabled),
+                _ => {}
+            }
         }
     }
 
