@@ -209,6 +209,7 @@ pub enum ClipboardError {
     TransferTooLarge,
     ChunkTooLarge,
     TransferClosed,
+    TooManyTransfers,
     ProviderUnavailable,
     TransportFailure,
 }
