@@ -56,7 +56,9 @@ impl ClipboardMimeType {
         );
         if value.is_empty()
             || value.len() > MAX_CLIPBOARD_MIME_TYPE_BYTES
-            || value.bytes().any(|byte| byte.is_ascii_control() || byte.is_ascii_whitespace())
+            || value
+                .bytes()
+                .any(|byte| byte.is_ascii_control() || byte.is_ascii_whitespace())
             || !valid_media_type
         {
             return Err(ClipboardError::InvalidMimeType);
@@ -233,8 +235,7 @@ impl ClipboardTransferSender {
         }
         let mut event = ClipboardTransferEvent::Chunk(bytes);
         loop {
-            if self.terminal.load(Ordering::Acquire)
-                || self.cancelled.load(Ordering::Acquire)
+            if self.terminal.load(Ordering::Acquire) || self.cancelled.load(Ordering::Acquire)
             {
                 return Err(ClipboardError::TransferClosed);
             }
@@ -259,8 +260,7 @@ impl ClipboardTransferSender {
         if bytes.is_empty() || bytes.len() > MAX_CLIPBOARD_CHUNK_BYTES {
             return Err(ClipboardError::ChunkTooLarge);
         }
-        if self.terminal.load(Ordering::Acquire)
-            || self.cancelled.load(Ordering::Acquire)
+        if self.terminal.load(Ordering::Acquire) || self.cancelled.load(Ordering::Acquire)
         {
             return Err(ClipboardError::TransferClosed);
         }
@@ -305,7 +305,9 @@ impl ClipboardTransferSender {
         self.terminal
             .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
             .map_err(|_| ClipboardError::TransferClosed)?;
-        self.sender.send(event).map_err(|_| ClipboardError::TransferClosed)
+        self.sender
+            .send(event)
+            .map_err(|_| ClipboardError::TransferClosed)
     }
 }
 
@@ -504,7 +506,10 @@ mod tests {
     #[test]
     fn stream_rejects_empty_and_oversized_chunks() {
         let (sender, _stream) = clipboard_read_stream();
-        assert_eq!(sender.try_send_chunk(vec![]), Err(ClipboardError::ChunkTooLarge));
+        assert_eq!(
+            sender.try_send_chunk(vec![]),
+            Err(ClipboardError::ChunkTooLarge)
+        );
         assert_eq!(
             sender.try_send_chunk(vec![0; MAX_CLIPBOARD_CHUNK_BYTES + 1]),
             Err(ClipboardError::ChunkTooLarge)
