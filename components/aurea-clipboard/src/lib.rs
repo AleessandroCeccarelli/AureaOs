@@ -224,6 +224,128 @@ impl ClipboardService {
         }
     }
 
+    fn read_internal(
+        &self,
+        offer_id: ClipboardOfferId,
+        mime_type: &ClipboardMimeType,
+        client: Option<ClipboardClientId>,
+    ) -> Result<ClipboardReadStream, ClipboardError> {
+        self.prune_invalid_offer(Some(offer_id));
+        let source = {
+            let state = self
+                .state
+                .read()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if let Some(client) = client {
+                let permissions = Self::client_permissions(&state, client)?;
+                Self::permission_error(permissions.read)?;
+            } else {
+                Self::permission_error(state.read_permission)?;
+            }
+            let offer = state
+                .active
+                .as_ref()
+                .ok_or(ClipboardError::ProviderUnavailable)?;
+            if offer.id != offer_id {
+                return Err(ClipboardError::OfferChanged);
+            }
+            if !offer.metadata.supports(mime_type) {
+                return Err(ClipboardError::UnsupportedMimeType);
+            }
+            Arc::clone(&offer.source)
+        };
+
+        let (sender, stream) = clipboard_read_stream();
+        let transfer_id = self.next_transfer.fetch_add(1, Ordering::Relaxed);
+        {
+            let mut transfers = self
+                .active_transfers
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if transfers.len() >= MAX_ACTIVE_CLIPBOARD_TRANSFERS {
+                return Err(ClipboardError::TransportFailure);
+            }
+            transfers.insert(
+                transfer_id,
+                ActiveTransfer {
+                    offer: offer_id,
+                    client,
+                    sender: sender.clone(),
+                },
+            );
+        }
+
+        // Recheck after registration to close the race with a concurrent
+        // permission revocation or offer replacement.
+        let validation = {
+            let state = self
+                .state
+                .read()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let permission = if let Some(client) = client {
+                Self::client_permissions(&state, client)
+                    .and_then(|permissions| Self::permission_error(permissions.read))
+            } else {
+                Self::permission_error(state.read_permission)
+            };
+            permission.and_then(|()| {
+                let active = state
+                    .active
+                    .as_ref()
+                    .ok_or(ClipboardError::ProviderUnavailable)?;
+                if active.id != offer_id {
+                    return Err(ClipboardError::OfferChanged);
+                }
+                Ok(())
+            })
+        };
+        if let Err(error) = validation {
+            self.active_transfers
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .remove(&transfer_id);
+            let _ = sender.cancel(error);
+            return Err(error);
+        }
+
+        let active_transfers = Arc::clone(&self.active_transfers);
+        let mime_type = mime_type.clone();
+        let worker_sender = sender.clone();
+        let spawn_result = thread::Builder::new()
+            .name("aurea-clipboard-read".to_owned())
+            .spawn(move || {
+                let _registration = ActiveTransferGuard {
+                    transfers: active_transfers,
+                    id: transfer_id,
+                };
+                let failure_sender = sender.clone();
+                let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    source.stream(&mime_type, sender)
+                }));
+                match result {
+                    Ok(Ok(())) => {
+                        let _ = failure_sender.finish();
+                    }
+                    Ok(Err(error)) => {
+                        let _ = failure_sender.fail(error);
+                    }
+                    Err(_) => {
+                        let _ = failure_sender.fail(ClipboardError::TransportFailure);
+                    }
+                }
+            });
+
+        if spawn_result.is_err() {
+            self.active_transfers
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .remove(&transfer_id);
+            let _ = worker_sender.cancel(ClipboardError::TransportFailure);
+            return Err(ClipboardError::TransportFailure);
+        }
+        Ok(stream)
+    }
+
     fn cancel_transfers(&self, offer: Option<ClipboardOfferId>, error: ClipboardError) {
         let senders = {
             let transfers = self
@@ -386,111 +508,25 @@ impl ClipboardProvider for ClipboardService {
         offer_id: ClipboardOfferId,
         mime_type: &ClipboardMimeType,
     ) -> Result<ClipboardReadStream, ClipboardError> {
-        self.prune_invalid_offer(Some(offer_id));
-        let source = {
-            let state = self
-                .state
-                .read()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            Self::permission_error(state.read_permission)?;
-            let offer = state
-                .active
-                .as_ref()
-                .ok_or(ClipboardError::ProviderUnavailable)?;
-            if offer.id != offer_id {
-                return Err(ClipboardError::OfferChanged);
-            }
-            if !offer.metadata.supports(mime_type) {
-                return Err(ClipboardError::UnsupportedMimeType);
-            }
-            Arc::clone(&offer.source)
-        };
+        self.read_internal(offer_id, mime_type, None)
+    }
 
-        let (sender, stream) = clipboard_read_stream();
-        let transfer_id = self.next_transfer.fetch_add(1, Ordering::Relaxed);
-        {
-            let mut transfers = self
-                .active_transfers
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if transfers.len() >= MAX_ACTIVE_CLIPBOARD_TRANSFERS {
-                return Err(ClipboardError::TransportFailure);
-            }
-            transfers.insert(
-                transfer_id,
-                ActiveTransfer {
-                    offer: offer_id,
-                    client: None,
-                    sender: sender.clone(),
-                },
-            );
-        }
+    fn read_for(
+        &self,
+        client: ClipboardClientId,
+        offer_id: ClipboardOfferId,
+        mime_type: &ClipboardMimeType,
+    ) -> Result<ClipboardReadStream, ClipboardError> {
+        self.read_internal(offer_id, mime_type, Some(client))
+    }
 
-        // Recheck after registration to close the race with a concurrent
-        // permission revocation.
-        let validation = {
-            let state = self
-                .state
-                .read()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            Self::permission_error(state.read_permission).and_then(|()| {
-                let active = state
-                    .active
-                    .as_ref()
-                    .ok_or(ClipboardError::ProviderUnavailable)?;
-                if active.id != offer_id {
-                    return Err(ClipboardError::OfferChanged);
-                }
-                Ok(())
-            })
-        };
-        if let Err(error) = validation {
-            self.active_transfers
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .remove(&transfer_id);
-            let _ = sender.cancel(error);
-            return Err(error);
-        }
-
-        let active_transfers = Arc::clone(&self.active_transfers);
-        let mime_type = mime_type.clone();
-        let worker_sender = sender.clone();
-        let spawn_result = thread::Builder::new()
-            .name("aurea-clipboard-read".to_owned())
-            .spawn(move || {
-                let _registration = ActiveTransferGuard {
-                    transfers: active_transfers,
-                    id: transfer_id,
-                };
-                let failure_sender = sender.clone();
-                let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    source.stream(&mime_type, sender)
-                }));
-                match result {
-                    Ok(Ok(())) => {
-                        let _ = failure_sender.finish();
-                    }
-                    Ok(Err(error)) => {
-                        // Never log payload metadata; still terminate the consumer
-                        // stream with an explicit typed failure.
-                        let _ = failure_sender.fail(error);
-                    }
-                    Err(_) => {
-                        let _ = failure_sender.fail(ClipboardError::TransportFailure);
-                    }
-                }
-            });
-
-        if spawn_result.is_err() {
-            self.active_transfers
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .remove(&transfer_id);
-            let _ = worker_sender.cancel(ClipboardError::TransportFailure);
-            return Err(ClipboardError::TransportFailure);
-        }
-        Ok(stream)
+    fn current_offer_owner(&self) -> Option<ClipboardClientId> {
+        self.state
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .active
+            .as_ref()
+            .and_then(|offer| offer.owner)
     }
 
     fn write(
