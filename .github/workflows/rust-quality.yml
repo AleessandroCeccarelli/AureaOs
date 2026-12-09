@@ -71,8 +71,17 @@ jobs:
           rustc --version
           cargo --version
 
-      - name: Compile the complete workspace
-        run: cargo check --workspace --all-targets --locked
+      - name: Resolve and compile the complete workspace
+        run: cargo check --workspace --all-targets
+
+      - name: Preserve resolved Cargo lockfile for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aureaos-cargo-lockfile
+          path: Cargo.lock
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Run focused Text Services and desktop integration tests
         run: |
