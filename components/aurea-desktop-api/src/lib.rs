@@ -16,6 +16,7 @@ pub mod credentials;
 pub mod desktop;
 pub mod desktop_interaction;
 pub mod display;
+pub mod emoji;
 pub mod hardware_monitor;
 pub mod input;
 pub mod keyboard;
