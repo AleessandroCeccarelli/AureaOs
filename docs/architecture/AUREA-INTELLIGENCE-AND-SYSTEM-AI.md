@@ -22,6 +22,10 @@ Aurea Intelligence is not a hard dependency for boot, login, input, search or ba
 
 Quaero owns the unified global search and conversational experience, including local/offline search, online tools and the chatbot surface (see [Quaero Unified Search and AI](QUAERO-UNIFIED-SEARCH-AND-AI.md)). Aurea Intelligence owns provider selection, request lifecycle, context assembly, privacy policy, capability authorization and audit metadata. The compositor remains a renderer and input/window authority; it must never call a model or upload screen content itself.
 
+## Text, voice and accessibility integration
+
+The system-wide text, dictation, read-aloud and assistive-text architecture is defined in [Aurea Text and Accessibility Architecture](AUREA-TEXT-AND-ACCESSIBILITY.md). Aurea Intelligence consumes those capabilities through typed, permissioned interfaces; it does not own microphone capture, text focus, the accessibility tree or speech output devices.
+
 ## System capabilities
 
 Expose independently permissioned capabilities:
