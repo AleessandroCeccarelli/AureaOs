@@ -98,6 +98,7 @@ impl EmojiPickerSearchController {
         current = if backwards { (current + count - 1) % count } else { (current + 1) % count };
         self.category_index.store(current, std::sync::atomic::Ordering::Release);
         self.selected_index.store(0, std::sync::atomic::Ordering::Release);
+        self.selected_variant_index.store(0, std::sync::atomic::Ordering::Release);
     }
 
     /// Returns the currently highlighted result index.
@@ -120,6 +121,7 @@ impl EmojiPickerSearchController {
     pub fn set_selected_index(&self, index: usize, result_count: usize) {
         let selected = if result_count == 0 { 0 } else { index.min(result_count - 1) };
         self.selected_index.store(selected, std::sync::atomic::Ordering::Release);
+        self.selected_variant_index.store(0, std::sync::atomic::Ordering::Release);
     }
 
     /// Returns the active variant index for the highlighted base emoji.
