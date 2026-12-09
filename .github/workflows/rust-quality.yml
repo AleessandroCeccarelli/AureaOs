@@ -18,7 +18,7 @@ on:
       - ".github/workflows/rust-quality.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: aureaos-rust-quality-${{ github.ref }}
@@ -43,22 +43,24 @@ jobs:
         with:
           components: rustfmt
 
-      - name: Generate canonical Rust formatting patch
+      - name: Apply canonical Rust formatting to main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git init
-          git add -A
-          git -c user.name="AureaOS CI" -c user.email="ci@aureaos.invalid" commit --allow-empty -m "CI formatting baseline"
+          git remote add origin https://github.com/${GITHUB_REPOSITORY}.git
+          AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c http.extraheader="$AUTH_HEADER" fetch --depth=1 origin "$GITHUB_SHA"
+          git reset --hard FETCH_HEAD
           cargo fmt --all
-          git diff --binary HEAD > rustfmt.patch
-
-      - name: Upload Rust formatting patch
-        uses: actions/upload-artifact@v4
-        with:
-          name: aureaos-rustfmt-patch
-          path: rustfmt.patch
-          if-no-files-found: error
-          retention-days: 7
+          git diff --check
+          if ! git diff --quiet; then
+            git add -u
+            git -c user.name="AureaOS CI" -c user.email="ci@aureaos.invalid" commit -m "style: format Rust workspace"
+            git -c http.extraheader="$AUTH_HEADER" push origin HEAD:main
+          fi
+          cargo fmt --all -- --check
 
   rust-quality:
     name: Workspace tests and DRM/GLES compilation
