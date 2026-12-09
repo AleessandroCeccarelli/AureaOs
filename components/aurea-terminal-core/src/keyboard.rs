@@ -150,7 +150,7 @@ mod tests {
         let modifiers = KeyModifiers { control: true, alt: true, ..KeyModifiers::default() };
         assert_eq!(
             encode_key(&KeyCode::Character("c".into()), modifiers, KeyboardMode::new()),
-            b"\\x1b\\x03"
+            b"\x1b\x03"
         );
     }
 
@@ -161,21 +161,21 @@ mod tests {
                 application_cursor: true,
                 bracketed_paste: false,
             }),
-            b"\\x1bOA"
+            b"\x1bOA"
         );
         let shift = KeyModifiers { shift: true, ..KeyModifiers::default() };
         assert_eq!(
             encode_key(&KeyCode::Up, shift, KeyboardMode::new()),
-            b"\\x1b[1;2A"
+            b"\x1b[1;2A"
         );
     }
 
     #[test]
     fn bracketed_paste_wraps_multiline_unicode_text() {
-        let text = "prima\\nseconda 🙂";
+        let text = "prima\nseconda 🙂";
         assert_eq!(
             encode_paste(text, KeyboardMode { application_cursor: false, bracketed_paste: true }),
-            [b"\\x1b[200~".as_slice(), text.as_bytes(), b"\\x1b[201~".as_slice()].concat()
+            [b"\x1b[200~".as_slice(), text.as_bytes(), b"\x1b[201~".as_slice()].concat()
         );
     }
 

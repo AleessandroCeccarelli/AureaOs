@@ -134,7 +134,7 @@ mod tests {
         // Deliberately create entries in an order different from the expected result.
         for name in ["aurea-zeta", "aurea-alpha", "aurea-beta"] {
             let path = root.join(name);
-            fs::write(&path, "#!/bin/sh\\n").unwrap();
+            fs::write(&path, "#!/bin/sh\n").unwrap();
             fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
         }
 
