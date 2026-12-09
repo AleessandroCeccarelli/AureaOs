@@ -326,7 +326,7 @@ impl AureaCompositor {
                         let cell_top = 98.0 + *row as f32 * 28.0;
                         (cell_top..cell_top + 23.0).contains(&artwork_y)
                     })?;
-                    Some(row * 6 + column)
+                    Some((search.selected_index() / 12) * 12 + row * 6 + column)
                 });
 
             if let Some(index) = panel_cell {
