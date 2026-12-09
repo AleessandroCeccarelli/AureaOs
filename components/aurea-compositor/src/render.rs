@@ -63,6 +63,7 @@ pub struct RenderScene<'a> {
     emoji_picker_query: String,
     emoji_picker_category: String,
     emoji_picker_recents: Vec<String>,
+    emoji_picker_selected_index: usize,
     power_confirmation: Option<PowerConfirmationPresentation>,
     workspace_osd: Option<u8>,
     workspace_transition: Option<(f64, i8)>,
@@ -163,6 +164,7 @@ impl<'a> RenderScene<'a> {
             emoji_picker_query: String::new(),
             emoji_picker_category: "all".to_owned(),
             emoji_picker_recents: Vec::new(),
+            emoji_picker_selected_index: 0,
             power_confirmation: None,
             workspace_osd: None,
             workspace_transition: None,
@@ -328,6 +330,17 @@ impl<'a> RenderScene<'a> {
     /// Returns recent emoji in most-recently-used order.
     pub fn emoji_picker_recents(&self) -> &[String] {
         &self.emoji_picker_recents
+    }
+
+    /// Captures the keyboard-highlighted result for this render frame.
+    pub fn with_emoji_picker_selected_index(mut self, index: usize) -> Self {
+        self.emoji_picker_selected_index = index;
+        self
+    }
+
+    /// Returns the highlighted result index captured for this frame.
+    pub fn emoji_picker_selected_index(&self) -> usize {
+        self.emoji_picker_selected_index
     }
 
     /// Returns the search query captured for this render frame.
