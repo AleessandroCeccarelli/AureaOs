@@ -2020,12 +2020,18 @@ fn overview_panel_snapshot(
             let query_display = if emoji_query.is_empty() {
                 query_placeholder.to_owned()
             } else {
-                emoji_query.chars().take(30).collect()
+                unicode_segmentation::UnicodeSegmentation::graphemes(emoji_query, true)
+                    .take(30)
+                    .collect()
             };
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, &query_display, 32, 61, 8.0, secondary)?;
             // Keep the caret away from the trailing clear affordance. It is
             // intentionally static to avoid a permanent animation timer.
-            let caret_x = (32 + emoji_query.chars().count().min(34) as i32 * 5).min(207);
+            let query_graphemes = unicode_segmentation::UnicodeSegmentation::graphemes(
+                emoji_query, true,
+            )
+            .count();
+            let caret_x = (32 + query_graphemes.min(34) as i32 * 5).min(207);
             fill_panel_rect(&mut pixels, caret_x, 51, caret_x + 1, 64, focus_accent);
             if !emoji_query.is_empty() {
                 // A visible clear control makes search recovery discoverable
