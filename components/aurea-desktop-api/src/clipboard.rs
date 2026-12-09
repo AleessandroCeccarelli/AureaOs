@@ -609,6 +609,20 @@ mod tests {
     }
 
     #[test]
+    fn stream_rejects_payloads_that_exceed_the_total_transfer_limit() {
+        let (sender, stream) = clipboard_read_stream();
+        sender
+            .transferred_bytes
+            .store(MAX_CLIPBOARD_TRANSFER_BYTES - 1, Ordering::Release);
+
+        assert_eq!(
+            sender.send_chunk(vec![1, 2]),
+            Err(ClipboardError::TransferTooLarge)
+        );
+        assert_eq!(stream.try_recv(), Err(TryRecvError::Empty));
+    }
+
+    #[test]
     fn cancelled_stream_reports_reason_and_rejects_future_chunks() {
         let (sender, stream) = clipboard_read_stream();
         sender.cancel(ClipboardError::PermissionDenied).unwrap();
