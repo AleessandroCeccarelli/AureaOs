@@ -507,6 +507,14 @@ impl ShellRuntime {
             DesktopInteraction::ToggleLauncher => {
                 self.desktop.toggle_launcher();
             }
+            DesktopInteraction::ToggleEmojiPicker => {
+                if self.desktop.panels.active() == Some(DesktopPanel::EmojiPicker) {
+                    self.desktop.panels.close();
+                } else {
+                    self.desktop.launcher.close();
+                    self.desktop.panels.show(DesktopPanel::EmojiPicker);
+                }
+            }
             DesktopInteraction::ConfirmPowerRequest => {
                 if let Err(error) = self.confirm_pending_power_request() {
                     eprintln!("AureaOS: power confirmation failed: {error}");
