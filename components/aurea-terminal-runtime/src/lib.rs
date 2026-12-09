@@ -12,12 +12,17 @@ use std::path::Path;
 use std::process::ExitStatus;
 use std::os::unix::process::ExitStatusExt;
 
-use aurea_terminal_core::{SessionError, SessionEvent, TerminalSession, TerminalSize};
+use aurea_terminal_core::{
+    encode_key, encode_paste, KeyCode, KeyModifiers, KeyboardMode, SessionError, SessionEvent,
+    TerminalGeometry, TerminalSession, TerminalSize,
+};
 use aurea_terminal_screen::{GridError, TerminalRenderSnapshot, TerminalScreen};
 use aurea_terminal_vt::{VtInputError, VtParser};
 
 /// Maximum number of PTY events processed by one non-blocking poll.
 pub const DEFAULT_POLL_EVENT_BUDGET: usize = 32;
+/// Hard upper bound so a caller cannot monopolize one compositor dispatch.
+pub const MAX_POLL_EVENT_BUDGET: usize = 256;
 
 /// A stable, renderer-independent process exit description.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -38,6 +43,7 @@ pub enum TerminalRuntimeError {
     Session(SessionError),
     Grid(GridError),
     Parser(VtInputError),
+    Geometry(aurea_terminal_core::GeometryError),
 }
 
 impl std::fmt::Display for TerminalRuntimeError {
@@ -46,6 +52,7 @@ impl std::fmt::Display for TerminalRuntimeError {
             Self::Session(error) => write!(formatter, "terminal session: {error}"),
             Self::Grid(error) => write!(formatter, "terminal screen: {error}"),
             Self::Parser(error) => write!(formatter, "terminal parser: {error}"),
+            Self::Geometry(error) => write!(formatter, "terminal geometry: {error}"),
         }
     }
 }
@@ -60,6 +67,9 @@ impl From<GridError> for TerminalRuntimeError {
 }
 impl From<VtInputError> for TerminalRuntimeError {
     fn from(error: VtInputError) -> Self { Self::Parser(error) }
+}
+impl From<aurea_terminal_core::GeometryError> for TerminalRuntimeError {
+    fn from(error: aurea_terminal_core::GeometryError) -> Self { Self::Geometry(error) }
 }
 
 /// Result of one bounded, non-blocking runtime poll.
@@ -139,13 +149,51 @@ impl TerminalRuntime {
         Ok(())
     }
 
+    /// Resize from the exact physical surface and cell metrics used by rendering.
+    pub fn resize_to_geometry(
+        &mut self,
+        geometry: TerminalGeometry,
+    ) -> Result<(), TerminalRuntimeError> {
+        let size = geometry.terminal_size();
+        self.screen.resize(usize::from(size.rows()), usize::from(size.columns()))?;
+        self.session.resize_to_geometry(geometry)?;
+        Ok(())
+    }
+
+    /// Encode a logical key using the modes most recently negotiated by the child.
+    /// Super remains reserved for desktop shortcuts.
+    pub fn send_key(
+        &self,
+        key: &KeyCode,
+        modifiers: KeyModifiers,
+    ) -> Result<(), TerminalRuntimeError> {
+        let mode = KeyboardMode {
+            application_cursor: self.screen.application_cursor_mode(),
+            bracketed_paste: self.screen.bracketed_paste_mode(),
+        };
+        let bytes = encode_key(key, modifiers, mode);
+        if !bytes.is_empty() {
+            self.send_input(&bytes)?;
+        }
+        Ok(())
+    }
+
+    /// Encode clipboard text according to the active bracketed-paste mode.
+    pub fn paste(&self, text: &str) -> Result<(), TerminalRuntimeError> {
+        let mode = KeyboardMode {
+            application_cursor: self.screen.application_cursor_mode(),
+            bracketed_paste: self.screen.bracketed_paste_mode(),
+        };
+        self.send_input(&encode_paste(text, mode))
+    }
+
     /// Process at most `event_budget` already-buffered PTY events.
     ///
     /// This method never waits for output. A zero budget is a no-op, allowing
     /// the caller to control frame-time work explicitly.
     pub fn poll(&mut self, event_budget: usize) -> Result<TerminalPoll, TerminalRuntimeError> {
         let mut update = TerminalPoll::default();
-        for _ in 0..event_budget {
+        for _ in 0..event_budget.min(MAX_POLL_EVENT_BUDGET) {
             let Some(event) = self.session.try_recv() else { break; };
             update.events_processed += 1;
             match event {
@@ -223,6 +271,7 @@ mod tests {
     #[test]
     fn default_poll_budget_is_bounded() {
         assert_eq!(DEFAULT_POLL_EVENT_BUDGET, 32);
+        assert_eq!(MAX_POLL_EVENT_BUDGET, 256);
         let size = TerminalSize::new(24, 80, 0, 0).unwrap();
         assert_eq!(size.rows(), 24);
     }
