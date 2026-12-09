@@ -14,6 +14,7 @@ mod cell;
 mod color;
 mod cursor;
 mod grid;
+mod metadata;
 mod screen;
 mod scrollback;
 
@@ -22,5 +23,6 @@ pub use cell::{Cell, CellWidth};
 pub use color::TerminalColor;
 pub use cursor::Cursor;
 pub use grid::{GridError, MAX_GRID_CELLS};
+pub use metadata::{Hyperlink, TerminalMetadata};
 pub use screen::TerminalScreen;
 pub use scrollback::Scrollback;

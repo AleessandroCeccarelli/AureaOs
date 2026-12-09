@@ -7,17 +7,20 @@
 
 use aurea_terminal_vt::VtAction;
 
+use crate::metadata::TerminalMetadata;
+
 use crate::{Cell, CellAttributes, Grid, GridError, TerminalColor, UnderlineStyle};
 
 /// Stateful terminal screen with an independently bounded scrollback buffer.
 #[derive(Debug, Clone)]
 pub struct TerminalScreen {
     grid: Grid,
+    metadata: TerminalMetadata,
 }
 
 impl TerminalScreen {
     pub fn new(rows: usize, columns: usize, scrollback_lines: usize) -> Result<Self, GridError> {
-        Ok(Self { grid: Grid::new(rows, columns, scrollback_lines)? })
+        Ok(Self { grid: Grid::new(rows, columns, scrollback_lines)?, metadata: TerminalMetadata::default() })
     }
 
     pub fn rows(&self) -> usize { self.grid.rows() }
@@ -26,6 +29,7 @@ impl TerminalScreen {
     pub fn cell(&self, row: usize, column: usize) -> Option<&Cell> { self.grid.cell(row, column) }
     pub fn cells(&self) -> &[Cell] { self.grid.cells() }
     pub fn scrollback(&self) -> &crate::Scrollback { &self.grid.scrollback }
+    pub fn metadata(&self) -> &TerminalMetadata { &self.metadata }
 
     pub fn resize(&mut self, rows: usize, columns: usize) -> Result<(), GridError> {
         self.grid.resize(rows, columns)
@@ -44,9 +48,10 @@ impl TerminalScreen {
             VtAction::Escape { intermediates, ignore, byte } => {
                 if !ignore { self.escape(intermediates, *byte); }
             }
-            VtAction::DcsStart { .. } | VtAction::DcsPut(_) | VtAction::DcsEnd | VtAction::Osc { .. } => {
-                // String protocols are intentionally handled by dedicated
-                // OSC/DCS policy modules, not interpreted as display text.
+            VtAction::Osc { params, .. } => self.metadata.apply_osc(params),
+            VtAction::DcsStart { .. } | VtAction::DcsPut(_) | VtAction::DcsEnd => {
+                // DCS payloads are deliberately not executed by the screen model.
+                // A dedicated, policy-checked feature module may consume them.
             }
         }
     }
