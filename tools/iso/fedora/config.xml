@@ -135,7 +135,6 @@
     <package name="glibc-langpack-en"/>
     <package name="fontconfig"/>
     <!-- FreeType development headers are needed to build color emoji support. -->
-    <package name="freetype-devel"/>
     <package name="cargo"/>
     <package name="rust"/>
     <package name="gcc"/>
@@ -167,6 +166,7 @@
   </packages>
 
   <packages type="uninstall">
+    <package name="freetype-devel"/>
     <package name="cargo"/>
     <package name="rust"/>
     <package name="gcc"/>
