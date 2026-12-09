@@ -272,9 +272,9 @@ fn run_client(
     ready: mpsc::SyncSender<Result<(), String>>,
 ) -> io::Result<()> {
     let connection = Connection::from_socket(stream).map_err(io::Error::other)?;
-    let mut queue: EventQueue<ClientState> = connection.new_event_queue();
+    let (globals, mut queue): (GlobalList, EventQueue<ClientState>) =
+        registry_queue_init(&connection).map_err(io::Error::other)?;
     let queue_handle = queue.handle();
-    let globals = GlobalList::init(&connection, &queue_handle).map_err(io::Error::other)?;
 
     // wl_seat is a multi-instance global. Bind the first advertised seat
     // explicitly rather than treating it as a singleton.
