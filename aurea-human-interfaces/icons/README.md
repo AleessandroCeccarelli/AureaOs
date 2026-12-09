@@ -27,6 +27,7 @@ Owns original AureaOS application, system, launcher and Fides folder artwork. Ed
 | Aurea Wallet | aurea-wallet-icon.svg | aurea-wallet-symbol.svg |
 | Aurea Store | aurea-store-icon.svg | aurea-store-symbol.svg |
 | Aurea Time | aurea-time-icon.svg | aurea-time-symbol.svg |
+| Aurea Terminal | aurea-terminal-icon.svg | aurea-terminal-symbol.svg |
 
 Aurea Update is not a standalone application: update management belongs in Settings. Its previously created icon files are retained but are not part of the approved standalone application inventory.
 

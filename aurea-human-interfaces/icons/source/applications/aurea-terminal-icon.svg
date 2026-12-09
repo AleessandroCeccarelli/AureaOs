@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"
+     role="img" aria-labelledby="title desc">
+  <title id="title">Aurea Terminal</title>
+  <desc id="desc">A solid black circular terminal mark with a bold white command prompt chevron and underscore.</desc>
+  <circle cx="512" cy="512" r="452" fill="#000000"/>
+  <path d="M270 260 L570 390 L570 490 L270 620 L270 540 L470 440 L270 340 Z"
+        fill="#FFFFFF"/>
+  <rect x="570" y="650" width="270" height="65" fill="#FFFFFF"/>
+</svg>

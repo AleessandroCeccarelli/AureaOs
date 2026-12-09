@@ -46,6 +46,13 @@ The symbol geometry, proportions and colors must remain consistent between the t
 - `aurea-time-symbol.svg` — matching circular-arrow and version-layer artwork on a transparent canvas.
 - Both masters use a 1024 × 1024 viewBox and are self-contained SVGs without external image dependencies.
 
+### Aurea Terminal
+
+- `aurea-terminal-icon.svg` — solid black circular tile with the classic white terminal prompt chevron and underscore, without an outer border or decorative frame.
+- `aurea-terminal-symbol.svg` — matching prompt mark on a transparent canvas for compact Dock and panel use.
+- Both masters use a 1024 × 1024 viewBox and are self-contained SVGs without external image dependencies.
+- The monochrome black-and-white identity is intentionally distinct from the dimensional blue/cyan treatment used by the other application icons.
+
 ## Retained but not an approved standalone application
 
 Aurea Update is a system update function exposed through Settings, not a separate application in the current product direction. The existing `aurea-update-icon.svg` and `aurea-update-symbol.svg` files are retained pending a separate decision about whether either asset has a valid in-Settings use. Do not list Aurea Update as a launcher application or create a separate app entry from these files.
