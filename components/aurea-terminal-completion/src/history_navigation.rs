@@ -29,7 +29,11 @@ impl HistoryNavigator {
             if self.active_prefix.is_none() {
                 self.draft = Some(current_line.to_owned());
                 self.active_prefix = Some(current_line.to_owned());
-                self.matches = history.matching_prefix(current_line, 2_000);
+                self.matches = if current_line.is_empty() {
+                    history.latest(2_000)
+                } else {
+                    history.matching_prefix(current_line, 2_000)
+                };
             }
             if self.matches.is_empty() {
                 return None;
