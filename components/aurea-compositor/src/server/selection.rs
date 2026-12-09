@@ -198,11 +198,9 @@ impl SelectionHandler for AureaCompositor {
             return;
         };
 
-        // A stale Wayland offer must never be rebound to a newer provider offer.
-        if provider.current_offer_owner() != Some(owner) {
-            return;
-        }
-        let Some(offer) = provider.snapshot().offer else {
+        // Resolve ownership and metadata atomically: a stale Wayland source
+        // must never be paired with a newer application's clipboard offer.
+        let Ok(Some(offer)) = provider.owned_offer(owner) else {
             return;
         };
         let Ok(mime_type) = ClipboardMimeType::new(mime_type) else {
