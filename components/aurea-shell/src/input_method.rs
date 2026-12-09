@@ -30,6 +30,7 @@ struct SharedInputMethod {
     proxy: Option<ZwpInputMethodV2>,
     active: bool,
     done_serial: u32,
+    stopping: bool,
     availability: Option<InputMethodAvailabilityController>,
 }
 
@@ -140,8 +141,15 @@ impl InputMethodClient {
 
 impl Drop for InputMethodClient {
     fn drop(&mut self) {
-        if let Some(availability) = self.availability.take() {
-            availability.set(InputMethodAvailability::Unavailable);
+        {
+            let mut state = self.shared.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            state.stopping = true;
+            state.active = false;
+            state.proxy = None;
+            state.connection = None;
+            if let Some(availability) = self.availability.take() {
+                availability.set(InputMethodAvailability::Unavailable);
+            }
         }
         let _ = self.wake_stream.shutdown(std::net::Shutdown::Both);
         if let Some(worker) = self.worker.take() {
@@ -161,6 +169,7 @@ impl Drop for InputMethodAvailabilityReset {
             .shared
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
+        state.stopping = true;
         state.active = false;
         state.proxy = None;
         state.connection = None;
@@ -213,6 +222,12 @@ impl Dispatch<ZwpInputMethodV2, ClientState> for () {
             .shared
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
+        // Drop may begin while an Activate event is already queued. Once the
+        // Shell has started teardown, no late protocol event may republish
+        // Active and make the compositor advertise a dead input capability.
+        if shared.stopping {
+            return;
+        }
         match event {
             zwp_input_method_v2::Event::Activate => {
                 shared.active = true;
