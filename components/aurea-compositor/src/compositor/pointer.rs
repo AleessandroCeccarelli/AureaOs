@@ -335,7 +335,7 @@ impl AureaCompositor {
                     .desktop_interactions
                     .emoji_picker_recents_controller()
                     .snapshot();
-                let results = aurea_desktop_api::emoji::picker_entries_for_category(
+                let results = aurea_text_services::emoji::picker_page(
                     &search.query(),
                     search.category(),
                     &recents,
