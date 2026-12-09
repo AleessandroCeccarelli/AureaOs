@@ -53,6 +53,31 @@ pub enum DesktopPanelKind {
     EmojiPicker,
 }
 
+/// Shared search state for the compositor-owned Emoji Picker.
+#[derive(Debug, Clone, Default)]
+pub struct EmojiPickerSearchController {
+    query: std::sync::Arc<std::sync::RwLock<String>>,
+}
+
+impl EmojiPickerSearchController {
+    /// Replaces the active search query, bounded to avoid untrusted growth.
+    pub fn set_query(&self, query: impl AsRef<str>) {
+        let query = query.as_ref();
+        let bounded: String = query.chars().take(64).collect();
+        *self.query.write().unwrap_or_else(std::sync::PoisonError::into_inner) = bounded;
+    }
+
+    /// Returns an owned search query snapshot.
+    pub fn query(&self) -> String {
+        self.query.read().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
+    }
+
+    /// Clears the active search query.
+    pub fn clear(&self) {
+        self.set_query("");
+    }
+}
+
 /// A desktop position expressed in logical output coordinates.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct DesktopPosition {
@@ -219,6 +244,7 @@ pub struct DesktopInteractionSender {
     power_confirmation: PowerConfirmationController,
     locale_preference: LocalePreferenceController,
     active_locale: ActiveLocaleController,
+    emoji_picker_search: EmojiPickerSearchController,
 }
 
 impl DesktopInteractionSender {
@@ -278,6 +304,11 @@ impl DesktopInteractionSender {
     /// Returns the latest power-confirmation snapshot.
     pub fn power_confirmation(&self) -> Option<PowerConfirmationPresentation> {
         self.power_confirmation.snapshot()
+    }
+
+    /// Returns the shared Emoji Picker search controller.
+    pub fn emoji_picker_search_controller(&self) -> EmojiPickerSearchController {
+        self.emoji_picker_search.clone()
     }
 
     /// Returns the active panel kind as an owned frame-safe snapshot.
@@ -477,6 +508,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
     let power_confirmation = PowerConfirmationController::default();
     let locale_preference = LocalePreferenceController::default();
     let active_locale = ActiveLocaleController::default();
+    let emoji_picker_search = EmojiPickerSearchController::default();
     (
         DesktopInteractionSender {
             sender,
@@ -487,6 +519,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             power_confirmation: power_confirmation.clone(),
             locale_preference: locale_preference.clone(),
             active_locale: active_locale.clone(),
+            emoji_picker_search,
         },
         DesktopInteractionReceiver {
             receiver,
