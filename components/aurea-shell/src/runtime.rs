@@ -11,9 +11,10 @@ use std::{
     time::{Duration, Instant},
 };
 
-use crate::input_method::InputMethodClient;
-use aurea_clipboard::ClipboardService;
 use std::sync::Arc;
+
+use aurea_clipboard::ClipboardService;
+use crate::input_method::InputMethodClient;
 use crate::locale_preferences_store::LocalePreferencesStore;
 use aurea_desktop_api::text_services::{
     MAX_PENDING_TEXT_INSERTIONS, TextInsertionController, TextInsertionOutcome,
