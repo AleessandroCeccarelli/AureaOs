@@ -25,6 +25,10 @@ Its architecture is divided into two principal layers:
 
 Fedora is the technical foundation, not the identity of the desktop experience.
 
+### System update authority
+
+**Aurea Update is the only official and supported system-update mechanism for an installed AureaOS system.** Direct Fedora/DNF updates, PackageKit update operations, unattended package updates and external RPM update agents are unsupported because they bypass AureaOS compatibility qualification and can break the integrated desktop or boot stack. Fedora repositories are upstream/build inputs, not an authorized runtime update channel. The project does not have enterprise-scale maintenance infrastructure and will publish only the package sets it can qualify and maintain. This policy is adopted; runtime enforcement is a release gate, not an already completed feature. See [AureaOS Update Policy](docs/architecture/UPDATE-POLICY.md).
+
 AureaOS owns the design and development of its upper system layer. This does not mean that every application available to users must be developed by the project.
 
 For the first release, AureaOS will combine its own integrated desktop and essential system applications with selected third-party applications distributed through Aurea Store.

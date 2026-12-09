@@ -62,6 +62,12 @@ The objective is to build a better integrated experience on top of reliable foun
 
 **Fedora provides the foundation; AureaOS defines the experience.**
 
+### Official system updates — Aurea Update only
+
+> **Do not run `sudo dnf update` or `sudo dnf upgrade` on an installed AureaOS system.** Direct Fedora/DNF updates are unsupported and may make the desktop, graphics stack, boot process or services incompatible. AureaOS cannot guarantee a system modified through an unsupported update path.
+
+Aurea Update is the only official and supported system-update mechanism. AureaOS maintainers qualify upstream Fedora packages and AureaOS components as a coherent release before publication. Fedora's upstream release of a package does not by itself make that package approved for AureaOS. This policy is adopted; disabling direct runtime update paths and implementing the Aurea Update service remain release requirements. See [AureaOS Update Policy](docs/architecture/UPDATE-POLICY.md).
+
 The project will develop its own desktop environment, system tools, first-party applications and integration layer.
 
 The result should have a clear identity and consistent behavior instead of feeling like a standard Fedora installation with a different wallpaper and theme.
@@ -153,7 +159,7 @@ The first-release product direction includes:
 - **Fides** — the AureaOS file manager, designed for everyday file management and integrated with the desktop and system services.
 - **Visio** — the first-party video-only player; standalone audio playback is a separate future application.
 - **Aurea Store** — a future first-party application; external application sources are not enabled in the current image.
-- **Aurea Update** — a graphical update experience for AureaOS-specific system components, separate from Fedora base updates.
+- **Aurea Update** — the only official and supported update mechanism for the complete installed AureaOS system, including the qualified Fedora-derived base and AureaOS components. Direct Fedora/DNF system updates are unsupported.
 - **Aurea Time** — system backup and restore, from an individual file through the full system, using compatible USB disks or network storage.
 
 The current AureaOS image uses the Fedora-provided software foundation and does not enable external application sources or bundle unrelated third-party end-user applications. Any future external application distribution model requires a separate product decision.

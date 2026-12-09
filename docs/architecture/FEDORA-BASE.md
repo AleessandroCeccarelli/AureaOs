@@ -4,7 +4,7 @@
 
 ## Purpose
 
-Fedora Linux 45 is the system foundation selected for AureaOS Roma 1.0. Fedora supplies the kernel, firmware, system services, device infrastructure, package ecosystem and security updates. AureaOS owns the desktop experience, system integration, visual identity and first-party applications.
+Fedora Linux 45 is the upstream system foundation selected for AureaOS Roma 1.0. Fedora supplies upstream packages, kernel, firmware, system services and device infrastructure. **Fedora is not the direct update authority for an installed AureaOS system. Aurea Update is the only official and supported system-update path.** Direct DNF/Fedora updates on an installed system are unsupported and may break compatibility. See [AureaOS Update Policy](UPDATE-POLICY.md).
 
 The base distribution is the platform, not the desktop experience. AureaOS owns its desktop and first-party applications. The target must not depend on GNOME, KDE Plasma, Xfce or any other desktop environment, session, shell or framework.
 
@@ -26,6 +26,7 @@ The base distribution is the platform, not the desktop experience. AureaOS owns 
 The machine-readable image definition lives in `tools/iso/fedora/config.xml`. The associated `config.sh` hook configures the root tree and compiles the current AureaOS Rust desktop from the immutable source snapshot staged by the build coordinator.
 
 The image definition and its `config.sh` hook together own:
+- Fedora repositories as **KIWI build-time package sources only**. Their presence in the image definition does not authorize direct Fedora updates after installation. Runtime repository isolation is a separate release requirement and is not yet enforced by this build profile.
 - Fedora 45 base and updates repositories, using Fedora metalinks.
 - Fedora official Fedora 45 and updates repositories only. No RPM Fusion, COPR, Flathub or other third-party repository is enabled in the current Live image.
 - Downstream product identity: use Fedora's `generic-release` package as the trademark-safe release-file baseline and `generic-logos` as the replacement provider for the generic `system-logos` capability used by platform components. The AureaOS Plymouth theme overrides the visible boot identity with the original Human Interfaces mark and AureaOS wordmark. Do not ship `fedora-release`, `fedora-logos` or `fedora-release-notes` in the branded AureaOS image. Keep Fedora repository definitions and Fedora signing keys where needed to consume the Fedora package base.

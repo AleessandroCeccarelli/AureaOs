@@ -13,6 +13,8 @@ Le versioni italiane sono pensate per facilitare la collaborazione e la revision
 
 ## Scelte tecniche e architettura
 
+- [Politica degli aggiornamenti AureaOS](UPDATE-POLICY.md) — Aurea Update è l'unico percorso ufficiale e supportato per gli aggiornamenti del sistema; gli aggiornamenti diretti Fedora/DNF non sono supportati.
+
 - [Principi tecnologici e architetturali](PRINCIPI-TECNOLOGICI.md)
 - [Architettura della piattaforma desktop AureaOS](ARCHITETTURA-PIATTAFORMA-DESKTOP-AUREAOS.md)
 - [Requisiti hardware e classi di compatibilità](../architecture/HARDWARE-REQUIREMENTS.md)

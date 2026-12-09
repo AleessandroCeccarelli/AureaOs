@@ -21,6 +21,12 @@ Do not include real credentials, private keys, personal data, or production secr
 
 The maintainers will acknowledge the report, investigate its reproducibility and impact, and coordinate a fix and disclosure timeline with the reporter. Response times are best-effort while the project is in active development.
 
+## System update policy
+
+**Aurea Update is the only official and supported system-update path for installed AureaOS systems.** Direct Fedora/DNF updates, PackageKit updates, unattended package operations and third-party RPM update agents bypass AureaOS qualification and are unsupported. They can introduce incompatible packages and break the system. AureaOS cannot guarantee the stability or recoverability of systems modified through those paths. See [AureaOS Update Policy](docs/architecture/UPDATE-POLICY.md).
+
+The policy is adopted, but enforcement in the installed image is a release requirement and must not be represented as complete until verified.
+
 ## Scope and current maturity
 
 AureaOS is under active development and is not yet a production-hardened operating system. A passing test suite or dependency audit is not a security certification and does not establish that unfinished compositor, graphics, session, installation, or system-service paths are safe for production use.

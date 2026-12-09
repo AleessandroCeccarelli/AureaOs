@@ -8,6 +8,10 @@
 
 **Take the simplicity people love in operating systems, and shape it to fit Linux.**
 
+> **SYSTEM UPDATE POLICY — AUREA UPDATE ONLY**  
+> **Do not run `sudo dnf update` or `sudo dnf upgrade` on an installed AureaOS system.** Direct Fedora/DNF system updates bypass AureaOS compatibility qualification and are unsupported; they may break the desktop or system. AureaOS cannot guarantee the stability of a system modified outside the official updater. Read the [AureaOS Update Policy](docs/architecture/UPDATE-POLICY.md).  
+> **Important:** this policy is adopted, but runtime enforcement is still a release requirement and is not yet implemented merely by this notice.
+
 > **[The human–AI partnership behind AureaOS](AUREAOS_HUMAN_AI_PARTNERSHIP.md)** — a small record of the human vision and AI-assisted work that are helping turn this project from ideas into code.
 
 AureaOS is a Linux distribution project built on Fedora Linux 45 for `x86_64`. Its first release is **AureaOS Roma 1.0**.
