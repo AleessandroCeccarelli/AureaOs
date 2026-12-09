@@ -53,6 +53,44 @@ pub enum DesktopPanelKind {
     EmojiPicker,
 }
 
+
+/// Availability of the focused application's text-input target.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum InputMethodAvailability {
+    /// The private input-method protocol is not connected or was withdrawn.
+    #[default]
+    Unavailable,
+    /// The protocol is connected, but no text-input client is active.
+    Inactive,
+    /// A text-input client has activated the input method.
+    Active,
+}
+
+/// Shared Shell-to-compositor input-method availability projection.
+#[derive(Debug, Clone, Default)]
+pub struct InputMethodAvailabilityController {
+    availability: std::sync::Arc<std::sync::atomic::AtomicU8>,
+}
+
+impl InputMethodAvailabilityController {
+    pub fn set(&self, availability: InputMethodAvailability) {
+        let value = match availability {
+            InputMethodAvailability::Unavailable => 0,
+            InputMethodAvailability::Inactive => 1,
+            InputMethodAvailability::Active => 2,
+        };
+        self.availability.store(value, std::sync::atomic::Ordering::Release);
+    }
+
+    pub fn snapshot(&self) -> InputMethodAvailability {
+        match self.availability.load(std::sync::atomic::Ordering::Acquire) {
+            2 => InputMethodAvailability::Active,
+            1 => InputMethodAvailability::Inactive,
+            _ => InputMethodAvailability::Unavailable,
+        }
+    }
+}
+
 /// Shared search state for the compositor-owned Emoji Picker.
 #[derive(Debug, Clone, Default)]
 pub struct EmojiPickerSearchController {
@@ -686,6 +724,7 @@ pub struct DesktopInteractionReceiver {
     locale_preference: LocalePreferenceController,
     active_locale: ActiveLocaleController,
     emoji_picker_recents: EmojiPickerRecentsController,
+    input_method_availability: InputMethodAvailabilityController,
 }
 
 impl DesktopInteractionReceiver {
@@ -714,6 +753,11 @@ impl DesktopInteractionReceiver {
         self.emoji_picker_recents.clone()
     }
 
+    /// Returns the shared input-method availability projection for Shell publication.
+    pub fn input_method_availability_controller(&self) -> InputMethodAvailabilityController {
+        self.input_method_availability.clone()
+    }
+
     /// Receives the next interaction without blocking.
     pub fn try_recv(&self) -> Result<DesktopInteraction, TryRecvError> {
         self.receiver.try_recv()
@@ -732,6 +776,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
     let active_locale = ActiveLocaleController::default();
     let emoji_picker_search = EmojiPickerSearchController::default();
     let emoji_picker_recents = EmojiPickerRecentsController::default();
+    let input_method_availability = InputMethodAvailabilityController::default();
     (
         DesktopInteractionSender {
             sender,
@@ -752,6 +797,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             locale_preference,
             active_locale,
             emoji_picker_recents,
+            input_method_availability,
         },
     )
 }
