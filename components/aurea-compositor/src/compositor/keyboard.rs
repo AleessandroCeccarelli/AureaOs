@@ -186,6 +186,12 @@ impl AureaCompositor {
                             let mut query = search.query();
                             query.pop();
                             search.set_query(query);
+                        } else if modifiers.ctrl && matches!(raw, 0x61 | 0x41) {
+                            // Ctrl+A selects the entire search query; the next
+                            // printable character replaces it rather than appending.
+                            search.set_query("");
+                        } else if modifiers.ctrl && raw == 0xff08 {
+                            search.set_query("");
                         } else if raw == 0xff09 || raw == 0xfe20 {
                             search.cycle_category(modifiers.shift || raw == 0xfe20);
                         } else if matches!(raw, 0xff51 | 0xff52 | 0xff53 | 0xff54) {
