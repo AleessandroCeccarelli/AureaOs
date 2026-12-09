@@ -24,7 +24,7 @@ use aurea_desktop_api::{
     desktop::{
         DesktopContextMenuLayout, DockMotionPresentation, DockPresentation, LauncherPresentation,
     },
-    desktop_interaction::{DesktopPanelKind, PowerConfirmationPresentation},
+    desktop_interaction::{DesktopPanelKind, InputMethodAvailability, PowerConfirmationPresentation},
 };
 
 use crate::desktop::{DesktopItemsSnapshot, DesktopSnapshot, DesktopTheme};
@@ -65,6 +65,7 @@ pub struct RenderScene<'a> {
     emoji_picker_recents: Vec<String>,
     emoji_picker_selected_index: usize,
     emoji_picker_selected_variant_index: usize,
+    emoji_picker_input_availability: InputMethodAvailability,
     power_confirmation: Option<PowerConfirmationPresentation>,
     workspace_osd: Option<u8>,
     workspace_transition: Option<(f64, i8)>,
@@ -167,6 +168,7 @@ impl<'a> RenderScene<'a> {
             emoji_picker_recents: Vec::new(),
             emoji_picker_selected_index: 0,
             emoji_picker_selected_variant_index: 0,
+            emoji_picker_input_availability: InputMethodAvailability::Unavailable,
             power_confirmation: None,
             workspace_osd: None,
             workspace_transition: None,
@@ -316,6 +318,17 @@ impl<'a> RenderScene<'a> {
     pub fn with_emoji_picker_category(mut self, category: String) -> Self {
         self.emoji_picker_category = category;
         self
+    }
+
+    /// Captures whether the focused application can receive inserted text.
+    pub fn with_emoji_picker_input_availability(mut self, availability: InputMethodAvailability) -> Self {
+        self.emoji_picker_input_availability = availability;
+        self
+    }
+
+    /// Returns input-method availability for this frame.
+    pub fn emoji_picker_input_availability(&self) -> InputMethodAvailability {
+        self.emoji_picker_input_availability
     }
 
     /// Returns the active category id.
