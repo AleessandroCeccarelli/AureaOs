@@ -9,9 +9,10 @@
 //! selection ownership and caller authentication are platform-adapter duties;
 //! this service deliberately does not pretend to implement those boundaries.
 
+use std::collections::HashMap;
 use std::sync::{
-    Arc, RwLock,
-    atomic::{AtomicU64, AtomicUsize, Ordering},
+    Arc, Mutex, RwLock,
+    atomic::{AtomicU64, Ordering},
 };
 use std::thread;
 
@@ -25,12 +26,9 @@ use aurea_desktop_api::clipboard::{
 /// Maximum concurrent clipboard reads serviced by worker threads.
 pub const MAX_ACTIVE_CLIPBOARD_TRANSFERS: usize = 8;
 
-struct TransferPermit(Arc<AtomicUsize>);
-
-impl Drop for TransferPermit {
-    fn drop(&mut self) {
-        self.0.fetch_sub(1, Ordering::AcqRel);
-    }
+struct ActiveTransfer {
+    offer: ClipboardOfferId,
+    sender: ClipboardTransferSender,
 }
 
 struct ActiveOffer {
@@ -55,7 +53,8 @@ struct State {
 pub struct ClipboardService {
     state: RwLock<State>,
     next_offer: AtomicU64,
-    active_transfers: Arc<AtomicUsize>,
+    active_transfers: Arc<Mutex<HashMap<u64, ActiveTransfer>>>,
+    next_transfer: AtomicU64,
 }
 
 impl Default for ClipboardService {
@@ -73,7 +72,8 @@ impl ClipboardService {
                 write_permission: ClipboardPermission::Granted,
             }),
             next_offer: AtomicU64::new(1),
-            active_transfers: Arc::new(AtomicUsize::new(0)),
+            active_transfers: Arc::new(Mutex::new(HashMap::new())),
+            next_transfer: AtomicU64::new(1),
         }
     }
 
@@ -83,23 +83,36 @@ impl ClipboardService {
         read: ClipboardPermission,
         write: ClipboardPermission,
     ) -> bool {
-        let revoked_source = {
+        let (revoked_source, revoke_reads) = {
             let mut state = self.state.write().unwrap_or_else(std::sync::PoisonError::into_inner);
             if state.read_permission == read && state.write_permission == write {
                 return false;
             }
+            let revoke_reads =
+                state.read_permission == ClipboardPermission::Granted
+                    && read != ClipboardPermission::Granted;
             state.read_permission = read;
             state.write_permission = write;
 
             // A source must not remain active after its write capability is
             // withdrawn. Read access is independent and does not erase content.
-            (write != ClipboardPermission::Granted)
-                .then(|| state.active.take())
-                .flatten()
+            let revoked_source = if write != ClipboardPermission::Granted {
+                state.active.take()
+            } else {
+                None
+            };
+            (revoked_source, revoke_reads)
         };
 
+        let revoked_offer = revoked_source.as_ref().map(|offer| offer.id);
         if let Some(source) = revoked_source {
             source.source.cancel();
+        }
+        if revoke_reads {
+            self.cancel_transfers(None, ClipboardError::PermissionDenied);
+        }
+        if let Some(offer) = revoked_offer {
+            self.cancel_transfers(Some(offer), ClipboardError::PermissionDenied);
         }
         true
     }
@@ -116,6 +129,28 @@ impl ClipboardService {
     fn next_id(&self) -> ClipboardOfferId {
         let value = self.next_offer.fetch_add(1, Ordering::Relaxed);
         ClipboardOfferId::from_provider(value)
+    }
+
+    fn cancel_transfers(
+        &self,
+        offer: Option<ClipboardOfferId>,
+        error: ClipboardError,
+    ) {
+        let senders = {
+            let transfers = self
+                .active_transfers
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            transfers
+                .values()
+                .filter(|transfer| offer.is_none_or(|id| transfer.offer == id))
+                .map(|transfer| transfer.sender.clone())
+                .collect::<Vec<_>>()
+        };
+
+        for sender in senders {
+            let _ = sender.cancel(error);
+        }
     }
 }
 
@@ -147,21 +182,45 @@ impl ClipboardProvider for ClipboardService {
             Arc::clone(&offer.source)
         };
 
-        self.active_transfers
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |active| {
-                (active < MAX_ACTIVE_CLIPBOARD_TRANSFERS).then_some(active + 1)
-            })
-            .map_err(|_| ClipboardError::TransportFailure)?;
-
-        // Construct the permit before spawning so a thread-creation failure
-        // drops it with the unstarted closure and releases the concurrency slot.
-        let permit = TransferPermit(Arc::clone(&self.active_transfers));
-        let mime_type = mime_type.clone();
         let (sender, stream) = clipboard_read_stream();
-        thread::Builder::new()
+        let transfer_id = self.next_transfer.fetch_add(1, Ordering::Relaxed);
+        {
+            let mut transfers = self
+                .active_transfers
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if transfers.len() >= MAX_ACTIVE_CLIPBOARD_TRANSFERS {
+                return Err(ClipboardError::TransportFailure);
+            }
+            transfers.insert(
+                transfer_id,
+                ActiveTransfer {
+                    offer: offer_id,
+                    sender: sender.clone(),
+                },
+            );
+        }
+
+        // Recheck after registration to close the race with a concurrent
+        // permission revocation.
+        if let Err(error) = {
+            let state = self.state.read().unwrap_or_else(std::sync::PoisonError::into_inner);
+            Self::permission_error(state.read_permission)
+        } {
+            self.active_transfers
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .remove(&transfer_id);
+            let _ = sender.cancel(error);
+            return Err(error);
+        }
+
+        let active_transfers = Arc::clone(&self.active_transfers);
+        let mime_type = mime_type.clone();
+        let worker_sender = sender.clone();
+        let spawn_result = thread::Builder::new()
             .name("aurea-clipboard-read".to_owned())
             .spawn(move || {
-                let _permit = permit;
                 let failure_sender = sender.clone();
                 match source.stream(&mime_type, sender) {
                     Ok(()) => {
@@ -173,8 +232,20 @@ impl ClipboardProvider for ClipboardService {
                         let _ = failure_sender.fail(error);
                     }
                 }
-            })
-            .map_err(|_| ClipboardError::TransportFailure)?;
+                active_transfers
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .remove(&transfer_id);
+            });
+
+        if spawn_result.is_err() {
+            self.active_transfers
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .remove(&transfer_id);
+            let _ = worker_sender.cancel(ClipboardError::TransportFailure);
+            return Err(ClipboardError::TransportFailure);
+        }
         Ok(stream)
     }
 
@@ -183,7 +254,7 @@ impl ClipboardProvider for ClipboardService {
         offer: ClipboardWriteOffer,
         source: Arc<dyn ClipboardWriteSource>,
     ) -> Result<ClipboardOfferId, ClipboardError> {
-        let previous = {
+        let (id, previous) = {
             let mut state = self.state.write().unwrap_or_else(std::sync::PoisonError::into_inner);
             Self::permission_error(state.write_permission)?;
             let id = self.next_id();
@@ -193,10 +264,11 @@ impl ClipboardProvider for ClipboardService {
         };
 
         // Never invoke application-owned callbacks while holding service state.
-        if let Some(previous) = previous.1 {
+        if let Some(previous) = previous {
+            self.cancel_transfers(Some(previous.id), ClipboardError::OfferChanged);
             previous.source.cancel();
         }
-        Ok(previous.0)
+        Ok(id)
     }
 
     fn clear(&self) -> Result<(), ClipboardError> {
@@ -210,6 +282,7 @@ impl ClipboardProvider for ClipboardService {
         // Cancellation may call into an application or protocol adapter.
         // Keep it outside the lock to avoid re-entrant deadlocks.
         if let Some(previous) = previous {
+            self.cancel_transfers(Some(previous.id), ClipboardError::OfferChanged);
             previous.source.cancel();
         }
         Ok(())
