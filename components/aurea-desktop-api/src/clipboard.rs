@@ -166,7 +166,24 @@ pub struct ClipboardTransferSender {
     sender: SyncSender<ClipboardTransferEvent>,
 }
 
+impl Clone for ClipboardTransferSender {
+    fn clone(&self) -> Self {
+        Self { sender: self.sender.clone() }
+    }
+}
+
 impl ClipboardTransferSender {
+    /// Sends one bounded chunk, applying backpressure to the transfer worker.
+    /// This may block and must never be called from a graphical event loop.
+    pub fn send_chunk(&self, bytes: Vec<u8>) -> Result<(), ClipboardError> {
+        if bytes.is_empty() || bytes.len() > MAX_CLIPBOARD_CHUNK_BYTES {
+            return Err(ClipboardError::ChunkTooLarge);
+        }
+        self.sender
+            .send(ClipboardTransferEvent::Chunk(bytes))
+            .map_err(|_| ClipboardError::TransferClosed)
+    }
+
     /// Attempts to send one bounded chunk without blocking.
     pub fn try_send_chunk(&self, bytes: Vec<u8>) -> Result<(), ClipboardError> {
         if bytes.is_empty() || bytes.len() > MAX_CLIPBOARD_CHUNK_BYTES {
@@ -179,14 +196,14 @@ impl ClipboardTransferSender {
 
     pub fn finish(&self) -> Result<(), ClipboardError> {
         self.sender
-            .try_send(ClipboardTransferEvent::Finished)
-            .map_err(map_send_error)
+            .send(ClipboardTransferEvent::Finished)
+            .map_err(|_| ClipboardError::TransferClosed)
     }
 
     pub fn fail(&self, error: ClipboardError) -> Result<(), ClipboardError> {
         self.sender
-            .try_send(ClipboardTransferEvent::Failed(error))
-            .map_err(map_send_error)
+            .send(ClipboardTransferEvent::Failed(error))
+            .map_err(|_| ClipboardError::TransferClosed)
     }
 }
 
@@ -322,7 +339,7 @@ mod tests {
     #[test]
     fn bounded_stream_delivers_chunks_and_explicit_completion() {
         let (sender, stream) = clipboard_read_stream();
-        sender.try_send_chunk(b"hello".to_vec()).unwrap();
+        sender.send_chunk(b"hello".to_vec()).unwrap();
         sender.finish().unwrap();
         assert_eq!(
             stream.recv_timeout(Duration::from_secs(1)).unwrap(),

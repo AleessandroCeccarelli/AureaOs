@@ -9,7 +9,7 @@
 //! selection ownership and caller authentication are platform-adapter duties;
 //! this service deliberately does not pretend to implement those boundaries.
 
-use std::sync::{Arc, Mutex, RwLock, atomic::{AtomicU64, Ordering}};
+use std::sync::{Arc, RwLock, atomic::{AtomicU64, Ordering}};
 use std::thread;
 
 use aurea_desktop_api::clipboard::{
@@ -123,11 +123,11 @@ impl ClipboardProvider for ClipboardService {
         thread::Builder::new()
             .name("aurea-clipboard-read".to_owned())
             .spawn(move || {
-                if let Err(error) = source.stream(mime_type, sender_for_source(sender)) {
-                    // The source owns the sink and is responsible for emitting
-                    // a terminal event; errors are intentionally not logged
-                    // because transfer metadata may be sensitive.
-                    let _ = error;
+                let failure_sender = sender.clone();
+                if let Err(error) = source.stream(mime_type, sender) {
+                    // Never log payload metadata; still terminate the consumer
+                    // stream with an explicit typed failure.
+                    let _ = failure_sender.fail(error);
                 }
             })
             .map_err(|_| ClipboardError::TransportFailure)?;
@@ -155,11 +155,6 @@ impl ClipboardProvider for ClipboardService {
     }
 }
 
-// Keeps the transfer sink type explicit at the worker boundary.
-fn sender_for_source(sender: ClipboardTransferSender) -> ClipboardTransferSender {
-    sender
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -175,7 +170,7 @@ mod tests {
             sink: ClipboardTransferSender,
         ) -> Result<(), ClipboardError> {
             for chunk in self.0.chunks(MAX_CLIPBOARD_CHUNK_BYTES) {
-                sink.try_send_chunk(chunk.to_vec())?;
+                sink.send_chunk(chunk.to_vec())?;
             }
             sink.finish()
         }
