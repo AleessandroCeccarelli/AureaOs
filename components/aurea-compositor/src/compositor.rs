@@ -126,6 +126,7 @@ pub struct AureaCompositor {
     /// Input-method-v2 is visible only to the exact compositor-created Shell client.
     trusted_input_method_client: Arc<Mutex<Option<ClientId>>>,
     _input_method_manager_state: InputMethodManagerState,
+    data_device_state: smithay::wayland::selection::data_device::DataDeviceState,
     _text_input_manager_state: TextInputManagerState,
     _fractional_scale_manager_state:
         smithay::wayland::fractional_scale::FractionalScaleManagerState,
@@ -232,8 +233,13 @@ impl SeatHandler for AureaCompositor {
         &mut self.seat_state
     }
 
-    fn focus_changed(&mut self, _seat: &Seat<Self>, _focused: Option<&WlSurface>) {
+    fn focus_changed(&mut self, seat: &Seat<Self>, focused: Option<&WlSurface>) {
         self.text_focus.keyboard_focus_changed();
+        smithay::wayland::selection::data_device::set_data_device_focus(
+            &self.display_handle,
+            seat,
+            focused.and_then(|surface| surface.client()),
+        );
     }
 
     fn cursor_image(&mut self, _seat: &Seat<Self>, image: CursorImageStatus) {
@@ -260,6 +266,7 @@ impl AureaCompositor {
         #[cfg(feature = "drm")]
         let dmabuf_state = DmabufState::new();
         let xdg_shell_state = XdgShellState::new::<Self>(display);
+        let data_device_state = smithay::wayland::selection::data_device::DataDeviceState::new::<Self>(display);
         let trusted_input_method_client = Arc::new(Mutex::new(None::<ClientId>));
         let trusted_client_filter = Arc::clone(&trusted_input_method_client);
         // Only the Shell client registered through the private socket-pair may
@@ -309,6 +316,7 @@ impl AureaCompositor {
             xdg_shell_state,
             trusted_input_method_client,
             _input_method_manager_state: input_method_manager_state,
+            data_device_state,
             _text_input_manager_state: text_input_manager_state,
             _fractional_scale_manager_state: fractional_scale_manager_state,
             seat_state,
@@ -388,6 +396,11 @@ impl AureaCompositor {
             .trusted_input_method_client
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(client_id);
+    }
+
+    /// Returns Smithay's Wayland data-device protocol state.
+    pub(crate) fn wayland_data_device_state(&self) -> &smithay::wayland::selection::data_device::DataDeviceState {
+        &self.data_device_state
     }
 
     /// Returns the Smithay shared-memory protocol state.

@@ -34,6 +34,7 @@ mod resource_limits;
 mod seat;
 mod session;
 mod session_events;
+mod selection;
 mod shm;
 mod socket;
 mod state;
