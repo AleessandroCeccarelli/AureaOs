@@ -169,7 +169,10 @@ impl ClipboardService {
         }
 
         let removed = {
-            let mut state = self.state.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+            let mut state = self
+                .state
+                .write()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             if state.active.as_ref().is_some_and(|offer| offer.id == id) {
                 state.active.take()
             } else {
@@ -207,7 +210,10 @@ impl ClipboardService {
 impl ClipboardProvider for ClipboardService {
     fn snapshot(&self) -> ClipboardSnapshot {
         self.prune_invalid_offer(None);
-        let state = self.state.read().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let state = self
+                .state
+                .read()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
         ClipboardSnapshot {
             offer: state.active.as_ref().map(|offer| offer.metadata.clone()),
             read_permission: state.read_permission,
@@ -222,7 +228,10 @@ impl ClipboardProvider for ClipboardService {
     ) -> Result<ClipboardReadStream, ClipboardError> {
         self.prune_invalid_offer(Some(offer_id));
         let source = {
-            let state = self.state.read().unwrap_or_else(std::sync::PoisonError::into_inner);
+            let state = self
+                .state
+                .read()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             Self::permission_error(state.read_permission)?;
             let offer = state
                 .active
@@ -259,7 +268,10 @@ impl ClipboardProvider for ClipboardService {
         // Recheck after registration to close the race with a concurrent
         // permission revocation.
         let validation = {
-            let state = self.state.read().unwrap_or_else(std::sync::PoisonError::into_inner);
+            let state = self
+                .state
+                .read()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             Self::permission_error(state.read_permission).and_then(|()| {
                 let active = state
                     .active
@@ -326,7 +338,10 @@ impl ClipboardProvider for ClipboardService {
         source: Arc<dyn ClipboardWriteSource>,
     ) -> Result<ClipboardOfferId, ClipboardError> {
         let (id, previous) = {
-            let mut state = self.state.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+            let mut state = self
+                .state
+                .write()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             Self::permission_error(state.write_permission)?;
             let id = self.next_id();
             let metadata = ClipboardOffer::new(id, offer.mime_types().to_vec())?;
@@ -350,7 +365,10 @@ impl ClipboardProvider for ClipboardService {
 
     fn clear(&self) -> Result<(), ClipboardError> {
         let previous = {
-            let mut state = self.state.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+            let mut state = self
+                .state
+                .write()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             // Clearing is a revocation/cleanup operation, not a new write.
             // It must remain available even after write permission is denied.
             state.active.take()
