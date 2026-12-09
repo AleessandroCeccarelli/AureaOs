@@ -117,6 +117,35 @@ impl EmojiPickerSearchController {
         self.selected_index.store(next, std::sync::atomic::Ordering::Release);
     }
 
+    /// Moves horizontally within the current row without wrapping into
+    /// the next row at either edge.
+    pub fn move_selection_horizontal(
+        &self,
+        direction: isize,
+        columns: usize,
+        result_count: usize,
+    ) {
+        if columns == 0 || result_count == 0 || direction == 0 {
+            if result_count == 0 {
+                self.selected_index.store(0, std::sync::atomic::Ordering::Release);
+            }
+            return;
+        }
+
+        let current = self.selected_index().min(result_count - 1);
+        let column = current % columns;
+        let target_column = column as isize + direction;
+        if !(0..columns as isize).contains(&target_column) {
+            return;
+        }
+
+        let target_index = current / columns * columns + target_column as usize;
+        if target_index < result_count {
+            self.selected_index.store(target_index, std::sync::atomic::Ordering::Release);
+            self.selected_variant_index.store(0, std::sync::atomic::Ordering::Release);
+        }
+    }
+
     /// Moves vertically through a fixed-column result grid without wrapping
     /// into a different row when the user reaches its top or bottom edge.
     pub fn move_selection_vertical(
