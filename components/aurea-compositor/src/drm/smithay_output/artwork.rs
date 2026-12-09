@@ -2017,16 +2017,26 @@ fn overview_panel_snapshot(
                 "pt" => "Pesquisar emoji",
                 _ => "Search emoji",
             };
-            let query_label = if emoji_query.is_empty() {
-                query_placeholder
+            let query_display = if emoji_query.is_empty() {
+                query_placeholder.to_owned()
             } else {
-                emoji_query
+                emoji_query.chars().take(30).collect()
             };
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, query_label, 32, 61, 8.0, secondary)?;
-            // A compact caret indicates that typing is directed to this field;
-            // it is intentionally static to avoid a permanent animation timer.
-            let caret_x = (32 + emoji_query.chars().count() as i32 * 5).min(226);
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, &query_display, 32, 61, 8.0, secondary)?;
+            // Keep the caret away from the trailing clear affordance. It is
+            // intentionally static to avoid a permanent animation timer.
+            let caret_x = (32 + emoji_query.chars().count().min(34) as i32 * 5).min(207);
             fill_panel_rect(&mut pixels, caret_x, 51, caret_x + 1, 64, focus_accent);
+            if !emoji_query.is_empty() {
+                // A visible clear control makes search recovery discoverable
+                // without requiring users to know the Backspace shortcut.
+                fill_panel_rect(&mut pixels, 216, 50, 230, 64, field);
+                fill_panel_rect(&mut pixels, 220, 54, 222, 56, secondary);
+                fill_panel_rect(&mut pixels, 224, 54, 226, 56, secondary);
+                fill_panel_rect(&mut pixels, 222, 56, 224, 58, secondary);
+                fill_panel_rect(&mut pixels, 220, 58, 222, 60, secondary);
+                fill_panel_rect(&mut pixels, 224, 58, 226, 60, secondary);
+            }
             let results: Vec<_> = aurea_desktop_api::emoji::picker_entries_for_category(emoji_query, emoji_category, emoji_recents)
                 .into_iter()
                 .map(|entry| entry.glyph)
