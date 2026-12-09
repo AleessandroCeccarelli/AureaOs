@@ -92,6 +92,33 @@ fn category_search_terms(category_id: &str) -> &'static [&'static str] {
     }
 }
 
+/// Folds common Latin diacritics so users can search without accents.
+/// This deliberately keeps the original catalog and displayed text untouched.
+fn normalize_search_text(value: &str) -> String {
+    let mut normalized = String::with_capacity(value.len());
+    for character in value.chars().flat_map(char::to_lowercase) {
+        let folded = match character {
+            'à' | 'á' | 'â' | 'ã' | 'ä' | 'å' => "a",
+            'æ' => "ae",
+            'ç' => "c",
+            'è' | 'é' | 'ê' | 'ë' => "e",
+            'ì' | 'í' | 'î' | 'ï' => "i",
+            'ñ' => "n",
+            'ò' | 'ó' | 'ô' | 'õ' | 'ö' | 'ø' => "o",
+            'œ' => "oe",
+            'ù' | 'ú' | 'û' | 'ü' => "u",
+            'ý' | 'ÿ' => "y",
+            'ß' => "ss",
+            _ => {
+                normalized.push(character);
+                continue;
+            }
+        };
+        normalized.push_str(folded);
+    }
+    normalized
+}
+
 /// Returns catalog entries matching a query without allocating or changing
 /// the user's query. Empty/whitespace-only queries return the full catalog.
 /// Every query token must match the glyph, category, localized aliases or
@@ -99,22 +126,25 @@ fn category_search_terms(category_id: &str) -> &'static [&'static str] {
 pub fn search_emoji(query: &str) -> impl Iterator<Item = &'static EmojiEntry> + '_ {
     let terms: Vec<String> = query
         .split_whitespace()
-        .map(str::to_lowercase)
+        .map(normalize_search_text)
         .collect();
     EMOJI_CATALOG.iter().filter(move |entry| {
         let category = EMOJI_CATEGORIES
             .iter()
             .find(|category| category.id == entry.category);
         let aliases = category_search_terms(entry.category);
+        let category_label = category.map(|category| normalize_search_text(category.label));
+        let aliases: Vec<String> = aliases.iter().map(|alias| normalize_search_text(alias)).collect();
+        let keywords: Vec<String> = entry.keywords.iter().map(|keyword| normalize_search_text(keyword)).collect();
+        let glyph = normalize_search_text(entry.glyph);
+        let category_id = normalize_search_text(entry.category);
         terms.is_empty()
             || terms.iter().all(|term| {
-                entry.glyph.contains(term.as_str())
-                    || entry.category.contains(term.as_str())
-                    || category.is_some_and(|category| {
-                        category.label.to_lowercase().contains(term.as_str())
-                    })
-                    || aliases.iter().any(|alias| alias.contains(term.as_str()))
-                    || entry.keywords.iter().any(|keyword| keyword.contains(term.as_str()))
+                glyph.contains(term)
+                    || category_id.contains(term)
+                    || category_label.as_ref().is_some_and(|label| label.contains(term))
+                    || aliases.iter().any(|alias| alias.contains(term))
+                    || keywords.iter().any(|keyword| keyword.contains(term))
             })
     })
 }
@@ -235,6 +265,10 @@ mod tests {
         assert!(search_emoji("bebidas").any(|entry| entry.category == "food-drink"));
         assert!(search_emoji("viagens").any(|entry| entry.category == "travel-places"));
         assert!(search_emoji("emocoes").any(|entry| entry.category == "smileys-emotion"));
+        assert!(search_emoji("attivita").any(|entry| entry.category == "activities"));
+        assert!(search_emoji("aktivitat").any(|entry| entry.category == "activities"));
+        assert!(search_emoji("simbolos").any(|entry| entry.category == "symbols"));
+        assert!(search_emoji("emociones").any(|entry| entry.category == "smileys-emotion"));
     }
 
     #[test]
