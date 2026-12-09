@@ -117,6 +117,7 @@ impl EmojiPickerSearchController {
         let current = self.selected_index() % result_count;
         let next = (current as isize + delta).rem_euclid(result_count as isize) as usize;
         self.selected_index.store(next, std::sync::atomic::Ordering::Release);
+        self.selected_variant_index.store(0, std::sync::atomic::Ordering::Release);
     }
 
     /// Moves horizontally within the current row without wrapping into
