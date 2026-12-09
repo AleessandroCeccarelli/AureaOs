@@ -1,0 +1,235 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Aurea Shell
+// Copyright (C) 2026 Alessandro Ceccarelli
+//
+// Private Wayland input-method client used by native Shell panels.
+
+use std::{
+    io,
+    os::unix::net::UnixStream,
+    sync::{Arc, Mutex, mpsc},
+    thread::{self, JoinHandle},
+};
+
+use wayland_client::{
+    Connection, Dispatch, EventQueue, QueueHandle,
+    globals::{GlobalList, GlobalListHandler},
+    protocol::{wl_registry, wl_seat::WlSeat},
+};
+use wayland_protocols_misc::zwp_input_method_v2::client::{
+    zwp_input_method_manager_v2::ZwpInputMethodManagerV2,
+    zwp_input_method_v2::{self, ZwpInputMethodV2},
+};
+
+#[derive(Default)]
+struct SharedInputMethod {
+    proxy: Option<ZwpInputMethodV2>,
+    active: bool,
+    done_serial: u32,
+}
+
+/// A capability-backed client for the compositor's private input-method global.
+///
+/// The protocol connection is established over the UnixStream supplied directly
+/// by the compositor. It never consults WAYLAND_DISPLAY or the public socket.
+pub(crate) struct InputMethodClient {
+    shared: Arc<Mutex<SharedInputMethod>>,
+    wake_stream: UnixStream,
+    worker: Option<JoinHandle<()>>,
+}
+
+impl InputMethodClient {
+    /// Connects to the compositor's private input-method endpoint and waits
+    /// until the protocol objects have been initialized.
+    pub(crate) fn spawn(stream: UnixStream) -> io::Result<Self> {
+        let wake_stream = stream.try_clone()?;
+        let shared = Arc::new(Mutex::new(SharedInputMethod::default()));
+        let worker_shared = Arc::clone(&shared);
+        let (ready_sender, ready_receiver) = mpsc::sync_channel(0);
+
+        let worker = thread::Builder::new()
+            .name("aurea-input-method".to_owned())
+            .spawn(move || {
+                if let Err(error) = run_client(stream, worker_shared, ready_sender.clone()) {
+                    let _ = ready_sender.send(Err(error.to_string()));
+                }
+            })?;
+
+        match ready_receiver.recv() {
+            Ok(Ok(())) => Ok(Self {
+                shared,
+                wake_stream,
+                worker: Some(worker),
+            }),
+            Ok(Err(message)) => {
+                let _ = worker.join();
+                Err(io::Error::other(message))
+            }
+            Err(_) => {
+                let _ = worker.join();
+                Err(io::Error::other(
+                    "private Wayland input-method client exited during initialization",
+                ))
+            }
+        }
+    }
+
+    /// Commits text only while a text-input client has activated this method.
+    ///
+    /// The serial is the number of input-method done events already received,
+    /// as required by input-method-unstable-v2.
+    pub(crate) fn commit_text(&self, text: &str) -> bool {
+        if text.is_empty() || text.len() > 4000 {
+            return false;
+        }
+
+        let (proxy, serial) = {
+            let state = self
+                .shared
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if !state.active {
+                return false;
+            }
+            let Some(proxy) = state.proxy.clone() else {
+                return false;
+            };
+            (proxy, state.done_serial)
+        };
+
+        proxy.commit_string(text);
+        proxy.commit(serial);
+        true
+    }
+
+    /// Reports whether a focused application currently has text input enabled.
+    pub(crate) fn is_active(&self) -> bool {
+        self.shared
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .active
+    }
+}
+
+impl Drop for InputMethodClient {
+    fn drop(&mut self) {
+        let _ = self.wake_stream.shutdown(std::net::Shutdown::Both);
+        if let Some(worker) = self.worker.take() {
+            let _ = worker.join();
+        }
+    }
+}
+
+struct ClientState {
+    shared: Arc<Mutex<SharedInputMethod>>,
+}
+
+impl GlobalListHandler for ClientState {}
+
+impl Dispatch<wl_registry::WlRegistry, GlobalList> for ClientState {
+    fn event(
+        &self,
+        _state: &mut GlobalList,
+        _proxy: &wl_registry::WlRegistry,
+        _event: wl_registry::Event,
+        _conn: &Connection,
+        _qh: &QueueHandle<GlobalList>,
+    ) {
+    }
+}
+
+impl Dispatch<WlSeat, ClientState> for ClientState {
+    fn event(
+        &self,
+        _state: &mut ClientState,
+        _proxy: &WlSeat,
+        _event: wayland_client::protocol::wl_seat::Event,
+        _conn: &Connection,
+        _qh: &QueueHandle<ClientState>,
+    ) {
+    }
+}
+
+impl Dispatch<ZwpInputMethodManagerV2, ClientState> for ClientState {
+    fn event(
+        &self,
+        _state: &mut ClientState,
+        _proxy: &ZwpInputMethodManagerV2,
+        _event: zwp_input_method_v2::zwp_input_method_manager_v2::Event,
+        _conn: &Connection,
+        _qh: &QueueHandle<ClientState>,
+    ) {
+    }
+}
+
+impl Dispatch<ZwpInputMethodV2, ClientState> for ClientState {
+    fn event(
+        &self,
+        _state: &mut ClientState,
+        _proxy: &ZwpInputMethodV2,
+        event: zwp_input_method_v2::Event,
+        _conn: &Connection,
+        _qh: &QueueHandle<ClientState>,
+    ) {
+        let mut state = self
+            .shared
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        match event {
+            zwp_input_method_v2::Event::Activate => state.active = true,
+            zwp_input_method_v2::Event::Deactivate => state.active = false,
+            zwp_input_method_v2::Event::Done => {
+                state.done_serial = state.done_serial.wrapping_add(1);
+            }
+            zwp_input_method_v2::Event::Unavailable => {
+                state.active = false;
+                state.proxy = None;
+            }
+            _ => {}
+        }
+    }
+}
+
+fn run_client(
+    stream: UnixStream,
+    shared: Arc<Mutex<SharedInputMethod>>,
+    ready: mpsc::SyncSender<Result<(), String>>,
+) -> io::Result<()> {
+    let connection = Connection::from_socket(stream).map_err(io::Error::other)?;
+    let mut queue: EventQueue<ClientState> = connection.new_event_queue();
+    let queue_handle = queue.handle();
+    let globals = GlobalList::init(&connection, &queue_handle).map_err(io::Error::other)?;
+
+    let seats = globals
+        .bind_all::<WlSeat, _, _>(1..=9, &queue_handle, ())
+        .map_err(io::Error::other)?;
+    let seat = seats
+        .into_iter()
+        .next()
+        .ok_or_else(|| io::Error::other("compositor did not advertise a Wayland seat"))?;
+
+    let manager = globals
+        .bind_singleton::<ZwpInputMethodManagerV2, _, _>(1..=1, &queue_handle, ())
+        .map_err(io::Error::other)?;
+    let input_method = manager.get_input_method(&seat, &queue_handle, ());
+
+    {
+        let mut state = shared
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        state.proxy = Some(input_method);
+        state.active = false;
+        state.done_serial = 0;
+    }
+
+    let mut client_state = ClientState { shared };
+    queue.roundtrip(&mut client_state).map_err(io::Error::other)?;
+    let _ = ready.send(Ok(()));
+
+    loop {
+        queue
+            .blocking_dispatch(&mut client_state)
+            .map_err(io::Error::other)?;
+    }
+}
