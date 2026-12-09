@@ -149,7 +149,8 @@ impl ClipboardOffer {
     }
 }
 
-/// Read-only snapshot; it contains metadata, never clipboard payload bytes.
+/// Read-only session snapshot; it contains metadata, never clipboard payload bytes.
+/// Per-client grants are queried separately through `ClipboardProvider::client_permissions`.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct ClipboardSnapshot {
     pub offer: Option<ClipboardOffer>,
