@@ -149,9 +149,9 @@ impl ClipboardService {
     fn prune_invalid_offer(&self, expected: Option<ClipboardOfferId>) {
         let candidate = {
             let state = self
-                .state
-                .read()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            .state
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
             state.active.as_ref().and_then(|offer| {
                 expected
                     .is_none_or(|id| id == offer.id)
@@ -536,7 +536,9 @@ mod tests {
     #[test]
     fn read_permission_is_enforced_and_revocation_takes_effect() {
         let service = ClipboardService::new();
-        let id = service.write(offer(), Arc::new(BytesSource(vec![1]))).unwrap();
+        let id = service
+            .write(offer(), Arc::new(BytesSource(vec![1])))
+            .unwrap();
         let mime = ClipboardMimeType::new("text/plain;charset=utf-8").unwrap();
         assert!(matches!(
             service.read(id, &mime),
@@ -587,7 +589,9 @@ mod tests {
     fn replacing_an_offer_cancels_reads_of_the_previous_generation() {
         let service = ClipboardService::new();
         service.set_permissions(ClipboardPermission::Granted, ClipboardPermission::Granted);
-        let id = service.write(offer(), Arc::new(CancellationAwareSource)).unwrap();
+        let id = service
+            .write(offer(), Arc::new(CancellationAwareSource))
+            .unwrap();
         let mime = ClipboardMimeType::new("text/plain;charset=utf-8").unwrap();
         let stream = service.read(id, &mime).unwrap();
 
