@@ -488,6 +488,11 @@ pub struct DesktopInteractionSender {
 }
 
 impl DesktopInteractionSender {
+    /// Returns the shared input-method availability projection for compositor reads.
+    pub fn input_method_availability_controller(&self) -> InputMethodAvailabilityController {
+        self.input_method_availability.clone()
+    }
+
     /// Requests an interface language change using its canonical BCP 47 tag.
     ///
     /// The Shell validates and persists the tag. This is the integration point
