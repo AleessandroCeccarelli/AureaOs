@@ -68,6 +68,7 @@ fn run_with_shutdown_handler(
     let (pointer_settings, pointer_receiver) = pointer_settings_channel();
     let (desktop_pointer_behavior, desktop_pointer_behavior_receiver) =
         desktop_pointer_behavior_channel();
+    let text_services = aurea_text_services::TextServices::new();
     let mut runtime = ShellRuntime::with_controllers_and_dock_and_tiling(
         display_color.clone(),
         touchpad_settings,
@@ -83,6 +84,7 @@ fn run_with_shutdown_handler(
             eprintln!("AureaOS: Power1 service unavailable; power actions remain disabled: {error}")
         }
     }
+    runtime.attach_text_services(text_services);
     let (interaction_sender, interaction_receiver) = desktop_interaction_channel();
     let input_method_availability = interaction_receiver.input_method_availability_controller();
     runtime.attach_emoji_recents_controller(interaction_receiver.emoji_picker_recents_controller());
