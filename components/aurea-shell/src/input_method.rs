@@ -81,7 +81,7 @@ impl InputMethodClient {
     /// The serial is the number of input-method done events already received,
     /// as required by input-method-unstable-v2.
     pub(crate) fn commit_text(&self, text: &str) -> bool {
-        if text.is_empty() || text.len() > 4000 {
+        if text.is_empty() || text.len() > 4000 || text.as_bytes().contains(&0) {
             return false;
         }
 
