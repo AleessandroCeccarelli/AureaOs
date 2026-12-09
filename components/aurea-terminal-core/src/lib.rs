@@ -23,4 +23,4 @@ pub use error::{SessionError, SessionResult};
 pub use pty::PtyPair;
 pub use screen::{Cell, CellStyle, TerminalColor, TerminalScreen};
 pub use session::{SessionEvent, TerminalSession};
-pub use vt::VtEmulator;
+pub use vt::{TerminalModes, VtEmulator};
