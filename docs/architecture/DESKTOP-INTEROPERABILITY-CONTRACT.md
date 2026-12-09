@@ -134,3 +134,67 @@ An integration is not complete merely because it compiles. It must demonstrate:
 - [freedesktop.org interoperability specifications overview](https://wiki.freedesktop.org/www/Specifications/)
 - [Flatpak documentation](https://docs.flatpak.org/)
 - [XDG Desktop Portal documentation](https://flatpak.github.io/xdg-desktop-portal/)
+
+## Shared system capabilities and application experience
+
+The macOS-inspired continuity goal is an architectural requirement: first-party applications must reuse the same system capabilities and Human Interfaces components. A feature must have one authoritative provider and one public contract; applications must not maintain private copies of system state or implement competing versions of the same behavior.
+
+### Responsibility split
+
+- **Aurea Desktop API** defines technology-independent contracts, stable identifiers, request/response types, capability descriptions and error semantics. It must not depend on the compositor, Shell, a UI toolkit, a transport implementation or a provider SDK.
+- **AureaOS system services** own runtime behavior, shared state, persistence where appropriate, lifecycle, policy and permission enforcement. A service may have a small core crate and separate platform adapters; unrelated capabilities must not be collected into one daemon or giant module.
+- **AureaOS Human Interfaces** owns visual and interaction consistency: design tokens, typography, icons, controls, focus behavior, accessibility semantics, motion and reusable presentation components. It consumes API contracts; it does not become the authority for system state.
+- **Aurea Shell and Compositor** provide trusted desktop presentation and input integration. They must call service contracts rather than becoming the only implementation of a capability.
+- **Applications** consume the public contracts and shared UI components. They must not call private Shell/Compositor internals or recreate service-owned catalogs, preferences and policy.
+
+### Shared capability families
+
+The following families are the intended common platform surface. This list defines ownership and direction; it does not claim that every provider or application-facing transport is already implemented.
+
+| Capability family | Shared system responsibility | Application-facing behavior |
+|---|---|---|
+| Text services | Focus-aware text insertion, composition and input-method lifecycle | Request insertion only into an explicitly authorized active target; never expose global typed text |
+| Emoji and symbols | One catalog, localized search metadata, variants, recents and selection | Search/select through the same catalog; an application may receive a selected value or request authorized insertion |
+| Clipboard | System clipboard ownership, MIME offers, history policy and permission boundaries | Read/write through the active user's authorized clipboard contract; no unrestricted keylogging or clipboard scraping |
+| Appearance | Authoritative theme, color scheme, semantic tokens, text scale and accessibility preferences | Subscribe to coherent changes and use shared semantic tokens rather than hard-coded palettes |
+| Notifications | Notification lifecycle, grouping, actions, replacement and user policy | Submit structured notifications and receive only permitted action results |
+| Accessibility | Shared preferences, semantic conventions and assistive-service integration | Expose accessible controls and consume system accessibility settings |
+| Media and capture | Shared media capabilities and separately authorized capture sessions | Query supported formats/capabilities and request scoped operations |
+| Application integration | App identity, launch, file associations and portal grants | Use standard desktop metadata and permission-mediated operations |
+
+### Text and emoji contract
+
+Emoji is a system capability, not a feature owned by the picker. The picker is one client of the catalog and selection service. First-party applications must be able to use the same search, category, variant and recents semantics without opening the picker. The selected emoji can be returned as data to the requesting application, or inserted through the trusted text service when the application has an active, authorized text-input target.
+
+Text insertion must be serialized with input-method focus and lifecycle events. The Shell must not treat a cached `Active` flag as sufficient authorization to deliver text after focus may have changed. The provider must validate the current target at the point of delivery and report a typed success, inactive-target, unavailable, denied or transport-failure result. A third-party client must never receive a capability that permits writing into another application's focused surface.
+
+### Native and third-party client boundary
+
+- First-party Rust applications consume public `aurea-desktop-api` contracts and the shared Human Interfaces library.
+- Third-party applications use standard Wayland/XDG interfaces where available. AureaOS-specific capabilities are exposed through a separately versioned IPC service and an application SDK when that boundary is implemented.
+- IPC methods must be capability-oriented, typed, bounded, cancellable and documented. The service derives client identity from the authenticated transport/session; it must not trust an application-supplied identity string.
+- Permissions are granted per capability and operation, with explicit denial, revocation and disconnect behavior. Sensitive operations are never implicitly granted because an application is first-party.
+- The API contract and IPC protocol have independent versions. A Rust type existing in the workspace does not imply that a third-party IPC endpoint exists.
+- Applications must degrade gracefully when a service is unavailable and must not silently substitute a private implementation that produces inconsistent system behavior.
+
+### Coherence and change propagation
+
+Shared state has one owner. Appearance changes, language changes, accessibility preferences, clipboard policy and service availability must be published as coherent snapshots or typed events. Clients must handle service restart, stale snapshots, cancellation and unavailable capabilities without losing unrelated application state.
+
+Human Interfaces components define shared visual behavior, including spacing, typography, corner treatment, shadows, focus rings, motion timing, iconography and accessibility. Applications may compose and arrange these components, but must not fork their visual semantics. Product-specific layouts remain allowed; shared controls and system surfaces must remain recognizable across AureaOS.
+
+### Completion criteria
+
+A shared capability is complete only when all of the following exist:
+
+1. A documented public API contract with bounded inputs and typed outcomes.
+2. One authoritative provider with explicit lifecycle and ownership.
+3. First-party application integration through the public contract.
+4. A documented third-party boundary where the capability is intended to be externally available; no unsupported IPC claim before implementation.
+5. Permission, denial, revocation, restart and unavailable behavior appropriate to the capability.
+6. Shared Human Interfaces presentation where the capability has UI.
+7. Focused contract/provider tests and an integration path exercised by CI.
+8. User-facing behavior that remains consistent across clients.
+
+The implementation order is to finish the shared text/emoji path first, then establish the reusable service and application-client pattern. Clipboard and appearance are natural early consumers because they exercise shared state and cross-application consistency. New application-specific copies of these capabilities are not acceptable substitutes.
+
