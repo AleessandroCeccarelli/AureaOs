@@ -39,7 +39,7 @@ The generator writes:
 
 The manifest records the Unicode input SHA-256, each locale's CLDR input
 SHA-256, locale list, Unicode version and generated fully-qualified entry
-count. Keep downloaded source files and their upstream release/commit
+count and skin-tone variant count. Keep downloaded source files and their upstream release/commit
 provenance with the asset-import records; the generated manifest is not a
 substitute for source licenses.
 
@@ -48,6 +48,7 @@ substitute for source licenses.
 - Only `fully-qualified` entries from `emoji-test.txt` are emitted.
 - Official Unicode group order and sequence order are preserved.
 - Skin tones, flags, keycaps and ZWJ sequences remain complete grapheme strings.
+- Fully-qualified skin-tone sequences are linked to an unmodified base only when that base is present in the same Unicode input; the generated `EMOJI_VARIANTS` table keeps them out of top-level categories.
 - Short names and keywords from every supplied CLDR locale feed the shared
   search index.
 - Components and unqualified duplicates are not emitted as standalone choices.
