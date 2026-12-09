@@ -57,6 +57,7 @@ pub enum DesktopPanelKind {
 #[derive(Debug, Clone, Default)]
 pub struct EmojiPickerSearchController {
     query: std::sync::Arc<std::sync::RwLock<String>>,
+    category_index: std::sync::Arc<std::sync::atomic::AtomicUsize>,
 }
 
 impl EmojiPickerSearchController {
@@ -72,9 +73,32 @@ impl EmojiPickerSearchController {
         self.query.read().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
     }
 
+    /// Returns the selected category id.
+    pub fn category(&self) -> &'static str {
+        let index = self.category_index.load(std::sync::atomic::Ordering::Acquire)
+            % crate::emoji::EMOJI_CATEGORIES.len();
+        crate::emoji::EMOJI_CATEGORIES[index].id
+    }
+
+    /// Returns the selected category label.
+    pub fn category_label(&self) -> &'static str {
+        let index = self.category_index.load(std::sync::atomic::Ordering::Acquire)
+            % crate::emoji::EMOJI_CATEGORIES.len();
+        crate::emoji::EMOJI_CATEGORIES[index].label
+    }
+
+    /// Cycles to the next or previous category.
+    pub fn cycle_category(&self, backwards: bool) {
+        let count = crate::emoji::EMOJI_CATEGORIES.len();
+        let mut current = self.category_index.load(std::sync::atomic::Ordering::Relaxed) % count;
+        current = if backwards { (current + count - 1) % count } else { (current + 1) % count };
+        self.category_index.store(current, std::sync::atomic::Ordering::Release);
+    }
+
     /// Clears the active search query.
     pub fn clear(&self) {
         self.set_query("");
+        self.category_index.store(0, std::sync::atomic::Ordering::Release);
     }
 }
 
