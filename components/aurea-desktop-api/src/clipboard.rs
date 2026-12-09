@@ -191,6 +191,7 @@ pub struct ClipboardReadStream {
     cancelled: Arc<AtomicBool>,
     cancellation_error: Arc<Mutex<Option<ClipboardError>>>,
     cancellation_reported: AtomicBool,
+    finished: AtomicBool,
 }
 
 impl ClipboardReadStream {
@@ -219,7 +220,12 @@ impl ClipboardReadStream {
             return Ok(event);
         }
         match self.receiver.try_recv() {
-            Ok(event) => Ok(self.take_cancellation().unwrap_or(event)),
+            Ok(event) => {
+                if matches!(event, ClipboardTransferEvent::Finished | ClipboardTransferEvent::Failed(_)) {
+                    self.finished.store(true, Ordering::Release);
+                }
+                Ok(self.take_cancellation().unwrap_or(event))
+            }
             Err(error) => match self.take_cancellation() {
                 Some(event) => Ok(event),
                 None => Err(error),
@@ -236,7 +242,12 @@ impl ClipboardReadStream {
             return Ok(event);
         }
         match self.receiver.recv_timeout(timeout) {
-            Ok(event) => Ok(self.take_cancellation().unwrap_or(event)),
+            Ok(event) => {
+                if matches!(event, ClipboardTransferEvent::Finished | ClipboardTransferEvent::Failed(_)) {
+                    self.finished.store(true, Ordering::Release);
+                }
+                Ok(self.take_cancellation().unwrap_or(event))
+            }
             Err(error) => match self.take_cancellation() {
                 Some(event) => Ok(event),
                 None => Err(error),
@@ -266,6 +277,20 @@ impl Clone for ClipboardTransferSender {
             cancellation_error: Arc::clone(&self.cancellation_error),
             transferred_bytes: Arc::clone(&self.transferred_bytes),
             send_gate: Arc::clone(&self.send_gate),
+        }
+    }
+}
+
+impl Drop for ClipboardReadStream {
+    fn drop(&mut self) {
+        if !self.finished.load(Ordering::Acquire)
+            && !self.cancelled.swap(true, Ordering::AcqRel)
+        {
+            *self
+                .cancellation_error
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) =
+                Some(ClipboardError::TransferClosed);
         }
     }
 }
@@ -441,6 +466,7 @@ pub fn clipboard_read_stream() -> (ClipboardTransferSender, ClipboardReadStream)
             cancelled,
             cancellation_error,
             cancellation_reported: AtomicBool::new(false),
+            finished: AtomicBool::new(false),
         },
     )
 }
