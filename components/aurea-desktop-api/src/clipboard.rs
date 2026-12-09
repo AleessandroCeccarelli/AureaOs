@@ -393,6 +393,15 @@ pub trait ClipboardWriteSource: Send + Sync {
     /// Implementations should make cancellation prompt and idempotent.
     /// The default is suitable for immutable, self-contained sources.
     fn cancel(&self) {}
+
+    /// Returns whether the source can still serve representations.
+    ///
+    /// The default is appropriate for self-contained immutable sources.
+    /// Protocol adapters should return false after their owning client exits
+    /// or the native selection is cancelled.
+    fn is_valid(&self) -> bool {
+        true
+    }
 }
 
 /// A new clipboard selection supplied by an authorized application.
