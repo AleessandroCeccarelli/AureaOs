@@ -5,6 +5,8 @@
 //
 // Private Wayland input-method client used by native Shell panels.
 
+use aurea_desktop_api::desktop_interaction::{InputMethodAvailability, InputMethodAvailabilityController};
+
 use std::{
     io,
     os::unix::net::UnixStream,
@@ -28,6 +30,7 @@ struct SharedInputMethod {
     proxy: Option<ZwpInputMethodV2>,
     active: bool,
     done_serial: u32,
+    availability: Option<InputMethodAvailabilityController>,
 }
 
 /// A capability-backed client for the compositor's private input-method global.
@@ -43,16 +46,17 @@ pub(crate) struct InputMethodClient {
 impl InputMethodClient {
     /// Connects to the compositor's private input-method endpoint and waits
     /// until the protocol objects have been initialized.
-    pub(crate) fn spawn(stream: UnixStream) -> io::Result<Self> {
+    pub(crate) fn spawn(stream: UnixStream, availability: InputMethodAvailabilityController) -> io::Result<Self> {
         let wake_stream = stream.try_clone()?;
         let shared = Arc::new(Mutex::new(SharedInputMethod::default()));
         let worker_shared = Arc::clone(&shared);
+        let worker_availability = availability.clone();
         let (ready_sender, ready_receiver) = mpsc::sync_channel(0);
 
         let worker = thread::Builder::new()
             .name("aurea-input-method".to_owned())
             .spawn(move || {
-                if let Err(error) = run_client(stream, worker_shared, ready_sender.clone()) {
+                if let Err(error) = run_client(stream, worker_shared, worker_availability, ready_sender.clone()) {
                     let _ = ready_sender.send(Err(error.to_string()));
                 }
             })?;
@@ -60,6 +64,7 @@ impl InputMethodClient {
         match ready_receiver.recv() {
             Ok(Ok(())) => Ok(Self {
                 shared,
+                availability: Some(availability),
                 wake_stream,
                 worker: Some(worker),
             }),
@@ -111,6 +116,9 @@ impl InputMethodClient {
 
 impl Drop for InputMethodClient {
     fn drop(&mut self) {
+        if let Some(availability) = self.availability.take() {
+            availability.set(InputMethodAvailability::Unavailable);
+        }
         let _ = self.wake_stream.shutdown(std::net::Shutdown::Both);
         if let Some(worker) = self.worker.take() {
             let _ = worker.join();
@@ -162,13 +170,26 @@ impl Dispatch<ZwpInputMethodV2, ClientState> for () {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         match event {
-            zwp_input_method_v2::Event::Activate => state.active = true,
-            zwp_input_method_v2::Event::Deactivate => state.active = false,
+            zwp_input_method_v2::Event::Activate => {
+                state.active = true;
+                if let Some(availability) = &state.availability {
+                    availability.set(InputMethodAvailability::Active);
+                }
+            }
+            zwp_input_method_v2::Event::Deactivate => {
+                state.active = false;
+                if let Some(availability) = &state.availability {
+                    availability.set(InputMethodAvailability::Inactive);
+                }
+            }
             zwp_input_method_v2::Event::Done => {
                 state.done_serial = state.done_serial.wrapping_add(1);
             }
             zwp_input_method_v2::Event::Unavailable => {
                 state.active = false;
+                if let Some(availability) = &state.availability {
+                    availability.set(InputMethodAvailability::Unavailable);
+                }
                 state.proxy = None;
                 state.connection = None;
             }
@@ -180,6 +201,7 @@ impl Dispatch<ZwpInputMethodV2, ClientState> for () {
 fn run_client(
     stream: UnixStream,
     shared: Arc<Mutex<SharedInputMethod>>,
+    availability: InputMethodAvailabilityController,
     ready: mpsc::SyncSender<Result<(), String>>,
 ) -> io::Result<()> {
     let connection = Connection::from_socket(stream).map_err(io::Error::other)?;
@@ -212,6 +234,8 @@ fn run_client(
         state.proxy = Some(input_method);
         state.active = false;
         state.done_serial = 0;
+        state.availability = Some(availability.clone());
+        availability.set(InputMethodAvailability::Inactive);
     }
 
     let mut client_state = ClientState { shared };
