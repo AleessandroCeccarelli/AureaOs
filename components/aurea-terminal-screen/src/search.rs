@@ -81,7 +81,9 @@ impl TerminalScreen {
             let (line, byte_to_column) = normalized_line(cells, case_sensitive);
             if needle.len() > line.len() { continue; }
 
-            for (offset, _) in line.match_indices(&needle) {
+            // Start at every UTF-8 character boundary so overlapping matches
+            // (for example, `ana` in `banana`) are retained.
+            for (offset, _) in line.char_indices().filter(|(offset, _)| line[*offset..].starts_with(&needle)) {
                 let end_offset = offset + needle.len() - 1;
                 if let (Some(&start_column), Some(&end_column)) =
                     (byte_to_column.get(offset), byte_to_column.get(end_offset))
@@ -92,6 +94,9 @@ impl TerminalScreen {
                     });
                 }
             }
+        }
+        if !results.matches.is_empty() {
+            results.current = Some(0);
         }
         results
     }
@@ -153,6 +158,23 @@ mod tests {
         let found = screen.search("界x", true);
         assert_eq!(found.matches()[0].start.column, 0);
         assert_eq!(found.matches()[0].end.column, 2);
+    }
+
+    #[test]
+    fn overlapping_matches_are_preserved() {
+        let screen = screen_with_text(1, 16, 0, "banana");
+        let found = screen.search("ana", true);
+        assert_eq!(found.matches().len(), 2);
+        assert_eq!(found.matches()[0].start.column, 1);
+        assert_eq!(found.matches()[1].start.column, 3);
+    }
+
+    #[test]
+    fn first_match_is_selected_immediately() {
+        let screen = screen_with_text(1, 16, 0, "x x");
+        let found = screen.search("x", true);
+        assert_eq!(found.current_index(), Some(0));
+        assert_eq!(found.current().unwrap().start.column, 0);
     }
 
     #[test]
