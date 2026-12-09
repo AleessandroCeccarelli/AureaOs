@@ -539,6 +539,13 @@ impl ShellRuntime {
                     self.desktop.panels.show(DesktopPanel::EmojiPicker);
                 }
             }
+            DesktopInteraction::CommitInputText { ref text } => {
+                if !self.commit_text_from_input_panel(text) {
+                    eprintln!(
+                        "AureaOS: input-panel text was not committed because no text input is active"
+                    );
+                }
+            }
             DesktopInteraction::ConfirmPowerRequest => {
                 if let Err(error) = self.confirm_pending_power_request() {
                     eprintln!("AureaOS: power confirmation failed: {error}");
