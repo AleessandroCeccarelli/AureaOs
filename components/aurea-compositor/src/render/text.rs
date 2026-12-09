@@ -401,14 +401,14 @@ mod tests {
 }
 
 
-/// Composites one already-decoded animated emoji into a compositor-owned
+/// Composites one already-decoded animated media into a compositor-owned
 /// RGBA canvas and returns the delay until its next frame boundary.
 ///
 /// Decoding and animation ownership stay outside this function: callers
 /// submit work to aurea-media's bounded worker, retain the returned
-/// AnimatedEmoji, and schedule only the returned delay.
-pub(crate) fn draw_animated_emoji(
-    emoji: &emoji::AnimatedEmoji,
+/// AnimatedMedia, and schedule only the returned delay.
+pub(crate) fn draw_animated_media(
+    emoji: &emoji::AnimatedMedia,
     pixels: &mut [u8],
     canvas_width: usize,
     canvas_height: usize,
@@ -460,20 +460,20 @@ pub(crate) fn draw_color_emoji_glyph(
 }
 
 
-/// Compositor-side owner for bounded animated emoji decoding and playback.
+/// Compositor-side owner for bounded animated media decoding and playback.
 ///
 /// Call `collect_ready` from the normal compositor dispatch path, then
 /// `draw` only for visible emoji. The returned delay is the sole animation
 /// redraw deadline; no timer or background rendering thread is created here.
-pub(crate) struct EmojiRenderer {
-    cache: emoji::EmojiAnimationCache,
+pub(crate) struct AnimatedMediaRenderer {
+    cache: emoji::AnimatedMediaCache,
     redraw_schedule: animation_schedule::AnimationRedrawSchedule,
 }
 
-impl EmojiRenderer {
+impl AnimatedMediaRenderer {
     pub(crate) fn new() -> std::io::Result<Self> {
         Ok(Self {
-            cache: emoji::EmojiAnimationCache::new()?,
+            cache: emoji::AnimatedMediaCache::new()?,
             redraw_schedule: animation_schedule::AnimationRedrawSchedule::default(),
         })
     }
