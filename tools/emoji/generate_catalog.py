@@ -120,8 +120,8 @@ def generate(
             missing_names.append(" ".join(f"{ord(char):04X}" for char in glyph))
             name = " ".join(terms[:1]) if terms else ""
         if not name:
-            # Keep the sequence available even when CLDR omits a display name;
-            # its codepoint key remains searchable and the UI can show the glyph.
+            # Keep the sequence selectable even when CLDR omits a display name;
+            # the glyph remains visible and the fallback label stays neutral.
             name = "emoji"
         search_terms = tuple(dict.fromkeys(
             term.casefold() for term in (name, *terms) if term.strip()
