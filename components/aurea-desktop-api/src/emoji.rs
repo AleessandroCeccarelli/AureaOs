@@ -168,7 +168,7 @@ pub fn picker_entries_for_category(
 
 #[cfg(test)]
 mod tests {
-    use super::{category_label, search_emoji};
+    use super::{category_label, emoji_variants, search_emoji};
 
     #[test]
     fn category_labels_follow_the_active_interface_language() {
@@ -180,6 +180,11 @@ mod tests {
         assert_eq!(category_label("objects", "pt"), "Objetos");
         assert_eq!(category_label("flags", "en-GB"), "Flags");
         assert_eq!(category_label("unknown", "unknown"), "All");
+    }
+
+    #[test]
+    fn bootstrap_catalog_exposes_no_unverified_variant_relationships() {
+        assert_eq!(emoji_variants("👍").count(), 0);
     }
 
     #[test]
