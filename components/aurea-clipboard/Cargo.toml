@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# AureaOS — Clipboard Service
+# Copyright (C) 2026 Alessandro Ceccarelli
+
+[package]
+name = "aurea-clipboard"
+version = "0.1.0"
+edition = "2024"
+description = "Shared in-process clipboard provider for AureaOS"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+aurea-desktop-api = { path = "../aurea-desktop-api" }

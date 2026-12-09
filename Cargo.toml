@@ -9,6 +9,7 @@ members = [
     "components/aurea-capture",
     "components/aurea-color",
     "components/aurea-desktop-api",
+    "components/aurea-clipboard",
     "components/aurea-shell",
     "components/aurea-compositor",
     "components/aurea-desktop",

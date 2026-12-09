@@ -1,0 +1,237 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Clipboard Service
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! In-process clipboard provider core.
+//!
+//! This crate owns the active offer and its source lifetime. Native Wayland
+//! selection ownership and caller authentication are platform-adapter duties;
+//! this service deliberately does not pretend to implement those boundaries.
+
+use std::sync::{Arc, Mutex, RwLock, atomic::{AtomicU64, Ordering}};
+use std::thread;
+
+use aurea_desktop_api::clipboard::{
+    ClipboardError, ClipboardMimeType, ClipboardOffer, ClipboardOfferId,
+    ClipboardPermission, ClipboardProvider, ClipboardReadStream, ClipboardSnapshot,
+    ClipboardTransferSender, ClipboardWriteOffer, ClipboardWriteSource,
+    clipboard_read_stream,
+};
+
+struct ActiveOffer {
+    id: ClipboardOfferId,
+    metadata: ClipboardOffer,
+    source: Arc<dyn ClipboardWriteSource>,
+}
+
+#[derive(Default)]
+struct State {
+    active: Option<ActiveOffer>,
+    read_permission: ClipboardPermission,
+    write_permission: ClipboardPermission,
+}
+
+/// Authoritative in-process clipboard state for one logged-in desktop session.
+///
+/// The provider never stores payload bytes: an offer retains a source capable
+/// of streaming the requested MIME representation on demand. Replacing or
+/// clearing an offer releases the previous source as soon as active transfers
+/// finish their own source reference.
+pub struct ClipboardService {
+    state: RwLock<State>,
+    next_offer: AtomicU64,
+}
+
+impl Default for ClipboardService {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl ClipboardService {
+    pub fn new() -> Self {
+        Self {
+            state: RwLock::new(State {
+                active: None,
+                read_permission: ClipboardPermission::PromptRequired,
+                write_permission: ClipboardPermission::Granted,
+            }),
+            next_offer: AtomicU64::new(1),
+        }
+    }
+
+    /// Updates the trusted session policy and returns whether it changed.
+    pub fn set_permissions(
+        &self,
+        read: ClipboardPermission,
+        write: ClipboardPermission,
+    ) -> bool {
+        let mut state = self.state.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if state.read_permission == read && state.write_permission == write {
+            return false;
+        }
+        state.read_permission = read;
+        state.write_permission = write;
+        true
+    }
+
+    fn permission_error(permission: ClipboardPermission) -> Result<(), ClipboardError> {
+        match permission {
+            ClipboardPermission::Granted => Ok(()),
+            ClipboardPermission::PromptRequired => Err(ClipboardError::PermissionRequired),
+            ClipboardPermission::Denied => Err(ClipboardError::PermissionDenied),
+            ClipboardPermission::Unavailable => Err(ClipboardError::ProviderUnavailable),
+        }
+    }
+
+    fn next_id(&self) -> ClipboardOfferId {
+        let value = self.next_offer.fetch_add(1, Ordering::Relaxed);
+        ClipboardOfferId::from_provider(value)
+    }
+}
+
+impl ClipboardProvider for ClipboardService {
+    fn snapshot(&self) -> ClipboardSnapshot {
+        let state = self.state.read().unwrap_or_else(std::sync::PoisonError::into_inner);
+        ClipboardSnapshot {
+            offer: state.active.as_ref().map(|offer| offer.metadata.clone()),
+            read_permission: state.read_permission,
+            write_permission: state.write_permission,
+        }
+    }
+
+    fn read(
+        &self,
+        offer_id: ClipboardOfferId,
+        mime_type: &ClipboardMimeType,
+    ) -> Result<ClipboardReadStream, ClipboardError> {
+        let source = {
+            let state = self.state.read().unwrap_or_else(std::sync::PoisonError::into_inner);
+            Self::permission_error(state.read_permission)?;
+            let offer = state.active.as_ref().ok_or(ClipboardError::ProviderUnavailable)?;
+            if offer.id != offer_id {
+                return Err(ClipboardError::OfferChanged);
+            }
+            if !offer.metadata.supports(mime_type) {
+                return Err(ClipboardError::UnsupportedMimeType);
+            }
+            Arc::clone(&offer.source)
+        };
+
+        let (sender, stream) = clipboard_read_stream();
+        thread::Builder::new()
+            .name("aurea-clipboard-read".to_owned())
+            .spawn(move || {
+                if let Err(error) = source.stream(mime_type, sender_for_source(sender)) {
+                    // The source owns the sink and is responsible for emitting
+                    // a terminal event; errors are intentionally not logged
+                    // because transfer metadata may be sensitive.
+                    let _ = error;
+                }
+            })
+            .map_err(|_| ClipboardError::TransportFailure)?;
+        Ok(stream)
+    }
+
+    fn write(
+        &self,
+        offer: ClipboardWriteOffer,
+        source: Arc<dyn ClipboardWriteSource>,
+    ) -> Result<ClipboardOfferId, ClipboardError> {
+        let mut state = self.state.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+        Self::permission_error(state.write_permission)?;
+        let id = self.next_id();
+        let metadata = ClipboardOffer::new(id, offer.mime_types().to_vec())?;
+        state.active = Some(ActiveOffer { id, metadata, source });
+        Ok(id)
+    }
+
+    fn clear(&self) -> Result<(), ClipboardError> {
+        let mut state = self.state.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+        Self::permission_error(state.write_permission)?;
+        state.active = None;
+        Ok(())
+    }
+}
+
+// Keeps the transfer sink type explicit at the worker boundary.
+fn sender_for_source(sender: ClipboardTransferSender) -> ClipboardTransferSender {
+    sender
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::Duration;
+    use aurea_desktop_api::clipboard::{ClipboardTransferEvent, MAX_CLIPBOARD_CHUNK_BYTES};
+
+    struct BytesSource(Vec<u8>);
+
+    impl ClipboardWriteSource for BytesSource {
+        fn stream(
+            &self,
+            _mime_type: &ClipboardMimeType,
+            sink: ClipboardTransferSender,
+        ) -> Result<(), ClipboardError> {
+            for chunk in self.0.chunks(MAX_CLIPBOARD_CHUNK_BYTES) {
+                sink.try_send_chunk(chunk.to_vec())?;
+            }
+            sink.finish()
+        }
+    }
+
+    fn offer() -> ClipboardWriteOffer {
+        ClipboardWriteOffer::new(vec![ClipboardMimeType::new("text/plain;charset=utf-8").unwrap()])
+            .unwrap()
+    }
+
+    #[test]
+    fn writes_offer_and_reads_its_payload_asynchronously() {
+        let service = ClipboardService::new();
+        service.set_permissions(ClipboardPermission::Granted, ClipboardPermission::Granted);
+        let id = service.write(offer(), Arc::new(BytesSource("AureaOS".as_bytes().to_vec()))).unwrap();
+        let mime = ClipboardMimeType::new("text/plain;charset=utf-8").unwrap();
+        let stream = service.read(id, &mime).unwrap();
+        assert_eq!(
+            stream.recv_timeout(Duration::from_secs(1)).unwrap(),
+            ClipboardTransferEvent::Chunk(b"AureaOS".to_vec())
+        );
+        assert_eq!(
+            stream.recv_timeout(Duration::from_secs(1)).unwrap(),
+            ClipboardTransferEvent::Finished
+        );
+    }
+
+    #[test]
+    fn stale_offer_and_unsupported_mime_are_rejected() {
+        let service = ClipboardService::new();
+        service.set_permissions(ClipboardPermission::Granted, ClipboardPermission::Granted);
+        let id = service.write(offer(), Arc::new(BytesSource(vec![1]))).unwrap();
+        let mime = ClipboardMimeType::new("text/plain").unwrap();
+        assert!(matches!(service.read(ClipboardOfferId::from_provider(id.value() + 1), &mime), Err(ClipboardError::OfferChanged)));
+        assert!(matches!(service.read(id, &mime), Err(ClipboardError::UnsupportedMimeType)));
+    }
+
+    #[test]
+    fn read_permission_is_enforced_and_revocation_takes_effect() {
+        let service = ClipboardService::new();
+        let id = service.write(offer(), Arc::new(BytesSource(vec![1]))).unwrap();
+        let mime = ClipboardMimeType::new("text/plain;charset=utf-8").unwrap();
+        assert!(matches!(service.read(id, &mime), Err(ClipboardError::PermissionRequired)));
+        service.set_permissions(ClipboardPermission::Denied, ClipboardPermission::Granted);
+        assert!(matches!(service.read(id, &mime), Err(ClipboardError::PermissionDenied)));
+    }
+
+    #[test]
+    fn replacing_and_clearing_offer_updates_the_single_authoritative_snapshot() {
+        let service = ClipboardService::new();
+        service.set_permissions(ClipboardPermission::Granted, ClipboardPermission::Granted);
+        let first = service.write(offer(), Arc::new(BytesSource(vec![1]))).unwrap();
+        let second = service.write(offer(), Arc::new(BytesSource(vec![2]))).unwrap();
+        assert_ne!(first, second);
+        assert_eq!(service.snapshot().offer.unwrap().id(), second);
+        service.clear().unwrap();
+        assert!(service.snapshot().offer.is_none());
+    }
+}
