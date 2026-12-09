@@ -1,8 +1,17 @@
 name: Prepare FreeType color emoji dependency
 
 # Resolves the native FreeType Rust dependency and lockfile in GitHub Actions.
-# The workflow never writes to the selected base branch: it opens/updates a PR.
+# Manual runs and compositor changes validate the native dependency and renderer.
 on:
+  push:
+    branches: [main]
+    paths:
+      - "components/aurea-compositor/**"
+      - "components/aurea-media/**"
+      - "Cargo.lock"
+      - "Cargo.toml"
+      - "tools/iso/fedora/config.xml"
+      - ".github/workflows/prepare-freetype-emoji.yml"
   workflow_dispatch:
     inputs:
       target_ref:
@@ -12,11 +21,10 @@ on:
         type: string
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 concurrency:
-  group: aureaos-freetype-dependency-${{ inputs.target_ref }}
+  group: aureaos-freetype-dependency-${{ inputs.target_ref || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -32,7 +40,7 @@ jobs:
       - name: Check out selected branch
         uses: actions/checkout@v6
         with:
-          ref: ${{ inputs.target_ref }}
+          ref: ${{ inputs.target_ref || github.ref_name }}
           fetch-depth: 0
       - name: Add pinned FreeType binding
         working-directory: components/aurea-compositor
