@@ -187,16 +187,20 @@ fn run_client(
     let queue_handle = queue.handle();
     let globals = GlobalList::init(&connection, &queue_handle).map_err(io::Error::other)?;
 
-    let seats = globals
-        .bind_all::<WlSeat, _, _>(1..=9, &queue_handle, ())
-        .map_err(io::Error::other)?;
-    let seat = seats
+    // wl_seat is a multi-instance global. Bind the first advertised seat
+    // explicitly rather than treating it as a singleton.
+    let seat_global = globals
+        .contents()
+        .clone_list()
         .into_iter()
-        .next()
+        .find(|global| global.interface == "wl_seat")
         .ok_or_else(|| io::Error::other("compositor did not advertise a Wayland seat"))?;
+    let seat = globals
+        .bind_specific::<WlSeat, _, _>(&queue_handle, seat_global.name, 1..=9, ())
+        .map_err(io::Error::other)?;
 
     let manager = globals
-        .bind_singleton::<ZwpInputMethodManagerV2, _, _>(1..=1, &queue_handle, ())
+        .bind_singleton::<ZwpInputMethodManagerV2, _, _>(&queue_handle, 1..=1, ())
         .map_err(io::Error::other)?;
     let input_method = manager.get_input_method(&seat, &queue_handle, ());
 
