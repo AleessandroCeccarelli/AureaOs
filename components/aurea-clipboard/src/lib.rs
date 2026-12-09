@@ -119,16 +119,18 @@ impl ClipboardService {
         };
 
         let revoked_offer = revoked_source.as_ref().map(|offer| offer.id);
-        if let Some(source) = revoked_source {
-            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                source.source.cancel();
-            }));
-        }
+        // Stop data delivery before notifying the Wayland source. Otherwise an
+        // EOF caused by source cancellation could race and look like success.
         if revoke_reads {
             self.cancel_transfers(None, ClipboardError::PermissionDenied);
         }
         if let Some(offer) = revoked_offer {
             self.cancel_transfers(Some(offer), ClipboardError::PermissionDenied);
+        }
+        if let Some(source) = revoked_source {
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                source.source.cancel();
+            }));
         }
         true
     }
