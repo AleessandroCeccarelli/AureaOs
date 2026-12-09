@@ -211,15 +211,24 @@ impl AureaCompositor {
                         } else if raw == 0xff08 {
                             search.delete_previous_grapheme();
                         } else if modifiers.ctrl && matches!(raw, 0x61 | 0x41) {
-                            // Ctrl+A selects the entire search query; the next
-                            // printable character replaces it rather than appending.
+                            // Ctrl+A clears the active query; the next printable
+                            // character starts a fresh search composition.
                             search.set_query("");
+                            if let Some(compose) = compositor.emoji_compose.as_mut() {
+                                compose.reset();
+                            }
                         } else if raw == 0xff09 || raw == 0xfe20 {
                             search.cycle_category(modifiers.shift || raw == 0xfe20);
+                            if let Some(compose) = compositor.emoji_compose.as_mut() {
+                                compose.reset();
+                            }
                         } else if raw == 0xff55 || raw == 0xff56 {
                             // Page Up/Down move between picker categories while
                             // preserving the current query, just like the Tab controls.
                             search.cycle_category(raw == 0xff55);
+                            if let Some(compose) = compositor.emoji_compose.as_mut() {
+                                compose.reset();
+                            }
                         } else if matches!(raw, 0xff50 | 0xff57) {
                             // Home/End provide deterministic access to the first
                             // and last visible result without traversing the grid.
