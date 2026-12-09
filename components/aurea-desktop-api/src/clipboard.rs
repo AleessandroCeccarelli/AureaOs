@@ -662,6 +662,18 @@ mod tests {
     }
 
     #[test]
+    fn dropping_a_read_stream_cancels_the_producer() {
+        let (sender, stream) = clipboard_read_stream();
+        drop(stream);
+
+        assert!(sender.is_cancelled());
+        assert_eq!(
+            sender.send_chunk(vec![1]),
+            Err(ClipboardError::TransferClosed)
+        );
+    }
+
+    #[test]
     fn stream_rejects_payloads_that_exceed_the_total_transfer_limit() {
         let (sender, stream) = clipboard_read_stream();
         sender
