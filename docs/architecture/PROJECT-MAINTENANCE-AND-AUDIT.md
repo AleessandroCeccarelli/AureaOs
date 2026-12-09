@@ -23,8 +23,24 @@
 7. La build ISO è ora la priorità di consegna concordata. Non dichiarare una ISO valida senza completare build KIWI, validazione strutturale e boot reale sul Lenovo.
 8. Non dichiarare verificato hardware, DRM/KMS fisico, sessione grafica completa o boot solo perché una build CI è verde.
 9. Non copiare codice MAME. Il codice AureaOS deve rimanere originale e rispettare GPL-3.0-or-later e le licenze delle dipendenze.
-10. Mantenere `main` come unico ramo di sviluppo. Non creare o utilizzare rami di lavoro paralleli.
+10. **`main` è il ramo principale e l'unica destinazione definitiva dello sviluppo.** Il lavoro può essere organizzato in branch temporanei quando servono a raggruppare più modifiche e ridurre il rumore dei commit, oppure a preparare un unico commit coerente. Questi branch sono strumenti temporanei di consolidamento, non linee di sviluppo parallele o destinazioni alternative.
+11. **Prima di ogni build ISO, tutte le modifiche devono essere trasferite su `main`.** Verificare che `main` contenga l'intero lavoro previsto e che la build parta dal commit esatto presente su `main`. Nessuna modifica rimasta soltanto su un branch temporaneo può entrare nella build.
+12. I branch temporanei devono rimanere circoscritti al blocco in lavorazione e non diventare rami permanenti. Dopo aver trasferito il lavoro su `main`, verificare che il contenuto sia identico o che il branch sia stato integrato senza perdere commit; il branch temporaneo può quindi essere eliminato quando non serve più. Evitare merge o riscritture forzate non necessari.
 
+## Procedura per branch temporanei di consolidamento
+
+I branch temporanei sono consentiti esclusivamente come strumento operativo per raccogliere modifiche correlate e pubblicarle su `main` con una storia Git ordinata (ad esempio un singolo commit per un blocco completo). Non autorizzano lo sviluppo permanente su una linea alternativa e non cambiano il fatto che `main` sia la fonte canonica del progetto.
+
+Procedura obbligatoria:
+1. Partire dal `main` aggiornato e annotare il commit di base.
+2. Se utile, creare un branch temporaneo con un nome che identifichi chiaramente il blocco.
+3. Implementare e consolidare lì le modifiche, mantenendo modularità e responsabilità dei file.
+4. Prima della build ISO, trasferire tutte le modifiche su `main` con un'operazione non distruttiva quando possibile (fast-forward se la storia lo consente; altrimenti integrazione esplicita e verificata).
+5. Confrontare `main` con il branch temporaneo e verificare che non restino modifiche o commit da trasferire.
+6. Eseguire build, validazione ISO e registrazione del commit sorgente esclusivamente da `main`.
+7. Eliminare il branch temporaneo quando l'integrazione è verificata e non è più necessario conservarlo.
+
+Non lasciare mai una modifica destinata alla ISO soltanto su un branch temporaneo. Prima della build, `main` deve contenere tutto il lavoro previsto ed essere il riferimento esatto della candidata ISO.
 ## Stato corrente del blocco rendering — 4 dicembre 2026
 
 Il dispatcher attivo usa `SmithayDrmOutput` e il renderer GLES2/EGL per-device; il presenter Smithay possiede swapchain e submission KMS. Il completamento del frame è associato al VBlank del CRTC corretto. La scena GLES comprende wallpaper decodificato, superfici Wayland e puntatore nativo; la decodifica CPU di wallpaper e Xcursor è fuori dal render thread, mentre l'import delle texture Smithay avviene sul thread renderer.
