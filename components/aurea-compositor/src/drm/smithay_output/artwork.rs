@@ -2024,10 +2024,10 @@ fn overview_panel_snapshot(
                 .collect();
             let category_label = aurea_desktop_api::emoji::category_label(
                 emoji_category,
-                scene.locale().language_tag(),
+                locale.language_tag(),
             );
             let section_label = if emoji_query.is_empty() && emoji_category == "all" {
-                match scene.locale().language_tag().split('-').next().unwrap_or("en") {
+                match locale.language_tag().split('-').next().unwrap_or("en") {
                     "it" => "Usate di recente",
                     "de" => "Zuletzt verwendet",
                     "fr" => "Récemment utilisés",
