@@ -132,13 +132,14 @@ impl AureaCompositor {
                         let column = ((artwork_x - 18.0) / 36.0) as usize;
                         let row = ((artwork_y - 104.0) / 28.0) as usize;
                         let recents = self.desktop_interactions.emoji_picker_recents_controller().snapshot();
-                        aurea_desktop_api::emoji::picker_entries_for_category(
+                        let results = aurea_desktop_api::emoji::picker_entries_for_category(
                             &search.query(),
                             search.category(),
                             &recents,
-                        )
-                            .get(row * 6 + column)
-                            .map(|entry| entry.glyph.to_owned())
+                        );
+                        let index = row * 6 + column;
+                        search.set_selected_index(index, results.len());
+                        results.get(index).map(|entry| entry.glyph.to_owned())
                     } else {
                         None
                     };
