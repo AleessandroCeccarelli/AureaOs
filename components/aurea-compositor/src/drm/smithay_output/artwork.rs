@@ -2117,27 +2117,37 @@ fn overview_panel_snapshot(
                 "pt" => "Setas: escolher · Enter: inserir · Tab: categorias",
                 _ => "Arrows: select · Enter: insert · Tab: categories",
             };
+            use aurea_desktop_api::desktop_interaction::InputMethodAvailability;
             let input_status = match (language, input_availability) {
-                ("it", aurea_desktop_api::desktop_interaction::InputMethodAvailability::Active) => "Pronto per inserire",
-                ("it", _) => "Seleziona un campo di testo per inserire",
-                ("de", aurea_desktop_api::desktop_interaction::InputMethodAvailability::Active) => "Bereit zum Einfügen",
-                ("de", _) => "Zum Einfügen ein Textfeld auswählen",
-                ("fr", aurea_desktop_api::desktop_interaction::InputMethodAvailability::Active) => "Prêt à insérer",
-                ("fr", _) => "Sélectionnez un champ de texte",
-                ("es", aurea_desktop_api::desktop_interaction::InputMethodAvailability::Active) => "Listo para insertar",
-                ("es", _) => "Selecciona un campo de texto",
-                ("pt", aurea_desktop_api::desktop_interaction::InputMethodAvailability::Active) => "Pronto para inserir",
-                ("pt", _) => "Selecione um campo de texto",
-                (_, aurea_desktop_api::desktop_interaction::InputMethodAvailability::Active) => "Ready to insert",
-                (_, _) => "Select a text field to insert",
+                ("it", InputMethodAvailability::Active) => "Pronto per inserire",
+                ("it", InputMethodAvailability::Inactive) => "Seleziona un campo di testo",
+                ("it", InputMethodAvailability::Unavailable) => "Inserimento non disponibile",
+                ("de", InputMethodAvailability::Active) => "Bereit zum Einfügen",
+                ("de", InputMethodAvailability::Inactive) => "Textfeld zum Einfügen auswählen",
+                ("de", InputMethodAvailability::Unavailable) => "Einfügen nicht verfügbar",
+                ("fr", InputMethodAvailability::Active) => "Prêt à insérer",
+                ("fr", InputMethodAvailability::Inactive) => "Sélectionnez un champ de texte",
+                ("fr", InputMethodAvailability::Unavailable) => "Insertion indisponible",
+                ("es", InputMethodAvailability::Active) => "Listo para insertar",
+                ("es", InputMethodAvailability::Inactive) => "Selecciona un campo de texto",
+                ("es", InputMethodAvailability::Unavailable) => "Inserción no disponible",
+                ("pt", InputMethodAvailability::Active) => "Pronto para inserir",
+                ("pt", InputMethodAvailability::Inactive) => "Selecione um campo de texto",
+                ("pt", InputMethodAvailability::Unavailable) => "Inserção indisponível",
+                (_, InputMethodAvailability::Active) => "Ready to insert",
+                (_, InputMethodAvailability::Inactive) => "Select a text field to insert",
+                (_, InputMethodAvailability::Unavailable) => "Insertion unavailable",
             };
-            let status_color = if input_availability == aurea_desktop_api::desktop_interaction::InputMethodAvailability::Active {
-                match theme {
+            let status_color = match input_availability {
+                InputMethodAvailability::Active => match theme {
                     DesktopTheme::Light => [24, 128, 72],
                     DesktopTheme::Dark => [110, 210, 150],
-                }
-            } else {
-                secondary
+                },
+                InputMethodAvailability::Inactive => secondary,
+                InputMethodAvailability::Unavailable => match theme {
+                    DesktopTheme::Light => [166, 86, 24],
+                    DesktopTheme::Dark => [238, 174, 104],
+                },
             };
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, input_status, 20, 143, 5.2, status_color)?;
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, navigation_hint, 20, 153, 4.8, secondary)?;
