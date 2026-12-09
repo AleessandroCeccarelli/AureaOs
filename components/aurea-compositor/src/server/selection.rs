@@ -13,6 +13,7 @@ use std::{
     io::Read,
     os::unix::net::UnixStream,
     sync::Arc,
+    time::Duration,
 };
 
 use aurea_desktop_api::clipboard::{
@@ -49,17 +50,30 @@ impl ClipboardWriteSource for WaylandClipboardSource {
         // endpoint to the owning application.
         let (mut reader, writer) =
             UnixStream::pair().map_err(|_| ClipboardError::TransportFailure)?;
+        reader
+            .set_read_timeout(Some(Duration::from_millis(50)))
+            .map_err(|_| ClipboardError::TransportFailure)?;
         self.source.send(mime_type.as_str().to_owned(), writer.into());
 
         let mut buffer = vec![0_u8; MAX_CLIPBOARD_CHUNK_BYTES];
         loop {
-            let read = reader
-                .read(&mut buffer)
-                .map_err(|_| ClipboardError::TransportFailure)?;
-            if read == 0 {
-                return Ok(());
+            if sink.is_cancelled() {
+                return Err(ClipboardError::TransferClosed);
             }
-            sink.send_chunk(buffer[..read].to_vec())?;
+
+            match reader.read(&mut buffer) {
+                Ok(0) => return Ok(()),
+                Ok(read) => sink.send_chunk(buffer[..read].to_vec())?,
+                Err(error)
+                    if matches!(
+                        error.kind(),
+                        std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+                    ) =>
+                {
+                    continue;
+                }
+                Err(_) => return Err(ClipboardError::TransportFailure),
+            }
         }
     }
 
