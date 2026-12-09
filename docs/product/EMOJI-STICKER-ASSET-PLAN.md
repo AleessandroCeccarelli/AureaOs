@@ -8,6 +8,18 @@ Target: Friday 11 December or Saturday 12 December 2026.
 
 Do not fetch assets from unofficial mirrors. Record the upstream revision, retrieval date, checksums and license files for every imported collection.
 
+## Existing AureaOS font integration — do not blindly redownload
+
+The Fedora image script already expects a Noto Color Emoji font at the external build-input path
+`$SOURCE/aurea-human-interfaces/fonts/source/google-fonts/noto-color-emoji/NotoColorEmoji.ttf`.
+It installs that file into `/usr/share/fonts/aureaos/noto-color-emoji/`, installs the matching license, registers the Emoji fontconfig alias and verifies the font family with `fc-query`.
+
+The font source directory is not present as a tracked directory in the current GitHub repository tree, so this repository inspection cannot prove which exact upstream revision is currently in the user's local build workspace or whether the font is already available there. Before the planned asset-import session:
+1. Inspect the existing local source file and its SHA-256/version metadata.
+2. Compare it with the selected official Noto Emoji release.
+3. Reuse it if it matches; replace it only if outdated or incomplete, preserving the OFL and copyright notices.
+4. Do not mistake this single color font for the complete static SVG/PNG emoji artwork collection.
+
 ## Unicode data and compatibility baseline
 
 - Baseline: Unicode Emoji 18.0 / UTS #51 and the matching CLDR emoji annotations and ordering.
