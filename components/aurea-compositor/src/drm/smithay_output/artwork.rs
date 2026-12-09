@@ -2008,8 +2008,17 @@ fn overview_panel_snapshot(
             fill_panel_rect(&mut pixels, 22, 69, 234, 70, focus_accent);
             fill_panel_rect(&mut pixels, 22, 45, 23, 69, focus_accent);
             fill_panel_rect(&mut pixels, 233, 45, 234, 69, focus_accent);
+            let language = locale.language_tag().split('-').next().unwrap_or("en");
+            let query_placeholder = match language {
+                "it" => "Cerca emoji",
+                "de" => "Emoji suchen",
+                "fr" => "Rechercher un emoji",
+                "es" => "Buscar emoji",
+                "pt" => "Pesquisar emoji",
+                _ => "Search emoji",
+            };
             let query_label = if emoji_query.is_empty() {
-                "Search emoji"
+                query_placeholder
             } else {
                 emoji_query
             };
@@ -2048,9 +2057,25 @@ fn overview_panel_snapshot(
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Tab", 190, 92, 6.0, secondary)?;
             // Right-click or Shift+Left/Right browses Unicode-defined variants;
             // the next left-click or Shift+Enter inserts the chosen variant.
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Right-click / Shift+arrows: variants  |  Enter: insert", 20, 153, 5.0, secondary)?;
+            let variant_hint = match language {
+                "it" => "Destro / Shift+frecce: varianti  |  Invio: inserisci",
+                "de" => "Rechtsklick / Shift+Pfeile: Varianten  |  Enter: Einfügen",
+                "fr" => "Clic droit / Shift+flèches : variantes  |  Entrée : insérer",
+                "es" => "Clic derecho / Shift+flechas: variantes  |  Intro: insertar",
+                "pt" => "Clique direito / Shift+setas: variantes  |  Enter: inserir",
+                _ => "Right-click / Shift+arrows: variants  |  Enter: insert",
+            };
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, variant_hint, 20, 153, 5.0, secondary)?;
             if results.is_empty() {
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, "No matching emoji", 32, 124, 9.0, secondary)?;
+                let empty_label = match language {
+                    "it" => "Nessuna emoji trovata",
+                    "de" => "Keine Emoji gefunden",
+                    "fr" => "Aucun emoji trouvé",
+                    "es" => "No se encontraron emojis",
+                    "pt" => "Nenhum emoji encontrado",
+                    _ => "No matching emoji",
+                };
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, empty_label, 32, 124, 9.0, secondary)?;
             } else {
                 for (index, glyph) in results.iter().enumerate() {
                     let x = 28 + (index % 6) * 36;
