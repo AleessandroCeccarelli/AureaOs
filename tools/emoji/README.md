@@ -47,8 +47,9 @@ substitute for source licenses.
 
 - Only `fully-qualified` entries from `emoji-test.txt` are emitted.
 - Official Unicode group order and sequence order are preserved.
-- Skin tones, flags, keycaps and ZWJ sequences remain complete grapheme strings.
-- Fully-qualified skin-tone sequences are linked to an unmodified base only when that base is present in the same Unicode input; the generated `EMOJI_VARIANTS` table keeps them out of top-level categories.
+- Skin tones, flags, keycaps, family groups, professions and ZWJ sequences remain complete grapheme strings.
+- Family, couple and profession sequences remain ordinary selectable catalog entries; they are not split into artificial component emoji.
+- Fully-qualified skin-tone sequences are linked to an unmodified base only when that base is present in the same Unicode input; the generated `EMOJI_VARIANTS` table keeps them out of top-level categories and exposes them as variants of that base.
 - Short names and keywords from every supplied CLDR locale feed the shared
   search index.
 - Components and unqualified duplicates are not emitted as standalone choices.
