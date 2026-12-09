@@ -251,8 +251,8 @@ impl AureaCompositor {
                             } else {
                                 search.reset_variant_selection();
                                 match raw {
-                                    0xff51 => search.move_selection(-1, results.len()),
-                                    0xff53 => search.move_selection(1, results.len()),
+                                    0xff51 => search.move_selection_horizontal(-1, 6, results.len()),
+                                    0xff53 => search.move_selection_horizontal(1, 6, results.len()),
                                     0xff52 => search.move_selection_vertical(-1, 6, results.len()),
                                     0xff54 => search.move_selection_vertical(1, 6, results.len()),
                                     _ => {}
