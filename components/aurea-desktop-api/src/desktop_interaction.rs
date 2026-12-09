@@ -490,6 +490,7 @@ pub struct DesktopInteractionSender {
     active_locale: ActiveLocaleController,
     emoji_picker_search: EmojiPickerSearchController,
     emoji_picker_recents: EmojiPickerRecentsController,
+    input_method_availability: InputMethodAvailabilityController,
 }
 
 impl DesktopInteractionSender {
@@ -789,6 +790,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             active_locale: active_locale.clone(),
             emoji_picker_search,
             emoji_picker_recents: emoji_picker_recents.clone(),
+            input_method_availability: input_method_availability.clone(),
         },
         DesktopInteractionReceiver {
             receiver,
