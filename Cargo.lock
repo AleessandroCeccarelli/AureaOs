@@ -259,6 +259,7 @@ name = "aurea-terminal-core"
 version = "0.1.0"
 dependencies = [
  "libc",
+ "unicode-segmentation",
 ]
 
 [[package]]
