@@ -460,10 +460,10 @@ impl AureaCompositor {
                     .map_err(|error| format!("Could not start animated-media worker: {error}"))?,
             );
         }
-        self.animated_media
-            .as_mut()
-            .expect("animated-media renderer was initialized")
-            .request(key, format, encoded, limits)
+        let Some(renderer) = self.animated_media.as_mut() else {
+            return Err("Animated-media renderer initialization did not complete".to_owned());
+        };
+        renderer.request(key, format, encoded, limits)
     }
 
     /// Draws a cached animated asset into a visible compositor-owned RGBA canvas.
