@@ -148,8 +148,8 @@ impl TerminalRuntime {
 
     /// Resize both the visible grid and the child PTY.
     ///
-    /// The screen is resized first. If the PTY ioctl fails, the caller receives
-    /// the error and can decide whether to retry; the new grid remains valid.
+    /// A candidate screen is resized first, then the PTY ioctl is applied.
+    /// The live screen is replaced only after both operations succeed.
     pub fn resize(&mut self, size: TerminalSize) -> Result<(), TerminalRuntimeError> {
         let mut resized_screen = self.screen.clone();
         resized_screen.resize(usize::from(size.rows()), usize::from(size.columns()))?;
@@ -280,17 +280,17 @@ mod tests {
     fn screen_protocol_modes_drive_keyboard_and_paste_encoding() {
         let mut parser = VtParser::new();
         let mut screen = TerminalScreen::new(1, 8, 0).unwrap();
-        apply_bytes(&mut screen, &mut parser, b"\\x1b[?1h\\x1b[?2004h");
+        apply_bytes(&mut screen, &mut parser, b"\x1b[?1h\x1b[?2004h");
         let mode = KeyboardMode {
             application_cursor: screen.application_cursor_mode(),
             bracketed_paste: screen.bracketed_paste_mode(),
         };
-        assert_eq!(encode_key(&KeyCode::Up, KeyModifiers::default(), mode), b"\\x1bOA");
+        assert_eq!(encode_key(&KeyCode::Up, KeyModifiers::default(), mode), b"\x1bOA");
         assert_eq!(
             encode_paste("dato", mode),
-            b"\\x1b[200~dato\\x1b[201~"
+            b"\x1b[200~dato\x1b[201~"
         );
-        apply_bytes(&mut screen, &mut parser, b"\\x1b[?1l\\x1b[?2004l");
+        apply_bytes(&mut screen, &mut parser, b"\x1b[?1l\x1b[?2004l");
         assert!(!screen.application_cursor_mode());
         assert!(!screen.bracketed_paste_mode());
     }
