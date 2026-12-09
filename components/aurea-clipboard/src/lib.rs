@@ -149,9 +149,9 @@ impl ClipboardService {
     fn prune_invalid_offer(&self, expected: Option<ClipboardOfferId>) {
         let candidate = {
             let state = self
-            .state
-            .read()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+                .state
+                .read()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             state.active.as_ref().and_then(|offer| {
                 expected
                     .is_none_or(|id| id == offer.id)
@@ -211,9 +211,9 @@ impl ClipboardProvider for ClipboardService {
     fn snapshot(&self) -> ClipboardSnapshot {
         self.prune_invalid_offer(None);
         let state = self
-                .state
-                .read()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            .state
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         ClipboardSnapshot {
             offer: state.active.as_ref().map(|offer| offer.metadata.clone()),
             read_permission: state.read_permission,
