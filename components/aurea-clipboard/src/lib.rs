@@ -683,6 +683,15 @@ mod tests {
         assert_eq!(
             service.set_client_permissions(
                 other,
+                ClipboardPermission::Denied,
+                ClipboardPermission::Granted,
+            ),
+            Ok(true)
+        );
+        assert!(!service.client_can_read(other));
+        assert_eq!(
+            service.set_client_permissions(
+                other,
                 ClipboardPermission::Granted,
                 ClipboardPermission::Granted,
             ),
