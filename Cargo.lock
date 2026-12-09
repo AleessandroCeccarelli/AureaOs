@@ -1622,7 +1622,7 @@ checksum = "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59"
 [[package]]
 name = "smithay"
 version = "0.7.0"
-source = "git+https://github.com/AleessandroCeccarelli/smithay?rev=41b0ae341fe139707f855a9bd6c0abaea3e22aad#41b0ae341fe139707f855a9bd6c0abaea3e22aad"
+source = "git+https://github.com/AleessandroCeccarelli/smithay?rev=308d0204f087d752c185132910cb0e4ec9d9e4bd#308d0204f087d752c185132910cb0e4ec9d9e4bd"
 dependencies = [
  "appendlist",
  "atomic_float",
