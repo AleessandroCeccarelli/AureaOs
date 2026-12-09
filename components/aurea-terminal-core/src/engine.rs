@@ -77,6 +77,14 @@ mod tests {
     }
 
     #[test]
+    fn welcome_is_shown_only_once_when_requested() {
+        let mut engine = engine();
+        assert!(engine.show_welcome());
+        assert!(!engine.show_welcome());
+        assert!(engine.screen().cell(0, 0).is_some());
+    }
+
+    #[test]
     fn joins_utf8_split_across_pty_chunks() {
         let mut engine = engine();
         engine.feed_output(&[0xF0, 0x9F]);
