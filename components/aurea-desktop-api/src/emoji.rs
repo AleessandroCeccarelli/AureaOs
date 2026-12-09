@@ -134,8 +134,6 @@ pub fn search_emoji(query: &str) -> impl Iterator<Item = &'static EmojiEntry> + 
             .find(|category| category.id == entry.category);
         let aliases = category_search_terms(entry.category);
         let category_label = category.map(|category| normalize_search_text(category.label));
-        let aliases: Vec<String> = aliases.iter().map(|alias| normalize_search_text(alias)).collect();
-        let keywords: Vec<String> = entry.keywords.iter().map(|keyword| normalize_search_text(keyword)).collect();
         let glyph = normalize_search_text(entry.glyph);
         let category_id = normalize_search_text(entry.category);
         terms.is_empty()
@@ -143,8 +141,10 @@ pub fn search_emoji(query: &str) -> impl Iterator<Item = &'static EmojiEntry> + 
                 glyph.contains(term)
                     || category_id.contains(term)
                     || category_label.as_ref().is_some_and(|label| label.contains(term))
-                    || aliases.iter().any(|alias| alias.contains(term))
-                    || keywords.iter().any(|keyword| keyword.contains(term))
+                    || aliases.iter().any(|alias| normalize_search_text(alias).contains(term))
+                    || entry.keywords.iter().any(|keyword| {
+                        normalize_search_text(keyword).contains(term)
+                    })
             })
     })
 }
