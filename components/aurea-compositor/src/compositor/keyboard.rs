@@ -218,6 +218,10 @@ impl AureaCompositor {
                             search.set_query("");
                         } else if raw == 0xff09 || raw == 0xfe20 {
                             search.cycle_category(modifiers.shift || raw == 0xfe20);
+                        } else if raw == 0xff55 || raw == 0xff56 {
+                            // Page Up/Down move between picker categories while
+                            // preserving the current query, just like the Tab controls.
+                            search.cycle_category(raw == 0xff55);
                         } else if matches!(raw, 0xff50 | 0xff57) {
                             // Home/End provide deterministic access to the first
                             // and last visible result without traversing the grid.
