@@ -50,6 +50,7 @@ pub enum DesktopPanelKind {
     ContextMenu,
     SystemSettings,
     PowerConfirmation,
+    EmojiPicker,
 }
 
 /// A desktop position expressed in logical output coordinates.
@@ -79,6 +80,8 @@ pub enum DesktopInteraction {
     DismissActivePanel,
     /// Toggles the application launcher from the Dock's Aurea mark.
     ToggleLauncher,
+    /// Toggles the shared Shell emoji, GIF and sticker picker.
+    ToggleEmojiPicker,
     /// Requests a system power action from a Launcher control.
     PowerActionRequested {
         action: PowerAction,
@@ -367,6 +370,12 @@ impl DesktopInteractionSender {
                         .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
                     self.context_menu_open
                         .store(false, std::sync::atomic::Ordering::Release);
+                }
+                DesktopInteraction::ToggleEmojiPicker => {
+                    let mut panel = self.active_panel.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+                    *panel = if *panel == Some(DesktopPanelKind::EmojiPicker) { None } else { Some(DesktopPanelKind::EmojiPicker) };
+                    *self.context_menu_position.write().unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+                    self.context_menu_open.store(false, std::sync::atomic::Ordering::Release);
                 }
                 DesktopInteraction::ShowSnapLayouts => {
                     *self
