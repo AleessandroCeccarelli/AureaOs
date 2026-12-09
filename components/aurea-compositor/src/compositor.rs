@@ -7,6 +7,7 @@
 
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
+    sync::{Arc, Mutex},
     time::Instant,
 };
 
@@ -24,7 +25,7 @@ use smithay::{
     },
     output::Output,
     reexports::wayland_server::{
-        DisplayHandle, Resource,
+        backend::ClientId, DisplayHandle, Resource,
         protocol::{wl_callback::WlCallback, wl_shm::Format, wl_surface::WlSurface},
     },
     utils::IsAlive,
@@ -33,6 +34,8 @@ use smithay::{
         shell::xdg::XdgShellState,
         shm::ShmState,
         tablet_manager::{TabletManagerState, TabletSeatHandler},
+        input_method::{InputMethodHandler, InputMethodManagerState, PopupSurface},
+        text_input::TextInputManagerState,
     },
 };
 
@@ -117,6 +120,10 @@ pub struct AureaCompositor {
     #[cfg(feature = "drm")]
     dmabuf_buffer_uses: crate::render::surface_tree::DmabufBufferUseRegistry,
     xdg_shell_state: XdgShellState,
+    /// Input-method-v2 is visible only to the exact compositor-created Shell client.
+    trusted_input_method_client: Arc<Mutex<Option<ClientId>>>,
+    _input_method_manager_state: InputMethodManagerState,
+    _text_input_manager_state: TextInputManagerState,
     _fractional_scale_manager_state:
         smithay::wayland::fractional_scale::FractionalScaleManagerState,
     seat_state: SeatState<Self>,
@@ -197,6 +204,18 @@ pub struct AureaCompositor {
 
 impl TabletSeatHandler for AureaCompositor {}
 
+impl InputMethodHandler for AureaCompositor {
+    fn new_popup(&mut self, _surface: PopupSurface) {}
+    fn dismiss_popup(&mut self, _surface: PopupSurface) {}
+    fn popup_repositioned(&mut self, _surface: PopupSurface) {}
+    fn parent_geometry(
+        &self,
+        _parent: &WlSurface,
+    ) -> smithay::utils::Rectangle<i32, smithay::utils::Logical> {
+        smithay::utils::Rectangle::default()
+    }
+}
+
 impl SeatHandler for AureaCompositor {
     type KeyboardFocus = WlSurface;
     type PointerFocus = WlSurface;
@@ -230,6 +249,19 @@ impl AureaCompositor {
         #[cfg(feature = "drm")]
         let dmabuf_state = DmabufState::new();
         let xdg_shell_state = XdgShellState::new::<Self>(display);
+        let trusted_input_method_client = Arc::new(Mutex::new(None::<ClientId>));
+        let trusted_client_filter = Arc::clone(&trusted_input_method_client);
+        // Only the Shell client registered through the private socket-pair may
+        // see input-method-v2; public Wayland clients never receive this global.
+        let input_method_manager_state =
+            InputMethodManagerState::new::<Self, _>(display, move |client| {
+                trusted_client_filter
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .as_ref()
+                    .is_some_and(|trusted_id| client.id() == trusted_id)
+            });
+        let text_input_manager_state = TextInputManagerState::new::<Self>(display);
         let fractional_scale_manager_state = fractional_scale::create_manager(display);
         let pointer_gestures_state =
             smithay::wayland::pointer_gestures::PointerGesturesState::new::<Self>(display);
@@ -264,6 +296,9 @@ impl AureaCompositor {
             #[cfg(feature = "drm")]
             dmabuf_buffer_uses: crate::render::surface_tree::DmabufBufferUseRegistry::default(),
             xdg_shell_state,
+            trusted_input_method_client,
+            _input_method_manager_state: input_method_manager_state,
+            _text_input_manager_state: text_input_manager_state,
             _fractional_scale_manager_state: fractional_scale_manager_state,
             seat_state,
             seat,
