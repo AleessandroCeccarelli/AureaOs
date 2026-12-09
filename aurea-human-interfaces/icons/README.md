@@ -9,6 +9,7 @@ Owns original AureaOS application, system, launcher and Fides folder artwork. Ed
 - source/folders/ — original Fides folder/location artwork, including approved v5.
 - generated/ — reserved for validated exports and runtime packages.
 - FOLDER-ICON-SPEC.md — folder artwork contract.
+- ICONOGRAPHY-SPEC.md — shared application-mark and interface-glyph contract.
 
 ## Current inventory
 
@@ -34,7 +35,7 @@ Aurea Update is not a standalone application: update management belongs in Setti
 Folder family v5 contains 14 semantic locations, light and dark variants, open/drop states and an SVG sprite. Fides application identity remains separate from folder/location artwork.
 
 ## Shared visual contract
-First-party application identity uses symbols only: no square tiles, rounded-square containers, framed app cards or decorative plates. Every application symbol occupies the exact same 64 × 64 logical-pixel box, centered and aligned on a shared baseline. HiDPI outputs use 64, 96, 128 or 192 physical-pixel raster variants for 1x, 1.5x, 2x or 3x scale; raster resolution must never change the rendered logical size. Each application owns one distinctive standalone mark, optically balanced and legible at launcher, dock and compact toolbar sizes. A mark may include its own intentional geometry (for example Aurea Terminal's black circle), but it must not be wrapped in an additional square container. Keep editable masters in source/; place generated sizes and runtime packages in generated/. Existing complete-tile masters are legacy artwork and must not be selected by new UI code. Apply this contract consistently as each application's artwork is next revised.
+First-party application identity uses standalone symbols: no extra square tile, rounded-square container, framed app card or decorative plate. Each master uses a shared 1024 × 1024 viewBox and a 64 × 64 logical reference canvas; visual bounds may differ slightly when optical balance requires it. A mark may include intentional geometry (for example Aurea Terminal's black circle), but must not be wrapped in another container. The same source mark scales as a unit for each surface; each surface defines its own target size, while marks remain consistent within that surface. HiDPI raster variants at 64, 96, 128 and 192 pixels represent 1x, 1.5x, 2x and 3x of the 64-unit reference canvas and never change logical layout size. Interface glyphs are a separate family with their own size and stroke tokens. Keep editable masters in source/ and generated exports in generated/. Existing complete-tile masters are retained legacy artwork and must not be selected by new UI code. See ICONOGRAPHY-SPEC.md for the full contract.
 
 ## Production boundary
 SVG masters do not imply validated exports, packaging or runtime loading. Validate optical alignment, scaling, contrast, transparent exports and target-shell rendering before release. Do not modify preserved legacy artwork as part of unrelated icon work.
@@ -57,4 +58,4 @@ The six approved SVG masters remain canonical. `tools/assets/render-trash-icons.
 
 ## Aurea Terminal runtime artwork export
 
-The approved black circular application tile and its matching transparent prompt symbol remain the canonical SVG masters in `source/applications/`. `tools/assets/render-aurea-terminal-icon.sh` exports tile variants at 96, 128, 192 and 256 px and compact symbol variants at 24, 36, 48 and 72 px as bounded premultiplied RGBA8. The Fedora Live image generates and installs these assets under `/usr/share/aureaos/human-interfaces/icons/generated/applications/`. The compositor now has density-aware descriptors for both variants. This does not yet register an application entry or make it launchable from the Launcher; that integration follows the terminal window/session lifecycle.
+The approved Aurea Terminal mark is the black circle with a white prompt chevron and underscore, on a transparent square canvas. `tools/assets/render-aurea-terminal-icon.sh` exports the symbol at 64, 96, 128 and 192 px as bounded RGBA8, matching the shared 64-unit logical reference canvas. The Fedora Live image generates and installs these assets under `/usr/share/aureaos/human-interfaces/icons/generated/applications/`. The compositor has a density-aware descriptor for this symbol. This does not yet register an application entry or make it launchable from the Launcher; that integration follows the terminal window/session lifecycle.

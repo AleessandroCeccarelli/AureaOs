@@ -1,0 +1,96 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+# AureaOS Iconography Specification
+
+## Purpose
+
+Define one predictable icon system across the desktop, Launcher, Dock, panels, menus and applications. The goal is the visual discipline associated with macOS—clear hierarchy, repeatable alignment, optical balance and restrained detail—without copying its rounded-square application tiles. AureaOS application identities remain standalone symbols.
+
+## 1. Two distinct icon families
+
+### Application identity marks
+
+- One canonical standalone symbol per application.
+- No extra square tile, rounded-square container, frame or decorative plate.
+- A symbol may contain its own meaningful silhouette (for example, Aurea Terminal's black circle).
+- Application names and labels are rendered by the surface, never baked into the symbol.
+- The same source identity is reused across surfaces; do not redraw a different logo for the Dock, Launcher or desktop.
+
+### Interface glyphs
+
+- Functional actions and state indicators use the Fluent UI System Icons family.
+- Glyphs are not application logos. Do not use a generic glyph as a substitute for an app's identity.
+- Within one control family, keep optical size, stroke weight, detail density and alignment consistent.
+- Optical corrections are allowed: mathematically identical bounding boxes are not a goal if they make symbols look uneven.
+
+## 2. Canonical geometry and density
+
+- SVG masters use a 1024 × 1024 viewBox and a shared 64 × 64 logical reference canvas.
+- Keep the mark optically centered. Use the same alignment convention and reference baseline across the application family.
+- The visible artwork need not fill every pixel of the canvas. Preserve intentional negative space and compensate for optical weight rather than stretching artwork to identical bounds.
+- Approved raster densities for the 64-unit reference canvas are 64, 96, 128 and 192 pixels (1x, 1.5x, 2x and 3x).
+- Raster density changes sampling resolution only. It must not change the layout footprint, spacing, hit target or label position.
+- Prefer vector masters as the source of truth. Generated raster assets are build outputs and must be reproducible.
+
+## 3. Contextual sizing
+
+There is no single physical size for every icon in the OS. Consistency is enforced within each surface; size changes between surfaces are intentional and semantic.
+
+| Surface / role | Rule |
+|---|---|
+| Application identity reference | 64 logical units; canonical source canvas |
+| Launcher | One shared icon slot and label spacing for every app; scale the mark uniformly |
+| Desktop | One shared icon slot, label width and row/grid spacing for peer items |
+| Dock | One configurable base size for all app marks; optional pointer magnification is a visual scale, not a layout reflow |
+| Toolbar / compact controls | Use interface-glyph tokens, not the application-mark size |
+| Menus and status indicators | Use one glyph size per control row and align to a shared centerline |
+
+The exact Dock and Launcher dimensions belong to their layout components and user preferences. Do not hard-code them into the artwork or silently change them while revising an SVG.
+
+## 4. Interface-glyph size tokens
+
+The canonical CSS token file defines the initial semantic scale:
+
+- compact: 16 px
+- standard: 20 px
+- prominent: 24 px
+- large: 32 px
+
+A component must choose a semantic role, not invent a nearby private size. A native compositor component that cannot consume CSS variables must use an equivalent shared Human Interfaces token source; it must not establish a competing palette of magic numbers.
+
+## 5. Optical quality and legibility
+
+- Design for the smallest supported presentation first, then verify larger sizes.
+- Avoid hairlines, tiny cut-outs and excessive internal detail that disappear after rasterization.
+- Keep perceived visual weight consistent across the app family; equal geometric area is not equal optical weight.
+- Maintain clear contrast in both Light and Dark appearances. Do not recolor a brand mark merely to match a theme unless an approved variant exists.
+- Keep transparent margins intentional and consistent. Do not crop marks differently per surface.
+- Labels, badges and notification counts remain separate UI elements.
+
+## 6. Dock behavior
+
+- All peer app marks share one base size and baseline.
+- Pointer magnification, when enabled, scales the rendered mark around its visual center and must not change the Dock's persistent item spacing or hit-target geometry.
+- The base size and magnification are user-facing preferences; the artwork source is not modified to implement either.
+- Reduced motion must suppress or simplify magnification animation without removing access to the application.
+
+## 7. Source, generated assets and ownership
+
+- Editable SVG masters live in `icons/source/`.
+- Generated raster outputs and manifests live in `icons/generated/`.
+- The design-system token file `design-system/tokens/index.css` is the canonical CSS token source.
+- Do not duplicate CSS token values in theme wrappers or component-local styles.
+- Native Rust/compositor consumers must map to the same semantic contract through a shared Human Interfaces API or generated constants before claiming full runtime adoption.
+- Legacy complete-tile artwork may remain in the repository for history/compatibility, but new application surfaces must resolve the canonical standalone symbol.
+
+## 8. Acceptance checklist
+
+- [ ] App identity uses the canonical standalone mark, without an extra tile.
+- [ ] Mark is centered and optically balanced on the 64-unit reference canvas.
+- [ ] Launcher, desktop and Dock use consistent peer sizing within each surface.
+- [ ] Glyphs use the interface-glyph family and semantic size tokens.
+- [ ] 1x, 1.5x, 2x and 3x outputs preserve the same logical footprint.
+- [ ] Light and Dark contrast is acceptable.
+- [ ] Small-size legibility and transparent edges are inspected.
+- [ ] Generated outputs are reproducible from the committed SVG master.
+
+This specification defines the design contract. It does not claim that every existing application asset or every native compositor surface has already been migrated or visually validated.

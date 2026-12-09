@@ -6,12 +6,7 @@ Original AureaOS application icon masters live here. Keep one focused source fil
 
 ## Variant contract
 
-Each approved first-party application uses two coordinated SVG variants built from the same visual symbol:
-
-- `<application>-icon.svg` — complete icon tile for launchers, catalogs and places that need a full application identity.
-- `<application>-symbol.svg` — transparent standalone symbol for the dock, panels, compact controls and other UI surfaces.
-
-The symbol geometry, proportions and colors must remain consistent between the two variants. Do not substitute generic Fluent symbols for original application identities; Fluent UI System Icons remain the shared system-symbol library.
+Each approved first-party application has one canonical standalone identity mark: `<application>-symbol.svg`. New UI surfaces use this symbol, not a pre-composed tile. Existing `<application>-icon.svg` files are retained as legacy/source artwork until each app's assets are reviewed; they are not the default runtime choice. A symbol may contain its own intentional silhouette (such as Aurea Terminal's black circle), but no additional square tile or frame. Keep the mark's identity, proportions and color treatment consistent across surfaces. Do not substitute generic Fluent glyphs for application identities; Fluent UI System Icons remain the separate system/interface-glyph family.
 
 ## Approved application inventory
 
@@ -49,7 +44,7 @@ The symbol geometry, proportions and colors must remain consistent between the t
 ### Aurea Terminal
 
 - `aurea-terminal-icon.svg` — solid black circular tile with the classic white terminal prompt chevron and underscore, without an outer border or decorative frame.
-- `aurea-terminal-symbol.svg` — matching prompt mark on a transparent canvas for compact Dock and panel use.
+- `aurea-terminal-symbol.svg` — canonical black circular mark with a white prompt chevron and underscore, on a transparent canvas.
 - Both masters use a 1024 × 1024 viewBox and are self-contained SVGs without external image dependencies.
 - The monochrome black-and-white identity is intentionally distinct from the dimensional blue/cyan treatment used by the other application icons.
 
@@ -59,12 +54,12 @@ Aurea Update is a system update function exposed through Settings, not a separat
 
 ## Shared artwork direction
 
-The application family uses a white rounded-square tile, dimensional blue/cyan artwork, controlled glass-like surfaces and consistent lighting. The transparent symbol must preserve the same underlying geometry and visual identity without the tile.
+Application identity is symbol-first and surface-independent. Do not force all applications into one illustration style or add a shared tile: preserve each app's recognizable mark while enforcing common canvas, optical balance, alignment and density rules. New/revised marks must remain legible at their smallest intended size and use the shared contract in `../ICONOGRAPHY-SPEC.md`.
 
 ## Source and runtime rules
 
 - Keep SVG masters self-contained and free of external image dependencies.
-- Preserve the two-variant relationship when revising an application mark.
+- Preserve the canonical standalone symbol when revising an application mark; update retained legacy tile artwork only when explicitly required.
 - Do not treat a raster preview as an editable SVG master.
 - Generated sizes and runtime packages belong in `../generated/`, not beside the source masters.
 - A source SVG is not evidence of installed or visually validated runtime integration.
