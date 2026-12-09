@@ -25,6 +25,8 @@ pub const MAX_CLIPBOARD_MIME_TYPE_BYTES: usize = 255;
 pub const MAX_CLIPBOARD_CHUNK_BYTES: usize = 64 * 1024;
 /// Maximum total size of one clipboard transfer (256 MiB).
 pub const MAX_CLIPBOARD_TRANSFER_BYTES: u64 = 256 * 1024 * 1024;
+/// Maximum idle time without a clipboard payload chunk before a transfer is closed.
+pub const CLIPBOARD_TRANSFER_IDLE_TIMEOUT: Duration = Duration::from_secs(30);
 /// Bounded in-flight chunks per transfer (at most 512 KiB per direction).
 pub const CLIPBOARD_TRANSFER_QUEUE_CHUNKS: usize = 8;
 
