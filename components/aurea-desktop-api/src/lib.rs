@@ -9,6 +9,7 @@
 //! It must not depend on the shell, compositor or graphics backends.
 
 pub mod ai;
+pub mod accessibility;
 pub mod appearance;
 pub mod application;
 pub mod calendar;
