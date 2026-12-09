@@ -33,6 +33,9 @@ Developing first-party replacements for these application categories may be cons
 
 ## Current Status
 
+**Static sticker decoding foundation — 9 December 2026:** `aurea-media` now exposes `decode_sticker` for bounded static PNG and WebP sticker imports. It preserves the RGBA alpha channel and rejects APNG/animated WebP in the static path, preventing accidental first-frame imports; GIF remains on the dedicated animation decoder. The API is media-layer groundwork only: application import flows, visible sticker surfaces and compositor-owned animation scheduling are not yet integrated. No build, test, CI or ISO validation is claimed for this source change.
+
+
 **Snap Bar geometry foundation — 8 December 2026:** a renderer-independent Snap Bar model now computes a centered top-edge bar with three selectable layout cards and shared pointer hit-testing geometry. It scales within output bounds and declines layouts too small for usable cards. The model is exposed as `tiling::snap_bar` and includes regression cases for placement, selection, gaps and compact outputs. This is geometry groundwork only: the compositor does not yet present the bar or commit a selected layout during an active drag. Formatting, tests, build, cargo check, CI and ISO work remain deferred to the consolidated Fedora 45 validation block.
 
 **Windows-style corner snapping — 7 December 2026:** edge-drag snapping now distinguishes all four display corners from single-edge placement. Corner proximity takes precedence and produces the corresponding quarter-screen geometry, while ordinary edge snapping remains unchanged. This brings drag-to-snap behavior closer to Windows 11's familiar half/quarter placement model. Pure geometry regression cases were added for all four corners; they have not been executed yet. Formatting, tests, build, cargo check, CI and ISO work remain deferred to the consolidated Fedora 45 validation block.
