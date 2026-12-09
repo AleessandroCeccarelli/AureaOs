@@ -116,6 +116,10 @@ impl SelectionHandler for AureaCompositor {
             let _ = provider.clear();
             return;
         };
+        if !source.is_alive() {
+            let _ = provider.clear();
+            return;
+        }
 
         let Some(wayland_client) = source.client_id() else {
             let _ = provider.clear();
@@ -172,6 +176,9 @@ impl SelectionHandler for AureaCompositor {
     ) {
         if ty != SelectionTarget::Clipboard {
             source.send(mime_type, fd);
+            return;
+        }
+        if !source.is_alive() {
             return;
         }
 
