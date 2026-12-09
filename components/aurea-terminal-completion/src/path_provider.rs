@@ -204,7 +204,7 @@ mod tests {
     #[test]
     fn quoted_and_escaped_tokens_are_left_to_shell_provider() {
         assert!(current_unquoted_token("cat 'some fi").is_none());
-        assert!(current_unquoted_token(r"cat some\\ fi").is_none());
+        assert!(current_unquoted_token(r"cat some\ fi").is_none());
         assert_eq!(current_unquoted_token("echo 'quoted' src/ma").unwrap().value, "src/ma");
     }
 
