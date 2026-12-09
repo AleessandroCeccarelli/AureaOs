@@ -269,7 +269,8 @@ impl AureaCompositor {
         #[cfg(feature = "drm")]
         let dmabuf_state = DmabufState::new();
         let xdg_shell_state = XdgShellState::new::<Self>(display);
-        let data_device_state = smithay::wayland::selection::data_device::DataDeviceState::new::<Self>(display);
+        let data_device_state =
+            smithay::wayland::selection::data_device::DataDeviceState::new::<Self>(display);
         let trusted_input_method_client = Arc::new(Mutex::new(None::<ClientId>));
         let trusted_client_filter = Arc::clone(&trusted_input_method_client);
         // Only the Shell client registered through the private socket-pair may
@@ -404,7 +405,9 @@ impl AureaCompositor {
     }
 
     /// Returns the shared session clipboard provider, when supplied by the Shell.
-    pub(crate) fn clipboard_provider(&self) -> Option<Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>> {
+    pub(crate) fn clipboard_provider(
+        &self,
+    ) -> Option<Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>> {
         self.clipboard_provider.as_ref().map(Arc::clone)
     }
 
@@ -432,7 +435,9 @@ impl AureaCompositor {
     }
 
     /// Returns Smithay's Wayland data-device protocol state.
-    pub(crate) fn wayland_data_device_state(&self) -> &smithay::wayland::selection::data_device::DataDeviceState {
+    pub(crate) fn wayland_data_device_state(
+        &self,
+    ) -> &smithay::wayland::selection::data_device::DataDeviceState {
         &self.data_device_state
     }
 
