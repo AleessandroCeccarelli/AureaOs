@@ -89,7 +89,7 @@ pub(super) fn draw_run(
     if units_per_em == 0 {
         return Err("Noto Color Emoji has an invalid units-per-em value".to_owned());
     }
-    let scale = pixel_size / f32::from(units_per_em);
+    let scale = pixel_size / units_per_em as f32;
 
     let mut buffer = rustybuzz::UnicodeBuffer::new();
     buffer.push_str(text);
