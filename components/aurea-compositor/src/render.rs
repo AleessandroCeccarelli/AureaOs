@@ -60,6 +60,7 @@ pub struct RenderScene<'a> {
     launcher: LauncherPresentation,
     context_menu: Option<DesktopContextMenuLayout>,
     active_panel: Option<DesktopPanelKind>,
+    emoji_picker_query: String,
     power_confirmation: Option<PowerConfirmationPresentation>,
     workspace_osd: Option<u8>,
     workspace_transition: Option<(f64, i8)>,
@@ -157,6 +158,7 @@ impl<'a> RenderScene<'a> {
             },
             context_menu: None,
             active_panel: None,
+            emoji_picker_query: String::new(),
             power_confirmation: None,
             workspace_osd: None,
             workspace_transition: None,
@@ -294,6 +296,17 @@ impl<'a> RenderScene<'a> {
     pub fn with_active_panel(mut self, panel: Option<DesktopPanelKind>) -> Self {
         self.active_panel = panel;
         self
+    }
+
+    /// Captures the current Emoji Picker search query for this render frame.
+    pub fn with_emoji_picker_query(mut self, query: String) -> Self {
+        self.emoji_picker_query = query.chars().take(64).collect();
+        self
+    }
+
+    /// Returns the search query captured for this render frame.
+    pub fn emoji_picker_query(&self) -> &str {
+        &self.emoji_picker_query
     }
 
     /// Returns the active semantic panel captured for this frame, if any.
