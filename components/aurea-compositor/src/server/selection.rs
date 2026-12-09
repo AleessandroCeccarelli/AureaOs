@@ -20,16 +20,13 @@ use std::{
 
 use aurea_desktop_api::clipboard::{
     ClipboardError, ClipboardMimeType, ClipboardProvider, ClipboardTransferEvent,
-    ClipboardTransferSender, ClipboardWriteOffer, ClipboardWriteSource,
-    MAX_CLIPBOARD_CHUNK_BYTES, MAX_CLIPBOARD_MIME_TYPES, MAX_CLIPBOARD_TRANSFER_BYTES,
+    ClipboardTransferSender, ClipboardWriteOffer, ClipboardWriteSource, MAX_CLIPBOARD_CHUNK_BYTES,
+    MAX_CLIPBOARD_MIME_TYPES, MAX_CLIPBOARD_TRANSFER_BYTES,
 };
 use smithay::{
     delegate_data_device,
     input::Seat,
-    reexports::wayland_server::{
-        backend::ClientId,
-        protocol::wl_surface::WlSurface,
-    },
+    reexports::wayland_server::{backend::ClientId, protocol::wl_surface::WlSurface},
     wayland::selection::{
         SelectionHandler, SelectionTarget,
         data_device::{
@@ -155,7 +152,10 @@ impl SelectionHandler for AureaCompositor {
         };
 
         let write_source = Arc::new(WaylandClipboardSource { source });
-        if provider.write_for(clipboard_client, offer, write_source).is_err() {
+        if provider
+            .write_for(clipboard_client, offer, write_source)
+            .is_err()
+        {
             // Do not leave a previous application's offer visible when the
             // newly selected source cannot be accepted by the system policy.
             let _ = provider.clear();
