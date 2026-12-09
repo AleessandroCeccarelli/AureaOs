@@ -9,6 +9,12 @@
 //! knows nothing about Wayland surfaces, widgets, fonts or GPU resources.
 
 use std::path::Path;
+
+use aurea_terminal_completion::{
+    CompletionEngine, CompletionError, CompletionRequest, CompletionResult,
+    CompletionSettings, FilesystemPathProvider, HistoryCompletionProvider,
+    PathCommandProvider, RecordOutcome, SessionHistory,
+};
 use std::process::ExitStatus;
 use std::os::unix::process::ExitStatusExt;
 
@@ -95,6 +101,9 @@ pub struct TerminalRuntime {
     screen_revision: u64,
     output_closed: bool,
     exit: Option<TerminalExit>,
+    completion: CompletionEngine,
+    completion_settings: CompletionSettings,
+    history: SessionHistory,
 }
 
 impl TerminalRuntime {
@@ -136,6 +145,15 @@ impl TerminalRuntime {
             Some(path) => TerminalSession::spawn(path, size)?,
             None => TerminalSession::spawn_configured(size)?,
         };
+        let history = SessionHistory::default();
+        let mut completion = CompletionEngine::new();
+        completion.register(HistoryCompletionProvider::new(history.clone()))
+            .expect("one history provider per terminal runtime");
+        completion.register(PathCommandProvider::default())
+            .expect("one PATH provider per terminal runtime");
+        completion.register(FilesystemPathProvider::default())
+            .expect("one filesystem provider per terminal runtime");
+
         Ok(Self {
             session,
             parser: VtParser::new(),
@@ -143,6 +161,9 @@ impl TerminalRuntime {
             screen_revision: 0,
             output_closed: false,
             exit: None,
+            completion,
+            completion_settings: CompletionSettings::default(),
+            history,
         })
     }
 
@@ -271,6 +292,40 @@ impl TerminalRuntime {
     pub fn metadata(&self) -> &TerminalMetadata {
         self.screen.metadata()
     }
+
+    /// Record a command only after the user submits it. Sensitive-looking
+    /// commands are rejected by the bounded, in-memory per-session history.
+    pub fn record_submitted_command(&self, command: &str) -> RecordOutcome {
+        self.history.record_submitted(command)
+    }
+
+    /// Return local and session-history suggestions for the current edit line.
+    /// Providers are synchronous and bounded; callers should dispatch this
+    /// method away from the compositor/UI event loop.
+    pub fn complete(
+        &self,
+        request: &CompletionRequest,
+    ) -> Result<CompletionResult, CompletionError> {
+        self.completion.complete(request, &self.completion_settings)
+    }
+
+    /// Replace completion preferences for this terminal session.
+    pub fn set_completion_settings(&mut self, settings: CompletionSettings) {
+        self.completion_settings = settings;
+    }
+
+    pub fn completion_settings(&self) -> &CompletionSettings {
+        &self.completion_settings
+    }
+
+    pub fn clear_history(&self) {
+        self.history.clear();
+    }
+
+    pub fn history_len(&self) -> usize {
+        self.history.len()
+    }
+
 
     pub fn snapshot(&self) -> TerminalRenderSnapshot { self.screen.render_snapshot() }
     /// Generation of the renderable screen; changes only after content or geometry updates.
