@@ -2004,8 +2004,14 @@ fn overview_panel_snapshot(
                 .map(|category| category.label)
                 .unwrap_or("All");
             let section_label = if emoji_query.is_empty() && emoji_category == "all" { "Recently used" } else { category_label };
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, section_label, 24, 88, 9.0, foreground)?;
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Tab: next category", 142, 88, 6.0, secondary)?;
+            // Compact mouse-operable category switcher; arrow hit zones mirror
+            // these exact artwork coordinates in compositor pointer handling.
+            fill_panel_rect(&mut pixels, 18, 76, 40, 100, field);
+            fill_panel_rect(&mut pixels, 216, 76, 238, 100, field);
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "<", 26, 92, 10.0, foreground)?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, ">", 223, 92, 10.0, foreground)?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, section_label, 48, 92, 7.0, foreground)?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Tab", 190, 92, 6.0, secondary)?;
             if results.is_empty() {
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, "No matching emoji", 32, 124, 9.0, secondary)?;
             } else {
