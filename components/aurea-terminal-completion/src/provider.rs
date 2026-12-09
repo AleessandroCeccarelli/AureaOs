@@ -25,11 +25,26 @@ pub enum ProviderKind {
     AureaIntelligence,
 }
 
-/// Implementations are invoked by a background worker, never by the UI thread.
+/// The native shell whose completion semantics an adapter understands.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ShellKind {
+    Bash,
+    Zsh,
+    Fish,
+}
+
+/// Providers are invoked by an application-owned bounded worker, never by the
+/// UI thread. Implementations must honor cancellation/deadlines supplied by
+/// their host adapter and return bounded candidate lists.
 ///
-/// The Aurea Intelligence adapter calls only the system-owned API. It does not
-/// contain provider SDKs, credentials or provider-specific account logic.
-/// Results are suggestions only; this trait never executes commands.
+/// A shell-native provider must use the active shell's own completion rules.
+/// It must not evaluate arbitrary user configuration in the terminal process,
+/// mutate the command line, or execute the suggested command. Any subprocess
+/// bridge belongs in a dedicated isolated adapter with strict time/output
+/// limits; it is not implemented by this trait.
+///
+/// Aurea Intelligence adapters call only the system-owned API. They contain
+/// no provider SDKs, credentials or provider-specific account logic.
 pub trait CompletionProvider: Send + Sync {
     fn id(&self) -> ProviderId;
     fn kind(&self) -> ProviderKind;
