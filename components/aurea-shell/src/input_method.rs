@@ -131,7 +131,7 @@ struct ClientState {
 
 impl GlobalListHandler for ClientState {}
 
-impl Dispatch<WlSeat, ClientState> for ClientState {
+impl Dispatch<WlSeat, ClientState> for () {
     fn event(
         &self,
         _state: &mut ClientState,
@@ -143,7 +143,7 @@ impl Dispatch<WlSeat, ClientState> for ClientState {
     }
 }
 
-impl Dispatch<ZwpInputMethodManagerV2, ClientState> for ClientState {
+impl Dispatch<ZwpInputMethodManagerV2, ClientState> for () {
     fn event(
         &self,
         _state: &mut ClientState,
@@ -155,16 +155,16 @@ impl Dispatch<ZwpInputMethodManagerV2, ClientState> for ClientState {
     }
 }
 
-impl Dispatch<ZwpInputMethodV2, ClientState> for ClientState {
+impl Dispatch<ZwpInputMethodV2, ClientState> for () {
     fn event(
         &self,
-        _state: &mut ClientState,
+        state: &mut ClientState,
         _proxy: &ZwpInputMethodV2,
         event: zwp_input_method_v2::Event,
         _conn: &Connection,
         _qh: &QueueHandle<ClientState>,
     ) {
-        let mut state = self
+        let mut state = state
             .shared
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
