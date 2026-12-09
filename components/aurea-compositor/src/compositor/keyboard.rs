@@ -159,6 +159,22 @@ impl AureaCompositor {
                     compositor.pending_launcher_key = None;
                 }
 
+                if compositor.desktop_interactions.active_panel()
+                    == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::EmojiPicker)
+                {
+                    if state == KeyState::Pressed && key.modified_sym().raw() == 0xff1b {
+                        let _ = compositor.desktop_interactions.send(
+                            aurea_desktop_api::desktop_interaction::DesktopInteraction::DismissActivePanel,
+                        );
+                    }
+                    // Until the native search field owns keyboard focus, prevent
+                    // typed text and shortcuts from leaking into the focused app.
+                    if state == KeyState::Pressed {
+                        compositor.consumed_shortcut_keys.insert(keycode);
+                    }
+                    return FilterResult::Intercept(());
+                }
+
                 if state == KeyState::Pressed
                     && compositor.desktop_interactions.active_panel()
                         == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::PowerConfirmation)
