@@ -9,12 +9,16 @@
 //! objects. UI code communicates with a session through bounded input and
 //! output channels so child-process I/O never runs on the graphical thread.
 
+mod decoder;
 mod dimensions;
 mod error;
 mod pty;
+mod screen;
 mod session;
 
+pub use decoder::Utf8Decoder;
 pub use dimensions::TerminalSize;
 pub use error::{SessionError, SessionResult};
 pub use pty::PtyPair;
+pub use screen::{Cell, CellStyle, TerminalColor, TerminalScreen};
 pub use session::{SessionEvent, TerminalSession};
