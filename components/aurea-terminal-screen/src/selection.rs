@@ -62,12 +62,22 @@ impl TerminalSelection {
             return String::new();
         }
 
-        let clamp = |point: SelectionPoint| SelectionPoint {
-            row: point.row.min(screen.rows() - 1),
-            column: point.column.min(screen.columns() - 1),
+        let normalize = |point: SelectionPoint| {
+            let mut point = SelectionPoint {
+                row: point.row.min(screen.rows() - 1),
+                column: point.column.min(screen.columns() - 1),
+            };
+            if screen.cell(point.row, point.column)
+                .is_some_and(|cell| cell.width == CellWidth::Continuation)
+            {
+                point.column = point.column.saturating_sub(1);
+            }
+            point
         };
-        let anchor = clamp(self.anchor);
-        let extent = clamp(self.extent);
+        // A pointer may land on either physical column of a wide grapheme.
+        // Normalize both endpoints so copy never drops the grapheme.
+        let anchor = normalize(self.anchor);
+        let extent = normalize(self.extent);
         let (start, end) = if anchor <= extent {
             (anchor, extent)
         } else {
@@ -135,6 +145,20 @@ mod tests {
         let screen = screen_with_text(1, 8, "界");
         let selection = TerminalSelection::new(SelectionPoint::new(0, 0), SelectionPoint::new(0, 1));
         assert_eq!(selection.selected_text(&screen), "界");
+    }
+
+    #[test]
+    fn selecting_only_a_wide_grapheme_continuation_includes_the_grapheme() {
+        let screen = screen_with_text(1, 8, "👍🏽");
+        let selection = TerminalSelection::collapsed(SelectionPoint::new(0, 1));
+        assert_eq!(selection.selected_text(&screen), "👍🏽");
+    }
+
+    #[test]
+    fn selection_starting_on_continuation_keeps_wide_grapheme_and_following_text() {
+        let screen = screen_with_text(1, 8, "👍🏽x");
+        let selection = TerminalSelection::new(SelectionPoint::new(0, 1), SelectionPoint::new(0, 2));
+        assert_eq!(selection.selected_text(&screen), "👍🏽x");
     }
 
     #[test]

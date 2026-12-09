@@ -143,3 +143,8 @@ The fixed grid validates dimensions and total cell count before mutating state. 
 ## Terminal pixel and cell geometry boundary
 
 The core exposes a validated geometry value derived from the terminal content surface's physical buffer pixels and the renderer's cell advance width and line height. Whole columns and rows are calculated by floor division; partial cells at the right and bottom edges remain unused rather than overstating the PTY grid. The geometry snapshot carries both pixel and character dimensions into `TerminalSize`, whose PTY adapter applies them through `TIOCSWINSZ`. The caller must supply physical buffer dimensions after output scaling and cell metrics from the actual selected font and shaping configuration; logical UI points and glyph ink bounds must not be substituted. Geometry rejects zero values and dimensions outside the Unix PTY winsize limits before changing the session.
+
+
+### Unicode graphemes and selection
+
+The terminal screen stores one extended Unicode grapheme cluster per leading cell. Grapheme boundaries are determined incrementally with unicode-segmentation; display width is measured with unicode-width. Wide graphemes occupy a leading cell and a continuation cell. Selection normalizes endpoints that land on a continuation cell back to the leading cell, so copying a partial physical width never drops an emoji, CJK glyph, flag, or joined sequence. Clipboard transport remains a separate UI/session responsibility.
