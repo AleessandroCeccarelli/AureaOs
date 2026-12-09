@@ -3,6 +3,7 @@
 
 from pathlib import Path
 import importlib.util
+import sys
 import tempfile
 import unittest
 
@@ -10,6 +11,7 @@ SCRIPT = Path(__file__).with_name("generate_catalog.py")
 SPEC = importlib.util.spec_from_file_location("generate_catalog", SCRIPT)
 MODULE = importlib.util.module_from_spec(SPEC)
 assert SPEC and SPEC.loader
+sys.modules[SPEC.name] = MODULE
 SPEC.loader.exec_module(MODULE)
 
 
