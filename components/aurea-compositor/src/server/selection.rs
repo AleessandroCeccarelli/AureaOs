@@ -218,9 +218,7 @@ impl SelectionHandler for AureaCompositor {
         let mut writer = File::from(fd);
         let raw_fd = writer.as_raw_fd();
         let flags = unsafe { libc::fcntl(raw_fd, libc::F_GETFL) };
-        if flags < 0
-            || unsafe { libc::fcntl(raw_fd, libc::F_SETFL, flags | libc::O_NONBLOCK) } < 0
-        {
+        if flags < 0 || unsafe { libc::fcntl(raw_fd, libc::F_SETFL, flags | libc::O_NONBLOCK) } < 0 {
             return;
         }
 
@@ -244,7 +242,9 @@ impl SelectionHandler for AureaCompositor {
                                 match writer.write(&bytes[offset..]) {
                                     Ok(0) => return,
                                     Ok(written) => offset += written,
-                                    Err(error) if error.kind() == ErrorKind::Interrupted => continue,
+                                    Err(error) if error.kind() == ErrorKind::Interrupted => {
+                                        continue;
+                                    }
                                     Err(error) if error.kind() == ErrorKind::WouldBlock => {
                                         thread::sleep(Duration::from_millis(2));
                                     }
