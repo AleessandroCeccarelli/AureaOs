@@ -9,17 +9,11 @@
 //! Payload transfer remains incremental and runs on the clipboard provider's
 //! worker thread; drag-and-drop callbacks stay independent.
 
-use std::{
-    io::Read,
-    os::unix::net::UnixStream,
-    sync::Arc,
-    time::Duration,
-};
+use std::{io::Read, os::unix::net::UnixStream, sync::Arc, time::Duration};
 
 use aurea_desktop_api::clipboard::{
     ClipboardError, ClipboardMimeType, ClipboardProvider, ClipboardTransferSender,
-    ClipboardWriteOffer, ClipboardWriteSource, MAX_CLIPBOARD_CHUNK_BYTES,
-    MAX_CLIPBOARD_MIME_TYPES,
+    ClipboardWriteOffer, ClipboardWriteSource, MAX_CLIPBOARD_CHUNK_BYTES, MAX_CLIPBOARD_MIME_TYPES,
 };
 use smithay::{
     delegate_data_device,
@@ -58,7 +52,8 @@ impl ClipboardWriteSource for WaylandClipboardSource {
         reader
             .set_read_timeout(Some(Duration::from_millis(50)))
             .map_err(|_| ClipboardError::TransportFailure)?;
-        self.source.send(mime_type.as_str().to_owned(), writer.into());
+        self.source
+            .send(mime_type.as_str().to_owned(), writer.into());
 
         let mut buffer = vec![0_u8; MAX_CLIPBOARD_CHUNK_BYTES];
         loop {
@@ -116,10 +111,9 @@ impl SelectionHandler for AureaCompositor {
 
         // Wayland clients may repeat MIME atoms. Keep the public offer valid
         // and deterministic while discarding malformed identifiers.
-        let offered_mime_types = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            source.mime_types()
-        }))
-        .unwrap_or_default();
+        let offered_mime_types =
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| source.mime_types()))
+                .unwrap_or_default();
 
         if offered_mime_types.len() > MAX_CLIPBOARD_MIME_TYPES {
             let _ = provider.clear();
@@ -155,7 +149,8 @@ impl ClientDndGrabHandler for AureaCompositor {
         _source: Option<smithay::reexports::wayland_server::protocol::wl_data_source::WlDataSource>,
         _icon: Option<WlSurface>,
         _seat: Seat<Self>,
-    ) {}
+    ) {
+    }
     fn dropped(&mut self, _target: Option<WlSurface>, _validated: bool, _seat: Seat<Self>) {}
 }
 
