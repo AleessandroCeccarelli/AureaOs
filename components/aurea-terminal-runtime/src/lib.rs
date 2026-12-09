@@ -1,0 +1,229 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Aurea Terminal Runtime
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Coordinates the PTY, VT parser and renderer-independent screen model.
+//!
+//! This crate is the application-facing session boundary. It deliberately
+//! knows nothing about Wayland surfaces, widgets, fonts or GPU resources.
+
+use std::path::Path;
+use std::process::ExitStatus;
+use std::os::unix::process::ExitStatusExt;
+
+use aurea_terminal_core::{SessionError, SessionEvent, TerminalSession, TerminalSize};
+use aurea_terminal_screen::{GridError, TerminalRenderSnapshot, TerminalScreen};
+use aurea_terminal_vt::{VtInputError, VtParser};
+
+/// Maximum number of PTY events processed by one non-blocking poll.
+pub const DEFAULT_POLL_EVENT_BUDGET: usize = 32;
+
+/// A stable, renderer-independent process exit description.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TerminalExit {
+    pub code: Option<i32>,
+    pub signal: Option<i32>,
+}
+
+impl From<ExitStatus> for TerminalExit {
+    fn from(status: ExitStatus) -> Self {
+        Self { code: status.code(), signal: status.signal() }
+    }
+}
+
+/// Errors crossing the terminal runtime boundary.
+#[derive(Debug)]
+pub enum TerminalRuntimeError {
+    Session(SessionError),
+    Grid(GridError),
+    Parser(VtInputError),
+}
+
+impl std::fmt::Display for TerminalRuntimeError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Session(error) => write!(formatter, "terminal session: {error}"),
+            Self::Grid(error) => write!(formatter, "terminal screen: {error}"),
+            Self::Parser(error) => write!(formatter, "terminal parser: {error}"),
+        }
+    }
+}
+
+impl std::error::Error for TerminalRuntimeError {}
+
+impl From<SessionError> for TerminalRuntimeError {
+    fn from(error: SessionError) -> Self { Self::Session(error) }
+}
+impl From<GridError> for TerminalRuntimeError {
+    fn from(error: GridError) -> Self { Self::Grid(error) }
+}
+impl From<VtInputError> for TerminalRuntimeError {
+    fn from(error: VtInputError) -> Self { Self::Parser(error) }
+}
+
+/// Result of one bounded, non-blocking runtime poll.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct TerminalPoll {
+    pub events_processed: usize,
+    pub output_bytes: usize,
+    pub actions_applied: usize,
+    pub output_closed: bool,
+    pub exit: Option<TerminalExit>,
+    pub errors: Vec<String>,
+}
+
+/// Owns one PTY process, its stateful VT parser and its terminal screen.
+pub struct TerminalRuntime {
+    session: TerminalSession,
+    parser: VtParser,
+    screen: TerminalScreen,
+    output_closed: bool,
+    exit: Option<TerminalExit>,
+}
+
+impl TerminalRuntime {
+    /// Start the user's configured login shell with a fresh screen model.
+    pub fn spawn_configured(
+        size: TerminalSize,
+        scrollback_lines: usize,
+    ) -> Result<Self, TerminalRuntimeError> {
+        Self::spawn_inner(None, size, scrollback_lines)
+    }
+
+    /// Start an explicit executable. Useful for controlled app launch and tests.
+    pub fn spawn(
+        shell: &Path,
+        size: TerminalSize,
+        scrollback_lines: usize,
+    ) -> Result<Self, TerminalRuntimeError> {
+        Self::spawn_inner(Some(shell), size, scrollback_lines)
+    }
+
+    fn spawn_inner(
+        shell: Option<&Path>,
+        size: TerminalSize,
+        scrollback_lines: usize,
+    ) -> Result<Self, TerminalRuntimeError> {
+        let screen = TerminalScreen::new(
+            usize::from(size.rows()),
+            usize::from(size.columns()),
+            scrollback_lines,
+        )?;
+        let session = match shell {
+            Some(path) => TerminalSession::spawn(path, size)?,
+            None => TerminalSession::spawn_configured(size)?,
+        };
+        Ok(Self {
+            session,
+            parser: VtParser::new(),
+            screen,
+            output_closed: false,
+            exit: None,
+        })
+    }
+
+    /// Queue keyboard or paste bytes without blocking the compositor thread.
+    pub fn send_input(&self, bytes: &[u8]) -> Result<(), TerminalRuntimeError> {
+        self.session.send_input(bytes)?;
+        Ok(())
+    }
+
+    /// Resize both the visible grid and the child PTY.
+    ///
+    /// The screen is resized first. If the PTY ioctl fails, the caller receives
+    /// the error and can decide whether to retry; the new grid remains valid.
+    pub fn resize(&mut self, size: TerminalSize) -> Result<(), TerminalRuntimeError> {
+        self.screen.resize(usize::from(size.rows()), usize::from(size.columns()))?;
+        self.session.resize(size)?;
+        Ok(())
+    }
+
+    /// Process at most `event_budget` already-buffered PTY events.
+    ///
+    /// This method never waits for output. A zero budget is a no-op, allowing
+    /// the caller to control frame-time work explicitly.
+    pub fn poll(&mut self, event_budget: usize) -> Result<TerminalPoll, TerminalRuntimeError> {
+        let mut update = TerminalPoll::default();
+        for _ in 0..event_budget {
+            let Some(event) = self.session.try_recv() else { break; };
+            update.events_processed += 1;
+            match event {
+                SessionEvent::Output(bytes) => {
+                    update.output_bytes += bytes.len();
+                    let actions = self.parser.advance(&bytes)?;
+                    update.actions_applied += actions.len();
+                    for action in actions { self.screen.apply(&action); }
+                }
+                SessionEvent::OutputClosed => {
+                    self.output_closed = true;
+                    update.output_closed = true;
+                }
+                SessionEvent::OutputError(error) => update.errors.push(error),
+                SessionEvent::Exited(status) => {
+                    let exit = TerminalExit::from(status);
+                    self.exit = Some(exit);
+                    update.exit = Some(exit);
+                }
+            }
+        }
+
+        if self.exit.is_none() {
+            if let Some(status) = self.session.try_wait()? {
+                let exit = TerminalExit::from(status);
+                self.exit = Some(exit);
+                update.exit = Some(exit);
+            }
+        }
+        Ok(update)
+    }
+
+    pub fn screen(&self) -> &TerminalScreen { &self.screen }
+    pub fn screen_mut(&mut self) -> &mut TerminalScreen { &mut self.screen }
+    pub fn snapshot(&self) -> TerminalRenderSnapshot { self.screen.render_snapshot() }
+    pub fn output_closed(&self) -> bool { self.output_closed }
+    pub fn exit(&self) -> Option<TerminalExit> { self.exit }
+
+    /// Begin bounded child-process shutdown. Dropping the runtime does the same.
+    pub fn close(&mut self) -> Result<(), TerminalRuntimeError> {
+        self.session.close()?;
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use aurea_terminal_core::TerminalSize;
+    use aurea_terminal_vt::VtParser;
+
+    fn apply_bytes(screen: &mut TerminalScreen, parser: &mut VtParser, bytes: &[u8]) {
+        for action in parser.advance(bytes).unwrap() { screen.apply(&action); }
+    }
+
+    #[test]
+    fn parser_and_screen_are_connected_without_a_renderer_dependency() {
+        let mut parser = VtParser::new();
+        let mut screen = TerminalScreen::new(2, 12, 4).unwrap();
+        apply_bytes(&mut screen, &mut parser, b"hello\r\nworld");
+        assert!(screen.visible_text().starts_with("hello"));
+        assert!(screen.visible_text().contains("world"));
+    }
+
+    #[test]
+    fn split_escape_sequences_keep_parser_state_across_runtime_batches() {
+        let mut parser = VtParser::new();
+        let mut screen = TerminalScreen::new(1, 8, 0).unwrap();
+        apply_bytes(&mut screen, &mut parser, b"\x1b[31");
+        apply_bytes(&mut screen, &mut parser, b"mR");
+        assert_eq!(screen.cell(0, 0).unwrap().text, "R");
+        assert!(screen.cell(0, 0).unwrap().attributes.foreground.is_some());
+    }
+
+    #[test]
+    fn default_poll_budget_is_bounded() {
+        assert_eq!(DEFAULT_POLL_EVENT_BUDGET, 32);
+        let size = TerminalSize::new(24, 80, 0, 0).unwrap();
+        assert_eq!(size.rows(), 24);
+    }
+}

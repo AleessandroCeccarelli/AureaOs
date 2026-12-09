@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# AureaOS — Aurea Terminal Runtime
+# Copyright (C) 2026 Alessandro Ceccarelli
+
+[package]
+name = "aurea-terminal-runtime"
+version = "0.1.0"
+edition = "2024"
+description = "Runtime orchestration for AureaOS terminal sessions"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+aurea-terminal-core = { path = "../aurea-terminal-core" }
+aurea-terminal-screen = { path = "../aurea-terminal-screen" }
+aurea-terminal-vt = { path = "../aurea-terminal-vt" }
