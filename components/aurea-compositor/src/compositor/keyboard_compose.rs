@@ -9,7 +9,7 @@
 //! while the compositor-owned Emoji Picker captures keyboard input.
 
 use std::{
-    ffi::{CString, c_char, c_int, c_void},
+    ffi::{CStr, CString, c_char, c_int, c_void},
     ptr::NonNull,
 };
 
@@ -112,8 +112,9 @@ impl XkbComposeState {
                         )
                     };
                     if written > 0 {
-                        bytes.truncate(written as usize);
-                        String::from_utf8_lossy(&bytes).into_owned()
+                        CStr::from_bytes_until_nul(&bytes)
+                            .map(|value| value.to_string_lossy().into_owned())
+                            .unwrap_or_default()
                     } else {
                         String::new()
                     }
