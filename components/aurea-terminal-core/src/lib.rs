@@ -15,6 +15,7 @@ mod error;
 mod pty;
 mod screen;
 mod session;
+mod vt;
 
 pub use decoder::Utf8Decoder;
 pub use dimensions::TerminalSize;
@@ -22,3 +23,4 @@ pub use error::{SessionError, SessionResult};
 pub use pty::PtyPair;
 pub use screen::{Cell, CellStyle, TerminalColor, TerminalScreen};
 pub use session::{SessionEvent, TerminalSession};
+pub use vt::VtEmulator;
