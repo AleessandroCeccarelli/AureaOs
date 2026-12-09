@@ -112,7 +112,7 @@ pub(super) fn blend_bgra_bitmap(
 use std::num::NonZeroU32;
 use std::time::Duration;
 
-/// Playback clock for a decoded animated emoji.
+/// Playback clock for a decoded animated media.
 ///
 /// A loop count of zero means infinite playback, matching animated WebP.
 /// Frame pixels and disposal/blend operations remain the decoder's concern;
@@ -140,14 +140,14 @@ impl AnimationTimeline {
             .map(|duration| duration.max(MIN_FRAME_DELAY))
             .collect::<Vec<_>>();
         if frame_durations.is_empty() {
-            return Err("Animated emoji has no frames".to_owned());
+            return Err("Animated media has no frames".to_owned());
         }
 
         let loop_duration_nanos = frame_durations.iter().fold(0_u128, |total, duration| {
             total.saturating_add(duration.as_nanos())
         });
         if loop_duration_nanos == 0 {
-            return Err("Animated emoji has an invalid timeline".to_owned());
+            return Err("Animated media has an invalid timeline".to_owned());
         }
 
         Ok(Self {
@@ -213,12 +213,12 @@ impl AnimationTimeline {
 ///
 /// The media service performs decoding on its worker; this adapter keeps the
 /// resulting frames and exposes only the frame selected by the playback clock.
-pub(super) struct AnimatedEmoji {
+pub(super) struct AnimatedMedia {
     animation: aurea_media::DecodedAnimation,
     timeline: AnimationTimeline,
 }
 
-impl AnimatedEmoji {
+impl AnimatedMedia {
     pub(super) fn from_decoded(
         animation: aurea_media::DecodedAnimation,
     ) -> Result<Self, String> {
@@ -355,7 +355,7 @@ pub(super) fn blend_rgba_frame(
 }
 
 
-impl AnimatedEmoji {
+impl AnimatedMedia {
     /// Composites the frame selected at elapsed time into the UI canvas.
     ///
     /// The decoded frame is borrowed; no per-frame pixel clone is performed.
@@ -386,18 +386,18 @@ impl AnimatedEmoji {
 use std::collections::HashMap;
 use std::sync::mpsc::{Receiver, TryRecvError};
 
-/// Bounded owner for decoded animated emoji used by compositor artwork.
+/// Bounded owner for decoded animated media used by compositor artwork.
 ///
 /// The cache deliberately has a small fixed entry budget. The media worker
 /// owns decoding; this type only receives completed sequences and schedules
 /// their frame boundaries when the caller asks for a draw.
-pub(super) struct EmojiAnimationCache {
+pub(super) struct AnimatedMediaCache {
     worker: aurea_media::AnimationDecodeWorker,
     pending: HashMap<String, Receiver<Result<aurea_media::DecodedAnimation, aurea_media::DecodeError>>>,
-    active: HashMap<String, AnimatedEmoji>,
+    active: HashMap<String, AnimatedMedia>,
 }
 
-impl EmojiAnimationCache {
+impl AnimatedMediaCache {
     const MAX_ENTRIES: usize = 16;
 
     pub(super) fn new() -> std::io::Result<Self> {
@@ -421,7 +421,7 @@ impl EmojiAnimationCache {
             return Ok(());
         }
         if self.active.len() + self.pending.len() >= Self::MAX_ENTRIES {
-            return Err("Animated emoji cache is full".to_owned());
+            return Err("Animated media cache is full".to_owned());
         }
 
         let receiver = self.worker
@@ -450,16 +450,16 @@ impl EmojiAnimationCache {
         for (key, result) in completed {
             self.pending.remove(&key);
             match result {
-                Ok(decoded) => match AnimatedEmoji::from_decoded(decoded) {
+                Ok(decoded) => match AnimatedMedia::from_decoded(decoded) {
                     Ok(animation) => {
                         self.active.insert(key, animation);
                     }
                     Err(error) => {
-                        tracing::warn!(emoji_key = %key, %error, "Animated emoji timeline rejected");
+                        tracing::warn!(media_key = %key, %error, "Animated media timeline rejected");
                     }
                 },
                 Err(error) => {
-                    tracing::warn!(emoji_key = %key, %error, "Animated emoji decode failed");
+                    tracing::warn!(media_key = %key, %error, "Animated media decode failed");
                 }
             }
         }
