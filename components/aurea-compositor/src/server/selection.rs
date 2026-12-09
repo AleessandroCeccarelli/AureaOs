@@ -5,10 +5,20 @@
 
 //! Wayland clipboard data-device protocol integration.
 //!
-//! Drag-and-drop callbacks intentionally remain separate from clipboard
-//! selection handling. The central AureaOS clipboard service is bridged in a
-//! later layer; Smithay owns protocol focus and client-to-client transfers.
+//! The system clipboard service mirrors application-owned Wayland selections.
+//! Payload transfer remains incremental and runs on the clipboard provider's
+//! worker thread; drag-and-drop callbacks stay independent.
 
+use std::{
+    io::Read,
+    os::unix::net::UnixStream,
+    sync::Arc,
+};
+
+use aurea_desktop_api::clipboard::{
+    ClipboardError, ClipboardMimeType, ClipboardProvider, ClipboardTransferSender,
+    ClipboardWriteOffer, ClipboardWriteSource, MAX_CLIPBOARD_CHUNK_BYTES,
+};
 use smithay::{
     delegate_data_device,
     input::Seat,
@@ -23,17 +33,81 @@ use smithay::{
 
 use crate::AureaCompositor;
 
+/// A live Wayland selection exposed through AureaOS's bounded clipboard API.
+struct WaylandClipboardSource {
+    source: smithay::wayland::selection::SelectionSource,
+}
+
+impl ClipboardWriteSource for WaylandClipboardSource {
+    fn stream(
+        &self,
+        mime_type: &ClipboardMimeType,
+        sink: ClipboardTransferSender,
+    ) -> Result<(), ClipboardError> {
+        // Wayland requires an fd for each receive request. A Unix stream pair
+        // gives the worker a readable endpoint while Smithay passes the writer
+        // endpoint to the owning application.
+        let (mut reader, writer) =
+            UnixStream::pair().map_err(|_| ClipboardError::TransportFailure)?;
+        self.source.send(mime_type.as_str().to_owned(), writer.into());
+
+        let mut buffer = vec![0_u8; MAX_CLIPBOARD_CHUNK_BYTES];
+        loop {
+            let read = reader
+                .read(&mut buffer)
+                .map_err(|_| ClipboardError::TransportFailure)?;
+            if read == 0 {
+                return Ok(());
+            }
+            sink.send_chunk(buffer[..read].to_vec())?;
+        }
+    }
+
+    fn cancel(&self) {
+        self.source.cancel();
+    }
+}
+
 impl SelectionHandler for AureaCompositor {
     type SelectionUserData = ();
 
     fn new_selection(
         &mut self,
-        _ty: SelectionTarget,
-        _source: Option<smithay::wayland::selection::SelectionSource>,
+        ty: SelectionTarget,
+        source: Option<smithay::wayland::selection::SelectionSource>,
         _seat: Seat<Self>,
     ) {
-        // Smithay retains ownership of protocol delivery. The AureaOS
-        // provider/history bridge will observe this hook in its own layer.
+        if ty != SelectionTarget::Clipboard {
+            return;
+        }
+
+        let Some(provider) = self.clipboard_provider() else {
+            return;
+        };
+
+        let Some(source) = source else {
+            let _ = provider.clear();
+            return;
+        };
+
+        // Wayland clients may repeat MIME atoms. Keep the public offer valid
+        // and deterministic while discarding malformed identifiers.
+        let mut mime_types = Vec::new();
+        for value in source.mime_types() {
+            if let Ok(mime_type) = ClipboardMimeType::new(value) {
+                if !mime_types.contains(&mime_type) {
+                    mime_types.push(mime_type);
+                }
+            }
+        }
+
+        let Ok(offer) = ClipboardWriteOffer::new(mime_types) else {
+            let _ = provider.clear();
+            return;
+        };
+
+        let write_source = Arc::new(WaylandClipboardSource { source });
+        let _ = provider.write(offer, write_source);
     }
 }
 
