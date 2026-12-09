@@ -15,6 +15,7 @@ members = [
     "components/aurea-media",
     "components/aurea-text-services",
     "components/aurea-terminal-core",
+    "components/aurea-terminal-vt",
     "components/aurea-power-manager",
     "components/aurea-human-interfaces",
 ]
