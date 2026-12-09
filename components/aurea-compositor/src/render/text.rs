@@ -540,6 +540,16 @@ impl AnimatedMediaRenderer {
         self.redraw_schedule.cancel(key);
     }
 
+    /// Pauses redraw scheduling while retaining decoded frames for a hidden surface.
+    ///
+    /// Showing the surface again does not autoplay by itself: its next visible
+    /// draw call registers a fresh deadline from the current playback clock.
+    pub(crate) fn set_visible(&mut self, key: &str, visible: bool) {
+        if !visible {
+            self.redraw_schedule.cancel(key);
+        }
+    }
+
     pub(crate) fn active_len(&self) -> usize {
         self.cache.active_len()
     }
