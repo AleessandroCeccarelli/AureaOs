@@ -242,10 +242,12 @@ impl Grid {
 
     pub fn scroll_up(&mut self, count: usize) {
         for _ in 0..count.min(self.rows) {
-            let start = self.scroll_top * self.columns;
-            let end = (self.scroll_top + 1) * self.columns;
+            let columns = self.columns;
+            let start = self.scroll_top * columns;
+            let end = (self.scroll_top + 1) * columns;
+            let insertion = self.scroll_bottom * columns;
             let removed: Vec<Cell> = self.cells.drain(start..end).collect();
-            self.cells.splice((self.scroll_bottom * self.columns)..(self.scroll_bottom * self.columns), vec![Cell::default(); self.columns]);
+            self.cells.splice(insertion..insertion, vec![Cell::default(); columns]);
             if self.scroll_top == 0 && self.scroll_bottom == self.rows - 1 {
                 self.scrollback.push(removed);
             }

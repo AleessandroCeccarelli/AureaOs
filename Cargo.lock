@@ -271,7 +271,6 @@ name = "aurea-terminal-screen"
 version = "0.1.0"
 dependencies = [
  "aurea-terminal-vt",
- "unicode-segmentation",
  "unicode-width",
 ]
 

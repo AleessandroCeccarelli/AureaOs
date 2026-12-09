@@ -78,7 +78,8 @@ impl TerminalScreen {
             0x08 => self.grid.backspace(),
             0x09 => {
                 let next = ((self.grid.cursor.column / 8) + 1) * 8;
-                self.grid.move_cursor(self.grid.cursor.row, next.min(self.columns() - 1));
+                let row = self.grid.cursor.row;
+                self.grid.move_cursor(row, next.min(self.columns() - 1));
             }
             0x0A..=0x0C => self.grid.line_feed(),
             0x0D => self.grid.carriage_return(),
@@ -101,7 +102,7 @@ impl TerminalScreen {
 
     fn csi(&mut self, params: &[Vec<u16>], intermediates: &[u8], action: char) {
         let values: Vec<u16> = params.iter().map(|group| group.first().copied().unwrap_or(0)).collect();
-        if intermediates == [b'?'] {
+        if intermediates.len() == 1 && intermediates[0] == b'?' {
             if action == 'h' || action == 'l' {
                 self.private_modes(&values, action == 'h');
             }
@@ -117,7 +118,10 @@ impl TerminalScreen {
             'D' => self.grid.move_relative(0, -(count as isize)),
             'E' => { self.grid.move_relative(count as isize, 0); self.grid.carriage_return(); }
             'F' => { self.grid.move_relative(-(count as isize), 0); self.grid.carriage_return(); }
-            'G' | '`' => self.grid.move_cursor(self.grid.cursor.row, usize::from(first.saturating_sub(1))),
+            'G' | '`' => {
+                let row = self.grid.cursor.row;
+                self.grid.move_cursor(row, usize::from(first.saturating_sub(1)));
+            }
             'd' => self.grid.move_cursor(usize::from(first.saturating_sub(1)), self.grid.cursor.column),
             'H' | 'f' => {
                 let row = usize::from(values.first().copied().unwrap_or(1).max(1) - 1);
