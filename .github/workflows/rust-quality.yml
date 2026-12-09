@@ -52,7 +52,9 @@ jobs:
             rustfmt --edition 2024 --check \
               components/aurea-desktop-api/src/clipboard.rs \
               components/aurea-clipboard/src/lib.rs \
-              components/aurea-compositor/src/server/selection.rs
+              components/aurea-compositor/src/server/selection.rs \
+              components/aurea-compositor/src/compositor.rs \
+              components/aurea-compositor/src/server/display_events.rs
           fi
 
   rust-quality:
@@ -86,7 +88,7 @@ jobs:
       - name: Test the pinned Smithay text-input compatibility fork
         run: |
           git clone --filter=blob:none --no-checkout https://github.com/AleessandroCeccarelli/smithay.git /tmp/aureaos-smithay
-          git -C /tmp/aureaos-smithay checkout 017dd4f847f030f23ad249dcd431110b31ce7912
+          git -C /tmp/aureaos-smithay checkout a0dac56eee7ff361dd707c64f987fd7feb24b210
           cargo test --manifest-path /tmp/aureaos-smithay/Cargo.toml --lib --no-default-features --features wayland_frontend,desktop
 
       - name: Enforce AureaOS platform dependency boundaries
