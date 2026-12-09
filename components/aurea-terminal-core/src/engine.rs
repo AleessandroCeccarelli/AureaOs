@@ -3,7 +3,7 @@
 // AureaOS — Aurea Terminal Core
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-use crate::{TerminalModes, TerminalScreen, TerminalSize, Utf8Decoder, VtEmulator};
+use crate::{SystemSummary, TerminalModes, TerminalScreen, TerminalSize, Utf8Decoder, VtEmulator};
 
 /// Stateful bridge from arbitrary PTY byte chunks to the terminal screen model.
 ///
@@ -13,6 +13,7 @@ use crate::{TerminalModes, TerminalScreen, TerminalSize, Utf8Decoder, VtEmulator
 pub struct TerminalEngine {
     decoder: Utf8Decoder,
     emulator: VtEmulator,
+    welcome_shown: bool,
 }
 
 impl TerminalEngine {
@@ -21,6 +22,7 @@ impl TerminalEngine {
         Self {
             decoder: Utf8Decoder::new(),
             emulator: VtEmulator::new(screen),
+            welcome_shown: false,
         }
     }
 
@@ -40,6 +42,17 @@ impl TerminalEngine {
         if !trailing.is_empty() {
             self.emulator.feed(&trailing);
         }
+    }
+
+    /// Draw the AureaOS greeting once, before the shell's first output.
+    /// The application may omit this call when the user disables the greeting.
+    pub fn show_welcome(&mut self) -> bool {
+        if self.welcome_shown {
+            return false;
+        }
+        self.welcome_shown = true;
+        self.emulator.feed(&SystemSummary::collect().render());
+        true
     }
 
     pub fn resize(&mut self, size: TerminalSize) {
