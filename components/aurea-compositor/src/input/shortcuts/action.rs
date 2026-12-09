@@ -34,4 +34,6 @@ pub enum ShortcutAction {
     DismissPanel,
     /// Toggle the application Launcher with the standalone Super key.
     ToggleLauncher,
+    /// Toggle the system emoji picker.
+    ToggleEmojiPicker,
 }
