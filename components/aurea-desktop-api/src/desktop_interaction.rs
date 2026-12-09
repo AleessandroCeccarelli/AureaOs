@@ -89,7 +89,7 @@ impl EmojiPickerRecentsController {
     pub fn set_entries(&self, entries: impl IntoIterator<Item = String>) {
         let mut bounded = Vec::new();
         for glyph in entries {
-            if aurea_desktop_api::emoji::EMOJI_CATALOG.iter().any(|entry| entry.glyph == glyph)
+            if crate::emoji::EMOJI_CATALOG.iter().any(|entry| entry.glyph == glyph)
                 && !bounded.contains(&glyph)
                 && bounded.len() < 12
             {
