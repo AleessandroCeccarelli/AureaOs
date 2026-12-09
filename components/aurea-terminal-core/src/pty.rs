@@ -3,7 +3,8 @@
 // AureaOS — Aurea Terminal Core
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-use std::fs::File;
+use std::ffi::CStr;
+use std::fs::{File, OpenOptions};
 use std::io;
 use std::os::fd::{AsRawFd, FromRawFd};
 
@@ -17,34 +18,37 @@ pub struct PtyPair {
 
 impl PtyPair {
     pub fn open(size: TerminalSize) -> io::Result<Self> {
-        let mut master_fd = -1;
-        let mut slave_fd = -1;
-        let window = libc::winsize {
-            ws_row: size.rows(),
-            ws_col: size.columns(),
-            ws_xpixel: size.pixel_width(),
-            ws_ypixel: size.pixel_height(),
-        };
+        // Use the POSIX PTY allocation API so no separate libutil link is
+        // required. O_CLOEXEC prevents unrelated child processes inheriting
+        // the master descriptor across exec.
+        // SAFETY: posix_openpt takes only a flags integer.
+        let master_fd = unsafe { libc::posix_openpt(libc::O_RDWR | libc::O_NOCTTY | libc::O_CLOEXEC) };
+        if master_fd == -1 { return Err(io::Error::last_os_error()); }
+        // SAFETY: master_fd is a newly-owned descriptor.
+        let master = unsafe { File::from_raw_fd(master_fd) };
 
-        // SAFETY: output pointers refer to local integers; null name and
-        // termios pointers are supported by openpty.
-        let result = unsafe {
-            libc::openpty(
-                &mut master_fd,
-                &mut slave_fd,
-                std::ptr::null_mut(),
-                std::ptr::null(),
-                &window,
-            )
-        };
-        if result == -1 {
+        // SAFETY: grantpt and unlockpt operate on the valid master descriptor.
+        if unsafe { libc::grantpt(master.as_raw_fd()) } == -1 {
+            return Err(io::Error::last_os_error());
+        }
+        if unsafe { libc::unlockpt(master.as_raw_fd()) } == -1 {
             return Err(io::Error::last_os_error());
         }
 
-        // SAFETY: openpty returned two distinct newly-owned descriptors.
-        let master = unsafe { File::from_raw_fd(master_fd) };
-        let slave = unsafe { File::from_raw_fd(slave_fd) };
-        Ok(Self { master, slave: Some(slave) })
+        let mut name = [0_i8; 256];
+        // SAFETY: name is writable storage and its length is supplied.
+        if unsafe { libc::ptsname_r(master.as_raw_fd(), name.as_mut_ptr(), name.len()) } != 0 {
+            return Err(io::Error::last_os_error());
+        }
+        // SAFETY: ptsname_r populated a NUL-terminated path on success.
+        let slave_path = unsafe { CStr::from_ptr(name.as_ptr()) };
+        let slave = OpenOptions::new().read(true).write(true).open(
+            std::path::Path::new(std::ffi::OsStr::from_bytes(slave_path.to_bytes()))
+        )?;
+
+        let pair = Self { master, slave: Some(slave) };
+        pair.resize(size)?;
+        Ok(pair)
     }
 
     pub(crate) fn master(&self) -> &File { &self.master }
@@ -65,6 +69,8 @@ impl PtyPair {
         if result == -1 { Err(io::Error::last_os_error()) } else { Ok(()) }
     }
 }
+
+use std::os::unix::ffi::OsStrExt;
 
 impl AsRawFd for PtyPair {
     fn as_raw_fd(&self) -> std::os::fd::RawFd { self.master.as_raw_fd() }
