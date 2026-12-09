@@ -177,7 +177,6 @@ name = "aurea-capture"
 version = "0.1.0"
 
 [[package]]
-[[package]]
 name = "aurea-clipboard"
 version = "0.1.0"
 dependencies = [
@@ -287,7 +286,6 @@ dependencies = [
  "aurea-desktop-api",
 ]
 
-[[package]]
 [[package]]
 name = "aurea-terminal-runtime"
 version = "0.1.0"
