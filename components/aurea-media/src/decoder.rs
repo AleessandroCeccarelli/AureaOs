@@ -116,7 +116,6 @@ pub fn decode_sticker(
     }
 
     use std::io::Cursor;
-    use image::ImageDecoder;
 
     match format {
         ImageFormat::Png => {
