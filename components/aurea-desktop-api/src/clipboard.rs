@@ -364,7 +364,8 @@ pub trait ClipboardProvider: Send + Sync {
 ///
 /// The provider invokes this callback on a worker when a client requests one
 /// of the advertised MIME representations. Implementations must stream bounded
-/// chunks and must not retain a UI-thread borrow.
+/// chunks, must not retain a UI-thread borrow, and must check
+/// `ClipboardTransferSender::is_cancelled` during long-running operations.
 pub trait ClipboardWriteSource: Send + Sync {
     /// Streams payload chunks for the requested representation.
     ///
@@ -463,6 +464,21 @@ mod tests {
         assert_eq!(
             stream.recv_timeout(Duration::from_secs(1)).unwrap(),
             ClipboardTransferEvent::Finished
+        );
+    }
+
+    #[test]
+    fn cancelled_stream_reports_reason_and_rejects_future_chunks() {
+        let (sender, stream) = clipboard_read_stream();
+        sender.cancel(ClipboardError::PermissionDenied).unwrap();
+
+        assert_eq!(
+            stream.try_recv().unwrap(),
+            ClipboardTransferEvent::Failed(ClipboardError::PermissionDenied)
+        );
+        assert_eq!(
+            sender.try_send_chunk(vec![1]),
+            Err(ClipboardError::TransferClosed)
         );
     }
 
