@@ -6,6 +6,7 @@
 use crate::TerminalSize;
 use std::collections::VecDeque;
 use unicode_segmentation::UnicodeSegmentation;
+use unicode_width::UnicodeWidthStr;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum TerminalColor {
@@ -57,29 +58,20 @@ impl Default for Cell {
     }
 }
 
-/// Conservative width fallback for common combining, East Asian and emoji ranges.
-fn terminal_column_width(character: char) -> usize {
-    let code = character as u32;
-    if matches!(code,
-        0x0300..=0x036F | 0x0483..=0x0489 | 0x0591..=0x05BD |
-        0x05BF..=0x05BF | 0x05C1..=0x05C2 | 0x0610..=0x061A |
-        0x064B..=0x065F | 0x0670..=0x0670 | 0x06D6..=0x06ED |
-        0x1AB0..=0x1AFF | 0x1DC0..=0x1DFF | 0x20D0..=0x20FF |
-        0xFE00..=0xFE0F | 0xFE20..=0xFE2F | 0xE0100..=0xE01EF |
-        0x1F3FB..=0x1F3FF | 0x200D..=0x200D
-    ) {
-        return 0;
-    }
-    if matches!(code,
-        0x1100..=0x115F | 0x2329..=0x232A | 0x2E80..=0xA4CF |
-        0xAC00..=0xD7A3 | 0xF900..=0xFAFF | 0xFE10..=0xFE19 |
-        0xFE30..=0xFE6F | 0xFF00..=0xFF60 | 0xFFE0..=0xFFE6 |
-        0x1F000..=0x1FAFF | 0x20000..=0x3FFFD
-    ) {
+/// Width of a terminal grapheme, with terminal conventions for emoji clusters.
+fn terminal_grapheme_width(grapheme: &str) -> usize {
+    let regional_indicators = grapheme.chars()
+        .filter(|character| matches!(*character as u32, 0x1F1E6..=0x1F1FF))
+        .count();
+    let width = if grapheme.contains('\u{200d}')
+        || grapheme.contains('\u{fe0f}')
+        || regional_indicators >= 2
+    {
         2
     } else {
-        1
-    }
+        UnicodeWidthStr::width(grapheme)
+    };
+    width.clamp(1, 2)
 }
 
 /// Bounded in-memory screen grid. No renderer or toolkit types cross this boundary.
@@ -178,12 +170,31 @@ impl TerminalScreen {
             if self.cells[index].grapheme != " "
                 && UnicodeSegmentation::graphemes(candidate.as_str(), true).count() == 1
             {
+                let previous_width = self.cells[index].width as usize;
+                let mut next_width = terminal_grapheme_width(&candidate);
+                if base_column + next_width > self.columns {
+                    next_width = 1;
+                }
                 self.cells[index].grapheme = candidate;
+                self.cells[index].width = next_width as u8;
+                if next_width > previous_width && base_column + 1 < self.columns {
+                    self.clear_overlapping_grapheme(base_column + 1, self.cursor_row);
+                    let continuation_index = index + 1;
+                    self.cells[continuation_index] = Cell {
+                        grapheme: String::new(),
+                        width: 0,
+                        continuation: true,
+                        style: self.cells[index].style,
+                    };
+                } else if previous_width > next_width && base_column + 1 < self.columns {
+                    self.cells[index + 1] = Cell::default();
+                }
+                self.cursor_column = base_column + next_width;
                 return;
             }
         }
 
-        let mut width = terminal_column_width(character);
+        let mut width = terminal_grapheme_width(&character.to_string());
         if width == 0 { return; }
         if self.cursor_column >= self.columns {
             if self.auto_wrap {
