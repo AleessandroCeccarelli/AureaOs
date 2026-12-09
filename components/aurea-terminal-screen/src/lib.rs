@@ -18,6 +18,7 @@ mod metadata;
 mod screen;
 mod scrollback;
 mod selection;
+mod text;
 
 pub use attributes::{CellAttributes, UnderlineStyle};
 pub use cell::{Cell, CellWidth};

@@ -121,3 +121,8 @@ The first implementation does not persist history to disk. Commands containing c
 ## Screen selection boundary
 
 The screen crate exposes a renderer-independent linear selection model. It stores anchor and extent as visible-grid coordinates, normalizes reverse drags during extraction, clamps coordinates after resize, emits wide graphemes once, preserves interior spaces and row breaks, and trims trailing blank cells per row. It returns plain text only; clipboard ownership, Wayland data-source lifetime, incremental transfer and UI gesture handling remain responsibilities of later application/presentation components.
+
+
+## Scrollback and text export boundary
+
+The screen model exposes oldest-first read access to retained scrollback lines and a plain-text export of retained history plus the visible grid. Export preserves row boundaries and interior spaces, emits wide graphemes once, and does not apply an extra export line cap. The export is complete only for content still retained by the configured scrollback capacity; lines already evicted are unavailable and the application must communicate that boundary. File writing, clipboard transport and asynchronous Wayland transfer remain outside the screen model.
