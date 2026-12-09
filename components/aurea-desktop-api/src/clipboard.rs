@@ -221,7 +221,7 @@ impl ClipboardReadStream {
         }
         match self.receiver.try_recv() {
             Ok(event) => {
-                if matches!(event, ClipboardTransferEvent::Finished | ClipboardTransferEvent::Failed(_)) {
+                if matches!(&event, ClipboardTransferEvent::Finished | ClipboardTransferEvent::Failed(_)) {
                     self.finished.store(true, Ordering::Release);
                 }
                 Ok(self.take_cancellation().unwrap_or(event))
@@ -243,7 +243,7 @@ impl ClipboardReadStream {
         }
         match self.receiver.recv_timeout(timeout) {
             Ok(event) => {
-                if matches!(event, ClipboardTransferEvent::Finished | ClipboardTransferEvent::Failed(_)) {
+                if matches!(&event, ClipboardTransferEvent::Finished | ClipboardTransferEvent::Failed(_)) {
                     self.finished.store(true, Ordering::Release);
                 }
                 Ok(self.take_cancellation().unwrap_or(event))
