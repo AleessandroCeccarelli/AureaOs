@@ -129,12 +129,22 @@ impl AureaCompositor {
                     } else {
                         None
                     };
+                    // Match the visible selection rectangles exactly, leaving
+                    // the gutters between emoji cells inert.
+                    let grid_column = (0..6).find(|column| {
+                        let cell_left = 23.0 + *column as f32 * 36.0;
+                        (cell_left..cell_left + 32.0).contains(&artwork_x)
+                    });
+                    let grid_row = (0..2).find(|row| {
+                        let cell_top = 98.0 + *row as f32 * 28.0;
+                        (cell_top..cell_top + 23.0).contains(&artwork_y)
+                    });
                     let selected = if is_desktop_context_button(button)
-                        && (18.0..234.0).contains(&artwork_x)
-                        && (104.0..160.0).contains(&artwork_y)
+                        && grid_column.is_some()
+                        && grid_row.is_some()
                     {
-                        let column = ((artwork_x - 18.0) / 36.0) as usize;
-                        let row = ((artwork_y - 104.0) / 28.0) as usize;
+                        let column = grid_column.expect("checked above");
+                        let row = grid_row.expect("checked above");
                         let recents = self.desktop_interactions.emoji_picker_recents_controller().snapshot();
                         let results = aurea_desktop_api::emoji::picker_entries_for_category(
                             &search.query(),
