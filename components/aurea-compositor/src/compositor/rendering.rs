@@ -146,6 +146,7 @@ impl AureaCompositor {
         RenderScene::from_window_manager(&self.window_manager)
             .with_active_panel(self.desktop_interactions.active_panel())
             .with_emoji_picker_query(self.desktop_interactions.emoji_picker_search_controller().query())
+            .with_emoji_picker_recents(self.desktop_interactions.emoji_picker_recents_controller().snapshot())
             .with_window_management(
                 self.tiling_settings.window_management().snapshot(),
                 self.window_manager.active_workspace(),
