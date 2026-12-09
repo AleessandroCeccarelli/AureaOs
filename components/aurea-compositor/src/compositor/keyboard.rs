@@ -207,7 +207,7 @@ impl AureaCompositor {
                                 );
                             }
                         } else if modifiers.ctrl && raw == 0xff08 {
-                            search.set_query("");
+                            search.delete_previous_word();
                         } else if raw == 0xff08 {
                             let mut query = search.query();
                             query.pop();
