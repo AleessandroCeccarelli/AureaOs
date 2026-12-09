@@ -34,7 +34,7 @@ pub use grid::{GridError, MAX_GRID_CELLS};
 pub use metadata::{Hyperlink, TerminalMetadata};
 pub use screen::TerminalScreen;
 pub use search::{SearchMatch, SearchPoint, SearchResults};
-pub use scrollback::Scrollback;
+pub use scrollback::{DEFAULT_SCROLLBACK_BYTE_BUDGET, Scrollback};
 pub use selection::{SelectionPoint, TerminalSelection};
 pub use render_snapshot::{TerminalRenderRow, TerminalRenderSnapshot};
 pub use palette::{ResolvedCellStyle, TerminalPalette, TerminalRgba};

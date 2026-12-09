@@ -45,8 +45,11 @@ impl Scrollback {
     /// Retain a complete row, evicting oldest rows until both limits are met.
     /// A row larger than the entire budget is rejected rather than truncated.
     pub fn push(&mut self, line: Vec<Cell>) {
-        if self.capacity == 0 { return; }
         let bytes = line_storage_bytes(&line);
+        if self.capacity == 0 {
+            self.record_eviction(bytes);
+            return;
+        }
         if bytes > self.byte_budget {
             self.record_eviction(bytes);
             return;

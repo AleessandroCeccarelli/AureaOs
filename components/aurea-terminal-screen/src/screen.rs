@@ -34,6 +34,12 @@ impl TerminalScreen {
     pub fn cell(&self, row: usize, column: usize) -> Option<&Cell> { self.grid.cell(row, column) }
     pub fn cells(&self) -> &[Cell] { self.grid.cells() }
     pub fn scrollback(&self) -> &crate::Scrollback { &self.grid.scrollback }
+    /// Approximate retained history allocation, excluding allocator overhead.
+    pub fn scrollback_retained_bytes(&self) -> usize { self.grid.scrollback.retained_bytes() }
+    /// Number of complete rows no longer available because of retention limits.
+    pub fn scrollback_evicted_lines(&self) -> u64 { self.grid.scrollback.evicted_lines() }
+    /// Approximate text/cell bytes no longer retained.
+    pub fn scrollback_evicted_bytes(&self) -> u64 { self.grid.scrollback.evicted_bytes() }
     pub fn is_alternate_screen_active(&self) -> bool { self.alternate_active }
     pub fn application_cursor_mode(&self) -> bool { self.application_cursor }
     pub fn bracketed_paste_mode(&self) -> bool { self.bracketed_paste }
