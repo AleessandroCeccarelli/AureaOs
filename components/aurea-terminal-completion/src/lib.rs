@@ -20,4 +20,4 @@ pub use candidate::{CompletionCandidate, CompletionKind, InsertMode};
 pub use engine::{CompletionEngine, CompletionError, CompletionResult};
 pub use provider::{CompletionProvider, ProviderId, ProviderKind};
 pub use request::{CompletionRequest, CursorPosition, ShellContext};
-pub use settings::{CompletionSettings, PrivacyMode};
+pub use settings::CompletionSettings;

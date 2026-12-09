@@ -22,14 +22,14 @@ pub enum ProviderKind {
     Local,
     Shell,
     History,
-    Ai,
+    AureaIntelligence,
 }
 
 /// Implementations are invoked by a background worker, never by the UI thread.
 ///
-/// AI providers must be opt-in, obey privacy settings, return suggestions only,
-/// and must never execute commands or receive PTY output unless explicitly
-/// authorized by a separate future capability.
+/// The Aurea Intelligence adapter calls only the system-owned API. It does not
+/// contain provider SDKs, credentials or provider-specific account logic.
+/// Results are suggestions only; this trait never executes commands.
 pub trait CompletionProvider: Send + Sync {
     fn id(&self) -> ProviderId;
     fn kind(&self) -> ProviderKind;

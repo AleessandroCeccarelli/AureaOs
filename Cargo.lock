@@ -203,6 +203,7 @@ dependencies = [
  "tracing",
  "udev",
  "unicode-bidi",
+ "unicode-segmentation",
 ]
 
 [[package]]

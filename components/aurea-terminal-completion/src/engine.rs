@@ -36,7 +36,7 @@ impl CompletionEngine {
         let mut result = CompletionResult::default();
         let mut seen = HashSet::new();
         for provider in &self.providers {
-            if provider.kind() == ProviderKind::Ai && !settings.allows_ai() { continue; }
+            if provider.kind() == ProviderKind::AureaIntelligence && !settings.aurea_intelligence_enabled { continue; }
             let candidates = provider.complete(request).map_err(|error| CompletionError::ProviderFailed { provider: provider.id(), message: error.to_string() })?;
             result.providers_used.push(provider.id());
             for candidate in candidates {
