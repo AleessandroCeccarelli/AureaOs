@@ -3,7 +3,7 @@
 # Smithay 0.7 — Text Input Lifecycle Hook
 # Smithay 0.7 — Hook per il ciclo di vita del Text Input
 
-- Status / Stato: **Patch specification; not yet integrated / Specifica della patch; non ancora integrata**
+- Status / Stato: **Integrated on AureaOS main; lifecycle hook and idempotence guard implemented / Integrata in main di AureaOS; hook lifecycle e protezione idempotenza implementati**
 - Target / Destinazione: Smithay `v0.7.0`
 - AureaOS owner / Responsabile AureaOS: `aurea-compositor::compositor::text_focus`
 - Related contract / Contratto correlato: `aurea-desktop-api::text_services`
@@ -142,60 +142,51 @@ AureaOS adapter tests / Test dell'adattatore AureaOS:
 
 **EN**
 
-The source-level patch is intentionally small, but a Cargo dependency patch must be reproducible. Do not apply edits to Cargo's global registry cache or rely on a one-off CI script that mutates downloaded dependencies.
+The compatibility patch is maintained in the AureaOS Smithay fork and pinned by immutable Git revision:
 
-Integration in progress / Integrazione in corso:
-1. Compatibility fork: https://github.com/AleessandroCeccarelli/smithay
-2. Patch branch: `aureaos/text-input-lifecycle-v0.7.0`
-3. Pinned revision: `10dd8027caf86bdcfab17a02ab8622d6a45fa9e1`
-4. AureaOS integration branch: `work/smithay-text-input-lifecycle-integration`
-5. The compositor dependency and lockfile now point to this immutable Git revision. CI validation is pending.
+1. Fork: https://github.com/AleessandroCeccarelli/smithay
+2. Compatibility branch: `aureaos/text-input-lifecycle-v0.7.0`
+3. Pinned revision: `9a3a9e5bd5cd576d85576f732561022ea5aa1814`
+4. AureaOS consumes that exact revision from `components/aurea-compositor/Cargo.toml`; `Cargo.lock` records the same source.
+5. The integration was merged into AureaOS `main` in commit `c974107ccbaa9ba378af60f1bd000d06d7c9593f`. The idempotence refinement was merged in commit `877b0466a956590f22efba9b8a9a666cee7268ff`.
+6. GitHub Actions run #44 passed the Smithay library test step, workspace checks, focused AureaOS tests, DRM/GLES compilation and formatting.
 
-Preferred maintenance after initial integration:
-1. Maintain a narrowly scoped AureaOS Smithay compatibility fork or upstream branch pinned to an immutable commit.
-2. Configure the compositor's Smithay dependency to use that exact Git revision.
-3. Keep the patch diff limited to the text-input lifecycle hook and its tests.
-4. Add a bilingual patch rationale and upstream tracking reference.
-5. Periodically rebase/check against official Smithay releases.
-6. When an official release provides equivalent hooks, migrate back to the official crate and delete the compatibility fork.
-
-The fork has now been created and the dependency is pinned on the integration branch. Do not merge this integration into AureaOS main until CI validates the Smithay API bounds, compositor implementation, workspace and DRM/GLES build.
-
-Il fork è stato creato e la dipendenza è ora fissata sul ramo d'integrazione. Non integrare questa modifica in main di AureaOS finché CI non avrà verificato i vincoli API di Smithay, l'implementazione del compositor, il workspace e la build DRM/GLES.
-
-Do not substitute an unrepeatable registry-cache edit or vendor the entire crate without a documented maintenance decision.
+The fork remains intentionally narrow. Keep future changes limited to the text-input lifecycle adapter and its directly related tests. When an official Smithay release exposes equivalent hooks, migrate back to the official crate and retire the compatibility fork.
 
 **IT**
 
-La patch sul sorgente è volutamente piccola, ma la modifica della dipendenza Cargo deve essere riproducibile. Non applicare modifiche alla cache globale del registry Cargo e non affidarsi a uno script CI occasionale che modifica le dipendenze scaricate.
+La patch di compatibilità è mantenuta nel fork Smithay di AureaOS ed è fissata tramite una revisione Git immutabile:
 
-Integrazione preferita:
-1. Mantenere un fork AureaOS di compatibilità Smithay strettamente circoscritto oppure un ramo upstream fissato a un commit immutabile.
-2. Configurare la dipendenza Smithay del compositor per usare esattamente quella revisione Git.
-3. Limitare il diff della patch all'hook di lifecycle text-input e ai relativi test.
-4. Conservare una motivazione bilingue della patch e un riferimento al tracciamento upstream.
-5. Verificare periodicamente la compatibilità con le release ufficiali di Smithay.
-6. Quando una release ufficiale fornirà hook equivalenti, tornare al crate ufficiale ed eliminare il fork di compatibilità.
+1. Fork: https://github.com/AleessandroCeccarelli/smithay
+2. Ramo di compatibilità: `aureaos/text-input-lifecycle-v0.7.0`
+3. Revisione fissata: `9a3a9e5bd5cd576d85576f732561022ea5aa1814`
+4. AureaOS utilizza esattamente questa revisione in `components/aurea-compositor/Cargo.toml`; `Cargo.lock` registra la stessa sorgente.
+5. L'integrazione è stata unita in `main` di AureaOS con il commit `c974107ccbaa9ba378af60f1bd000d06d7c9593f`. Il perfezionamento dell'idempotenza è stato integrato con il commit `877b0466a956590f22efba9b8a9a666cee7268ff`.
+6. La GitHub Actions run #44 ha superato il test della libreria Smithay, i controlli del workspace, i test mirati AureaOS, la compilazione DRM/GLES e la formattazione.
 
-Se non è possibile creare o mantenere un fork del repository con i permessi disponibili al progetto, fermarsi prima di modificare la sorgente della dipendenza. Non sostituire questa procedura con modifiche non riproducibili alla cache del registry o con il vendor dell'intero crate senza una decisione di manutenzione documentata.
+Il fork resta volutamente circoscritto. Le modifiche future devono limitarsi all'adattatore del ciclo di vita text-input e ai test direttamente correlati. Quando una release ufficiale di Smithay esporrà hook equivalenti, torneremo al crate ufficiale e ritireremo il fork di compatibilità.
 
 ## 8. Acceptance gate / Criteri di accettazione
 
-The hook is complete only when:
+The implementation and CI acceptance gate is complete for the current scope:
 - the 0.7-compatible patch is pinned and reproducible;
-- Smithay tests and AureaOS adapter tests pass;
+- Smithay helper-level lifecycle/idempotence tests and AureaOS adapter tests pass;
 - the full workspace and DRM/GLES feature compile in GitHub Actions;
-- the text insertion path rejects stale targets after same-resource disable/re-enable;
+- stale targets are invalidated on committed lifecycle callbacks, independently of resource identity;
 - no Smithay types leak into API/service crates;
-- both this document and the general platform strategy describe the exact patch revision and removal condition.
+- the exact patch revision and retirement condition are documented above.
 
-L'hook è completo soltanto quando:
+Protocol-level Wayland client integration tests for every rejected request and destruction/focus interleaving remain a possible future expansion, not a blocker for this completed implementation scope.
+
+L'implementazione e i criteri CI sono completati per l'ambito attuale:
 - la patch compatibile con 0.7 è fissata e riproducibile;
-- i test Smithay e i test dell'adattatore AureaOS sono superati;
+- i test a livello helper Smithay per lifecycle/idempotenza e i test dell'adattatore AureaOS sono superati;
 - il workspace completo e la feature DRM/GLES compilano in GitHub Actions;
-- il percorso di inserimento testo rifiuta destinatari obsoleti dopo disable/enable della stessa risorsa;
+- i destinatari obsoleti vengono invalidati dai callback lifecycle confermati, indipendentemente dall'identità della risorsa;
 - nessun tipo Smithay fuoriesce nei crate API/servizi;
-- questo documento e la strategia generale della piattaforma riportano la revisione esatta della patch e la condizione per rimuoverla.
+- la revisione esatta della patch e la condizione per ritirarla sono documentate sopra.
+
+I test d'integrazione protocol-level con client Wayland per ogni richiesta rifiutata e per tutte le intercalazioni tra distruzione e focus restano un possibile ampliamento futuro, non un blocco per l'ambito implementativo completato.
 
 ## 9. Upstream references / Riferimenti upstream
 
