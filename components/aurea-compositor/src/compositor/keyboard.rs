@@ -107,6 +107,17 @@ impl AureaCompositor {
             return;
         };
 
+        // A Compose sequence belongs to the modal picker only. If the panel
+        // was dismissed by pointer or another action, discard any pending
+        // dead-key sequence before processing ordinary application input.
+        if self.desktop_interactions.active_panel()
+            != Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::EmojiPicker)
+        {
+            if let Some(compose) = self.emoji_compose.as_mut() {
+                compose.reset();
+            }
+        }
+
         let serial = SERIAL_COUNTER.next_serial();
         let mut num_lock_toggled = false;
 
@@ -179,6 +190,9 @@ impl AureaCompositor {
                         let search = compositor.desktop_interactions.emoji_picker_search_controller();
                         let raw = key.modified_sym().raw();
                         if raw == 0xff1b {
+                            if let Some(compose) = compositor.emoji_compose.as_mut() {
+                                compose.reset();
+                            }
                             let _ = compositor.desktop_interactions.send(
                                 aurea_desktop_api::desktop_interaction::DesktopInteraction::DismissActivePanel,
                             );
