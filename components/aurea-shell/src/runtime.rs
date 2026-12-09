@@ -70,6 +70,7 @@ pub struct ShellRuntime {
     power_confirmation_in_progress: bool,
     input_method_client: Option<InputMethodClient>,
     emoji_recents: EmojiRecentsStore,
+    emoji_recents_controller: Option<aurea_desktop_api::desktop_interaction::EmojiPickerRecentsController>,
 }
 
 impl ShellRuntime {
@@ -159,7 +160,17 @@ impl ShellRuntime {
             power_confirmation_in_progress: false,
             input_method_client: None,
             emoji_recents: EmojiRecentsStore::load(),
+            emoji_recents_controller: None,
         }
+    }
+
+    /// Connects persisted recent emoji to the compositor's frame-safe projection.
+    pub(crate) fn attach_emoji_recents_controller(
+        &mut self,
+        controller: aurea_desktop_api::desktop_interaction::EmojiPickerRecentsController,
+    ) {
+        controller.set_entries(self.emoji_recents.entries().iter().cloned());
+        self.emoji_recents_controller = Some(controller);
     }
 
     /// Attaches the compositor-authorized input-method client to this Shell session.
@@ -180,6 +191,9 @@ impl ShellRuntime {
         if committed {
             if let Err(error) = self.emoji_recents.record(text) {
                 eprintln!("AureaOS: unable to persist Emoji Picker recent item: {error}");
+            }
+            if let Some(controller) = &self.emoji_recents_controller {
+                controller.set_entries(self.emoji_recents.entries().iter().cloned());
             }
         }
         committed
