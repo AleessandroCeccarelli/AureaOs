@@ -8,6 +8,7 @@
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 use crate::{Cell, CellAttributes, CellWidth, Cursor, Scrollback};
+use crate::grapheme::extends_previous_grapheme;
 
 /// Hard upper bound to avoid pathological allocations from terminal resize.
 pub const MAX_GRID_CELLS: usize = 1_000_000;
@@ -76,7 +77,13 @@ impl Grid {
 
     pub fn write_char(&mut self, character: char) {
         let char_width = UnicodeWidthChar::width(character).unwrap_or(1);
-        if char_width == 0 || character == '\u{200d}' || self.previous_ends_joiner() || self.is_regional_pair(character) {
+        if self.previous_cell_column().and_then(|column| self.cell(self.cursor.row, column))
+            .is_some_and(|cell| extends_previous_grapheme(&cell.text, character))
+        {
+            self.append_to_previous(character);
+            return;
+        }
+        if char_width == 0 {
             self.append_to_previous(character);
             return;
         }
@@ -135,31 +142,40 @@ impl Grid {
         }
     }
 
-    fn previous_ends_joiner(&self) -> bool {
-        self.previous_cell_column()
-            .and_then(|column| self.cell(self.cursor.row, column))
-            .is_some_and(|cell| cell.text.ends_with('\u{200d}'))
-    }
-
-    fn is_regional_pair(&self, character: char) -> bool {
-        let code = character as u32;
-        let is_regional = (0x1F1E6..=0x1F1FF).contains(&code);
-        if !is_regional { return false; }
-        let previous = self.previous_cell_column().and_then(|column| self.cell(self.cursor.row, column));
-        previous.is_some_and(|cell| {
-            cell.text.chars().count() == 1
-                && cell.text.chars().next().is_some_and(|c| (0x1F1E6..=0x1F1FF).contains(&(c as u32)))
-        })
-    }
-
     fn append_to_previous(&mut self, character: char) {
         let Some(column) = self.previous_cell_column() else { return; };
         let row = self.cursor.row;
-        if let Some(cell) = self.cells.get_mut(row * self.columns + column) {
-            if cell.width != CellWidth::Continuation {
-                cell.text.push(character);
-                let width = UnicodeWidthStr::width(cell.text.as_str()).clamp(1, 2);
-                cell.width = if width == 2 { CellWidth::Double } else { CellWidth::Single };
+        let index = self.index(row, column);
+        if self.cells[index].width == CellWidth::Continuation { return; }
+
+        let old_width = if self.cells[index].width == CellWidth::Double { 2 } else { 1 };
+        self.cells[index].text.push(character);
+        let measured = UnicodeWidthStr::width(self.cells[index].text.as_str()).clamp(1, 2);
+        let new_width = if measured == 2 { 2 } else { 1 };
+
+        if old_width == 1 && new_width == 2 && column + 1 < self.columns {
+            let continuation = self.index(row, column + 1);
+            self.cells[continuation] = Cell::continuation(self.attributes);
+            if !self.cursor.wrap_pending && self.cursor.column == column + 1 {
+                if self.cursor.column + 1 >= self.columns {
+                    self.cursor.column = self.columns - 1;
+                    self.cursor.wrap_pending = true;
+                } else {
+                    self.cursor.column += 1;
+                }
+            }
+            self.cells[index].width = CellWidth::Double;
+        } else if old_width == 2 && new_width == 1 {
+            if column + 1 < self.columns {
+                let continuation = self.index(row, column + 1);
+                self.cells[continuation] = Cell::blank(self.attributes);
+            }
+            self.cells[index].width = CellWidth::Single;
+            if self.cursor.wrap_pending && self.cursor.column == self.columns - 1 {
+                self.cursor.wrap_pending = false;
+                self.cursor.column = column + 1;
+            } else if self.cursor.column > column + 1 {
+                self.cursor.column -= 1;
             }
         }
     }

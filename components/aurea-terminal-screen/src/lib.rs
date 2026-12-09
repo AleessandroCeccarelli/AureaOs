@@ -14,6 +14,7 @@ mod cell;
 mod color;
 mod cursor;
 mod grid;
+mod grapheme;
 mod metadata;
 mod screen;
 mod search;
