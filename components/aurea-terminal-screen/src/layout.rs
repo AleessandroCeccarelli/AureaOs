@@ -5,7 +5,7 @@
 
 //! Pixel placement planning for fixed-cell terminal presentation.
 
-use crate::{CellWidth, TerminalRenderSnapshot, TerminalViewport};
+use crate::{CellWidth, SelectionPoint, TerminalRenderSnapshot, TerminalViewport};
 
 /// Positive physical pixel dimensions of one monospace terminal cell.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -98,6 +98,25 @@ impl TerminalRenderLayout {
     pub fn viewport_rows(&self) -> std::ops::Range<usize> { self.viewport_rows.clone() }
     pub fn placements(&self) -> &[TerminalCellPlacement] { &self.placements }
     pub fn content_bounds(&self) -> TerminalPixelRect { self.content_bounds }
+
+    /// Convert a pointer position in surface pixels to a stable history cell.
+    ///
+    /// The returned row uses the same oldest-first coordinates as search and
+    /// selection. Pointer positions outside rendered grapheme bounds are
+    /// ignored rather than clamped into a neighbouring cell.
+    pub fn hit_test(&self, x: i32, y: i32) -> Option<SelectionPoint> {
+        self.placements.iter().find_map(|placement| {
+            let bounds = placement.bounds;
+            let inside_x = i64::from(x) >= i64::from(bounds.x)
+                && i64::from(x) < i64::from(bounds.x) + i64::from(bounds.width);
+            let inside_y = i64::from(y) >= i64::from(bounds.y)
+                && i64::from(y) < i64::from(bounds.y) + i64::from(bounds.height);
+            (inside_x && inside_y).then_some(SelectionPoint::new(
+                placement.history_row,
+                placement.column,
+            ))
+        })
+    }
 }
 
 #[cfg(test)]
@@ -130,6 +149,43 @@ mod tests {
         let layout = TerminalRenderLayout::new(&snap, &TerminalViewport::new(), TerminalCellMetrics::new(8.5, 17.0, 13.0).unwrap(), 0, 0, 25, 34).unwrap();
         assert_eq!(layout.placements().iter().filter(|placement| placement.history_row == 0).count(), 2);
     }
+    #[test]
+    fn hit_test_maps_pointer_pixels_to_history_cell_coordinates() {
+        let snap = snapshot("abc", 8);
+        let layout = TerminalRenderLayout::new(
+            &snap,
+            &TerminalViewport::new(),
+            TerminalCellMetrics::new(8.0, 16.0, 12.0).unwrap(),
+            10,
+            20,
+            64,
+            32,
+        ).unwrap();
+
+        assert_eq!(layout.hit_test(10, 20), Some(SelectionPoint::new(0, 0)));
+        assert_eq!(layout.hit_test(25, 35), Some(SelectionPoint::new(0, 1)));
+        assert_eq!(layout.hit_test(9, 20), None);
+        assert_eq!(layout.hit_test(10, 36), None);
+    }
+
+    #[test]
+    fn hit_test_maps_both_halves_of_wide_grapheme_to_its_leading_cell() {
+        let snap = snapshot("界x", 8);
+        let layout = TerminalRenderLayout::new(
+            &snap,
+            &TerminalViewport::new(),
+            TerminalCellMetrics::new(8.0, 16.0, 12.0).unwrap(),
+            0,
+            0,
+            64,
+            32,
+        ).unwrap();
+
+        assert_eq!(layout.hit_test(1, 1), Some(SelectionPoint::new(0, 0)));
+        assert_eq!(layout.hit_test(15, 1), Some(SelectionPoint::new(0, 0)));
+        assert_eq!(layout.hit_test(16, 1), Some(SelectionPoint::new(0, 2)));
+    }
+
     #[test] fn rejects_invalid_metrics_and_too_small_viewports() {
         assert_eq!(TerminalCellMetrics::new(0.0, 16.0, 12.0), Err(TerminalLayoutError::InvalidCellMetrics));
         let snap = snapshot("x", 8);
