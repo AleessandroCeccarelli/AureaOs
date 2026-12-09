@@ -11,8 +11,11 @@
 
 use std::{
     fs::File,
-    io::{Read, Write},
-    os::unix::net::UnixStream,
+    io::{ErrorKind, Read, Write},
+    os::{
+        fd::{AsRawFd, OwnedFd},
+        unix::net::UnixStream,
+    },
     sync::Arc,
     thread,
     time::Duration,
@@ -171,7 +174,7 @@ impl SelectionHandler for AureaCompositor {
         client_id: ClientId,
         ty: SelectionTarget,
         mime_type: String,
-        fd: std::os::fd::OwnedFd,
+        fd: OwnedFd,
         source: smithay::wayland::selection::SelectionSource,
     ) {
         if ty != SelectionTarget::Clipboard {
@@ -209,9 +212,18 @@ impl SelectionHandler for AureaCompositor {
             return;
         };
 
-        // The target's fd is never written on the Wayland event loop. This
-        // relay keeps the provider's cancellation and byte limits authoritative.
+        // The target's fd is never written on the Wayland event loop. Use
+        // nonblocking writes so revocation remains responsive when the client
+        // stops reading from its pipe or socket.
         let mut writer = File::from(fd);
+        let raw_fd = writer.as_raw_fd();
+        let flags = unsafe { libc::fcntl(raw_fd, libc::F_GETFL) };
+        if flags < 0
+            || unsafe { libc::fcntl(raw_fd, libc::F_SETFL, flags | libc::O_NONBLOCK) } < 0
+        {
+            return;
+        }
+
         let _ = thread::Builder::new()
             .name("aurea-clipboard-relay".to_owned())
             .spawn(move || {
@@ -220,10 +232,24 @@ impl SelectionHandler for AureaCompositor {
                     match stream.recv_timeout(CLIPBOARD_TRANSFER_IDLE_TIMEOUT) {
                         Ok(ClipboardTransferEvent::Chunk(bytes)) => {
                             transferred = transferred.saturating_add(bytes.len() as u64);
-                            if transferred > MAX_CLIPBOARD_TRANSFER_BYTES
-                                || writer.write_all(&bytes).is_err()
-                            {
+                            if transferred > MAX_CLIPBOARD_TRANSFER_BYTES {
                                 return;
+                            }
+
+                            let mut offset = 0;
+                            while offset < bytes.len() {
+                                if stream.is_cancelled() {
+                                    return;
+                                }
+                                match writer.write(&bytes[offset..]) {
+                                    Ok(0) => return,
+                                    Ok(written) => offset += written,
+                                    Err(error) if error.kind() == ErrorKind::Interrupted => continue,
+                                    Err(error) if error.kind() == ErrorKind::WouldBlock => {
+                                        thread::sleep(Duration::from_millis(2));
+                                    }
+                                    Err(_) => return,
+                                }
                             }
                         }
                         Ok(ClipboardTransferEvent::Finished) => return,
