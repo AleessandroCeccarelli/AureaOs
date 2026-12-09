@@ -2002,6 +2002,11 @@ fn overview_panel_snapshot(
                 DesktopTheme::Light => [92, 99, 108],
                 DesktopTheme::Dark => [190, 195, 202],
             };
+            let secondary_rgba = [secondary[0], secondary[1], secondary[2], 255];
+            let border = match theme {
+                DesktopTheme::Light => [214, 219, 225, 255],
+                DesktopTheme::Dark => [78, 82, 88, 255],
+            };
             let field = match theme {
                 DesktopTheme::Light => [232, 235, 239, 255],
                 DesktopTheme::Dark => [58, 61, 66, 255],
@@ -2053,17 +2058,17 @@ fn overview_panel_snapshot(
                 .count()
                 .min(30);
                 let caret_x = (32 + visible_graphemes as i32 * 5).min(207);
-                fill_panel_rect(&mut pixels, caret_x, 51, caret_x + 1, 64, focus_accent);
+                fill_panel_rect(&mut pixels, caret_x as usize, 51, (caret_x + 1) as usize, 64, focus_accent);
             }
             if !emoji_query.is_empty() {
                 // A visible clear control makes search recovery discoverable
                 // without requiring users to know the Backspace shortcut.
                 fill_panel_rect(&mut pixels, 216, 50, 230, 64, field);
-                fill_panel_rect(&mut pixels, 220, 54, 222, 56, secondary);
-                fill_panel_rect(&mut pixels, 224, 54, 226, 56, secondary);
-                fill_panel_rect(&mut pixels, 222, 56, 224, 58, secondary);
-                fill_panel_rect(&mut pixels, 220, 58, 222, 60, secondary);
-                fill_panel_rect(&mut pixels, 224, 58, 226, 60, secondary);
+                fill_panel_rect(&mut pixels, 220, 54, 222, 56, secondary_rgba);
+                fill_panel_rect(&mut pixels, 224, 54, 226, 56, secondary_rgba);
+                fill_panel_rect(&mut pixels, 222, 56, 224, 58, secondary_rgba);
+                fill_panel_rect(&mut pixels, 220, 58, 222, 60, secondary_rgba);
+                fill_panel_rect(&mut pixels, 224, 58, 226, 60, secondary_rgba);
             }
             let results: Vec<_> = aurea_text_services::emoji::picker_page(emoji_query, emoji_category, emoji_recents)
                 .into_iter()
@@ -2187,7 +2192,7 @@ fn overview_panel_snapshot(
                     } else {
                         glyph
                     };
-                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, displayed_glyph, x, y, 16.0, foreground)?;
+                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, displayed_glyph, x as i32, y as i32, 16.0, foreground)?;
                 }
             }
         }

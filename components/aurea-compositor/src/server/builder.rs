@@ -59,7 +59,7 @@ pub(super) fn build(
     let event_loop = EventLoop::<WaylandState>::try_new().map_err(io::Error::other)?;
 
     let display = Display::<AureaCompositor>::new().map_err(io::Error::other)?;
-    let display_handle = display.handle();
+    let mut display_handle = display.handle();
     let compositor = AureaCompositor::new(
         &display_handle,
         desktop_interactions,

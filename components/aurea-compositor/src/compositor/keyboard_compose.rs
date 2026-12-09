@@ -88,6 +88,11 @@ impl XkbComposeState {
         Some(Self { context, table, state })
     }
 
+    /// Resets a pending dead-key sequence without replacing its locale table.
+    pub(super) fn reset(&mut self) {
+        unsafe { xkb_compose_state_reset(self.state.as_ptr()) };
+    }
+
     /// Feeds one XKB keysym and reports whether a sequence is pending or
     /// has produced composed UTF-8 text.
     pub(super) fn feed(&mut self, keysym: u32) -> ComposeResult {

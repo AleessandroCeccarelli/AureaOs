@@ -269,7 +269,7 @@ impl AureaCompositor {
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
                     .as_ref()
-                    .is_some_and(|trusted_id| client.id() == trusted_id)
+                    .is_some_and(|trusted_id| client.id() == *trusted_id)
             });
         let text_input_manager_state = TextInputManagerState::new::<Self>(display);
         let fractional_scale_manager_state = fractional_scale::create_manager(display);

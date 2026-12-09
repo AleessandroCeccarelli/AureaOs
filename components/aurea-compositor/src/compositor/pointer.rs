@@ -290,6 +290,7 @@ impl AureaCompositor {
         if self.desktop_interactions.active_panel()
             == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::EmojiPicker)
         {
+            let search = self.desktop_interactions.emoji_picker_search_controller();
             let panel_cell = self
                 .output_manager
                 .registry()
@@ -330,7 +331,6 @@ impl AureaCompositor {
                 });
 
             if let Some(index) = panel_cell {
-                let search = self.desktop_interactions.emoji_picker_search_controller();
                 let recents = self
                     .desktop_interactions
                     .emoji_picker_recents_controller()
