@@ -96,6 +96,7 @@ impl ClipboardService {
                 active: None,
                 read_permission: ClipboardPermission::PromptRequired,
                 write_permission: ClipboardPermission::Granted,
+                clients: HashMap::new(),
             }),
             next_offer: AtomicU64::new(1),
             next_client: AtomicU64::new(1),
@@ -204,7 +205,7 @@ impl ClipboardService {
     fn next_id(&self) -> Result<ClipboardOfferId, ClipboardError> {
         let value = self
             .next_offer
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |current| {
+            .try_update(Ordering::AcqRel, Ordering::Acquire, |current| {
                 current.checked_add(1)
             })
             .map_err(|_| ClipboardError::TransportFailure)?;
@@ -287,7 +288,7 @@ impl ClipboardService {
         let (sender, stream) = clipboard_read_stream();
         let transfer_id = self
             .next_transfer
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |current| {
+            .try_update(Ordering::AcqRel, Ordering::Acquire, |current| {
                 current.checked_add(1)
             })
             .map_err(|_| ClipboardError::TransportFailure)?;
@@ -403,7 +404,7 @@ impl ClipboardProvider for ClipboardService {
     fn register_client(&self) -> Result<ClipboardClientId, ClipboardError> {
         let client_value = self
             .next_client
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |current| {
+            .try_update(Ordering::AcqRel, Ordering::Acquire, |current| {
                 current.checked_add(1)
             })
             .map_err(|_| ClipboardError::TransportFailure)?;
