@@ -83,11 +83,12 @@ impl ClipboardWriteSource for WaylandClipboardSource {
     }
 
     fn cancel(&self) {
-        // Smithay already cancels replaced client selections. Check liveness
-        // before forwarding cleanup so the protocol event is never duplicated.
-        if self.source.is_alive() {
-            self.source.cancel();
-        }
+        // Smithay tracks cancellation per source and emits the event once.
+        self.source.cancel();
+    }
+
+    fn is_valid(&self) -> bool {
+        self.source.is_alive()
     }
 }
 
