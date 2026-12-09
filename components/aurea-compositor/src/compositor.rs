@@ -153,6 +153,8 @@ pub struct AureaCompositor {
     desktop_manager: DesktopManager,
     /// Decodes selected wallpaper assets off the render thread and retains CPU pixels.
     wallpaper_runtime: std::sync::Mutex<WallpaperRuntime>,
+    /// Lazily created animated-media decoder/cache; no worker exists until UI requests media.
+    animated_media: Option<crate::render::text::AnimatedMediaRenderer>,
     desktop_items: [DesktopItemsManager; WindowManager::WORKSPACE_COUNT],
     desktop_selections: [Option<String>; WindowManager::WORKSPACE_COUNT],
     workspace_osd_until: Option<std::time::Instant>,
@@ -285,6 +287,7 @@ impl AureaCompositor {
             popup_placement_registry: popup_placement::PopupPlacementRegistry::default(),
             desktop_manager: DesktopManager::default(),
             wallpaper_runtime: std::sync::Mutex::new(WallpaperRuntime::new()),
+            animated_media: None,
             desktop_items: std::array::from_fn(|_| DesktopItemsManager::default()),
             desktop_selections: std::array::from_fn(|_| None),
             workspace_osd_until: None,
@@ -439,6 +442,79 @@ impl AureaCompositor {
         for desktop in &mut self.desktop_items {
             desktop.set_trash_state(state);
         }
+    }
+
+    /// Queues an animated UI asset without decoding on the compositor thread.
+    ///
+    /// The bounded media worker is created only for the first requested asset.
+    pub fn request_animated_media(
+        &mut self,
+        key: impl Into<String>,
+        format: aurea_media::AnimationFormat,
+        encoded: Vec<u8>,
+        limits: aurea_media::DecodeLimits,
+    ) -> Result<(), String> {
+        if self.animated_media.is_none() {
+            self.animated_media = Some(
+                crate::render::text::AnimatedMediaRenderer::new()
+                    .map_err(|error| format!("Could not start animated-media worker: {error}"))?,
+            );
+        }
+        self.animated_media
+            .as_mut()
+            .expect("animated-media renderer was initialized")
+            .request(key, format, encoded, limits)
+    }
+
+    /// Draws a cached animated asset into a visible compositor-owned RGBA canvas.
+    ///
+    /// Call only while building a visible surface; this is also what registers
+    /// its next frame deadline. Hidden surfaces must stop calling this method.
+    pub fn draw_animated_media(
+        &mut self,
+        key: &str,
+        pixels: &mut [u8],
+        width: usize,
+        height: usize,
+        elapsed: std::time::Duration,
+        left: i32,
+        top: i32,
+    ) -> Result<Option<std::time::Duration>, String> {
+        let Some(renderer) = self.animated_media.as_mut() else {
+            return Ok(None);
+        };
+        renderer.draw(key, pixels, width, height, elapsed, left, top)
+    }
+
+    /// Releases decoded frames and any pending redraw deadline for one asset.
+    pub fn remove_animated_media(&mut self, key: &str) {
+        if let Some(renderer) = self.animated_media.as_mut() {
+            renderer.remove(key);
+        }
+    }
+
+    /// Collects completed decodes and schedules frames only for assets drawn visibly.
+    pub fn poll_animated_media(&mut self) -> bool {
+        let Some(renderer) = self.animated_media.as_mut() else {
+            return false;
+        };
+        let previous_active = renderer.active_len();
+        renderer.collect_ready();
+        let decoded = renderer.active_len() != previous_active;
+        let due = !renderer
+            .take_due_redraws(std::time::Instant::now())
+            .is_empty();
+        if decoded || due {
+            self.request_all_output_frames();
+        }
+        decoded || due
+    }
+
+    /// Earliest visible animated-media frame boundary for Calloop dispatch.
+    pub fn next_animated_media_deadline(&self) -> Option<std::time::Instant> {
+        self.animated_media
+            .as_ref()
+            .and_then(crate::render::text::AnimatedMediaRenderer::next_redraw_deadline)
     }
 
     /// Returns whether the workspace-number OSD is still visible.
