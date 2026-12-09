@@ -145,6 +145,23 @@ impl EmojiPickerSearchController {
         self.selected_variant_index.store(0, std::sync::atomic::Ordering::Release);
     }
 
+    /// Removes the final query word, including preceding whitespace.
+    ///
+    /// This keeps word-editing behavior inside the shared search controller so
+    /// keyboard input methods do not need to mutate query snapshots themselves.
+    pub fn delete_previous_word(&self) {
+        let mut query = self.query.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let trimmed_end = query.trim_end_matches(char::is_whitespace).len();
+        let prefix = &query[..trimmed_end];
+        let keep_len = prefix
+            .rfind(char::is_whitespace)
+            .map(|index| index + prefix[index..].chars().next().map(char::len_utf8).unwrap_or(0))
+            .unwrap_or(0);
+        query.truncate(keep_len);
+        self.selected_index.store(0, std::sync::atomic::Ordering::Release);
+        self.selected_variant_index.store(0, std::sync::atomic::Ordering::Release);
+    }
+
     /// Clears the active search query.
     pub fn clear(&self) {
         self.set_query("");
