@@ -10,10 +10,13 @@
 
 use std::path::Path;
 
+pub use aurea_terminal_completion::{
+    CompletionError, CompletionRequest, CompletionResult, CompletionSettings,
+    RecordOutcome,
+};
 use aurea_terminal_completion::{
-    CompletionEngine, CompletionError, CompletionRequest, CompletionResult,
-    CompletionSettings, FilesystemPathProvider, HistoryCompletionProvider,
-    PathCommandProvider, RecordOutcome, SessionHistory,
+    CompletionEngine, FilesystemPathProvider, HistoryCompletionProvider,
+    PathCommandProvider, SessionHistory,
 };
 use std::process::ExitStatus;
 use std::os::unix::process::ExitStatusExt;
