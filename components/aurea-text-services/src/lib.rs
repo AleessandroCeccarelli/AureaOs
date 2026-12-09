@@ -11,8 +11,6 @@
 pub mod emoji;
 pub mod text;
 
-use std::sync::{Arc, Mutex};
-
 /// Cloneable handle to the single in-process text capability provider.
 #[derive(Clone, Default)]
 pub struct TextServices {
