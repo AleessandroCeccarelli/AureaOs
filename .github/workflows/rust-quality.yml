@@ -49,6 +49,7 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git init
+          git remote remove origin 2>/dev/null || true
           git remote add origin https://github.com/${GITHUB_REPOSITORY}.git
           AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           git -c http.extraheader="$AUTH_HEADER" fetch --depth=1 origin "$GITHUB_SHA"
