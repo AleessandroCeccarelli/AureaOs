@@ -24,6 +24,7 @@ use crate::error::ShellError;
 use crate::event::ShellEvent;
 use crate::event_bus::EventBus;
 use crate::runtime::ShellRuntime;
+use crate::input_method::InputMethodClient;
 use aurea_desktop_api::tiling::TilingSettingsController;
 
 /// Requests runtime shutdown through the event bus.
@@ -214,7 +215,36 @@ fn run_with_shutdown_handler(
         ));
     }
 
+    let trusted_connection = match trusted_input_method_connection {
+        Some(connection) => connection,
+        None => {
+            let _ = runtime.stop();
+            shutdown.request_shutdown();
+            let compositor_result = join_compositor_thread(compositor_thread);
+            compositor_result?;
+            return Err(ShellError::InitializationFailed(
+                "Compositor did not provide the trusted input-method connection",
+            ));
+        }
+    };
+
+    // The compositor is now dispatching Wayland requests, so the private
+    // client's initial registry roundtrip can complete safely.
+    let input_method_client = match InputMethodClient::spawn(trusted_connection) {
+        Ok(client) => client,
+        Err(error) => {
+            let _ = runtime.stop();
+            shutdown.request_shutdown();
+            let compositor_result = join_compositor_thread(compositor_thread);
+            compositor_result?;
+            return Err(ShellError::Compositor(error));
+        }
+    };
+
     let runtime_result = runtime.run_event_loop_with_interactions(receiver, interaction_receiver);
+
+    // Stop the private client before tearing down the compositor display.
+    drop(input_method_client);
 
     // Always request compositor shutdown before joining its thread.
     shutdown.request_shutdown();
