@@ -93,6 +93,13 @@ pub struct TerminalRuntime {
 }
 
 impl TerminalRuntime {
+    fn keyboard_mode(&self) -> KeyboardMode {
+        KeyboardMode {
+            application_cursor: self.screen.application_cursor_mode(),
+            bracketed_paste: self.screen.bracketed_paste_mode(),
+        }
+    }
+
     /// Start the user's configured login shell with a fresh screen model.
     pub fn spawn_configured(
         size: TerminalSize,
@@ -144,8 +151,10 @@ impl TerminalRuntime {
     /// The screen is resized first. If the PTY ioctl fails, the caller receives
     /// the error and can decide whether to retry; the new grid remains valid.
     pub fn resize(&mut self, size: TerminalSize) -> Result<(), TerminalRuntimeError> {
-        self.screen.resize(usize::from(size.rows()), usize::from(size.columns()))?;
+        let mut resized_screen = self.screen.clone();
+        resized_screen.resize(usize::from(size.rows()), usize::from(size.columns()))?;
         self.session.resize(size)?;
+        self.screen = resized_screen;
         Ok(())
     }
 
@@ -155,8 +164,10 @@ impl TerminalRuntime {
         geometry: TerminalGeometry,
     ) -> Result<(), TerminalRuntimeError> {
         let size = geometry.terminal_size();
-        self.screen.resize(usize::from(size.rows()), usize::from(size.columns()))?;
+        let mut resized_screen = self.screen.clone();
+        resized_screen.resize(usize::from(size.rows()), usize::from(size.columns()))?;
         self.session.resize_to_geometry(geometry)?;
+        self.screen = resized_screen;
         Ok(())
     }
 
@@ -167,11 +178,7 @@ impl TerminalRuntime {
         key: &KeyCode,
         modifiers: KeyModifiers,
     ) -> Result<(), TerminalRuntimeError> {
-        let mode = KeyboardMode {
-            application_cursor: self.screen.application_cursor_mode(),
-            bracketed_paste: self.screen.bracketed_paste_mode(),
-        };
-        let bytes = encode_key(key, modifiers, mode);
+        let bytes = encode_key(key, modifiers, self.keyboard_mode());
         if !bytes.is_empty() {
             self.send_input(&bytes)?;
         }
@@ -180,11 +187,12 @@ impl TerminalRuntime {
 
     /// Encode clipboard text according to the active bracketed-paste mode.
     pub fn paste(&self, text: &str) -> Result<(), TerminalRuntimeError> {
-        let mode = KeyboardMode {
-            application_cursor: self.screen.application_cursor_mode(),
-            bracketed_paste: self.screen.bracketed_paste_mode(),
-        };
-        self.send_input(&encode_paste(text, mode))
+        self.send_input(&encode_paste(text, self.keyboard_mode()))
+    }
+
+    /// Process the default bounded batch of already-buffered PTY events.
+    pub fn poll_pending(&mut self) -> Result<TerminalPoll, TerminalRuntimeError> {
+        self.poll(DEFAULT_POLL_EVENT_BUDGET)
     }
 
     /// Process at most `event_budget` already-buffered PTY events.
@@ -266,6 +274,25 @@ mod tests {
         apply_bytes(&mut screen, &mut parser, b"mR");
         assert_eq!(screen.cell(0, 0).unwrap().text, "R");
         assert_eq!(screen.cell(0, 0).unwrap().attributes.foreground, aurea_terminal_screen::TerminalColor::Indexed(1));
+    }
+
+    #[test]
+    fn screen_protocol_modes_drive_keyboard_and_paste_encoding() {
+        let mut parser = VtParser::new();
+        let mut screen = TerminalScreen::new(1, 8, 0).unwrap();
+        apply_bytes(&mut screen, &mut parser, b"\\x1b[?1h\\x1b[?2004h");
+        let mode = KeyboardMode {
+            application_cursor: screen.application_cursor_mode(),
+            bracketed_paste: screen.bracketed_paste_mode(),
+        };
+        assert_eq!(encode_key(&KeyCode::Up, KeyModifiers::default(), mode), b"\\x1bOA");
+        assert_eq!(
+            encode_paste("dato", mode),
+            b"\\x1b[200~dato\\x1b[201~"
+        );
+        apply_bytes(&mut screen, &mut parser, b"\\x1b[?1l\\x1b[?2004l");
+        assert!(!screen.application_cursor_mode());
+        assert!(!screen.bracketed_paste_mode());
     }
 
     #[test]
