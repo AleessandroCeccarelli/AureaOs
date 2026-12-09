@@ -167,8 +167,8 @@ mod tests {
     fn renders_text_and_moves_cursor_with_csi() {
         let mut vt = emulator();
         vt.feed("abc\x1b[2;4HZ");
-        assert_eq!(vt.screen().cell(0, 0).unwrap().character, 'a');
-        assert_eq!(vt.screen().cell(3, 1).unwrap().character, 'Z');
+        assert_eq!(vt.screen().cell(0, 0).unwrap().grapheme, "a");
+        assert_eq!(vt.screen().cell(3, 1).unwrap().grapheme, "Z");
     }
 
     #[test]
@@ -183,7 +183,7 @@ mod tests {
     fn clears_screen_and_ignores_osc_metadata() {
         let mut vt = emulator();
         vt.feed("old\x1b]0;title\x07new\x1b[2J");
-        assert_eq!(vt.screen().cell(0, 0).unwrap().character, ' ');
+        assert_eq!(vt.screen().cell(0, 0).unwrap().grapheme, " ");
     }
     #[test]
     fn standard_background_palette_uses_base_indices() {
