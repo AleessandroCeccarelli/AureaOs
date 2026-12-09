@@ -186,6 +186,11 @@ impl AureaCompositor {
                     self.desktop_interactions
                         .emoji_picker_search_controller()
                         .set_query("");
+                    // Clearing the field also discards any pending dead-key
+                    // composition so the next typed character starts cleanly.
+                    if let Some(compose) = self.emoji_compose.as_mut() {
+                        compose.reset();
+                    }
                 }
                 if let Some(backwards) = category_direction {
                     self.desktop_interactions
