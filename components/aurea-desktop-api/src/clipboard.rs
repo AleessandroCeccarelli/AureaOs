@@ -213,6 +213,7 @@ pub struct ClipboardTransferSender {
     terminal: Arc<AtomicBool>,
     cancelled: Arc<AtomicBool>,
     cancellation_error: Arc<Mutex<Option<ClipboardError>>>,
+    send_gate: Arc<Mutex<()>>,
 }
 
 impl Clone for ClipboardTransferSender {
@@ -222,6 +223,7 @@ impl Clone for ClipboardTransferSender {
             terminal: Arc::clone(&self.terminal),
             cancelled: Arc::clone(&self.cancelled),
             cancellation_error: Arc::clone(&self.cancellation_error),
+            send_gate: Arc::clone(&self.send_gate),
         }
     }
 }
@@ -235,12 +237,20 @@ impl ClipboardTransferSender {
         }
         let mut event = ClipboardTransferEvent::Chunk(bytes);
         loop {
-            if self.terminal.load(Ordering::Acquire) || self.cancelled.load(Ordering::Acquire)
-            {
-                return Err(ClipboardError::TransferClosed);
-            }
+            let result = {
+                let _gate = self
+                    .send_gate
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                if self.terminal.load(Ordering::Acquire)
+                    || self.cancelled.load(Ordering::Acquire)
+                {
+                    return Err(ClipboardError::TransferClosed);
+                }
+                self.sender.try_send(event)
+            };
 
-            match self.sender.try_send(event) {
+            match result {
                 Ok(()) => return Ok(()),
                 Err(TrySendError::Disconnected(_)) => {
                     return Err(ClipboardError::TransferClosed);
@@ -260,8 +270,11 @@ impl ClipboardTransferSender {
         if bytes.is_empty() || bytes.len() > MAX_CLIPBOARD_CHUNK_BYTES {
             return Err(ClipboardError::ChunkTooLarge);
         }
-        if self.terminal.load(Ordering::Acquire) || self.cancelled.load(Ordering::Acquire)
-        {
+        let _gate = self
+            .send_gate
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if self.terminal.load(Ordering::Acquire) || self.cancelled.load(Ordering::Acquire) {
             return Err(ClipboardError::TransferClosed);
         }
         self.sender
@@ -274,6 +287,10 @@ impl ClipboardTransferSender {
     /// Cancellation is non-blocking. If the bounded queue is full, the read
     /// stream observes the shared cancellation state before returning more data.
     pub fn cancel(&self, error: ClipboardError) -> Result<(), ClipboardError> {
+        let _gate = self
+            .send_gate
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         self.terminal
             .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
             .map_err(|_| ClipboardError::TransferClosed)?;
@@ -302,6 +319,10 @@ impl ClipboardTransferSender {
     }
 
     fn send_terminal(&self, event: ClipboardTransferEvent) -> Result<(), ClipboardError> {
+        let _gate = self
+            .send_gate
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         self.terminal
             .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
             .map_err(|_| ClipboardError::TransferClosed)?;
@@ -329,6 +350,7 @@ pub fn clipboard_read_stream() -> (ClipboardTransferSender, ClipboardReadStream)
             terminal: Arc::new(AtomicBool::new(false)),
             cancelled: Arc::clone(&cancelled),
             cancellation_error: Arc::clone(&cancellation_error),
+            send_gate: Arc::new(Mutex::new(())),
         },
         ClipboardReadStream {
             receiver,
