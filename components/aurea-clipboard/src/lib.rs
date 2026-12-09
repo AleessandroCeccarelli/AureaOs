@@ -590,7 +590,7 @@ impl ClipboardProvider for ClipboardService {
 mod tests {
     use super::*;
     use aurea_desktop_api::clipboard::{ClipboardTransferEvent, MAX_CLIPBOARD_CHUNK_BYTES};
-    use std::time::Duration;
+    use std::{sync::atomic::AtomicUsize, time::Duration};
 
     struct BytesSource(Vec<u8>);
 
