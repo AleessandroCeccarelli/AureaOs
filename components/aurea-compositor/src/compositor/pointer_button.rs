@@ -196,6 +196,9 @@ impl AureaCompositor {
                     self.desktop_interactions
                         .emoji_picker_search_controller()
                         .cycle_category(backwards);
+                    if let Some(compose) = self.emoji_compose.as_mut() {
+                        compose.reset();
+                    }
                 }
                 if button == BTN_LEFT {
                     if let Some(text) = selected_text {
