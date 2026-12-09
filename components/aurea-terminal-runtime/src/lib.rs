@@ -179,6 +179,15 @@ impl TerminalRuntime {
         Ok(())
     }
 
+    /// Queue committed text from the active Wayland input method as UTF-8.
+    ///
+    /// This path is intentionally separate from logical key encoding: composed
+    /// text, dead keys, IME candidates and Unicode input must not be reconstructed
+    /// from physical key events or altered by terminal modifier handling.
+    pub fn send_text(&self, text: &str) -> Result<(), TerminalRuntimeError> {
+        self.send_input(text.as_bytes())
+    }
+
     /// Encode a logical key using the modes most recently negotiated by the child.
     /// Super remains reserved for desktop shortcuts.
     pub fn send_key(
@@ -330,6 +339,25 @@ mod tests {
         assert!(runtime.screen().export_text().contains("AUREA_RUNTIME_OK"));
         assert_eq!(runtime.exit().and_then(|exit| exit.code), Some(7));
         assert!(runtime.output_closed());
+    }
+
+    #[test]
+    fn committed_text_is_forwarded_as_utf8_without_key_reencoding() {
+        let size = TerminalSize::new(24, 80, 800, 384).unwrap();
+        let mut runtime = TerminalRuntime::spawn(Path::new("/bin/sh"), size, 32).unwrap();
+        runtime.send_text("printf 'AUREA_TEXT_è🙂\\n'").unwrap();
+        runtime.send_key(&KeyCode::Enter, KeyModifiers::default()).unwrap();
+
+        for _ in 0..200 {
+            runtime.poll_pending().unwrap();
+            if runtime.screen().export_text().contains("AUREA_TEXT_è🙂") {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+
+        assert!(runtime.screen().export_text().contains("AUREA_TEXT_è🙂"));
+        runtime.close().unwrap();
     }
 
     #[test]
