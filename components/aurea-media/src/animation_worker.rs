@@ -44,7 +44,7 @@ struct AnimationRequest {
     response: SyncSender<Result<DecodedAnimation, DecodeError>>,
 }
 
-/// Endpoint non bloccante con coda limitata per decodifica APNG/WebP.
+/// Endpoint non bloccante con coda limitata per decodifica APNG/GIF/WebP.
 #[derive(Clone)]
 pub struct AnimationDecodeWorker {
     sender: SyncSender<AnimationRequest>,
