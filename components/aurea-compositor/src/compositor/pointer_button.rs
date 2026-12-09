@@ -112,6 +112,10 @@ impl AureaCompositor {
                     let artwork_x = (x - left) / panel_width * 256.0;
                     let artwork_y = (y - top) / panel_height * 160.0;
                     let search = self.desktop_interactions.emoji_picker_search_controller();
+                    let clear_search = button == BTN_LEFT
+                        && !search.query().is_empty()
+                        && (216.0..238.0).contains(&artwork_x)
+                        && (44.0..70.0).contains(&artwork_y);
                     let category_direction = if button == BTN_LEFT
                         && (76.0..100.0).contains(&artwork_y)
                         && (18.0..40.0).contains(&artwork_x)
@@ -162,12 +166,17 @@ impl AureaCompositor {
                     } else {
                         None
                     };
-                    Some((selected, category_direction))
+                    Some((selected, category_direction, clear_search))
                 });
 
-            if let Some((selected_text, category_direction)) = panel_hit {
+            if let Some((selected_text, category_direction, clear_search)) = panel_hit {
                 // The panel owns all pointer input inside its bounds. Arrow
                 // controls and emoji cells are the only active mouse targets.
+                if clear_search {
+                    self.desktop_interactions
+                        .emoji_picker_search_controller()
+                        .set_query("");
+                }
                 if let Some(backwards) = category_direction {
                     self.desktop_interactions
                         .emoji_picker_search_controller()
