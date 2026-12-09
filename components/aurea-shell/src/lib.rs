@@ -6,6 +6,7 @@
 //! Shell lifecycle and event coordination for AureaOS.
 
 pub mod app;
+mod input_method;
 pub mod config;
 pub mod desktop;
 pub mod dispatcher;
