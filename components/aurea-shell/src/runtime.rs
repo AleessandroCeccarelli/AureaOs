@@ -15,7 +15,7 @@ use aurea_human_interfaces::localization::Locale;
 use aurea_desktop_api::text_services::{TextInsertionOutcome, TextInsertionRequest};
 use crate::locale_preferences_store::LocalePreferencesStore;
 use crate::input_method::InputMethodClient;
-use crate::emoji_recents_store::EmojiRecentsStore;
+use aurea_text_services::TextServices;
 
 use aurea_power_manager::{
     LogindBackend, PowerManagerError, PowerRequestSnapshot, ShellConfirmationHandle,
@@ -70,7 +70,7 @@ pub struct ShellRuntime {
     last_power_result: Option<Result<PowerRequestSnapshot, PowerManagerError>>,
     power_confirmation_in_progress: bool,
     input_method_client: Option<InputMethodClient>,
-    emoji_recents: EmojiRecentsStore,
+    text_services: TextServices,
     emoji_recents_controller: Option<aurea_desktop_api::desktop_interaction::EmojiPickerRecentsController>,
 }
 
@@ -160,17 +160,25 @@ impl ShellRuntime {
             last_power_result: None,
             power_confirmation_in_progress: false,
             input_method_client: None,
-            emoji_recents: EmojiRecentsStore::load(),
+            text_services: TextServices::new(),
             emoji_recents_controller: None,
         }
     }
 
-    /// Connects persisted recent emoji to the compositor's frame-safe projection.
+    /// Shares the process-wide text provider with this Shell runtime.
+    pub(crate) fn attach_text_services(&mut self, services: TextServices) {
+        self.text_services = services;
+        if let Some(controller) = &self.emoji_recents_controller {
+            controller.set_entries(self.text_services.emoji().recent());
+        }
+    }
+
+    /// Connects the shared recent-emoji projection to the compositor.
     pub(crate) fn attach_emoji_recents_controller(
         &mut self,
         controller: aurea_desktop_api::desktop_interaction::EmojiPickerRecentsController,
     ) {
-        controller.set_entries(self.emoji_recents.entries().iter().cloned());
+        controller.set_entries(self.text_services.emoji().recent());
         self.emoji_recents_controller = Some(controller);
     }
 
@@ -194,19 +202,19 @@ impl ShellRuntime {
             .map(|client| client.commit_text(request))
             .unwrap_or(TextInsertionOutcome::Unavailable);
         if outcome == TextInsertionOutcome::Accepted {
-            if let Err(error) = self.emoji_recents.record(request.text()) {
+            if let Err(error) = self.text_services.emoji().record_accepted(request.text()) {
                 eprintln!("AureaOS: unable to persist Emoji Picker recent item: {error}");
             }
             if let Some(controller) = &self.emoji_recents_controller {
-                controller.set_entries(self.emoji_recents.entries().iter().cloned());
+                controller.set_entries(self.text_services.emoji().recent());
             }
         }
         outcome
     }
 
     /// Returns recently inserted emoji, most recent first.
-    pub fn recent_emojis(&self) -> &[String] {
-        self.emoji_recents.entries()
+    pub fn recent_emojis(&self) -> Vec<String> {
+        self.text_services.emoji().recent()
     }
 
     /// Stops the private protocol client before the compositor display is torn down.
