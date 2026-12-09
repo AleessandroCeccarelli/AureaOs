@@ -51,13 +51,13 @@ pub fn search_emoji(query: &str) -> impl Iterator<Item = &'static EmojiEntry> + 
     EMOJI_CATALOG.iter().filter(move |entry| {
         terms.is_empty()
             || terms.iter().all(|term| {
-                entry.glyph.contains(term)
-                    || entry.category.contains(term)
+                entry.glyph.contains(term.as_str())
+                    || entry.category.contains(term.as_str())
                     || EMOJI_CATEGORIES
                         .iter()
                         .find(|category| category.id == entry.category)
-                        .is_some_and(|category| category.label.to_lowercase().contains(term))
-                    || entry.keywords.iter().any(|keyword| keyword.contains(term))
+                        .is_some_and(|category| category.label.to_lowercase().contains(term.as_str()))
+                    || entry.keywords.iter().any(|keyword| keyword.contains(term.as_str()))
             })
     })
 }
