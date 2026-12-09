@@ -106,6 +106,25 @@ def rust_string(value: str) -> str:
     return json.dumps(value, ensure_ascii=False)
 
 
+def derive_skin_tone_variants(
+    unicode_entries: list[tuple[str, str]],
+) -> list[tuple[str, str]]:
+    """Return (base, variant) pairs only when the unmodified base is present."""
+    glyphs = {glyph for glyph, _ in unicode_entries}
+    variants: list[tuple[str, str]] = []
+    for glyph, _ in unicode_entries:
+        scalars = [ord(character) for character in glyph]
+        if not any(0x1F3FB <= scalar <= 0x1F3FF for scalar in scalars):
+            continue
+        base = "".join(
+            chr(scalar) for scalar in scalars
+            if not 0x1F3FB <= scalar <= 0x1F3FF
+        )
+        if base in glyphs and base != glyph:
+            variants.append((base, glyph))
+    return variants
+
+
 def generate(
     emoji_test: Path, cldr_sources: list[tuple[str, Path]]
 ) -> tuple[str, int, str, list[tuple[str, str]]]:
@@ -119,6 +138,7 @@ def generate(
         annotations_by_locale[0],
     )
     unicode_entries = read_unicode_emoji(emoji_test)
+    skin_tone_variants = derive_skin_tone_variants(unicode_entries)
     generated: list[Emoji] = []
     missing_names: list[str] = []
 
@@ -153,6 +173,18 @@ def generate(
             + ", keywords: &["
             + keywords
             + "] },"
+        )
+    lines.extend([
+        "];",
+        "pub const EMOJI_VARIANTS: &[EmojiVariant] = &[",
+    ])
+    for base_glyph, variant_glyph in skin_tone_variants:
+        lines.append(
+            "    EmojiVariant { base_glyph: "
+            + rust_string(base_glyph)
+            + ", glyph: "
+            + rust_string(variant_glyph)
+            + ", kind: EmojiVariantKind::SkinTone },"
         )
     lines.append("];")
     if missing_names:
@@ -227,7 +259,7 @@ def main() -> int:
         'cldr_source = "https://github.com/unicode-org/cldr"\n'
     )
     args.manifest.write_text(manifest, encoding="utf-8", newline="\n")
-    print(f"generated {count} emoji entries -> {args.output}")
+    print(f"generated {count} emoji entries and {len(skin_tone_variants)} skin-tone variants -> {args.output}")
     print(f"source manifest -> {args.manifest}")
     print(f"search languages: {', '.join(locale for locale, _ in cldr_sources)}")
     return 0
