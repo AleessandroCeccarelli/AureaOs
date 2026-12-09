@@ -60,8 +60,10 @@ impl InputMethodClient {
                 // Publish Unavailable on every worker exit path, including
                 // panics. The Shell must never leave the compositor showing
                 // a stale "ready to insert" state after the protocol dies.
-                let _availability_reset =
-                    InputMethodAvailabilityReset(worker_availability.clone());
+                let _availability_reset = InputMethodAvailabilityReset {
+                    availability: worker_availability.clone(),
+                    shared: Arc::clone(&worker_shared),
+                };
                 if let Err(error) =
                     run_client(stream, worker_shared, worker_availability, ready_sender.clone())
                 {
@@ -136,11 +138,22 @@ impl Drop for InputMethodClient {
     }
 }
 
-struct InputMethodAvailabilityReset(InputMethodAvailabilityController);
+struct InputMethodAvailabilityReset {
+    availability: InputMethodAvailabilityController,
+    shared: Arc<Mutex<SharedInputMethod>>,
+}
 
 impl Drop for InputMethodAvailabilityReset {
     fn drop(&mut self) {
-        self.0.set(InputMethodAvailability::Unavailable);
+        let mut state = self
+            .shared
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        state.active = false;
+        state.proxy = None;
+        state.connection = None;
+        self.availability
+            .set(InputMethodAvailability::Unavailable);
     }
 }
 
