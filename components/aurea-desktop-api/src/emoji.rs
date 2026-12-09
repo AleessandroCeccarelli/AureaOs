@@ -17,7 +17,7 @@ pub struct EmojiEntry {
 }
 
 /// A selected catalog emoji ready to be returned to any application client.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct EmojiSelection {
     glyph: String,
 }
@@ -81,7 +81,7 @@ pub const EMOJI_CATEGORIES: &[EmojiCategory] = &[
     EmojiCategory { id: "flags", label: "Flags" },
 ];
 
-/// The catalog is generated from pinned Unicode and CLDR source data.
+// The catalog is generated from pinned Unicode and CLDR source data.
 include!("emoji_catalog_generated.rs");
 
 /// Localized category aliases keep category discovery useful even when
