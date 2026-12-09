@@ -117,12 +117,9 @@ impl AureaCompositor {
                     {
                         let column = ((artwork_x - 18.0) / 36.0) as usize;
                         let row = ((artwork_y - 104.0) / 28.0) as usize;
-                        [
-                            "😀", "😂", "🥰", "👍", "❤️", "🎉",
-                            "😎", "🤔", "🙌", "😭", "🔥", "🚀",
-                        ]
-                        .get(row * 6 + column)
-                        .map(|glyph| (*glyph).to_owned())
+                        aurea_desktop_api::emoji::EMOJI_CATALOG
+                            .get(row * 6 + column)
+                            .map(|entry| entry.glyph.to_owned())
                     } else {
                         None
                     };
