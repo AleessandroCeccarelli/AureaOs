@@ -394,6 +394,38 @@ mod resize_tests {
     }
 
     #[test]
+    fn emoji_modifier_is_kept_in_one_double_width_cell() {
+        let mut grid = Grid::new(1, 8, 0).unwrap();
+        write_line(&mut grid, "👍🏽");
+        assert_eq!(grid.cell(0, 0).unwrap().text, "👍🏽");
+        assert_eq!(grid.cell(0, 0).unwrap().width, CellWidth::Double);
+        assert_eq!(grid.cell(0, 1).unwrap().width, CellWidth::Continuation);
+        assert_eq!(grid.cursor.column, 2);
+    }
+
+    #[test]
+    fn flag_and_zwj_family_are_single_grapheme_cells() {
+        let mut grid = Grid::new(2, 12, 0).unwrap();
+        write_line(&mut grid, "🇮🇹");
+        assert_eq!(grid.cell(0, 0).unwrap().text, "🇮🇹");
+        assert_eq!(grid.cell(0, 0).unwrap().width, CellWidth::Double);
+        write_line(&mut grid, "\n👨‍👩‍👧‍👦");
+        assert_eq!(grid.cell(1, 0).unwrap().text, "👨‍👩‍👧‍👦");
+        assert_eq!(grid.cell(1, 0).unwrap().width, CellWidth::Double);
+        assert_eq!(grid.cell(1, 1).unwrap().width, CellWidth::Continuation);
+    }
+
+    #[test]
+    fn variation_selector_expands_cell_and_reserves_continuation() {
+        let mut grid = Grid::new(1, 6, 0).unwrap();
+        write_line(&mut grid, "✈️");
+        assert_eq!(grid.cell(0, 0).unwrap().text, "✈️");
+        assert_eq!(grid.cell(0, 0).unwrap().width, CellWidth::Double);
+        assert_eq!(grid.cell(0, 1).unwrap().width, CellWidth::Continuation);
+        assert_eq!(grid.cursor.column, 2);
+    }
+
+    #[test]
     fn shrinking_height_moves_removed_top_rows_into_scrollback() {
         let mut grid = Grid::new(4, 8, 8).unwrap();
         write_line(&mut grid, "one\ntwo\nthree\nfour");
