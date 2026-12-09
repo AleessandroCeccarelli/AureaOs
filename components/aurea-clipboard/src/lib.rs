@@ -197,9 +197,14 @@ impl ClipboardService {
         }
     }
 
-    fn next_id(&self) -> ClipboardOfferId {
-        let value = self.next_offer.fetch_add(1, Ordering::Relaxed);
-        ClipboardOfferId::from_provider(value)
+    fn next_id(&self) -> Result<ClipboardOfferId, ClipboardError> {
+        let value = self
+            .next_offer
+            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |current| {
+                current.checked_add(1)
+            })
+            .map_err(|_| ClipboardError::TransportFailure)?;
+        Ok(ClipboardOfferId::from_provider(value))
     }
 
     fn prune_invalid_offer(&self, expected: Option<ClipboardOfferId>) {
@@ -276,7 +281,12 @@ impl ClipboardService {
         };
 
         let (sender, stream) = clipboard_read_stream();
-        let transfer_id = self.next_transfer.fetch_add(1, Ordering::Relaxed);
+        let transfer_id = self
+            .next_transfer
+            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |current| {
+                current.checked_add(1)
+            })
+            .map_err(|_| ClipboardError::TransportFailure)?;
         {
             let mut transfers = self
                 .active_transfers
@@ -387,9 +397,13 @@ impl ClipboardService {
 
 impl ClipboardProvider for ClipboardService {
     fn register_client(&self) -> Result<ClipboardClientId, ClipboardError> {
-        let id = ClipboardClientId::from_provider(
-            self.next_client.fetch_add(1, Ordering::Relaxed),
-        );
+        let client_value = self
+            .next_client
+            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |current| {
+                current.checked_add(1)
+            })
+            .map_err(|_| ClipboardError::TransportFailure)?;
+        let id = ClipboardClientId::from_provider(client_value);
         let mut state = self
             .state
             .write()
@@ -500,7 +514,7 @@ impl ClipboardProvider for ClipboardService {
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             let permissions = Self::client_permissions(&state, client)?;
             Self::permission_error(permissions.write)?;
-            let id = self.next_id();
+            let id = self.next_id()?;
             let metadata = ClipboardOffer::new(id, offer.mime_types().to_vec())?;
             let previous = state.active.replace(ActiveOffer {
                 id,
