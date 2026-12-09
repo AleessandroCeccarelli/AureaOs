@@ -94,6 +94,7 @@ pub struct TerminalScreen {
     style: CellStyle,
     scrollback: VecDeque<Vec<Cell>>,
     scrollback_limit: usize,
+    auto_wrap: bool,
 }
 
 impl TerminalScreen {
@@ -110,6 +111,7 @@ impl TerminalScreen {
             style: CellStyle::default(),
             scrollback: VecDeque::new(),
             scrollback_limit,
+            auto_wrap: true,
         }
     }
 
@@ -145,6 +147,10 @@ impl TerminalScreen {
         self.cursor_row = self.cursor_row.min(rows.saturating_sub(1));
     }
 
+    pub fn set_auto_wrap(&mut self, enabled: bool) {
+        self.auto_wrap = enabled;
+    }
+
     pub fn put_char(&mut self, character: char) {
         match character {
             '\r' => self.carriage_return(),
@@ -177,11 +183,25 @@ impl TerminalScreen {
             }
         }
 
-        let width = terminal_column_width(character);
+        let mut width = terminal_column_width(character);
         if width == 0 { return; }
+        if self.cursor_column >= self.columns {
+            if self.auto_wrap {
+                self.line_feed();
+                self.cursor_column = 0;
+            } else {
+                self.cursor_column = self.columns.saturating_sub(1);
+            }
+        }
         if self.cursor_column + width > self.columns {
-            self.line_feed();
-            self.cursor_column = 0;
+            if self.auto_wrap {
+                self.line_feed();
+                self.cursor_column = 0;
+            } else {
+                // A two-column glyph cannot be represented in the final cell.
+                // Use a one-column replacement rather than corrupting the row.
+                width = 1;
+            }
         }
 
         let index = self.cursor_row * self.columns + self.cursor_column;
@@ -202,6 +222,9 @@ impl TerminalScreen {
             };
         }
         self.cursor_column += width;
+        if !self.auto_wrap {
+            self.cursor_column = self.cursor_column.min(self.columns.saturating_sub(1));
+        }
     }
 
     fn clear_overlapping_grapheme(&mut self, column: usize, row: usize) {
