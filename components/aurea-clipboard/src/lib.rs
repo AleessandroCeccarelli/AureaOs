@@ -153,13 +153,15 @@ impl ClipboardProvider for ClipboardService {
             })
             .map_err(|_| ClipboardError::TransportFailure)?;
 
-        let active_transfers = Arc::clone(&self.active_transfers);
+        // Construct the permit before spawning so a thread-creation failure
+        // drops it with the unstarted closure and releases the concurrency slot.
+        let permit = TransferPermit(Arc::clone(&self.active_transfers));
         let mime_type = mime_type.clone();
         let (sender, stream) = clipboard_read_stream();
         thread::Builder::new()
             .name("aurea-clipboard-read".to_owned())
             .spawn(move || {
-                let _permit = TransferPermit(active_transfers);
+                let _permit = permit;
                 let failure_sender = sender.clone();
                 match source.stream(&mime_type, sender) {
                     Ok(()) => {
