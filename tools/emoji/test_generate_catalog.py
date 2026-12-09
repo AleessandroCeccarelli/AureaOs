@@ -28,6 +28,8 @@ class CatalogGeneratorTests(unittest.TestCase):
                 "1F600 ; minimally-qualified # 😀 E1.0 grinning face",
                 "# group: People & Body",
                 "1F44D ; fully-qualified # 👍 E0.6 thumbs up",
+                "1F44D 1F3FB ; fully-qualified # 👍🏻 E1.0 thumbs up: light skin tone",
+                "1F44D 1F3FD ; fully-qualified # 👍🏽 E1.0 thumbs up: medium skin tone",
                 "# group: Component",
                 "1F3FB ; component # 🏻 E1.0 light skin tone",
             ]), encoding="utf-8")
@@ -54,8 +56,10 @@ class CatalogGeneratorTests(unittest.TestCase):
                 emoji_test, [("en", english), ("it", italian)]
             )
 
-            self.assertEqual(count, 2)
+            self.assertEqual(count, 4)
             self.assertEqual([locale for locale, _ in hashes], ["en", "it"])
+            self.assertIn('EmojiVariant { base_glyph: "👍", glyph: "👍🏻", kind: EmojiVariantKind::SkinTone }', output)
+            self.assertIn('EmojiVariant { base_glyph: "👍", glyph: "👍🏽", kind: EmojiVariantKind::SkinTone }', output)
             self.assertEqual(output.count('glyph: "😀"'), 1)
             self.assertIn('category: "smileys-emotion"', output)
             self.assertIn('"grinning face"', output)
