@@ -843,7 +843,11 @@ impl SmithayDrmOutput {
             0_u64,
             |hash, byte| hash.wrapping_mul(31).wrapping_add(u64::from(byte)),
         );
-        let panel_revision = base_panel_revision ^ (locale_revision << 32) ^ emoji_query_revision;
+        let recents_revision = scene.emoji_picker_recents().iter().flat_map(|glyph| glyph.bytes()).fold(
+            0_u64,
+            |hash, byte| hash.wrapping_mul(31).wrapping_add(u64::from(byte)),
+        );
+        let panel_revision = base_panel_revision ^ (locale_revision << 32) ^ emoji_query_revision ^ recents_revision;
         let panel_key = DesktopIconTextureKey {
             asset_id: match panel {
                 DesktopPanelKind::Overview => "system:overview-panel",
@@ -868,6 +872,7 @@ impl SmithayDrmOutput {
                     active_workspace,
                     scene.locale(),
                     scene.emoji_picker_query(),
+                    scene.emoji_picker_recents(),
                 )?),
             );
         }
@@ -1740,6 +1745,7 @@ fn overview_panel_snapshot(
     active_workspace: usize,
     locale: Locale,
     emoji_query: &str,
+    emoji_recents: &[String],
 ) -> Result<ShmBufferSnapshot, String> {
     const WIDTH: usize = 256;
     const HEIGHT: usize = 160;
@@ -1982,18 +1988,23 @@ fn overview_panel_snapshot(
                 emoji_query
             };
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, query_label, 32, 61, 8.0, secondary)?;
-            let results: Vec<_> = aurea_desktop_api::emoji::search_emoji(emoji_query)
-                .take(12)
-                .collect();
-            let section_label = if emoji_query.is_empty() { "Frequently used" } else { "Search results" };
+            let results: Vec<String> = if emoji_query.is_empty() && !emoji_recents.is_empty() {
+                emoji_recents.iter().cloned().collect()
+            } else {
+                aurea_desktop_api::emoji::search_emoji(emoji_query)
+                    .take(12)
+                    .map(|entry| entry.glyph.to_owned())
+                    .collect()
+            };
+            let section_label = if emoji_query.is_empty() { "Recently used" } else { "Search results" };
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, section_label, 24, 88, 9.0, foreground)?;
             if results.is_empty() {
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, "No matching emoji", 32, 124, 9.0, secondary)?;
             } else {
-                for (index, entry) in results.iter().enumerate() {
+                for (index, glyph) in results.iter().enumerate() {
                     let x = 28 + (index % 6) * 36;
                     let y = 116 + (index / 6) * 28;
-                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, entry.glyph, x, y, 16.0, foreground)?;
+                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, glyph, x, y, 16.0, foreground)?;
                 }
             }
         }
