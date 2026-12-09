@@ -45,3 +45,36 @@ pub fn search_emoji(query: &str) -> impl Iterator<Item = &'static EmojiEntry> + 
             || entry.keywords.iter().any(|keyword| keyword.contains(query.as_str()))
     })
 }
+
+
+/// Builds the exact visible picker order: matching search results, or recent
+/// emoji followed by the remaining catalog when the query is empty.
+pub fn picker_entries<'a>(
+    query: &str,
+    recents: &'a [String],
+) -> Vec<&'static EmojiEntry> {
+    if !query.trim().is_empty() {
+        return search_emoji(query).take(12).collect();
+    }
+
+    let mut entries = Vec::with_capacity(12);
+    for glyph in recents {
+        if let Some(entry) = EMOJI_CATALOG.iter().find(|entry| entry.glyph == glyph) {
+            if !entries.iter().any(|existing: &&EmojiEntry| existing.glyph == entry.glyph) {
+                entries.push(entry);
+            }
+        }
+        if entries.len() == 12 {
+            return entries;
+        }
+    }
+    for entry in &EMOJI_CATALOG {
+        if !entries.iter().any(|existing: &&EmojiEntry| existing.glyph == entry.glyph) {
+            entries.push(entry);
+        }
+        if entries.len() == 12 {
+            break;
+        }
+    }
+    entries
+}
