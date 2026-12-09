@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Aurea Terminal Screen Model
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Renderer-independent terminal screen state.
+//!
+//! The crate owns cells, cursor, attributes, color interpretation, the active
+//! grid and bounded scrollback. It does not own PTYs, VT byte parsing, fonts,
+//! GPU resources, Wayland surfaces or UI widgets.
+
+mod attributes;
+mod cell;
+mod color;
+mod cursor;
+mod grid;
+mod screen;
+mod scrollback;
+
+pub use attributes::{CellAttributes, UnderlineStyle};
+pub use cell::{Cell, CellWidth};
+pub use color::TerminalColor;
+pub use cursor::Cursor;
+pub use grid::{GridError, MAX_GRID_CELLS};
+pub use screen::TerminalScreen;
+pub use scrollback::Scrollback;

@@ -67,12 +67,13 @@ These candidates are deliberately separated: PTY/process lifecycle, VT parsing a
 1. Establish `aurea-terminal-core` and `aurea-terminal-vt` as separate crates with private OS/parser adapters.
 2. Implement PTY lifecycle, configured-shell resolution, resize, input/output workers, cancellation and child reaping.
 3. Translate the upstream VTE parser callbacks into stable Aurea-owned actions with bounded input batches.
-4. Implement an Aurea-owned screen model and VT performer with tests for split UTF-8/escape sequences.
-5. Implement scrollback, selection, clipboard source transfer and complete export semantics.
-6. Select and prototype the native Wayland application presentation stack against Aurea Human Interfaces and accessibility requirements.
-7. Implement tabs/windows and connect them to independent core sessions.
-8. Integrate the application into the AureaOS KIWI image and validate on the Live ISO.
-9. Add Aurea Diagnostics integration only after the terminal works as a standalone Linux terminal.
+4. Implement the independent `aurea-terminal-screen` grid, cell, color, cursor and scrollback model; keep Unicode width/grapheme handling separate from rendering.
+5. Implement complete VT action semantics in the screen performer, including alternate screen, DEC modes, scrolling regions and terminal replies.
+6. Implement selection, clipboard source transfer and complete export semantics.
+7. Select and prototype the native Wayland application presentation stack against Aurea Human Interfaces and accessibility requirements.
+8. Implement tabs/windows and connect them to independent core sessions.
+9. Integrate the application into the AureaOS KIWI image and validate on the Live ISO.
+10. Add Aurea Diagnostics integration only after the terminal works as a standalone Linux terminal.
 
 ## Acceptance criteria
 

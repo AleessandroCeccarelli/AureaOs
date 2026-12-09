@@ -1,0 +1,299 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Aurea Terminal Screen Model
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Fixed-size terminal grid and primitive cursor/scroll operations.
+
+use unicode_segmentation::UnicodeSegmentation;
+use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
+
+use crate::{Cell, CellAttributes, CellWidth, Cursor, Scrollback};
+
+/// Hard upper bound to avoid pathological allocations from terminal resize.
+pub const MAX_GRID_CELLS: usize = 1_000_000;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GridError {
+    EmptyDimensions,
+    GridTooLarge,
+}
+
+impl std::fmt::Display for GridError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::EmptyDimensions => formatter.write_str("terminal grid dimensions must be non-zero"),
+            Self::GridTooLarge => formatter.write_str("terminal grid exceeds the configured cell limit"),
+        }
+    }
+}
+
+impl std::error::Error for GridError {}
+
+#[derive(Debug, Clone)]
+pub(crate) struct Grid {
+    rows: usize,
+    columns: usize,
+    cells: Vec<Cell>,
+    pub cursor: Cursor,
+    saved_cursor: Cursor,
+    pub attributes: CellAttributes,
+    pub scrollback: Scrollback,
+    wraparound: bool,
+    origin_mode: bool,
+    scroll_top: usize,
+    scroll_bottom: usize,
+}
+
+impl Grid {
+    pub fn new(rows: usize, columns: usize, scrollback_lines: usize) -> Result<Self, GridError> {
+        if rows == 0 || columns == 0 { return Err(GridError::EmptyDimensions); }
+        let count = rows.checked_mul(columns).ok_or(GridError::GridTooLarge)?;
+        if count > MAX_GRID_CELLS { return Err(GridError::GridTooLarge); }
+        Ok(Self {
+            rows,
+            columns,
+            cells: vec![Cell::default(); count],
+            cursor: Cursor::new(),
+            saved_cursor: Cursor::new(),
+            attributes: CellAttributes::default(),
+            scrollback: Scrollback::new(scrollback_lines),
+            wraparound: true,
+            origin_mode: false,
+            scroll_top: 0,
+            scroll_bottom: rows - 1,
+        })
+    }
+
+    pub fn rows(&self) -> usize { self.rows }
+    pub fn columns(&self) -> usize { self.columns }
+    pub fn cells(&self) -> &[Cell] { &self.cells }
+
+    fn index(&self, row: usize, column: usize) -> usize { row * self.columns + column }
+
+    pub fn cell(&self, row: usize, column: usize) -> Option<&Cell> {
+        (row < self.rows && column < self.columns).then(|| &self.cells[self.index(row, column)])
+    }
+
+    pub fn write_char(&mut self, character: char) {
+        let char_width = UnicodeWidthChar::width(character).unwrap_or(1);
+        if char_width == 0 || character == '\u{200d}' || self.previous_ends_joiner() || self.is_regional_pair(character) {
+            self.append_to_previous(character);
+            return;
+        }
+
+        if self.cursor.wrap_pending {
+            if self.wraparound {
+                self.cursor.column = 0;
+                self.line_feed();
+            }
+            self.cursor.wrap_pending = false;
+        }
+
+        let width = UnicodeWidthStr::width(character.encode_utf8(&mut [0; 4]));
+        let width = width.clamp(1, 2);
+        if width == 2 && self.cursor.column + 1 >= self.columns {
+            if self.wraparound {
+                self.cursor.column = 0;
+                self.line_feed();
+            } else {
+                return;
+            }
+        }
+
+        self.clear_wide_at(self.cursor.row, self.cursor.column);
+        let index = self.index(self.cursor.row, self.cursor.column);
+        self.cells[index] = Cell {
+            text: character.to_string(),
+            width: if width == 2 { CellWidth::Double } else { CellWidth::Single },
+            attributes: self.attributes,
+        };
+        if width == 2 {
+            let continuation = self.index(self.cursor.row, self.cursor.column + 1);
+            self.cells[continuation] = Cell::continuation(self.attributes);
+        }
+
+        if self.cursor.column + width >= self.columns {
+            self.cursor.column = self.columns - 1;
+            self.cursor.wrap_pending = true;
+        } else {
+            self.cursor.column += width;
+        }
+    }
+
+    fn previous_ends_joiner(&self) -> bool {
+        if self.cursor.column == 0 && !self.cursor.wrap_pending { return false; }
+        let column = if self.cursor.wrap_pending { self.cursor.column } else { self.cursor.column - 1 };
+        self.cell(self.cursor.row, column).is_some_and(|cell| cell.text.ends_with('\u{200d}'))
+    }
+
+    fn is_regional_pair(&self, character: char) -> bool {
+        let code = character as u32;
+        let is_regional = (0x1F1E6..=0x1F1FF).contains(&code);
+        if !is_regional || self.cursor.column == 0 { return false; }
+        let previous = self.cell(self.cursor.row, self.cursor.column - 1);
+        previous.is_some_and(|cell| {
+            cell.text.chars().count() == 1
+                && cell.text.chars().next().is_some_and(|c| (0x1F1E6..=0x1F1FF).contains(&(c as u32)))
+        })
+    }
+
+    fn append_to_previous(&mut self, character: char) {
+        let column = if self.cursor.wrap_pending { self.cursor.column } else { self.cursor.column.saturating_sub(1) };
+        let row = self.cursor.row;
+        if let Some(cell) = self.cells.get_mut(row * self.columns + column) {
+            if cell.width != CellWidth::Continuation {
+                cell.text.push(character);
+                let width = UnicodeWidthStr::width(cell.text.as_str()).clamp(1, 2);
+                cell.width = if width == 2 { CellWidth::Double } else { CellWidth::Single };
+            }
+        }
+    }
+
+    fn clear_wide_at(&mut self, row: usize, column: usize) {
+        let index = self.index(row, column);
+        if self.cells[index].width == CellWidth::Continuation && column > 0 {
+            self.cells[index - 1] = Cell::blank(self.attributes);
+        } else if self.cells[index].width == CellWidth::Double && column + 1 < self.columns {
+            self.cells[index + 1] = Cell::blank(self.attributes);
+        }
+    }
+
+    pub fn carriage_return(&mut self) {
+        self.cursor.column = 0;
+        self.cursor.wrap_pending = false;
+    }
+
+    pub fn line_feed(&mut self) {
+        self.cursor.wrap_pending = false;
+        if self.cursor.row == self.scroll_bottom {
+            self.scroll_up(1);
+        } else {
+            self.cursor.row = (self.cursor.row + 1).min(self.rows - 1);
+        }
+    }
+
+    pub fn reverse_index(&mut self) {
+        if self.cursor.row == self.scroll_top {
+            self.scroll_down(1);
+        } else {
+            self.cursor.row = self.cursor.row.saturating_sub(1);
+        }
+    }
+
+    pub fn backspace(&mut self) {
+        self.cursor.wrap_pending = false;
+        self.cursor.column = self.cursor.column.saturating_sub(1);
+    }
+
+    pub fn move_cursor(&mut self, row: usize, column: usize) {
+        let base = if self.origin_mode { self.scroll_top } else { 0 };
+        self.cursor.row = (base + row).min(if self.origin_mode { self.scroll_bottom } else { self.rows - 1 });
+        self.cursor.column = column.min(self.columns - 1);
+        self.cursor.wrap_pending = false;
+    }
+
+    pub fn move_relative(&mut self, rows: isize, columns: isize) {
+        let row = self.cursor.row.saturating_add_signed(rows);
+        let column = self.cursor.column.saturating_add_signed(columns);
+        self.move_cursor(row, column);
+    }
+
+    pub fn save_cursor(&mut self) { self.saved_cursor = self.cursor; }
+    pub fn restore_cursor(&mut self) {
+        self.cursor = self.saved_cursor;
+        self.cursor.row = self.cursor.row.min(self.rows - 1);
+        self.cursor.column = self.cursor.column.min(self.columns - 1);
+    }
+
+    pub fn set_scroll_region(&mut self, top: usize, bottom: usize) {
+        if top < bottom && bottom < self.rows {
+            self.scroll_top = top;
+            self.scroll_bottom = bottom;
+            self.move_cursor(0, 0);
+        }
+    }
+
+    pub fn set_origin_mode(&mut self, enabled: bool) {
+        self.origin_mode = enabled;
+        self.move_cursor(0, 0);
+    }
+
+    pub fn set_wraparound(&mut self, enabled: bool) {
+        self.wraparound = enabled;
+        if !enabled { self.cursor.wrap_pending = false; }
+    }
+
+    pub fn scroll_up(&mut self, count: usize) {
+        for _ in 0..count.min(self.rows) {
+            let start = self.scroll_top * self.columns;
+            let end = (self.scroll_top + 1) * self.columns;
+            let removed: Vec<Cell> = self.cells.drain(start..end).collect();
+            self.cells.splice((self.scroll_bottom * self.columns)..(self.scroll_bottom * self.columns), vec![Cell::default(); self.columns]);
+            if self.scroll_top == 0 && self.scroll_bottom == self.rows - 1 {
+                self.scrollback.push(removed);
+            }
+        }
+    }
+
+    pub fn scroll_down(&mut self, count: usize) {
+        for _ in 0..count.min(self.rows) {
+            let start = self.scroll_bottom * self.columns;
+            let end = (self.scroll_bottom + 1) * self.columns;
+            self.cells.drain(start..end);
+            self.cells.splice(self.scroll_top * self.columns..self.scroll_top * self.columns, vec![Cell::default(); self.columns]);
+        }
+    }
+
+    pub fn erase_line(&mut self, mode: u16) {
+        let start = self.index(self.cursor.row, 0);
+        let cursor = self.index(self.cursor.row, self.cursor.column);
+        let end = start + self.columns;
+        let range = match mode { 1 => start..=cursor, 2 => start..end, _ => cursor..end };
+        for index in range { self.cells[index] = Cell::blank(self.attributes); }
+    }
+
+    pub fn erase_display(&mut self, mode: u16) {
+        let cursor = self.index(self.cursor.row, self.cursor.column);
+        match mode {
+            1 => for index in 0..=cursor { self.cells[index] = Cell::blank(self.attributes); },
+            2 => self.cells.fill(Cell::blank(self.attributes)),
+            3 => self.scrollback.clear(),
+            _ => for index in cursor..self.cells.len() { self.cells[index] = Cell::blank(self.attributes); },
+        }
+    }
+
+    pub fn resize(&mut self, rows: usize, columns: usize) -> Result<(), GridError> {
+        if rows == 0 || columns == 0 { return Err(GridError::EmptyDimensions); }
+        let count = rows.checked_mul(columns).ok_or(GridError::GridTooLarge)?;
+        if count > MAX_GRID_CELLS { return Err(GridError::GridTooLarge); }
+
+        let mut next = vec![Cell::default(); count];
+        for row in 0..rows.min(self.rows) {
+            for column in 0..columns.min(self.columns) {
+                next[row * columns + column] = self.cells[self.index(row, column)].clone();
+            }
+        }
+        self.rows = rows;
+        self.columns = columns;
+        self.cells = next;
+        self.cursor.row = self.cursor.row.min(rows - 1);
+        self.cursor.column = self.cursor.column.min(columns - 1);
+        self.cursor.wrap_pending = false;
+        self.scroll_top = 0;
+        self.scroll_bottom = rows - 1;
+        Ok(())
+    }
+
+    pub fn reset(&mut self) {
+        self.cells.fill(Cell::default());
+        self.cursor = Cursor::new();
+        self.saved_cursor = Cursor::new();
+        self.attributes = CellAttributes::default();
+        self.scrollback.clear();
+        self.wraparound = true;
+        self.origin_mode = false;
+        self.scroll_top = 0;
+        self.scroll_bottom = self.rows - 1;
+    }
+}

@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# AureaOS — Aurea Terminal Screen Model
+# Copyright (C) 2026 Alessandro Ceccarelli
+
+[package]
+name = "aurea-terminal-screen"
+version = "0.1.0"
+edition = "2024"
+description = "Renderer-independent terminal grid, cells and scrollback for AureaOS"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+aurea-terminal-vt = { path = "../aurea-terminal-vt" }
+unicode-segmentation = "1.12"
+unicode-width = "=0.2.2"
