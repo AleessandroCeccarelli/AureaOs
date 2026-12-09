@@ -52,22 +52,7 @@ jobs:
         run: cargo check -p aurea-compositor
       - name: Verify locked compositor build
         run: cargo check --locked -p aurea-compositor
-      - name: Open dependency and lockfile pull request
-        uses: peter-evans/create-pull-request@v7
-        with:
-          branch: automation/freetype-color-emoji
-          base: ${{ inputs.target_ref }}
-          delete-branch: false
-          commit-message: "feat(compositor): add FreeType color emoji dependency"
-          title: "Add FreeType support for color emoji"
-          body: |
-            ## Summary
-            - Add the pinned `freetype-rs 0.38.0` binding to the compositor.
-            - Resolve and commit the workspace lockfile using Fedora 45.
-            - Verify the compositor dependency graph with `cargo check --locked`.
-
-            This PR prepares the native dependency only. Color glyph loading and
-            dispatch remain a separate implementation step.
-          add-paths: |
-            components/aurea-compositor/Cargo.toml
-            Cargo.lock
+      - name: Report successful dependency validation
+        run: |
+          echo "FreeType dependency resolution and locked compositor build succeeded."
+          echo "The dependency change is maintained through the repository review workflow."
