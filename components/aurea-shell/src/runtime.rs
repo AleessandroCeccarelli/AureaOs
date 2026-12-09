@@ -14,6 +14,7 @@ use std::{
 use aurea_human_interfaces::localization::Locale;
 use crate::locale_preferences_store::LocalePreferencesStore;
 use crate::input_method::InputMethodClient;
+use crate::emoji_recents_store::EmojiRecentsStore;
 
 use aurea_power_manager::{
     LogindBackend, PowerManagerError, PowerRequestSnapshot, ShellConfirmationHandle,
@@ -68,6 +69,7 @@ pub struct ShellRuntime {
     last_power_result: Option<Result<PowerRequestSnapshot, PowerManagerError>>,
     power_confirmation_in_progress: bool,
     input_method_client: Option<InputMethodClient>,
+    emoji_recents: EmojiRecentsStore,
 }
 
 impl ShellRuntime {
@@ -156,6 +158,7 @@ impl ShellRuntime {
             last_power_result: None,
             power_confirmation_in_progress: false,
             input_method_client: None,
+            emoji_recents: EmojiRecentsStore::load(),
         }
     }
 
@@ -169,10 +172,22 @@ impl ShellRuntime {
     /// The input-method protocol rejects this operation while no application
     /// text input is active. The caller must not fall back to synthetic keys or
     /// implicit clipboard insertion.
-    pub fn commit_text_from_input_panel(&self, text: &str) -> bool {
-        self.input_method_client
+    pub fn commit_text_from_input_panel(&mut self, text: &str) -> bool {
+        let committed = self
+            .input_method_client
             .as_ref()
-            .is_some_and(|client| client.commit_text(text))
+            .is_some_and(|client| client.commit_text(text));
+        if committed {
+            if let Err(error) = self.emoji_recents.record(text) {
+                tracing::warn!(%error, "Unable to persist Emoji Picker recent item");
+            }
+        }
+        committed
+    }
+
+    /// Returns recently inserted emoji, most recent first.
+    pub fn recent_emojis(&self) -> &[String] {
+        self.emoji_recents.entries()
     }
 
     /// Stops the private protocol client before the compositor display is torn down.
