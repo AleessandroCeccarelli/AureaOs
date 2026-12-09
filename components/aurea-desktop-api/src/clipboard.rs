@@ -66,7 +66,7 @@ impl ClipboardMimeType {
 }
 
 /// Current clipboard permission state for one operation.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ClipboardPermission {
     /// The provider may perform the requested operation.
     Granted,
@@ -75,6 +75,7 @@ pub enum ClipboardPermission {
     /// Access was explicitly denied or revoked.
     Denied,
     /// No clipboard provider is currently available.
+    #[default]
     Unavailable,
 }
 
@@ -176,13 +177,13 @@ impl ClipboardTransferSender {
             .map_err(map_send_error)
     }
 
-    pub fn finish(self) -> Result<(), ClipboardError> {
+    pub fn finish(&self) -> Result<(), ClipboardError> {
         self.sender
             .try_send(ClipboardTransferEvent::Finished)
             .map_err(map_send_error)
     }
 
-    pub fn fail(self, error: ClipboardError) -> Result<(), ClipboardError> {
+    pub fn fail(&self, error: ClipboardError) -> Result<(), ClipboardError> {
         self.sender
             .try_send(ClipboardTransferEvent::Failed(error))
             .map_err(map_send_error)
@@ -229,9 +230,26 @@ pub trait ClipboardProvider: Send + Sync {
     ///
     /// The provider becomes responsible for serving its representations and
     /// for releasing the source when it is superseded, cleared or revoked.
-    fn write(&self, offer: ClipboardWriteOffer) -> Result<ClipboardOfferId, ClipboardError>;
+    fn write(
+        &self,
+        offer: ClipboardWriteOffer,
+        source: std::sync::Arc<dyn ClipboardWriteSource>,
+    ) -> Result<ClipboardOfferId, ClipboardError>;
 
     fn clear(&self) -> Result<(), ClipboardError>;
+}
+
+/// Application-owned source for one clipboard offer.
+///
+/// The provider invokes this callback on a worker when a client requests one
+/// of the advertised MIME representations. Implementations must stream bounded
+/// chunks and must not retain a UI-thread borrow.
+pub trait ClipboardWriteSource: Send + Sync {
+    fn stream(
+        &self,
+        mime_type: &ClipboardMimeType,
+        sink: ClipboardTransferSender,
+    ) -> Result<(), ClipboardError>;
 }
 
 /// A new clipboard selection supplied by an authorized application.
