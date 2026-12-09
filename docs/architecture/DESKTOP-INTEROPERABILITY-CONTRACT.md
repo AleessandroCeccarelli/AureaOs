@@ -164,11 +164,13 @@ The following families are the intended common platform surface. This list defin
 
 ### Clipboard contract
 
-The public Rust contract lives in `aurea-desktop-api::clipboard`. It defines MIME-typed offers, opaque offer generations, explicit read/write permission states, typed failures and bounded incremental read streams. Payload bytes are never included in clipboard snapshots or diagnostic metadata.
+The public Rust contract lives in `aurea-desktop-api::clipboard`. It defines MIME-typed offers, opaque offer generations, explicit read/write permission states, typed failures, bounded incremental read streams and cooperative cancellation. Payload bytes are never included in clipboard snapshots or diagnostic metadata.
 
-The provider is the single authority for clipboard ownership, user consent, history policy, source lifetime and revocation. An offer identifier is only a freshness token; it is not proof of permission. Every read and write must authenticate the requesting client and enforce the current policy. A stale offer must fail explicitly.
+The in-process `aurea-clipboard` provider owns the active offer, source lifetime, permission state and transfer registry. The compositor's Wayland `SelectionHandler` mirrors application-owned clipboard selections into that provider. A Smithay adapter requests each MIME representation through a private Unix stream and forwards it to the provider's bounded worker stream. Replaced, cleared, dead or revoked sources invalidate their offer generation; active reads are cancelled before source teardown.
 
-Transfers use chunks no larger than 64 KiB and a bounded queue of eight chunks. Producers use non-blocking admission and handle backpressure or disconnection explicitly. Consumers perform stream reads on worker threads, not on the graphical event loop. Providers must signal completion or a typed failure; they must never silently truncate data. This transport-neutral contract does not itself implement the Wayland data-device bridge, clipboard history UI, portal/IPC endpoint or a running provider; those integrations remain separate implementation work.
+Transfers use chunks no larger than 64 KiB, a bounded queue of eight chunks and a maximum of eight concurrent read workers. Producers apply cancellable backpressure; consumers read off the graphical event loop. Completion, failure, stale offers, source teardown and permission revocation are explicit.
+
+**Remaining security boundary:** the current provider permission state is session-wide. Before exposing the raw provider to untrusted application processes, add authenticated per-client identities and grants at the trusted broker/portal boundary. Clipboard history UI and a public IPC/portal transport are also separate work; they are not claimed as implemented by this in-process provider.
 
 ### Text and emoji contract
 
