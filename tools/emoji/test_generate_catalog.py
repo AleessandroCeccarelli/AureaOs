@@ -16,11 +16,12 @@ SPEC.loader.exec_module(MODULE)
 
 
 class CatalogGeneratorTests(unittest.TestCase):
-    def test_reads_fully_qualified_sequences_and_cldr_terms(self):
+    def test_reads_fully_qualified_sequences_and_merges_locales(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             emoji_test = root / "emoji-test.txt"
-            annotations = root / "en.xml"
+            english = root / "en.xml"
+            italian = root / "it.xml"
             emoji_test.write_text("\n".join([
                 "# group: Smileys & Emotion",
                 "1F600 ; fully-qualified # 😀 E1.0 grinning face",
@@ -30,7 +31,7 @@ class CatalogGeneratorTests(unittest.TestCase):
                 "# group: Component",
                 "1F3FB ; component # 🏻 E1.0 light skin tone",
             ]), encoding="utf-8")
-            annotations.write_text(
+            english.write_text(
                 '<ldml><annotations>'
                 '<annotation cp="😀" type="tts">grinning face</annotation>'
                 '<annotation cp="😀">smile | happy</annotation>'
@@ -39,13 +40,27 @@ class CatalogGeneratorTests(unittest.TestCase):
                 '</annotations></ldml>',
                 encoding="utf-8",
             )
+            italian.write_text(
+                '<ldml><annotations>'
+                '<annotation cp="😀" type="tts">faccina sorridente</annotation>'
+                '<annotation cp="😀">sorriso | felice</annotation>'
+                '<annotation cp="👍" type="tts">pollice in su</annotation>'
+                '<annotation cp="👍">approvazione | mi piace</annotation>'
+                '</annotations></ldml>',
+                encoding="utf-8",
+            )
 
-            output, count, _, _ = MODULE.generate(emoji_test, annotations, "en")
+            output, count, _, hashes = MODULE.generate(
+                emoji_test, [("en", english), ("it", italian)]
+            )
 
             self.assertEqual(count, 2)
+            self.assertEqual([locale for locale, _ in hashes], ["en", "it"])
             self.assertEqual(output.count('glyph: "😀"'), 1)
             self.assertIn('category: "smileys-emotion"', output)
-            self.assertIn('"grinning face", "smile", "happy"', output)
+            self.assertIn('"grinning face"', output)
+            self.assertIn('"faccina sorridente"', output)
+            self.assertIn('"sorriso"', output)
             self.assertIn('glyph: "👍"', output)
             self.assertNotIn('glyph: "🏻"', output)
 
@@ -57,7 +72,14 @@ class CatalogGeneratorTests(unittest.TestCase):
             emoji_test.write_text("# group: Component\n", encoding="utf-8")
             annotations.write_text("<ldml/>", encoding="utf-8")
             with self.assertRaises(ValueError):
-                MODULE.generate(emoji_test, annotations, "en")
+                MODULE.generate(emoji_test, [("en", annotations)])
+
+    def test_rejects_no_cldr_sources(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            emoji_test = Path(temporary) / "emoji-test.txt"
+            emoji_test.write_text("# group: Component\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                MODULE.generate(emoji_test, [])
 
 
 if __name__ == "__main__":
