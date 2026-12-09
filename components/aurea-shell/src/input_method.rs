@@ -39,6 +39,7 @@ struct SharedInputMethod {
 /// by the compositor. It never consults WAYLAND_DISPLAY or the public socket.
 pub(crate) struct InputMethodClient {
     shared: Arc<Mutex<SharedInputMethod>>,
+    availability: Option<InputMethodAvailabilityController>,
     wake_stream: UnixStream,
     worker: Option<JoinHandle<()>>,
 }
