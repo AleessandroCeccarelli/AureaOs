@@ -11,6 +11,7 @@
 //! event loop and must never be silently truncated.
 
 use std::sync::mpsc::{self, Receiver, SyncSender, TryRecvError, TrySendError};
+use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
 use std::time::Duration;
 
 /// Maximum number of MIME representations in one clipboard offer.
@@ -164,11 +165,12 @@ impl ClipboardReadStream {
 /// Provider-side sender for an incremental clipboard read stream.
 pub struct ClipboardTransferSender {
     sender: SyncSender<ClipboardTransferEvent>,
+    terminal: Arc<AtomicBool>,
 }
 
 impl Clone for ClipboardTransferSender {
     fn clone(&self) -> Self {
-        Self { sender: self.sender.clone() }
+        Self { sender: self.sender.clone(), terminal: Arc::clone(&self.terminal) }
     }
 }
 
@@ -178,6 +180,9 @@ impl ClipboardTransferSender {
     pub fn send_chunk(&self, bytes: Vec<u8>) -> Result<(), ClipboardError> {
         if bytes.is_empty() || bytes.len() > MAX_CLIPBOARD_CHUNK_BYTES {
             return Err(ClipboardError::ChunkTooLarge);
+        }
+        if self.terminal.load(Ordering::Acquire) {
+            return Err(ClipboardError::TransferClosed);
         }
         self.sender
             .send(ClipboardTransferEvent::Chunk(bytes))
@@ -189,21 +194,27 @@ impl ClipboardTransferSender {
         if bytes.is_empty() || bytes.len() > MAX_CLIPBOARD_CHUNK_BYTES {
             return Err(ClipboardError::ChunkTooLarge);
         }
+        if self.terminal.load(Ordering::Acquire) {
+            return Err(ClipboardError::TransferClosed);
+        }
         self.sender
             .try_send(ClipboardTransferEvent::Chunk(bytes))
             .map_err(map_send_error)
     }
 
     pub fn finish(&self) -> Result<(), ClipboardError> {
-        self.sender
-            .send(ClipboardTransferEvent::Finished)
-            .map_err(|_| ClipboardError::TransferClosed)
+        self.send_terminal(ClipboardTransferEvent::Finished)
     }
 
     pub fn fail(&self, error: ClipboardError) -> Result<(), ClipboardError> {
-        self.sender
-            .send(ClipboardTransferEvent::Failed(error))
-            .map_err(|_| ClipboardError::TransferClosed)
+        self.send_terminal(ClipboardTransferEvent::Failed(error))
+    }
+
+    fn send_terminal(&self, event: ClipboardTransferEvent) -> Result<(), ClipboardError> {
+        self.terminal
+            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+            .map_err(|_| ClipboardError::TransferClosed)?;
+        self.sender.send(event).map_err(|_| ClipboardError::TransferClosed)
     }
 }
 
@@ -218,7 +229,7 @@ fn map_send_error<T>(error: TrySendError<T>) -> ClipboardError {
 pub fn clipboard_read_stream() -> (ClipboardTransferSender, ClipboardReadStream) {
     let (sender, receiver) = mpsc::sync_channel(CLIPBOARD_TRANSFER_QUEUE_CHUNKS);
     (
-        ClipboardTransferSender { sender },
+        ClipboardTransferSender { sender, terminal: Arc::new(AtomicBool::new(false)) },
         ClipboardReadStream { receiver },
     )
 }

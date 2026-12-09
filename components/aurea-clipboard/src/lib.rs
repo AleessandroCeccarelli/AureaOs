@@ -124,10 +124,15 @@ impl ClipboardProvider for ClipboardService {
             .name("aurea-clipboard-read".to_owned())
             .spawn(move || {
                 let failure_sender = sender.clone();
-                if let Err(error) = source.stream(mime_type, sender) {
-                    // Never log payload metadata; still terminate the consumer
-                    // stream with an explicit typed failure.
-                    let _ = failure_sender.fail(error);
+                match source.stream(mime_type, sender) {
+                    Ok(()) => {
+                        let _ = failure_sender.finish();
+                    }
+                    Err(error) => {
+                        // Never log payload metadata; still terminate the consumer
+                        // stream with an explicit typed failure.
+                        let _ = failure_sender.fail(error);
+                    }
                 }
             })
             .map_err(|_| ClipboardError::TransportFailure)?;
