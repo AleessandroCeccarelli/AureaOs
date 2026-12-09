@@ -365,6 +365,18 @@ impl AureaCompositor {
         compositor
     }
 
+    /// Authorizes the compositor-created Shell input-method connection.
+    ///
+    /// The caller must pass the ClientId returned by inserting the private
+    /// socket-pair endpoint into this display. Never derive authorization from
+    /// process credentials, UID, PID, or the public Wayland socket.
+    pub(crate) fn authorize_trusted_input_method_client(&self, client_id: ClientId) {
+        *self
+            .trusted_input_method_client
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(client_id);
+    }
+
     /// Returns the Smithay shared-memory protocol state.
     pub(crate) fn wayland_shm_state(&self) -> &ShmState {
         &self.shm_state
