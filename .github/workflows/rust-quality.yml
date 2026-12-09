@@ -45,6 +45,7 @@ jobs:
 
       - name: Generate canonical Rust formatting patch
         run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git init
           git add -A
           git -c user.name="AureaOS CI" -c user.email="ci@aureaos.invalid" commit --allow-empty -m "CI formatting baseline"
