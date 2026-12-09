@@ -95,9 +95,9 @@ impl ClipboardMimeType {
         });
         if value.is_empty()
             || value.len() > MAX_CLIPBOARD_MIME_TYPE_BYTES
-            || value
-                .bytes()
-                .any(|byte| byte.is_ascii_control() || byte.is_ascii_whitespace())
+            // Control characters are never valid, but spaces are permitted
+            // inside quoted MIME parameter values (for example, name="Aurea OS").
+            || value.bytes().any(|byte| byte.is_ascii_control())
             || !valid_media_type
             || !valid_parameters
         {
