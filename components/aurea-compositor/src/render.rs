@@ -61,6 +61,7 @@ pub struct RenderScene<'a> {
     context_menu: Option<DesktopContextMenuLayout>,
     active_panel: Option<DesktopPanelKind>,
     emoji_picker_query: String,
+    emoji_picker_recents: Vec<String>,
     power_confirmation: Option<PowerConfirmationPresentation>,
     workspace_osd: Option<u8>,
     workspace_transition: Option<(f64, i8)>,
@@ -159,6 +160,7 @@ impl<'a> RenderScene<'a> {
             context_menu: None,
             active_panel: None,
             emoji_picker_query: String::new(),
+            emoji_picker_recents: Vec::new(),
             power_confirmation: None,
             workspace_osd: None,
             workspace_transition: None,
@@ -302,6 +304,17 @@ impl<'a> RenderScene<'a> {
     pub fn with_emoji_picker_query(mut self, query: String) -> Self {
         self.emoji_picker_query = query.chars().take(64).collect();
         self
+    }
+
+    /// Captures the recent emoji list for this render frame.
+    pub fn with_emoji_picker_recents(mut self, entries: Vec<String>) -> Self {
+        self.emoji_picker_recents = entries.into_iter().take(12).collect();
+        self
+    }
+
+    /// Returns recent emoji in most-recently-used order.
+    pub fn emoji_picker_recents(&self) -> &[String] {
+        &self.emoji_picker_recents
     }
 
     /// Returns the search query captured for this render frame.
