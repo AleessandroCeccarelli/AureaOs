@@ -809,6 +809,21 @@ mod tests {
     use super::*;
 
     #[test]
+    fn input_method_availability_is_shared_and_defaults_to_unavailable() {
+        let (sender, receiver) = desktop_interaction_channel();
+        let shell = receiver.input_method_availability_controller();
+        let compositor = sender.input_method_availability_controller();
+
+        assert_eq!(compositor.snapshot(), InputMethodAvailability::Unavailable);
+        shell.set(InputMethodAvailability::Inactive);
+        assert_eq!(compositor.snapshot(), InputMethodAvailability::Inactive);
+        shell.set(InputMethodAvailability::Active);
+        assert_eq!(compositor.snapshot(), InputMethodAvailability::Active);
+        shell.set(InputMethodAvailability::Unavailable);
+        assert_eq!(compositor.snapshot(), InputMethodAvailability::Unavailable);
+    }
+
+    #[test]
     fn active_locale_projection_is_shared_between_shell_and_compositor() {
         let (sender, receiver) = desktop_interaction_channel();
         let shell_locale = receiver.active_locale_controller();
