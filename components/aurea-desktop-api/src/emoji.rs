@@ -16,6 +16,20 @@ pub struct EmojiEntry {
     pub keywords: &'static [&'static str],
 }
 
+/// Describes a Unicode-defined variant relationship for the picker.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EmojiVariantKind {
+    SkinTone,
+}
+
+/// A variant remains attached to its base emoji rather than becoming a category.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EmojiVariant {
+    pub base_glyph: &'static str,
+    pub glyph: &'static str,
+    pub kind: EmojiVariantKind,
+}
+
 /// A stable picker category and its localized-ready display label.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct EmojiCategory {
@@ -63,6 +77,13 @@ pub fn search_emoji(query: &str) -> impl Iterator<Item = &'static EmojiEntry> + 
 }
 
 
+
+/// Returns Unicode-defined variants belonging to a base emoji.
+pub fn emoji_variants(base_glyph: &str) -> impl Iterator<Item = &'static EmojiVariant> {
+    EMOJI_VARIANTS
+        .iter()
+        .filter(move |variant| variant.base_glyph == base_glyph)
+}
 
 /// Returns a category label in the active AureaOS interface language.
 ///
