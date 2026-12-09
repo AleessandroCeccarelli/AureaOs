@@ -668,6 +668,14 @@ mod tests {
     fn mime_types_are_validated_and_preserved() {
         let mime = ClipboardMimeType::new("text/plain;charset=utf-8").unwrap();
         assert_eq!(mime.as_str(), "text/plain;charset=utf-8");
+
+        let quoted_parameter =
+            ClipboardMimeType::new(r#"text/plain;name="Aurea OS clipboard""#).unwrap();
+        assert_eq!(
+            quoted_parameter.as_str(),
+            r#"text/plain;name="Aurea OS clipboard""#
+        );
+
         assert_eq!(
             ClipboardMimeType::new("text plain"),
             Err(ClipboardError::InvalidMimeType)
