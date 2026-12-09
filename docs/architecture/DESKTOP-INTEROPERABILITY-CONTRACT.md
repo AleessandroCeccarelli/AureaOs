@@ -212,3 +212,35 @@ The implementation must move the final authorization and delivery decision into 
 6. The channel must wake or promptly service the compositor loop, have bounded waiting/cancellation behavior, and fail closed on compositor shutdown or a disconnected requester. It must never block the compositor event-loop thread waiting for Shell.
 
 This is an implementation decision, not a claim that the channel or direct delivery path already exists. The existing private input-method client may remain responsible for availability and input-method lifecycle reporting, but it must not be treated as the final authorization boundary for insertion. Any future third-party text-insertion API must route through the same provider and permission checks rather than exposing the compositor's internal seat handles.
+
+### Text services implementation layout
+
+The first implementation is an in-process service core with explicit platform adapters. It is not a new daemon and it does not expose private compositor handles to applications.
+
+| Path | Ownership |
+|---|---|
+| `components/aurea-desktop-api/src/text_services.rs` | Stable, technology-independent requests, focus-generation tokens, availability and typed outcomes. |
+| `components/aurea-desktop-api/src/emoji.rs` | Public emoji value types and selection contracts only; no provider state or UI behavior. |
+| `components/aurea-text-services/Cargo.toml` | New workspace crate; depends on `aurea-desktop-api`, never on Smithay, Shell, Human Interfaces or a renderer. |
+| `components/aurea-text-services/src/lib.rs` | Service facade and capability composition. |
+| `components/aurea-text-services/src/text/` | Bounded insertion orchestration, request lifecycle and provider-independent text behavior. |
+| `components/aurea-text-services/src/emoji/` | Canonical catalog data, localized search/ranking, categories, variants and shared recents provider/store. |
+| `components/aurea-text-services/src/stickers/` | Future sticker catalog, metadata, licensing and selection contracts; implemented only when the catalog is ready. |
+| `components/aurea-text-services/src/animation/` | Future animation metadata and playback policy; decoding remains in `aurea-media`. |
+| `components/aurea-compositor/src/server/text_insertion.rs` | Calloop request source, bounded admission, focus-generation validation, active text-input lookup and Wayland delivery. |
+| `components/aurea-compositor/src/compositor/text_focus.rs` | Compositor-owned focus generation and focus snapshot; updated by Smithay's `SeatHandler::focus_changed`. |
+| `components/aurea-shell/src/runtime.rs` | Picker presentation and service-client orchestration; it does not own the canonical catalog or final insertion authority. |
+| `components/aurea-shell/src/emoji_recents_store.rs` | Retired after recents persistence has moved to the shared text-services provider. |
+
+The service crate owns the canonical catalog and reusable search/selection behavior so first-party applications cannot drift into separate emoji datasets. Public value types remain in `aurea-desktop-api`; service implementation details do not leak into that contract crate. The compositor may depend on the service crate for catalog queries needed by its native picker, but the service crate must never depend on the compositor.
+
+The first-party runtime will construct one shared service instance and pass narrow, cloneable capability handles to the Shell and other native clients. Shared recents and catalog state have one owner; compositor rendering receives read-only snapshots through API controllers. The initial service runs in-process, while the future third-party IPC server will wrap the same service facade rather than reimplementing its behavior.
+
+The compositor adapter uses Smithay 0.7's public seat/text-input APIs and Calloop's asynchronous channel source. The channel's admission policy must cap outstanding requests independently of the underlying MPSC implementation. Requests carry a compositor-issued focus-generation token captured when the user selects an item; stale requests are rejected. The compositor event-loop thread performs the final active-target check and sends the text-input-v3 `commit_string` and `done` events as one serialized operation. No synchronous wait is permitted on the compositor thread.
+
+The private input-method-v2 connection is retained only for availability/lifecycle compatibility during migration. It is not used as the final text-delivery path and is removed only after the new provider is integrated and the old path is no longer needed.
+
+The existing animated-media decoder and bounded worker in `aurea-media` remain the single decoding implementation. Text Services may describe and authorize animated assets, but must not add a second GIF/APNG/WebP decoder or renderer. The compositor's existing animated-media renderer remains the presentation adapter.
+
+The third-party IPC/SDK is deliberately a later transport layer. The in-process service facade and public API contracts must be transport-neutral so the IPC server can reuse them without exposing Rust internals or Smithay objects.
+
