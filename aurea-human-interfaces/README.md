@@ -48,7 +48,7 @@ There is no parallel `assets/` directory: reusable assets have one canonical hom
 
 ## Current asset inventory
 
-- **Application icons:** coordinated complete-tile and transparent-symbol SVG variants exist for Quaero, Fides, Aurea Wallet, Aurea Store and Aurea Time.
+- **Application icons:** coordinated complete-tile and transparent-symbol SVG variants exist for Quaero, Fides, Aurea Wallet, Aurea Store, Aurea Time and Aurea Terminal.
 - **Launcher identity:** dedicated complete-tile and transparent-symbol SVG variants exist under `icons/source/system/`.
 - **Folder artwork:** Fides folder family v5 provides 14 semantic locations, light/dark variants and open/drop states.
 - **System symbols:** a curated Fluent UI subset contains 89 concepts and 178 SVG variants.
