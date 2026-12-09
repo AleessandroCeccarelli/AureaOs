@@ -1746,6 +1746,10 @@ fn overview_panel_snapshot(
         },
         DesktopPanelKind::SystemSettings => [243, 243, 243, 250],
         DesktopPanelKind::PowerConfirmation => [250, 250, 250, 252],
+        DesktopPanelKind::EmojiPicker => match theme {
+            DesktopTheme::Light => [249, 249, 249, 248],
+            DesktopTheme::Dark => [38, 38, 38, 244],
+        },
         DesktopPanelKind::ContextMenu => [249, 249, 249, 248],
     };
     let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
