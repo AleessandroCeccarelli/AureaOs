@@ -17,10 +17,9 @@ use std::sync::{
 use std::thread;
 
 use aurea_desktop_api::clipboard::{
-    ClipboardError, ClipboardMimeType, ClipboardOffer, ClipboardOfferId,
-    ClipboardPermission, ClipboardProvider, ClipboardReadStream, ClipboardSnapshot,
-    ClipboardTransferSender, ClipboardWriteOffer, ClipboardWriteSource,
-    clipboard_read_stream,
+    ClipboardError, ClipboardMimeType, ClipboardOffer, ClipboardOfferId, ClipboardPermission,
+    ClipboardProvider, ClipboardReadStream, ClipboardSnapshot, ClipboardTransferSender,
+    ClipboardWriteOffer, ClipboardWriteSource, clipboard_read_stream,
 };
 
 /// Maximum concurrent clipboard reads serviced by worker threads.
@@ -92,19 +91,17 @@ impl ClipboardService {
     }
 
     /// Updates the trusted session policy and returns whether it changed.
-    pub fn set_permissions(
-        &self,
-        read: ClipboardPermission,
-        write: ClipboardPermission,
-    ) -> bool {
+    pub fn set_permissions(&self, read: ClipboardPermission, write: ClipboardPermission) -> bool {
         let (revoked_source, revoke_reads) = {
-            let mut state = self.state.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+            let mut state = self
+                .state
+                .write()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             if state.read_permission == read && state.write_permission == write {
                 return false;
             }
-            let revoke_reads =
-                state.read_permission == ClipboardPermission::Granted
-                    && read != ClipboardPermission::Granted;
+            let revoke_reads = state.read_permission == ClipboardPermission::Granted
+                && read != ClipboardPermission::Granted;
             state.read_permission = read;
             state.write_permission = write;
 
@@ -151,7 +148,10 @@ impl ClipboardService {
 
     fn prune_invalid_offer(&self, expected: Option<ClipboardOfferId>) {
         let candidate = {
-            let state = self.state.read().unwrap_or_else(std::sync::PoisonError::into_inner);
+            let state = self
+                .state
+                .read()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             state.active.as_ref().and_then(|offer| {
                 expected
                     .is_none_or(|id| id == offer.id)
@@ -162,10 +162,8 @@ impl ClipboardService {
         let Some((id, source)) = candidate else {
             return;
         };
-        let valid = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            source.is_valid()
-        }))
-        .unwrap_or(false);
+        let valid = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| source.is_valid()))
+            .unwrap_or(false);
         if valid {
             return;
         }
@@ -187,11 +185,7 @@ impl ClipboardService {
         }
     }
 
-    fn cancel_transfers(
-        &self,
-        offer: Option<ClipboardOfferId>,
-        error: ClipboardError,
-    ) {
+    fn cancel_transfers(&self, offer: Option<ClipboardOfferId>, error: ClipboardError) {
         let senders = {
             let transfers = self
                 .active_transfers
@@ -230,7 +224,10 @@ impl ClipboardProvider for ClipboardService {
         let source = {
             let state = self.state.read().unwrap_or_else(std::sync::PoisonError::into_inner);
             Self::permission_error(state.read_permission)?;
-            let offer = state.active.as_ref().ok_or(ClipboardError::ProviderUnavailable)?;
+            let offer = state
+                .active
+                .as_ref()
+                .ok_or(ClipboardError::ProviderUnavailable)?;
             if offer.id != offer_id {
                 return Err(ClipboardError::OfferChanged);
             }
@@ -264,7 +261,10 @@ impl ClipboardProvider for ClipboardService {
         let validation = {
             let state = self.state.read().unwrap_or_else(std::sync::PoisonError::into_inner);
             Self::permission_error(state.read_permission).and_then(|()| {
-                let active = state.active.as_ref().ok_or(ClipboardError::ProviderUnavailable)?;
+                let active = state
+                    .active
+                    .as_ref()
+                    .ok_or(ClipboardError::ProviderUnavailable)?;
                 if active.id != offer_id {
                     return Err(ClipboardError::OfferChanged);
                 }
@@ -330,7 +330,11 @@ impl ClipboardProvider for ClipboardService {
             Self::permission_error(state.write_permission)?;
             let id = self.next_id();
             let metadata = ClipboardOffer::new(id, offer.mime_types().to_vec())?;
-            let previous = state.active.replace(ActiveOffer { id, metadata, source });
+            let previous = state.active.replace(ActiveOffer {
+                id,
+                metadata,
+                source,
+            });
             (id, previous)
         };
 
@@ -367,8 +371,8 @@ impl ClipboardProvider for ClipboardService {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::time::Duration;
     use aurea_desktop_api::clipboard::{ClipboardTransferEvent, MAX_CLIPBOARD_CHUNK_BYTES};
+    use std::time::Duration;
 
     struct BytesSource(Vec<u8>);
 
@@ -386,15 +390,22 @@ mod tests {
     }
 
     fn offer() -> ClipboardWriteOffer {
-        ClipboardWriteOffer::new(vec![ClipboardMimeType::new("text/plain;charset=utf-8").unwrap()])
-            .unwrap()
+        ClipboardWriteOffer::new(vec![
+            ClipboardMimeType::new("text/plain;charset=utf-8").unwrap(),
+        ])
+        .unwrap()
     }
 
     #[test]
     fn writes_offer_and_reads_its_payload_asynchronously() {
         let service = ClipboardService::new();
         service.set_permissions(ClipboardPermission::Granted, ClipboardPermission::Granted);
-        let id = service.write(offer(), Arc::new(BytesSource("AureaOS".as_bytes().to_vec()))).unwrap();
+        let id = service
+            .write(
+                offer(),
+                Arc::new(BytesSource("AureaOS".as_bytes().to_vec())),
+            )
+            .unwrap();
         let mime = ClipboardMimeType::new("text/plain;charset=utf-8").unwrap();
         let stream = service.read(id, &mime).unwrap();
         assert_eq!(
@@ -413,7 +424,9 @@ mod tests {
         service.set_permissions(ClipboardPermission::Granted, ClipboardPermission::Granted);
         let payload = vec![0x5a; MAX_CLIPBOARD_CHUNK_BYTES * 20 + 17];
         let expected_len = payload.len();
-        let id = service.write(offer(), Arc::new(BytesSource(payload))).unwrap();
+        let id = service
+            .write(offer(), Arc::new(BytesSource(payload)))
+            .unwrap();
         let mime = ClipboardMimeType::new("text/plain;charset=utf-8").unwrap();
         let stream = service.read(id, &mime).unwrap();
 
@@ -488,10 +501,18 @@ mod tests {
     fn stale_offer_and_unsupported_mime_are_rejected() {
         let service = ClipboardService::new();
         service.set_permissions(ClipboardPermission::Granted, ClipboardPermission::Granted);
-        let id = service.write(offer(), Arc::new(BytesSource(vec![1]))).unwrap();
+        let id = service
+            .write(offer(), Arc::new(BytesSource(vec![1])))
+            .unwrap();
         let mime = ClipboardMimeType::new("text/plain").unwrap();
-        assert!(matches!(service.read(ClipboardOfferId::from_provider(id.value() + 1), &mime), Err(ClipboardError::OfferChanged)));
-        assert!(matches!(service.read(id, &mime), Err(ClipboardError::UnsupportedMimeType)));
+        assert!(matches!(
+            service.read(ClipboardOfferId::from_provider(id.value() + 1), &mime),
+            Err(ClipboardError::OfferChanged)
+        ));
+        assert!(matches!(
+            service.read(id, &mime),
+            Err(ClipboardError::UnsupportedMimeType)
+        ));
     }
 
     #[test]
@@ -499,9 +520,15 @@ mod tests {
         let service = ClipboardService::new();
         let id = service.write(offer(), Arc::new(BytesSource(vec![1]))).unwrap();
         let mime = ClipboardMimeType::new("text/plain;charset=utf-8").unwrap();
-        assert!(matches!(service.read(id, &mime), Err(ClipboardError::PermissionRequired)));
+        assert!(matches!(
+            service.read(id, &mime),
+            Err(ClipboardError::PermissionRequired)
+        ));
         service.set_permissions(ClipboardPermission::Denied, ClipboardPermission::Granted);
-        assert!(matches!(service.read(id, &mime), Err(ClipboardError::PermissionDenied)));
+        assert!(matches!(
+            service.read(id, &mime),
+            Err(ClipboardError::PermissionDenied)
+        ));
     }
 
     struct CancellationAwareSource;
@@ -523,7 +550,9 @@ mod tests {
     fn read_permission_revocation_cancels_in_flight_transfer_without_erasing_offer() {
         let service = ClipboardService::new();
         service.set_permissions(ClipboardPermission::Granted, ClipboardPermission::Granted);
-        let id = service.write(offer(), Arc::new(CancellationAwareSource)).unwrap();
+        let id = service
+            .write(offer(), Arc::new(CancellationAwareSource))
+            .unwrap();
         let mime = ClipboardMimeType::new("text/plain;charset=utf-8").unwrap();
         let stream = service.read(id, &mime).unwrap();
 
@@ -544,7 +573,9 @@ mod tests {
         let mime = ClipboardMimeType::new("text/plain;charset=utf-8").unwrap();
         let stream = service.read(id, &mime).unwrap();
 
-        service.write(offer(), Arc::new(CancellationAwareSource)).unwrap();
+        service
+            .write(offer(), Arc::new(CancellationAwareSource))
+            .unwrap();
 
         assert_eq!(
             stream.recv_timeout(Duration::from_secs(1)).unwrap(),
@@ -607,7 +638,10 @@ mod tests {
         service.set_permissions(ClipboardPermission::Granted, ClipboardPermission::Granted);
         let cancellations = Arc::new(AtomicUsize::new(0));
         service
-            .write(offer(), Arc::new(CancelTrackingSource(Arc::clone(&cancellations))))
+            .write(
+                offer(),
+                Arc::new(CancelTrackingSource(Arc::clone(&cancellations))),
+            )
             .unwrap();
 
         service.set_permissions(ClipboardPermission::Granted, ClipboardPermission::Denied);
@@ -624,10 +658,16 @@ mod tests {
         let second_cancellations = Arc::new(AtomicUsize::new(0));
 
         service
-            .write(offer(), Arc::new(CancelTrackingSource(Arc::clone(&first_cancellations))))
+            .write(
+                offer(),
+                Arc::new(CancelTrackingSource(Arc::clone(&first_cancellations))),
+            )
             .unwrap();
         service
-            .write(offer(), Arc::new(CancelTrackingSource(Arc::clone(&second_cancellations))))
+            .write(
+                offer(),
+                Arc::new(CancelTrackingSource(Arc::clone(&second_cancellations))),
+            )
             .unwrap();
 
         assert_eq!(first_cancellations.load(Ordering::Acquire), 1);
@@ -641,8 +681,12 @@ mod tests {
     fn replacing_and_clearing_offer_updates_the_single_authoritative_snapshot() {
         let service = ClipboardService::new();
         service.set_permissions(ClipboardPermission::Granted, ClipboardPermission::Granted);
-        let first = service.write(offer(), Arc::new(BytesSource(vec![1]))).unwrap();
-        let second = service.write(offer(), Arc::new(BytesSource(vec![2]))).unwrap();
+        let first = service
+            .write(offer(), Arc::new(BytesSource(vec![1])))
+            .unwrap();
+        let second = service
+            .write(offer(), Arc::new(BytesSource(vec![2])))
+            .unwrap();
         assert_ne!(first, second);
         assert_eq!(service.snapshot().offer.unwrap().id(), second);
         service.clear().unwrap();
