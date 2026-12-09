@@ -84,6 +84,7 @@ fn run_with_shutdown_handler(
         }
     }
     let (interaction_sender, interaction_receiver) = desktop_interaction_channel();
+    let input_method_availability = interaction_receiver.input_method_availability_controller();
     runtime.attach_emoji_recents_controller(interaction_receiver.emoji_picker_recents_controller());
     interaction_sender.active_locale_controller().set(config.locale.language_tag());
     runtime
@@ -227,7 +228,7 @@ fn run_with_shutdown_handler(
 
     // The compositor is now dispatching Wayland requests, so the private
     // client's initial registry roundtrip can complete safely.
-    let input_method_client = match InputMethodClient::spawn(trusted_connection) {
+    let input_method_client = match InputMethodClient::spawn(trusted_connection, input_method_availability) {
         Ok(client) => client,
         Err(error) => {
             let _ = runtime.stop();
