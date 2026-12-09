@@ -163,6 +163,23 @@ pub struct AppearanceSnapshot {
     pub high_contrast: bool,
 }
 
+impl AppearanceSnapshot {
+    /// Projects the canonical session accessibility preferences onto the
+    /// visual accessibility fields consumed by appearance-aware clients.
+    ///
+    /// Accessibility remains the source of truth for these overlapping
+    /// preferences. Theme, palette and form identity are left unchanged.
+    pub fn apply_accessibility(
+        mut self,
+        accessibility: &crate::accessibility::AccessibilitySnapshot,
+    ) -> Self {
+        self.reduced_motion = accessibility.reduce_motion;
+        self.reduced_transparency = accessibility.reduce_transparency;
+        self.high_contrast = accessibility.high_contrast;
+        self
+    }
+}
+
 /// Read-only application contract for system appearance changes.
 ///
 /// Implementations must provide an initial snapshot and notify subscribers
@@ -291,6 +308,47 @@ mod tests {
         AppearanceController, AppearanceProvider, AppearanceSnapshot, ColorScheme,
         ThemePreference,
     };
+
+
+    #[test]
+    fn accessibility_projection_updates_only_visual_accessibility_fields() {
+        let appearance = AppearanceSnapshot {
+            preference: ThemePreference::Dark,
+            color_scheme: ColorScheme::Dark,
+            ..AppearanceSnapshot::default()
+        };
+        let accessibility = crate::accessibility::AccessibilitySnapshot {
+            reduce_motion: true,
+            reduce_transparency: true,
+            high_contrast: true,
+            text_scale_percent: 125,
+            ..crate::accessibility::AccessibilitySnapshot::default()
+        };
+
+        let resolved = appearance.apply_accessibility(&accessibility);
+        assert!(resolved.reduced_motion);
+        assert!(resolved.reduced_transparency);
+        assert!(resolved.high_contrast);
+        assert_eq!(resolved.preference, ThemePreference::Dark);
+        assert_eq!(resolved.color_scheme, ColorScheme::Dark);
+    }
+
+    #[test]
+    fn accessibility_projection_clears_visual_preferences_when_disabled() {
+        let appearance = AppearanceSnapshot {
+            reduced_motion: true,
+            reduced_transparency: true,
+            high_contrast: true,
+            ..AppearanceSnapshot::default()
+        };
+        let resolved = appearance.apply_accessibility(
+            &crate::accessibility::AccessibilitySnapshot::default(),
+        );
+
+        assert!(!resolved.reduced_motion);
+        assert!(!resolved.reduced_transparency);
+        assert!(!resolved.high_contrast);
+    }
 
     #[test]
     fn subscribers_receive_initial_snapshot_and_subsequent_changes() {
