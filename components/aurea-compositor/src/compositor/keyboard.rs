@@ -307,7 +307,13 @@ impl AureaCompositor {
                                 search.reset_variant_selection();
                                 let _ = compositor.desktop_interactions.send(
                                     aurea_desktop_api::desktop_interaction::DesktopInteraction::CommitInputText {
-                                        text,
+                                        selection: match aurea_desktop_api::emoji::EmojiSelection::from_glyph(text) {
+                                            Some(selection) => selection,
+                                            None => {
+                                                tracing::warn!("Emoji Picker rejected a selection outside the shared catalog");
+                                                return FilterResult::Intercept(());
+                                            }
+                                        },
                                     },
                                 );
                             }
