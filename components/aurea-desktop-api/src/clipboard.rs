@@ -385,10 +385,12 @@ pub fn clipboard_read_stream() -> (ClipboardTransferSender, ClipboardReadStream)
 
 /// Application-facing provider contract.
 ///
-/// Implementations must authenticate the caller and enforce user consent,
-/// focus/source policy and revocation. An offer ID is a freshness token, not
-/// an authorization credential. Providers must reject stale IDs and must not
-/// expose clipboard contents through snapshots, logs or diagnostic telemetry.
+/// This is a trusted in-process capability, not an application-facing IPC
+/// endpoint. The owning Shell/broker must authenticate applications before
+/// exposing operations. Session permission state is enforced here; per-client
+/// identities and grants belong to the next broker integration. An offer ID is
+/// a freshness token, not an authorization credential. Providers must reject
+/// stale IDs and must not expose payloads through snapshots or diagnostics.
 pub trait ClipboardProvider: Send + Sync {
     fn snapshot(&self) -> ClipboardSnapshot;
 
