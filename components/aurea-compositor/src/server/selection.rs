@@ -106,8 +106,13 @@ impl SelectionHandler for AureaCompositor {
 
         // Wayland clients may repeat MIME atoms. Keep the public offer valid
         // and deterministic while discarding malformed identifiers.
+        let offered_mime_types = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            source.mime_types()
+        }))
+        .unwrap_or_default();
+
         let mut mime_types = Vec::new();
-        for value in source.mime_types() {
+        for value in offered_mime_types {
             if let Ok(mime_type) = ClipboardMimeType::new(value) {
                 if !mime_types.contains(&mime_type) {
                     mime_types.push(mime_type);
@@ -121,7 +126,11 @@ impl SelectionHandler for AureaCompositor {
         };
 
         let write_source = Arc::new(WaylandClipboardSource { source });
-        let _ = provider.write(offer, write_source);
+        if provider.write(offer, write_source).is_err() {
+            // Do not leave a previous application's offer visible when the
+            // newly selected source cannot be accepted by the system policy.
+            let _ = provider.clear();
+        }
     }
 }
 
