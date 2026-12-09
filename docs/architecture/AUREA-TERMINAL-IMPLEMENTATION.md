@@ -3,7 +3,7 @@
 # Aurea Terminal — implementation architecture
 
 - Product target: AureaOS Roma 1.0.
-- Runtime target: Fedora Linux 45, x86_64, native Wayland session only.
+- Runtime target: AureaOS Roma, Linux x86_64, native Wayland session only.
 - Language: Rust.
 - Status: implementation plan; the application and its runtime are not yet implemented.
 
@@ -29,7 +29,7 @@ No PTY reads, process waits, parser work on unbounded output, clipboard transfer
 
 ## Initial dependency evaluation
 
-The following crates are approved as implementation candidates, subject to Fedora 45 CI, license/dependency audit and API review before they become pinned workspace dependencies:
+The following crates are approved as implementation candidates, subject to AureaOS Linux CI, license/dependency audit and API review before they become pinned workspace dependencies:
 
 - **portable-pty 0.9.0 (MIT):** candidate for the PTY abstraction and process spawn/lifecycle. It is an upstream component of WezTerm. It provides PTY allocation, child spawning, master reader/writer handles and terminal sizing. Keep it behind a private Aurea Terminal adapter so the application does not expose third-party types.
 - **vte 0.15.0 (Apache-2.0 OR MIT):** candidate for parsing the VT byte stream. It implements a parser state machine and delegates semantics to an Aurea-owned performer. It is not a terminal emulator, screen model, renderer or complete feature implementation.
@@ -69,7 +69,7 @@ These candidates are deliberately separated: PTY/process lifecycle, VT parsing a
 4. Implement scrollback, selection, clipboard source transfer and complete export semantics.
 5. Select and prototype the native Wayland application presentation stack against Aurea Human Interfaces and accessibility requirements.
 6. Implement tabs/windows and connect them to independent core sessions.
-7. Add the application to Fedora 45 KIWI image and validate on the Live ISO.
+7. Integrate the application into the AureaOS KIWI image and validate on the Live ISO.
 8. Add Aurea Diagnostics integration only after the terminal works as a standalone Linux terminal.
 
 ## Acceptance criteria

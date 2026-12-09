@@ -159,8 +159,14 @@ impl TerminalSession {
         let Some(mut child) = self.child.take() else {
             return Ok(());
         };
-        if child.try_wait()?.is_some() {
-            return Ok(());
+        match child.try_wait() {
+            Ok(Some(_)) => return Ok(()),
+            Ok(None) => {}
+            Err(error) => {
+                self.child = Some(child);
+                self.closed = false;
+                return Err(SessionError::Io(error));
+            }
         }
 
         let child_slot = Arc::new(Mutex::new(Some(child)));
