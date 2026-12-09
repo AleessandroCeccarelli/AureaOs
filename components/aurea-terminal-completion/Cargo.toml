@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# AureaOS — Aurea Terminal Completion
+# Copyright (C) 2026 Alessandro Ceccarelli
+
+[package]
+name = "aurea-terminal-completion"
+version = "0.1.0"
+edition = "2024"
+description = "Provider-based command completion for Aurea Terminal"
+license = "GPL-3.0-or-later"
+
+[dependencies]
