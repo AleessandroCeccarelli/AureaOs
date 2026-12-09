@@ -51,6 +51,6 @@ libc = { version = "0.2", optional = true }
 
 [dependencies.smithay]
 git = "https://github.com/AleessandroCeccarelli/smithay"
-rev = "10dd8027caf86bdcfab17a02ab8622d6a45fa9e1"
+rev = "9a3a9e5bd5cd576d85576f732561022ea5aa1814"
 default-features = false
 features = ["wayland_frontend", "desktop"]
