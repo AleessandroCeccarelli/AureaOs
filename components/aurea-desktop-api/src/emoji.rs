@@ -23,43 +23,50 @@ pub struct EmojiCategory {
     pub label: &'static str,
 }
 
-/// Stable category order used by keyboard navigation and the picker.
+/// Unicode Emoji 18.0 / CLDR top-level groups, in the official picker order.
+/// "all" is an AureaOS convenience view, not a Unicode category.
 pub const EMOJI_CATEGORIES: &[EmojiCategory] = &[
     EmojiCategory { id: "all", label: "All" },
-    EmojiCategory { id: "smileys", label: "Smileys" },
-    EmojiCategory { id: "people", label: "People" },
-    EmojiCategory { id: "animals", label: "Animals" },
-    EmojiCategory { id: "food", label: "Food" },
-    EmojiCategory { id: "travel", label: "Travel" },
+    EmojiCategory { id: "smileys-emotion", label: "Smileys & Emotion" },
+    EmojiCategory { id: "people-body", label: "People & Body" },
+    EmojiCategory { id: "animals-nature", label: "Animals & Nature" },
+    EmojiCategory { id: "food-drink", label: "Food & Drink" },
+    EmojiCategory { id: "travel-places", label: "Travel & Places" },
     EmojiCategory { id: "activities", label: "Activities" },
+    EmojiCategory { id: "objects", label: "Objects" },
     EmojiCategory { id: "symbols", label: "Symbols" },
+    EmojiCategory { id: "flags", label: "Flags" },
 ];
 
-/// Initial curated emoji set. Keep this metadata independent of artwork and
-/// presentation so search, accessibility labels and pointer selection share
-/// one authoritative catalog.
+/// Initial curated sample catalog, grouped using Unicode Emoji 18.0 / CLDR
+/// top-level categories. This is not yet the complete Unicode repertoire.
+/// Keep metadata independent of artwork and presentation.
 pub const EMOJI_CATALOG: &[EmojiEntry] = &[
-    EmojiEntry { glyph: "😀", category: "smileys", keywords: &["grinning", "smile", "happy", "face"] },
-    EmojiEntry { glyph: "😂", category: "smileys", keywords: &["joy", "laugh", "tears", "funny"] },
-    EmojiEntry { glyph: "🥰", category: "smileys", keywords: &["love", "hearts", "affection", "smiling"] },
-    EmojiEntry { glyph: "😎", category: "smileys", keywords: &["cool", "sunglasses", "confident"] },
-    EmojiEntry { glyph: "🤔", category: "smileys", keywords: &["thinking", "wonder", "question"] },
-    EmojiEntry { glyph: "😭", category: "smileys", keywords: &["cry", "sad", "tears", "sob"] },
-    EmojiEntry { glyph: "👍", category: "people", keywords: &["thumbs up", "like", "approve", "yes"] },
-    EmojiEntry { glyph: "🙌", category: "people", keywords: &["raised hands", "celebrate", "hooray"] },
+    EmojiEntry { glyph: "😀", category: "smileys-emotion", keywords: &["grinning", "smile", "happy", "face"] },
+    EmojiEntry { glyph: "😂", category: "smileys-emotion", keywords: &["joy", "laugh", "tears", "funny"] },
+    EmojiEntry { glyph: "🥰", category: "smileys-emotion", keywords: &["love", "hearts", "affection", "smiling"] },
+    EmojiEntry { glyph: "😎", category: "smileys-emotion", keywords: &["cool", "sunglasses", "confident"] },
+    EmojiEntry { glyph: "🤔", category: "smileys-emotion", keywords: &["thinking", "wonder", "question"] },
+    EmojiEntry { glyph: "😭", category: "smileys-emotion", keywords: &["cry", "sad", "tears", "sob"] },
+    EmojiEntry { glyph: "👍", category: "people-body", keywords: &["thumbs up", "like", "approve", "yes"] },
+    EmojiEntry { glyph: "🙌", category: "people-body", keywords: &["raised hands", "celebrate", "hooray"] },
     EmojiEntry { glyph: "❤️", category: "symbols", keywords: &["heart", "love", "red heart"] },
     EmojiEntry { glyph: "🎉", category: "activities", keywords: &["party", "celebration", "confetti"] },
-    EmojiEntry { glyph: "🔥", category: "nature", keywords: &["fire", "flame", "hot", "lit"] },
-    EmojiEntry { glyph: "🚀", category: "travel", keywords: &["rocket", "space", "launch"] },
-    EmojiEntry { glyph: "🐱", category: "animals", keywords: &["cat", "pet", "kitty"] },
-    EmojiEntry { glyph: "🐶", category: "animals", keywords: &["dog", "pet", "puppy"] },
-    EmojiEntry { glyph: "🍕", category: "food", keywords: &["pizza", "food", "italian"] },
-    EmojiEntry { glyph: "🍝", category: "food", keywords: &["pasta", "food", "italian", "spaghetti"] },
-    EmojiEntry { glyph: "☕", category: "food", keywords: &["coffee", "drink", "cafe"] },
-    EmojiEntry { glyph: "🌍", category: "travel", keywords: &["earth", "world", "globe", "travel"] },
+    EmojiEntry { glyph: "🔥", category: "animals-nature", keywords: &["fire", "flame", "hot", "lit"] },
+    EmojiEntry { glyph: "🚀", category: "travel-places", keywords: &["rocket", "space", "launch"] },
+    EmojiEntry { glyph: "🐱", category: "animals-nature", keywords: &["cat", "pet", "kitty"] },
+    EmojiEntry { glyph: "🐶", category: "animals-nature", keywords: &["dog", "pet", "puppy"] },
+    EmojiEntry { glyph: "🍕", category: "food-drink", keywords: &["pizza", "food", "italian"] },
+    EmojiEntry { glyph: "🍝", category: "food-drink", keywords: &["pasta", "food", "italian", "spaghetti"] },
+    EmojiEntry { glyph: "☕", category: "food-drink", keywords: &["coffee", "drink", "cafe"] },
+    EmojiEntry { glyph: "🌍", category: "travel-places", keywords: &["earth", "world", "globe", "travel"] },
     EmojiEntry { glyph: "⚽", category: "activities", keywords: &["football", "soccer", "sport"] },
     EmojiEntry { glyph: "🎵", category: "activities", keywords: &["music", "note", "song"] },
     EmojiEntry { glyph: "✨", category: "symbols", keywords: &["sparkles", "magic", "shine"] },
+    EmojiEntry { glyph: "💻", category: "objects", keywords: &["laptop", "computer", "technology"] },
+    EmojiEntry { glyph: "📱", category: "objects", keywords: &["mobile", "phone", "technology"] },
+    EmojiEntry { glyph: "🇮🇹", category: "flags", keywords: &["flag", "Italy", "Italian"] },
+    EmojiEntry { glyph: "🇺🇸", category: "flags", keywords: &["flag", "United States", "USA"] },
 ];
 
 /// Returns catalog entries matching a query without allocating or changing
