@@ -74,6 +74,8 @@ impl ClipboardMimeType {
 }
 
 /// Opaque identity assigned by the trusted clipboard broker to one Wayland client.
+///
+/// IDs are session-scoped and become invalid when the client disconnects.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct ClipboardClientId(u64);
 
