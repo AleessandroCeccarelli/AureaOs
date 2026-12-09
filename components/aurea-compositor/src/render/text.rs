@@ -18,6 +18,7 @@
 //! #OgniGlifoAlSuoPosto: prima si rispettano i confini Unicode, poi si disegna.
 
 mod animation_schedule;
+mod color_emoji;
 mod emoji;
 mod font_set;
 
@@ -238,7 +239,26 @@ pub(crate) fn draw_ui_text(
         let face_runs = directional_font_runs(paragraph_run, direction, |grapheme| {
             fonts.face_index_for_grapheme(grapheme)
         });
-        for (face_index, _is_emoji, local_range) in face_runs {
+        for (face_index, is_emoji, local_range) in face_runs {
+            if is_emoji {
+                pen_x = color_emoji::draw_run(
+                    pixels,
+                    canvas_width,
+                    canvas_height,
+                    &paragraph_run[local_range],
+                    pen_x,
+                    baseline_y,
+                    pixel_size,
+                    direction.rustybuzz(),
+                )?;
+                if (direction == TextDirection::LeftToRight && pen_x >= canvas_width as f32)
+                    || (direction == TextDirection::RightToLeft && pen_x < 0.0)
+                {
+                    break;
+                }
+                continue;
+            }
+
             let font = fonts.face(face_index);
             let face = &shaping_faces[face_index];
             let units_per_em = face.units_per_em();
