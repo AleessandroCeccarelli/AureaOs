@@ -18,7 +18,7 @@ on:
       - ".github/workflows/rust-quality.yml"
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: aureaos-rust-quality-${{ github.ref }}
@@ -32,9 +32,6 @@ jobs:
       image: fedora:45
     timeout-minutes: 20
     steps:
-      - name: Install Git for a full checkout
-        run: dnf -y install git
-
       - name: Check out AureaOS
         uses: actions/checkout@v6
 
@@ -43,25 +40,8 @@ jobs:
         with:
           components: rustfmt
 
-      - name: Apply canonical Rust formatting to main
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          git init
-          git remote remove origin 2>/dev/null || true
-          git remote add origin https://github.com/${GITHUB_REPOSITORY}.git
-          AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
-          git -c http.extraheader="$AUTH_HEADER" fetch --depth=1 origin "$GITHUB_SHA"
-          git reset --hard FETCH_HEAD
-          cargo fmt --all
-          git diff --check
-          if ! git diff --quiet; then
-            git add -u
-            git -c user.name="AureaOS CI" -c user.email="ci@aureaos.invalid" commit -m "style: format Rust workspace"
-            git -c http.extraheader="$AUTH_HEADER" push origin HEAD:main
-          fi
-          cargo fmt --all -- --check
+      - name: Verify canonical Rust formatting
+        run: cargo fmt --all -- --check
 
   rust-quality:
     name: Workspace tests and DRM/GLES compilation

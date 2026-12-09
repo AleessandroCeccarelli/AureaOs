@@ -144,7 +144,14 @@ AureaOS adapter tests / Test dell'adattatore AureaOS:
 
 The source-level patch is intentionally small, but a Cargo dependency patch must be reproducible. Do not apply edits to Cargo's global registry cache or rely on a one-off CI script that mutates downloaded dependencies.
 
-Preferred integration:
+Integration in progress / Integrazione in corso:
+1. Compatibility fork: https://github.com/AleessandroCeccarelli/smithay
+2. Patch branch: `aureaos/text-input-lifecycle-v0.7.0`
+3. Pinned revision: `10dd8027caf86bdcfab17a02ab8622d6a45fa9e1`
+4. AureaOS integration branch: `work/smithay-text-input-lifecycle-integration`
+5. The compositor dependency and lockfile now point to this immutable Git revision. CI validation is pending.
+
+Preferred maintenance after initial integration:
 1. Maintain a narrowly scoped AureaOS Smithay compatibility fork or upstream branch pinned to an immutable commit.
 2. Configure the compositor's Smithay dependency to use that exact Git revision.
 3. Keep the patch diff limited to the text-input lifecycle hook and its tests.
@@ -152,7 +159,11 @@ Preferred integration:
 5. Periodically rebase/check against official Smithay releases.
 6. When an official release provides equivalent hooks, migrate back to the official crate and delete the compatibility fork.
 
-If a repository fork cannot be created or maintained with the available project permissions, stop before changing the dependency source. Do not substitute an unrepeatable registry-cache edit or vendor the entire crate without a documented maintenance decision.
+The fork has now been created and the dependency is pinned on the integration branch. Do not merge this integration into AureaOS main until CI validates the Smithay API bounds, compositor implementation, workspace and DRM/GLES build.
+
+Il fork è stato creato e la dipendenza è ora fissata sul ramo d'integrazione. Non integrare questa modifica in main di AureaOS finché CI non avrà verificato i vincoli API di Smithay, l'implementazione del compositor, il workspace e la build DRM/GLES.
+
+Do not substitute an unrepeatable registry-cache edit or vendor the entire crate without a documented maintenance decision.
 
 **IT**
 

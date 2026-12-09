@@ -153,4 +153,36 @@ mod tests {
 
         assert_eq!(tracker.keyboard_focus_generation, 2);
     }
+
+    #[test]
+    fn text_input_lifecycle_transition_invalidates_same_resource_target() {
+        let mut tracker = TextFocusTracker::default();
+        tracker.active_text_input = None;
+
+        let before = TextTargetGeneration::from_compositor(
+            tracker.keyboard_focus_generation,
+            tracker.text_input_generation,
+        );
+
+        tracker.text_input_lifecycle_changed();
+
+        let after = TextTargetGeneration::from_compositor(
+            tracker.keyboard_focus_generation,
+            tracker.text_input_generation,
+        );
+
+        assert!(!before.matches(after));
+        assert_eq!(tracker.text_input_generation, 1);
+        assert_eq!(tracker.active_text_input, None);
+    }
+
+    #[test]
+    fn consecutive_lifecycle_transitions_each_advance_generation() {
+        let mut tracker = TextFocusTracker::default();
+
+        tracker.text_input_lifecycle_changed();
+        tracker.text_input_lifecycle_changed();
+
+        assert_eq!(tracker.text_input_generation, 2);
+    }
 }

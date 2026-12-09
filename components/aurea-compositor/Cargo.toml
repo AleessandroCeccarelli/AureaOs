@@ -50,6 +50,7 @@ udev = { version = "0.9", optional = true }
 libc = { version = "0.2", optional = true }
 
 [dependencies.smithay]
-version = "=0.7.0"
+git = "https://github.com/AleessandroCeccarelli/smithay"
+rev = "10dd8027caf86bdcfab17a02ab8622d6a45fa9e1"
 default-features = false
 features = ["wayland_frontend", "desktop"]
