@@ -211,6 +211,7 @@ impl ClipboardReadStream {
 pub struct ClipboardTransferSender {
     sender: SyncSender<ClipboardTransferEvent>,
     terminal: Arc<AtomicBool>,
+    completed: Arc<AtomicBool>,
     cancelled: Arc<AtomicBool>,
     cancellation_error: Arc<Mutex<Option<ClipboardError>>>,
     send_gate: Arc<Mutex<()>>,
@@ -221,6 +222,7 @@ impl Clone for ClipboardTransferSender {
         Self {
             sender: self.sender.clone(),
             terminal: Arc::clone(&self.terminal),
+            completed: Arc::clone(&self.completed),
             cancelled: Arc::clone(&self.cancelled),
             cancellation_error: Arc::clone(&self.cancellation_error),
             send_gate: Arc::clone(&self.send_gate),
@@ -291,9 +293,10 @@ impl ClipboardTransferSender {
             .send_gate
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        self.terminal
-            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
-            .map_err(|_| ClipboardError::TransferClosed)?;
+        if self.completed.load(Ordering::Acquire) || self.cancelled.load(Ordering::Acquire) {
+            return Err(ClipboardError::TransferClosed);
+        }
+        self.terminal.store(true, Ordering::Release);
         *self
             .cancellation_error
             .lock()
@@ -318,17 +321,37 @@ impl ClipboardTransferSender {
         self.send_terminal(ClipboardTransferEvent::Failed(error))
     }
 
-    fn send_terminal(&self, event: ClipboardTransferEvent) -> Result<(), ClipboardError> {
-        let _gate = self
-            .send_gate
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+    fn send_terminal(&self, mut event: ClipboardTransferEvent) -> Result<(), ClipboardError> {
         self.terminal
             .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
             .map_err(|_| ClipboardError::TransferClosed)?;
-        self.sender
-            .send(event)
-            .map_err(|_| ClipboardError::TransferClosed)
+
+        loop {
+            let result = {
+                let _gate = self
+                    .send_gate
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                if self.cancelled.load(Ordering::Acquire) {
+                    return Err(ClipboardError::TransferClosed);
+                }
+                self.sender.try_send(event)
+            };
+
+            match result {
+                Ok(()) => {
+                    self.completed.store(true, Ordering::Release);
+                    return Ok(());
+                }
+                Err(TrySendError::Disconnected(_)) => {
+                    return Err(ClipboardError::TransferClosed);
+                }
+                Err(TrySendError::Full(returned)) => {
+                    event = returned;
+                    std::thread::sleep(Duration::from_millis(2));
+                }
+            }
+        }
     }
 }
 
@@ -348,6 +371,7 @@ pub fn clipboard_read_stream() -> (ClipboardTransferSender, ClipboardReadStream)
         ClipboardTransferSender {
             sender,
             terminal: Arc::new(AtomicBool::new(false)),
+            completed: Arc::new(AtomicBool::new(false)),
             cancelled: Arc::clone(&cancelled),
             cancellation_error: Arc::clone(&cancellation_error),
             send_gate: Arc::new(Mutex::new(())),
