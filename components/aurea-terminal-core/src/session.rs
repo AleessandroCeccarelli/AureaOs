@@ -94,7 +94,7 @@ impl TerminalSession {
             });
         }
 
-        let child = command.spawn()?;
+        let mut child = command.spawn()?;
         pty.close_slave();
         let master_reader = pty.master().try_clone()?;
         let master_writer = pty.master().try_clone()?;
