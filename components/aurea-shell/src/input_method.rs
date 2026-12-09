@@ -128,7 +128,6 @@ impl InputMethodClient {
         // deliver input. Publish that immediately instead of waiting for the
         // worker's next dispatch to discover the closed socket.
         state.active = false;
-        state.done_serial = 0;
         state.proxy = None;
         state.connection = None;
         if let Some(availability) = &state.availability {
@@ -217,14 +216,12 @@ impl Dispatch<ZwpInputMethodV2, ClientState> for () {
         match event {
             zwp_input_method_v2::Event::Activate => {
                 shared.active = true;
-                shared.done_serial = 0;
                 if let Some(availability) = &shared.availability {
                     availability.set(InputMethodAvailability::Active);
                 }
             }
             zwp_input_method_v2::Event::Deactivate => {
                 shared.active = false;
-                shared.done_serial = None;
                 if let Some(availability) = &shared.availability {
                     availability.set(InputMethodAvailability::Inactive);
                 }
@@ -237,7 +234,6 @@ impl Dispatch<ZwpInputMethodV2, ClientState> for () {
             zwp_input_method_v2::Event::Unavailable => {
                 state.unavailable = true;
                 shared.active = false;
-                shared.done_serial = None;
                 if let Some(availability) = &shared.availability {
                     availability.set(InputMethodAvailability::Unavailable);
                 }
@@ -284,7 +280,6 @@ fn run_client(
         state.connection = Some(connection.clone());
         state.proxy = Some(input_method);
         state.active = false;
-        state.done_serial = None;
         state.availability = Some(availability.clone());
         availability.set(InputMethodAvailability::Inactive);
     }
