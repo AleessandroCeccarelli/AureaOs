@@ -120,7 +120,8 @@ impl TerminalScreen {
     }
 
     pub fn carriage_return(&mut self) { self.cursor_column = 0; }
-    /// Move down one row without changing the horizontal cursor position.\n    pub fn line_feed(&mut self) { self.index_down(); }
+    /// Move down one row without changing the horizontal cursor position.
+    pub fn line_feed(&mut self) { self.index_down(); }
 
     pub fn move_cursor(&mut self, row: usize, column: usize) {
         self.cursor_row = row.min(self.rows.saturating_sub(1));
@@ -158,7 +159,8 @@ impl TerminalScreen {
         match mode {
             0 => self.cells[cursor..].fill(Cell::default()),
             1 => self.cells[..=cursor].fill(Cell::default()),
-            2 => self.cells.fill(Cell::default()),\n            3 => { self.cells.fill(Cell::default()); self.scrollback.clear(); },
+            2 => self.cells.fill(Cell::default()),
+            3 => { self.cells.fill(Cell::default()); self.scrollback.clear(); },
             _ => {}
         }
     }
@@ -181,8 +183,7 @@ impl TerminalScreen {
     pub fn set_style(&mut self, style: CellStyle) { self.style = style; }
     pub fn style(&self) -> CellStyle { self.style }
 
-    fn scroll_if_needed(&mut self) {
-        self.cursor_column = 0;
+    fn index_down(&mut self) {
         if self.cursor_row + 1 < self.rows {
             self.cursor_row += 1;
             return;
