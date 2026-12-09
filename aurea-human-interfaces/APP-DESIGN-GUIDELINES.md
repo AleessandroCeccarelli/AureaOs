@@ -36,7 +36,7 @@ The native window framework and compositor own window behavior; application cont
 
 ## 4. Standard application menus
 
-First-party desktop applications use these shared menu categories in this order:
+All first-party applications share one canonical menu-bar structure. The common menus are always present, use the same labels, appear in the same order and expose the same shared commands in the same relative order:
 
 1. **File**
 2. **Edit**
@@ -45,13 +45,32 @@ First-party desktop applications use these shared menu categories in this order:
 5. **Window**
 6. **Help**
 
-Italian labels are **File**, **Modifica**, **Visualizza**, **Vai**, **Finestra** and **Aiuto**.
+Italian labels are **File**, **Modifica**, **Visualizza**, **Vai**, **Finestra** and **Aiuto**. Localization changes labels only; it never changes menu order, command meaning or placement.
 
-Applications may omit a category only when it has no meaningful commands. They must not rename categories, reorder them or invent synonyms. Do not add empty menus just to fill the row.
+The common menus are not omitted or reordered just because an application has few commands. If a command is unavailable in the current context, keep its canonical position and show it disabled with a concise explanation where useful. Do not leave an empty top-level menu: each application must provide the shared baseline commands appropriate to its role, and unsupported contextual actions may be disabled.
 
-Commands belong in the same category across applications whenever their meaning is shared. For example, copy, cut, paste, select all and undo remain under Edit. View contains layout, display and visibility choices. Window contains window-level actions. Help contains documentation, support and version information.
+### Shared command placement
 
-Fides may add file-specific commands under File; Quaero may add search-specific commands under Navigate or View; Aurea Wallet may add wallet-specific commands under the relevant standard category. Contextual commands may also appear in right-click menus.
+Commands shared by applications always belong to the same menu and retain the same order within that menu:
+
+- **File:** New (where the app has a meaningful new item), Open (where applicable), Save / Save As (where applicable), page or item actions, Close.
+- **Edit:** Undo, Redo, Cut, Copy, Paste, Select All, Find. Keep this order for the commands the application supports.
+- **View:** Reload/Refresh where applicable, zoom or text size, appearance-related view choices, panels and visibility.
+- **Navigate:** Back, Forward, Up/Parent, Go to Location and navigation history where applicable.
+- **Window:** New Window, Minimize, Zoom/Maximize, Move/Organize Windows, and the list of open windows where supported.
+- **Help:** Help Contents, Keyboard Shortcuts, About.
+
+Within a menu, shared commands must keep the same wording, order, separators, icons and shortcut hints across applications. A command that performs the same operation must never move to a different menu in another application.
+
+### Application-specific extensions
+
+Applications may add commands that are genuinely specific to their workflow. Add them inside the relevant canonical menu after the shared commands, separated by a divider. Do not duplicate or rename a shared command.
+
+A dedicated application-specific top-level menu is allowed only when it groups a substantial set of operations that cannot be placed clearly in a canonical menu. It must appear after **View** and before **Navigate**, use a concise product-specific label, and follow the same typography, spacing, menu width rules and interaction states. For example, Aurea Terminal may add **Tabs** in this position for New Tab, Close Tab, Reopen Closed Tab and tab navigation. Other applications do not add a Tabs menu unless they genuinely provide tab workflows.
+
+The approved Aurea Terminal menu bar is therefore **File · Edit · View · Tabs · Navigate · Window · Help**. Its Tabs menu is an application-specific extension; the six common menus remain unchanged.
+
+Contextual commands may also appear in right-click menus, but shared commands retain the same label, icon, shortcut and relative ordering as their menu-bar counterparts.
 
 ## 5. Context menus
 
