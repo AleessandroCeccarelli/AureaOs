@@ -1996,7 +1996,7 @@ fn overview_panel_snapshot(
                 DesktopTheme::Light => [232, 235, 239, 255],
                 DesktopTheme::Dark => [58, 61, 66, 255],
             };
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Emoji, GIF & Stickers", 24, 34, 13.0, foreground)?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Emoji", 24, 34, 13.0, foreground)?;
             fill_panel_rect(&mut pixels, 22, 44, 234, 70, field);
             // The picker is a modal keyboard target while visible. A restrained
             // accent outline makes its search field's active focus explicit.
@@ -2009,7 +2009,7 @@ fn overview_panel_snapshot(
             fill_panel_rect(&mut pixels, 22, 45, 23, 69, focus_accent);
             fill_panel_rect(&mut pixels, 233, 45, 234, 69, focus_accent);
             let query_label = if emoji_query.is_empty() {
-                "Search emoji, GIFs and stickers"
+                "Search emoji"
             } else {
                 emoji_query
             };
