@@ -251,12 +251,23 @@ impl AureaCompositor {
                                 search.category(),
                                 &recents,
                             );
-                            if modifiers.shift && matches!(raw, 0xff51 | 0xff53) {
-                                if let Some(entry) = results.get(search.selected_index()) {
-                                    let variants = aurea_desktop_api::emoji::emoji_variants(entry.glyph).count();
-                                    let delta = if raw == 0xff51 { -1 } else { 1 };
-                                    search.move_variant_selection(delta, variants);
-                                }
+                            let selected_has_variants = results
+                                .get(search.selected_index())
+                                .is_some_and(|entry| {
+                                    aurea_desktop_api::emoji::emoji_variants(entry.glyph).next().is_some()
+                                });
+                            if modifiers.shift
+                                && matches!(raw, 0xff51 | 0xff53)
+                                && selected_has_variants
+                            {
+                                let delta = if raw == 0xff51 { -1 } else { 1 };
+                                let variants = results
+                                    .get(search.selected_index())
+                                    .map(|entry| {
+                                        aurea_desktop_api::emoji::emoji_variants(entry.glyph).count()
+                                    })
+                                    .unwrap_or(0);
+                                search.move_variant_selection(delta, variants);
                             } else {
                                 search.reset_variant_selection();
                                 match raw {
