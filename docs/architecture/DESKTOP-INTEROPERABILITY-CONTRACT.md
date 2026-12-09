@@ -244,3 +244,8 @@ The existing animated-media decoder and bounded worker in `aurea-media` remain t
 
 The third-party IPC/SDK is deliberately a later transport layer. The in-process service facade and public API contracts must be transport-neutral so the IPC server can reuse them without exposing Rust internals or Smithay objects.
 
+
+
+## Text, voice and accessibility contract
+
+The shared text, dictation, read-aloud and text-accessibility architecture is specified in [Aurea Text and Accessibility Architecture](AUREA-TEXT-AND-ACCESSIBILITY.md). That document extends this interoperability contract; it does not replace standard Wayland text-input or Linux accessibility interfaces. In particular, AT-SPI2 remains the interoperability target for assistive technologies, while the AureaOS API supplies shared settings and permissioned capabilities to native applications. Voice capture is explicit and permissioned, and AI provider access remains mediated by Aurea Intelligence.
