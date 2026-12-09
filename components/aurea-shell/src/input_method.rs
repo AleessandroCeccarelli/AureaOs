@@ -15,7 +15,7 @@ use std::{
 use wayland_client::{
     Connection, Dispatch, EventQueue, QueueHandle,
     globals::{GlobalList, GlobalListHandler},
-    protocol::{wl_registry, wl_seat::WlSeat},
+    protocol::wl_seat::WlSeat,
 };
 use wayland_protocols_misc::zwp_input_method_v2::client::{
     zwp_input_method_manager_v2::ZwpInputMethodManagerV2,
@@ -126,18 +126,6 @@ struct ClientState {
 }
 
 impl GlobalListHandler for ClientState {}
-
-impl Dispatch<wl_registry::WlRegistry, GlobalList> for ClientState {
-    fn event(
-        &self,
-        _state: &mut GlobalList,
-        _proxy: &wl_registry::WlRegistry,
-        _event: wl_registry::Event,
-        _conn: &Connection,
-        _qh: &QueueHandle<GlobalList>,
-    ) {
-    }
-}
 
 impl Dispatch<WlSeat, ClientState> for ClientState {
     fn event(
