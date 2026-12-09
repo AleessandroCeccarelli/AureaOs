@@ -550,6 +550,32 @@ VARIANT_ID=live
 OS_RELEASE
 chmod 0644 /usr/lib/os-release
 
+# Make the adopted update policy visible in the delivered system image.
+# This is an informational warning only: runtime enforcement is a separate release gate.
+UPDATE_WARNING='AUREAOS SYSTEM UPDATES: AUREA UPDATE ONLY.
+Do not run sudo dnf update, sudo dnf upgrade, dnf distro-sync or Fedora system-upgrade commands.
+Direct Fedora/DNF system updates are unsupported and may break AureaOS compatibility.
+Use Aurea Update for official system updates.
+NOTICE: this image displays the policy; direct-update enforcement is not yet implemented.'
+install -d -m 0755 /etc
+printf '%s\n' "$UPDATE_WARNING" > /etc/motd
+printf '%s\n' "$UPDATE_WARNING" > /etc/issue
+chmod 0644 /etc/motd /etc/issue
+
+install -d -m 0755 /etc/profile.d
+cat > /etc/profile.d/aurea-update-policy.sh <<'AUREA_UPDATE_POLICY'
+# Inform interactive terminal users of the supported AureaOS update path.
+if [[ $- == *i* ]] && [[ -z "${AUREA_UPDATE_POLICY_SHOWN:-}" ]]; then
+    export AUREA_UPDATE_POLICY_SHOWN=1
+    printf '\n\033[1;33mAUREAOS SYSTEM UPDATES: ONLY AUREA UPDATE\033[0m\n'
+    printf 'Do not run sudo dnf update / upgrade or Fedora system-upgrade commands.\n'
+    printf 'Direct Fedora/DNF system updates are unsupported and may break AureaOS.\n'
+    printf 'Use Aurea Update for official system updates.\n'
+    printf '\033[1;31mThis notice is informational: enforcement is not yet implemented in this image.\033[0m\n\n'
+fi
+AUREA_UPDATE_POLICY
+chmod 0644 /etc/profile.d/aurea-update-policy.sh
+
 systemd-analyze verify /usr/lib/systemd/system/aurea-desktop.service
 # Keep tty1 exclusively for the native compositor, but always provide an
 # independent Fedora text login on tty2 for recovery and graphics diagnosis.
