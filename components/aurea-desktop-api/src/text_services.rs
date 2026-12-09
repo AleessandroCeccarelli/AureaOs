@@ -116,7 +116,7 @@ impl TextTargetGeneration {
 mod tests {
     use super::{
         MAX_TEXT_INSERTION_BYTES, TextInputAvailability, TextInsertionError,
-        TextInsertionOutcome, TextInsertionRequest,
+        TextInsertionOutcome, TextInsertionRequest, TextTargetGeneration,
     };
 
     #[test]
@@ -137,6 +137,14 @@ mod tests {
             TextInsertionRequest::new("hello\0world"),
             Err(TextInsertionError::ContainsNul)
         );
+    }
+
+    #[test]
+    fn text_target_generation_matches_only_the_same_focus_and_input_instance() {
+        let target = TextTargetGeneration::from_compositor(7, 11);
+        assert!(target.matches(TextTargetGeneration::from_compositor(7, 11)));
+        assert!(!target.matches(TextTargetGeneration::from_compositor(8, 11)));
+        assert!(!target.matches(TextTargetGeneration::from_compositor(7, 12)));
     }
 
     #[test]
