@@ -39,7 +39,7 @@ The generator writes:
 
 The manifest records the Unicode input SHA-256, each locale's CLDR input
 SHA-256, locale list, Unicode version and generated fully-qualified entry
-count and skin-tone variant count. Keep downloaded source files and their upstream release/commit
+count and skin-tone variant count and skin-tone variant count. Keep downloaded source files and their upstream release/commit
 provenance with the asset-import records; the generated manifest is not a
 substitute for source licenses.
 
