@@ -100,10 +100,16 @@ impl TerminalSession {
         let master_writer = pty.master().try_clone()?;
 
         let (output_tx, output) = mpsc::sync_channel(OUTPUT_QUEUE_DEPTH);
-        spawn_output_worker(master_reader, output_tx.clone());
+        if let Err(error) = spawn_output_worker(master_reader, output_tx.clone()) {
+            terminate_spawned_child(&mut child);
+            return Err(SessionError::Io(error));
+        }
 
         let (input, input_rx) = mpsc::sync_channel(INPUT_QUEUE_DEPTH);
-        spawn_input_worker(master_writer, input_rx);
+        if let Err(error) = spawn_input_worker(master_writer, input_rx) {
+            terminate_spawned_child(&mut child);
+            return Err(SessionError::Io(error));
+        }
 
         Ok(Self { child: Some(child), pty, input, output, output_tx, closed: false })
     }
@@ -249,7 +255,7 @@ fn is_executable_file(path: &Path) -> bool {
             .unwrap_or(false)
 }
 
-fn spawn_output_worker(mut reader: File, output: SyncSender<SessionEvent>) {
+fn spawn_output_worker(mut reader: File, output: SyncSender<SessionEvent>) -> io::Result<()> {
     thread::Builder::new()
         .name("aurea-terminal-output".into())
         .spawn(move || {
@@ -277,10 +283,10 @@ fn spawn_output_worker(mut reader: File, output: SyncSender<SessionEvent>) {
                 }
             }
         })
-        .expect("failed to start Aurea Terminal output worker");
+        .map(|_| ())
 }
 
-fn spawn_input_worker(mut writer: File, input: Receiver<Vec<u8>>) {
+fn spawn_input_worker(mut writer: File, input: Receiver<Vec<u8>>) -> io::Result<()> {
     thread::Builder::new()
         .name("aurea-terminal-input".into())
         .spawn(move || {
@@ -293,5 +299,10 @@ fn spawn_input_worker(mut writer: File, input: Receiver<Vec<u8>>) {
                 }
             }
         })
-        .expect("failed to start Aurea Terminal input worker");
+        .map(|_| ())
+}
+
+fn terminate_spawned_child(child: &mut Child) {
+    let _ = child.kill();
+    let _ = child.wait();
 }
