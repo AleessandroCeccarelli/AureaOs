@@ -63,6 +63,7 @@ pub enum SymbolName {
     Location,
     Mail,
     Map,
+    /// Fluent microphone glyph used by future voice dictation and audio-input controls.
     AudioInputMicrophone,
     NetworkCheck,
     Notepad,
