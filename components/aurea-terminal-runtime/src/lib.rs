@@ -217,7 +217,7 @@ mod tests {
         apply_bytes(&mut screen, &mut parser, b"\x1b[31");
         apply_bytes(&mut screen, &mut parser, b"mR");
         assert_eq!(screen.cell(0, 0).unwrap().text, "R");
-        assert!(screen.cell(0, 0).unwrap().attributes.foreground.is_some());
+        assert_eq!(screen.cell(0, 0).unwrap().attributes.foreground, aurea_terminal_screen::TerminalColor::Indexed(1));
     }
 
     #[test]
