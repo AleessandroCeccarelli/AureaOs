@@ -50,10 +50,10 @@ impl CompletionProvider for PathCommandProvider {
                 candidate.insert_mode = InsertMode::ReplacePrefix;
                 candidate.identity = Some(format!("path:{}", name));
                 candidates.push(candidate);
-                if candidates.len() >= self.max_candidates { break 'directories; }
             }
         }
         candidates.sort_by(|a,b| a.display.to_lowercase().cmp(&b.display.to_lowercase()).then_with(|| a.display.cmp(&b.display)));
+        candidates.truncate(self.max_candidates);
         Ok(candidates)
     }
 }
@@ -124,6 +124,29 @@ mod tests {
         assert_eq!(found[0].replace_start, 0);
         fs::remove_dir_all(root).unwrap();
     }
+    #[test]
+    fn candidate_limit_is_applied_after_deterministic_sorting() {
+        use std::os::unix::fs::PermissionsExt;
+        let id = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+        let root = std::env::temp_dir().join(format!("aurea-path-order-{}-{id}", std::process::id()));
+        fs::create_dir_all(&root).unwrap();
+
+        // Deliberately create entries in an order different from the expected result.
+        for name in ["aurea-zeta", "aurea-alpha", "aurea-beta"] {
+            let path = root.join(name);
+            fs::write(&path, "#!/bin/sh\\n").unwrap();
+            fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
+        }
+
+        let provider = PathCommandProvider::from_directories([root.clone()], 2, 100);
+        let found = provider.complete(&request("aurea-")).unwrap();
+        assert_eq!(
+            found.iter().map(|candidate| candidate.display.as_str()).collect::<Vec<_>>(),
+            vec!["aurea-alpha", "aurea-beta"]
+        );
+        fs::remove_dir_all(root).unwrap();
+    }
+
     #[test]
     fn does_not_complete_arguments() {
         let provider = PathCommandProvider::from_directories([PathBuf::from("/bin")], 10, 100);
