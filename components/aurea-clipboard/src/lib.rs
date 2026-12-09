@@ -149,6 +149,44 @@ impl ClipboardService {
         ClipboardOfferId::from_provider(value)
     }
 
+    fn prune_invalid_offer(&self, expected: Option<ClipboardOfferId>) {
+        let candidate = {
+            let state = self.state.read().unwrap_or_else(std::sync::PoisonError::into_inner);
+            state.active.as_ref().and_then(|offer| {
+                expected
+                    .is_none_or(|id| id == offer.id)
+                    .then(|| (offer.id, Arc::clone(&offer.source)))
+            })
+        };
+
+        let Some((id, source)) = candidate else {
+            return;
+        };
+        let valid = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            source.is_valid()
+        }))
+        .unwrap_or(false);
+        if valid {
+            return;
+        }
+
+        let removed = {
+            let mut state = self.state.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+            if state.active.as_ref().is_some_and(|offer| offer.id == id) {
+                state.active.take()
+            } else {
+                None
+            }
+        };
+
+        if let Some(removed) = removed {
+            self.cancel_transfers(Some(id), ClipboardError::ProviderUnavailable);
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                removed.source.cancel();
+            }));
+        }
+    }
+
     fn cancel_transfers(
         &self,
         offer: Option<ClipboardOfferId>,
@@ -174,6 +212,7 @@ impl ClipboardService {
 
 impl ClipboardProvider for ClipboardService {
     fn snapshot(&self) -> ClipboardSnapshot {
+        self.prune_invalid_offer(None);
         let state = self.state.read().unwrap_or_else(std::sync::PoisonError::into_inner);
         ClipboardSnapshot {
             offer: state.active.as_ref().map(|offer| offer.metadata.clone()),
@@ -187,6 +226,7 @@ impl ClipboardProvider for ClipboardService {
         offer_id: ClipboardOfferId,
         mime_type: &ClipboardMimeType,
     ) -> Result<ClipboardReadStream, ClipboardError> {
+        self.prune_invalid_offer(Some(offer_id));
         let source = {
             let state = self.state.read().unwrap_or_else(std::sync::PoisonError::into_inner);
             Self::permission_error(state.read_permission)?;
@@ -510,6 +550,39 @@ mod tests {
             stream.recv_timeout(Duration::from_secs(1)).unwrap(),
             ClipboardTransferEvent::Failed(ClipboardError::OfferChanged)
         );
+    }
+
+    struct InvalidSource(Arc<AtomicUsize>);
+
+    impl ClipboardWriteSource for InvalidSource {
+        fn stream(
+            &self,
+            _mime_type: &ClipboardMimeType,
+            _sink: ClipboardTransferSender,
+        ) -> Result<(), ClipboardError> {
+            Err(ClipboardError::ProviderUnavailable)
+        }
+
+        fn cancel(&self) {
+            self.0.fetch_add(1, Ordering::AcqRel);
+        }
+
+        fn is_valid(&self) -> bool {
+            false
+        }
+    }
+
+    #[test]
+    fn dead_wayland_sources_are_pruned_from_the_authoritative_snapshot() {
+        let service = ClipboardService::new();
+        service.set_permissions(ClipboardPermission::Granted, ClipboardPermission::Granted);
+        let cancellations = Arc::new(AtomicUsize::new(0));
+        service
+            .write(offer(), Arc::new(InvalidSource(Arc::clone(&cancellations))))
+            .unwrap();
+
+        assert!(service.snapshot().offer.is_none());
+        assert_eq!(cancellations.load(Ordering::Acquire), 1);
     }
 
     struct CancelTrackingSource(Arc<AtomicUsize>);
