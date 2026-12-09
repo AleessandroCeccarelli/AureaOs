@@ -346,6 +346,7 @@ mod tests {
         assert!(runtime.screen().export_text().contains("AUREA_RUNTIME_OK"));
         assert_eq!(runtime.exit().and_then(|exit| exit.code), Some(7));
         assert!(runtime.output_closed());
+        assert!(runtime.send_input(b"must-not-be-queued").is_err());
     }
 
     #[test]
