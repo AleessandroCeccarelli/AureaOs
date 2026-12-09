@@ -103,7 +103,8 @@ impl TerminalRenderLayout {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{TerminalScreen, VtAction};
+    use crate::TerminalScreen;
+    use aurea_terminal_vt::VtAction;
     fn snapshot(text: &str, columns: usize) -> TerminalRenderSnapshot {
         let mut screen = TerminalScreen::new(2, columns, 4).unwrap();
         for ch in text.chars() { screen.apply(&VtAction::Print(ch)); }
