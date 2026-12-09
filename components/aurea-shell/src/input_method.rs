@@ -29,7 +29,7 @@ struct SharedInputMethod {
     connection: Option<Connection>,
     proxy: Option<ZwpInputMethodV2>,
     active: bool,
-    done_serial: u32,
+    done_serial: Option<u32>,
     availability: Option<InputMethodAvailabilityController>,
 }
 
@@ -118,9 +118,14 @@ impl InputMethodClient {
         let Some(connection) = state.connection.as_ref() else {
             return false;
         };
+        let Some(done_serial) = state.done_serial else {
+            // Activate can arrive before the first state batch is complete.
+            // Never send a commit with a guessed or stale serial.
+            return false;
+        };
 
         proxy.commit_string(text.to_owned());
-        proxy.commit(state.done_serial);
+        proxy.commit(done_serial);
         if connection.flush().is_ok() {
             return true;
         }
@@ -215,12 +220,14 @@ impl Dispatch<ZwpInputMethodV2, ClientState> for () {
         match event {
             zwp_input_method_v2::Event::Activate => {
                 shared.active = true;
+                shared.done_serial = None;
                 if let Some(availability) = &shared.availability {
                     availability.set(InputMethodAvailability::Active);
                 }
             }
             zwp_input_method_v2::Event::Deactivate => {
                 shared.active = false;
+                shared.done_serial = None;
                 if let Some(availability) = &shared.availability {
                     availability.set(InputMethodAvailability::Inactive);
                 }
@@ -229,7 +236,7 @@ impl Dispatch<ZwpInputMethodV2, ClientState> for () {
                 // The protocol supplies the exact text-input serial. It is
                 // not an event counter: commit(serial) must echo this value
                 // so the focused client can validate the transaction.
-                shared.done_serial = serial;
+                shared.done_serial = Some(serial);
             }
             zwp_input_method_v2::Event::Unavailable => {
                 state.unavailable = true;
@@ -280,7 +287,7 @@ fn run_client(
         state.connection = Some(connection.clone());
         state.proxy = Some(input_method);
         state.active = false;
-        state.done_serial = 0;
+        state.done_serial = None;
         state.availability = Some(availability.clone());
         availability.set(InputMethodAvailability::Inactive);
     }
