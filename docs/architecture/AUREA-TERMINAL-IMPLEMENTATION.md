@@ -107,3 +107,12 @@ Completion is local-first. Explicit Tab completion and inline suggestions are se
 Local command, filesystem, shell-native and history providers must work offline. The terminal exposes a provider adapter boundary reserved for **Aurea Intelligence**. The terminal does not integrate directly with ChatGPT, Claude, Gemini, Codex or any provider SDK, and it does not manage provider accounts, credentials, quotas or subscriptions. Aurea Intelligence remains the system-owned gateway for AI capabilities and policy.
 
 The adapter is disabled by default and may be enabled only when the Aurea Intelligence integration is implemented and authorized by the system. The terminal sends only the specific completion request context approved by that service; it never forwards PTY output, environment variables, secrets, complete command history or file contents by default. AI output is untrusted suggestion data: it is displayed for review and never executed automatically. The terminal remains fully useful with Aurea Intelligence absent or unavailable.
+
+
+## Session command history
+
+The completion crate provides a memory-only `SessionHistory` store and history completion provider. The terminal application creates one store per tab and passes clones only to components belonging to that tab. Clones share that tab's state; independently created stores remain isolated.
+
+History is recorded only when the application explicitly reports that a command was submitted. Completion requests and suggested commands are never recorded. Entry count and command-size limits are configurable; the store supports newest-first prefix matching, case-insensitive substring search and explicit clearing. Changing limits immediately evicts entries outside the new policy.
+
+The first implementation does not persist history to disk. Commands containing common credential assignments, secret flags, bearer authorization values, credential-bearing URLs or `sshpass` invocations are rejected in full rather than partially redacted. This conservative heuristic cannot recognize every possible secret; callers must not pass known-sensitive commands to the history API. The terminal UI must expose a disable-history control and clear-history action when integrated.

@@ -4,6 +4,8 @@
 mod candidate;
 mod command_provider;
 mod engine;
+mod history_provider;
+mod history_store;
 mod path_provider;
 mod provider;
 mod request;
@@ -11,6 +13,8 @@ mod settings;
 mod shell_provider;
 pub use candidate::{CompletionCandidate, CompletionKind, InsertMode};
 pub use command_provider::PathCommandProvider;
+pub use history_provider::HistoryCompletionProvider;
+pub use history_store::{HistoryEntry, RecordOutcome, SessionHistory};
 pub use engine::{CompletionEngine, CompletionError, CompletionResult, ProviderDiagnostic};
 pub use path_provider::FilesystemPathProvider;
 pub use provider::{CompletionProvider, ProviderId, ProviderKind, ShellKind};
