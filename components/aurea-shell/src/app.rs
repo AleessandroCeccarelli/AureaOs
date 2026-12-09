@@ -151,11 +151,22 @@ fn run_with_shutdown_handler(
 
     // Keep the one-shot private capability alive for the Shell session. The
     // Wayland input-method client dispatcher is connected in the next layer.
-    let _trusted_input_method_connection = trusted_input_method_receiver
-        .recv()
-        .map_err(|_| ShellError::InitializationFailed(
-            "Trusted input-method capability was not provided",
-        ))?;
+    let trusted_input_method_connection = match trusted_input_method_receiver.recv() {
+        Ok(connection) => connection,
+        Err(_) => {
+            // Do not detach the compositor worker if capability handoff fails.
+            shutdown.request_shutdown();
+            drop(start_sender);
+            let compositor_result = join_compositor_thread(compositor_thread);
+            compositor_result?;
+            return Err(ShellError::InitializationFailed(
+                "Trusted input-method capability handoff failed",
+            ));
+        }
+    };
+    // Retain the capability for the complete Shell session. The dedicated
+    // Wayland input-method client will consume it when its dispatcher starts.
+    let _trusted_input_method_connection = trusted_input_method_connection;
 
     if let Err(error) = runtime.start() {
         drop(start_sender);
