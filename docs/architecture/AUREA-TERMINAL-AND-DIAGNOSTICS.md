@@ -32,6 +32,21 @@ Terminal and diagnostics are related but separate capabilities:
 
 The terminal emulator, PTY/session lifecycle, shell process, profile/settings and UI presentation must be separate modules. Avoid putting process management or PTY I/O in the UI event loop.
 
+## Terminal data integrity and session history
+
+The terminal must not impose an arbitrary line-count limit on selection, copy, or session export. Copying ten lines and copying a thousand lines must follow the same user-visible operation and must never silently truncate the selected text.
+
+This requirement is distinct from scrollback retention and from the Wayland clipboard transport:
+
+- **Selection and copy:** preserve the complete selected UTF-8 text, including line breaks, Unicode, combining marks and emoji. Do not truncate by line count. Apply explicit byte/resource safeguards only where required to protect the session, and report failures instead of silently shortening content.
+- **Clipboard transfer:** use Wayland data-device source transfer with non-blocking, incremental writes. Do not block the UI/event loop while a receiving application consumes clipboard data. Handle receiver closure, partial writes and cancellation.
+- **Scrollback:** use a configurable, resource-aware history policy. Keep visible history independent from the copy limit: retention policy must never truncate text that is still available in the selected/exported session. A future disk-backed history may extend retention without unbounded RAM use.
+- **Session export:** provide a complete plain-text export of retained session output, with clear indication if the user requests output older than the retained history. Export must not silently omit content.
+- **Large selections:** process large copies and exports incrementally where practical. Memory pressure, I/O errors and clipboard cancellation must produce explicit feedback and must not freeze the terminal UI.
+- **Session separation:** each tab owns its own PTY, emulator state, scrollback and process lifecycle. Copying or exporting one tab must not mix output from another tab.
+
+The terminal is a normal Linux terminal first. It must not depend on ChatGPT, network access, a remote service or an AureaOS diagnostics UI to provide correct copy, paste, selection, scrollback and export behavior.
+
 ## Aurea Diagnostics
 
 Aurea Diagnostics is a system-owned read-only inspection service with both graphical and CLI entry points. It reuses existing trusted system sources such as systemd, journal, kernel interfaces, udev, DRM inventory, Mesa/EGL/GLES package metadata and the existing Aurea desktop logs.
