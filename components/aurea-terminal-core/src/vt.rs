@@ -15,19 +15,35 @@ enum ParserState {
     Osc { escaped: bool },
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct TerminalModes {
+    pub application_cursor_keys: bool,
+    pub auto_wrap: bool,
+    pub cursor_visible: bool,
+    pub bracketed_paste: bool,
+}
+
+impl Default for TerminalModes {
+    fn default() -> Self {
+        Self { application_cursor_keys: false, auto_wrap: true, cursor_visible: true, bracketed_paste: false }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct VtEmulator {
     screen: TerminalScreen,
     state: ParserState,
+    modes: TerminalModes,
 }
 
 impl VtEmulator {
     pub fn new(screen: TerminalScreen) -> Self {
-        Self { screen, state: ParserState::Ground }
+        Self { screen, state: ParserState::Ground, modes: TerminalModes::default() }
     }
 
     pub fn screen(&self) -> &TerminalScreen { &self.screen }
     pub fn screen_mut(&mut self) -> &mut TerminalScreen { &mut self.screen }
+    pub fn modes(&self) -> TerminalModes { self.modes }
 
     pub fn feed(&mut self, input: &str) {
         for character in input.chars() {
@@ -79,7 +95,8 @@ impl VtEmulator {
     }
 
     fn execute_csi(&mut self, raw: &str, final_byte: char) {
-        let private = raw.starts_with('?') || raw.starts_with('>');
+        let private = raw.starts_with('?');
+        let secondary = raw.starts_with('>');
         let values = raw.trim_start_matches(['?', '>']);
         let params: Vec<usize> = values.split(';')
             .map(|part| if part.is_empty() { 0 } else { part.parse().unwrap_or(0) })
@@ -106,8 +123,22 @@ impl VtEmulator {
             'm' if !private => self.apply_sgr(&params),
             's' if !private => self.screen.save_cursor(),
             'u' if !private => self.screen.restore_cursor(),
-            'h' | 'l' => { /* private modes are tracked by the UI/session layer later */ }
+            'h' | 'l' if private => self.set_private_modes(&params, final_byte == 'h'),
+            'h' | 'l' if secondary => {},
+            'h' | 'l' => {}
             _ => {}
+        }
+    }
+
+    fn set_private_modes(&mut self, params: &[usize], enabled: bool) {
+        for mode in params {
+            match mode {
+                1 => self.modes.application_cursor_keys = enabled,
+                7 => self.modes.auto_wrap = enabled,
+                25 => self.modes.cursor_visible = enabled,
+                2004 => self.modes.bracketed_paste = enabled,
+                _ => {}
+            }
         }
     }
 
@@ -204,6 +235,19 @@ mod tests {
         let mut vt = emulator();
         vt.feed("\x1b[2;5H\x1b[2J");
         assert_eq!(vt.screen().cursor(), (4, 1));
+    }
+
+    #[test]
+    fn private_modes_are_set_and_reset_independently() {
+        let mut vt = emulator();
+        vt.feed("\x1b[?1;25;2004h");
+        assert!(vt.modes().application_cursor_keys);
+        assert!(vt.modes().cursor_visible);
+        assert!(vt.modes().bracketed_paste);
+        vt.feed("\x1b[?25l");
+        assert!(!vt.modes().cursor_visible);
+        assert!(vt.modes().application_cursor_keys);
+        assert!(vt.modes().bracketed_paste);
     }
 
 }
