@@ -173,6 +173,8 @@ impl AureaCompositor {
                             let mut query = search.query();
                             query.pop();
                             search.set_query(query);
+                        } else if raw == 0xff09 {
+                            search.cycle_category(modifiers.shift);
                         } else if raw == 0xff0d || raw == 0xff8d {
                             // Enter is reserved for activating the highlighted
                             // result once keyboard result navigation is enabled.
