@@ -5,14 +5,14 @@
 
 use std::fs::File;
 use std::io;
-use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
+use std::os::fd::{AsRawFd, FromRawFd};
 
 use crate::TerminalSize;
 
 /// Owns the master and slave descriptors for one Unix pseudo-terminal.
 pub struct PtyPair {
     master: File,
-    slave: File,
+    slave: Option<File>,
 }
 
 impl PtyPair {
@@ -26,8 +26,8 @@ impl PtyPair {
             ws_ypixel: size.pixel_height(),
         };
 
-        // SAFETY: both output pointers refer to initialized local integers and
-        // the optional name/termios pointers are null as permitted by openpty.
+        // SAFETY: output pointers refer to local integers; null name and
+        // termios pointers are supported by openpty.
         let result = unsafe {
             libc::openpty(
                 &mut master_fd,
@@ -41,15 +41,17 @@ impl PtyPair {
             return Err(io::Error::last_os_error());
         }
 
-        // SAFETY: openpty returned two newly-owned descriptors on success.
+        // SAFETY: openpty returned two distinct newly-owned descriptors.
         let master = unsafe { File::from_raw_fd(master_fd) };
-        // SAFETY: openpty returned a distinct newly-owned slave descriptor.
         let slave = unsafe { File::from_raw_fd(slave_fd) };
-        Ok(Self { master, slave })
+        Ok(Self { master, slave: Some(slave) })
     }
 
     pub(crate) fn master(&self) -> &File { &self.master }
-    pub(crate) fn slave(&self) -> &File { &self.slave }
+    pub(crate) fn slave(&self) -> &File {
+        self.slave.as_ref().expect("PTY slave descriptor already closed")
+    }
+    pub(crate) fn close_slave(&mut self) { self.slave.take(); }
 
     pub fn resize(&self, size: TerminalSize) -> io::Result<()> {
         let window = libc::winsize {
@@ -58,14 +60,10 @@ impl PtyPair {
             ws_xpixel: size.pixel_width(),
             ws_ypixel: size.pixel_height(),
         };
-        // SAFETY: TIOCSWINSZ reads the provided winsize and does not retain it.
-        let result = unsafe {
-            libc::ioctl(self.master.as_raw_fd(), libc::TIOCSWINSZ, &window)
-        };
+        // SAFETY: ioctl reads the supplied winsize synchronously.
+        let result = unsafe { libc::ioctl(self.master.as_raw_fd(), libc::TIOCSWINSZ, &window) };
         if result == -1 { Err(io::Error::last_os_error()) } else { Ok(()) }
     }
-
-    pub(crate) fn into_master(self) -> File { self.master }
 }
 
 impl AsRawFd for PtyPair {
