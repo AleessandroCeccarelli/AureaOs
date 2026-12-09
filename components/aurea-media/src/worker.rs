@@ -119,7 +119,11 @@ impl DecodeWorker {
 
 fn worker_loop(receiver: Receiver<DecodeRequest>) {
     while let Ok(request) = receiver.recv() {
-        let result = if request.sticker_only {\n            decode_sticker(request.format, &request.input, request.limits)\n        } else {\n            decode(request.format, &request.input, request.limits)\n        };
+        let result = if request.sticker_only {
+            decode_sticker(request.format, &request.input, request.limits)
+        } else {
+            decode(request.format, &request.input, request.limits)
+        };
         let _ = request.response.send(result);
     }
 }
