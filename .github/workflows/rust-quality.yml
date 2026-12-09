@@ -95,15 +95,6 @@ jobs:
       - name: Enforce AureaOS platform dependency boundaries
         run: bash tools/architecture/check-platform-boundaries.sh
 
-      - name: Preserve resolved Cargo lockfile for review
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: aureaos-cargo-lockfile
-          path: Cargo.lock
-          if-no-files-found: error
-          retention-days: 7
-
       - name: Resolve and compile the workspace
         run: |
           if [[ "$GITHUB_REF_NAME" == "main" ]]; then
