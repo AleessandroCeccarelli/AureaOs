@@ -127,7 +127,7 @@ def derive_skin_tone_variants(
 
 def generate(
     emoji_test: Path, cldr_sources: list[tuple[str, Path]]
-) -> tuple[str, int, str, list[tuple[str, str]]]:
+) -> tuple[str, int, int, str, list[tuple[str, str]]]:
     if not cldr_sources:
         raise ValueError("at least one CLDR annotation source is required")
     annotations_by_locale = [
@@ -196,6 +196,7 @@ def generate(
     return (
         "\n".join(lines) + "\n",
         len(generated),
+        len(skin_tone_variants),
         sha256(emoji_test),
         [(locale, sha256(path)) for locale, path in cldr_sources],
     )
@@ -235,7 +236,7 @@ def main() -> int:
                 raise ValueError(f"duplicate CLDR locale: {locale}")
             seen_locales.add(locale)
             cldr_sources.append((locale, Path(path.strip())))
-        content, count, unicode_hash, cldr_hashes = generate(
+        content, count, variant_count, unicode_hash, cldr_hashes = generate(
             args.emoji_test, cldr_sources
         )
     except (OSError, ET.ParseError, ValueError) as error:
@@ -255,11 +256,12 @@ def main() -> int:
             for locale, digest in cldr_hashes
         )
         + f"fully_qualified_entry_count = {count}\n"
+        + f"skin_tone_variant_count = {variant_count}\n"
         'unicode_source = "https://www.unicode.org/Public/emoji/18.0/emoji-test.txt"\n'
         'cldr_source = "https://github.com/unicode-org/cldr"\n'
     )
     args.manifest.write_text(manifest, encoding="utf-8", newline="\n")
-    print(f"generated {count} emoji entries and {len(skin_tone_variants)} skin-tone variants -> {args.output}")
+    print(f"generated {count} emoji entries and {variant_count} skin-tone variants -> {args.output}")
     print(f"source manifest -> {args.manifest}")
     print(f"search languages: {', '.join(locale for locale, _ in cldr_sources)}")
     return 0
