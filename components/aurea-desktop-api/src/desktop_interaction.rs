@@ -58,6 +58,7 @@ pub enum DesktopPanelKind {
 pub struct EmojiPickerSearchController {
     query: std::sync::Arc<std::sync::RwLock<String>>,
     category_index: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+    selected_index: std::sync::Arc<std::sync::atomic::AtomicUsize>,
 }
 
 impl EmojiPickerSearchController {
@@ -66,6 +67,7 @@ impl EmojiPickerSearchController {
         let query = query.as_ref();
         let bounded: String = query.chars().take(64).collect();
         *self.query.write().unwrap_or_else(std::sync::PoisonError::into_inner) = bounded;
+        self.selected_index.store(0, std::sync::atomic::Ordering::Release);
     }
 
     /// Returns an owned search query snapshot.
@@ -93,6 +95,29 @@ impl EmojiPickerSearchController {
         let mut current = self.category_index.load(std::sync::atomic::Ordering::Relaxed) % count;
         current = if backwards { (current + count - 1) % count } else { (current + 1) % count };
         self.category_index.store(current, std::sync::atomic::Ordering::Release);
+        self.selected_index.store(0, std::sync::atomic::Ordering::Release);
+    }
+
+    /// Returns the currently highlighted result index.
+    pub fn selected_index(&self) -> usize {
+        self.selected_index.load(std::sync::atomic::Ordering::Acquire)
+    }
+
+    /// Moves the highlighted result, wrapping within the visible result count.
+    pub fn move_selection(&self, delta: isize, result_count: usize) {
+        if result_count == 0 {
+            self.selected_index.store(0, std::sync::atomic::Ordering::Release);
+            return;
+        }
+        let current = self.selected_index() % result_count;
+        let next = (current as isize + delta).rem_euclid(result_count as isize) as usize;
+        self.selected_index.store(next, std::sync::atomic::Ordering::Release);
+    }
+
+    /// Selects a visible result, clamping stale pointer/keyboard indices.
+    pub fn set_selected_index(&self, index: usize, result_count: usize) {
+        let selected = if result_count == 0 { 0 } else { index.min(result_count - 1) };
+        self.selected_index.store(selected, std::sync::atomic::Ordering::Release);
     }
 
     /// Clears the active search query.
