@@ -343,7 +343,7 @@ pub enum DesktopInteraction {
     /// Toggles the shared Shell emoji, GIF and sticker picker.
     ToggleEmojiPicker,
     /// Inserts text selected from a native Shell input panel into the focused text input.
-    CommitInputText { text: String },
+    CommitInputText { selection: crate::emoji::EmojiSelection },
     /// Requests a system power action from a Launcher control.
     PowerActionRequested {
         action: PowerAction,
@@ -1025,7 +1025,7 @@ mod tests {
         search.move_variant_selection(2, 4);
         sender
             .send(DesktopInteraction::CommitInputText {
-                text: "😀".to_owned(),
+                selection: crate::emoji::EmojiSelection::from_glyph("😀").expect("catalog emoji"),
             })
             .unwrap();
 
@@ -1034,7 +1034,7 @@ mod tests {
         assert_eq!(
             receiver.try_recv(),
             Ok(DesktopInteraction::CommitInputText {
-                text: "😀".to_owned(),
+                selection: crate::emoji::EmojiSelection::from_glyph("😀").expect("catalog emoji"),
             })
         );
     }
