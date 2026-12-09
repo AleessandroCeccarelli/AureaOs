@@ -70,6 +70,54 @@ impl AureaCompositor {
             return;
         };
 
+        // The Emoji Picker is a compositor-owned transient surface. Keep pointer
+        // input inside its bounds and dismiss it on outside clicks without leaving
+        // an invisible input grab over the desktop.
+        if state == ButtonState::Pressed
+            && is_desktop_context_button(button)
+            && self.desktop_interactions.active_panel()
+                == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::EmojiPicker)
+        {
+            let location = pointer.current_location();
+            let inside_panel = self
+                .output_manager
+                .registry()
+                .iter()
+                .filter(|output| output.is_enabled())
+                .find_map(|output| {
+                    let bounds = self
+                        .output_manager
+                        .logical_bounds(output.id())
+                        .ok()
+                        .flatten()?;
+                    let origin = bounds.origin();
+                    let size = bounds.size();
+                    let panel_width = (size.width as f32 * 0.58).min(720.0).max(1.0);
+                    let panel_height = (panel_width * 54.0 / 58.0)
+                        .min((size.height as f32 - 32.0).max(1.0));
+                    let left = (size.width as f32 - panel_width) / 2.0;
+                    let top = (size.height as f32 - panel_height) / 2.0;
+                    let x = (location.x - origin.x as f64) as f32;
+                    let y = (location.y - origin.y as f64) as f32;
+                    (x >= left && x < left + panel_width && y >= top && y < top + panel_height)
+                        .then_some(())
+                })
+                .is_some();
+
+            if inside_panel {
+                // The picker owns its surface even where a control is not yet
+                // interactive; never deliver these clicks to the app beneath it.
+                self.desktop_panel_consumed_buttons.insert((device, button));
+                return;
+            }
+
+            let _ = self
+                .desktop_interactions
+                .send(DesktopInteraction::DismissActivePanel);
+            self.request_all_output_frames();
+            // Continue normal routing so the outside click still reaches its target.
+        }
+
         // Snap Assist owns primary/secondary pointer input while its offer
         // is visible. A zone click changes destination; a window click commits.
         if state == ButtonState::Pressed
