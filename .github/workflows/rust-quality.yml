@@ -1,0 +1,66 @@
+name: AureaOS Rust Quality
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "**/*.rs"
+      - "**/Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/rust-quality.yml"
+  pull_request:
+    paths:
+      - "**/*.rs"
+      - "**/Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/rust-quality.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aureaos-rust-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust-quality:
+    name: Rust workspace and DRM/GLES checks
+    runs-on: ubuntu-24.04
+    container:
+      image: fedora:45
+    timeout-minutes: 90
+    steps:
+      - name: Install native build dependencies
+        run: |
+          dnf -y install             git gcc gcc-c++ make pkgconf-pkg-config             libudev-devel libinput-devel libseat-devel             wayland-devel libxkbcommon-devel             mesa-libEGL-devel mesa-libGLES-devel             libdrm-devel libgbm-devel libdisplay-info-devel             freetype-devel
+
+      - name: Check out AureaOS
+        uses: actions/checkout@v6
+
+      - name: Install stable Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Show toolchain versions
+        run: |
+          rustc --version
+          cargo --version
+
+      - name: Verify Rust formatting
+        run: cargo fmt --all -- --check
+
+      - name: Compile the complete workspace
+        run: cargo check --workspace --all-targets --locked
+
+      - name: Run focused Text Services and desktop integration tests
+        run: |
+          cargo test --locked -p aurea-desktop-api
+          cargo test --locked -p aurea-text-services
+          cargo test --locked -p aurea-compositor
+          cargo test --locked -p aurea-shell
+
+      - name: Compile the native DRM/GLES compositor backend
+        run: cargo check --locked -p aurea-compositor --features drm
