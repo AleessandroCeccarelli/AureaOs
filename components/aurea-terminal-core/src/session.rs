@@ -27,6 +27,7 @@ pub enum SessionEvent {
     Output(Vec<u8>),
     OutputClosed,
     OutputError(String),
+    InputError(String),
     Exited(ExitStatus),
 }
 
@@ -111,7 +112,7 @@ impl TerminalSession {
         }
 
         let (input, input_rx) = mpsc::sync_channel(INPUT_QUEUE_DEPTH);
-        if let Err(error) = spawn_input_worker(master_writer, input_rx) {
+        if let Err(error) = spawn_input_worker(master_writer, input_rx, output_tx.clone()) {
             terminate_spawned_child(&mut child);
             return Err(SessionError::Io(error));
         }
@@ -303,6 +304,7 @@ fn spawn_output_worker(mut reader: File, output: SyncSender<SessionEvent>) -> io
                     }
                     Err(error) => {
                         let _ = output.send(SessionEvent::OutputError(error.to_string()));
+                        let _ = output.send(SessionEvent::OutputClosed);
                         break;
                     }
                 }
@@ -311,15 +313,18 @@ fn spawn_output_worker(mut reader: File, output: SyncSender<SessionEvent>) -> io
         .map(|_| ())
 }
 
-fn spawn_input_worker(mut writer: File, input: Receiver<Vec<u8>>) -> io::Result<()> {
+fn spawn_input_worker(
+    mut writer: File,
+    input: Receiver<Vec<u8>>,
+    events: SyncSender<SessionEvent>,
+) -> io::Result<()> {
     thread::Builder::new()
         .name("aurea-terminal-input".into())
         .spawn(move || {
             while let Ok(bytes) = input.recv() {
                 if let Err(error) = writer.write_all(&bytes) {
                     if error.raw_os_error() == Some(libc::EIO) { break; }
-                    // A broken PTY ends this input worker; the session reports
-                    // process/output closure through its normal lifecycle.
+                    let _ = events.send(SessionEvent::InputError(error.to_string()));
                     break;
                 }
             }

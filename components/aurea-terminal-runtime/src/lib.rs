@@ -236,7 +236,11 @@ impl TerminalRuntime {
                     self.output_closed = true;
                     update.output_closed = true;
                 }
-                SessionEvent::OutputError(error) => update.errors.push(error),
+                SessionEvent::OutputError(error) => update.errors.push(format!("PTY output: {error}")),
+                SessionEvent::InputError(error) => {
+                    self.session.finish_input();
+                    update.errors.push(format!("PTY input: {error}"));
+                }
                 SessionEvent::Exited(status) => {
                     self.session.finish_input();
                     let exit = TerminalExit::from(status);
