@@ -131,3 +131,7 @@ The screen model exposes oldest-first read access to retained scrollback lines a
 ## Terminal text search boundary
 
 The screen model exposes a renderer-independent search over retained scrollback followed by visible rows. Search results use oldest-first combined row coordinates and inclusive cell ranges, allowing the renderer to highlight every cell covered by a match without owning search semantics. Matching is line-local, skips wide-cell continuation slots, and supports configurable case sensitivity with Unicode lowercase expansion. The first match is selected as soon as results exist; the result cursor supports next/previous navigation with wrap-around. Overlapping occurrences are preserved. The application can rebuild results on each query edit for incremental search; query UI, match highlighting, viewport scrolling and keyboard shortcuts remain presentation-layer responsibilities.
+
+## Terminal viewport navigation boundary
+
+The screen crate exposes a renderer-independent viewport offset measured from the live bottom. Offset zero follows new output; scrolling into history keeps a stable distance from the bottom until the user returns to zero. The viewport computes an oldest-first visible row range over retained scrollback plus visible grid rows and can reveal a search result using the same row coordinate space as search. Consumers must clamp the model after resize, clear or scrollback eviction. The model does not render rows, own mouse-wheel events, or implement keyboard shortcuts; those remain application/presentation responsibilities.

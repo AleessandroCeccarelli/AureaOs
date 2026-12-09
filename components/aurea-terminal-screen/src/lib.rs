@@ -20,6 +20,7 @@ mod search;
 mod scrollback;
 mod selection;
 mod text;
+mod viewport;
 
 pub use attributes::{CellAttributes, UnderlineStyle};
 pub use cell::{Cell, CellWidth};
@@ -31,3 +32,4 @@ pub use screen::TerminalScreen;
 pub use search::{SearchMatch, SearchPoint, SearchResults};
 pub use scrollback::Scrollback;
 pub use selection::{SelectionPoint, TerminalSelection};
+pub use viewport::TerminalViewport;
