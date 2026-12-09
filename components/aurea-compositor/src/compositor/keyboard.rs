@@ -282,15 +282,14 @@ impl AureaCompositor {
                                 &recents,
                             );
                             if let Some(entry) = results.get(search.selected_index()) {
-                                let text = if modifiers.shift {
-                                    aurea_desktop_api::emoji::emoji_variants(entry.glyph)
-                                        .nth(search.selected_variant_index())
-                                        .map(|variant| variant.glyph)
-                                        .unwrap_or(entry.glyph)
-                                        .to_owned()
-                                } else {
-                                    entry.glyph.to_owned()
-                                };
+                                // Enter commits exactly the glyph currently previewed
+                                // in the selected cell. Requiring a second Shift modifier
+                                // here would make the visible variant selection misleading.
+                                let text = aurea_desktop_api::emoji::emoji_variants(entry.glyph)
+                                    .nth(search.selected_variant_index())
+                                    .map(|variant| variant.glyph)
+                                    .unwrap_or(entry.glyph)
+                                    .to_owned();
                                 search.set_selected_index(0, results.len());
                                 search.reset_variant_selection();
                                 let _ = compositor.desktop_interactions.send(
