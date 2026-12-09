@@ -62,7 +62,19 @@ The following formats are outside the approved wallpaper list for version 1.0:
 
 This list is intentionally closed. Do not add fallback decoders or silently accept additional formats without a registry decision.
 
-## 4. Audio and music formats
+## 4. Stickers and animated UI assets
+
+Stickers are approved as transparent image assets for chat, notifications and other application-owned UI surfaces. This approval is separate from the desktop wallpaper policy above: GIF, APNG and animated WebP remain rejected as wallpapers.
+
+| Sticker asset | Accepted formats | Behavior |
+|---|---|---|
+| Static sticker | PNG, static WebP | Preserve alpha; render at intrinsic aspect ratio and fit within the receiving UI slot |
+| Animated sticker | GIF, APNG, animated WebP | Preserve alpha, frame timing and loop metadata; decode on the bounded media worker |
+| Vector/video sticker containers (including TGS/Lottie and WebM) | Deferred | Require separate renderer/codec, resource and licensing decisions |
+
+Sticker importers must inspect content signatures rather than trusting filename extensions. Animated assets use the shared animation limits: maximum 120 frames, validated dimensions/pixel count, bounded aggregate decoded bytes and a bounded decode queue. A rejected or unsupported asset must produce a visible fallback rather than blocking the UI. Stickers do not autoplay when outside the visible UI region; playback is driven only while the owning surface is visible.
+
+## 5. Audio and music formats
 
 **No audio or music codec/container has been approved by this registry yet.**
 
@@ -74,11 +86,11 @@ This section is reserved for future product decisions covering, at minimum:
 
 Do not infer audio support from the presence of a library, Linux system package, or another application's capability. Audio formats must be added here only after an explicit decision and compatibility/licensing review for Fedora Linux 45.
 
-## 5. Other media categories
+## 6. Other media categories
 
 Additional categories (for example video playback, capture, streaming, subtitles, and professional media interchange) are **not approved by this document**. They require separate scope and architecture decisions before any codec or container is added.
 
-## 6. Dependency and implementation requirements
+## 7. Dependency and implementation requirements
 
 - Fedora Linux 45 is the compatibility baseline. Fedora is the development and validation environment, not the product dependency authority.
 - Keep codec-specific implementations inside `aurea-media` or another explicitly designated media component. The compositor consumes validated pixel buffers and must not own image codec dependencies.
@@ -89,7 +101,7 @@ Additional categories (for example video playback, capture, streaming, subtitles
 - Record the exact decoder/library and package decisions in the relevant architecture document and development log.
 - Update this English registry and its Italian companion in the same change whenever policy changes.
 
-## 7. Change control
+## 8. Change control
 
 A new format may be added only when all of the following are recorded:
 1. Product use case and exact extensions/container scope.
