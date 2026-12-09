@@ -108,11 +108,9 @@ pub fn decode_animation(
             collect_frames(decoder, limits)
         }
         AnimationFormat::Gif => {
-            let decoder = image::codecs::gif::GifDecoder::new(Cursor::new(input))
+            let mut decoder = image::codecs::gif::GifDecoder::new(Cursor::new(input))
                 .map_err(map_image_error)?;
-            let decoder = decoder
-                .with_limits(backend_limits(limits))
-                .map_err(map_image_error)?;
+            decoder.set_limits(backend_limits(limits)).map_err(map_image_error)?;
             collect_frames(decoder, limits)
         }
     }
