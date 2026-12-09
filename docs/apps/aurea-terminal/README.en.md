@@ -1,0 +1,56 @@
+# Aurea Terminal
+
+> Documentation in progress — AureaOS
+
+## Overview
+
+Aurea Terminal is the native terminal application for AureaOS. It is designed to provide a modern command-line environment integrated with the desktop and consistent with the system's visual identity and engineering principles.
+
+The goal is to combine the familiar workflows of Unix terminals with a polished, accessible and reliable graphical experience. The application's interface and menus will be documented here once their structure and behavior are complete.
+
+## Design principles
+
+The architecture is modular: each component has a clear responsibility, and the terminal model is kept independent from the graphical toolkit and compositor.
+
+- **Core and PTY session**: shell process startup and lifecycle, asynchronous I/O, and resizing.
+- **VT**: incremental parsing of terminal protocol sequences.
+- **Screen**: cell grid, text attributes, colors, scrollback, selection, search, and metadata.
+- **Runtime**: coordination between the session, parser, and screen model.
+- **Completion**: provider-based completion engine with explicit security boundaries.
+
+## Capabilities represented in the codebase
+
+- Launching the configured user shell with a controlled fallback.
+- PTY management and bounded I/O queues to prevent unbounded memory growth.
+- Non-blocking event processing with a per-poll work budget.
+- Grid and PTY resizing based on terminal geometry.
+- Unicode text input and logical key encoding, keeping Super reserved for desktop shortcuts.
+- Paste support, including bracketed-paste mode.
+- Incremental VT parsing across input chunks.
+- Text attributes and colors, alternate-screen modes, and memory-bounded scrollback.
+- Search, selection, and text export.
+- OSC metadata for title, application name, working directory, and hyperlinks. Hyperlinks are never opened automatically.
+- Bounded in-memory session history with conservative filtering of commands that appear to contain secrets.
+- Local command and path completion providers.
+
+## How to use it
+
+This section will be completed alongside the final application interface and menus. The user guide will provide verified steps and shortcuts for:
+
+1. Opening and closing the terminal and managing tabs.
+2. Running commands and interacting with the shell.
+3. Selecting, copying, and pasting through AureaOS clipboard services.
+4. Searching terminal output and navigating scrollback.
+5. Completing commands and filesystem paths.
+6. Preferences, appearance, behavior, and keyboard shortcuts.
+7. Session and process lifecycle.
+
+Menu items and commands will not be described as available until they are implemented in the application.
+
+## Status and validation
+
+Development is taking place on the `feature/aurea-terminal-development` branch. The capabilities listed here describe code present in the project components; they do not represent final end-to-end validation. Integrated verification, tests, and any required fixes will be performed once the Terminal block is complete.
+
+## Documentation layout
+
+Each AureaOS application is documented under `docs/apps/<app-name>/`, with Italian and English versions maintained together. This directory can also contain application-specific user guides and technical notes as they become useful.
