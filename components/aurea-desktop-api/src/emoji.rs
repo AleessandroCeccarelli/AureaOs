@@ -65,8 +65,8 @@ pub const EMOJI_CATALOG: &[EmojiEntry] = &[
     EmojiEntry { glyph: "✨", category: "symbols", keywords: &["sparkles", "magic", "shine"] },
     EmojiEntry { glyph: "💻", category: "objects", keywords: &["laptop", "computer", "technology"] },
     EmojiEntry { glyph: "📱", category: "objects", keywords: &["mobile", "phone", "technology"] },
-    EmojiEntry { glyph: "🇮🇹", category: "flags", keywords: &["flag", "Italy", "Italian"] },
-    EmojiEntry { glyph: "🇺🇸", category: "flags", keywords: &["flag", "United States", "USA"] },
+    EmojiEntry { glyph: "🇮🇹", category: "flags", keywords: &["flag", "italy", "italian"] },
+    EmojiEntry { glyph: "🇺🇸", category: "flags", keywords: &["flag", "united states", "usa"] },
 ];
 
 /// Returns catalog entries matching a query without allocating or changing
@@ -77,6 +77,9 @@ pub fn search_emoji(query: &str) -> impl Iterator<Item = &'static EmojiEntry> + 
         query.is_empty()
             || entry.glyph.contains(query.as_str())
             || entry.category.contains(query.as_str())
+            || EMOJI_CATEGORIES.iter()
+                .find(|category| category.id == entry.category)
+                .is_some_and(|category| category.label.to_lowercase().contains(query.as_str()))
             || entry.keywords.iter().any(|keyword| keyword.contains(query.as_str()))
     })
 }
