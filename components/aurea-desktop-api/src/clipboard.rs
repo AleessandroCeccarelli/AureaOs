@@ -273,11 +273,22 @@ pub trait ClipboardProvider: Send + Sync {
 /// of the advertised MIME representations. Implementations must stream bounded
 /// chunks and must not retain a UI-thread borrow.
 pub trait ClipboardWriteSource: Send + Sync {
+    /// Streams payload chunks for the requested representation.
+    ///
+    /// The provider owns transfer completion and failure signaling. Sources
+    /// must send data chunks only; the provider emits exactly one terminal
+    /// event after this method returns.
     fn stream(
         &self,
         mime_type: &ClipboardMimeType,
         sink: ClipboardTransferSender,
     ) -> Result<(), ClipboardError>;
+
+    /// Stops producing data when this offer is replaced or cleared.
+    ///
+    /// Implementations should make cancellation prompt and idempotent.
+    /// The default is suitable for immutable, self-contained sources.
+    fn cancel(&self) {}
 }
 
 /// A new clipboard selection supplied by an authorized application.
