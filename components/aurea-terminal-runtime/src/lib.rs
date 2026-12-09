@@ -12,7 +12,7 @@ use std::path::Path;
 
 pub use aurea_terminal_completion::{
     CompletionError, CompletionRequest, CompletionResult, CompletionSettings,
-    HistoryNavigator, RecordOutcome,
+    HistoryEntry, HistoryNavigator, RecordOutcome,
 };
 use aurea_terminal_completion::{
     CompletionEngine, FilesystemPathProvider, HistoryCompletionProvider,
@@ -327,6 +327,12 @@ impl TerminalRuntime {
 
     pub fn history_len(&self) -> usize {
         self.history.len()
+    }
+
+    /// Search this tab's in-memory command history, newest matches first.
+    /// The result limit is capped to keep UI requests predictably bounded.
+    pub fn search_history(&self, query: &str, limit: usize) -> Vec<HistoryEntry> {
+        self.history.search(query, limit.min(200))
     }
 
     /// Create an independent navigator for the active input line. The
