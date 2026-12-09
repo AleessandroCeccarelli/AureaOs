@@ -16,6 +16,35 @@ pub struct EmojiEntry {
     pub keywords: &'static [&'static str],
 }
 
+/// A selected catalog emoji ready to be returned to any application client.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EmojiSelection {
+    glyph: String,
+}
+
+impl EmojiSelection {
+    /// Accepts only a base catalog entry or a catalog-defined variant.
+    ///
+    /// This keeps applications from manufacturing unsupported variant
+    /// relationships and ensures every client shares the same catalog rules.
+    pub fn from_glyph(glyph: impl Into<String>) -> Option<Self> {
+        let glyph = glyph.into();
+        let is_catalog_entry = EMOJI_CATALOG.iter().any(|entry| entry.glyph == glyph);
+        let is_variant = EMOJI_VARIANTS.iter().any(|variant| variant.glyph == glyph);
+        (is_catalog_entry || is_variant).then_some(Self { glyph })
+    }
+
+    /// Returns the selected Unicode grapheme sequence.
+    pub fn glyph(&self) -> &str {
+        &self.glyph
+    }
+
+    /// Consumes the selection and returns its Unicode grapheme sequence.
+    pub fn into_glyph(self) -> String {
+        self.glyph
+    }
+}
+
 /// Describes a Unicode-defined variant relationship for the picker.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EmojiVariantKind {
@@ -313,6 +342,16 @@ pub fn picker_entries_for_category(
 #[cfg(test)]
 mod tests {
     use super::{category_label, emoji_variants, search_emoji};
+
+    #[test]
+    fn emoji_selection_accepts_only_catalog_entries_and_defined_variants() {
+        use super::{EmojiSelection, EMOJI_CATALOG};
+
+        let known = EMOJI_CATALOG.first().expect("bootstrap catalog entry");
+        let selection = EmojiSelection::from_glyph(known.glyph).expect("known emoji");
+        assert_eq!(selection.glyph(), known.glyph);
+        assert!(EmojiSelection::from_glyph("not-an-emoji").is_none());
+    }
 
     #[test]
     fn category_labels_follow_the_active_interface_language() {
