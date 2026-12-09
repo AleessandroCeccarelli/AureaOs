@@ -284,6 +284,68 @@ impl AureaCompositor {
             }
         }
 
+        // Keep the highlighted Emoji Picker cell synchronized with pointer
+        // hover, not only clicks. This makes the selected glyph preview visible
+        // before activation and keeps mouse and keyboard selection on one model.
+        if self.desktop_interactions.active_panel()
+            == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::EmojiPicker)
+        {
+            let panel_cell = self
+                .output_manager
+                .registry()
+                .iter()
+                .filter(|output| output.is_enabled())
+                .find_map(|output| {
+                    let bounds = self
+                        .output_manager
+                        .logical_bounds(output.id())
+                        .ok()
+                        .flatten()?;
+                    let origin = bounds.origin();
+                    let size = bounds.size();
+                    let panel_width = (size.width as f32 * 0.58).min(720.0).max(1.0);
+                    let panel_height = (panel_width * 54.0 / 58.0)
+                        .min((size.height as f32 - 32.0).max(1.0));
+                    let left = origin.x as f32 + (size.width as f32 - panel_width) / 2.0;
+                    let top = origin.y as f32 + (size.height as f32 - panel_height) / 2.0;
+                    let x = location.x as f32 - left;
+                    let y = location.y as f32 - top;
+                    if !(0.0..panel_width).contains(&x)
+                        || !(0.0..panel_height).contains(&y)
+                    {
+                        return None;
+                    }
+
+                    let artwork_x = x / panel_width * 256.0;
+                    let artwork_y = y / panel_height * 160.0;
+                    let column = (0..6).find(|column| {
+                        let cell_left = 23.0 + *column as f32 * 36.0;
+                        (cell_left..cell_left + 32.0).contains(&artwork_x)
+                    })?;
+                    let row = (0..2).find(|row| {
+                        let cell_top = 98.0 + *row as f32 * 28.0;
+                        (cell_top..cell_top + 23.0).contains(&artwork_y)
+                    })?;
+                    Some(row * 6 + column)
+                });
+
+            if let Some(index) = panel_cell {
+                let search = self.desktop_interactions.emoji_picker_search_controller();
+                let recents = self
+                    .desktop_interactions
+                    .emoji_picker_recents_controller()
+                    .snapshot();
+                let results = aurea_desktop_api::emoji::picker_entries_for_category(
+                    &search.query(),
+                    search.category(),
+                    &recents,
+                );
+                if index < results.len() && search.selected_index() != index {
+                    search.set_selected_index(index, results.len());
+                }
+            }
+        }
+
         let focus = {
             let scene = crate::render::RenderScene::from_window_manager(&self.window_manager);
             scene.surface_under(location).map(|(surface, origin, _)| {
