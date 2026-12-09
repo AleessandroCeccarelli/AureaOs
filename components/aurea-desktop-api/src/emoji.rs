@@ -66,8 +66,8 @@ fn category_search_terms(category_id: &str) -> &'static [&'static str] {
         ],
         "people-body" => &[
             "people", "person", "body", "persone", "corpo", "menschen",
-            "körper", "personas", "cuerpo", "personnes", "personnes",
-            "pessoas", "corpo",
+            "körper", "koerper", "personas", "cuerpo", "personnes",
+            "personne", "corps", "pessoas",
         ],
         "animals-nature" => &[
             "animals", "nature", "animali", "natura", "tiere", "natur",
@@ -75,11 +75,11 @@ fn category_search_terms(category_id: &str) -> &'static [&'static str] {
         ],
         "food-drink" => &[
             "food", "drink", "cibo", "bevande", "essen", "trinken",
-            "comida", "bebida", "nourriture", "boissons",
+            "comida", "bebida", "bebidas", "nourriture", "boissons",
         ],
         "travel-places" => &[
             "travel", "places", "viaggi", "luoghi", "reisen", "orte",
-            "viajes", "lugares", "voyages", "lieux", "viagens",
+            "viajes", "lugares", "voyages", "lieux", "viagens", "lugares",
         ],
         "activities" => &[
             "activities", "attività", "attivita", "aktivitäten", "actividades",
