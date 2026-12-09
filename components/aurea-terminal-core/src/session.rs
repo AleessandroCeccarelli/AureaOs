@@ -10,7 +10,7 @@ use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::mpsc::{self, Receiver, SyncSender, TrySendError};
-use std::thread;
+use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
 use crate::{PtyPair, SessionError, SessionResult, TerminalSize};
@@ -94,13 +94,32 @@ impl TerminalSession {
         // the child and its descendants close their controlling terminal.
         pty.close_slave();
 
-        let master_reader = pty.master().try_clone()?;
-        let master_writer = pty.master().try_clone()?;
+        let master_reader = match pty.master().try_clone() {
+            Ok(file) => file,
+            Err(error) => {
+                terminate_failed_spawn(&mut child);
+                return Err(SessionError::from(error));
+            }
+        };
+        let master_writer = match pty.master().try_clone() {
+            Ok(file) => file,
+            Err(error) => {
+                terminate_failed_spawn(&mut child);
+                return Err(SessionError::from(error));
+            }
+        };
+
         let (output_tx, output) = mpsc::sync_channel(OUTPUT_QUEUE_DEPTH);
-        spawn_output_worker(master_reader, output_tx);
+        if let Err(error) = spawn_output_worker(master_reader, output_tx) {
+            terminate_failed_spawn(&mut child);
+            return Err(SessionError::from(error));
+        }
 
         let (input, input_rx) = mpsc::sync_channel(INPUT_QUEUE_DEPTH);
-        spawn_input_worker(master_writer, input_rx);
+        if let Err(error) = spawn_input_worker(master_writer, input_rx) {
+            terminate_failed_spawn(&mut child);
+            return Err(SessionError::from(error));
+        }
 
         Ok(Self { child, pty, input, output, closed: false })
     }
@@ -185,7 +204,17 @@ fn is_executable_file(path: &Path) -> bool {
             .unwrap_or(false)
 }
 
-fn spawn_output_worker(mut reader: File, output: SyncSender<SessionEvent>) {
+fn terminate_failed_spawn(child: &mut Child) {
+    let process_group = -(child.id() as libc::pid_t);
+    // SAFETY: this PID belongs to the just-created, isolated PTY session.
+    let _ = unsafe { libc::kill(process_group, libc::SIGKILL) };
+    let _ = child.wait();
+}
+
+fn spawn_output_worker(
+    mut reader: File,
+    output: SyncSender<SessionEvent>,
+) -> io::Result<JoinHandle<()>> {
     thread::Builder::new()
         .name("aurea-terminal-output".into())
         .spawn(move || {
@@ -213,10 +242,12 @@ fn spawn_output_worker(mut reader: File, output: SyncSender<SessionEvent>) {
                 }
             }
         })
-        .expect("failed to start Aurea Terminal output worker");
 }
 
-fn spawn_input_worker(mut writer: File, input: Receiver<Vec<u8>>) {
+fn spawn_input_worker(
+    mut writer: File,
+    input: Receiver<Vec<u8>>,
+) -> io::Result<JoinHandle<()>> {
     thread::Builder::new()
         .name("aurea-terminal-input".into())
         .spawn(move || {
@@ -224,5 +255,4 @@ fn spawn_input_worker(mut writer: File, input: Receiver<Vec<u8>>) {
                 if writer.write_all(&bytes).is_err() { break; }
             }
         })
-        .expect("failed to start Aurea Terminal input worker");
 }
