@@ -108,6 +108,13 @@ pub fn decode_sticker(
     input: &[u8],
     limits: DecodeLimits,
 ) -> Result<DecodedImage, DecodeError> {
+    if input.is_empty() {
+        return Err(DecodeError::EmptyInput);
+    }
+    if input.len() > limits.max_input_bytes() {
+        return Err(DecodeError::InputTooLarge);
+    }
+
     use std::io::Cursor;
     use image::ImageDecoder;
 
