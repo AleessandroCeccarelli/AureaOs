@@ -224,6 +224,19 @@ impl AureaCompositor {
                                 _ => 0,
                             };
                             search.move_selection(delta, results.len());
+                        } else if modifiers.shift && matches!(raw, 0xff51 | 0xff53) {
+                            let recents = compositor.desktop_interactions
+                                .emoji_picker_recents_controller().snapshot();
+                            let results = aurea_desktop_api::emoji::picker_entries_for_category(
+                                &search.query(),
+                                search.category(),
+                                &recents,
+                            );
+                            if let Some(entry) = results.get(search.selected_index()) {
+                                let variants = aurea_desktop_api::emoji::emoji_variants(entry.glyph).count();
+                                let delta = if raw == 0xff51 { -1 } else { 1 };
+                                search.move_variant_selection(delta, variants);
+                            }
                         } else if raw == 0xff0d || raw == 0xff8d {
                             let recents = compositor.desktop_interactions
                                 .emoji_picker_recents_controller().snapshot();
@@ -233,8 +246,17 @@ impl AureaCompositor {
                                 &recents,
                             );
                             if let Some(entry) = results.get(search.selected_index()) {
-                                let text = entry.glyph.to_owned();
+                                let text = if modifiers.shift {
+                                    aurea_desktop_api::emoji::emoji_variants(entry.glyph)
+                                        .nth(search.selected_variant_index())
+                                        .map(|variant| variant.glyph)
+                                        .unwrap_or(entry.glyph)
+                                        .to_owned()
+                                } else {
+                                    entry.glyph.to_owned()
+                                };
                                 search.set_selected_index(0, results.len());
+                                search.reset_variant_selection();
                                 let _ = compositor.desktop_interactions.send(
                                     aurea_desktop_api::desktop_interaction::DesktopInteraction::CommitInputText {
                                         text,
