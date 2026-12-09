@@ -2063,7 +2063,14 @@ fn overview_panel_snapshot(
                 emoji_category,
                 locale.language_tag(),
             );
-            let section_label = if emoji_query.is_empty() && emoji_category == "all" {
+            // Show a "recent" heading only when the visible twelve-cell
+            // page can actually be filled by the recent history. Otherwise
+            // the grid also contains catalog defaults, so keep the honest
+            // category label while still placing recents first.
+            let section_label = if emoji_query.is_empty()
+                && emoji_category == "all"
+                && emoji_recents.len() >= 12
+            {
                 match locale.language_tag().split('-').next().unwrap_or("en") {
                     "it" => "Usate di recente",
                     "de" => "Zuletzt verwendet",
