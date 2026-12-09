@@ -295,6 +295,28 @@ mod tests {
         assert!(!screen.bracketed_paste_mode());
     }
 
+
+    #[test]
+    fn real_pty_session_round_trips_child_output_and_exit_status() {
+        let size = TerminalSize::new(24, 80, 800, 384).unwrap();
+        let mut runtime = TerminalRuntime::spawn(Path::new("/bin/sh"), size, 128).unwrap();
+        runtime
+            .send_input(b"printf 'AUREA_RUNTIME_OK\\n'; exit 7\\n")
+            .unwrap();
+
+        for _ in 0..200 {
+            runtime.poll_pending().unwrap();
+            if runtime.exit().is_some() && runtime.output_closed() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+
+        assert!(runtime.screen().export_text().contains("AUREA_RUNTIME_OK"));
+        assert_eq!(runtime.exit().and_then(|exit| exit.code), Some(7));
+        assert!(runtime.output_closed());
+    }
+
     #[test]
     fn default_poll_budget_is_bounded() {
         assert_eq!(DEFAULT_POLL_EVENT_BUDGET, 32);
