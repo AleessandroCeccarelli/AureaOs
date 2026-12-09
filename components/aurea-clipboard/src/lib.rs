@@ -588,13 +588,20 @@ impl ClipboardProvider for ClipboardService {
         self.read_internal(offer_id, mime_type, Some(client))
     }
 
-    fn current_offer_owner(&self) -> Option<ClipboardClientId> {
-        self.state
+    fn owned_offer(
+        &self,
+        client: ClipboardClientId,
+    ) -> Result<Option<ClipboardOffer>, ClipboardError> {
+        let state = self
+            .state
             .read()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        Self::lookup_client_permissions(&state, client)?;
+        Ok(state
             .active
             .as_ref()
-            .and_then(|offer| offer.owner)
+            .filter(|offer| offer.owner == Some(client))
+            .map(|offer| offer.metadata.clone()))
     }
 
     fn write(
