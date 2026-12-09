@@ -103,19 +103,11 @@ Un fork completo di Smithay o un compositor Wayland interamente proprietario non
 
 **EN**
 
-The workspace currently pins Smithay to exactly `=0.7.0` in `components/aurea-compositor/Cargo.toml`. This preserves a known baseline. Do not silently switch to an unreleased development branch or assume that master-only APIs will be backported to 0.7.
+The compositor uses the AureaOS Smithay compatibility fork, based on Smithay 0.7.0 and pinned to immutable revision `9a3a9e5bd5cd576d85576f732561022ea5aa1814`. The exact revision is declared in `components/aurea-compositor/Cargo.toml` and recorded in `Cargo.lock`.
 
-For a required upstream fix, prefer this lifecycle:
-- reproduce the missing behavior against the pinned version;
-- inspect the exact upstream source and public extension points;
-- write a minimal patch with focused tests;
-- keep the patch in a dedicated, versioned integration location;
-- pin the exact upstream base and patch revision;
-- document why the patch exists, its compatibility impact and removal condition;
-- periodically check whether an official release includes the capability;
-- remove the local patch only after the supported API is verified and the integration tests pass.
+The fork adds the narrow `TextInputActivation` lifecycle hook to the 0.7 dispatch model. It emits callbacks after committed activation/deactivation and uses an idempotence guard so repeated requests do not create duplicate lifecycle notifications. The exact implementation and maintenance details are in [Smithay 0.7 — Text Input Lifecycle Hook](SMITHAY-TEXT-INPUT-LIFECYCLE-PATCH.md).
 
-The exact patch transport (upstream contribution plus temporary pinned Git revision, or a maintained patch series) must be selected after checking Cargo reproducibility, licensing and CI behavior. Do not vendor the entire dependency merely for convenience.
+Maintain this compatibility seam narrowly. Periodically check official Smithay releases for equivalent hooks; migrate back to the official crate and retire the fork only after API compatibility and AureaOS integration are verified. Do not vendor the entire dependency.
 
 **IT**
 
@@ -135,7 +127,7 @@ Il trasporto esatto della patch (contributo upstream più revisione Git temporan
 
 ## 6. First application: text-input lifecycle / Prima applicazione: ciclo di vita del text-input
 
-The current text insertion path already has an AureaOS-owned request contract, bounded Shell-to-Compositor channel, compositor-issued target generation and final delivery on the compositor event-loop thread. The remaining known limitation is that Smithay 0.7 exposes the active text-input resource but does not expose a public activation/deactivation callback or generation. Sampling the resource identity cannot detect a disable/re-enable transition of the same resource that occurs entirely between two snapshots.
+The text insertion path has an AureaOS-owned request contract, bounded Shell-to-Compositor channel, compositor-issued target generation and final delivery on the compositor event-loop thread. The compatibility fork now exposes committed activation/deactivation callbacks; the compositor adapter advances its lifecycle generation independently of the Wayland resource identity. This closes the same-resource disable/re-enable observation gap for committed transitions.
 
 Il percorso attuale di inserimento testo dispone già di un contratto di richiesta proprietario AureaOS, un canale limitato Shell-Compositor, una generazione del destinatario emessa dal compositor e la consegna finale nel thread del ciclo eventi del compositor. Il limite noto rimanente è che Smithay 0.7 espone la risorsa text-input attiva ma non un callback pubblico di attivazione/disattivazione né una generazione. Campionare l'identità della risorsa non può rilevare una transizione disable/enable della stessa risorsa che avvenga interamente tra due snapshot.
 
@@ -157,15 +149,15 @@ Decisione:
 - mantenere un comportamento fail-closed quando lo stato del ciclo di vita è sconosciuto;
 - rimuovere il percorso di inserimento legacy soltanto dopo la verifica del flusso completo.
 
-This is an implementation decision, not a claim that the patch is already present. The exact upstream patch and its integration are a separate engineering change.
+Implementation status / Stato dell'implementazione: integrated on AureaOS main. The exact fork revision, callback semantics, test scope and retirement condition are recorded in the detailed patch specification.
 
-Questa è una decisione d'implementazione, non l'affermazione che la patch sia già presente. La patch upstream esatta e la sua integrazione costituiscono una modifica ingegneristica separata.
+Stato dell'implementazione: integrata in main di AureaOS. La revisione esatta del fork, la semantica dei callback, l'ambito dei test e la condizione di ritiro sono riportati nella specifica dettagliata della patch.
 
 ## 6.1 Detailed text-input patch specification / Specifica dettagliata della patch text-input
 
-The exact Smithay 0.7 lifecycle-hook backport, callback semantics, compatibility constraints, test matrix and integration acceptance gate are specified in [Smithay 0.7 — Text Input Lifecycle Hook](SMITHAY-TEXT-INPUT-LIFECYCLE-PATCH.md). That document is normative for this first adapter extension. The patch itself is not yet integrated; its dependency transport must be reproducible before the Smithay dependency source is changed.
+The exact Smithay 0.7 lifecycle-hook backport, callback semantics, compatibility constraints, test scope and maintenance procedure are specified in [Smithay 0.7 — Text Input Lifecycle Hook](SMITHAY-TEXT-INPUT-LIFECYCLE-PATCH.md). That document is normative for this adapter extension. The patch is integrated and pinned to an immutable Git revision.
 
-La retroportazione esatta dell'hook lifecycle per Smithay 0.7, la semantica dei callback, i vincoli di compatibilità, la matrice di test e i criteri di accettazione sono specificati in [Smithay 0.7 — Text Input Lifecycle Hook](SMITHAY-TEXT-INPUT-LIFECYCLE-PATCH.md). Quel documento è normativo per questa prima estensione dell'adattatore. La patch non è ancora integrata; il trasporto della dipendenza deve essere riproducibile prima di modificare la sorgente della dipendenza Smithay.
+La retroportazione esatta dell'hook lifecycle per Smithay 0.7, la semantica dei callback, i vincoli di compatibilità, l'ambito dei test e la procedura di manutenzione sono specificati in [Smithay 0.7 — Text Input Lifecycle Hook](SMITHAY-TEXT-INPUT-LIFECYCLE-PATCH.md). Quel documento è normativo per questa estensione dell'adattatore. La patch è integrata e fissata a una revisione Git immutabile.
 
 ## 7. Repository audit baseline / Base di verifica del repository
 
