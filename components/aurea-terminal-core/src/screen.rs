@@ -140,6 +140,7 @@ impl TerminalScreen {
         self.cells = next;
         self.columns = columns;
         self.rows = rows;
+        self.normalize_wide_cells();
         self.cursor_column = self.cursor_column.min(columns.saturating_sub(1));
         self.cursor_row = self.cursor_row.min(rows.saturating_sub(1));
     }
@@ -235,7 +236,7 @@ impl TerminalScreen {
     pub fn clear_line_from_cursor(&mut self) {
         let start = self.cursor_row * self.columns + self.cursor_column;
         let end = (self.cursor_row + 1) * self.columns;
-        self.cells[start..end].fill(Cell::default());
+        self.erase_range(start, end);
     }
 
     pub fn erase_line(&mut self, mode: usize) {
@@ -243,9 +244,9 @@ impl TerminalScreen {
         let cursor = start + self.cursor_column;
         let end = start + self.columns;
         match mode {
-            0 => self.cells[cursor..end].fill(Cell::default()),
-            1 => self.cells[start..=cursor].fill(Cell::default()),
-            2 => self.cells[start..end].fill(Cell::default()),
+            0 => self.erase_range(cursor, end),
+            1 => self.erase_range(start, cursor + 1),
+            2 => self.erase_range(start, end),
             _ => {}
         }
     }
@@ -253,14 +254,49 @@ impl TerminalScreen {
     pub fn erase_display(&mut self, mode: usize) {
         let cursor = self.cursor_row * self.columns + self.cursor_column;
         match mode {
-            0 => self.cells[cursor..].fill(Cell::default()),
-            1 => self.cells[..=cursor].fill(Cell::default()),
+            0 => self.erase_range(cursor, self.cells.len()),
+            1 => self.erase_range(0, cursor + 1),
             2 => self.cells.fill(Cell::default()),
             3 => {
                 self.cells.fill(Cell::default());
                 self.scrollback.clear();
             }
             _ => {}
+        }
+    }
+
+    /// Erase a half-open cell range without leaving orphaned wide-glyph cells.
+    fn erase_range(&mut self, start: usize, end: usize) {
+        let mut first = start.min(self.cells.len());
+        let mut last = end.min(self.cells.len());
+        if first < last && first % self.columns != 0 && self.cells[first].continuation {
+            first -= 1;
+        }
+        if first < last && last > 0 && last % self.columns != 0 {
+            let final_cell = last - 1;
+            if self.cells[final_cell].width == 2 && final_cell + 1 < self.cells.len() {
+                last += 1;
+            }
+        }
+        self.cells[first..last].fill(Cell::default());
+    }
+
+    /// Restore the invariant that every wide base has a continuation and every
+    /// continuation belongs to a wide base, including after a narrow resize.
+    fn normalize_wide_cells(&mut self) {
+        for row in 0..self.rows {
+            let start = row * self.columns;
+            let end = start + self.columns;
+            for index in start..end {
+                if self.cells[index].continuation {
+                    let valid = index > start && self.cells[index - 1].width == 2
+                        && !self.cells[index - 1].continuation;
+                    if !valid { self.cells[index] = Cell::default(); }
+                } else if self.cells[index].width == 2 {
+                    let valid = index + 1 < end && self.cells[index + 1].continuation;
+                    if !valid { self.cells[index] = Cell::default(); }
+                }
+            }
         }
     }
 
