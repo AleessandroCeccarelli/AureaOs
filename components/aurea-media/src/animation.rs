@@ -27,6 +27,8 @@ pub enum AnimationFormat {
     Png,
     /// WebP, inclusa la variante animata.
     WebP,
+    /// GIF animata con trasparenza e temporizzazione per frame.
+    Gif,
 }
 
 /// Un frame già composto sul canvas, pronto per il renderer.
@@ -103,6 +105,14 @@ pub fn decode_animation(
                 return Err(DecodeError::UnsupportedFormat);
             }
             decoder.set_limits(backend_limits(limits)).map_err(map_image_error)?;
+            collect_frames(decoder, limits)
+        }
+        AnimationFormat::Gif => {
+            let decoder = image::codecs::gif::GifDecoder::new(Cursor::new(input))
+                .map_err(map_image_error)?;
+            let decoder = decoder
+                .with_limits(backend_limits(limits))
+                .map_err(map_image_error)?;
             collect_frames(decoder, limits)
         }
     }
