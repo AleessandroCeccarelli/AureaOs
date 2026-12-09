@@ -17,5 +17,6 @@ ctrlc = "3"
 wayland-client = "=0.31.14"
 wayland-protocols-misc = { version = "=0.3.12", features = ["client"] }
 aurea-desktop-api = { path = "../aurea-desktop-api" }
+aurea-text-services = { path = "../aurea-text-services" }
 aurea-human-interfaces = { path = "../aurea-human-interfaces" }
 aurea-power-manager = { path = "../aurea-power-manager" }
