@@ -227,7 +227,7 @@ impl AureaCompositor {
                             // twelve-cell pages; Tab remains category navigation.
                             let recents = compositor.desktop_interactions
                                 .emoji_picker_recents_controller().snapshot();
-                            let results = aurea_desktop_api::emoji::picker_entries_for_category(
+                            let results = aurea_text_services::emoji::picker_page(
                                 &search.query(), search.category(), &recents,
                             );
                             if !results.is_empty() {
@@ -247,7 +247,7 @@ impl AureaCompositor {
                             // and last visible result without traversing the grid.
                             let recents = compositor.desktop_interactions
                                 .emoji_picker_recents_controller().snapshot();
-                            let results = aurea_desktop_api::emoji::picker_entries_for_category(
+                            let results = aurea_text_services::emoji::picker_page(
                                 &search.query(),
                                 search.category(),
                                 &recents,
@@ -259,7 +259,7 @@ impl AureaCompositor {
                         } else if matches!(raw, 0xff51 | 0xff52 | 0xff53 | 0xff54) {
                             let recents = compositor.desktop_interactions
                                 .emoji_picker_recents_controller().snapshot();
-                            let results = aurea_desktop_api::emoji::picker_entries_for_category(
+                            let results = aurea_text_services::emoji::picker_page(
                                 &search.query(),
                                 search.category(),
                                 &recents,
@@ -267,7 +267,7 @@ impl AureaCompositor {
                             let selected_variant_count = results
                                 .get(search.selected_index())
                                 .map(|entry| {
-                                    aurea_desktop_api::emoji::emoji_variants(entry.glyph).count()
+                                    aurea_text_services::emoji::variants(entry.glyph).count()
                                 })
                                 .unwrap_or(0);
                             if modifiers.shift
@@ -289,7 +289,7 @@ impl AureaCompositor {
                         } else if raw == 0xff0d || raw == 0xff8d {
                             let recents = compositor.desktop_interactions
                                 .emoji_picker_recents_controller().snapshot();
-                            let results = aurea_desktop_api::emoji::picker_entries_for_category(
+                            let results = aurea_text_services::emoji::picker_page(
                                 &search.query(),
                                 search.category(),
                                 &recents,
@@ -298,7 +298,7 @@ impl AureaCompositor {
                                 // Enter commits exactly the glyph currently previewed
                                 // in the selected cell. Requiring a second Shift modifier
                                 // here would make the visible variant selection misleading.
-                                let text = aurea_desktop_api::emoji::emoji_variants(entry.glyph)
+                                let text = aurea_text_services::emoji::variants(entry.glyph)
                                     .nth(search.selected_variant_index())
                                     .map(|variant| variant.glyph)
                                     .unwrap_or(entry.glyph)
