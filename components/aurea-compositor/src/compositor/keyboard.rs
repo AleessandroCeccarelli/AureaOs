@@ -317,8 +317,13 @@ impl AureaCompositor {
                             };
                             if let Some(text) = text {
                                 let mut query = search.query();
-                                if query.chars().count() + text.chars().count() <= 64 {
-                                    query.extend(text.chars().flat_map(char::to_lowercase));
+                                query.extend(text.chars().flat_map(char::to_lowercase));
+                                if unicode_segmentation::UnicodeSegmentation::graphemes(
+                                    query.as_str(), true,
+                                )
+                                .count()
+                                    <= 64
+                                {
                                     search.set_query(query);
                                 }
                             }
