@@ -726,6 +726,10 @@ mod tests {
         assert!(!service.client_can_read(reader));
         assert!(service.client_can_read(writer));
         assert_eq!(
+            service.client_permissions(reader),
+            Ok((ClipboardPermission::Denied, ClipboardPermission::Granted))
+        );
+        assert_eq!(
             service.set_client_permissions(
                 reader,
                 ClipboardPermission::Granted,
