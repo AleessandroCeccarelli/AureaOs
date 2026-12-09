@@ -72,6 +72,12 @@ impl TerminalSession {
         let slave_stderr = pty.slave().try_clone()?;
         let slave_fd = pty.slave().as_raw_fd();
 
+        // Acquire every fallible PTY descriptor before spawning the child.
+        // Once spawn succeeds, no descriptor-clone error may return early and
+        // leave a live shell behind without a session owner.
+        let master_reader = pty.master().try_clone()?;
+        let master_writer = pty.master().try_clone()?;
+
         let mut command = Command::new(shell);
         command.arg("-l")
             .env("TERM", "xterm-256color")
@@ -97,8 +103,6 @@ impl TerminalSession {
 
         let mut child = command.spawn()?;
         pty.close_slave();
-        let master_reader = pty.master().try_clone()?;
-        let master_writer = pty.master().try_clone()?;
 
         let (output_tx, output) = mpsc::sync_channel(OUTPUT_QUEUE_DEPTH);
         if let Err(error) = spawn_output_worker(master_reader, output_tx.clone()) {
