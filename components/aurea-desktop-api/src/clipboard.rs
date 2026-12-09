@@ -178,8 +178,13 @@ impl ClipboardReadStream {
         if let Some(event) = self.take_cancellation() {
             return Ok(event);
         }
-        let event = self.receiver.try_recv()?;
-        Ok(self.take_cancellation().unwrap_or(event))
+        match self.receiver.try_recv() {
+            Ok(event) => Ok(self.take_cancellation().unwrap_or(event)),
+            Err(error) => match self.take_cancellation() {
+                Some(event) => Ok(event),
+                None => Err(error),
+            },
+        }
     }
 
     /// Waits on a worker thread, never on a graphical event loop.
@@ -190,8 +195,13 @@ impl ClipboardReadStream {
         if let Some(event) = self.take_cancellation() {
             return Ok(event);
         }
-        let event = self.receiver.recv_timeout(timeout)?;
-        Ok(self.take_cancellation().unwrap_or(event))
+        match self.receiver.recv_timeout(timeout) {
+            Ok(event) => Ok(self.take_cancellation().unwrap_or(event)),
+            Err(error) => match self.take_cancellation() {
+                Some(event) => Ok(event),
+                None => Err(error),
+            },
+        }
     }
 }
 
