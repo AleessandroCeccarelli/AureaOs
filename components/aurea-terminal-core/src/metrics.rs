@@ -46,8 +46,7 @@ impl CellMetrics {
 /// Failure while deriving a PTY grid from rendered geometry.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GeometryError {
-    EmptyPixelSize,
-    EmptyCellMetrics,
+    GridTooSmall,
     PixelDimensionTooLarge,
     GridDimensionTooLarge,
 }
@@ -55,8 +54,7 @@ pub enum GeometryError {
 impl std::fmt::Display for GeometryError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::EmptyPixelSize => formatter.write_str("terminal surface pixel dimensions must be non-zero"),
-            Self::EmptyCellMetrics => formatter.write_str("terminal cell metrics must be non-zero"),
+            Self::GridTooSmall => formatter.write_str("terminal surface is smaller than one complete character cell"),
             Self::PixelDimensionTooLarge => formatter.write_str("terminal pixel dimensions exceed PTY limits"),
             Self::GridDimensionTooLarge => formatter.write_str("terminal character grid exceeds PTY limits"),
         }
@@ -83,12 +81,6 @@ impl TerminalGeometry {
         pixels: PixelSize,
         cells: CellMetrics,
     ) -> Result<Self, GeometryError> {
-        if pixels.width == 0 || pixels.height == 0 {
-            return Err(GeometryError::EmptyPixelSize);
-        }
-        if cells.width == 0 || cells.height == 0 {
-            return Err(GeometryError::EmptyCellMetrics);
-        }
         let pixel_width = u16::try_from(pixels.width)
             .map_err(|_| GeometryError::PixelDimensionTooLarge)?;
         let pixel_height = u16::try_from(pixels.height)
@@ -100,7 +92,7 @@ impl TerminalGeometry {
         let rows = u16::try_from(rows)
             .map_err(|_| GeometryError::GridDimensionTooLarge)?;
         let size = TerminalSize::new(rows, columns, pixel_width, pixel_height)
-            .ok_or(GeometryError::EmptyPixelSize)?;
+            .ok_or(GeometryError::GridTooSmall)?;
         Ok(Self { pixels, cells, size })
     }
 
@@ -147,15 +139,10 @@ mod tests {
     }
 
     #[test]
-    fn rejects_empty_geometry() {
-        assert_eq!(
-            TerminalGeometry::from_pixels(
-                PixelSize::new(0, 600).unwrap_or(PixelSize { width: 0, height: 600 }),
-                CellMetrics::new(8, 16).unwrap(),
-            ).unwrap_err(),
-            GeometryError::EmptyPixelSize,
-        );
+    fn zero_dimensions_are_rejected_by_validated_value_types() {
         assert!(PixelSize::new(0, 600).is_none());
+        assert!(PixelSize::new(800, 0).is_none());
+        assert!(CellMetrics::new(0, 16).is_none());
         assert!(CellMetrics::new(8, 0).is_none());
     }
 
@@ -177,7 +164,7 @@ mod tests {
                 PixelSize::new(7, 15).unwrap(),
                 CellMetrics::new(8, 16).unwrap(),
             ).unwrap_err(),
-            GeometryError::EmptyPixelSize,
+            GeometryError::GridTooSmall,
         );
     }
 }
