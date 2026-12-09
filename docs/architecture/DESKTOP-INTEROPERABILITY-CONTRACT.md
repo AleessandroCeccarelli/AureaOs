@@ -170,7 +170,7 @@ The in-process `aurea-clipboard` provider owns the active offer, source lifetime
 
 Transfers use chunks no larger than 64 KiB, a bounded queue of eight chunks, a maximum of eight concurrent read workers and a 256 MiB total payload limit. Producers apply cancellable backpressure; consumers and fd relays run off the graphical event loop. Completion, failure, stale offers, source teardown, client disconnect and permission revocation are explicit.
 
-**Remaining product integration:** per-client grant storage and enforcement are implemented, with native clients retaining the session's default grants for compatibility. The Shell permission prompt/settings surface and a public application IPC/portal transport are not yet implemented. Clipboard history UI and persistence are also separate work; payload bytes are not retained by the provider.
+**Remaining product integration:** per-client grant storage and enforcement are implemented, with native clients retaining the session's default grants for compatibility. The Shell permission prompt/settings surface is not yet implemented; the runtime already exposes client lifecycle events and grant inspection/update methods for it. Standard Wayland data-device and data-control protocols are the application-facing transport for basic copy/paste, so no separate bespoke Clipboard IPC is required. Clipboard history UI and persistence are separate work; payload bytes are not retained by the provider.
 
 ### Text and emoji contract
 
