@@ -402,6 +402,32 @@ mod tests {
         }
     }
 
+    struct PanickingSource;
+
+    impl ClipboardWriteSource for PanickingSource {
+        fn stream(
+            &self,
+            _mime_type: &ClipboardMimeType,
+            _sink: ClipboardTransferSender,
+        ) -> Result<(), ClipboardError> {
+            panic!("clipboard source panic fixture");
+        }
+    }
+
+    #[test]
+    fn source_panics_are_contained_as_transfer_failures() {
+        let service = ClipboardService::new();
+        service.set_permissions(ClipboardPermission::Granted, ClipboardPermission::Granted);
+        let id = service.write(offer(), Arc::new(PanickingSource)).unwrap();
+        let mime = ClipboardMimeType::new("text/plain;charset=utf-8").unwrap();
+        let stream = service.read(id, &mime).unwrap();
+
+        assert_eq!(
+            stream.recv_timeout(Duration::from_secs(1)).unwrap(),
+            ClipboardTransferEvent::Failed(ClipboardError::TransportFailure)
+        );
+    }
+
     #[test]
     fn source_failure_is_delivered_as_a_terminal_transfer_event() {
         let service = ClipboardService::new();
