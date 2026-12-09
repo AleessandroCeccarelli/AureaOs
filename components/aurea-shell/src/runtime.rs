@@ -14,6 +14,9 @@ use std::{
 use crate::input_method::InputMethodClient;
 use crate::locale_preferences_store::LocalePreferencesStore;
 use aurea_clipboard::ClipboardService;
+use aurea_desktop_api::clipboard::{
+    ClipboardClientEvent, ClipboardClientId, ClipboardError, ClipboardPermission,
+};
 use aurea_desktop_api::text_services::{
     MAX_PENDING_TEXT_INSERTIONS, TextInsertionController, TextInsertionOutcome,
     TextInsertionRequest, TextInsertionResponse,
@@ -194,7 +197,7 @@ impl ShellRuntime {
     /// permission controls without exposing the provider to client processes.
     pub fn subscribe_clipboard_client_events(
         &self,
-    ) -> Option<std::sync::mpsc::Receiver<aurea_desktop_api::clipboard::ClipboardClientEvent>> {
+    ) -> Option<std::sync::mpsc::Receiver<ClipboardClientEvent>> {
         self.clipboard_service
             .as_ref()
             .map(|service| service.subscribe_client_events())
@@ -203,18 +206,12 @@ impl ShellRuntime {
     /// Returns one application's current clipboard grants to trusted Shell UI.
     pub fn clipboard_client_permissions(
         &self,
-        client: aurea_desktop_api::clipboard::ClipboardClientId,
-    ) -> Result<
-        (
-            aurea_desktop_api::clipboard::ClipboardPermission,
-            aurea_desktop_api::clipboard::ClipboardPermission,
-        ),
-        aurea_desktop_api::clipboard::ClipboardError,
-    > {
+        client: ClipboardClientId,
+    ) -> Result<(ClipboardPermission, ClipboardPermission), ClipboardError> {
         let service = self
             .clipboard_service
             .as_ref()
-            .ok_or(aurea_desktop_api::clipboard::ClipboardError::ProviderUnavailable)?;
+            .ok_or(ClipboardError::ProviderUnavailable)?;
         aurea_desktop_api::clipboard::ClipboardProvider::client_permissions(
             service.as_ref(),
             client,
@@ -224,14 +221,14 @@ impl ShellRuntime {
     /// Updates one application's clipboard grants from trusted Shell UI.
     pub fn set_clipboard_client_permissions(
         &self,
-        client: aurea_desktop_api::clipboard::ClipboardClientId,
-        read: aurea_desktop_api::clipboard::ClipboardPermission,
-        write: aurea_desktop_api::clipboard::ClipboardPermission,
-    ) -> Result<bool, aurea_desktop_api::clipboard::ClipboardError> {
+        client: ClipboardClientId,
+        read: ClipboardPermission,
+        write: ClipboardPermission,
+    ) -> Result<bool, ClipboardError> {
         let service = self
             .clipboard_service
             .as_ref()
-            .ok_or(aurea_desktop_api::clipboard::ClipboardError::ProviderUnavailable)?;
+            .ok_or(ClipboardError::ProviderUnavailable)?;
         aurea_desktop_api::clipboard::ClipboardProvider::set_client_permissions(
             service.as_ref(),
             client,
