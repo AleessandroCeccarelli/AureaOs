@@ -32,6 +32,9 @@ jobs:
       image: fedora:45
     timeout-minutes: 20
     steps:
+      - name: Install Git for a full checkout
+        run: dnf -y install git
+
       - name: Check out AureaOS
         uses: actions/checkout@v6
 
@@ -42,7 +45,6 @@ jobs:
 
       - name: Generate canonical Rust formatting patch
         run: |
-          dnf -y install git
           cargo fmt --all
           git diff --binary > rustfmt.patch
 
