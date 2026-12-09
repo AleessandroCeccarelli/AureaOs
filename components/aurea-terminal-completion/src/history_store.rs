@@ -36,6 +36,11 @@ impl SessionHistory{
   if query.trim().is_empty()||limit==0{return Vec::new()}let q=query.to_lowercase();
   self.lock().entries.iter().rev().filter(|e|e.command.to_lowercase().contains(&q)).take(limit).cloned().collect()
  }
+ /// Return the newest entries first, for unfiltered Up-arrow navigation.
+ pub fn latest(&self,limit:usize)->Vec<HistoryEntry>{
+  if limit==0{return Vec::new()}
+  self.lock().entries.iter().rev().take(limit).cloned().collect()
+ }
  pub fn clear(&self){self.lock().entries.clear();}
  pub fn set_limits(&self,max_entries:usize,max_command_bytes:usize){
   let mut s=self.lock();s.max_entries=max_entries.clamp(1,HARD_MAX_ENTRIES);s.max_command_bytes=max_command_bytes.clamp(1,HARD_MAX_COMMAND_BYTES);
