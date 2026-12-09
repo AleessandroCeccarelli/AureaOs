@@ -45,8 +45,11 @@ jobs:
 
       - name: Generate canonical Rust formatting patch
         run: |
+          git init
+          git add -A
+          git -c user.name="AureaOS CI" -c user.email="ci@aureaos.invalid" commit --allow-empty -m "CI formatting baseline"
           cargo fmt --all
-          git diff --binary > rustfmt.patch
+          git diff --binary HEAD > rustfmt.patch
 
       - name: Upload Rust formatting patch
         uses: actions/upload-artifact@v4
