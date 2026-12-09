@@ -78,6 +78,33 @@ impl EmojiPickerSearchController {
     }
 }
 
+/// Shared, bounded recent-emoji projection from Shell to compositor.
+#[derive(Debug, Clone, Default)]
+pub struct EmojiPickerRecentsController {
+    entries: std::sync::Arc<std::sync::RwLock<Vec<String>>>,
+}
+
+impl EmojiPickerRecentsController {
+    /// Publishes known catalog glyphs, most recent first, without duplicates.
+    pub fn set_entries(&self, entries: impl IntoIterator<Item = String>) {
+        let mut bounded = Vec::new();
+        for glyph in entries {
+            if aurea_desktop_api::emoji::EMOJI_CATALOG.iter().any(|entry| entry.glyph == glyph)
+                && !bounded.contains(&glyph)
+                && bounded.len() < 12
+            {
+                bounded.push(glyph);
+            }
+        }
+        *self.entries.write().unwrap_or_else(std::sync::PoisonError::into_inner) = bounded;
+    }
+
+    /// Returns an owned, frame-safe snapshot.
+    pub fn snapshot(&self) -> Vec<String> {
+        self.entries.read().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
+    }
+}
+
 /// A desktop position expressed in logical output coordinates.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct DesktopPosition {
@@ -245,6 +272,7 @@ pub struct DesktopInteractionSender {
     locale_preference: LocalePreferenceController,
     active_locale: ActiveLocaleController,
     emoji_picker_search: EmojiPickerSearchController,
+    emoji_picker_recents: EmojiPickerRecentsController,
 }
 
 impl DesktopInteractionSender {
@@ -309,6 +337,11 @@ impl DesktopInteractionSender {
     /// Returns the shared Emoji Picker search controller.
     pub fn emoji_picker_search_controller(&self) -> EmojiPickerSearchController {
         self.emoji_picker_search.clone()
+    }
+
+    /// Returns the shared recent-emoji projection.
+    pub fn emoji_picker_recents_controller(&self) -> EmojiPickerRecentsController {
+        self.emoji_picker_recents.clone()
     }
 
     /// Returns the active panel kind as an owned frame-safe snapshot.
@@ -470,6 +503,7 @@ pub struct DesktopInteractionReceiver {
     power_confirmation: PowerConfirmationController,
     locale_preference: LocalePreferenceController,
     active_locale: ActiveLocaleController,
+    emoji_picker_recents: EmojiPickerRecentsController,
 }
 
 impl DesktopInteractionReceiver {
@@ -493,6 +527,11 @@ impl DesktopInteractionReceiver {
         self.power_confirmation.clone()
     }
 
+    /// Returns the shared recent-emoji projection for Shell publication.
+    pub fn emoji_picker_recents_controller(&self) -> EmojiPickerRecentsController {
+        self.emoji_picker_recents.clone()
+    }
+
     /// Receives the next interaction without blocking.
     pub fn try_recv(&self) -> Result<DesktopInteraction, TryRecvError> {
         self.receiver.try_recv()
@@ -510,6 +549,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
     let locale_preference = LocalePreferenceController::default();
     let active_locale = ActiveLocaleController::default();
     let emoji_picker_search = EmojiPickerSearchController::default();
+    let emoji_picker_recents = EmojiPickerRecentsController::default();
     (
         DesktopInteractionSender {
             sender,
@@ -521,6 +561,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             locale_preference: locale_preference.clone(),
             active_locale: active_locale.clone(),
             emoji_picker_search,
+            emoji_picker_recents: emoji_picker_recents.clone(),
         },
         DesktopInteractionReceiver {
             receiver,
@@ -528,6 +569,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             power_confirmation,
             locale_preference,
             active_locale,
+            emoji_picker_recents,
         },
     )
 }
