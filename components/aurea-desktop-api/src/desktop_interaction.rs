@@ -833,6 +833,28 @@ mod tests {
     }
 
     #[test]
+    fn emoji_variant_selection_wraps_and_resets_with_result_changes() {
+        let controller = EmojiPickerSearchController::default();
+
+        controller.move_variant_selection(-1, 3);
+        assert_eq!(controller.selected_variant_index(), 2);
+
+        controller.move_variant_selection(1, 3);
+        assert_eq!(controller.selected_variant_index(), 0);
+
+        controller.move_variant_selection(1, 0);
+        assert_eq!(controller.selected_variant_index(), 0);
+
+        controller.move_variant_selection(1, 3);
+        controller.set_selected_index(1, 4);
+        assert_eq!(controller.selected_variant_index(), 0);
+
+        controller.move_variant_selection(2, 3);
+        controller.set_query("smile");
+        assert_eq!(controller.selected_variant_index(), 0);
+    }
+
+    #[test]
     fn receiver_reports_disconnected_sender() {
         let (sender, receiver) = desktop_interaction_channel();
         drop(sender);
