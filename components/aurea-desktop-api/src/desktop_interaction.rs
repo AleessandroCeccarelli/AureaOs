@@ -155,7 +155,7 @@ impl EmojiPickerSearchController {
         let prefix = &query[..trimmed_end];
         let keep_len = prefix
             .rfind(char::is_whitespace)
-            .map(|index| index + prefix[index..].chars().next().map(char::len_utf8).unwrap_or(0))
+            .map(|index| prefix[..index].trim_end_matches(char::is_whitespace).len())
             .unwrap_or(0);
         query.truncate(keep_len);
         self.selected_index.store(0, std::sync::atomic::Ordering::Release);
