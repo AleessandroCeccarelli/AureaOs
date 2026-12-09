@@ -12,7 +12,7 @@ use std::{
     thread,
 };
 
-use crate::{DecodeError, DecodeLimits, DecodedImage, ImageFormat, decode};
+use crate::{DecodeError, DecodeLimits, DecodedImage, ImageFormat, decode, decode_sticker};
 
 /// At most one request may wait while the worker processes another request.
 pub const DECODE_QUEUE_CAPACITY: usize = 1;
@@ -39,6 +39,7 @@ struct DecodeRequest {
     format: ImageFormat,
     input: Vec<u8>,
     limits: DecodeLimits,
+    sticker_only: bool,
     response: SyncSender<Result<DecodedImage, DecodeError>>,
 }
 
@@ -69,6 +70,29 @@ impl DecodeWorker {
         input: Vec<u8>,
         limits: DecodeLimits,
     ) -> Result<Receiver<Result<DecodedImage, DecodeError>>, DecodeWorkerError> {
+        self.submit(format, input, limits, false)
+    }
+
+    /// Queues a static PNG/WebP sticker decode on the same bounded worker.
+    ///
+    /// Animated PNG and animated WebP are rejected by the sticker decoder;
+    /// use AnimationDecodeWorker when playback is intended.
+    pub fn try_submit_sticker(
+        &self,
+        format: ImageFormat,
+        input: Vec<u8>,
+        limits: DecodeLimits,
+    ) -> Result<Receiver<Result<DecodedImage, DecodeError>>, DecodeWorkerError> {
+        self.submit(format, input, limits, true)
+    }
+
+    fn submit(
+        &self,
+        format: ImageFormat,
+        input: Vec<u8>,
+        limits: DecodeLimits,
+        sticker_only: bool,
+    ) -> Result<Receiver<Result<DecodedImage, DecodeError>>, DecodeWorkerError> {
         if input.len() > limits.max_input_bytes() {
             let (response, receiver) = mpsc::sync_channel(1);
             let _ = response.send(Err(DecodeError::InputTooLarge));
@@ -80,6 +104,7 @@ impl DecodeWorker {
             format,
             input,
             limits,
+            sticker_only,
             response,
         };
 
@@ -94,7 +119,7 @@ impl DecodeWorker {
 
 fn worker_loop(receiver: Receiver<DecodeRequest>) {
     while let Ok(request) = receiver.recv() {
-        let result = decode(request.format, &request.input, request.limits);
+        let result = if request.sticker_only {\n            decode_sticker(request.format, &request.input, request.limits)\n        } else {\n            decode(request.format, &request.input, request.limits)\n        };
         let _ = request.response.send(result);
     }
 }
