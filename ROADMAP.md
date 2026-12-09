@@ -33,6 +33,9 @@ Developing first-party replacements for these application categories may be cons
 
 ## Current Status
 
+**Emoji picker invocation and first native surface — 9 December 2026:** the compositor now recognizes the standard XKB `XF86EmojiPicker` keysym (`0x10081249`, corresponding to Linux evdev `KEY_EMOJI_PICKER`), dispatches a shared `ToggleEmojiPicker` interaction, and maps `Super+.` to the same action. The Shell runtime owns the transient Emoji Picker panel state; the compositor artwork path now draws a theme-aware first surface with a search affordance and frequently-used emoji artwork. This is the first visible picker shell, not a complete picker: search input, categories/recent persistence, pointer selection, focused-client text insertion, clipboard fallback, GIF/sticker browsing and end-to-end hardware validation remain outstanding. No build, test, CI, ISO or physical keyboard validation is claimed for this source change.
+
+
 **Dedicated Emoji hardware-key compatibility — 9 December 2026:** the keyboard policy now specifies the upstream Linux standard path: USB HID Consumer usage 0x0C/0x0D9 (HUTRR101, Invoke/Dismiss Emoji Picker) is mapped by the Linux HID input layer to evdev `KEY_EMOJI_PICKER` (0x249). AureaOS will consume that semantic event without Logitech-specific matching. The default software entry point is `Super+.`; both routes must dispatch one shell-owned Toggle Emoji Picker action. This is a specification/compatibility decision only: the compositor event route, shell picker surface, focused text insertion and GIF/sticker browsing are not yet connected. No functional support is claimed until the end-to-end path exists and is validated on a standard HID keyboard.
 
 
