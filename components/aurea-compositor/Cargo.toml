@@ -28,7 +28,6 @@ drm = [
     "smithay/backend_udev",
     "smithay/backend_session_libseat",
     "gles",
-    "dep:libc",
 ]
 
 
@@ -48,7 +47,7 @@ sha2 = "0.11"
 toml = "1.2"
 serde = { version = "1", features = ["derive"] }
 udev = { version = "0.9", optional = true }
-libc = { version = "0.2", optional = true }
+libc = "0.2"
 
 [dependencies.smithay]
 git = "https://github.com/AleessandroCeccarelli/smithay"
