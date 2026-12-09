@@ -242,6 +242,16 @@ impl WaylandServer {
         Ok(Self { event_loop, state })
     }
 
+    /// Transfers the private Shell endpoint for the trusted input-method client.
+    ///
+    /// The matching compositor endpoint is already registered with the Wayland
+    /// display and authorized by its exact ClientId. This capability is one-shot.
+    pub fn take_trusted_input_method_connection(
+        &mut self,
+    ) -> Option<std::os::unix::net::UnixStream> {
+        self.state.trusted_input_method_connection.take()
+    }
+
     /// Applies the user's selected keyboard layout before the event loop starts.
     pub fn set_keyboard_layout(&mut self, layout: &KeyboardLayoutId) -> io::Result<()> {
         self.state.compositor.set_keyboard_layout(layout)
