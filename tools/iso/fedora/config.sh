@@ -495,6 +495,27 @@ for theme in light dark; do
     done
 done
 
+# Export the approved Aurea Terminal application tile and compact symbol.
+# SVG masters stay canonical; only bounded RGBA8 textures enter the runtime image.
+bash "$SOURCE/tools/assets/render-aurea-terminal-icon.sh"
+TERMINAL_ICON_SOURCE="$SOURCE/aurea-human-interfaces/icons/generated/applications"
+TERMINAL_ICON_TARGET=/usr/share/aureaos/human-interfaces/icons/generated/applications
+install -d -m 0755 "$TERMINAL_ICON_TARGET"
+for size in 96 128 192 256; do
+    asset="$TERMINAL_ICON_SOURCE/aurea-terminal-icon-$size.rgba"
+    expected_bytes=$((size * size * 4))
+    [[ -s "$asset" ]] || fail "Aurea Terminal application icon is missing: $size"
+    [[ "$(stat -c '%s' "$asset")" == "$expected_bytes" ]] || fail "Aurea Terminal application icon has an invalid byte length: $size"
+    install -m 0644 "$asset" "$TERMINAL_ICON_TARGET/"
+done
+for size in 24 36 48 72; do
+    asset="$TERMINAL_ICON_SOURCE/aurea-terminal-symbol-$size.rgba"
+    expected_bytes=$((size * size * 4))
+    [[ -s "$asset" ]] || fail "Aurea Terminal compact symbol is missing: $size"
+    [[ "$(stat -c '%s' "$asset")" == "$expected_bytes" ]] || fail "Aurea Terminal compact symbol has an invalid byte length: $size"
+    install -m 0644 "$asset" "$TERMINAL_ICON_TARGET/"
+done
+
 # Bundle offline language flags as compact premultiplied RGBA assets.
 # SVG masters and their MIT license remain in Human Interfaces; no network or
 # SVG decoder is required by the installed desktop at runtime.

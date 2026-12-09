@@ -54,3 +54,8 @@ The six approved SVG masters remain canonical. `tools/assets/render-trash-icons.
 - Export: bash tools/assets/render-context-menu.sh; generated outputs belong in generated/context-menu/.
 - The 256 × 256 premultiplied RGBA8 canvas contains a 248 × 160 visible menu panel at its top-left. The transparent remainder allows reuse of the existing bounded square artwork upload contract.
 - The compositor resolves these generated RGBA files from the Human Interfaces asset root, caches the selected theme texture and draws the menu after Wayland surfaces but before the pointer. It renders localized labels in a separate transparent overlay; changing locale invalidates the overlay without rebuilding the base artwork. The Fedora Live build generates and stages the assets; physical visual validation remains pending.
+
+
+## Aurea Terminal runtime artwork export
+
+The approved black circular application tile and its matching transparent prompt symbol remain the canonical SVG masters in `source/applications/`. `tools/assets/render-aurea-terminal-icon.sh` exports tile variants at 96, 128, 192 and 256 px and compact symbol variants at 24, 36, 48 and 72 px as bounded premultiplied RGBA8. The Fedora Live image generates and installs these assets under `/usr/share/aureaos/human-interfaces/icons/generated/applications/`. The compositor now has density-aware descriptors for both variants. This does not yet register an application entry or make it launchable from the Launcher; that integration follows the terminal window/session lifecycle.
