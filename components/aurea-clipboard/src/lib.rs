@@ -164,7 +164,7 @@ impl ClipboardService {
             .retain(|subscriber| subscriber.send(event).is_ok());
     }
 
-    fn client_permissions(
+    fn lookup_client_permissions(
         state: &State,
         client: ClipboardClientId,
     ) -> Result<ClientPermissions, ClipboardError> {
@@ -262,7 +262,7 @@ impl ClipboardService {
                 .read()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             if let Some(client) = client {
-                let permissions = Self::client_permissions(&state, client)?;
+                let permissions = Self::lookup_client_permissions(&state, client)?;
                 Self::permission_error(permissions.read)?;
             } else {
                 Self::permission_error(state.read_permission)?;
@@ -313,7 +313,7 @@ impl ClipboardService {
                 .read()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             let permission = if let Some(client) = client {
-                Self::client_permissions(&state, client)
+                Self::lookup_client_permissions(&state, client)
                     .and_then(|permissions| Self::permission_error(permissions.read))
             } else {
                 Self::permission_error(state.read_permission)
@@ -443,6 +443,18 @@ impl ClipboardProvider for ClipboardService {
         self.publish_client_event(ClipboardClientEvent::Disconnected { client });
     }
 
+    fn client_permissions(
+        &self,
+        client: ClipboardClientId,
+    ) -> Result<(ClipboardPermission, ClipboardPermission), ClipboardError> {
+        let state = self
+            .state
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let permissions = Self::lookup_client_permissions(&state, client)?;
+        Ok((permissions.read, permissions.write))
+    }
+
     fn set_client_permissions(
         &self,
         client: ClipboardClientId,
@@ -454,7 +466,7 @@ impl ClipboardProvider for ClipboardService {
                 .state
                 .write()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
-            let current = Self::client_permissions(&state, client)?;
+            let current = Self::lookup_client_permissions(&state, client)?;
             if current.read == read && current.write == write {
                 return Ok(false);
             }
@@ -512,7 +524,7 @@ impl ClipboardProvider for ClipboardService {
                 .state
                 .write()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
-            let permissions = Self::client_permissions(&state, client)?;
+            let permissions = Self::lookup_client_permissions(&state, client)?;
             Self::permission_error(permissions.write)?;
             let id = self.next_id()?;
             let metadata = ClipboardOffer::new(id, offer.mime_types().to_vec())?;
