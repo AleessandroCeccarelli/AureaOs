@@ -48,7 +48,8 @@ impl AureaCompositor {
                     | ShortcutAction::ToggleTilingSplitAxis
                     | ShortcutAction::ResetTilingMasterRatio
                     | ShortcutAction::ShowSnapLayouts
-                    | ShortcutAction::ToggleLauncher => unreachable!(),
+                    | ShortcutAction::ToggleLauncher
+                    | ShortcutAction::ToggleEmojiPicker => unreachable!(),
                 };
 
                 // Use the compositor-level operation so keyboard focus is updated too.
@@ -136,6 +137,10 @@ impl AureaCompositor {
                     )
                     .is_ok()
             }
+            ShortcutAction::ToggleEmojiPicker => self
+                .desktop_interactions
+                .send(aurea_desktop_api::desktop_interaction::DesktopInteraction::ToggleEmojiPicker)
+                .is_ok(),
             ShortcutAction::ToggleLauncher => self
                 .desktop_interactions
                 .send(aurea_desktop_api::desktop_interaction::DesktopInteraction::ToggleLauncher)
