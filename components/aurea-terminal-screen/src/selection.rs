@@ -104,7 +104,12 @@ mod tests {
     fn screen_with_text(rows: usize, columns: usize, text: &str) -> TerminalScreen {
         let mut screen = TerminalScreen::new(rows, columns, 16).unwrap();
         for character in text.chars() {
-            screen.apply(&VtAction::Print(character));
+            if character == '\n' {
+                screen.apply(&VtAction::Execute(0x0A));
+                screen.apply(&VtAction::Execute(0x0D));
+            } else {
+                screen.apply(&VtAction::Print(character));
+            }
         }
         screen
     }
