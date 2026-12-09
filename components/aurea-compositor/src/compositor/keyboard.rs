@@ -7,6 +7,19 @@
 
 use std::io;
 
+#[link(name = "xkbcommon")]
+unsafe extern "C" {
+    /// Converts an XKB keysym to its Unicode scalar value, including legacy
+    /// keysyms used by international keyboard layouts.
+    fn xkb_keysym_to_utf32(keysym: u32) -> u32;
+}
+
+fn keysym_to_unicode(keysym: u32) -> Option<char> {
+    // XKB returns zero for keysyms without a Unicode representation.
+    let codepoint = unsafe { xkb_keysym_to_utf32(keysym) };
+    char::from_u32(codepoint).filter(|character| !character.is_control())
+}
+
 use smithay::{
     backend::input::{KeyState, Keycode},
     input::keyboard::{FilterResult, KeyboardTarget, ModifiersState, XkbConfig},
@@ -209,15 +222,15 @@ impl AureaCompositor {
                                 );
                             }
                         } else if !modifiers.ctrl && !modifiers.alt && !modifiers.logo {
-                            // XKB printable ASCII keysyms map directly to Unicode
-                            // scalar values in this range. Non-ASCII input will be
-                            // added through the full text-input path in a later step.
-                            if let Some(character) = char::from_u32(raw)
-                                .filter(|character| character.is_ascii_graphic() || *character == ' ')
-                            {
+                            // Convert the effective XKB keysym instead of assuming
+                            // ASCII. This preserves the active layout's accented
+                            // letters, punctuation and other Unicode characters.
+                            // Dead-key composition remains owned by the active
+                            // XKB keymap and is intentionally not approximated here.
+                            if let Some(character) = keysym_to_unicode(raw) {
                                 let mut query = search.query();
                                 if query.chars().count() < 64 {
-                                    query.push(character.to_ascii_lowercase());
+                                    query.extend(character.to_lowercase());
                                     search.set_query(query);
                                 }
                             }
