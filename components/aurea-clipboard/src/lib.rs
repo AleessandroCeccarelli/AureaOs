@@ -9,7 +9,10 @@
 //! selection ownership and caller authentication are platform-adapter duties;
 //! this service deliberately does not pretend to implement those boundaries.
 
-use std::sync::{Arc, RwLock, atomic::{AtomicU64, Ordering}};
+use std::sync::{
+    Arc, RwLock,
+    atomic::{AtomicU64, AtomicUsize, Ordering},
+};
 use std::thread;
 
 use aurea_desktop_api::clipboard::{
@@ -18,6 +21,17 @@ use aurea_desktop_api::clipboard::{
     ClipboardTransferSender, ClipboardWriteOffer, ClipboardWriteSource,
     clipboard_read_stream,
 };
+
+/// Maximum concurrent clipboard reads serviced by worker threads.
+pub const MAX_ACTIVE_CLIPBOARD_TRANSFERS: usize = 8;
+
+struct TransferPermit(Arc<AtomicUsize>);
+
+impl Drop for TransferPermit {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::AcqRel);
+    }
+}
 
 struct ActiveOffer {
     id: ClipboardOfferId,
@@ -41,6 +55,7 @@ struct State {
 pub struct ClipboardService {
     state: RwLock<State>,
     next_offer: AtomicU64,
+    active_transfers: Arc<AtomicUsize>,
 }
 
 impl Default for ClipboardService {
@@ -58,6 +73,7 @@ impl ClipboardService {
                 write_permission: ClipboardPermission::Granted,
             }),
             next_offer: AtomicU64::new(1),
+            active_transfers: Arc::new(AtomicUsize::new(0)),
         }
     }
 
@@ -119,11 +135,19 @@ impl ClipboardProvider for ClipboardService {
             Arc::clone(&offer.source)
         };
 
+        self.active_transfers
+            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |active| {
+                (active < MAX_ACTIVE_CLIPBOARD_TRANSFERS).then_some(active + 1)
+            })
+            .map_err(|_| ClipboardError::TransportFailure)?;
+
+        let active_transfers = Arc::clone(&self.active_transfers);
         let mime_type = mime_type.clone();
         let (sender, stream) = clipboard_read_stream();
         thread::Builder::new()
             .name("aurea-clipboard-read".to_owned())
             .spawn(move || {
+                let _permit = TransferPermit(active_transfers);
                 let failure_sender = sender.clone();
                 match source.stream(&mime_type, sender) {
                     Ok(()) => {
@@ -289,6 +313,43 @@ mod tests {
         assert!(matches!(service.read(id, &mime), Err(ClipboardError::PermissionRequired)));
         service.set_permissions(ClipboardPermission::Denied, ClipboardPermission::Granted);
         assert!(matches!(service.read(id, &mime), Err(ClipboardError::PermissionDenied)));
+    }
+
+    struct CancelTrackingSource(Arc<AtomicUsize>);
+
+    impl ClipboardWriteSource for CancelTrackingSource {
+        fn stream(
+            &self,
+            _mime_type: &ClipboardMimeType,
+            _sink: ClipboardTransferSender,
+        ) -> Result<(), ClipboardError> {
+            Ok(())
+        }
+
+        fn cancel(&self) {
+            self.0.fetch_add(1, Ordering::AcqRel);
+        }
+    }
+
+    #[test]
+    fn replaced_and_cleared_sources_are_cancelled_once() {
+        let service = ClipboardService::new();
+        service.set_permissions(ClipboardPermission::Granted, ClipboardPermission::Granted);
+        let first_cancellations = Arc::new(AtomicUsize::new(0));
+        let second_cancellations = Arc::new(AtomicUsize::new(0));
+
+        service
+            .write(offer(), Arc::new(CancelTrackingSource(Arc::clone(&first_cancellations))))
+            .unwrap();
+        service
+            .write(offer(), Arc::new(CancelTrackingSource(Arc::clone(&second_cancellations))))
+            .unwrap();
+
+        assert_eq!(first_cancellations.load(Ordering::Acquire), 1);
+        assert_eq!(second_cancellations.load(Ordering::Acquire), 0);
+
+        service.clear().unwrap();
+        assert_eq!(second_cancellations.load(Ordering::Acquire), 1);
     }
 
     #[test]
