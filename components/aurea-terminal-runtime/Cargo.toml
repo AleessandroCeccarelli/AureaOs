@@ -12,5 +12,6 @@ license = "GPL-3.0-or-later"
 
 [dependencies]
 aurea-terminal-core = { path = "../aurea-terminal-core" }
+aurea-terminal-completion = { path = "../aurea-terminal-completion" }
 aurea-terminal-screen = { path = "../aurea-terminal-screen" }
 aurea-terminal-vt = { path = "../aurea-terminal-vt" }
