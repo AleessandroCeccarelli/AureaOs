@@ -111,17 +111,21 @@ impl AureaCompositor {
                     // six columns, two rows, with 36x28 spacing.
                     let artwork_x = (x - left) / panel_width * 256.0;
                     let artwork_y = (y - top) / panel_height * 160.0;
+                    let search = self.desktop_interactions.emoji_picker_search_controller();
+                    let category_changed = button == BTN_LEFT
+                        && (76.0..100.0).contains(&artwork_y)
+                        && ((18.0..40.0).contains(&artwork_x)
+                            || (216.0..238.0).contains(&artwork_x));
                     let selected = if button == BTN_LEFT
                         && (18.0..234.0).contains(&artwork_x)
                         && (104.0..160.0).contains(&artwork_y)
                     {
                         let column = ((artwork_x - 18.0) / 36.0) as usize;
                         let row = ((artwork_y - 104.0) / 28.0) as usize;
-                        let query = self.desktop_interactions.emoji_picker_search_controller().query();
                         let recents = self.desktop_interactions.emoji_picker_recents_controller().snapshot();
                         aurea_desktop_api::emoji::picker_entries_for_category(
-                            &query,
-                            &self.desktop_interactions.emoji_picker_search_controller().category(),
+                            &search.query(),
+                            search.category(),
                             &recents,
                         )
                             .get(row * 6 + column)
@@ -129,12 +133,36 @@ impl AureaCompositor {
                     } else {
                         None
                     };
-                    Some(selected)
+                    Some((selected, category_changed))
                 });
 
-            if let Some(selected_text) = panel_hit {
-                // The panel owns all pointer input inside its bounds. Only
-                // primary clicks on one of the visible glyph cells insert text.
+            if let Some((selected_text, category_changed)) = panel_hit {
+                // The panel owns all pointer input inside its bounds. Arrow
+                // controls and emoji cells are the only active mouse targets.
+                if category_changed {
+                    let artwork_x = self
+                        .seat
+                        .get_pointer()
+                        .map(|pointer| pointer.current_location().x)
+                        .unwrap_or_default();
+                    // Direction is determined by the two rendered arrow hit zones.
+                    let _ = artwork_x;
+                    if let Some(pointer) = self.seat.get_pointer() {
+                        if let Some(output) = self.output_manager.registry().iter().find(|output| output.is_enabled()) {
+                            if let Some(bounds) = self.output_manager.logical_bounds(output.id()).ok().flatten() {
+                                let origin = bounds.origin();
+                                let size = bounds.size();
+                                let panel_width = (size.width as f32 * 0.58).min(720.0).max(1.0);
+                                let panel_height = (panel_width * 54.0 / 58.0).min((size.height as f32 - 32.0).max(1.0));
+                                let left = (size.width as f32 - panel_width) / 2.0;
+                                let x = (pointer.current_location().x - origin.x as f64) as f32;
+                                let artwork_x = (x - left) / panel_width * 256.0;
+                                self.desktop_interactions.emoji_picker_search_controller()
+                                    .cycle_category(artwork_x < 128.0);
+                            }
+                        }
+                    }
+                }
                 if let Some(text) = selected_text {
                     if self
                         .desktop_interactions
