@@ -98,6 +98,54 @@ pub fn decode(
     Ok(DecodedImage::new(decoded.0, decoded.1, decoded.2))
 }
 
+/// Decodes a static sticker, preserving its transparent RGBA pixels.
+///
+/// Only PNG and WebP are accepted. Animated PNG and animated WebP are
+/// rejected instead of silently importing their first frame; callers that
+/// want motion must use the bounded animation decoder and worker.
+pub fn decode_sticker(
+    format: ImageFormat,
+    input: &[u8],
+    limits: DecodeLimits,
+) -> Result<DecodedImage, DecodeError> {
+    use std::io::Cursor;
+    use image::ImageDecoder;
+
+    match format {
+        ImageFormat::Png => {
+            let decoder = image::codecs::png::PngDecoder::new(Cursor::new(input))
+                .map_err(map_sticker_backend_error)?;
+            if decoder.is_apng().map_err(map_sticker_backend_error)? {
+                return Err(DecodeError::UnsupportedFormat);
+            }
+        }
+        ImageFormat::WebP => {
+            let decoder = image::codecs::webp::WebPDecoder::new(Cursor::new(input))
+                .map_err(map_sticker_backend_error)?;
+            if decoder.has_animation() {
+                return Err(DecodeError::UnsupportedFormat);
+            }
+        }
+        _ => return Err(DecodeError::UnsupportedFormat),
+    }
+
+    decode(format, input, limits)
+}
+
+fn map_sticker_backend_error(error: image::ImageError) -> DecodeError {
+    match error {
+        image::ImageError::Limits(limit) => match limit.kind() {
+            image::error::LimitErrorKind::DimensionError => DecodeError::InvalidDimensions,
+            image::error::LimitErrorKind::InsufficientMemory => DecodeError::OutputLimitExceeded,
+            _ => DecodeError::DecoderFailure,
+        },
+        image::ImageError::Unsupported(_) => DecodeError::UnsupportedFormat,
+        image::ImageError::Decoding(_) | image::ImageError::IoError(_) => DecodeError::InvalidImage,
+        image::ImageError::Encoding(_) => DecodeError::DecoderFailure,
+        image::ImageError::Parameter(_) => DecodeError::InvalidImage,
+    }
+}
+
 #[cfg(test)]
 #[path = "tests/decoder.rs"]
 mod tests;
