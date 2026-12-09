@@ -64,7 +64,7 @@ impl CompletionProvider for FilesystemPathProvider {
             let mut candidate = CompletionCandidate::new(&name, insertion, kind)
                 .with_score(if is_directory { 110 } else { 100 });
             candidate.replace_start = token.start;
-            candidate.insert_mode = InsertMode::ReplaceToken;
+            candidate.insert_mode = InsertMode::ReplacePrefix;
             candidates.push(candidate);
             if candidates.len() >= self.max_entries { break; }
         }
