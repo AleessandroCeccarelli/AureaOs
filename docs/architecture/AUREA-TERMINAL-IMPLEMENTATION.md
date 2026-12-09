@@ -85,6 +85,21 @@ These candidates are deliberately separated: PTY/process lifecycle, VT parsing a
 - The app runs natively on Wayland and does not depend on XWayland or another desktop environment's UI framework.
 
 
+## Shell-native completion boundary
+
+The completion crate provides a shell-specific adapter boundary for Bash, Zsh and Fish. The adapter receives an explicitly selected `ShellKind` and delegates to a host-owned `ShellCompletionBackend`; it does not spawn a shell, source startup files or evaluate user configuration itself.
+
+The host backend is a required security boundary, not an optional optimization. Before enabling a concrete backend, it must:
+- use a fixed application-owned helper protocol and executable path;
+- run outside the terminal UI/event loop in a disposable, resource-limited worker;
+- enforce a strict wall-clock deadline, bounded input/output and cancellation;
+- pass only the current completion line, cursor, working directory and required shell identity;
+- avoid inheriting credentials, unrelated environment variables, PTY output or shell history;
+- never execute the suggested command or mutate the live command line;
+- validate the returned candidate range and reject control characters and oversized fields.
+
+The completion adapter applies a hard candidate count and field-size policy. The concrete Bash, Zsh and Fish helper implementations are not yet shipped; until those hardened workers exist, local PATH and filesystem completion remain available and shell-native completion must be treated as unavailable. Do not mark this feature complete based only on the adapter interface.
+
 ## Completion and Aurea Intelligence integration
 
 Completion is local-first. Explicit Tab completion and inline suggestions are separate presentation modes. Providers return structured candidates and never mutate the command line. Provider work must run on bounded background workers, never on the graphical event loop.
