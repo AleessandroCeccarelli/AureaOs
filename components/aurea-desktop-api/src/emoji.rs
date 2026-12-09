@@ -82,8 +82,8 @@ fn category_search_terms(category_id: &str) -> &'static [&'static str] {
             "viajes", "lugares", "voyages", "lieux", "viagens",
         ],
         "activities" => &[
-            "activities", "attività", "aktivitäten", "actividades",
-            "activités", "atividades",
+            "activities", "attività", "attivita", "aktivitäten", "actividades",
+            "activités", "activites", "atividades",
         ],
         "objects" => &["objects", "oggetti", "objekte", "objetos"],
         "symbols" => &["symbols", "simboli", "symbole", "símbolos", "simbolos"],
