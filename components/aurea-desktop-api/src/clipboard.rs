@@ -538,8 +538,14 @@ pub trait ClipboardProvider: Send + Sync {
         mime_type: &ClipboardMimeType,
     ) -> Result<ClipboardReadStream, ClipboardError>;
 
-    /// Identifies the client that owns the current offer, if it is application-owned.
-    fn current_offer_owner(&self) -> Option<ClipboardClientId>;
+    /// Returns the current offer only when it is still owned by this client.
+    ///
+    /// Ownership and metadata are read under one provider state lock so protocol
+    /// adapters cannot pair a stale native source with a newer application's offer.
+    fn owned_offer(
+        &self,
+        client: ClipboardClientId,
+    ) -> Result<Option<ClipboardOffer>, ClipboardError>;
 
     /// Replaces the active selection with a new MIME offer.
     ///
