@@ -37,8 +37,13 @@ impl PtyPair {
 
         let mut name = [0_i8; 256];
         // SAFETY: name is writable storage and its length is supplied.
-        if unsafe { libc::ptsname_r(master.as_raw_fd(), name.as_mut_ptr(), name.len()) } != 0 {
-            return Err(io::Error::last_os_error());
+        let name_result = unsafe {
+            libc::ptsname_r(master.as_raw_fd(), name.as_mut_ptr(), name.len())
+        };
+        if name_result != 0 {
+            // POSIX ptsname_r returns the error number directly; it is not
+            // required to copy that value into errno.
+            return Err(io::Error::from_raw_os_error(name_result));
         }
         // SAFETY: ptsname_r populated a NUL-terminated path on success.
         let slave_path = unsafe { CStr::from_ptr(name.as_ptr()) };
