@@ -94,6 +94,7 @@ fn run_with_shutdown_handler(
     let server_bus = event_bus.clone();
 
     let (ready_sender, ready_receiver) = mpsc::sync_channel(0);
+    let (trusted_input_method_sender, trusted_input_method_receiver) = mpsc::sync_channel(1);
     let (start_sender, start_receiver) = mpsc::sync_channel(0);
 
     let compositor_thread = thread::spawn(move || {
@@ -107,6 +108,12 @@ fn run_with_shutdown_handler(
             desktop_pointer_behavior_receiver,
             tiling_settings,
         )?;
+
+        // Transfer the private input-method capability before reporting readiness.
+        let trusted_connection = compositor.take_trusted_input_method_connection();
+        trusted_input_method_sender
+            .send(trusted_connection)
+            .map_err(|_| std::io::Error::other("Shell input-method receiver was dropped"))?;
 
         // Report readiness only after successful initialization.
         ready_sender
@@ -141,6 +148,14 @@ fn run_with_shutdown_handler(
             Err(_) => Err(ShellError::CompositorThreadPanicked),
         };
     }
+
+    // Keep the one-shot private capability alive for the Shell session. The
+    // Wayland input-method client dispatcher is connected in the next layer.
+    let _trusted_input_method_connection = trusted_input_method_receiver
+        .recv()
+        .map_err(|_| ShellError::InitializationFailed(
+            "Trusted input-method capability was not provided",
+        ))?;
 
     if let Err(error) = runtime.start() {
         drop(start_sender);
