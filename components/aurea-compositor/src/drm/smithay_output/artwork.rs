@@ -1995,12 +1995,26 @@ fn overview_panel_snapshot(
             };
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Emoji, GIF & Stickers", 24, 34, 13.0, foreground)?;
             fill_panel_rect(&mut pixels, 22, 44, 234, 70, field);
+            // The picker is a modal keyboard target while visible. A restrained
+            // accent outline makes its search field's active focus explicit.
+            let focus_accent = match theme {
+                DesktopTheme::Light => [0, 120, 212, 255],
+                DesktopTheme::Dark => [96, 165, 250, 255],
+            };
+            fill_panel_rect(&mut pixels, 22, 44, 234, 45, focus_accent);
+            fill_panel_rect(&mut pixels, 22, 69, 234, 70, focus_accent);
+            fill_panel_rect(&mut pixels, 22, 45, 23, 69, focus_accent);
+            fill_panel_rect(&mut pixels, 233, 45, 234, 69, focus_accent);
             let query_label = if emoji_query.is_empty() {
                 "Search emoji, GIFs and stickers"
             } else {
                 emoji_query
             };
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, query_label, 32, 61, 8.0, secondary)?;
+            // A compact caret indicates that typing is directed to this field;
+            // it is intentionally static to avoid a permanent animation timer.
+            let caret_x = (32 + emoji_query.chars().count() as i32 * 5).min(226);
+            fill_panel_rect(&mut pixels, caret_x, 51, caret_x + 1, 64, focus_accent);
             let results: Vec<_> = aurea_desktop_api::emoji::picker_entries_for_category(emoji_query, emoji_category, emoji_recents)
                 .into_iter()
                 .map(|entry| entry.glyph)
