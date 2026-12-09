@@ -67,6 +67,7 @@ mod desktop_selection;
 mod fractional_scale;
 mod frame_scheduling;
 mod keyboard;
+mod keyboard_compose;
 mod keyboard_num_lock_store;
 mod keyboard_shortcuts;
 mod output_configuration;
@@ -132,6 +133,8 @@ pub struct AureaCompositor {
     consumed_shortcut_keys: HashSet<Keycode>,
     /// Durable default Num Lock preference, independent from the active XKB layout.
     keyboard_num_lock_store: keyboard_num_lock_store::KeyboardNumLockStore,
+    /// XKB Compose state used only for Emoji Picker search text composition.
+    emoji_compose: Option<keyboard_compose::XkbComposeState>,
     /// Super opens the Launcher only when released without forming a key chord.
     pending_launcher_key: Option<Keycode>,
     window_manager: WindowManager,
@@ -305,6 +308,7 @@ impl AureaCompositor {
             touch: None,
             consumed_shortcut_keys: HashSet::new(),
             keyboard_num_lock_store: keyboard_num_lock_store::KeyboardNumLockStore::default(),
+            emoji_compose: keyboard_compose::XkbComposeState::new(),
             pending_launcher_key: None,
             window_manager: WindowManager::new(),
             tiling_configs: [crate::tiling::TilingConfig::default();
