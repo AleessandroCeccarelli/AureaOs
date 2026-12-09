@@ -66,7 +66,7 @@ fn is_mime_parameter_value(value: &str) -> bool {
         && value.len() >= 2
         && value.as_bytes()[1..value.len() - 1]
             .iter()
-            .all(|byte| (0x20..=0x7e).contains(byte) && **byte != 34 && **byte != 92)
+            .all(|byte| (0x20..=0x7e).contains(byte) && *byte != 34 && *byte != 92)
 }
 
 /// Validated MIME type or legacy Wayland selection atom offered by a source.
