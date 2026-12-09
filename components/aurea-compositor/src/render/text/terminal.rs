@@ -9,7 +9,7 @@ use std::{fs, sync::{Arc, OnceLock}};
 use fontdue::{Font, FontSettings};
 use aurea_terminal_screen::{
     CellWidth, ResolvedCellStyle, TerminalPalette, TerminalRenderLayout,
-    TerminalRenderSnapshot, TerminalRgba, UnderlineStyle,
+    TerminalRenderSnapshot, TerminalRgba, TerminalSelection, SelectionPoint, UnderlineStyle,
 };
 
 const REGULAR_FONT: &str = "/usr/share/fonts/aureaos/source-code-pro/SourceCodePro-Regular.ttf";
@@ -104,7 +104,7 @@ fn draw_text_grapheme(
 pub(crate) fn draw_terminal_snapshot(
     pixels: &mut [u8], canvas_width: usize, canvas_height: usize,
     snapshot: &TerminalRenderSnapshot, layout: &TerminalRenderLayout,
-    palette: &TerminalPalette, font_size: f32,
+    palette: &TerminalPalette, font_size: f32, selection: Option<TerminalSelection>,
 ) -> Result<(), String> {
     let expected = canvas_width.checked_mul(canvas_height).and_then(|area| area.checked_mul(4))
         .ok_or_else(|| "Terminal canvas dimensions overflow".to_owned())?;
@@ -116,7 +116,25 @@ pub(crate) fn draw_terminal_snapshot(
         let Some(row) = snapshot.row(placement.history_row) else { continue; };
         let Some(cell) = row.cells().get(placement.column) else { continue; };
         if cell.width == CellWidth::Continuation { continue; }
-        let style = palette.resolve_style(cell.attributes);
+        let mut style = palette.resolve_style(cell.attributes);
+        let selected = selection.is_some_and(|selection| {
+            if row.is_history() { return false; }
+            let local_row = placement.history_row.saturating_sub(snapshot.history_rows());
+            let normalize = |point: SelectionPoint| {
+                (
+                    point.row.min(snapshot.visible_rows().saturating_sub(1)),
+                    point.column.min(snapshot.columns().saturating_sub(1)),
+                )
+            };
+            let anchor = normalize(selection.anchor());
+            let extent = normalize(selection.extent());
+            let (start, end) = if anchor <= extent { (anchor, extent) } else { (extent, anchor) };
+            (local_row, placement.column) >= start && (local_row, placement.column) <= end
+        });
+        if selected {
+            style.foreground = palette.selection_foreground;
+            style.background = palette.selection_background;
+        }
         blend_rgba(pixels, canvas_width, canvas_height, placement.bounds, style.background);
         draw_text_grapheme(pixels, canvas_width, canvas_height, &cell.text, placement.bounds, placement.baseline_y, font_size, style)?;
         draw_decoration(pixels, canvas_width, canvas_height, placement.bounds, style);
@@ -142,7 +160,7 @@ mod tests {
                 &aurea_terminal_screen::TerminalScreen::new(1, 1, 0).unwrap().render_snapshot(),
                 &aurea_terminal_screen::TerminalViewport::new(),
                 aurea_terminal_screen::TerminalCellMetrics::new(8.0, 16.0, 12.0).unwrap(),
-                0, 0, 8, 16).unwrap(), &TerminalPalette::default(), 14.0);
+                0, 0, 8, 16).unwrap(), &TerminalPalette::default(), 14.0, None);
         assert!(result.is_err());
         assert_eq!(pixels, vec![0; 4]);
     }
