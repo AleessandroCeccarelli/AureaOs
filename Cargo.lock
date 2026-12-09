@@ -177,6 +177,14 @@ name = "aurea-capture"
 version = "0.1.0"
 
 [[package]]
+[[package]]
+name = "aurea-clipboard"
+version = "0.1.0"
+dependencies = [
+ "aurea-desktop-api",
+]
+
+[[package]]
 name = "aurea-color"
 version = "0.1.0"
 dependencies = [
@@ -192,6 +200,8 @@ dependencies = [
  "aurea-desktop-api",
  "aurea-human-interfaces",
  "aurea-media",
+ "aurea-terminal-screen",
+ "aurea-text-services",
  "fontdue",
  "freetype-rs",
  "libc",
@@ -222,6 +232,7 @@ version = "0.1.0"
 dependencies = [
  "aurea-capture",
  "serde",
+ "unicode-segmentation",
 ]
 
 [[package]]
@@ -252,9 +263,11 @@ dependencies = [
 name = "aurea-shell"
 version = "0.1.0"
 dependencies = [
+ "aurea-clipboard",
  "aurea-desktop-api",
  "aurea-human-interfaces",
  "aurea-power-manager",
+ "aurea-text-services",
  "ctrlc",
  "wayland-client",
  "wayland-protocols-misc",
@@ -265,6 +278,23 @@ name = "aurea-terminal-vt"
 version = "0.1.0"
 dependencies = [
  "vte",
+]
+
+[[package]]
+name = "aurea-text-services"
+version = "0.1.0"
+dependencies = [
+ "aurea-desktop-api",
+]
+
+[[package]]
+[[package]]
+name = "aurea-terminal-runtime"
+version = "0.1.0"
+dependencies = [
+ "aurea-terminal-core",
+ "aurea-terminal-screen",
+ "aurea-terminal-vt",
 ]
 
 [[package]]
@@ -1907,6 +1937,12 @@ name = "unicode-segmentation"
 version = "1.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f6ccf251212114b54433ec949fd6a7841275f9ada20dddd2f29e9ceea4501493"
+
+[[package]]
+name = "unicode-width"
+version = "0.2.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b4ac048d71ede7ee76d585517add45da530660ef4390e49b098733c6e897f254"
 
 [[package]]
 name = "uuid"
