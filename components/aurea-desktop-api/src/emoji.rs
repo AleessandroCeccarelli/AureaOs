@@ -16,6 +16,25 @@ pub struct EmojiEntry {
     pub keywords: &'static [&'static str],
 }
 
+/// A stable picker category and its localized-ready display label.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EmojiCategory {
+    pub id: &'static str,
+    pub label: &'static str,
+}
+
+/// Stable category order used by keyboard navigation and the picker.
+pub const EMOJI_CATEGORIES: &[EmojiCategory] = &[
+    EmojiCategory { id: "all", label: "All" },
+    EmojiCategory { id: "smileys", label: "Smileys" },
+    EmojiCategory { id: "people", label: "People" },
+    EmojiCategory { id: "animals", label: "Animals" },
+    EmojiCategory { id: "food", label: "Food" },
+    EmojiCategory { id: "travel", label: "Travel" },
+    EmojiCategory { id: "activities", label: "Activities" },
+    EmojiCategory { id: "symbols", label: "Symbols" },
+];
+
 /// Initial curated emoji set. Keep this metadata independent of artwork and
 /// presentation so search, accessibility labels and pointer selection share
 /// one authoritative catalog.
@@ -32,6 +51,15 @@ pub const EMOJI_CATALOG: &[EmojiEntry] = &[
     EmojiEntry { glyph: "🎉", category: "activities", keywords: &["party", "celebration", "confetti"] },
     EmojiEntry { glyph: "🔥", category: "nature", keywords: &["fire", "flame", "hot", "lit"] },
     EmojiEntry { glyph: "🚀", category: "travel", keywords: &["rocket", "space", "launch"] },
+    EmojiEntry { glyph: "🐱", category: "animals", keywords: &["cat", "pet", "kitty"] },
+    EmojiEntry { glyph: "🐶", category: "animals", keywords: &["dog", "pet", "puppy"] },
+    EmojiEntry { glyph: "🍕", category: "food", keywords: &["pizza", "food", "italian"] },
+    EmojiEntry { glyph: "🍝", category: "food", keywords: &["pasta", "food", "italian", "spaghetti"] },
+    EmojiEntry { glyph: "☕", category: "food", keywords: &["coffee", "drink", "cafe"] },
+    EmojiEntry { glyph: "🌍", category: "travel", keywords: &["earth", "world", "globe", "travel"] },
+    EmojiEntry { glyph: "⚽", category: "activities", keywords: &["football", "soccer", "sport"] },
+    EmojiEntry { glyph: "🎵", category: "activities", keywords: &["music", "note", "song"] },
+    EmojiEntry { glyph: "✨", category: "symbols", keywords: &["sparkles", "magic", "shine"] },
 ];
 
 /// Returns catalog entries matching a query without allocating or changing
@@ -53,23 +81,35 @@ pub fn picker_entries<'a>(
     query: &str,
     recents: &'a [String],
 ) -> Vec<&'static EmojiEntry> {
+    picker_entries_for_category(query, "all", recents)
+}
+
+/// Returns the visible entries filtered by both query and stable category id.
+pub fn picker_entries_for_category(
+    query: &str,
+    category: &str,
+    recents: &[String],
+) -> Vec<&'static EmojiEntry> {
+    let matches_category = |entry: &&EmojiEntry| category == "all" || entry.category == category;
     if !query.trim().is_empty() {
-        return search_emoji(query).take(12).collect();
+        return search_emoji(query).filter(matches_category).take(12).collect();
     }
 
-    let mut entries = Vec::with_capacity(12);
-    for glyph in recents {
-        if let Some(entry) = EMOJI_CATALOG.iter().find(|entry| entry.glyph == glyph) {
-            if !entries.iter().any(|existing: &&EmojiEntry| existing.glyph == entry.glyph) {
-                entries.push(entry);
+    let mut entries: Vec<&'static EmojiEntry> = Vec::with_capacity(12);
+    if category == "all" {
+        for glyph in recents {
+            if let Some(entry) = EMOJI_CATALOG.iter().find(|entry| entry.glyph == glyph) {
+                if !entries.iter().any(|existing| existing.glyph == entry.glyph) {
+                    entries.push(entry);
+                }
+            }
+            if entries.len() == 12 {
+                return entries;
             }
         }
-        if entries.len() == 12 {
-            return entries;
-        }
     }
-    for entry in &EMOJI_CATALOG {
-        if !entries.iter().any(|existing: &&EmojiEntry| existing.glyph == entry.glyph) {
+    for entry in EMOJI_CATALOG.iter().filter(matches_category) {
+        if !entries.iter().any(|existing| existing.glyph == entry.glyph) {
             entries.push(entry);
         }
         if entries.len() == 12 {
