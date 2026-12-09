@@ -387,4 +387,20 @@ mod tests {
         assert!(!screen.cell(1, 0).unwrap().continuation);
     }
 
+    #[test]
+    fn scrollback_is_bounded_and_exposes_oldest_retained_line() {
+        let mut screen = TerminalScreen::new(TerminalSize::new(8, 2, 0, 0).unwrap(), 2);
+        screen.put_char('A');
+        screen.line_feed();
+        screen.put_char('B');
+        screen.line_feed();
+        screen.put_char('C');
+        screen.line_feed();
+        screen.put_char('D');
+        screen.line_feed();
+        assert_eq!(screen.scrollback_len(), 2);
+        assert_eq!(screen.scrollback_line(0).unwrap()[0].grapheme, "B");
+        assert_eq!(screen.scrollback_line(1).unwrap()[0].grapheme, "C");
+    }
+
 }
