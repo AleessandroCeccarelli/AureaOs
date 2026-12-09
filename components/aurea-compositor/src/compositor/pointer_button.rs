@@ -79,7 +79,7 @@ impl AureaCompositor {
                 == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::EmojiPicker)
         {
             let location = pointer.current_location();
-            let inside_panel = self
+            let panel_hit = self
                 .output_manager
                 .registry()
                 .iter()
@@ -99,15 +99,50 @@ impl AureaCompositor {
                     let top = (size.height as f32 - panel_height) / 2.0;
                     let x = (location.x - origin.x as f64) as f32;
                     let y = (location.y - origin.y as f64) as f32;
-                    (x >= left && x < left + panel_width && y >= top && y < top + panel_height)
-                        .then_some(())
-                })
-                .is_some();
+                    if !(x >= left
+                        && x < left + panel_width
+                        && y >= top
+                        && y < top + panel_height)
+                    {
+                        return None;
+                    }
 
-            if inside_panel {
-                // The picker owns its surface even where a control is not yet
-                // interactive; never deliver these clicks to the app beneath it.
+                    // The artwork snapshot uses a 256x160 logical design grid:
+                    // six columns, two rows, with 36x28 spacing.
+                    let artwork_x = (x - left) / panel_width * 256.0;
+                    let artwork_y = (y - top) / panel_height * 160.0;
+                    let selected = if button == BTN_LEFT
+                        && (18.0..234.0).contains(&artwork_x)
+                        && (104.0..160.0).contains(&artwork_y)
+                    {
+                        let column = ((artwork_x - 18.0) / 36.0) as usize;
+                        let row = ((artwork_y - 104.0) / 28.0) as usize;
+                        [
+                            "😀", "😂", "🥰", "👍", "❤️", "🎉",
+                            "😎", "🤔", "🙌", "😭", "🔥", "🚀",
+                        ]
+                        .get(row * 6 + column)
+                        .map(|glyph| (*glyph).to_owned())
+                    } else {
+                        None
+                    };
+                    Some(selected)
+                });
+
+            if let Some(selected_text) = panel_hit {
+                // The panel owns all pointer input inside its bounds. Only
+                // primary clicks on one of the visible glyph cells insert text.
+                if let Some(text) = selected_text {
+                    if self
+                        .desktop_interactions
+                        .send(DesktopInteraction::CommitInputText { text })
+                        .is_err()
+                    {
+                        tracing::debug!("Shell input-method receiver is no longer available");
+                    }
+                }
                 self.desktop_panel_consumed_buttons.insert((device, button));
+                self.request_all_output_frames();
                 return;
             }
 
