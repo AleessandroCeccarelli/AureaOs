@@ -52,6 +52,7 @@ jobs:
             rustfmt --edition 2024 --check \
               components/aurea-desktop-api/src/clipboard.rs \
               components/aurea-clipboard/src/lib.rs \
+              components/aurea-clipboard/src/tests.rs \
               components/aurea-compositor/src/server/selection.rs \
               components/aurea-compositor/src/compositor.rs \
               components/aurea-compositor/src/server/display_events.rs \
