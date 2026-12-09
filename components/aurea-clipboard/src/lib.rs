@@ -31,6 +31,20 @@ struct ActiveTransfer {
     sender: ClipboardTransferSender,
 }
 
+struct ActiveTransferGuard {
+    transfers: Arc<Mutex<HashMap<u64, ActiveTransfer>>>,
+    id: u64,
+}
+
+impl Drop for ActiveTransferGuard {
+    fn drop(&mut self) {
+        self.transfers
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .remove(&self.id);
+    }
+}
+
 struct ActiveOffer {
     id: ClipboardOfferId,
     metadata: ClipboardOffer,
@@ -106,7 +120,9 @@ impl ClipboardService {
 
         let revoked_offer = revoked_source.as_ref().map(|offer| offer.id);
         if let Some(source) = revoked_source {
-            source.source.cancel();
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                source.source.cancel();
+            }));
         }
         if revoke_reads {
             self.cancel_transfers(None, ClipboardError::PermissionDenied);
@@ -228,21 +244,27 @@ impl ClipboardProvider for ClipboardService {
         let spawn_result = thread::Builder::new()
             .name("aurea-clipboard-read".to_owned())
             .spawn(move || {
+                let _registration = ActiveTransferGuard {
+                    transfers: active_transfers,
+                    id: transfer_id,
+                };
                 let failure_sender = sender.clone();
-                match source.stream(&mime_type, sender) {
-                    Ok(()) => {
+                let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    source.stream(&mime_type, sender)
+                }));
+                match result {
+                    Ok(Ok(())) => {
                         let _ = failure_sender.finish();
                     }
-                    Err(error) => {
+                    Ok(Err(error)) => {
                         // Never log payload metadata; still terminate the consumer
                         // stream with an explicit typed failure.
                         let _ = failure_sender.fail(error);
                     }
+                    Err(_) => {
+                        let _ = failure_sender.fail(ClipboardError::TransportFailure);
+                    }
                 }
-                active_transfers
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner)
-                    .remove(&transfer_id);
             });
 
         if spawn_result.is_err() {
@@ -273,7 +295,9 @@ impl ClipboardProvider for ClipboardService {
         // Never invoke application-owned callbacks while holding service state.
         if let Some(previous) = previous {
             self.cancel_transfers(Some(previous.id), ClipboardError::OfferChanged);
-            previous.source.cancel();
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                previous.source.cancel();
+            }));
         }
         Ok(id)
     }
@@ -290,7 +314,9 @@ impl ClipboardProvider for ClipboardService {
         // Keep it outside the lock to avoid re-entrant deadlocks.
         if let Some(previous) = previous {
             self.cancel_transfers(Some(previous.id), ClipboardError::OfferChanged);
-            previous.source.cancel();
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                previous.source.cancel();
+            }));
         }
         Ok(())
     }
