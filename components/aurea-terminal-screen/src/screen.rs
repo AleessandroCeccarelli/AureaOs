@@ -39,6 +39,11 @@ impl TerminalScreen {
     pub fn bracketed_paste_mode(&self) -> bool { self.bracketed_paste }
     pub fn metadata(&self) -> &TerminalMetadata { &self.metadata }
 
+    /// Capture an owned, renderer-neutral snapshot for a render pass.
+    pub fn render_snapshot(&self) -> crate::TerminalRenderSnapshot {
+        crate::TerminalRenderSnapshot::from_screen(self)
+    }
+
     /// Export the visible grid from top to bottom, preserving blank rows.
     pub fn visible_text(&self) -> String {
         self.grid.cells()

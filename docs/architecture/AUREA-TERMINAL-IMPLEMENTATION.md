@@ -148,3 +148,8 @@ The core exposes a validated geometry value derived from the terminal content su
 ### Unicode graphemes and selection
 
 The terminal screen stores one extended Unicode grapheme cluster per leading cell. Grapheme boundaries are determined incrementally with unicode-segmentation; display width is measured with unicode-width. Wide graphemes occupy a leading cell and a continuation cell. Selection normalizes endpoints that land on a continuation cell back to the leading cell, so copying a partial physical width never drops an emoji, CJK glyph, flag, or joined sequence. Clipboard transport remains a separate UI/session responsibility.
+
+
+## Immutable presentation snapshots
+
+The screen model exposes an owned, renderer-neutral snapshot of retained scrollback rows, visible rows, cell graphemes, cell attributes, wide-cell continuations and cursor coordinates. A compositor render pass can retain the snapshot without borrowing or synchronizing against the mutable emulator. This is a data boundary only; it does not claim that a terminal window, monospace font rasterizer or GPU draw path is integrated.
