@@ -204,3 +204,10 @@ L'hook è completo soltanto quando:
 - Current upstream text-input manager: https://github.com/Smithay/smithay/blob/master/src/wayland/text_input/mod.rs
 - Current upstream text-input handle: https://github.com/Smithay/smithay/blob/master/src/wayland/text_input/text_input_handle.rs
 - Smithay changelog: https://github.com/Smithay/smithay/blob/master/CHANGELOG.md
+
+
+## Transition idempotence / Idempotenza delle transizioni
+
+Callbacks are emitted only for actual active-state transitions: repeated Enable/Disable requests for the same resource do not create duplicate lifecycle notifications. Destroying the active resource clears its identity before deactivation is reported.
+
+I callback vengono emessi soltanto per vere transizioni dello stato attivo: richieste Enable/Disable ripetute sulla stessa risorsa non generano notifiche duplicate. La distruzione della risorsa attiva ne azzera l'identità prima di segnalare la disattivazione.
