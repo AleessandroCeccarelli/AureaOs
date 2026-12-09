@@ -86,6 +86,32 @@ pub enum TextInsertionOutcome {
     TransportFailure,
 }
 
+/// Opaque identity for one compositor-observed text target.
+///
+/// Both generations must change when either the keyboard-focused surface or
+/// the active text-input object changes. This token is a freshness check, not
+/// an authorization credential: the compositor remains responsible for
+/// validating it against the live Wayland state immediately before delivery.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct TextTargetGeneration {
+    keyboard_focus: u64,
+    text_input: u64,
+}
+
+impl TextTargetGeneration {
+    /// Creates a token from compositor-owned generation counters.
+    ///
+    /// Callers outside the compositor must treat the token as opaque.
+    pub fn from_compositor(keyboard_focus: u64, text_input: u64) -> Self {
+        Self { keyboard_focus, text_input }
+    }
+
+    /// Returns whether this token still identifies the same target.
+    pub fn matches(self, current: Self) -> bool {
+        self == current
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{
