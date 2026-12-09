@@ -128,7 +128,7 @@ impl VtEmulator {
                 27 => style.inverse = false,
                 30..=37 => style.foreground = TerminalColor::Indexed((values[index] - 30) as u8),
                 39 => style.foreground = TerminalColor::Default,
-                40..=47 => style.background = TerminalColor::Indexed((values[index] - 40 + 8) as u8),
+                40..=47 => style.background = TerminalColor::Indexed((values[index] - 40) as u8),
                 49 => style.background = TerminalColor::Default,
                 90..=97 => style.foreground = TerminalColor::Indexed((values[index] - 90 + 8) as u8),
                 100..=107 => style.background = TerminalColor::Indexed((values[index] - 100 + 8) as u8),
