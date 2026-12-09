@@ -21,7 +21,7 @@ The application is split into small components with one responsibility each:
 2. **VT protocol adapter (`aurea-terminal-vt`)** — use the upstream `vte` state-machine parser and translate callbacks into Aurea-owned, renderer-independent actions. Keep the third-party parser behind this adapter.
 3. **Terminal emulator core** — interpret VT/ANSI actions and maintain terminal state: grid, cursor, attributes, modes, scroll regions, alternate screen, hyperlinks and selection anchors. The parser is not the emulator and must not be mistaken for a complete terminal implementation.
 4. **Output pipeline** — read PTY output away from the UI/event loop, apply bounded backpressure, decode UTF-8 incrementally, feed the emulator, and publish batches of state changes.
-5. **Input pipeline** — encode keyboard/paste events according to active terminal modes and write to the PTY without blocking UI.
+5. **Input pipeline** — encode keyboard/paste events according to active terminal modes and write to the PTY without blocking UI. The core exposes a renderer-independent xterm keyboard encoder; the Wayland frontend supplies text-input events and key actions.
 6. **History and selection** — keep per-session scrollback, stable selection coordinates and complete copy/export semantics. There is no arbitrary line-count limit on copy. Memory/disk resource policies must be explicit, observable and must never silently truncate a requested export.
 7. **Wayland application shell** — own native Wayland window lifecycle, tabs, menus, keyboard focus and accessibility integration. It must not own PTY processes or parse terminal streams.
 8. **Presentation layer** — Aurea Human Interfaces tokens, typography, theme, Fluent iconography, scaling and reduced-motion behavior.
@@ -67,13 +67,14 @@ These candidates are deliberately separated: PTY/process lifecycle, VT parsing a
 1. Establish `aurea-terminal-core` and `aurea-terminal-vt` as separate crates with private OS/parser adapters.
 2. Implement PTY lifecycle, configured-shell resolution, resize, input/output workers, cancellation and child reaping.
 3. Translate the upstream VTE parser callbacks into stable Aurea-owned actions with bounded input batches.
-4. Implement the independent `aurea-terminal-screen` grid, cell, color, cursor and scrollback model; keep Unicode width/grapheme handling separate from rendering.
-5. Implement complete VT action semantics in the screen performer, including alternate screen, DEC modes, scrolling regions and terminal replies.
-6. Implement selection, clipboard source transfer and complete export semantics.
-7. Select and prototype the native Wayland application presentation stack against Aurea Human Interfaces and accessibility requirements.
-8. Implement tabs/windows and connect them to independent core sessions.
-9. Integrate the application into the AureaOS KIWI image and validate on the Live ISO.
-10. Add Aurea Diagnostics integration only after the terminal works as a standalone Linux terminal.
+4. Provide a renderer-independent keyboard encoder for application cursor mode, xterm modifiers, function keys, control keys and bracketed paste.
+5. Implement the independent `aurea-terminal-screen` grid, cell, color, cursor and scrollback model; keep Unicode width/grapheme handling separate from rendering.
+6. Implement complete VT action semantics in the screen performer, including alternate screen, DEC modes, scrolling regions and terminal replies.
+7. Implement selection, clipboard source transfer and complete export semantics.
+8. Select and prototype the native Wayland application presentation stack against Aurea Human Interfaces and accessibility requirements.
+9. Implement tabs/windows and connect them to independent core sessions.
+10. Integrate the application into the AureaOS KIWI image and validate on the Live ISO.
+11. Add Aurea Diagnostics integration only after the terminal works as a standalone Linux terminal.
 
 ## Acceptance criteria
 
