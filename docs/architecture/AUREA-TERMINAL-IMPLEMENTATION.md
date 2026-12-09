@@ -126,3 +126,8 @@ The screen crate exposes a renderer-independent linear selection model. It store
 ## Scrollback and text export boundary
 
 The screen model exposes oldest-first read access to retained scrollback lines and a plain-text export of retained history plus the visible grid. Export preserves row boundaries and interior spaces, emits wide graphemes once, and does not apply an extra export line cap. The export is complete only for content still retained by the configured scrollback capacity; lines already evicted are unavailable and the application must communicate that boundary. File writing, clipboard transport and asynchronous Wayland transfer remain outside the screen model.
+
+
+## Terminal text search boundary
+
+The screen model exposes a renderer-independent search over retained scrollback followed by visible rows. Search results use oldest-first combined row coordinates and inclusive cell ranges, allowing the renderer to highlight every cell covered by a match without owning search semantics. Matching is line-local, skips wide-cell continuation slots, and supports configurable case sensitivity with Unicode lowercase expansion. The result cursor supports next/previous navigation with wrap-around. The application can rebuild results on each query edit for incremental search; query UI, match highlighting, viewport scrolling and keyboard shortcuts remain presentation-layer responsibilities.
