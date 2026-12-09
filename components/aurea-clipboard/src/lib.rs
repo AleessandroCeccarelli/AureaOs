@@ -203,10 +203,17 @@ impl ClipboardProvider for ClipboardService {
 
         // Recheck after registration to close the race with a concurrent
         // permission revocation.
-        if let Err(error) = {
+        let validation = {
             let state = self.state.read().unwrap_or_else(std::sync::PoisonError::into_inner);
-            Self::permission_error(state.read_permission)
-        } {
+            Self::permission_error(state.read_permission).and_then(|()| {
+                let active = state.active.as_ref().ok_or(ClipboardError::ProviderUnavailable)?;
+                if active.id != offer_id {
+                    return Err(ClipboardError::OfferChanged);
+                }
+                Ok(())
+            })
+        };
+        if let Err(error) = validation {
             self.active_transfers
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -401,6 +408,54 @@ mod tests {
         assert!(matches!(service.read(id, &mime), Err(ClipboardError::PermissionRequired)));
         service.set_permissions(ClipboardPermission::Denied, ClipboardPermission::Granted);
         assert!(matches!(service.read(id, &mime), Err(ClipboardError::PermissionDenied)));
+    }
+
+    struct CancellationAwareSource;
+
+    impl ClipboardWriteSource for CancellationAwareSource {
+        fn stream(
+            &self,
+            _mime_type: &ClipboardMimeType,
+            sink: ClipboardTransferSender,
+        ) -> Result<(), ClipboardError> {
+            while !sink.is_cancelled() {
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            Err(ClipboardError::TransferClosed)
+        }
+    }
+
+    #[test]
+    fn read_permission_revocation_cancels_in_flight_transfer_without_erasing_offer() {
+        let service = ClipboardService::new();
+        service.set_permissions(ClipboardPermission::Granted, ClipboardPermission::Granted);
+        let id = service.write(offer(), Arc::new(CancellationAwareSource)).unwrap();
+        let mime = ClipboardMimeType::new("text/plain;charset=utf-8").unwrap();
+        let stream = service.read(id, &mime).unwrap();
+
+        service.set_permissions(ClipboardPermission::Denied, ClipboardPermission::Granted);
+
+        assert_eq!(
+            stream.recv_timeout(Duration::from_secs(1)).unwrap(),
+            ClipboardTransferEvent::Failed(ClipboardError::PermissionDenied)
+        );
+        assert_eq!(service.snapshot().offer.unwrap().id(), id);
+    }
+
+    #[test]
+    fn replacing_an_offer_cancels_reads_of_the_previous_generation() {
+        let service = ClipboardService::new();
+        service.set_permissions(ClipboardPermission::Granted, ClipboardPermission::Granted);
+        let id = service.write(offer(), Arc::new(CancellationAwareSource)).unwrap();
+        let mime = ClipboardMimeType::new("text/plain;charset=utf-8").unwrap();
+        let stream = service.read(id, &mime).unwrap();
+
+        service.write(offer(), Arc::new(CancellationAwareSource)).unwrap();
+
+        assert_eq!(
+            stream.recv_timeout(Duration::from_secs(1)).unwrap(),
+            ClipboardTransferEvent::Failed(ClipboardError::OfferChanged)
+        );
     }
 
     struct CancelTrackingSource(Arc<AtomicUsize>);
