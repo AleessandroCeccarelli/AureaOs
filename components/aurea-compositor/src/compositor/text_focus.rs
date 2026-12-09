@@ -22,7 +22,14 @@ use super::AureaCompositor;
 ///
 /// Keyboard focus changes are observed through Smithay's SeatHandler callback.
 /// The active text-input-v3 resource is sampled from Smithay's seat handle,
-/// which also detects a field switch inside an unchanged Wayland surface.
+/// which detects changes to the active resource on an unchanged Wayland surface.
+///
+/// Smithay 0.7 exposes the active resource but does not expose a public activation/
+/// deactivation generation or callback for text-input-v3. Consequently, a client
+/// that disables and re-enables the same resource between two snapshots is not
+/// distinguishable through this API alone. Do not claim that this tracker detects
+/// that transient transition; replacing this limitation requires an explicit
+/// protocol-dispatch hook or a Smithay API that exposes the lifecycle transition.
 #[derive(Debug, Default)]
 pub(super) struct TextFocusTracker {
     keyboard_focus_generation: u64,
