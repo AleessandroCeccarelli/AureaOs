@@ -2019,12 +2019,22 @@ fn overview_panel_snapshot(
                 .into_iter()
                 .map(|entry| entry.glyph)
                 .collect();
-            let category_label = aurea_desktop_api::emoji::EMOJI_CATEGORIES
-                .iter()
-                .find(|category| category.id == emoji_category)
-                .map(|category| category.label)
-                .unwrap_or("All");
-            let section_label = if emoji_query.is_empty() && emoji_category == "all" { "Recently used" } else { category_label };
+            let category_label = aurea_desktop_api::emoji::category_label(
+                emoji_category,
+                scene.locale().language_tag(),
+            );
+            let section_label = if emoji_query.is_empty() && emoji_category == "all" {
+                match scene.locale().language_tag().split('-').next().unwrap_or("en") {
+                    "it" => "Usate di recente",
+                    "de" => "Zuletzt verwendet",
+                    "fr" => "Récemment utilisés",
+                    "es" => "Usados recientemente",
+                    "pt" => "Usados recentemente",
+                    _ => "Recently used",
+                }
+            } else {
+                category_label
+            };
             // Compact mouse-operable category switcher; arrow hit zones mirror
             // these exact artwork coordinates in compositor pointer handling.
             fill_panel_rect(&mut pixels, 18, 76, 40, 100, field);
