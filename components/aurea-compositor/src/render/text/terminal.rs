@@ -9,7 +9,7 @@ use std::{fs, sync::{Arc, OnceLock}};
 use fontdue::{Font, FontSettings};
 use aurea_terminal_screen::{
     CellWidth, ResolvedCellStyle, TerminalPalette, TerminalRenderLayout,
-    TerminalRenderSnapshot, TerminalSelection, SelectionPoint, UnderlineStyle,
+    TerminalRenderSnapshot, TerminalRgba, TerminalSelection, SelectionPoint, UnderlineStyle,
 };
 
 const REGULAR_FONT: &str = "/usr/share/fonts/aureaos/source-code-pro/SourceCodePro-Regular.ttf";
