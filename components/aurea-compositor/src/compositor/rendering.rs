@@ -148,6 +148,7 @@ impl AureaCompositor {
             .with_emoji_picker_query(self.desktop_interactions.emoji_picker_search_controller().query())
             .with_emoji_picker_category(self.desktop_interactions.emoji_picker_search_controller().category().to_owned())
             .with_emoji_picker_recents(self.desktop_interactions.emoji_picker_recents_controller().snapshot())
+            .with_emoji_picker_selected_index(self.desktop_interactions.emoji_picker_search_controller().selected_index())
             .with_window_management(
                 self.tiling_settings.window_management().snapshot(),
                 self.window_manager.active_workspace(),
