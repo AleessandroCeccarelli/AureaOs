@@ -10,18 +10,18 @@
 //! ownership, transfer limits and cancellation; it never exposes Wayland types.
 
 use std::collections::HashMap;
+use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{
     Arc, Mutex, RwLock,
     atomic::{AtomicU64, Ordering},
 };
 use std::thread;
-use std::sync::mpsc::{self, Receiver, Sender};
 
 use aurea_desktop_api::clipboard::{
     ClipboardClientEvent, ClipboardClientId, ClipboardError, ClipboardMimeType, ClipboardOffer,
-    ClipboardOfferId, ClipboardPermission,
-    ClipboardProvider, ClipboardReadStream, ClipboardSnapshot, ClipboardTransferSender,
-    ClipboardWriteOffer, ClipboardWriteSource, clipboard_read_stream,
+    ClipboardOfferId, ClipboardPermission, ClipboardProvider, ClipboardReadStream,
+    ClipboardSnapshot, ClipboardTransferSender, ClipboardWriteOffer, ClipboardWriteSource,
+    clipboard_read_stream,
 };
 
 /// Maximum concurrent clipboard reads serviced by worker threads.
@@ -168,7 +168,11 @@ impl ClipboardService {
         state: &State,
         client: ClipboardClientId,
     ) -> Result<ClientPermissions, ClipboardError> {
-        state.clients.get(&client).copied().ok_or(ClipboardError::PermissionDenied)
+        state
+            .clients
+            .get(&client)
+            .copied()
+            .ok_or(ClipboardError::PermissionDenied)
     }
 
     fn cancel_client_transfers(&self, client: ClipboardClientId, error: ClipboardError) {
@@ -427,7 +431,11 @@ impl ClipboardProvider for ClipboardService {
                 .write()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             state.clients.remove(&client);
-            if state.active.as_ref().is_some_and(|offer| offer.owner == Some(client)) {
+            if state
+                .active
+                .as_ref()
+                .is_some_and(|offer| offer.owner == Some(client))
+            {
                 state.active.take()
             } else {
                 None
@@ -476,7 +484,10 @@ impl ClipboardProvider for ClipboardService {
             permissions.read = read;
             permissions.write = write;
             let revoked_offer = if write != ClipboardPermission::Granted
-                && state.active.as_ref().is_some_and(|offer| offer.owner == Some(client))
+                && state
+                    .active
+                    .as_ref()
+                    .is_some_and(|offer| offer.owner == Some(client))
             {
                 state.active.take()
             } else {
@@ -790,9 +801,11 @@ mod tests {
             Ok(true)
         );
         assert!(service.client_can_read(other));
-        assert!(service
-            .write_for(other, offer(), Arc::new(BytesSource(vec![2])))
-            .is_ok());
+        assert!(
+            service
+                .write_for(other, offer(), Arc::new(BytesSource(vec![2])))
+                .is_ok()
+        );
     }
 
     #[test]
