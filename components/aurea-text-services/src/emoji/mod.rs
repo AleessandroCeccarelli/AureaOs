@@ -54,3 +54,22 @@ impl EmojiService {
         self.recents.snapshot()
     }
 }
+
+/// Returns the canonical picker page for a supplied recent-use snapshot.
+pub fn picker_page(
+    query: &str,
+    category: &str,
+    recents: &[String],
+) -> Vec<&'static EmojiEntry> {
+    emoji::picker_entries_for_category(query, category, recents)
+}
+
+/// Returns Unicode-defined variants for a base emoji without exposing provider state.
+pub fn variants(base_glyph: &str) -> impl Iterator<Item = &'static emoji::EmojiVariant> {
+    emoji::emoji_variants(base_glyph)
+}
+
+/// Returns the localized category label from the shared catalog contract.
+pub fn category_label(category_id: &str, language_tag: &str) -> &'static str {
+    emoji::category_label(category_id, language_tag)
+}
