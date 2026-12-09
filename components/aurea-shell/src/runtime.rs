@@ -569,7 +569,12 @@ impl ShellRuntime {
                 }
             }
             DesktopInteraction::CommitInputText { ref text } => {
-                if !self.commit_text_from_input_panel(text) {
+                // A queued selection becomes stale when the user dismisses
+                // the picker before the Shell drains the interaction channel.
+                // Never let that delayed action insert text after dismissal.
+                if self.desktop.panels.active() == Some(DesktopPanel::EmojiPicker)
+                    && !self.commit_text_from_input_panel(text)
+                {
                     eprintln!(
                         "AureaOS: input-panel text was not committed because no text input is active"
                     );
