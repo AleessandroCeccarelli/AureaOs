@@ -7,6 +7,8 @@
 
 use std::ops::Range;
 
+use crate::SearchMatch;
+
 /// Viewport position over the combined scrollback and visible screen.
 ///
 /// The offset is measured in rows from the live bottom: zero means that new
@@ -62,6 +64,17 @@ impl TerminalViewport {
         start..start + height
     }
 
+    /// Reveal a search match using oldest-first combined history coordinates.
+    /// The matched row is placed near the viewport bottom to preserve preceding context.
+    pub fn reveal_match(
+        &mut self,
+        found: &SearchMatch,
+        total_rows: usize,
+        viewport_rows: usize,
+    ) {
+        self.scroll_to_row(found.start.row, total_rows, viewport_rows);
+    }
+
     /// Re-clamp after scrollback eviction, resize, or a clear operation.
     pub fn clamp(&mut self, total_rows: usize, viewport_rows: usize) {
         self.rows_from_bottom = self.rows_from_bottom.min(total_rows.saturating_sub(viewport_rows));
@@ -101,6 +114,20 @@ mod tests {
         let mut viewport = TerminalViewport::new();
         viewport.scroll_to_row(30, 100, 24);
         assert_eq!(viewport.visible_range(100, 24), 7..31);
+    }
+
+    #[test]
+    fn search_match_can_move_viewport_to_history_row() {
+        let mut viewport = TerminalViewport::new();
+        viewport.reveal_match(
+            &SearchMatch {
+                start: crate::SearchPoint { row: 30, column: 4 },
+                end: crate::SearchPoint { row: 30, column: 9 },
+            },
+            100,
+            24,
+        );
+        assert!(viewport.visible_range(100, 24).contains(&30));
     }
 
     #[test]
