@@ -87,6 +87,7 @@ impl WaylandServer {
             desktop_pointer_behavior,
             TilingSettingsController::default(),
             None,
+            None,
         );
 
         let (event_loop, state) = parts?;
@@ -114,6 +115,7 @@ impl WaylandServer {
             pointer_settings,
             desktop_pointer_behavior,
             TilingSettingsController::default(),
+            None,
             None,
         )
     }
@@ -174,6 +176,7 @@ impl WaylandServer {
             pointer_settings,
             desktop_pointer_behavior,
             TilingSettingsController::default(),
+            None,
             None,
         )
     }
