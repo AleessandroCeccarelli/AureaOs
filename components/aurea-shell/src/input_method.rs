@@ -57,9 +57,14 @@ impl InputMethodClient {
         let worker = thread::Builder::new()
             .name("aurea-input-method".to_owned())
             .spawn(move || {
-                let terminal_availability = worker_availability.clone();
-                if let Err(error) = run_client(stream, worker_shared, worker_availability, ready_sender.clone()) {
-                    terminal_availability.set(InputMethodAvailability::Unavailable);
+                // Publish Unavailable on every worker exit path, including
+                // panics. The Shell must never leave the compositor showing
+                // a stale "ready to insert" state after the protocol dies.
+                let _availability_reset =
+                    InputMethodAvailabilityReset(worker_availability.clone());
+                if let Err(error) =
+                    run_client(stream, worker_shared, worker_availability, ready_sender.clone())
+                {
                     let _ = ready_sender.send(Err(error.to_string()));
                 }
             })?;
@@ -128,6 +133,14 @@ impl Drop for InputMethodClient {
         if let Some(worker) = self.worker.take() {
             let _ = worker.join();
         }
+    }
+}
+
+struct InputMethodAvailabilityReset(InputMethodAvailabilityController);
+
+impl Drop for InputMethodAvailabilityReset {
+    fn drop(&mut self) {
+        self.0.set(InputMethodAvailability::Unavailable);
     }
 }
 
