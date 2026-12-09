@@ -155,6 +155,9 @@ impl AureaCompositor {
                         .cycle_category(backwards);
                 }
                 if let Some(text) = selected_text {
+                    self.desktop_interactions
+                        .emoji_picker_search_controller()
+                        .set_selected_index(0, 12);
                     if self
                         .desktop_interactions
                         .send(DesktopInteraction::CommitInputText { text })
