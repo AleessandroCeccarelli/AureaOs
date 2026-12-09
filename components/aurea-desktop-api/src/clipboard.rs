@@ -90,6 +90,22 @@ impl ClipboardClientId {
     }
 }
 
+/// Lifecycle and permission changes for registered clipboard clients.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ClipboardClientEvent {
+    Connected {
+        client: ClipboardClientId,
+    },
+    Disconnected {
+        client: ClipboardClientId,
+    },
+    PermissionsChanged {
+        client: ClipboardClientId,
+        read: ClipboardPermission,
+        write: ClipboardPermission,
+    },
+}
+
 /// Current clipboard permission state for one operation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ClipboardPermission {
