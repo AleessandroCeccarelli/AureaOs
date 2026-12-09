@@ -162,16 +162,37 @@ impl AureaCompositor {
                 if compositor.desktop_interactions.active_panel()
                     == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::EmojiPicker)
                 {
-                    if state == KeyState::Pressed && key.modified_sym().raw() == 0xff1b {
-                        let _ = compositor.desktop_interactions.send(
-                            aurea_desktop_api::desktop_interaction::DesktopInteraction::DismissActivePanel,
-                        );
-                    }
-                    // Until the native search field owns keyboard focus, prevent
-                    // typed text and shortcuts from leaking into the focused app.
                     if state == KeyState::Pressed {
+                        let search = compositor.desktop_interactions.emoji_picker_search_controller();
+                        let raw = key.modified_sym().raw();
+                        if raw == 0xff1b {
+                            let _ = compositor.desktop_interactions.send(
+                                aurea_desktop_api::desktop_interaction::DesktopInteraction::DismissActivePanel,
+                            );
+                        } else if raw == 0xff08 {
+                            let mut query = search.query();
+                            query.pop();
+                            search.set_query(query);
+                        } else if raw == 0xff0d || raw == 0xff8d {
+                            // Enter is reserved for activating the highlighted
+                            // result once keyboard result navigation is enabled.
+                        } else if !modifiers.ctrl && !modifiers.alt && !modifiers.logo {
+                            // XKB printable ASCII keysyms map directly to Unicode
+                            // scalar values in this range. Non-ASCII input will be
+                            // added through the full text-input path in a later step.
+                            if let Some(character) = char::from_u32(raw)
+                                .filter(|character| character.is_ascii_graphic() || *character == ' ')
+                            {
+                                let mut query = search.query();
+                                if query.chars().count() < 64 {
+                                    query.push(character.to_ascii_lowercase());
+                                    search.set_query(query);
+                                }
+                            }
+                        }
                         compositor.consumed_shortcut_keys.insert(keycode);
                     }
+                    // The picker owns keyboard input; nothing reaches the app.
                     return FilterResult::Intercept(());
                 }
 
