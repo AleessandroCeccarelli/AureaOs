@@ -251,23 +251,18 @@ impl AureaCompositor {
                                 search.category(),
                                 &recents,
                             );
-                            let selected_has_variants = results
+                            let selected_variant_count = results
                                 .get(search.selected_index())
-                                .is_some_and(|entry| {
-                                    aurea_desktop_api::emoji::emoji_variants(entry.glyph).next().is_some()
-                                });
+                                .map(|entry| {
+                                    aurea_desktop_api::emoji::emoji_variants(entry.glyph).count()
+                                })
+                                .unwrap_or(0);
                             if modifiers.shift
                                 && matches!(raw, 0xff51 | 0xff53)
-                                && selected_has_variants
+                                && selected_variant_count > 0
                             {
                                 let delta = if raw == 0xff51 { -1 } else { 1 };
-                                let variants = results
-                                    .get(search.selected_index())
-                                    .map(|entry| {
-                                        aurea_desktop_api::emoji::emoji_variants(entry.glyph).count()
-                                    })
-                                    .unwrap_or(0);
-                                search.move_variant_selection(delta, variants);
+                                search.move_variant_selection(delta, selected_variant_count);
                             } else {
                                 search.reset_variant_selection();
                                 match raw {
