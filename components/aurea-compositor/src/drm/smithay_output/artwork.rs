@@ -1988,14 +1988,10 @@ fn overview_panel_snapshot(
                 emoji_query
             };
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, query_label, 32, 61, 8.0, secondary)?;
-            let results: Vec<String> = if emoji_query.is_empty() && !emoji_recents.is_empty() {
-                emoji_recents.iter().cloned().collect()
-            } else {
-                aurea_desktop_api::emoji::search_emoji(emoji_query)
-                    .take(12)
-                    .map(|entry| entry.glyph.to_owned())
-                    .collect()
-            };
+            let results: Vec<_> = aurea_desktop_api::emoji::picker_entries(emoji_query, emoji_recents)
+                .into_iter()
+                .map(|entry| entry.glyph)
+                .collect();
             let section_label = if emoji_query.is_empty() { "Recently used" } else { "Search results" };
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, section_label, 24, 88, 9.0, foreground)?;
             if results.is_empty() {
