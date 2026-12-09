@@ -281,23 +281,57 @@ impl Grid {
         }
     }
 
+    /// Resize the visible grid while retaining the newest rows.
+    ///
+    /// Rows removed from the top are appended to scrollback in display order.
+    /// Newly added rows are blank and appended at the bottom. Column changes
+    /// preserve the left side of each row; text reflow is deliberately left to
+    /// a future logical-line model rather than guessed from physical cells.
     pub fn resize(&mut self, rows: usize, columns: usize) -> Result<(), GridError> {
         if rows == 0 || columns == 0 { return Err(GridError::EmptyDimensions); }
         let count = rows.checked_mul(columns).ok_or(GridError::GridTooLarge)?;
         if count > MAX_GRID_CELLS { return Err(GridError::GridTooLarge); }
 
+        let removed_rows = self.rows.saturating_sub(rows);
+        for row in 0..removed_rows {
+            let start = row * self.columns;
+            let end = start + self.columns;
+            self.scrollback.push(self.cells[start..end].to_vec());
+        }
+
+        let retained_rows = rows.min(self.rows);
+        let source_start = removed_rows * self.columns;
         let mut next = vec![Cell::default(); count];
-        for row in 0..rows.min(self.rows) {
-            for column in 0..columns.min(self.columns) {
-                next[row * columns + column] = self.cells[self.index(row, column)].clone();
+        for row in 0..retained_rows {
+            let source = source_start + row * self.columns;
+            let destination = row * columns;
+            let copied_columns = columns.min(self.columns);
+            next[destination..destination + copied_columns]
+                .clone_from_slice(&self.cells[source..source + copied_columns]);
+
+            // Never leave half of a wide grapheme at a clipped row edge.
+            if copied_columns > 0 {
+                let edge = destination + copied_columns - 1;
+                if next[edge].width == CellWidth::Double {
+                    next[edge] = Cell::blank(self.attributes);
+                } else if next[edge].width == CellWidth::Continuation {
+                    next[edge] = Cell::blank(self.attributes);
+                    if copied_columns > 1 {
+                        next[edge - 1] = Cell::blank(self.attributes);
+                    }
+                }
             }
         }
+
         self.rows = rows;
         self.columns = columns;
         self.cells = next;
-        self.cursor.row = self.cursor.row.min(rows - 1);
+        self.cursor.row = self.cursor.row.saturating_sub(removed_rows).min(rows - 1);
         self.cursor.column = self.cursor.column.min(columns - 1);
         self.cursor.wrap_pending = false;
+        self.saved_cursor.row = self.saved_cursor.row.saturating_sub(removed_rows).min(rows - 1);
+        self.saved_cursor.column = self.saved_cursor.column.min(columns - 1);
+        self.saved_cursor.wrap_pending = false;
         self.scroll_top = 0;
         self.scroll_bottom = rows - 1;
         Ok(())
@@ -313,5 +347,84 @@ impl Grid {
         self.origin_mode = false;
         self.scroll_top = 0;
         self.scroll_bottom = self.rows - 1;
+    }
+}
+
+
+#[cfg(test)]
+mod resize_tests {
+    use super::*;
+    use crate::CellWidth;
+
+    fn write_line(grid: &mut Grid, text: &str) {
+        for character in text.chars() {
+            if character == '\n' {
+                grid.line_feed();
+                grid.carriage_return();
+            } else {
+                grid.write_char(character);
+            }
+        }
+    }
+
+    fn row_text(grid: &Grid, row: usize) -> String {
+        grid.cells[row * grid.columns..(row + 1) * grid.columns]
+            .iter()
+            .filter(|cell| cell.width != CellWidth::Continuation)
+            .map(|cell| cell.text.as_str())
+            .collect::<String>()
+            .trim_end()
+            .to_owned()
+    }
+
+    #[test]
+    fn shrinking_height_moves_removed_top_rows_into_scrollback() {
+        let mut grid = Grid::new(4, 8, 8).unwrap();
+        write_line(&mut grid, "one\ntwo\nthree\nfour");
+        grid.resize(2, 8).unwrap();
+        assert_eq!(grid.scrollback.to_text(), "one\ntwo");
+        assert_eq!(row_text(&grid, 0), "three");
+        assert_eq!(row_text(&grid, 1), "four");
+    }
+
+    #[test]
+    fn growing_height_preserves_existing_rows_and_adds_blank_rows() {
+        let mut grid = Grid::new(2, 8, 8).unwrap();
+        write_line(&mut grid, "one\ntwo");
+        grid.resize(4, 8).unwrap();
+        assert_eq!(row_text(&grid, 0), "one");
+        assert_eq!(row_text(&grid, 1), "two");
+        assert_eq!(row_text(&grid, 2), "");
+        assert_eq!(row_text(&grid, 3), "");
+    }
+
+    #[test]
+    fn shrinking_width_does_not_leave_half_a_wide_grapheme() {
+        let mut grid = Grid::new(1, 4, 0).unwrap();
+        grid.write_char('界');
+        grid.resize(1, 1).unwrap();
+        assert_eq!(grid.cell(0, 0).unwrap().text, " ");
+        assert_eq!(grid.cell(0, 0).unwrap().width, CellWidth::Single);
+    }
+
+    #[test]
+    fn resize_keeps_cursor_on_the_retained_content() {
+        let mut grid = Grid::new(4, 8, 8).unwrap();
+        write_line(&mut grid, "one\ntwo\nthree\nfour");
+        grid.move_cursor(3, 2);
+        grid.resize(2, 8).unwrap();
+        assert_eq!(grid.cursor.row, 1);
+        assert_eq!(grid.cursor.column, 2);
+    }
+
+    #[test]
+    fn invalid_resize_does_not_mutate_grid_or_scrollback() {
+        let mut grid = Grid::new(2, 8, 8).unwrap();
+        write_line(&mut grid, "keep");
+        let before = grid.cells.clone();
+        assert_eq!(grid.resize(0, 8), Err(GridError::EmptyDimensions));
+        assert_eq!(grid.resize(usize::MAX, 2), Err(GridError::GridTooLarge));
+        assert_eq!(grid.cells, before);
+        assert!(grid.scrollback.is_empty());
     }
 }

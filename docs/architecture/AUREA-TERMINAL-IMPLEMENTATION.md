@@ -135,3 +135,7 @@ The screen model exposes a renderer-independent search over retained scrollback 
 ## Terminal viewport navigation boundary
 
 The screen crate exposes a renderer-independent viewport offset measured from the live bottom. Offset zero follows new output; scrolling into history keeps a stable distance from the bottom until the user returns to zero. The viewport computes an oldest-first visible row range over retained scrollback plus visible grid rows and can reveal a search result using the same row coordinate space as search. Consumers must clamp the model after resize, clear or scrollback eviction. The model does not render rows, own mouse-wheel events, or implement keyboard shortcuts; those remain application/presentation responsibilities.
+
+## Terminal grid resize boundary
+
+The fixed grid validates dimensions and total cell count before mutating state. When height shrinks, rows removed from the top are appended to bounded scrollback in their original order, preserving the newest visible rows and moving cursor coordinates with the retained content. Height growth adds blank rows at the bottom. Width changes preserve the leftmost cells and clear any wide grapheme that would be cut at the new right edge; logical-line reflow is intentionally not claimed until a dedicated wrapped-line representation exists. Saved cursor coordinates are clamped with the active cursor. The same resize operation applies to the inactive alternate grid, whose zero-capacity scrollback prevents alternate-screen contents from leaking into primary history.
