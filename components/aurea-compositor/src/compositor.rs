@@ -422,19 +422,11 @@ impl AureaCompositor {
         Some(id)
     }
 
-    /// Drops broker capabilities when their Wayland clients disconnect.
-    pub(crate) fn prune_clipboard_clients(&mut self) {
-        let disconnected = self
-            .clipboard_clients
-            .keys()
-            .copied()
-            .filter(|client| self.display_handle.get_client(*client).is_err())
-            .collect::<Vec<_>>();
-        if let Some(provider) = self.clipboard_provider.as_ref() {
-            for client in disconnected {
-                if let Some(id) = self.clipboard_clients.remove(&client) {
-                    provider.unregister_client(id);
-                }
+    /// Explicitly revokes a disconnected Wayland client's clipboard capability.
+    pub(crate) fn unregister_clipboard_client(&mut self, client: ClientId) {
+        if let Some(id) = self.clipboard_clients.remove(&client) {
+            if let Some(provider) = self.clipboard_provider.as_ref() {
+                provider.unregister_client(id);
             }
         }
     }
