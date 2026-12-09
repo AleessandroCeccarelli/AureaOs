@@ -59,6 +59,7 @@ pub struct EmojiPickerSearchController {
     query: std::sync::Arc<std::sync::RwLock<String>>,
     category_index: std::sync::Arc<std::sync::atomic::AtomicUsize>,
     selected_index: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+    selected_variant_index: std::sync::Arc<std::sync::atomic::AtomicUsize>,
 }
 
 impl EmojiPickerSearchController {
@@ -68,6 +69,7 @@ impl EmojiPickerSearchController {
         let bounded: String = query.chars().take(64).collect();
         *self.query.write().unwrap_or_else(std::sync::PoisonError::into_inner) = bounded;
         self.selected_index.store(0, std::sync::atomic::Ordering::Release);
+        self.selected_variant_index.store(0, std::sync::atomic::Ordering::Release);
     }
 
     /// Returns an owned search query snapshot.
@@ -118,6 +120,27 @@ impl EmojiPickerSearchController {
     pub fn set_selected_index(&self, index: usize, result_count: usize) {
         let selected = if result_count == 0 { 0 } else { index.min(result_count - 1) };
         self.selected_index.store(selected, std::sync::atomic::Ordering::Release);
+    }
+
+    /// Returns the active variant index for the highlighted base emoji.
+    pub fn selected_variant_index(&self) -> usize {
+        self.selected_variant_index.load(std::sync::atomic::Ordering::Acquire)
+    }
+
+    /// Moves within variants of the highlighted base emoji, wrapping safely.
+    pub fn move_variant_selection(&self, delta: isize, variant_count: usize) {
+        if variant_count == 0 {
+            self.selected_variant_index.store(0, std::sync::atomic::Ordering::Release);
+            return;
+        }
+        let current = self.selected_variant_index() % variant_count;
+        let next = (current as isize + delta).rem_euclid(variant_count as isize) as usize;
+        self.selected_variant_index.store(next, std::sync::atomic::Ordering::Release);
+    }
+
+    /// Resets variant focus when the highlighted base emoji changes.
+    pub fn reset_variant_selection(&self) {
+        self.selected_variant_index.store(0, std::sync::atomic::Ordering::Release);
     }
 
     /// Clears the active search query.
