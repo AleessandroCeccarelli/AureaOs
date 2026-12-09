@@ -190,12 +190,22 @@ impl AureaCompositor {
                         let search = compositor.desktop_interactions.emoji_picker_search_controller();
                         let raw = key.modified_sym().raw();
                         if raw == 0xff1b {
-                            if let Some(compose) = compositor.emoji_compose.as_mut() {
-                                compose.reset();
+                            // Escape follows native search-panel behavior: the first
+                            // press clears a non-empty query; a second press dismisses
+                            // the picker. Never close the panel while search text remains.
+                            if !search.query().is_empty() {
+                                search.set_query("");
+                                if let Some(compose) = compositor.emoji_compose.as_mut() {
+                                    compose.reset();
+                                }
+                            } else {
+                                if let Some(compose) = compositor.emoji_compose.as_mut() {
+                                    compose.reset();
+                                }
+                                let _ = compositor.desktop_interactions.send(
+                                    aurea_desktop_api::desktop_interaction::DesktopInteraction::DismissActivePanel,
+                                );
                             }
-                            let _ = compositor.desktop_interactions.send(
-                                aurea_desktop_api::desktop_interaction::DesktopInteraction::DismissActivePanel,
-                            );
                         } else if modifiers.ctrl && raw == 0xff08 {
                             search.set_query("");
                         } else if raw == 0xff08 {
