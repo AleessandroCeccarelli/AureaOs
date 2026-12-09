@@ -111,7 +111,6 @@ impl SelectionHandler for AureaCompositor {
             return;
         }
 
-        self.prune_clipboard_clients();
         let Some(provider) = self.clipboard_provider() else {
             return;
         };
@@ -234,7 +233,6 @@ impl SelectionHandler for AureaCompositor {
             return true;
         }
 
-        self.prune_clipboard_clients();
         let Some(provider) = self.clipboard_provider() else {
             return false;
         };
