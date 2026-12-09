@@ -17,6 +17,10 @@ use std::sync::{Arc, Mutex};
 use crate::{PtyPair, SessionError, SessionResult, TerminalGeometry, TerminalSize};
 
 const OUTPUT_CHUNK_BYTES: usize = 8 * 1024;
+// 64 fixed 8 KiB chunks cap queued PTY output at 512 KiB per session.
+// The output worker intentionally blocks on a full queue: this propagates
+// pressure back through the PTY to the child instead of allocating without
+// bound or dropping terminal bytes. The UI thread only drains with try_recv.
 const OUTPUT_QUEUE_DEPTH: usize = 64;
 const INPUT_QUEUE_DEPTH: usize = 64;
 const MAX_INPUT_CHUNK_BYTES: usize = 64 * 1024;
@@ -281,6 +285,9 @@ fn is_executable_file(path: &Path) -> bool {
             .unwrap_or(false)
 }
 
+/// Read fixed-size chunks away from the UI thread. `SyncSender::send` is
+/// intentionally allowed to wait when the bounded queue is full; the child
+/// then experiences normal PTY backpressure until the runtime drains events.
 fn spawn_output_worker(mut reader: File, output: SyncSender<SessionEvent>) -> io::Result<()> {
     thread::Builder::new()
         .name("aurea-terminal-output".into())

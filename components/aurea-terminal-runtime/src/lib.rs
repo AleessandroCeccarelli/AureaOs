@@ -354,6 +354,30 @@ mod tests {
     }
 
     #[test]
+    fn large_pty_output_is_backpressured_without_losing_terminal_bytes() {
+        const OUTPUT_BYTES: usize = 1024 * 1024;
+        let size = TerminalSize::new(8, 80, 800, 128).unwrap();
+        let mut runtime = TerminalRuntime::spawn(Path::new("/bin/sh"), size, 64).unwrap();
+        runtime
+            .send_input(b"head -c 1048576 /dev/zero | tr '\\000' 'x'; printf '\\nAUREA_BACKPRESSURE_OK\\n'\n")
+            .unwrap();
+
+        let mut received_bytes = 0usize;
+        for _ in 0..20_000 {
+            let update = runtime.poll(4).unwrap();
+            received_bytes = received_bytes.saturating_add(update.output_bytes);
+            if runtime.screen().export_text().contains("AUREA_BACKPRESSURE_OK") {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+
+        assert!(received_bytes >= OUTPUT_BYTES);
+        assert!(runtime.screen().export_text().contains("AUREA_BACKPRESSURE_OK"));
+        runtime.close().unwrap();
+    }
+
+    #[test]
     fn committed_text_is_forwarded_as_utf8_without_key_reencoding() {
         let size = TerminalSize::new(24, 80, 800, 384).unwrap();
         let mut runtime = TerminalRuntime::spawn(Path::new("/bin/sh"), size, 32).unwrap();
