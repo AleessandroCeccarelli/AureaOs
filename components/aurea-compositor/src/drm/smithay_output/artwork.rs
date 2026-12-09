@@ -839,7 +839,11 @@ impl SmithayDrmOutput {
             .language_tag()
             .bytes()
             .fold(0_u64, |hash, byte| hash.wrapping_mul(31).wrapping_add(u64::from(byte)));
-        let panel_revision = base_panel_revision ^ (locale_revision << 32);
+        let emoji_query_revision = scene.emoji_picker_query().bytes().fold(
+            0_u64,
+            |hash, byte| hash.wrapping_mul(31).wrapping_add(u64::from(byte)),
+        );
+        let panel_revision = base_panel_revision ^ (locale_revision << 32) ^ emoji_query_revision;
         let panel_key = DesktopIconTextureKey {
             asset_id: match panel {
                 DesktopPanelKind::Overview => "system:overview-panel",
@@ -863,6 +867,7 @@ impl SmithayDrmOutput {
                     window_management_preferences,
                     active_workspace,
                     scene.locale(),
+                    scene.emoji_picker_query(),
                 )?),
             );
         }
@@ -1734,6 +1739,7 @@ fn overview_panel_snapshot(
     window_management: aurea_desktop_api::window_management::WindowManagementPreferences,
     active_workspace: usize,
     locale: Locale,
+    emoji_query: &str,
 ) -> Result<ShmBufferSnapshot, String> {
     const WIDTH: usize = 256;
     const HEIGHT: usize = 160;
@@ -1970,12 +1976,25 @@ fn overview_panel_snapshot(
             };
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Emoji, GIF & Stickers", 24, 34, 13.0, foreground)?;
             fill_panel_rect(&mut pixels, 22, 44, 234, 70, field);
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Search emoji, GIFs and stickers", 32, 61, 8.0, secondary)?;
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Frequently used", 24, 88, 9.0, foreground)?;
-            for (index, entry) in aurea_desktop_api::emoji::EMOJI_CATALOG.iter().enumerate() {
-                let x = 28 + (index % 6) * 36;
-                let y = 116 + (index / 6) * 28;
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, entry.glyph, x, y, 16.0, foreground)?;
+            let query_label = if emoji_query.is_empty() {
+                "Search emoji, GIFs and stickers"
+            } else {
+                emoji_query
+            };
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, query_label, 32, 61, 8.0, secondary)?;
+            let results: Vec<_> = aurea_desktop_api::emoji::search_emoji(emoji_query)
+                .take(12)
+                .collect();
+            let section_label = if emoji_query.is_empty() { "Frequently used" } else { "Search results" };
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, section_label, 24, 88, 9.0, foreground)?;
+            if results.is_empty() {
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, "No matching emoji", 32, 124, 9.0, secondary)?;
+            } else {
+                for (index, entry) in results.iter().enumerate() {
+                    let x = 28 + (index % 6) * 36;
+                    let y = 116 + (index / 6) * 28;
+                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, entry.glyph, x, y, 16.0, foreground)?;
+                }
             }
         }
         DesktopPanelKind::PowerConfirmation => {
