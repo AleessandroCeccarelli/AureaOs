@@ -209,9 +209,7 @@ impl AureaCompositor {
                         } else if modifiers.ctrl && raw == 0xff08 {
                             search.delete_previous_word();
                         } else if raw == 0xff08 {
-                            let mut query = search.query();
-                            query.pop();
-                            search.set_query(query);
+                            search.delete_previous_grapheme();
                         } else if modifiers.ctrl && matches!(raw, 0x61 | 0x41) {
                             // Ctrl+A selects the entire search query; the next
                             // printable character replaces it rather than appending.
