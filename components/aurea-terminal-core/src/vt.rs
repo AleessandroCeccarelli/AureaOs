@@ -195,14 +195,14 @@ mod tests {
     #[test]
     fn line_feed_preserves_column_in_vt_stream() {
         let mut vt = emulator();
-        vt.feed("\x1b[2;5H\\x1bD");
+        vt.feed("\x1b[2;5H\x1bD");
         assert_eq!(vt.screen().cursor(), (4, 2));
     }
 
     #[test]
     fn erase_display_does_not_home_cursor() {
         let mut vt = emulator();
-        vt.feed("\x1b[2;5H\\x1b[2J");
+        vt.feed("\x1b[2;5H\x1b[2J");
         assert_eq!(vt.screen().cursor(), (4, 1));
     }
 
