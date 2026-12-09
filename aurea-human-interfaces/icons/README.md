@@ -13,21 +13,20 @@ Owns original AureaOS application, system, launcher and Fides folder artwork. Ed
 ## Current inventory
 
 ### Launcher and system artwork
-- source/system/aureaos-launcher-icon.svg — complete launcher tile.
-- source/system/aureaos-launcher-symbol.svg — matching transparent launcher symbol.
+- source/system/aureaos-launcher-symbol.svg — standalone AureaOS launcher mark.
 - source/system/trash/ — six transparent desktop Trash states: empty, half-full and full for Light and Dark themes. The artwork depicts an open, softly frosted translucent white wastebasket; its interior and contents remain gently visible through the body.
 - aureaos-icon.svg and aureaos-symbol.svg — preserved legacy AureaOS emblem artwork; do not silently replace these with launcher variants.
 - aurea-ai-orb.svg, file-manager.svg and wallet.svg — retained legacy/system artwork; their future relationship to the application icon library must be reviewed separately.
 
 ### First-party application artwork
-| Application | Complete tile | Transparent symbol |
-|---|---|---|
-| Quaero | quaero-icon.svg | quaero-symbol.svg |
-| Fides | fides-icon.svg | fides-symbol.svg |
-| Aurea Wallet | aurea-wallet-icon.svg | aurea-wallet-symbol.svg |
-| Aurea Store | aurea-store-icon.svg | aurea-store-symbol.svg |
-| Aurea Time | aurea-time-icon.svg | aurea-time-symbol.svg |
-| Aurea Terminal | aurea-terminal-icon.svg | aurea-terminal-symbol.svg |
+| Application | Canonical symbol |
+|---|---|
+| Quaero | quaero-symbol.svg |
+| Fides | fides-symbol.svg |
+| Aurea Wallet | aurea-wallet-symbol.svg |
+| Aurea Store | aurea-store-symbol.svg |
+| Aurea Time | aurea-time-symbol.svg |
+| Aurea Terminal | aurea-terminal-symbol.svg |
 
 Aurea Update is not a standalone application: update management belongs in Settings. Its previously created icon files are retained but are not part of the approved standalone application inventory.
 
@@ -35,7 +34,7 @@ Aurea Update is not a standalone application: update management belongs in Setti
 Folder family v5 contains 14 semantic locations, light and dark variants, open/drop states and an SVG sprite. Fides application identity remains separate from folder/location artwork.
 
 ## Shared visual contract
-First-party application icons use coordinated complete-tile and transparent-symbol variants. Keep editable masters in source/; place generated sizes and runtime packages in generated/.
+First-party application identity uses symbols only: no square tiles, rounded-square containers, framed app cards or decorative plates. Each application owns one distinctive standalone mark, optically balanced and legible at launcher, dock and compact toolbar sizes. A mark may include its own intentional geometry (for example Aurea Terminal's black circle), but it must not be wrapped in an additional square container. Keep editable masters in source/; place generated sizes and runtime packages in generated/. Existing complete-tile masters are legacy artwork and must not be selected by new UI code. Apply this contract consistently as each application's artwork is next revised.
 
 ## Production boundary
 SVG masters do not imply validated exports, packaging or runtime loading. Validate optical alignment, scaling, contrast, transparent exports and target-shell rendering before release. Do not modify preserved legacy artwork as part of unrelated icon work.

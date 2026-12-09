@@ -96,8 +96,8 @@ pub(crate) fn desktop_context_menu_asset(theme: DesktopTheme) -> DesktopIconAsse
 }
 
 
-/// Resolves the approved Aurea Terminal application tile for Launcher/catalog use.
-pub(crate) fn aurea_terminal_application_icon_asset(output_scale: f64) -> DesktopIconAssetDescriptor {
+/// Resolves the single circular Aurea Terminal symbol at the density required by an output.
+pub(crate) fn aurea_terminal_application_symbol_asset(output_scale: f64) -> DesktopIconAssetDescriptor {
     let pixel_size = match output_scale {
         scale if !scale.is_finite() || scale <= 1.0 => 96,
         scale if scale <= 1.5 => 128,
@@ -106,26 +106,8 @@ pub(crate) fn aurea_terminal_application_icon_asset(output_scale: f64) -> Deskto
     };
     DesktopIconAssetDescriptor {
         key: DesktopIconTextureKey {
-            asset_id: "application:aurea-terminal:icon",
-            revision: 1,
-            pixel_size,
-        },
-        relative_path: format!("icons/generated/applications/aurea-terminal-icon-{pixel_size}.rgba"),
-    }
-}
-
-/// Resolves the matching transparent Aurea Terminal symbol for compact UI surfaces.
-pub(crate) fn aurea_terminal_application_symbol_asset(output_scale: f64) -> DesktopIconAssetDescriptor {
-    let pixel_size = match output_scale {
-        scale if !scale.is_finite() || scale <= 1.0 => 24,
-        scale if scale <= 1.5 => 36,
-        scale if scale <= 2.0 => 48,
-        _ => 72,
-    };
-    DesktopIconAssetDescriptor {
-        key: DesktopIconTextureKey {
             asset_id: "application:aurea-terminal:symbol",
-            revision: 1,
+            revision: 2,
             pixel_size,
         },
         relative_path: format!("icons/generated/applications/aurea-terminal-symbol-{pixel_size}.rgba"),
@@ -352,17 +334,14 @@ mod tests {
 
 
     #[test]
-    fn terminal_application_icon_and_symbol_select_bounded_density_variants() {
-        let cases = [(1.0, 96, 24), (1.25, 128, 36), (1.75, 192, 48), (2.5, 256, 72)];
-        for (scale, tile_size, symbol_size) in cases {
-            let tile = super::aurea_terminal_application_icon_asset(scale);
+    fn terminal_application_symbol_selects_bounded_density_variants() {
+        let cases = [(1.0, 96), (1.25, 128), (1.75, 192), (2.5, 256)];
+        for (scale, expected_size) in cases {
             let symbol = super::aurea_terminal_application_symbol_asset(scale);
-            assert_eq!(tile.key.asset_id, "application:aurea-terminal:icon");
             assert_eq!(symbol.key.asset_id, "application:aurea-terminal:symbol");
-            assert_eq!(tile.key.pixel_size, tile_size);
-            assert_eq!(symbol.key.pixel_size, symbol_size);
-            assert!(tile.relative_path.ends_with(&format!("aurea-terminal-icon-{tile_size}.rgba")));
-            assert!(symbol.relative_path.ends_with(&format!("aurea-terminal-symbol-{symbol_size}.rgba")));
+            assert_eq!(symbol.key.revision, 2);
+            assert_eq!(symbol.key.pixel_size, expected_size);
+            assert!(symbol.relative_path.ends_with(&format!("aurea-terminal-symbol-{expected_size}.rgba")));
         }
     }
 
