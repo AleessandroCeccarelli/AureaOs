@@ -52,11 +52,12 @@ class CatalogGeneratorTests(unittest.TestCase):
                 encoding="utf-8",
             )
 
-            output, count, _, hashes = MODULE.generate(
+            output, count, variant_count, _, hashes = MODULE.generate(
                 emoji_test, [("en", english), ("it", italian)]
             )
 
             self.assertEqual(count, 4)
+            self.assertEqual(variant_count, 2)
             self.assertEqual([locale for locale, _ in hashes], ["en", "it"])
             self.assertIn('EmojiVariant { base_glyph: "👍", glyph: "👍🏻", kind: EmojiVariantKind::SkinTone }', output)
             self.assertIn('EmojiVariant { base_glyph: "👍", glyph: "👍🏽", kind: EmojiVariantKind::SkinTone }', output)
