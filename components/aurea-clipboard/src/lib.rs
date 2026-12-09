@@ -5,9 +5,9 @@
 
 //! In-process clipboard provider core.
 //!
-//! This crate owns the active offer and its source lifetime. Native Wayland
-//! selection ownership and caller authentication are platform-adapter duties;
-//! this service deliberately does not pretend to implement those boundaries.
+//! The compositor authenticates native Wayland clients and maps their identities
+//! to provider-issued capabilities. This service owns per-client grants, offer
+//! ownership, transfer limits and cancellation; it never exposes Wayland types.
 
 use std::collections::HashMap;
 use std::sync::{
