@@ -19,6 +19,7 @@ use std::{
 use aurea_desktop_api::clipboard::{
     ClipboardError, ClipboardMimeType, ClipboardProvider, ClipboardTransferSender,
     ClipboardWriteOffer, ClipboardWriteSource, MAX_CLIPBOARD_CHUNK_BYTES,
+    MAX_CLIPBOARD_MIME_TYPES,
 };
 use smithay::{
     delegate_data_device,
@@ -118,6 +119,11 @@ impl SelectionHandler for AureaCompositor {
             source.mime_types()
         }))
         .unwrap_or_default();
+
+        if offered_mime_types.len() > MAX_CLIPBOARD_MIME_TYPES {
+            let _ = provider.clear();
+            return;
+        }
 
         let mut mime_types = Vec::new();
         for value in offered_mime_types {
