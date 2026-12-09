@@ -2043,9 +2043,9 @@ fn overview_panel_snapshot(
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, ">", 223, 92, 10.0, foreground)?;
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, section_label, 48, 92, 7.0, foreground)?;
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Tab", 190, 92, 6.0, secondary)?;
-            // Shift+Left/Right browses Unicode-defined variants of the
-            // highlighted base emoji; Shift+Enter inserts the chosen variant.
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Shift + arrows: variants  |  Shift + Enter: insert", 28, 153, 5.0, secondary)?;
+            // Right-click or Shift+Left/Right browses Unicode-defined variants;
+            // the next left-click or Shift+Enter inserts the chosen variant.
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Right-click / Shift+arrows: variants  |  Enter: insert", 20, 153, 5.0, secondary)?;
             if results.is_empty() {
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, "No matching emoji", 32, 124, 9.0, secondary)?;
             } else {
