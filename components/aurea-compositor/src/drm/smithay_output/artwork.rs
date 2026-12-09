@@ -2056,14 +2056,14 @@ fn overview_panel_snapshot(
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, section_label, 48, 92, 7.0, foreground)?;
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Tab", 190, 92, 6.0, secondary)?;
             // Right-click or Shift+Left/Right browses Unicode-defined variants;
-            // the next left-click or Shift+Enter inserts the chosen variant.
+            // left-click inserts the preview, while Shift+Enter inserts it by keyboard.
             let variant_hint = match language {
-                "it" => "Destro / Shift+frecce: varianti  |  Invio: inserisci",
-                "de" => "Rechtsklick / Shift+Pfeile: Varianten  |  Enter: Einfügen",
-                "fr" => "Clic droit / Shift+flèches : variantes  |  Entrée : insérer",
-                "es" => "Clic derecho / Shift+flechas: variantes  |  Intro: insertar",
-                "pt" => "Clique direito / Shift+setas: variantes  |  Enter: inserir",
-                _ => "Right-click / Shift+arrows: variants  |  Enter: insert",
+                "it" => "Destro/Shift+frecce: varianti  |  clic/Shift+Invio: inserisci",
+                "de" => "Rechtsklick/Shift+Pfeile: Varianten  |  Klick/Shift+Enter: Einfügen",
+                "fr" => "Clic droit/Shift+flèches : variantes  |  clic/Shift+Entrée : insérer",
+                "es" => "Clic derecho/Shift+flechas: variantes  |  clic/Shift+Intro: insertar",
+                "pt" => "Clique direito/Shift+setas: variantes  |  clique/Shift+Enter: inserir",
+                _ => "Right-click/Shift+arrows: variants  |  click/Shift+Enter: insert",
             };
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, variant_hint, 20, 153, 5.0, secondary)?;
             if results.is_empty() {
