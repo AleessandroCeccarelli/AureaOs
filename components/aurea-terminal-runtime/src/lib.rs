@@ -238,6 +238,7 @@ impl TerminalRuntime {
                 }
                 SessionEvent::OutputError(error) => update.errors.push(error),
                 SessionEvent::Exited(status) => {
+                    self.session.finish_input();
                     let exit = TerminalExit::from(status);
                     self.exit = Some(exit);
                     update.exit = Some(exit);
@@ -247,6 +248,7 @@ impl TerminalRuntime {
 
         if self.exit.is_none() {
             if let Some(status) = self.session.try_wait()? {
+                self.session.finish_input();
                 let exit = TerminalExit::from(status);
                 self.exit = Some(exit);
                 update.exit = Some(exit);

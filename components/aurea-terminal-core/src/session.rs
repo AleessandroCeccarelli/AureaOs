@@ -35,7 +35,7 @@ pub struct TerminalSession {
     child: Option<Child>,
     exit_status: Option<ExitStatus>,
     pty: PtyPair,
-    input: SyncSender<Vec<u8>>,
+    input: Option<SyncSender<Vec<u8>>>,
     output: Receiver<SessionEvent>,
     output_tx: SyncSender<SessionEvent>,
     closed: bool,
@@ -116,7 +116,7 @@ impl TerminalSession {
             return Err(SessionError::Io(error));
         }
 
-        Ok(Self { child: Some(child), exit_status: None, pty, input, output, output_tx, closed: false })
+        Ok(Self { child: Some(child), exit_status: None, pty, input: Some(input), output, output_tx, closed: false })
     }
 
     /// Queue input without blocking the graphical event loop.
@@ -129,7 +129,8 @@ impl TerminalSession {
             });
         }
         if bytes.is_empty() { return Ok(()); }
-        match self.input.try_send(bytes.to_vec()) {
+        let Some(input) = self.input.as_ref() else { return Err(SessionError::SessionClosed); };
+        match input.try_send(bytes.to_vec()) {
             Ok(()) => Ok(()),
             Err(TrySendError::Full(_)) => Err(SessionError::InputQueueFull),
             Err(TrySendError::Disconnected(_)) => Err(SessionError::SessionClosed),
@@ -164,11 +165,17 @@ impl TerminalSession {
                 if let Some(status) = status {
                     self.child.take();
                     self.exit_status = Some(status);
+                    self.finish_input();
                 }
                 Ok(status)
             }
             None => Ok(None),
         }
+    }
+
+    /// Release the input sender after process exit so the input worker terminates.
+    pub fn finish_input(&mut self) {
+        self.input.take();
     }
 
     /// Take a process status observed before the runtime consumed its event.
@@ -183,6 +190,7 @@ impl TerminalSession {
     pub fn close(&mut self) -> SessionResult<()> {
         if self.closed { return Ok(()); }
         self.closed = true;
+        self.finish_input();
 
         let Some(mut child) = self.child.take() else {
             return Ok(());
