@@ -200,9 +200,11 @@ impl AureaCompositor {
                                 &recents,
                             );
                             if let Some(entry) = results.get(search.selected_index()) {
+                                let text = entry.glyph.to_owned();
+                                search.set_selected_index(0, results.len());
                                 let _ = compositor.desktop_interactions.send(
                                     aurea_desktop_api::desktop_interaction::DesktopInteraction::CommitInputText {
-                                        text: entry.glyph.to_owned(),
+                                        text,
                                     },
                                 );
                             }
