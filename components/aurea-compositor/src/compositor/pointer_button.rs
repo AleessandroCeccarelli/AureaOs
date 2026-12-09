@@ -146,7 +146,7 @@ impl AureaCompositor {
                         let column = grid_column.expect("checked above");
                         let row = grid_row.expect("checked above");
                         let recents = self.desktop_interactions.emoji_picker_recents_controller().snapshot();
-                        let results = aurea_desktop_api::emoji::picker_entries_for_category(
+                        let results = aurea_text_services::emoji::picker_page(
                             &search.query(),
                             search.category(),
                             &recents,
@@ -158,12 +158,12 @@ impl AureaCompositor {
                         if let Some(entry) = results.get(index) {
                             if button == BTN_RIGHT {
                                 let variant_count =
-                                    aurea_desktop_api::emoji::emoji_variants(entry.glyph).count();
+                                    aurea_text_services::emoji::variants(entry.glyph).count();
                                 search.move_variant_selection(1, variant_count);
                                 None
                             } else {
                                 Some(
-                                    aurea_desktop_api::emoji::emoji_variants(entry.glyph)
+                                    aurea_text_services::emoji::variants(entry.glyph)
                                         .nth(search.selected_variant_index())
                                         .map(|variant| variant.glyph)
                                         .unwrap_or(entry.glyph)
