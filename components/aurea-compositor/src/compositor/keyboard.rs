@@ -175,9 +175,37 @@ impl AureaCompositor {
                             search.set_query(query);
                         } else if raw == 0xff09 || raw == 0xfe20 {
                             search.cycle_category(modifiers.shift || raw == 0xfe20);
+                        } else if matches!(raw, 0xff51 | 0xff52 | 0xff53 | 0xff54) {
+                            let recents = compositor.desktop_interactions
+                                .emoji_picker_recents_controller().snapshot();
+                            let results = aurea_desktop_api::emoji::picker_entries_for_category(
+                                &search.query(),
+                                search.category(),
+                                &recents,
+                            );
+                            let delta = match raw {
+                                0xff51 => -1,
+                                0xff53 => 1,
+                                0xff52 => -6,
+                                0xff54 => 6,
+                                _ => 0,
+                            };
+                            search.move_selection(delta, results.len());
                         } else if raw == 0xff0d || raw == 0xff8d {
-                            // Enter is reserved for activating the highlighted
-                            // result once keyboard result navigation is enabled.
+                            let recents = compositor.desktop_interactions
+                                .emoji_picker_recents_controller().snapshot();
+                            let results = aurea_desktop_api::emoji::picker_entries_for_category(
+                                &search.query(),
+                                search.category(),
+                                &recents,
+                            );
+                            if let Some(entry) = results.get(search.selected_index()) {
+                                let _ = compositor.desktop_interactions.send(
+                                    aurea_desktop_api::desktop_interaction::DesktopInteraction::CommitInputText {
+                                        text: entry.glyph.to_owned(),
+                                    },
+                                );
+                            }
                         } else if !modifiers.ctrl && !modifiers.alt && !modifiers.logo {
                             // XKB printable ASCII keysyms map directly to Unicode
                             // scalar values in this range. Non-ASCII input will be
