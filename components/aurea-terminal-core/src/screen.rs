@@ -120,7 +120,7 @@ impl TerminalScreen {
     }
 
     pub fn carriage_return(&mut self) { self.cursor_column = 0; }
-    pub fn line_feed(&mut self) { self.scroll_if_needed(); }
+    /// Move down one row without changing the horizontal cursor position.\n    pub fn line_feed(&mut self) { self.index_down(); }
 
     pub fn move_cursor(&mut self, row: usize, column: usize) {
         self.cursor_row = row.min(self.rows.saturating_sub(1));
@@ -158,7 +158,7 @@ impl TerminalScreen {
         match mode {
             0 => self.cells[cursor..].fill(Cell::default()),
             1 => self.cells[..=cursor].fill(Cell::default()),
-            2 | 3 => self.clear_screen(),
+            2 => self.cells.fill(Cell::default()),\n            3 => { self.cells.fill(Cell::default()); self.scrollback.clear(); },
             _ => {}
         }
     }
@@ -198,5 +198,43 @@ impl TerminalScreen {
         self.cells.copy_within(self.columns.., 0);
         let start = (self.rows - 1) * self.columns;
         self.cells[start..].fill(Cell::default());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::TerminalSize;
+
+    fn screen() -> TerminalScreen {
+        TerminalScreen::new(TerminalSize::new(8, 3, 0, 0).unwrap(), 4)
+    }
+
+    #[test]
+    fn line_feed_preserves_horizontal_cursor_position() {
+        let mut screen = screen();
+        screen.move_cursor(0, 5);
+        screen.line_feed();
+        assert_eq!(screen.cursor(), (5, 1));
+    }
+
+    #[test]
+    fn erase_display_keeps_cursor_position() {
+        let mut screen = screen();
+        screen.move_cursor(1, 3);
+        screen.put_char('x');
+        screen.move_cursor(1, 3);
+        screen.erase_display(2);
+        assert_eq!(screen.cursor(), (3, 1));
+        assert_eq!(screen.cell(3, 1).unwrap().character, ' ');
+    }
+
+    #[test]
+    fn erase_display_mode_three_also_clears_scrollback() {
+        let mut screen = screen();
+        for _ in 0..5 { screen.line_feed(); }
+        assert!(screen.scrollback_len() > 0);
+        screen.erase_display(3);
+        assert_eq!(screen.scrollback_len(), 0);
     }
 }
