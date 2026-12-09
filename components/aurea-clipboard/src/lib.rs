@@ -15,10 +15,11 @@ use std::sync::{
     atomic::{AtomicU64, Ordering},
 };
 use std::thread;
+use std::sync::mpsc::{self, Receiver, Sender};
 
 use aurea_desktop_api::clipboard::{
-    ClipboardClientId, ClipboardError, ClipboardMimeType, ClipboardOffer, ClipboardOfferId,
-    ClipboardPermission,
+    ClipboardClientEvent, ClipboardClientId, ClipboardError, ClipboardMimeType, ClipboardOffer,
+    ClipboardOfferId, ClipboardPermission,
     ClipboardProvider, ClipboardReadStream, ClipboardSnapshot, ClipboardTransferSender,
     ClipboardWriteOffer, ClipboardWriteSource, clipboard_read_stream,
 };
@@ -79,6 +80,7 @@ pub struct ClipboardService {
     next_client: AtomicU64,
     active_transfers: Arc<Mutex<HashMap<u64, ActiveTransfer>>>,
     next_transfer: AtomicU64,
+    client_event_subscribers: Mutex<Vec<Sender<ClipboardClientEvent>>>,
 }
 
 impl Default for ClipboardService {
@@ -99,6 +101,7 @@ impl ClipboardService {
             next_client: AtomicU64::new(1),
             active_transfers: Arc::new(Mutex::new(HashMap::new())),
             next_transfer: AtomicU64::new(1),
+            client_event_subscribers: Mutex::new(Vec::new()),
         }
     }
 
@@ -142,6 +145,23 @@ impl ClipboardService {
             }));
         }
         true
+    }
+
+    /// Subscribes to client lifecycle and permission changes for Shell policy UI.
+    pub fn subscribe_client_events(&self) -> Receiver<ClipboardClientEvent> {
+        let (sender, receiver) = mpsc::channel();
+        self.client_event_subscribers
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .push(sender);
+        receiver
+    }
+
+    fn publish_client_event(&self, event: ClipboardClientEvent) {
+        self.client_event_subscribers
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .retain(|subscriber| subscriber.send(event).is_ok());
     }
 
     fn client_permissions(
@@ -381,6 +401,8 @@ impl ClipboardProvider for ClipboardService {
                 write: ClipboardPermission::Granted,
             },
         );
+        drop(state);
+        self.publish_client_event(ClipboardClientEvent::Connected { client: id });
         Ok(id)
     }
 
@@ -404,6 +426,7 @@ impl ClipboardProvider for ClipboardService {
                 offer.source.cancel();
             }));
         }
+        self.publish_client_event(ClipboardClientEvent::Disconnected { client });
     }
 
     fn set_client_permissions(
@@ -446,6 +469,11 @@ impl ClipboardProvider for ClipboardService {
                     offer.source.cancel();
                 }));
             }
+            self.publish_client_event(ClipboardClientEvent::PermissionsChanged {
+                client,
+                read,
+                write,
+            });
         }
         Ok(changed)
     }
