@@ -9,7 +9,7 @@ use std::{fs, sync::{Arc, OnceLock}};
 use fontdue::{Font, FontSettings};
 use aurea_terminal_screen::{
     CellWidth, ResolvedCellStyle, TerminalPalette, TerminalRenderLayout,
-    TerminalRenderSnapshot, TerminalRgba, TerminalSelection, SelectionPoint, UnderlineStyle,
+    TerminalRenderSnapshot, TerminalSelection, SelectionPoint, UnderlineStyle,
 };
 
 const REGULAR_FONT: &str = "/usr/share/fonts/aureaos/source-code-pro/SourceCodePro-Regular.ttf";
@@ -64,6 +64,54 @@ fn draw_decoration(pixels: &mut [u8], width: usize, height: usize, rect: aurea_t
     }
 }
 
+/// Blends a glyph with a restrained synthetic oblique transform.
+fn blend_slanted_glyph(
+    pixels: &mut [u8],
+    canvas_width: usize,
+    canvas_height: usize,
+    metrics: &fontdue::Metrics,
+    coverage: &[u8],
+    left: i32,
+    baseline: i32,
+    color: [u8; 3],
+) {
+    let glyph_top = baseline
+        .saturating_sub(metrics.ymin)
+        .saturating_sub(metrics.height as i32);
+    let slant = (metrics.height as f32 * 0.18).round() as i32;
+
+    for row in 0..metrics.height {
+        let target_y = glyph_top.saturating_add(row as i32);
+        if !(0..canvas_height as i32).contains(&target_y) {
+            continue;
+        }
+        let row_shift = (slant as f32
+            * (metrics.height.saturating_sub(row) as f32 / metrics.height.max(1) as f32))
+            .round() as i32;
+        for column in 0..metrics.width {
+            let target_x = left.saturating_add(column as i32).saturating_add(row_shift);
+            if !(0..canvas_width as i32).contains(&target_x) {
+                continue;
+            }
+            let alpha = u16::from(coverage[row * metrics.width + column]);
+            if alpha == 0 {
+                continue;
+            }
+            let offset = (target_y as usize * canvas_width + target_x as usize) * 4;
+            let inverse = 255 - alpha;
+            for channel in 0..3 {
+                let source = u16::from(color[channel]) * alpha / 255;
+                pixels[offset + channel] = (source
+                    + u16::from(pixels[offset + channel]) * inverse / 255)
+                    .min(255) as u8;
+            }
+            pixels[offset + 3] = (alpha
+                + u16::from(pixels[offset + 3]) * inverse / 255)
+                .min(255) as u8;
+        }
+    }
+}
+
 fn draw_text_grapheme(
     pixels: &mut [u8], canvas_width: usize, canvas_height: usize,
     text: &str, rect: aurea_terminal_screen::TerminalPixelRect, baseline: i32,
@@ -100,7 +148,30 @@ fn draw_text_grapheme(
                 (u16::from(value) * u16::from(style.foreground.alpha) / 255) as u8
             }).collect()
         };
-        super::blend_glyph(pixels, canvas_width, canvas_height, &metrics, &coverage, left, glyph_baseline, [style.foreground.red, style.foreground.green, style.foreground.blue]);
+        let color = [style.foreground.red, style.foreground.green, style.foreground.blue];
+        if style.italic {
+            blend_slanted_glyph(
+                pixels,
+                canvas_width,
+                canvas_height,
+                &metrics,
+                &coverage,
+                left,
+                glyph_baseline,
+                color,
+            );
+        } else {
+            super::blend_glyph(
+                pixels,
+                canvas_width,
+                canvas_height,
+                &metrics,
+                &coverage,
+                left,
+                glyph_baseline,
+                color,
+            );
+        }
         pen_x += position.x_advance as f32 * scale;
     }
     Ok(())
@@ -171,6 +242,37 @@ mod tests {
         assert!(result.is_err());
         assert_eq!(pixels, vec![0; 4]);
     }
+    #[test]
+    fn synthetic_italic_transform_preserves_canvas_bounds() {
+        let metrics = fontdue::Metrics {
+            xmin: 0,
+            ymin: 0,
+            width: 2,
+            height: 2,
+            advance_width: 2.0,
+            advance_height: 0.0,
+            bounds: fontdue::OutlineBounds {
+                xmin: 0.0,
+                ymin: 0.0,
+                width: 2.0,
+                height: 2.0,
+            },
+        };
+        let mut pixels = vec![0; 4 * 4 * 4];
+        blend_slanted_glyph(
+            &mut pixels,
+            4,
+            4,
+            &metrics,
+            &[255, 255, 255, 255],
+            0,
+            2,
+            [255, 255, 255],
+        );
+        assert!(pixels.chunks_exact(4).any(|pixel| pixel[3] > 0));
+        assert_eq!(pixels.len(), 64);
+    }
+
     #[test] fn resolves_source_code_pro_files_as_distinct_weights() {
         assert_ne!(REGULAR_FONT, BOLD_FONT);
         assert!(REGULAR_FONT.ends_with("SourceCodePro-Regular.ttf"));
