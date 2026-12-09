@@ -69,8 +69,9 @@ pub(super) fn build(
     // The compositor endpoint is registered directly with this Display; it is
     // never exposed through the public Wayland listening socket.
     let (trusted_shell_stream, trusted_compositor_stream) = UnixStream::pair()?;
+    let disconnected_clients = Arc::new(Mutex::new(Vec::new()));
     let trusted_client_state =
-        super::client::AureaClientState::new(Arc::new(Mutex::new(Vec::new())));
+        super::client::AureaClientState::new(Arc::clone(&disconnected_clients));
     let trusted_client = display_handle
         .insert_client(trusted_compositor_stream, Arc::new(trusted_client_state))
         .map_err(io::Error::other)?;
@@ -109,7 +110,7 @@ pub(super) fn build(
         compositor,
         clients: vec![trusted_client],
         trusted_input_method_connection: Some(trusted_shell_stream),
-        disconnected_clients: Arc::new(Mutex::new(Vec::new())),
+        disconnected_clients,
         error: None,
         display_color,
         #[cfg(feature = "drm")]
