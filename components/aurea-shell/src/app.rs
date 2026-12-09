@@ -241,10 +241,12 @@ fn run_with_shutdown_handler(
         }
     };
 
+    runtime.attach_input_method_client(input_method_client);
+
     let runtime_result = runtime.run_event_loop_with_interactions(receiver, interaction_receiver);
 
     // Stop the private client before tearing down the compositor display.
-    drop(input_method_client);
+    runtime.stop_input_method_client();
 
     // Always request compositor shutdown before joining its thread.
     shutdown.request_shutdown();
