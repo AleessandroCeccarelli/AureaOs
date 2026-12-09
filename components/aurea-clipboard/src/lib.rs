@@ -205,6 +205,57 @@ mod tests {
     }
 
     #[test]
+    fn large_payload_is_streamed_in_bounded_chunks_without_truncation() {
+        let service = ClipboardService::new();
+        service.set_permissions(ClipboardPermission::Granted, ClipboardPermission::Granted);
+        let payload = vec![0x5a; MAX_CLIPBOARD_CHUNK_BYTES * 20 + 17];
+        let expected_len = payload.len();
+        let id = service.write(offer(), Arc::new(BytesSource(payload))).unwrap();
+        let mime = ClipboardMimeType::new("text/plain;charset=utf-8").unwrap();
+        let stream = service.read(id, &mime).unwrap();
+
+        let mut received = 0;
+        loop {
+            match stream.recv_timeout(Duration::from_secs(2)).unwrap() {
+                ClipboardTransferEvent::Chunk(chunk) => {
+                    assert!(!chunk.is_empty());
+                    assert!(chunk.len() <= MAX_CLIPBOARD_CHUNK_BYTES);
+                    received += chunk.len();
+                }
+                ClipboardTransferEvent::Finished => break,
+                ClipboardTransferEvent::Failed(error) => panic!("transfer failed: {error:?}"),
+            }
+        }
+        assert_eq!(received, expected_len);
+    }
+
+    struct FailingSource;
+
+    impl ClipboardWriteSource for FailingSource {
+        fn stream(
+            &self,
+            _mime_type: &ClipboardMimeType,
+            _sink: ClipboardTransferSender,
+        ) -> Result<(), ClipboardError> {
+            Err(ClipboardError::TransportFailure)
+        }
+    }
+
+    #[test]
+    fn source_failure_is_delivered_as_a_terminal_transfer_event() {
+        let service = ClipboardService::new();
+        service.set_permissions(ClipboardPermission::Granted, ClipboardPermission::Granted);
+        let id = service.write(offer(), Arc::new(FailingSource)).unwrap();
+        let mime = ClipboardMimeType::new("text/plain;charset=utf-8").unwrap();
+        let stream = service.read(id, &mime).unwrap();
+
+        assert_eq!(
+            stream.recv_timeout(Duration::from_secs(1)).unwrap(),
+            ClipboardTransferEvent::Failed(ClipboardError::TransportFailure)
+        );
+    }
+
+    #[test]
     fn stale_offer_and_unsupported_mime_are_rejected() {
         let service = ClipboardService::new();
         service.set_permissions(ClipboardPermission::Granted, ClipboardPermission::Granted);
