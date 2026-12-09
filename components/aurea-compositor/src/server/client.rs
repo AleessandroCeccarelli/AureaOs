@@ -120,3 +120,5 @@ impl CompositorHandler for AureaCompositor {
 }
 
 delegate_compositor!(AureaCompositor);
+smithay::delegate_input_method_manager!(AureaCompositor);
+smithay::delegate_text_input_manager!(AureaCompositor);
