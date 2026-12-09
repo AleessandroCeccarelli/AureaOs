@@ -83,12 +83,24 @@ impl ClipboardService {
         read: ClipboardPermission,
         write: ClipboardPermission,
     ) -> bool {
-        let mut state = self.state.write().unwrap_or_else(std::sync::PoisonError::into_inner);
-        if state.read_permission == read && state.write_permission == write {
-            return false;
+        let revoked_source = {
+            let mut state = self.state.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+            if state.read_permission == read && state.write_permission == write {
+                return false;
+            }
+            state.read_permission = read;
+            state.write_permission = write;
+
+            // A source must not remain active after its write capability is
+            // withdrawn. Read access is independent and does not erase content.
+            (write != ClipboardPermission::Granted)
+                .then(|| state.active.take())
+                .flatten()
+        };
+
+        if let Some(source) = revoked_source {
+            source.source.cancel();
         }
-        state.read_permission = read;
-        state.write_permission = write;
         true
     }
 
@@ -188,7 +200,8 @@ impl ClipboardProvider for ClipboardService {
     fn clear(&self) -> Result<(), ClipboardError> {
         let previous = {
             let mut state = self.state.write().unwrap_or_else(std::sync::PoisonError::into_inner);
-            Self::permission_error(state.write_permission)?;
+            // Clearing is a revocation/cleanup operation, not a new write.
+            // It must remain available even after write permission is denied.
             state.active.take()
         };
 
@@ -329,6 +342,21 @@ mod tests {
         fn cancel(&self) {
             self.0.fetch_add(1, Ordering::AcqRel);
         }
+    }
+
+    #[test]
+    fn revoking_write_permission_clears_the_owned_source() {
+        let service = ClipboardService::new();
+        service.set_permissions(ClipboardPermission::Granted, ClipboardPermission::Granted);
+        let cancellations = Arc::new(AtomicUsize::new(0));
+        service
+            .write(offer(), Arc::new(CancelTrackingSource(Arc::clone(&cancellations))))
+            .unwrap();
+
+        service.set_permissions(ClipboardPermission::Granted, ClipboardPermission::Denied);
+
+        assert!(service.snapshot().offer.is_none());
+        assert_eq!(cancellations.load(Ordering::Acquire), 1);
     }
 
     #[test]
