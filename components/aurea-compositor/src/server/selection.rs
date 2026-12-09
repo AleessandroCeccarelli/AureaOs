@@ -11,18 +11,19 @@
 
 use std::{
     fs::File,
-    io::{ErrorKind, Read, Write},
+    io::{self, ErrorKind, Read, Write},
     os::{
         fd::{AsRawFd, OwnedFd},
         unix::net::UnixStream,
     },
     sync::Arc,
     thread,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use aurea_desktop_api::clipboard::{
     CLIPBOARD_TRANSFER_IDLE_TIMEOUT, ClipboardError, ClipboardMimeType, ClipboardProvider,
+    ClipboardReadStream,
     ClipboardTransferEvent, ClipboardTransferSender, ClipboardWriteOffer, ClipboardWriteSource,
     MAX_CLIPBOARD_CHUNK_BYTES, MAX_CLIPBOARD_MIME_TYPES, MAX_CLIPBOARD_TRANSFER_BYTES,
 };
@@ -39,6 +40,68 @@ use smithay::{
 };
 
 use crate::AureaCompositor;
+
+/// Writes one bounded clipboard chunk without blocking the compositor or
+/// waiting forever for a destination that stopped consuming its pipe.
+fn write_clipboard_chunk(
+    writer: &mut File,
+    stream: &ClipboardReadStream,
+    bytes: &[u8],
+) -> Result<(), ClipboardError> {
+    let raw_fd = writer.as_raw_fd();
+    let mut offset = 0;
+    let mut last_progress = Instant::now();
+
+    while offset < bytes.len() {
+        if stream.is_cancelled() {
+            return Err(ClipboardError::TransferClosed);
+        }
+        if last_progress.elapsed() >= CLIPBOARD_TRANSFER_IDLE_TIMEOUT {
+            return Err(ClipboardError::TransportFailure);
+        }
+
+        let mut descriptor = libc::pollfd {
+            fd: raw_fd,
+            events: libc::POLLOUT,
+            revents: 0,
+        };
+        let remaining = CLIPBOARD_TRANSFER_IDLE_TIMEOUT
+            .saturating_sub(last_progress.elapsed());
+        let timeout_ms = remaining
+            .as_millis()
+            .clamp(1, 50) as libc::c_int;
+        let ready = unsafe { libc::poll(&mut descriptor, 1, timeout_ms) };
+        if ready < 0 {
+            let error = io::Error::last_os_error();
+            if error.kind() == ErrorKind::Interrupted {
+                continue;
+            }
+            return Err(ClipboardError::TransportFailure);
+        }
+        if ready == 0 {
+            continue;
+        }
+        if descriptor.revents & (libc::POLLERR | libc::POLLHUP | libc::POLLNVAL) != 0 {
+            return Err(ClipboardError::TransportFailure);
+        }
+        if descriptor.revents & libc::POLLOUT == 0 {
+            continue;
+        }
+
+        match writer.write(&bytes[offset..]) {
+            Ok(0) => return Err(ClipboardError::TransportFailure),
+            Ok(written) => {
+                offset += written;
+                last_progress = Instant::now();
+            }
+            Err(error) if error.kind() == ErrorKind::Interrupted => continue,
+            Err(error) if error.kind() == ErrorKind::WouldBlock => continue,
+            Err(_) => return Err(ClipboardError::TransportFailure),
+        }
+    }
+
+    Ok(())
+}
 
 /// A live Wayland selection exposed through AureaOS's bounded clipboard API.
 struct WaylandClipboardSource {
@@ -232,22 +295,8 @@ impl SelectionHandler for AureaCompositor {
                                 return;
                             }
 
-                            let mut offset = 0;
-                            while offset < bytes.len() {
-                                if stream.is_cancelled() {
-                                    return;
-                                }
-                                match writer.write(&bytes[offset..]) {
-                                    Ok(0) => return,
-                                    Ok(written) => offset += written,
-                                    Err(error) if error.kind() == ErrorKind::Interrupted => {
-                                        continue;
-                                    }
-                                    Err(error) if error.kind() == ErrorKind::WouldBlock => {
-                                        thread::sleep(Duration::from_millis(2));
-                                    }
-                                    Err(_) => return,
-                                }
+                            if write_clipboard_chunk(&mut writer, &stream, &bytes).is_err() {
+                                return;
                             }
                         }
                         Ok(ClipboardTransferEvent::Finished) => return,
