@@ -86,6 +86,9 @@ impl CompletionEngine {
             {
                 continue;
             }
+            if provider.kind() == ProviderKind::History && !settings.history_suggestions {
+                continue;
+            }
 
             let provider_id = provider.id();
             let candidates = match provider.complete(request) {
