@@ -55,22 +55,65 @@ pub const EMOJI_CATEGORIES: &[EmojiCategory] = &[
 /// The catalog is generated from pinned Unicode and CLDR source data.
 include!("emoji_catalog_generated.rs");
 
+/// Localized category aliases keep category discovery useful even when
+/// CLDR annotations do not contain the interface-language wording.
+fn category_search_terms(category_id: &str) -> &'static [&'static str] {
+    match category_id {
+        "smileys-emotion" => &[
+            "smileys", "emotion", "emotions", "faccine", "emozioni",
+            "gesichter", "emotionen", "caras", "emociones", "visages",
+            "rostos", "emocoes",
+        ],
+        "people-body" => &[
+            "people", "person", "body", "persone", "corpo", "menschen",
+            "körper", "personas", "cuerpo", "personnes", "personnes",
+            "pessoas", "corpo",
+        ],
+        "animals-nature" => &[
+            "animals", "nature", "animali", "natura", "tiere", "natur",
+            "animales", "naturaleza", "animaux", "nature", "animais",
+        ],
+        "food-drink" => &[
+            "food", "drink", "cibo", "bevande", "essen", "trinken",
+            "comida", "bebida", "nourriture", "boissons",
+        ],
+        "travel-places" => &[
+            "travel", "places", "viaggi", "luoghi", "reisen", "orte",
+            "viajes", "lugares", "voyages", "lieux", "viagens",
+        ],
+        "activities" => &[
+            "activities", "attività", "aktivitäten", "actividades",
+            "activités", "atividades",
+        ],
+        "objects" => &["objects", "oggetti", "objekte", "objetos"],
+        "symbols" => &["symbols", "simboli", "symbole", "símbolos", "simbolos"],
+        "flags" => &["flags", "bandiere", "flaggen", "banderas", "drapeaux", "bandeiras"],
+        _ => &[],
+    }
+}
+
 /// Returns catalog entries matching a query without allocating or changing
 /// the user's query. Empty/whitespace-only queries return the full catalog.
+/// Every query token must match the glyph, category, localized aliases or
+/// at least one multilingual CLDR keyword.
 pub fn search_emoji(query: &str) -> impl Iterator<Item = &'static EmojiEntry> + '_ {
     let terms: Vec<String> = query
         .split_whitespace()
         .map(str::to_lowercase)
         .collect();
     EMOJI_CATALOG.iter().filter(move |entry| {
+        let category = EMOJI_CATEGORIES
+            .iter()
+            .find(|category| category.id == entry.category);
+        let aliases = category_search_terms(entry.category);
         terms.is_empty()
             || terms.iter().all(|term| {
                 entry.glyph.contains(term.as_str())
                     || entry.category.contains(term.as_str())
-                    || EMOJI_CATEGORIES
-                        .iter()
-                        .find(|category| category.id == entry.category)
-                        .is_some_and(|category| category.label.to_lowercase().contains(term.as_str()))
+                    || category.is_some_and(|category| {
+                        category.label.to_lowercase().contains(term.as_str())
+                    })
+                    || aliases.iter().any(|alias| alias.contains(term.as_str()))
                     || entry.keywords.iter().any(|keyword| keyword.contains(term.as_str()))
             })
     })
@@ -180,6 +223,14 @@ mod tests {
         assert_eq!(category_label("objects", "pt"), "Objetos");
         assert_eq!(category_label("flags", "en-GB"), "Flags");
         assert_eq!(category_label("unknown", "unknown"), "All");
+    }
+
+    #[test]
+    fn category_search_accepts_localized_aliases() {
+        assert!(search_emoji("faccine").any(|entry| entry.category == "smileys-emotion"));
+        assert!(search_emoji("animali").any(|entry| entry.category == "animals-nature"));
+        assert!(search_emoji("bandiere").any(|entry| entry.category == "flags"));
+        assert!(search_emoji("food cibo").any(|entry| entry.category == "food-drink"));
     }
 
     #[test]
