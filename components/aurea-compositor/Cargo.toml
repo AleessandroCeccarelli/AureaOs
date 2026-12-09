@@ -34,6 +34,7 @@ drm = [
 
 [dependencies]
 aurea-desktop-api = { path = "../aurea-desktop-api" }
+aurea-text-services = { path = "../aurea-text-services" }
 aurea-human-interfaces = { path = "../aurea-human-interfaces" }
 aurea-media = { path = "../aurea-media" }
 freetype-rs = "=0.38.0"
