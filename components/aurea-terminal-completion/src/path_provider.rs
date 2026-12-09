@@ -58,7 +58,7 @@ impl CompletionProvider for FilesystemPathProvider {
             })?;
             let is_directory = metadata.is_dir();
             let kind = if is_directory { CompletionKind::Directory } else { CompletionKind::File };
-            let mut insertion = format!("${directory_part}{name}");
+            let mut insertion = format!("{}{}", directory_part, name);
             if is_directory { insertion.push('/'); }
 
             let mut candidate = CompletionCandidate::new(&name, insertion, kind)
@@ -92,7 +92,7 @@ fn current_unquoted_token(prefix: &str) -> Option<CurrentToken<'_>> {
             escaped = false;
             continue;
         }
-        if character == '\\\\' && quote != Some('\'') {
+        if character as u32 == 92 && quote != Some('\'') {
             escaped = true;
             continue;
         }
@@ -142,7 +142,8 @@ mod tests {
     #[test]
     fn quoted_and_escaped_tokens_are_left_to_shell_provider() {
         assert!(current_unquoted_token("cat 'some fi").is_none());
-        assert!(current_unquoted_token("cat some\\ fi").is_none());
+        assert!(current_unquoted_token(r"cat some\ fi").is_none());
+        assert_eq!(current_unquoted_token("echo 'quoted' src/ma").unwrap().value, "src/ma");
     }
 
     #[test]
