@@ -851,7 +851,12 @@ impl SmithayDrmOutput {
             0_u64,
             |hash, byte| hash.wrapping_mul(31).wrapping_add(u64::from(byte)),
         );
-        let panel_revision = base_panel_revision ^ (locale_revision << 32) ^ emoji_query_revision ^ recents_revision ^ category_revision;
+        let selection_revision = if panel == DesktopPanelKind::EmojiPicker {
+            (scene.emoji_picker_selected_index() as u64).rotate_left(17)
+        } else {
+            0
+        };
+        let panel_revision = base_panel_revision ^ (locale_revision << 32) ^ emoji_query_revision ^ recents_revision ^ category_revision ^ selection_revision;
         let panel_key = DesktopIconTextureKey {
             asset_id: match panel {
                 DesktopPanelKind::Overview => "system:overview-panel",
@@ -878,6 +883,7 @@ impl SmithayDrmOutput {
                     scene.emoji_picker_query(),
                     scene.emoji_picker_category(),
                     scene.emoji_picker_recents(),
+                    scene.emoji_picker_selected_index(),
                 )?),
             );
         }
@@ -1752,6 +1758,7 @@ fn overview_panel_snapshot(
     emoji_query: &str,
     emoji_category: &str,
     emoji_recents: &[String],
+    emoji_selected_index: usize,
 ) -> Result<ShmBufferSnapshot, String> {
     const WIDTH: usize = 256;
     const HEIGHT: usize = 160;
@@ -2018,6 +2025,13 @@ fn overview_panel_snapshot(
                 for (index, glyph) in results.iter().enumerate() {
                     let x = 28 + (index % 6) * 36;
                     let y = 116 + (index / 6) * 28;
+                    if index == emoji_selected_index {
+                        let accent = match theme {
+                            DesktopTheme::Light => [0, 120, 212, 255],
+                            DesktopTheme::Dark => [96, 165, 250, 255],
+                        };
+                        fill_panel_rect(&mut pixels, x - 5, y - 18, x + 27, y + 5, accent);
+                    }
                     draw_ui_text(&mut pixels, WIDTH, HEIGHT, glyph, x, y, 16.0, foreground)?;
                 }
             }
