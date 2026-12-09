@@ -2065,17 +2065,17 @@ fn overview_panel_snapshot(
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, ">", 223, 92, 10.0, foreground)?;
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, section_label, 48, 92, 7.0, foreground)?;
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Tab", 190, 92, 6.0, secondary)?;
-            // Right-click or Shift+Left/Right browses Unicode-defined variants;
-            // left-click inserts the preview, while Shift+Enter inserts it by keyboard.
-            let variant_hint = match language {
-                "it" => "Destro/Shift+frecce: varianti  |  clic/Shift+Invio: inserisci",
-                "de" => "Rechtsklick/Shift+Pfeile: Varianten  |  Klick/Shift+Enter: Einfügen",
-                "fr" => "Clic droit/Shift+flèches : variantes  |  clic/Shift+Entrée : insérer",
-                "es" => "Clic derecho/Shift+flechas: variantes  |  clic/Shift+Intro: insertar",
-                "pt" => "Clique direito/Shift+setas: variantes  |  clique/Shift+Enter: inserir",
-                _ => "Right-click/Shift+arrows: variants  |  click/Shift+Enter: insert",
+            // Keep the hint limited to insertion until the verified Unicode
+            // variant dataset is imported; do not advertise unavailable choices.
+            let insert_hint = match language {
+                "it" => "Clic/Shift+Invio: inserisci",
+                "de" => "Klick/Shift+Enter: Einfügen",
+                "fr" => "Clic/Shift+Entrée : insérer",
+                "es" => "Clic/Shift+Intro: insertar",
+                "pt" => "Clique/Shift+Enter: inserir",
+                _ => "Click/Shift+Enter: insert",
             };
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, variant_hint, 20, 153, 5.0, secondary)?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, insert_hint, 20, 153, 5.0, secondary)?;
             if results.is_empty() {
                 let empty_label = match language {
                     "it" => "Nessuna emoji trovata",
