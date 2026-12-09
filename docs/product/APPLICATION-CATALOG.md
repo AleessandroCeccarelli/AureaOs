@@ -63,6 +63,16 @@ No native UI toolkit has been selected. System-wide spellcheck/autocorrect, a pe
 | **Aurea Intelligence** | System service | Descriptive project name. | System-level AI orchestration shared by Quaero, desktop and authorized applications. Planned capabilities include ChatGPT conversation, dictation, selected-screen context, OCR, read-aloud, summaries, translation, rewriting and confirmed desktop actions. | Architecture contract documented; implementation and Roma 1.0 inclusion remain to be scheduled. | Rust primary for AureaOS integration; provider SDKs isolated in adapters. | Provider-neutral orchestration, ChatGPT as first planned remote provider, future local providers, Aurea permission broker, Aurea Capture, bounded workers and explicit context manifests. See [Aurea Intelligence architecture](../architecture/AUREA-INTELLIGENCE-AND-SYSTEM-AI.md). | Integrated through Quaero and shared desktop APIs; modality-specific permissions, visible capture indicators and explicit remote-data disclosure are mandatory. |
 | **Aurea Media API** | Library/API | Project name; a specific etymology is not recorded. | Shared, bounded media APIs and runtime capability reporting for first-party applications. | Planned extension of the existing `aurea-media` image-decoding foundation; general GStreamer pipeline integration is not implemented. | Rust primary; native multimedia libraries remain isolated behind maintained adapters. | Future GStreamer pipeline and PipeWire integrations follow the platform policy in [Aurea Media Service](../architecture/AUREA-MEDIA-SERVICE.md); FFmpeg is not selected or installed in the current image. | Shared capability contract; no direct UI and no compositor/GPU ownership. |
 
+## Preinstalled Command-Line Software
+
+AureaOS preinstalls **GNU Nano** as its lightweight, approachable terminal text editor. It is suitable for quick edits to configuration files, scripts and text documents without requiring users to learn modal editing commands.
+
+- **Preinstalled:** `nano` — provided by the official Fedora 45 repositories and included in the KIWI image package manifest.
+- **Optional from Fedora repositories:** `vim` and `neovim` — available for users who prefer modal editing or a more extensible development-oriented terminal editor. They are not installed in the base image.
+- **Default footprint:** only Nano is selected as the bundled interactive terminal editor; AureaOS does not install Vim and Neovim together or add a separate editor stack.
+
+This keeps the base image practical without imposing additional editor packages on users who do not need them. Package selection is defined in `tools/iso/fedora/config.xml`; the image configuration hook verifies that Nano is present in the target root.
+
 ## Third-Party Applications
 
 Third-party end-user applications are intentionally outside the current AureaOS image scope.

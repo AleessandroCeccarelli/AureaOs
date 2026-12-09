@@ -96,6 +96,11 @@ done
 # end-user applications.
 dnf5 makecache --refresh
 
+# Nano is the lightweight, immediately usable terminal editor shipped by AureaOS.
+# Vim and Neovim remain optional packages from Fedora official repositories.
+rpm -q nano >/dev/null 2>&1 || fail "Nano terminal editor package is missing"
+command -v nano >/dev/null 2>&1 || fail "Nano executable is missing from the target root"
+
 # AureaOS owns and ships its complete selected typography stack. Fedora only
 # supplies the fontconfig/FreeType infrastructure used to load these assets.
 FONT_SOURCE="$SOURCE/aurea-human-interfaces/fonts/source"

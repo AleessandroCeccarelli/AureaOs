@@ -127,7 +127,7 @@
     <package name="iproute"/>
     <package name="iputils"/>
     <package name="less"/>
-    <package name="vim-minimal"/>
+    <package name="nano"/>
     <package name="tar"/>
     <package name="gzip"/>
     <package name="xz"/>
