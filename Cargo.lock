@@ -250,6 +250,8 @@ dependencies = [
  "aurea-human-interfaces",
  "aurea-power-manager",
  "ctrlc",
+ "wayland-client",
+ "wayland-protocols-misc",
 ]
 
 [[package]]
