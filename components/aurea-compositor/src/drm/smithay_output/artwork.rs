@@ -851,13 +851,21 @@ impl SmithayDrmOutput {
             0_u64,
             |hash, byte| hash.wrapping_mul(31).wrapping_add(u64::from(byte)),
         );
+        let input_availability = scene.emoji_picker_input_availability();
+        let input_availability_revision = if panel == DesktopPanelKind::EmojiPicker {
+            match input_availability {
+                aurea_desktop_api::desktop_interaction::InputMethodAvailability::Unavailable => 0_u64,
+                aurea_desktop_api::desktop_interaction::InputMethodAvailability::Inactive => 1_u64,
+                aurea_desktop_api::desktop_interaction::InputMethodAvailability::Active => 2_u64,
+            }
+        } else { 0 };
         let selection_revision = if panel == DesktopPanelKind::EmojiPicker {
             (scene.emoji_picker_selected_index() as u64).rotate_left(17)
                 ^ (scene.emoji_picker_selected_variant_index() as u64).rotate_left(29)
         } else {
             0
         };
-        let panel_revision = base_panel_revision ^ (locale_revision << 32) ^ emoji_query_revision ^ recents_revision ^ category_revision ^ selection_revision;
+        let panel_revision = base_panel_revision ^ (locale_revision << 32) ^ emoji_query_revision ^ recents_revision ^ category_revision ^ selection_revision ^ (input_availability_revision << 48);
         let panel_key = DesktopIconTextureKey {
             asset_id: match panel {
                 DesktopPanelKind::Overview => "system:overview-panel",
@@ -886,6 +894,7 @@ impl SmithayDrmOutput {
                     scene.emoji_picker_recents(),
                     scene.emoji_picker_selected_index(),
                     scene.emoji_picker_selected_variant_index(),
+                    input_availability,
                 )?),
             );
         }
@@ -1762,6 +1771,7 @@ fn overview_panel_snapshot(
     emoji_recents: &[String],
     emoji_selected_index: usize,
     emoji_selected_variant_index: usize,
+    input_availability: aurea_desktop_api::desktop_interaction::InputMethodAvailability,
 ) -> Result<ShmBufferSnapshot, String> {
     const WIDTH: usize = 256;
     const HEIGHT: usize = 160;
@@ -2107,6 +2117,29 @@ fn overview_panel_snapshot(
                 "pt" => "Setas: escolher · Enter: inserir · Tab: categorias",
                 _ => "Arrows: select · Enter: insert · Tab: categories",
             };
+            let input_status = match (language, input_availability) {
+                ("it", aurea_desktop_api::desktop_interaction::InputMethodAvailability::Active) => "Pronto per inserire",
+                ("it", _) => "Seleziona un campo di testo per inserire",
+                ("de", aurea_desktop_api::desktop_interaction::InputMethodAvailability::Active) => "Bereit zum Einfügen",
+                ("de", _) => "Zum Einfügen ein Textfeld auswählen",
+                ("fr", aurea_desktop_api::desktop_interaction::InputMethodAvailability::Active) => "Prêt à insérer",
+                ("fr", _) => "Sélectionnez un champ de texte",
+                ("es", aurea_desktop_api::desktop_interaction::InputMethodAvailability::Active) => "Listo para insertar",
+                ("es", _) => "Selecciona un campo de texto",
+                ("pt", aurea_desktop_api::desktop_interaction::InputMethodAvailability::Active) => "Pronto para inserir",
+                ("pt", _) => "Selecione um campo de texto",
+                (_, aurea_desktop_api::desktop_interaction::InputMethodAvailability::Active) => "Ready to insert",
+                (_, _) => "Select a text field to insert",
+            };
+            let status_color = if input_availability == aurea_desktop_api::desktop_interaction::InputMethodAvailability::Active {
+                match theme {
+                    DesktopTheme::Light => [24, 128, 72],
+                    DesktopTheme::Dark => [110, 210, 150],
+                }
+            } else {
+                secondary
+            };
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, input_status, 20, 143, 5.2, status_color)?;
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, navigation_hint, 20, 153, 4.8, secondary)?;
             if results.is_empty() {
                 let empty_label = match language {
