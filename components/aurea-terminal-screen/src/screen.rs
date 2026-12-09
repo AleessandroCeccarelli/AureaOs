@@ -15,12 +15,14 @@ use crate::{Cell, CellAttributes, Grid, GridError, TerminalColor, UnderlineStyle
 #[derive(Debug, Clone)]
 pub struct TerminalScreen {
     grid: Grid,
+    inactive_grid: Option<Grid>,
+    alternate_active: bool,
     metadata: TerminalMetadata,
 }
 
 impl TerminalScreen {
     pub fn new(rows: usize, columns: usize, scrollback_lines: usize) -> Result<Self, GridError> {
-        Ok(Self { grid: Grid::new(rows, columns, scrollback_lines)?, metadata: TerminalMetadata::default() })
+        Ok(Self { grid: Grid::new(rows, columns, scrollback_lines)?, inactive_grid: None, alternate_active: false, metadata: TerminalMetadata::default() })
     }
 
     pub fn rows(&self) -> usize { self.grid.rows() }
@@ -29,13 +31,27 @@ impl TerminalScreen {
     pub fn cell(&self, row: usize, column: usize) -> Option<&Cell> { self.grid.cell(row, column) }
     pub fn cells(&self) -> &[Cell] { self.grid.cells() }
     pub fn scrollback(&self) -> &crate::Scrollback { &self.grid.scrollback }
+    pub fn is_alternate_screen_active(&self) -> bool { self.alternate_active }
     pub fn metadata(&self) -> &TerminalMetadata { &self.metadata }
 
     pub fn resize(&mut self, rows: usize, columns: usize) -> Result<(), GridError> {
-        self.grid.resize(rows, columns)
+        self.grid.resize(rows, columns)?;
+        if let Some(inactive) = &mut self.inactive_grid {
+            inactive.resize(rows, columns)?;
+        }
+        Ok(())
     }
 
-    pub fn reset(&mut self) { self.grid.reset(); }
+    pub fn reset(&mut self) {
+        if self.alternate_active {
+            if let Some(inactive) = &mut self.inactive_grid {
+                std::mem::swap(&mut self.grid, inactive);
+            }
+        }
+        self.alternate_active = false;
+        self.grid.reset();
+        if let Some(inactive) = &mut self.inactive_grid { inactive.reset(); }
+    }
 
     /// Apply one parsed protocol action to the terminal screen state.
     pub fn apply(&mut self, action: &VtAction) {
@@ -125,12 +141,37 @@ impl TerminalScreen {
         }
     }
 
+    fn switch_alternate(&mut self, enabled: bool, clear: bool, save_primary_cursor: bool) {
+        if enabled == self.alternate_active { return; }
+        if enabled {
+            if save_primary_cursor { self.grid.save_cursor(); }
+            if self.inactive_grid.is_none() {
+                let rows = self.grid.rows();
+                let columns = self.grid.columns();
+                self.inactive_grid = Grid::new(rows, columns, 0).ok();
+            }
+            if let Some(inactive) = &mut self.inactive_grid {
+                if clear { inactive.reset(); }
+                std::mem::swap(&mut self.grid, inactive);
+                self.alternate_active = true;
+            }
+        } else if let Some(inactive) = &mut self.inactive_grid {
+            std::mem::swap(&mut self.grid, inactive);
+            self.alternate_active = false;
+            if save_primary_cursor { self.grid.restore_cursor(); }
+            if clear { inactive.reset(); }
+        }
+    }
+
     fn private_modes(&mut self, values: &[u16], enabled: bool) {
         for mode in values {
             match mode {
                 6 => self.grid.set_origin_mode(enabled),
                 7 => self.grid.set_wraparound(enabled),
                 25 => self.grid.set_cursor_visible(enabled),
+                47 => self.switch_alternate(enabled, false, false),
+                1047 => self.switch_alternate(enabled, true, false),
+                1049 => self.switch_alternate(enabled, true, true),
                 _ => {}
             }
         }
