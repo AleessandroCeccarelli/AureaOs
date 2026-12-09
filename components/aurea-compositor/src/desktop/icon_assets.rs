@@ -96,18 +96,13 @@ pub(crate) fn desktop_context_menu_asset(theme: DesktopTheme) -> DesktopIconAsse
 }
 
 
-/// Resolves the single circular Aurea Terminal symbol at the density required by an output.
+/// Resolves the 64-logical-pixel Aurea Terminal symbol at the output density.
 pub(crate) fn aurea_terminal_application_symbol_asset(output_scale: f64) -> DesktopIconAssetDescriptor {
-    let pixel_size = match output_scale {
-        scale if !scale.is_finite() || scale <= 1.0 => 96,
-        scale if scale <= 1.5 => 128,
-        scale if scale <= 2.0 => 192,
-        _ => 256,
-    };
+    let pixel_size = DesktopIconRasterSize::for_scale(output_scale).pixels();
     DesktopIconAssetDescriptor {
         key: DesktopIconTextureKey {
             asset_id: "application:aurea-terminal:symbol",
-            revision: 2,
+            revision: 3,
             pixel_size,
         },
         relative_path: format!("icons/generated/applications/aurea-terminal-symbol-{pixel_size}.rgba"),
@@ -334,12 +329,20 @@ mod tests {
 
 
     #[test]
-    fn terminal_application_symbol_selects_bounded_density_variants() {
-        let cases = [(1.0, 96), (1.25, 128), (1.75, 192), (2.5, 256)];
+    fn terminal_symbol_uses_the_shared_64_logical_pixel_density_steps() {
+        let cases = [
+            (1.0, 64),
+            (1.25, 96),
+            (1.5, 96),
+            (1.75, 128),
+            (2.0, 128),
+            (2.5, 192),
+            (3.0, 192),
+        ];
         for (scale, expected_size) in cases {
             let symbol = super::aurea_terminal_application_symbol_asset(scale);
             assert_eq!(symbol.key.asset_id, "application:aurea-terminal:symbol");
-            assert_eq!(symbol.key.revision, 2);
+            assert_eq!(symbol.key.revision, 3);
             assert_eq!(symbol.key.pixel_size, expected_size);
             assert!(symbol.relative_path.ends_with(&format!("aurea-terminal-symbol-{expected_size}.rgba")));
         }

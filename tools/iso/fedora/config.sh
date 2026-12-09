@@ -500,7 +500,7 @@ bash "$SOURCE/tools/assets/render-aurea-terminal-icon.sh"
 TERMINAL_SYMBOL_SOURCE="$SOURCE/aurea-human-interfaces/icons/generated/applications"
 TERMINAL_SYMBOL_TARGET=/usr/share/aureaos/human-interfaces/icons/generated/applications
 install -d -m 0755 "$TERMINAL_SYMBOL_TARGET"
-for size in 96 128 192 256; do
+for size in 64 96 128 192; do
     asset="$TERMINAL_SYMBOL_SOURCE/aurea-terminal-symbol-$size.rgba"
     expected_bytes=$((size * size * 4))
     [[ -s "$asset" ]] || fail "Aurea Terminal circular symbol is missing: $size"

@@ -10,7 +10,9 @@ SOURCE_ROOT="${REPO_ROOT}/aurea-human-interfaces/icons/source/applications"
 OUTPUT_ROOT="${REPO_ROOT}/aurea-human-interfaces/icons/generated/applications"
 RENDERER="${RSVG_CONVERT:-rsvg-convert}"
 PYTHON="${PYTHON:-python3}"
-SYMBOL_SIZES=(96 128 192 256)
+# Application icons share the desktop's 64-logical-pixel footprint.
+# These raster variants cover 1x, 1.5x, 2x and 3x output scale.
+SYMBOL_SIZES=(64 96 128 192)
 SOURCE="aurea-terminal-symbol.svg"
 
 [[ -s "${SOURCE_ROOT}/${SOURCE}" ]] || { printf 'Missing application symbol source: %s\n' "${SOURCE_ROOT}/${SOURCE}" >&2; exit 1; }
