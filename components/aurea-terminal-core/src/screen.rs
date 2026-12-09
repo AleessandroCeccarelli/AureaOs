@@ -458,6 +458,29 @@ mod tests {
     }
 
     #[test]
+    fn emoji_variation_selector_expands_grapheme_to_two_columns() {
+        let mut screen = screen();
+        screen.put_char('❤');
+        assert_eq!(screen.cell(0, 0).unwrap().width, 1);
+        screen.put_char('\u{fe0f}');
+        assert_eq!(screen.cell(0, 0).unwrap().grapheme, "❤️");
+        assert_eq!(screen.cell(0, 0).unwrap().width, 2);
+        assert!(screen.cell(1, 0).unwrap().continuation);
+        assert_eq!(screen.cursor(), (2, 0));
+    }
+
+    #[test]
+    fn emoji_zwj_sequence_occupies_two_columns() {
+        let mut screen = screen();
+        for character in "👩‍💻".chars() {
+            screen.put_char(character);
+        }
+        assert_eq!(screen.cell(0, 0).unwrap().grapheme, "👩‍💻");
+        assert_eq!(screen.cell(0, 0).unwrap().width, 2);
+        assert!(screen.cell(1, 0).unwrap().continuation);
+    }
+
+    #[test]
     fn resize_does_not_leave_orphaned_wide_glyph() {
         let mut screen = screen();
         screen.put_char('界');
