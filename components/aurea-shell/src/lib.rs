@@ -7,6 +7,7 @@
 
 pub mod app;
 mod input_method;
+mod emoji_recents_store;
 pub mod config;
 pub mod desktop;
 pub mod dispatcher;
