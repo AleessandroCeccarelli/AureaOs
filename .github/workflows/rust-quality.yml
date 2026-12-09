@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - feature/aurea-terminal-development
     paths:
       - "**/*.rs"
       - "**/Cargo.toml"
@@ -74,7 +75,7 @@ jobs:
       - name: Test the pinned Smithay text-input compatibility fork
         run: |
           git clone --filter=blob:none --no-checkout https://github.com/AleessandroCeccarelli/smithay.git /tmp/aureaos-smithay
-          git -C /tmp/aureaos-smithay checkout 9a3a9e5bd5cd576d85576f732561022ea5aa1814
+          git -C /tmp/aureaos-smithay checkout 017dd4f847f030f23ad249dcd431110b31ce7912
           cargo test --manifest-path /tmp/aureaos-smithay/Cargo.toml --lib --no-default-features --features wayland_frontend,desktop
 
       - name: Enforce AureaOS platform dependency boundaries
