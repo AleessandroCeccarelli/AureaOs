@@ -14,7 +14,7 @@ Accessibility is a platform requirement from the beginning, not a final visual p
 
 ## Ownership and boundaries
 
-- **aurea-desktop-api** owns stable, technology-independent public contracts, capability identifiers, typed requests/results, accessibility preferences and permission scopes.
+- **aurea-desktop-api** owns stable, technology-independent public contracts, capability identifiers, typed requests/results, accessibility preferences and permission scopes. The public `accessibility` module is the canonical contract for session-wide assistive preferences and change subscriptions; visual theme preferences remain in `appearance`.
 - **aurea-text-services** owns shared text-domain orchestration and providers: text insertion requests, composition helpers, emoji/symbol lookup, voice-session coordination, read-aloud coordination, text transformations and shared text preferences. It does not own UI, microphone hardware, Wayland seat objects, AI provider SDKs or media decoding.
 - **aurea-compositor** owns authoritative keyboard focus, active text-input identity, focus-generation validation and Wayland text-input delivery. It never performs speech recognition or model inference.
 - **aurea-shell** presents the shared picker, dictation state and user controls. It is not the final insertion authority and does not own duplicate catalog/history stores.
@@ -24,6 +24,12 @@ Accessibility is a platform requirement from the beginning, not a final visual p
 - **Accessibility infrastructure** exposes application semantics and assistive-service integration. It is not replaced by a private screen-reader protocol inside Text Services.
 
 The in-process service core is the first deployment shape. Do not introduce an always-on monolithic daemon merely to group these features. Add process boundaries only when security, lifecycle, hardware access or independent availability demonstrably require them.
+
+## Public accessibility API
+
+The public Rust entry point is `aurea_desktop_api::accessibility`. It provides `AccessibilitySnapshot`, `AccessibilityProvider` and the system-owned `AccessibilityController`, plus typed preferences for assistive mode, text/UI scale, contrast, motion, transparency, focus/caret emphasis, pointer size, keyboard assistance, spoken feedback, captions, mono audio, audio descriptions and visual/haptic alerts. Applications consume a read-only provider and subscribe to complete snapshots; only the system service publishes changes. This in-process controller is the first-party contract implementation, not yet a cross-process IPC service. Future SDK/IPC transport must preserve the same snapshot and permission semantics.
+
+The existing `appearance` API continues to own theme and semantic visual appearance. Its overlapping visual accessibility values must be synchronized from the canonical accessibility provider by the system settings/runtime layer; applications must not maintain competing independent copies.
 
 ## Shared text capability families
 
