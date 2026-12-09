@@ -33,6 +33,7 @@ pub enum SessionEvent {
 /// One independent shell process, PTY and pair of bounded I/O pipelines.
 pub struct TerminalSession {
     child: Option<Child>,
+    exit_status: Option<ExitStatus>,
     pty: PtyPair,
     input: SyncSender<Vec<u8>>,
     output: Receiver<SessionEvent>,
@@ -111,7 +112,7 @@ impl TerminalSession {
             return Err(SessionError::Io(error));
         }
 
-        Ok(Self { child: Some(child), pty, input, output, output_tx, closed: false })
+        Ok(Self { child: Some(child), exit_status: None, pty, input, output, output_tx, closed: false })
     }
 
     /// Queue input without blocking the graphical event loop.
@@ -138,6 +139,7 @@ impl TerminalSession {
 
     /// Propagate the new character-grid and pixel dimensions to the PTY.
     pub fn resize(&self, size: TerminalSize) -> SessionResult<()> {
+        if self.closed { return Err(SessionError::SessionClosed); }
         self.pty.resize(size)?;
         Ok(())
     }
@@ -155,11 +157,19 @@ impl TerminalSession {
         match self.child.as_mut() {
             Some(child) => {
                 let status = child.try_wait().map_err(SessionError::from)?;
-                if status.is_some() { self.child.take(); }
+                if let Some(status) = status {
+                    self.child.take();
+                    self.exit_status = Some(status);
+                }
                 Ok(status)
             }
             None => Ok(None),
         }
+    }
+
+    /// Take a process status observed before the runtime consumed its event.
+    pub fn take_exit_status(&mut self) -> Option<ExitStatus> {
+        self.exit_status.take()
     }
 
     /// Request session shutdown without waiting on the graphical event loop.
@@ -174,7 +184,10 @@ impl TerminalSession {
             return Ok(());
         };
         match child.try_wait() {
-            Ok(Some(_)) => return Ok(()),
+            Ok(Some(status)) => {
+                self.exit_status = Some(status);
+                return Ok(());
+            },
             Ok(None) => {}
             Err(error) => {
                 self.child = Some(child);

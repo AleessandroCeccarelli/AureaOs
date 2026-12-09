@@ -267,6 +267,11 @@ impl TerminalRuntime {
     /// Begin bounded child-process shutdown. Dropping the runtime does the same.
     pub fn close(&mut self) -> Result<(), TerminalRuntimeError> {
         self.session.close()?;
+        if self.exit.is_none() {
+            if let Some(status) = self.session.take_exit_status() {
+                self.exit = Some(TerminalExit::from(status));
+            }
+        }
         Ok(())
     }
 }
