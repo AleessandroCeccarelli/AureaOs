@@ -127,6 +127,19 @@ impl AureaCompositor {
                     return FilterResult::Intercept(());
                 }
 
+                // XKB_KEY_XF86EmojiPicker is the canonical XKB symbol for
+                // Linux KEY_EMOJI_PICKER (evdev 0x249). Match the semantic
+                // symbol, never a vendor/product identifier.
+                if state == KeyState::Pressed && key.modified_sym().raw() == 0x1008_1249 {
+                    if compositor.desktop_interactions
+                        .send(aurea_desktop_api::desktop_interaction::DesktopInteraction::ToggleEmojiPicker)
+                        .is_ok()
+                    {
+                        compositor.consumed_shortcut_keys.insert(keycode);
+                        return FilterResult::Intercept(());
+                    }
+                }
+
                 if state == KeyState::Pressed
                     && is_super_key
                     && !modifiers.ctrl
