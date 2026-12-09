@@ -52,6 +52,8 @@ pub(super) struct WaylandState {
     pub(super) display: Display<AureaCompositor>,
     pub(super) compositor: AureaCompositor,
     pub(super) clients: Vec<Client>,
+    /// Private Shell endpoint for the compositor-authorized input-method client.
+    pub(super) trusted_input_method_connection: Option<std::os::unix::net::UnixStream>,
     pub(super) disconnected_clients: Arc<Mutex<Vec<ClientId>>>,
     pub(super) error: Option<io::Error>,
 
