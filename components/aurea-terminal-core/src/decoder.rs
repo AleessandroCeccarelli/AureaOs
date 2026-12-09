@@ -57,3 +57,21 @@ impl Utf8Decoder {
         vec!['\u{fffd}']
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::Utf8Decoder;
+
+    #[test]
+    fn preserves_split_multibyte_character() {
+        let mut decoder = Utf8Decoder::new();
+        assert!(decoder.push(&[0xF0, 0x9F, 0x98]).is_empty());
+        assert_eq!(decoder.push(&[0x80]), vec!['😀']);
+    }
+
+    #[test]
+    fn replaces_invalid_sequences_without_losing_following_text() {
+        let mut decoder = Utf8Decoder::new();
+        assert_eq!(decoder.push(&[b'A', 0xFF, b'B']), vec!['A', '\u{fffd}', 'B']);
+    }
+}
