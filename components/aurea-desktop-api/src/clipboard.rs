@@ -195,6 +195,11 @@ pub struct ClipboardReadStream {
 }
 
 impl ClipboardReadStream {
+    /// Returns whether the provider or consumer has cancelled this transfer.
+    pub fn is_cancelled(&self) -> bool {
+        self.cancelled.load(Ordering::Acquire)
+    }
+
     fn take_cancellation(&self) -> Option<ClipboardTransferEvent> {
         if !self.cancelled.load(Ordering::Acquire)
             || self.cancellation_reported.swap(true, Ordering::AcqRel)
