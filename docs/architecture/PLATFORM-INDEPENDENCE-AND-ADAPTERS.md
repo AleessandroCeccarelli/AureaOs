@@ -161,6 +161,12 @@ This is an implementation decision, not a claim that the patch is already presen
 
 Questa è una decisione d'implementazione, non l'affermazione che la patch sia già presente. La patch upstream esatta e la sua integrazione costituiscono una modifica ingegneristica separata.
 
+## 6.1 Detailed text-input patch specification / Specifica dettagliata della patch text-input
+
+The exact Smithay 0.7 lifecycle-hook backport, callback semantics, compatibility constraints, test matrix and integration acceptance gate are specified in [Smithay 0.7 — Text Input Lifecycle Hook](SMITHAY-TEXT-INPUT-LIFECYCLE-PATCH.md). That document is normative for this first adapter extension. The patch itself is not yet integrated; its dependency transport must be reproducible before the Smithay dependency source is changed.
+
+La retroportazione esatta dell'hook lifecycle per Smithay 0.7, la semantica dei callback, i vincoli di compatibilità, la matrice di test e i criteri di accettazione sono specificati in [Smithay 0.7 — Text Input Lifecycle Hook](SMITHAY-TEXT-INPUT-LIFECYCLE-PATCH.md). Quel documento è normativo per questa prima estensione dell'adattatore. La patch non è ancora integrata; il trasporto della dipendenza deve essere riproducibile prima di modificare la sorgente della dipendenza Smithay.
+
 ## 7. Repository audit baseline / Base di verifica del repository
 
 Observed in the current repository snapshot / Osservato nello snapshot corrente del repository:
