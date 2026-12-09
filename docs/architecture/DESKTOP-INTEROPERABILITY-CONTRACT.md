@@ -198,3 +198,17 @@ A shared capability is complete only when all of the following exist:
 
 The implementation order is to finish the shared text/emoji path first, then establish the reusable service and application-client pattern. Clipboard and appearance are natural early consumers because they exercise shared state and cross-application consistency. New application-specific copies of these capabilities are not acceptable substitutes.
 
+### Focus-safe insertion implementation decision
+
+The current private Shell input-method-v2 connection is useful for tracking text-input activation, but it is not by itself a safe insertion authority. In Smithay 0.7, handling `zwp_input_method_v2.commit_string` immediately forwards the string to the currently active text input. The subsequent `commit(serial)` validates the input-method serial and sends the text-input `done` state; it cannot undo a string that was already forwarded to a different active target. Therefore, checking a cached Shell-side `Active` state or relying on the protocol serial after `commit_string` is insufficient to guarantee destination identity.
+
+The implementation must move the final authorization and delivery decision into the compositor event-loop thread, where the authoritative seat and text-input focus are available:
+
+1. Shell submits a bounded `TextInsertionRequest` through a private, in-process service channel. The request carries the focus-generation token observed when the user selected the emoji and a one-shot reply path.
+2. The compositor increments and publishes the focus generation whenever the seat's keyboard focus changes, including transition to or from no focused surface. The generation is monotonic for the lifetime of the compositor and is not an application-provided identifier.
+3. The compositor drains insertion requests on its owning event-loop thread. It rejects a request whose captured generation no longer matches, whose text-input target is inactive, or whose service is shutting down.
+4. Only after those checks, the compositor resolves the active `TextInputHandle` for its seat and performs the text commit and corresponding `done` notification in the same event-loop turn. No Shell-side Wayland request may interleave between target validation and delivery.
+5. The compositor returns a typed `TextInsertionOutcome`. Shell records the emoji in recents only for `Accepted`; stale, inactive, unavailable and transport-failure outcomes leave recents unchanged.
+6. The channel must wake or promptly service the compositor loop, have bounded waiting/cancellation behavior, and fail closed on compositor shutdown or a disconnected requester. It must never block the compositor event-loop thread waiting for Shell.
+
+This is an implementation decision, not a claim that the channel or direct delivery path already exists. The existing private input-method client may remain responsible for availability and input-method lifecycle reporting, but it must not be treated as the final authorization boundary for insertion. Any future third-party text-insertion API must route through the same provider and permission checks rather than exposing the compositor's internal seat handles.
