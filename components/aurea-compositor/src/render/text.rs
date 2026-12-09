@@ -21,6 +21,7 @@ mod animation_schedule;
 mod color_emoji;
 mod emoji;
 mod font_set;
+mod terminal;
 
 use std::ops::Range;
 
@@ -584,3 +585,8 @@ impl AnimatedMediaRenderer {
         self.cache.active_len()
     }
 }
+
+/// Rasterizes one terminal snapshot into a transparent RGBA canvas.
+/// Source Code Pro supplies fixed-cell text; Noto Color Emoji remains on its
+/// dedicated FreeType color-glyph path.
+pub(crate) use terminal::draw_terminal_snapshot;
