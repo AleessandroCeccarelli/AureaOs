@@ -21,16 +21,15 @@ class CatalogGeneratorTests(unittest.TestCase):
             root = Path(temporary)
             emoji_test = root / "emoji-test.txt"
             annotations = root / "en.xml"
-            emoji_test.write_text(
-                "# group: Smileys & Emotion\\n"
-                "1F600 ; fully-qualified # 😀 E1.0 grinning face\\n"
-                "1F600 ; minimally-qualified # 😀 E1.0 grinning face\\n"
-                "# group: People & Body\\n"
-                "1F44D ; fully-qualified # 👍 E0.6 thumbs up\\n"
-                "# group: Component\\n"
-                "1F3FB ; component # 🏻 E1.0 light skin tone\\n",
-                encoding="utf-8",
-            )
+            emoji_test.write_text("\n".join([
+                "# group: Smileys & Emotion",
+                "1F600 ; fully-qualified # 😀 E1.0 grinning face",
+                "1F600 ; minimally-qualified # 😀 E1.0 grinning face",
+                "# group: People & Body",
+                "1F44D ; fully-qualified # 👍 E0.6 thumbs up",
+                "# group: Component",
+                "1F3FB ; component # 🏻 E1.0 light skin tone",
+            ]), encoding="utf-8")
             annotations.write_text(
                 '<ldml><annotations>'
                 '<annotation cp="😀" type="tts">grinning face</annotation>'
@@ -55,7 +54,7 @@ class CatalogGeneratorTests(unittest.TestCase):
             root = Path(temporary)
             emoji_test = root / "emoji-test.txt"
             annotations = root / "en.xml"
-            emoji_test.write_text("# group: Component\\n", encoding="utf-8")
+            emoji_test.write_text("# group: Component\n", encoding="utf-8")
             annotations.write_text("<ldml/>", encoding="utf-8")
             with self.assertRaises(ValueError):
                 MODULE.generate(emoji_test, annotations, "en")
