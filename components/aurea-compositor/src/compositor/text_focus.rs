@@ -7,9 +7,12 @@
 
 use smithay::{
     input::{Seat, SeatHandler},
+    reexports::wayland_protocols::wp::text_input::zv3::server::zwp_text_input_v3::{
+        ContentHint, ContentPurpose,
+    },
     reexports::wayland_server::Resource,
     reexports::wayland_server::backend::ObjectId,
-    wayland::text_input::TextInputSeat,
+    wayland::text_input::{TextInputActivation, TextInputSeat},
 };
 
 use aurea_desktop_api::text_services::{
@@ -24,12 +27,9 @@ use super::AureaCompositor;
 /// The active text-input-v3 resource is sampled from Smithay's seat handle,
 /// which detects changes to the active resource on an unchanged Wayland surface.
 ///
-/// Smithay 0.7 exposes the active resource but does not expose a public activation/
-/// deactivation generation or callback for text-input-v3. Consequently, a client
-/// that disables and re-enables the same resource between two snapshots is not
-/// distinguishable through this API alone. Do not claim that this tracker detects
-/// that transient transition; replacing this limitation requires an explicit
-/// protocol-dispatch hook or a Smithay API that exposes the lifecycle transition.
+/// Smithay's AureaOS compatibility revision exposes committed activation and
+/// deactivation callbacks. These lifecycle events are tracked independently from
+/// the resource ID so a same-object Disable/Enable transition cannot go unnoticed.
 #[derive(Debug, Default)]
 pub(super) struct TextFocusTracker {
     keyboard_focus_generation: u64,
@@ -41,6 +41,15 @@ impl TextFocusTracker {
     /// Invalidates every target captured before a keyboard-focus transition.
     pub(super) fn keyboard_focus_changed(&mut self) {
         self.keyboard_focus_generation = self.keyboard_focus_generation.wrapping_add(1);
+    }
+
+    /// Invalidates captured targets at every committed text-input lifecycle transition.
+    ///
+    /// The active resource ID may remain unchanged across Disable/Enable, so this
+    /// generation is advanced independently of resource identity.
+    pub(super) fn text_input_lifecycle_changed(&mut self) {
+        self.text_input_generation = self.text_input_generation.wrapping_add(1);
+        self.active_text_input = None;
     }
 
     /// Returns a compositor-issued snapshot of the current text target.
@@ -66,6 +75,16 @@ impl TextFocusTracker {
             self.keyboard_focus_generation,
             self.text_input_generation,
         )
+    }
+}
+
+impl TextInputActivation for AureaCompositor {
+    fn activated(&mut self, _content_type: Option<(ContentHint, ContentPurpose)>) {
+        self.text_focus.text_input_lifecycle_changed();
+    }
+
+    fn deactivated(&mut self) {
+        self.text_focus.text_input_lifecycle_changed();
     }
 }
 
