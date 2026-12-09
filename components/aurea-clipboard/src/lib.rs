@@ -577,6 +577,77 @@ mod tests {
     }
 
     #[test]
+    fn clipboard_clients_receive_isolated_default_permissions() {
+        let service = ClipboardService::new();
+        let writer = service.register_client().unwrap();
+        let reader = service.register_client().unwrap();
+
+        assert!(!service.client_can_read(writer));
+        assert!(!service.client_can_read(reader));
+
+        let offer_id = service
+            .write_for(writer, offer(), Arc::new(BytesSource(b"private".to_vec())))
+            .unwrap();
+
+        assert_eq!(
+            service.set_client_permissions(
+                reader,
+                ClipboardPermission::Granted,
+                ClipboardPermission::Granted,
+            ),
+            Ok(true)
+        );
+        assert!(service.client_can_read(reader));
+        assert!(!service.client_can_read(writer));
+
+        service.unregister_client(writer);
+        assert!(service.snapshot().offer.is_none());
+        assert!(!service.client_can_read(reader));
+        assert!(matches!(
+            service.set_client_permissions(
+                writer,
+                ClipboardPermission::Granted,
+                ClipboardPermission::Granted,
+            ),
+            Err(ClipboardError::PermissionDenied)
+        ));
+        assert_ne!(offer_id.value(), 0);
+    }
+
+    #[test]
+    fn revoking_a_client_write_grant_removes_only_its_offer() {
+        let service = ClipboardService::new();
+        let writer = service.register_client().unwrap();
+        let other = service.register_client().unwrap();
+
+        service
+            .write_for(writer, offer(), Arc::new(BytesSource(vec![1])))
+            .unwrap();
+        assert_eq!(
+            service.set_client_permissions(
+                writer,
+                ClipboardPermission::PromptRequired,
+                ClipboardPermission::Denied,
+            ),
+            Ok(true)
+        );
+        assert!(service.snapshot().offer.is_none());
+
+        assert_eq!(
+            service.set_client_permissions(
+                other,
+                ClipboardPermission::Granted,
+                ClipboardPermission::Granted,
+            ),
+            Ok(true)
+        );
+        assert!(service.client_can_read(other));
+        assert!(service
+            .write_for(other, offer(), Arc::new(BytesSource(vec![2])))
+            .is_ok());
+    }
+
+    #[test]
     fn writes_offer_and_reads_its_payload_asynchronously() {
         let service = ClipboardService::new();
         service.set_permissions(ClipboardPermission::Granted, ClipboardPermission::Granted);
