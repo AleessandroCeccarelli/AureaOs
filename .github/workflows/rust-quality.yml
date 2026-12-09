@@ -25,8 +25,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  rust-format:
+    name: Rust formatting
+    runs-on: ubuntu-24.04
+    container:
+      image: fedora:45
+    timeout-minutes: 20
+    steps:
+      - name: Check out AureaOS
+        uses: actions/checkout@v6
+
+      - name: Install stable Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - name: Verify Rust formatting
+        run: cargo fmt --all -- --check
+
   rust-quality:
-    name: Rust workspace and DRM/GLES checks
+    name: Workspace tests and DRM/GLES compilation
     runs-on: ubuntu-24.04
     container:
       image: fedora:45
@@ -46,15 +64,12 @@ jobs:
       - name: Install stable Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
-          components: rustfmt, clippy
+          components: clippy
 
       - name: Show toolchain versions
         run: |
           rustc --version
           cargo --version
-
-      - name: Verify Rust formatting
-        run: cargo fmt --all -- --check
 
       - name: Compile the complete workspace
         run: cargo check --workspace --all-targets --locked
