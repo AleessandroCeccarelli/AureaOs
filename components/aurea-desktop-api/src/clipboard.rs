@@ -458,6 +458,12 @@ pub trait ClipboardProvider: Send + Sync {
     /// Revokes all grants and ownership associated with a disconnected client.
     fn unregister_client(&self, client: ClipboardClientId);
 
+    /// Returns one client's current read/write grants.
+    fn client_permissions(
+        &self,
+        client: ClipboardClientId,
+    ) -> Result<(ClipboardPermission, ClipboardPermission), ClipboardError>;
+
     /// Changes one client's read/write grants. Revocation cancels active reads.
     fn set_client_permissions(
         &self,
