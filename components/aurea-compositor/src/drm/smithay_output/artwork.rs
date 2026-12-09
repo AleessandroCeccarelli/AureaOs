@@ -843,11 +843,15 @@ impl SmithayDrmOutput {
             0_u64,
             |hash, byte| hash.wrapping_mul(31).wrapping_add(u64::from(byte)),
         );
+        let category_revision = scene.emoji_picker_category().bytes().fold(
+            0_u64,
+            |hash, byte| hash.wrapping_mul(37).wrapping_add(u64::from(byte)),
+        );
         let recents_revision = scene.emoji_picker_recents().iter().flat_map(|glyph| glyph.bytes()).fold(
             0_u64,
             |hash, byte| hash.wrapping_mul(31).wrapping_add(u64::from(byte)),
         );
-        let panel_revision = base_panel_revision ^ (locale_revision << 32) ^ emoji_query_revision ^ recents_revision;
+        let panel_revision = base_panel_revision ^ (locale_revision << 32) ^ emoji_query_revision ^ recents_revision ^ category_revision;
         let panel_key = DesktopIconTextureKey {
             asset_id: match panel {
                 DesktopPanelKind::Overview => "system:overview-panel",
@@ -872,6 +876,7 @@ impl SmithayDrmOutput {
                     active_workspace,
                     scene.locale(),
                     scene.emoji_picker_query(),
+                    scene.emoji_picker_category(),
                     scene.emoji_picker_recents(),
                 )?),
             );
@@ -1745,6 +1750,7 @@ fn overview_panel_snapshot(
     active_workspace: usize,
     locale: Locale,
     emoji_query: &str,
+    emoji_category: &str,
     emoji_recents: &[String],
 ) -> Result<ShmBufferSnapshot, String> {
     const WIDTH: usize = 256;
@@ -1988,12 +1994,18 @@ fn overview_panel_snapshot(
                 emoji_query
             };
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, query_label, 32, 61, 8.0, secondary)?;
-            let results: Vec<_> = aurea_desktop_api::emoji::picker_entries(emoji_query, emoji_recents)
+            let results: Vec<_> = aurea_desktop_api::emoji::picker_entries_for_category(emoji_query, emoji_category, emoji_recents)
                 .into_iter()
                 .map(|entry| entry.glyph)
                 .collect();
-            let section_label = if emoji_query.is_empty() { "Recently used" } else { "Search results" };
+            let category_label = aurea_desktop_api::emoji::EMOJI_CATEGORIES
+                .iter()
+                .find(|category| category.id == emoji_category)
+                .map(|category| category.label)
+                .unwrap_or("All");
+            let section_label = if emoji_query.is_empty() && emoji_category == "all" { "Recently used" } else { category_label };
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, section_label, 24, 88, 9.0, foreground)?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Tab: next category", 142, 88, 6.0, secondary)?;
             if results.is_empty() {
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, "No matching emoji", 32, 124, 9.0, secondary)?;
             } else {
