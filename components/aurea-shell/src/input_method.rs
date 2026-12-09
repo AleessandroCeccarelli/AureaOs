@@ -24,6 +24,7 @@ use wayland_protocols_misc::zwp_input_method_v2::client::{
 
 #[derive(Default)]
 struct SharedInputMethod {
+    connection: Option<Connection>,
     proxy: Option<ZwpInputMethodV2>,
     active: bool,
     done_serial: u32,
@@ -84,7 +85,7 @@ impl InputMethodClient {
             return false;
         }
 
-        let (proxy, serial) = {
+        let (proxy, connection, serial) = {
             let state = self
                 .shared
                 .lock()
@@ -95,12 +96,15 @@ impl InputMethodClient {
             let Some(proxy) = state.proxy.clone() else {
                 return false;
             };
-            (proxy, state.done_serial)
+            let Some(connection) = state.connection.clone() else {
+                return false;
+            };
+            (proxy, connection, state.done_serial)
         };
 
         proxy.commit_string(text);
         proxy.commit(serial);
-        true
+        connection.flush().is_ok()
     }
 
     /// Reports whether a focused application currently has text input enabled.
@@ -173,6 +177,7 @@ impl Dispatch<ZwpInputMethodV2, ClientState> for ClientState {
             zwp_input_method_v2::Event::Unavailable => {
                 state.active = false;
                 state.proxy = None;
+                state.connection = None;
             }
             _ => {}
         }
@@ -206,6 +211,7 @@ fn run_client(
         let mut state = shared
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
+        state.connection = Some(connection.clone());
         state.proxy = Some(input_method);
         state.active = false;
         state.done_serial = 0;
