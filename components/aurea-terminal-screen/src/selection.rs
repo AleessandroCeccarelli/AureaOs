@@ -5,9 +5,9 @@
 
 //! Stable, renderer-independent linear selection over the visible screen grid.
 
-use crate::{CellWidth, TerminalScreen};
+use crate::{Cell, CellWidth, TerminalScreen};
 
-/// Zero-based position in the visible terminal grid.
+/// Zero-based position in combined history coordinates: retained scrollback rows first, then visible rows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct SelectionPoint {
     pub row: usize,
@@ -49,6 +49,43 @@ impl TerminalSelection {
 
     pub fn is_empty(&self) -> bool {
         self.anchor == self.extent
+    }
+
+    /// Extract selected text across retained scrollback and the visible grid.
+    /// Coordinates use oldest-first combined history rows.
+    pub fn selected_history_text(&self, screen: &TerminalScreen) -> String {
+        if screen.rows() == 0 || screen.columns() == 0 { return String::new(); }
+        let history_rows = screen.scrollback().len();
+        let total_rows = history_rows.saturating_add(screen.rows());
+        if total_rows == 0 { return String::new(); }
+
+        let normalize = |mut point: SelectionPoint| {
+            point.row = point.row.min(total_rows - 1);
+            point.column = point.column.min(screen.columns() - 1);
+            if history_cell(screen, history_rows, point.row, point.column)
+                .is_some_and(|cell| cell.width == CellWidth::Continuation)
+            {
+                point.column = point.column.saturating_sub(1);
+            }
+            point
+        };
+        let anchor = normalize(self.anchor);
+        let extent = normalize(self.extent);
+        let (start, end) = if anchor <= extent { (anchor, extent) } else { (extent, anchor) };
+        let mut output = String::new();
+        for row in start.row..=end.row {
+            let first = if row == start.row { start.column } else { 0 };
+            let last = if row == end.row { end.column } else { screen.columns() - 1 };
+            let mut line = String::new();
+            for column in first..=last {
+                if let Some(cell) = history_cell(screen, history_rows, row, column) {
+                    if cell.width != CellWidth::Continuation { line.push_str(&cell.text); }
+                }
+            }
+            output.push_str(line.trim_end_matches(' '));
+            if row != end.row { output.push('\n'); }
+        }
+        output
     }
 
     /// Extract selected text in reading order.
@@ -162,9 +199,40 @@ mod tests {
     }
 
     #[test]
+    fn selects_across_scrollback_and_visible_grid() {
+        let screen = screen_with_text(2, 8, "one\ntwo\nthree");
+        let selection = TerminalSelection::new(
+            SelectionPoint::new(0, 1),
+            SelectionPoint::new(2, 2),
+        );
+        assert_eq!(selection.selected_history_text(&screen), "ne\ntwo\nthr");
+    }
+
+    #[test]
+    fn history_selection_normalizes_wide_grapheme_continuation() {
+        let screen = screen_with_text(2, 8, "界\nnext");
+        let selection = TerminalSelection::collapsed(SelectionPoint::new(0, 1));
+        assert_eq!(selection.selected_history_text(&screen), "界");
+    }
+
+    #[test]
     fn clamps_coordinates_after_resize() {
         let screen = screen_with_text(1, 4, "test");
         let selection = TerminalSelection::new(SelectionPoint::new(99, 99), SelectionPoint::new(99, 99));
         assert_eq!(selection.selected_text(&screen), "t");
+    }
+}
+
+/// Resolve a cell in oldest-first combined history coordinates.
+fn history_cell<'a>(
+    screen: &'a TerminalScreen,
+    history_rows: usize,
+    row: usize,
+    column: usize,
+) -> Option<&'a Cell> {
+    if row < history_rows {
+        screen.scrollback().line(row)?.get(column)
+    } else {
+        screen.cell(row - history_rows, column)
     }
 }
