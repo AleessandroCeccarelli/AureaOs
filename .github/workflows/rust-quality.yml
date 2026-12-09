@@ -34,7 +34,11 @@ jobs:
     steps:
       - name: Install native build dependencies
         run: |
-          dnf -y install             git gcc gcc-c++ make pkgconf-pkg-config             libudev-devel libinput-devel libseat-devel             wayland-devel libxkbcommon-devel             mesa-libEGL-devel mesa-libGLES-devel             libdrm-devel libgbm-devel libdisplay-info-devel             freetype-devel
+          dnf -y install git gcc gcc-c++ make pkgconf-pkg-config
+          dnf -y install libudev-devel libinput-devel libseat-devel
+          dnf -y install wayland-devel libxkbcommon-devel
+          dnf -y install mesa-libEGL-devel mesa-libGLES-devel
+          dnf -y install libdrm-devel libgbm-devel libdisplay-info-devel freetype-devel
 
       - name: Check out AureaOS
         uses: actions/checkout@v6
