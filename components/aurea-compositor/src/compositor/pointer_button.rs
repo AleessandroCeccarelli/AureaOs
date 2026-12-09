@@ -204,7 +204,17 @@ impl AureaCompositor {
                     if let Some(text) = selected_text {
                         if self
                             .desktop_interactions
-                            .send(DesktopInteraction::CommitInputText { text })
+                            .send(DesktopInteraction::CommitInputText {
+                                selection: match aurea_desktop_api::emoji::EmojiSelection::from_glyph(text) {
+                                    Some(selection) => selection,
+                                    None => {
+                                        tracing::warn!("Emoji Picker rejected a selection outside the shared catalog");
+                                        self.desktop_panel_consumed_buttons.insert((device, button));
+                                        self.request_all_output_frames();
+                                        return;
+                                    }
+                                },
+                            })
                             .is_err()
                         {
                             tracing::debug!("Shell input-method receiver is no longer available");
