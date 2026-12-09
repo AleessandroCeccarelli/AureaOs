@@ -93,25 +93,27 @@ impl InputMethodClient {
             return false;
         }
 
-        let (proxy, connection, serial) = {
-            let state = self
-                .shared
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if !state.active {
-                return false;
-            }
-            let Some(proxy) = state.proxy.clone() else {
-                return false;
-            };
-            let Some(connection) = state.connection.clone() else {
-                return false;
-            };
-            (proxy, connection, state.done_serial)
+        // Keep the activation state locked until both requests have been
+        // queued and flushed. Otherwise Deactivate could be processed after
+        // this method snapshots the proxy but before it sends the commit,
+        // allowing text selected for the previous focus target to race into
+        // a newly focused client.
+        let state = self
+            .shared
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if !state.active {
+            return false;
+        }
+        let Some(proxy) = state.proxy.as_ref() else {
+            return false;
+        };
+        let Some(connection) = state.connection.as_ref() else {
+            return false;
         };
 
         proxy.commit_string(text.to_owned());
-        proxy.commit(serial);
+        proxy.commit(state.done_serial);
         connection.flush().is_ok()
     }
 
