@@ -119,6 +119,46 @@ fn normalize_search_text(value: &str) -> String {
     normalized
 }
 
+/// Searchable fields are normalized once, not on every keystroke.
+struct NormalizedEmojiSearchEntry {
+    glyph: String,
+    category: String,
+    category_label: String,
+    aliases: Vec<String>,
+    keywords: Vec<String>,
+}
+
+fn normalized_emoji_search_index() -> &'static [NormalizedEmojiSearchEntry] {
+    static INDEX: std::sync::OnceLock<Vec<NormalizedEmojiSearchEntry>> =
+        std::sync::OnceLock::new();
+    INDEX.get_or_init(|| {
+        EMOJI_CATALOG
+            .iter()
+            .map(|entry| {
+                let category_label = EMOJI_CATEGORIES
+                    .iter()
+                    .find(|category| category.id == entry.category)
+                    .map(|category| normalize_search_text(category.label))
+                    .unwrap_or_default();
+                NormalizedEmojiSearchEntry {
+                    glyph: normalize_search_text(entry.glyph),
+                    category: normalize_search_text(entry.category),
+                    category_label,
+                    aliases: category_search_terms(entry.category)
+                        .iter()
+                        .map(|alias| normalize_search_text(alias))
+                        .collect(),
+                    keywords: entry
+                        .keywords
+                        .iter()
+                        .map(|keyword| normalize_search_text(keyword))
+                        .collect(),
+                }
+            })
+            .collect()
+    })
+}
+
 /// Assigns a lower score to stronger matches.
 fn search_field_score(field: &str, term: &str, exact_score: usize) -> Option<usize> {
     if field == term {
@@ -132,48 +172,39 @@ fn search_field_score(field: &str, term: &str, exact_score: usize) -> Option<usi
     }
 }
 
-/// Returns catalog entries ordered by relevance, without changing the query.
-/// Exact names and keywords rank above prefixes, which rank above substrings.
+/// Returns catalog entries ordered by relevance, with accent folding and a
+/// cached normalized index so repeated keystrokes do not rebuild catalog data.
 /// Every query token must match at least one searchable field.
 pub fn search_emoji(query: &str) -> impl Iterator<Item = &'static EmojiEntry> {
     let terms: Vec<String> = query
         .split_whitespace()
         .map(normalize_search_text)
         .collect();
-    let mut ranked: Vec<(usize, usize, &'static EmojiEntry)> = EMOJI_CATALOG
+    let index = normalized_emoji_search_index();
+    let mut ranked: Vec<(usize, usize)> = index
         .iter()
         .enumerate()
-        .filter_map(|(index, entry)| {
+        .filter_map(|(entry_index, fields)| {
             if terms.is_empty() {
-                return Some((0, index, entry));
+                return Some((0, entry_index));
             }
-
-            let category = EMOJI_CATEGORIES
-                .iter()
-                .find(|category| category.id == entry.category);
-            let category_label = category.map(|category| normalize_search_text(category.label));
-            let glyph = normalize_search_text(entry.glyph);
-            let category_id = normalize_search_text(entry.category);
-            let aliases = category_search_terms(entry.category);
             let mut total_score = 0usize;
-
             for term in &terms {
-                let mut best = search_field_score(&glyph, term, 0)
-                    .or_else(|| search_field_score(&category_id, term, 12))
+                let mut best = search_field_score(&fields.glyph, term, 0)
+                    .or_else(|| search_field_score(&fields.category, term, 12))
                     .unwrap_or(usize::MAX);
-                if let Some(label) = category_label.as_deref() {
-                    best = best.min(search_field_score(label, term, 14).unwrap_or(usize::MAX));
-                }
-                for alias in aliases {
+                best = best.min(
+                    search_field_score(&fields.category_label, term, 14)
+                        .unwrap_or(usize::MAX),
+                );
+                for alias in &fields.aliases {
                     best = best.min(
-                        search_field_score(&normalize_search_text(alias), term, 16)
-                            .unwrap_or(usize::MAX),
+                        search_field_score(alias, term, 16).unwrap_or(usize::MAX),
                     );
                 }
-                for keyword in entry.keywords {
+                for keyword in &fields.keywords {
                     best = best.min(
-                        search_field_score(&normalize_search_text(keyword), term, 4)
-                            .unwrap_or(usize::MAX),
+                        search_field_score(keyword, term, 4).unwrap_or(usize::MAX),
                     );
                 }
                 if best == usize::MAX {
@@ -181,11 +212,13 @@ pub fn search_emoji(query: &str) -> impl Iterator<Item = &'static EmojiEntry> {
                 }
                 total_score = total_score.saturating_add(best);
             }
-            Some((total_score, index, entry))
+            Some((total_score, entry_index))
         })
         .collect();
-    ranked.sort_by_key(|(score, index, _)| (*score, *index));
-    ranked.into_iter().map(|(_, _, entry)| entry)
+    ranked.sort_by_key(|(score, entry_index)| (*score, *entry_index));
+    ranked
+        .into_iter()
+        .map(|(_, entry_index)| &EMOJI_CATALOG[entry_index])
 }
 
 
