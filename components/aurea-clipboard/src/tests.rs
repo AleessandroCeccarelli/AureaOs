@@ -1,5 +1,3 @@
-#[cfg(test)]
-mod tests {
     use super::*;
     use aurea_desktop_api::clipboard::{ClipboardTransferEvent, MAX_CLIPBOARD_CHUNK_BYTES};
     use std::{sync::atomic::AtomicUsize, time::Duration};
@@ -483,4 +481,3 @@ mod tests {
         service.clear().unwrap();
         assert!(service.snapshot().offer.is_none());
     }
-}
