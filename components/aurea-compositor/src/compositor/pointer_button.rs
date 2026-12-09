@@ -112,10 +112,19 @@ impl AureaCompositor {
                     let artwork_x = (x - left) / panel_width * 256.0;
                     let artwork_y = (y - top) / panel_height * 160.0;
                     let search = self.desktop_interactions.emoji_picker_search_controller();
-                    let category_changed = button == BTN_LEFT
+                    let category_direction = if button == BTN_LEFT
                         && (76.0..100.0).contains(&artwork_y)
-                        && ((18.0..40.0).contains(&artwork_x)
-                            || (216.0..238.0).contains(&artwork_x));
+                        && (18.0..40.0).contains(&artwork_x)
+                    {
+                        Some(true)
+                    } else if button == BTN_LEFT
+                        && (76.0..100.0).contains(&artwork_y)
+                        && (216.0..238.0).contains(&artwork_x)
+                    {
+                        Some(false)
+                    } else {
+                        None
+                    };
                     let selected = if button == BTN_LEFT
                         && (18.0..234.0).contains(&artwork_x)
                         && (104.0..160.0).contains(&artwork_y)
@@ -133,35 +142,16 @@ impl AureaCompositor {
                     } else {
                         None
                     };
-                    Some((selected, category_changed))
+                    Some((selected, category_direction))
                 });
 
-            if let Some((selected_text, category_changed)) = panel_hit {
+            if let Some((selected_text, category_direction)) = panel_hit {
                 // The panel owns all pointer input inside its bounds. Arrow
                 // controls and emoji cells are the only active mouse targets.
-                if category_changed {
-                    let artwork_x = self
-                        .seat
-                        .get_pointer()
-                        .map(|pointer| pointer.current_location().x)
-                        .unwrap_or_default();
-                    // Direction is determined by the two rendered arrow hit zones.
-                    let _ = artwork_x;
-                    if let Some(pointer) = self.seat.get_pointer() {
-                        if let Some(output) = self.output_manager.registry().iter().find(|output| output.is_enabled()) {
-                            if let Some(bounds) = self.output_manager.logical_bounds(output.id()).ok().flatten() {
-                                let origin = bounds.origin();
-                                let size = bounds.size();
-                                let panel_width = (size.width as f32 * 0.58).min(720.0).max(1.0);
-                                let panel_height = (panel_width * 54.0 / 58.0).min((size.height as f32 - 32.0).max(1.0));
-                                let left = (size.width as f32 - panel_width) / 2.0;
-                                let x = (pointer.current_location().x - origin.x as f64) as f32;
-                                let artwork_x = (x - left) / panel_width * 256.0;
-                                self.desktop_interactions.emoji_picker_search_controller()
-                                    .cycle_category(artwork_x < 128.0);
-                            }
-                        }
-                    }
+                if let Some(backwards) = category_direction {
+                    self.desktop_interactions
+                        .emoji_picker_search_controller()
+                        .cycle_category(backwards);
                 }
                 if let Some(text) = selected_text {
                     if self
