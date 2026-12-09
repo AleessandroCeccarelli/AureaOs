@@ -424,7 +424,7 @@ pub fn clipboard_read_stream() -> (ClipboardTransferSender, ClipboardReadStream)
     )
 }
 
-/// Application-facing provider contract.
+/// Trusted in-process provider contract shared by Shell and compositor.
 ///
 /// This is a trusted in-process capability, not an application-facing IPC
 /// endpoint. The compositor maps authenticated Wayland client identities to
