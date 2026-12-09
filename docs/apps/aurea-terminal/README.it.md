@@ -32,6 +32,10 @@ L'architettura è modulare: ogni componente ha una responsabilità precisa e non
 - Metadati OSC per titolo, nome, directory di lavoro e collegamenti ipertestuali. I collegamenti non vengono aperti automaticamente.
 - Cronologia di sessione in memoria, limitata e con filtri prudenziali per evitare di conservare comandi che sembrano contenere segreti.
 - Completamento locale di comandi e percorsi tramite provider.
+- Suggerimenti dalla cronologia della singola scheda; ogni scheda mantiene il proprio archivio in memoria.
+- Preferenze del completamento configurabili per sessione e possibilità di cancellare la cronologia.
+- Il completamento locale usa limiti di scansione e non esegue mai i suggerimenti. Il motore è sincrono: l'integrazione grafica dovrà invocarlo su un worker, non nel ciclo eventi del compositor.
+- Il completamento nativo Bash/Zsh/Fish non è ancora implementato; le forme quotate o con escape restano demandate a un futuro adapter shell isolato.
 
 ## Come si usa
 
