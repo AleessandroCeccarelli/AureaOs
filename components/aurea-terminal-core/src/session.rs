@@ -7,7 +7,7 @@ use std::fs::File;
 use std::io::{self, Read, Write};
 use std::os::fd::AsRawFd;
 use std::os::unix::process::CommandExt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::mpsc::{self, Receiver, SyncSender, TrySendError};
 use std::thread;
@@ -28,7 +28,7 @@ pub enum SessionEvent {
     OutputError(String),
 }
 
-/// One independent shell process, PTY and pair of bounded I/O pipelines.
+/// One independent login shell, PTY and pair of bounded I/O pipelines.
 pub struct TerminalSession {
     child: Child,
     pty: PtyPair,
@@ -38,11 +38,11 @@ pub struct TerminalSession {
 }
 
 impl TerminalSession {
-    /// Start the configured login shell, falling back to /bin/bash and /bin/sh.
+    /// Resolve the session's configured shell, then start it as a login shell.
     pub fn spawn_configured(size: TerminalSize) -> SessionResult<Self> {
         let shell = std::env::var_os("SHELL")
             .filter(|value| !value.is_empty())
-            .map(std::path::PathBuf::from)
+            .map(PathBuf::from)
             .filter(|path| is_executable_file(path))
             .or_else(|| {
                 ["/bin/bash", "/bin/sh"]
@@ -55,14 +55,13 @@ impl TerminalSession {
         Self::spawn(&shell, size)
     }
 
-    /// Start a specific executable as a login shell. Primarily useful for
-    /// deterministic integration and session tests.
+    /// Start a specific executable as a login shell.
     pub fn spawn(shell: &Path, size: TerminalSize) -> SessionResult<Self> {
         if !is_executable_file(shell) {
             return Err(SessionError::InvalidShell);
         }
 
-        let pty = PtyPair::open(size)?;
+        let mut pty = PtyPair::open(size)?;
         let slave_stdin = pty.slave().try_clone()?;
         let slave_stdout = pty.slave().try_clone()?;
         let slave_stderr = pty.slave().try_clone()?;
@@ -77,8 +76,7 @@ impl TerminalSession {
             .stdout(Stdio::from(slave_stdout))
             .stderr(Stdio::from(slave_stderr));
 
-        // SAFETY: the pre-exec closure performs only async-signal-safe libc
-        // calls before exec. The slave descriptor remains open in the child.
+        // SAFETY: this pre-exec closure uses only async-signal-safe libc calls.
         unsafe {
             command.pre_exec(move || {
                 if libc::setsid() == -1 {
@@ -92,10 +90,12 @@ impl TerminalSession {
         }
 
         let child = command.spawn()?;
-        drop(pty.slave_ref_for_parent());
+        // Drop the parent's extra slave handle so EOF/EIO is observable when
+        // the child and its descendants close their controlling terminal.
+        pty.close_slave();
+
         let master_reader = pty.master().try_clone()?;
         let master_writer = pty.master().try_clone()?;
-
         let (output_tx, output) = mpsc::sync_channel(OUTPUT_QUEUE_DEPTH);
         spawn_output_worker(master_reader, output_tx);
 
@@ -105,7 +105,7 @@ impl TerminalSession {
         Ok(Self { child, pty, input, output, closed: false })
     }
 
-    /// Queue input without blocking the graphical event loop.
+    /// Queue bytes without waiting for the PTY writer or graphical event loop.
     pub fn send_input(&self, bytes: &[u8]) -> SessionResult<()> {
         if self.closed { return Err(SessionError::SessionClosed); }
         if bytes.len() > MAX_INPUT_CHUNK_BYTES {
@@ -122,42 +122,50 @@ impl TerminalSession {
         }
     }
 
-    /// Drain one already-buffered output event without waiting.
+    /// Drain one buffered output event without waiting.
     pub fn try_recv(&self) -> Option<SessionEvent> {
         self.output.try_recv().ok()
     }
 
-    /// Propagate the new character-grid and pixel dimensions to the PTY.
+    /// Apply new cell and pixel dimensions to the PTY.
     pub fn resize(&self, size: TerminalSize) -> SessionResult<()> {
         self.pty.resize(size)?;
         Ok(())
     }
 
-    /// Poll the child without blocking the UI thread.
+    /// Check process state without blocking the caller.
     pub fn try_wait(&mut self) -> SessionResult<Option<ExitStatus>> {
         self.child.try_wait().map_err(SessionError::from)
     }
 
-    /// Request graceful termination, then reap the child.
+    /// Hang up the session process group and reap its leader.
     pub fn close(&mut self) -> SessionResult<()> {
         if self.closed { return Ok(()); }
         self.closed = true;
+
         if self.child.try_wait()?.is_none() {
-            // SIGHUP mirrors the controlling-terminal hangup used by terminal
-            // emulators when a tab is closed.
-            let result = unsafe { libc::kill(self.child.id() as libc::pid_t, libc::SIGHUP) };
+            let process_group = -(self.child.id() as libc::pid_t);
+            // SAFETY: a negative pid targets only this session's process group.
+            let result = unsafe { libc::kill(process_group, libc::SIGHUP) };
             if result == -1 {
                 let error = io::Error::last_os_error();
                 if error.raw_os_error() != Some(libc::ESRCH) {
-                    let _ = self.child.kill();
+                    let _ = unsafe { libc::kill(process_group, libc::SIGTERM) };
                 }
             }
+
             for _ in 0..20 {
                 if self.child.try_wait()?.is_some() { return Ok(()); }
                 thread::sleep(Duration::from_millis(25));
             }
+
             if self.child.try_wait()?.is_none() {
-                self.child.kill()?;
+                let _ = unsafe { libc::kill(process_group, libc::SIGTERM) };
+                for _ in 0..10 {
+                    if self.child.try_wait()?.is_some() { return Ok(()); }
+                    thread::sleep(Duration::from_millis(25));
+                }
+                let _ = unsafe { libc::kill(process_group, libc::SIGKILL) };
                 self.child.wait()?;
             }
         }
@@ -166,9 +174,7 @@ impl TerminalSession {
 }
 
 impl Drop for TerminalSession {
-    fn drop(&mut self) {
-        let _ = self.close();
-    }
+    fn drop(&mut self) { let _ = self.close(); }
 }
 
 fn is_executable_file(path: &Path) -> bool {
@@ -215,12 +221,7 @@ fn spawn_input_worker(mut writer: File, input: Receiver<Vec<u8>>) {
         .name("aurea-terminal-input".into())
         .spawn(move || {
             while let Ok(bytes) = input.recv() {
-                if let Err(error) = writer.write_all(&bytes) {
-                    if error.raw_os_error() == Some(libc::EIO) { break; }
-                    // A broken PTY ends this input worker; the session reports
-                    // process/output closure through its normal lifecycle.
-                    break;
-                }
+                if writer.write_all(&bytes).is_err() { break; }
             }
         })
         .expect("failed to start Aurea Terminal input worker");
