@@ -118,22 +118,10 @@ impl AureaCompositor {
                         let column = ((artwork_x - 18.0) / 36.0) as usize;
                         let row = ((artwork_y - 104.0) / 28.0) as usize;
                         let query = self.desktop_interactions.emoji_picker_search_controller().query();
-                        if query.is_empty() {
-                            self.desktop_interactions
-                                .emoji_picker_recents_controller()
-                                .snapshot()
-                                .get(row * 6 + column)
-                                .cloned()
-                                .or_else(|| {
-                                    aurea_desktop_api::emoji::EMOJI_CATALOG
-                                        .get(row * 6 + column)
-                                        .map(|entry| entry.glyph.to_owned())
-                                })
-                        } else {
-                            aurea_desktop_api::emoji::search_emoji(&query)
-                                .nth(row * 6 + column)
-                                .map(|entry| entry.glyph.to_owned())
-                        }
+                        let recents = self.desktop_interactions.emoji_picker_recents_controller().snapshot();
+                        aurea_desktop_api::emoji::picker_entries(&query, &recents)
+                            .get(row * 6 + column)
+                            .map(|entry| entry.glyph.to_owned())
                     } else {
                         None
                     };
