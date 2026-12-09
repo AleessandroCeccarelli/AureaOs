@@ -188,6 +188,18 @@ impl ShellRuntime {
         self.clipboard_service.as_ref().map(Arc::clone)
     }
 
+    /// Subscribes to clipboard client lifecycle and permission changes.
+    ///
+    /// The Shell can use this stream to present per-application clipboard
+    /// permission controls without exposing the provider to client processes.
+    pub fn subscribe_clipboard_client_events(
+        &self,
+    ) -> Option<std::sync::mpsc::Receiver<aurea_desktop_api::clipboard::ClipboardClientEvent>> {
+        self.clipboard_service
+            .as_ref()
+            .map(|service| service.subscribe_client_events())
+    }
+
     /// Shares the process-wide text provider with this Shell runtime.
     pub(crate) fn attach_text_services(&mut self, services: TextServices) {
         self.text_services = services;
