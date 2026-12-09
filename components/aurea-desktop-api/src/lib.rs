@@ -71,6 +71,17 @@ impl ShutdownSignal {
 /// The service is created and executed on its owning thread.
 /// It does not need to be transferable between threads.
 pub trait CompositorService: 'static {
+    /// Transfers a one-shot private connection for the Shell-owned input method.
+    ///
+    /// Implementations that do not provide a native trusted input method may
+    /// return None. The stream is a capability and must not be published to
+    /// ordinary application clients.
+    fn take_trusted_input_method_connection(
+        &mut self,
+    ) -> Option<std::os::unix::net::UnixStream> {
+        None
+    }
+
     /// Runs the compositor until shutdown is requested or an error occurs.
     fn run(&mut self, shutdown: &ShutdownSignal) -> io::Result<()>;
 }
