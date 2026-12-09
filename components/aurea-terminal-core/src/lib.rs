@@ -11,6 +11,7 @@
 
 mod decoder;
 mod dimensions;
+mod engine;
 mod error;
 mod pty;
 mod screen;
@@ -19,6 +20,7 @@ mod vt;
 
 pub use decoder::Utf8Decoder;
 pub use dimensions::TerminalSize;
+pub use engine::TerminalEngine;
 pub use error::{SessionError, SessionResult};
 pub use pty::PtyPair;
 pub use screen::{Cell, CellStyle, TerminalColor, TerminalScreen};
