@@ -17,7 +17,8 @@ use std::sync::{
 use std::thread;
 
 use aurea_desktop_api::clipboard::{
-    ClipboardError, ClipboardMimeType, ClipboardOffer, ClipboardOfferId, ClipboardPermission,
+    ClipboardClientId, ClipboardError, ClipboardMimeType, ClipboardOffer, ClipboardOfferId,
+    ClipboardPermission,
     ClipboardProvider, ClipboardReadStream, ClipboardSnapshot, ClipboardTransferSender,
     ClipboardWriteOffer, ClipboardWriteSource, clipboard_read_stream,
 };
@@ -27,7 +28,14 @@ pub const MAX_ACTIVE_CLIPBOARD_TRANSFERS: usize = 8;
 
 struct ActiveTransfer {
     offer: ClipboardOfferId,
+    client: Option<ClipboardClientId>,
     sender: ClipboardTransferSender,
+}
+
+#[derive(Clone, Copy)]
+struct ClientPermissions {
+    read: ClipboardPermission,
+    write: ClipboardPermission,
 }
 
 struct ActiveTransferGuard {
@@ -46,6 +54,7 @@ impl Drop for ActiveTransferGuard {
 
 struct ActiveOffer {
     id: ClipboardOfferId,
+    owner: Option<ClipboardClientId>,
     metadata: ClipboardOffer,
     source: Arc<dyn ClipboardWriteSource>,
 }
@@ -55,6 +64,7 @@ struct State {
     active: Option<ActiveOffer>,
     read_permission: ClipboardPermission,
     write_permission: ClipboardPermission,
+    clients: HashMap<ClipboardClientId, ClientPermissions>,
 }
 
 /// Authoritative in-process clipboard state for one logged-in desktop session.
@@ -66,6 +76,7 @@ struct State {
 pub struct ClipboardService {
     state: RwLock<State>,
     next_offer: AtomicU64,
+    next_client: AtomicU64,
     active_transfers: Arc<Mutex<HashMap<u64, ActiveTransfer>>>,
     next_transfer: AtomicU64,
 }
@@ -85,6 +96,7 @@ impl ClipboardService {
                 write_permission: ClipboardPermission::Granted,
             }),
             next_offer: AtomicU64::new(1),
+            next_client: AtomicU64::new(1),
             active_transfers: Arc::new(Mutex::new(HashMap::new())),
             next_transfer: AtomicU64::new(1),
         }
@@ -130,6 +142,30 @@ impl ClipboardService {
             }));
         }
         true
+    }
+
+    fn client_permissions(
+        state: &State,
+        client: ClipboardClientId,
+    ) -> Result<ClientPermissions, ClipboardError> {
+        state.clients.get(&client).copied().ok_or(ClipboardError::PermissionDenied)
+    }
+
+    fn cancel_client_transfers(&self, client: ClipboardClientId, error: ClipboardError) {
+        let senders = {
+            let transfers = self
+                .active_transfers
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            transfers
+                .values()
+                .filter(|transfer| transfer.client == Some(client))
+                .map(|transfer| transfer.sender.clone())
+                .collect::<Vec<_>>()
+        };
+        for sender in senders {
+            let _ = sender.cancel(error);
+        }
     }
 
     fn permission_error(permission: ClipboardPermission) -> Result<(), ClipboardError> {
@@ -208,6 +244,130 @@ impl ClipboardService {
 }
 
 impl ClipboardProvider for ClipboardService {
+    fn register_client(&self) -> Result<ClipboardClientId, ClipboardError> {
+        let id = ClipboardClientId::from_provider(
+            self.next_client.fetch_add(1, Ordering::Relaxed),
+        );
+        let mut state = self
+            .state
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        state.clients.insert(
+            id,
+            ClientPermissions {
+                read: ClipboardPermission::PromptRequired,
+                write: ClipboardPermission::Granted,
+            },
+        );
+        Ok(id)
+    }
+
+    fn unregister_client(&self, client: ClipboardClientId) {
+        let removed = {
+            let mut state = self
+                .state
+                .write()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            state.clients.remove(&client);
+            if state.active.as_ref().is_some_and(|offer| offer.owner == Some(client)) {
+                state.active.take()
+            } else {
+                None
+            }
+        };
+        self.cancel_client_transfers(client, ClipboardError::PermissionDenied);
+        if let Some(offer) = removed {
+            self.cancel_transfers(Some(offer.id), ClipboardError::PermissionDenied);
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                offer.source.cancel();
+            }));
+        }
+    }
+
+    fn set_client_permissions(
+        &self,
+        client: ClipboardClientId,
+        read: ClipboardPermission,
+        write: ClipboardPermission,
+    ) -> Result<bool, ClipboardError> {
+        let (changed, revoked_offer) = {
+            let mut state = self
+                .state
+                .write()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let current = Self::client_permissions(&state, client)?;
+            if current.read == read && current.write == write {
+                return Ok(false);
+            }
+            let permissions = state.clients.get_mut(&client).expect("validated client");
+            permissions.read = read;
+            permissions.write = write;
+            let revoked_offer = if write != ClipboardPermission::Granted
+                && state.active.as_ref().is_some_and(|offer| offer.owner == Some(client))
+            {
+                state.active.take()
+            } else {
+                None
+            };
+            (true, revoked_offer)
+        };
+
+        if changed {
+            if read != ClipboardPermission::Granted {
+                self.cancel_client_transfers(client, ClipboardError::PermissionDenied);
+            }
+            if let Some(offer) = revoked_offer {
+                self.cancel_transfers(Some(offer.id), ClipboardError::PermissionDenied);
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    offer.source.cancel();
+                }));
+            }
+        }
+        Ok(changed)
+    }
+
+    fn client_can_read(&self, client: ClipboardClientId) -> bool {
+        self.state
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clients
+            .get(&client)
+            .is_some_and(|permissions| permissions.read == ClipboardPermission::Granted)
+    }
+
+    fn write_for(
+        &self,
+        client: ClipboardClientId,
+        offer: ClipboardWriteOffer,
+        source: Arc<dyn ClipboardWriteSource>,
+    ) -> Result<ClipboardOfferId, ClipboardError> {
+        let (id, previous) = {
+            let mut state = self
+                .state
+                .write()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let permissions = Self::client_permissions(&state, client)?;
+            Self::permission_error(permissions.write)?;
+            let id = self.next_id();
+            let metadata = ClipboardOffer::new(id, offer.mime_types().to_vec())?;
+            let previous = state.active.replace(ActiveOffer {
+                id,
+                owner: Some(client),
+                metadata,
+                source,
+            });
+            (id, previous)
+        };
+
+        if let Some(previous) = previous {
+            self.cancel_transfers(Some(previous.id), ClipboardError::OfferChanged);
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                previous.source.cancel();
+            }));
+        }
+        Ok(id)
+    }
+
     fn snapshot(&self) -> ClipboardSnapshot {
         self.prune_invalid_offer(None);
         let state = self
@@ -260,6 +420,7 @@ impl ClipboardProvider for ClipboardService {
                 transfer_id,
                 ActiveTransfer {
                     offer: offer_id,
+                    client: None,
                     sender: sender.clone(),
                 },
             );
@@ -347,6 +508,7 @@ impl ClipboardProvider for ClipboardService {
             let metadata = ClipboardOffer::new(id, offer.mime_types().to_vec())?;
             let previous = state.active.replace(ActiveOffer {
                 id,
+                owner: None,
                 metadata,
                 source,
             });
