@@ -296,6 +296,23 @@ mod export_tests {
     }
 
     #[test]
+    fn terminal_reset_clears_osc_metadata() {
+        let mut screen = TerminalScreen::new(2, 12, 4).unwrap();
+        screen.apply(&VtAction::Osc {
+            params: vec![b"2".to_vec(), b"Aurea Terminal".to_vec()],
+            bell_terminated: true,
+        });
+        assert_eq!(screen.metadata().title(), Some("Aurea Terminal"));
+
+        screen.reset();
+
+        assert_eq!(screen.metadata().title(), None);
+        assert_eq!(screen.metadata().icon_name(), None);
+        assert_eq!(screen.metadata().working_directory(), None);
+        assert_eq!(screen.metadata().active_hyperlink(), None);
+    }
+
+    #[test]
     fn exports_scrollback_before_visible_rows() {
         let mut screen = TerminalScreen::new(2, 8, 4).unwrap();
         print(&mut screen, "one\ntwo\nthree");
