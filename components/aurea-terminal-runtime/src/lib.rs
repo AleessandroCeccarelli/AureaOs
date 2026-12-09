@@ -310,6 +310,16 @@ mod tests {
     }
 
     #[test]
+    fn osc_window_title_is_exposed_as_safe_runtime_metadata() {
+        let mut parser = VtParser::new();
+        let mut screen = TerminalScreen::new(1, 24, 0).unwrap();
+        apply_bytes(&mut screen, &mut parser, b"\\x1b]0;Aurea Terminal\\x07");
+
+        assert_eq!(screen.metadata().title(), Some("Aurea Terminal"));
+        assert_eq!(screen.metadata().icon_name(), Some("Aurea Terminal"));
+    }
+
+    #[test]
     fn split_escape_sequences_keep_parser_state_across_runtime_batches() {
         let mut parser = VtParser::new();
         let mut screen = TerminalScreen::new(1, 8, 0).unwrap();
