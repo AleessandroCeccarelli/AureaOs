@@ -185,4 +185,25 @@ mod tests {
         vt.feed("old\x1b]0;title\x07new\x1b[2J");
         assert_eq!(vt.screen().cell(0, 0).unwrap().character, ' ');
     }
+    #[test]
+    fn standard_background_palette_uses_base_indices() {
+        let mut vt = emulator();
+        vt.feed("\\x1b[44mB");
+        assert_eq!(vt.screen().cell(0, 0).unwrap().style.background, TerminalColor::Indexed(4));
+    }
+
+    #[test]
+    fn line_feed_preserves_column_in_vt_stream() {
+        let mut vt = emulator();
+        vt.feed("\\x1b[2;5H\\x1bD");
+        assert_eq!(vt.screen().cursor(), (4, 2));
+    }
+
+    #[test]
+    fn erase_display_does_not_home_cursor() {
+        let mut vt = emulator();
+        vt.feed("\\x1b[2;5H\\x1b[2J");
+        assert_eq!(vt.screen().cursor(), (4, 1));
+    }
+
 }
