@@ -160,7 +160,7 @@ mod tests {
     use crate::TerminalSize;
 
     fn emulator() -> VtEmulator {
-        VtEmulator::new(TerminalScreen::new(TerminalSize::new(12, 3).unwrap(), 8))
+        VtEmulator::new(TerminalScreen::new(TerminalSize::new(12, 3, 0, 0).unwrap(), 8))
     }
 
     #[test]
