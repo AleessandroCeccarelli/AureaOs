@@ -221,14 +221,27 @@ impl ClipboardTransferSender {
         if bytes.is_empty() || bytes.len() > MAX_CLIPBOARD_CHUNK_BYTES {
             return Err(ClipboardError::ChunkTooLarge);
         }
-        if self.terminal.load(Ordering::Acquire)
-            || self.cancelled.load(Ordering::Acquire)
-        {
-            return Err(ClipboardError::TransferClosed);
+        let mut event = ClipboardTransferEvent::Chunk(bytes);
+        loop {
+            if self.terminal.load(Ordering::Acquire)
+                || self.cancelled.load(Ordering::Acquire)
+            {
+                return Err(ClipboardError::TransferClosed);
+            }
+
+            match self.sender.try_send(event) {
+                Ok(()) => return Ok(()),
+                Err(TrySendError::Disconnected(_)) => {
+                    return Err(ClipboardError::TransferClosed);
+                }
+                Err(TrySendError::Full(returned)) => {
+                    event = returned;
+                    // Retain bounded backpressure while remaining responsive
+                    // to cancellation and receiver shutdown.
+                    std::thread::sleep(Duration::from_millis(2));
+                }
+            }
         }
-        self.sender
-            .send(ClipboardTransferEvent::Chunk(bytes))
-            .map_err(|_| ClipboardError::TransferClosed)
     }
 
     /// Attempts to send one bounded chunk without blocking.
@@ -236,7 +249,9 @@ impl ClipboardTransferSender {
         if bytes.is_empty() || bytes.len() > MAX_CLIPBOARD_CHUNK_BYTES {
             return Err(ClipboardError::ChunkTooLarge);
         }
-        if self.terminal.load(Ordering::Acquire) {
+        if self.terminal.load(Ordering::Acquire)
+            || self.cancelled.load(Ordering::Acquire)
+        {
             return Err(ClipboardError::TransferClosed);
         }
         self.sender
