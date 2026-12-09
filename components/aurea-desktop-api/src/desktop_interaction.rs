@@ -407,6 +407,7 @@ impl DesktopInteractionSender {
                 DesktopInteraction::ToggleEmojiPicker => {
                     let mut panel = self.active_panel.write().unwrap_or_else(std::sync::PoisonError::into_inner);
                     *panel = if *panel == Some(DesktopPanelKind::EmojiPicker) { None } else { Some(DesktopPanelKind::EmojiPicker) };
+                    self.emoji_picker_search.clear();
                     *self.context_menu_position.write().unwrap_or_else(std::sync::PoisonError::into_inner) = None;
                     self.context_menu_open.store(false, std::sync::atomic::Ordering::Release);
                 }
