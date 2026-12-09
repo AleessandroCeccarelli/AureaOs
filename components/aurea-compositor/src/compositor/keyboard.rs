@@ -223,9 +223,22 @@ impl AureaCompositor {
                                 compose.reset();
                             }
                         } else if raw == 0xff55 || raw == 0xff56 {
-                            // Page Up/Down move between picker categories while
-                            // preserving the current query, just like the Tab controls.
-                            search.cycle_category(raw == 0xff55);
+                            // Page Up/Down move through the full result set in
+                            // twelve-cell pages; Tab remains category navigation.
+                            let recents = compositor.desktop_interactions
+                                .emoji_picker_recents_controller().snapshot();
+                            let results = aurea_desktop_api::emoji::picker_entries_for_category(
+                                &search.query(), search.category(), &recents,
+                            );
+                            if !results.is_empty() {
+                                let current_page = search.selected_index() / 12;
+                                let target_page = if raw == 0xff55 {
+                                    current_page.saturating_sub(1)
+                                } else {
+                                    (current_page + 1).min((results.len() - 1) / 12)
+                                };
+                                search.set_selected_index(target_page * 12, results.len());
+                            }
                             if let Some(compose) = compositor.emoji_compose.as_mut() {
                                 compose.reset();
                             }
