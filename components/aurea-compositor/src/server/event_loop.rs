@@ -73,6 +73,7 @@ impl WaylandServer {
             desktop_pointer_behavior,
             TilingSettingsController::default(),
             None,
+            None,
         );
 
         #[cfg(not(feature = "drm"))]
@@ -130,6 +131,7 @@ impl WaylandServer {
         desktop_pointer_behavior: Receiver<DesktopPointerBehaviorCommand>,
         tiling_settings: TilingSettingsController,
         text_insertion: TextInsertionReceiver,
+        clipboard: std::sync::Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>,
     ) -> io::Result<Self> {
         let mut drm_session = session::create_session()?;
         let drm_device = session::open_primary_device(&mut drm_session, seat)?;
@@ -146,6 +148,7 @@ impl WaylandServer {
             desktop_pointer_behavior,
             tiling_settings,
             Some(text_insertion),
+            Some(clipboard),
         )
     }
 
@@ -233,6 +236,7 @@ impl WaylandServer {
         desktop_pointer_behavior: Receiver<DesktopPointerBehaviorCommand>,
         tiling_settings: TilingSettingsController,
         text_insertion: Option<TextInsertionReceiver>,
+        clipboard: Option<std::sync::Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>>,
     ) -> io::Result<Self> {
         let (event_loop, state) = super::builder::build(
             socket_name,
@@ -246,6 +250,7 @@ impl WaylandServer {
             desktop_pointer_behavior,
             tiling_settings,
             text_insertion,
+            clipboard,
         )?;
 
         Ok(Self { event_loop, state })

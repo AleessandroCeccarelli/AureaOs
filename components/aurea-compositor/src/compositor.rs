@@ -127,6 +127,7 @@ pub struct AureaCompositor {
     trusted_input_method_client: Arc<Mutex<Option<ClientId>>>,
     _input_method_manager_state: InputMethodManagerState,
     data_device_state: smithay::wayland::selection::data_device::DataDeviceState,
+    clipboard_provider: Option<Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>>,
     _text_input_manager_state: TextInputManagerState,
     _fractional_scale_manager_state:
         smithay::wayland::fractional_scale::FractionalScaleManagerState,
@@ -259,6 +260,7 @@ impl AureaCompositor {
         desktop_interactions: DesktopInteractionSender,
         dock_presentation: DockPresentationController,
         tiling_settings: aurea_desktop_api::tiling::TilingSettingsController,
+        clipboard_provider: Option<Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>>,
     ) -> Self {
         let compositor_state = CompositorState::new::<Self>(display);
         // Advertise the mandatory Wayland SHM formats for native desktop and application surfaces.
@@ -317,6 +319,7 @@ impl AureaCompositor {
             trusted_input_method_client,
             _input_method_manager_state: input_method_manager_state,
             data_device_state,
+            clipboard_provider,
             _text_input_manager_state: text_input_manager_state,
             _fractional_scale_manager_state: fractional_scale_manager_state,
             seat_state,
@@ -396,6 +399,11 @@ impl AureaCompositor {
             .trusted_input_method_client
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(client_id);
+    }
+
+    /// Returns the shared session clipboard provider, when supplied by the Shell.
+    pub(crate) fn clipboard_provider(&self) -> Option<Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>> {
+        self.clipboard_provider.as_ref().map(Arc::clone)
     }
 
     /// Returns Smithay's Wayland data-device protocol state.

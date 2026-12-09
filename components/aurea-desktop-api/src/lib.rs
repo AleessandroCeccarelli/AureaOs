@@ -105,5 +105,6 @@ pub trait CompositorFactory: Send + Sync + 'static {
         desktop_pointer_behavior: std::sync::mpsc::Receiver<input::DesktopPointerBehaviorCommand>,
         tiling_settings: tiling::TilingSettingsController,
         text_insertion: text_services::TextInsertionReceiver,
+        clipboard: std::sync::Arc<dyn clipboard::ClipboardProvider>,
     ) -> io::Result<Box<dyn CompositorService>>;
 }

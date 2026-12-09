@@ -87,7 +87,7 @@ fn run_with_shutdown_handler(
         }
     }
     runtime.attach_text_services(text_services);
-    runtime.attach_clipboard_service(clipboard_service);
+    runtime.attach_clipboard_service(std::sync::Arc::clone(&clipboard_service));
     let (text_insertion_controller, text_insertion_receiver) = text_insertion_channel();
     runtime.attach_text_insertion_controller(text_insertion_controller);
     let (interaction_sender, interaction_receiver) = desktop_interaction_channel();
@@ -120,6 +120,7 @@ fn run_with_shutdown_handler(
             desktop_pointer_behavior_receiver,
             tiling_settings,
             text_insertion_receiver,
+            clipboard_service,
         )?;
 
         // Transfer the private input-method capability before reporting readiness.
