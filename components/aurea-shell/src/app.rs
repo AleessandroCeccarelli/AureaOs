@@ -165,10 +165,6 @@ fn run_with_shutdown_handler(
             ));
         }
     };
-    // Retain the capability for the complete Shell session. The dedicated
-    // Wayland input-method client will consume it when its dispatcher starts.
-    let _trusted_input_method_connection = trusted_input_method_connection;
-
     if let Err(error) = runtime.start() {
         drop(start_sender);
         let _ = compositor_thread.join();
