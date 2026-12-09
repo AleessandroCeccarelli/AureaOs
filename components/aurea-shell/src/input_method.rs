@@ -105,7 +105,7 @@ impl InputMethodClient {
         // this method snapshots the proxy but before it sends the commit,
         // allowing text selected for the previous focus target to race into
         // a newly focused client.
-        let state = self
+        let mut state = self
             .shared
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -121,7 +121,18 @@ impl InputMethodClient {
 
         proxy.commit_string(text.to_owned());
         proxy.commit(state.done_serial);
-        connection.flush().is_ok()
+        if connection.flush().is_ok() {
+            return true;
+        }
+
+        // A failed flush means the private protocol connection can no longer
+        // deliver input. Publish that immediately instead of waiting for the
+        // worker's next dispatch to discover the closed socket.
+        state.active = false;
+        if let Some(availability) = &state.availability {
+            availability.set(InputMethodAvailability::Unavailable);
+        }
+        false
     }
 
 }
