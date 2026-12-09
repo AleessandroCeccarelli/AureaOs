@@ -119,36 +119,73 @@ fn normalize_search_text(value: &str) -> String {
     normalized
 }
 
-/// Returns catalog entries matching a query without allocating or changing
-/// the user's query. Empty/whitespace-only queries return the full catalog.
-/// Every query token must match the glyph, category, localized aliases or
-/// at least one multilingual CLDR keyword.
-pub fn search_emoji(query: &str) -> impl Iterator<Item = &'static EmojiEntry> + '_ {
+/// Assigns a lower score to stronger matches.
+fn search_field_score(field: &str, term: &str, exact_score: usize) -> Option<usize> {
+    if field == term {
+        Some(exact_score)
+    } else if field.starts_with(term) {
+        Some(exact_score + 2)
+    } else if field.contains(term) {
+        Some(exact_score + 5)
+    } else {
+        None
+    }
+}
+
+/// Returns catalog entries ordered by relevance, without changing the query.
+/// Exact names and keywords rank above prefixes, which rank above substrings.
+/// Every query token must match at least one searchable field.
+pub fn search_emoji(query: &str) -> impl Iterator<Item = &'static EmojiEntry> {
     let terms: Vec<String> = query
         .split_whitespace()
         .map(normalize_search_text)
         .collect();
-    EMOJI_CATALOG.iter().filter(move |entry| {
-        let category = EMOJI_CATEGORIES
-            .iter()
-            .find(|category| category.id == entry.category);
-        let aliases = category_search_terms(entry.category);
-        let category_label = category.map(|category| normalize_search_text(category.label));
-        let glyph = normalize_search_text(entry.glyph);
-        let category_id = normalize_search_text(entry.category);
-        terms.is_empty()
-            || terms.iter().all(|term| {
-                glyph.contains(term)
-                    || category_id.contains(term)
-                    || category_label.as_ref().is_some_and(|label| label.contains(term))
-                    || aliases.iter().any(|alias| normalize_search_text(alias).contains(term))
-                    || entry.keywords.iter().any(|keyword| {
-                        normalize_search_text(keyword).contains(term)
-                    })
-            })
-    })
-}
+    let mut ranked: Vec<(usize, usize, &'static EmojiEntry)> = EMOJI_CATALOG
+        .iter()
+        .enumerate()
+        .filter_map(|(index, entry)| {
+            if terms.is_empty() {
+                return Some((0, index, entry));
+            }
 
+            let category = EMOJI_CATEGORIES
+                .iter()
+                .find(|category| category.id == entry.category);
+            let category_label = category.map(|category| normalize_search_text(category.label));
+            let glyph = normalize_search_text(entry.glyph);
+            let category_id = normalize_search_text(entry.category);
+            let aliases = category_search_terms(entry.category);
+            let mut total_score = 0usize;
+
+            for term in &terms {
+                let mut best = search_field_score(&glyph, term, 0)
+                    .or_else(|| search_field_score(&category_id, term, 12));
+                if let Some(label) = category_label.as_deref() {
+                    best = best.min(search_field_score(label, term, 14).unwrap_or(usize::MAX));
+                }
+                for alias in aliases {
+                    best = best.min(
+                        search_field_score(&normalize_search_text(alias), term, 16)
+                            .unwrap_or(usize::MAX),
+                    );
+                }
+                for keyword in entry.keywords {
+                    best = best.min(
+                        search_field_score(&normalize_search_text(keyword), term, 4)
+                            .unwrap_or(usize::MAX),
+                    );
+                }
+                if best == usize::MAX {
+                    return None;
+                }
+                total_score = total_score.saturating_add(best);
+            }
+            Some((total_score, index, entry))
+        })
+        .collect();
+    ranked.sort_by_key(|(score, index, _)| (*score, *index));
+    ranked.into_iter().map(|(_, _, entry)| entry)
+}
 
 
 /// Returns Unicode-defined variants belonging to a base emoji.
@@ -281,5 +318,7 @@ mod tests {
         assert!(search_emoji("grinning face").any(|entry| entry.glyph == "😀"));
         assert!(!search_emoji("grinning nonexistent").any(|entry| entry.glyph == "😀"));
         assert!(search_emoji("pizza italian").any(|entry| entry.glyph == "🍕"));
+        let ranked: Vec<_> = search_emoji("grinning face").take(3).collect();
+        assert_eq!(ranked.first().map(|entry| entry.glyph), Some("😀"));
     }
 }
