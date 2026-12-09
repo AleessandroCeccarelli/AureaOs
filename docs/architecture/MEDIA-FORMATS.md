@@ -72,7 +72,7 @@ Stickers are approved as transparent image assets for chat, notifications and ot
 | Animated sticker | GIF, APNG, animated WebP | Preserve alpha, frame timing and loop metadata; decode on the bounded media worker |
 | Vector/video sticker containers (including TGS/Lottie and WebM) | Deferred | Require separate renderer/codec, resource and licensing decisions |
 
-Sticker importers must inspect content signatures rather than trusting filename extensions. Animated assets use the shared animation limits: maximum 120 frames, validated dimensions/pixel count, bounded aggregate decoded bytes and a bounded decode queue. A rejected or unsupported asset must produce a visible fallback rather than blocking the UI. Stickers do not autoplay when outside the visible UI region; playback is driven only while the owning surface is visible.
+The `aurea_media::decode_sticker` API provides bounded decoding for static PNG and WebP stickers, preserves RGBA alpha, and explicitly rejects APNG and animated WebP rather than silently importing their first frame. GIF is not accepted by the static path and must use the dedicated animation decoder. Integration into application surfaces and visible sticker presentation remain outstanding. Sticker importers must inspect content signatures rather than trusting filename extensions. Animated assets use the shared animation limits: maximum 120 frames, validated dimensions/pixel count, bounded aggregate decoded bytes and a bounded decode queue. A rejected or unsupported asset must produce a visible fallback rather than blocking the UI. Stickers do not autoplay when outside the visible UI region; playback is driven only while the owning surface is visible.
 
 ## 5. Audio and music formats
 
