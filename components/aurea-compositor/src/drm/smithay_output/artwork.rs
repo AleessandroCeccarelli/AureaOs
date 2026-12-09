@@ -2065,11 +2065,11 @@ fn overview_panel_snapshot(
                 fill_panel_rect(&mut pixels, 220, 58, 222, 60, secondary);
                 fill_panel_rect(&mut pixels, 224, 58, 226, 60, secondary);
             }
-            let results: Vec<_> = aurea_desktop_api::emoji::picker_entries_for_category(emoji_query, emoji_category, emoji_recents)
+            let results: Vec<_> = aurea_text_services::emoji::picker_page(emoji_query, emoji_category, emoji_recents)
                 .into_iter()
                 .map(|entry| entry.glyph)
                 .collect();
-            let category_label = aurea_desktop_api::emoji::category_label(
+            let category_label = aurea_text_services::emoji::category_label(
                 emoji_category,
                 locale.language_tag(),
             );
@@ -2180,7 +2180,7 @@ fn overview_panel_snapshot(
                         fill_panel_rect(&mut pixels, x + 26, y - 17, x + 27, y + 4, accent);
                     }
                     let displayed_glyph = if index == emoji_selected_index {
-                        aurea_desktop_api::emoji::emoji_variants(glyph)
+                        aurea_text_services::emoji::variants(glyph)
                             .nth(emoji_selected_variant_index)
                             .map(|variant| variant.glyph)
                             .unwrap_or(glyph)
