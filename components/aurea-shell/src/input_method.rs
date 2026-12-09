@@ -5,7 +5,10 @@
 //
 // Private Wayland input-method client used by native Shell panels.
 
-use aurea_desktop_api::desktop_interaction::{InputMethodAvailability, InputMethodAvailabilityController};
+use aurea_desktop_api::{
+    desktop_interaction::{InputMethodAvailability, InputMethodAvailabilityController},
+    text_services::{TextInsertionOutcome, TextInsertionRequest},
+};
 
 use std::{
     io,
@@ -96,10 +99,8 @@ impl InputMethodClient {
     ///
     /// The serial is the number of input-method done events already received,
     /// as required by input-method-unstable-v2.
-    pub(crate) fn commit_text(&self, text: &str) -> bool {
-        if text.is_empty() || text.len() > 4000 || text.as_bytes().contains(&0) {
-            return false;
-        }
+    pub(crate) fn commit_text(&self, request: &TextInsertionRequest) -> TextInsertionOutcome {
+        let text = request.text();
 
         // Keep the activation state locked until both requests have been
         // queued and flushed. Otherwise Deactivate could be processed after
@@ -111,18 +112,22 @@ impl InputMethodClient {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         if !state.active {
-            return false;
+            return if state.stopping {
+                TextInsertionOutcome::Unavailable
+            } else {
+                TextInsertionOutcome::InactiveTarget
+            };
         }
         let Some(proxy) = state.proxy.as_ref() else {
-            return false;
+            return TextInsertionOutcome::Unavailable;
         };
         let Some(connection) = state.connection.as_ref() else {
-            return false;
+            return TextInsertionOutcome::Unavailable;
         };
         proxy.commit_string(text.to_owned());
         proxy.commit(state.done_serial);
         if connection.flush().is_ok() {
-            return true;
+            return TextInsertionOutcome::Accepted;
         }
 
         // A failed flush means the private protocol connection can no longer
@@ -134,7 +139,7 @@ impl InputMethodClient {
         if let Some(availability) = &state.availability {
             availability.set(InputMethodAvailability::Unavailable);
         }
-        false
+        TextInsertionOutcome::TransportFailure
     }
 
 }
