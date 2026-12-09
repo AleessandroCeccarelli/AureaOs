@@ -13,11 +13,13 @@
 mod candidate;
 mod engine;
 mod provider;
+mod path_provider;
 mod request;
 mod settings;
 
 pub use candidate::{CompletionCandidate, CompletionKind, InsertMode};
 pub use engine::{CompletionEngine, CompletionError, CompletionResult};
 pub use provider::{CompletionProvider, ProviderId, ProviderKind};
+pub use path_provider::FilesystemPathProvider;
 pub use request::{CompletionRequest, CursorPosition, ShellContext};
 pub use settings::CompletionSettings;
