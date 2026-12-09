@@ -186,6 +186,17 @@ impl EmojiPickerSearchController {
         self.selected_variant_index.store(0, std::sync::atomic::Ordering::Release);
     }
 
+    /// Clears both highlighted result and variant after an insertion request.
+    ///
+    /// The visible result order can change immediately when Shell records a
+    /// successful insertion in recents. Resetting at the shared interaction
+    /// boundary prevents a pointer-selected index from silently highlighting a
+    /// different emoji after that reorder.
+    pub fn reset_selection(&self) {
+        self.selected_index.store(0, std::sync::atomic::Ordering::Release);
+        self.selected_variant_index.store(0, std::sync::atomic::Ordering::Release);
+    }
+
     /// Returns the active variant index for the highlighted base emoji.
     pub fn selected_variant_index(&self) -> usize {
         self.selected_variant_index.load(std::sync::atomic::Ordering::Acquire)
@@ -612,6 +623,9 @@ impl DesktopInteractionSender {
                     *self.context_menu_position.write().unwrap_or_else(std::sync::PoisonError::into_inner) = None;
                     self.context_menu_open.store(false, std::sync::atomic::Ordering::Release);
                 }
+                DesktopInteraction::CommitInputText { .. } => {
+                    self.emoji_picker_search.reset_selection();
+                }
                 DesktopInteraction::ShowSnapLayouts => {
                     *self
                         .active_panel
@@ -946,6 +960,29 @@ mod tests {
         controller.move_variant_selection(2, 3);
         controller.set_query("smile");
         assert_eq!(controller.selected_variant_index(), 0);
+    }
+
+    #[test]
+    fn emoji_insertion_request_resets_pointer_and_keyboard_selection() {
+        let (sender, receiver) = desktop_interaction_channel();
+        let search = sender.emoji_picker_search_controller();
+
+        search.set_selected_index(7, 12);
+        search.move_variant_selection(2, 4);
+        sender
+            .send(DesktopInteraction::CommitInputText {
+                text: "😀".to_owned(),
+            })
+            .unwrap();
+
+        assert_eq!(search.selected_index(), 0);
+        assert_eq!(search.selected_variant_index(), 0);
+        assert_eq!(
+            receiver.try_recv(),
+            Ok(DesktopInteraction::CommitInputText {
+                text: "😀".to_owned(),
+            })
+        );
     }
 
     #[test]
