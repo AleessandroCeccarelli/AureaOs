@@ -12,7 +12,7 @@ use std::path::Path;
 
 pub use aurea_terminal_completion::{
     CompletionError, CompletionRequest, CompletionResult, CompletionSettings,
-    RecordOutcome,
+    HistoryNavigator, RecordOutcome,
 };
 use aurea_terminal_completion::{
     CompletionEngine, FilesystemPathProvider, HistoryCompletionProvider,
@@ -327,6 +327,12 @@ impl TerminalRuntime {
 
     pub fn history_len(&self) -> usize {
         self.history.len()
+    }
+
+    /// Create an independent navigator for the active input line. The
+    /// navigator snapshots matching history on first use and preserves its draft.
+    pub fn history_navigator(&self) -> HistoryNavigator {
+        HistoryNavigator::new()
     }
 
 
