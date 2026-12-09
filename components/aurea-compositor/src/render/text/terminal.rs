@@ -9,7 +9,7 @@ use std::{fs, sync::{Arc, OnceLock}};
 use fontdue::{Font, FontSettings};
 use aurea_terminal_screen::{
     CellWidth, ResolvedCellStyle, TerminalPalette, TerminalRenderLayout,
-    TerminalRenderSnapshot, TerminalRgba, TerminalSelection, SelectionPoint, UnderlineStyle,
+    TerminalRenderSnapshot, TerminalRgba, TerminalSelection, SelectionPoint, SearchResults, UnderlineStyle,
 };
 
 const REGULAR_FONT: &str = "/usr/share/fonts/aureaos/source-code-pro/SourceCodePro-Regular.ttf";
@@ -183,6 +183,7 @@ pub(crate) fn draw_terminal_snapshot(
     pixels: &mut [u8], canvas_width: usize, canvas_height: usize,
     snapshot: &TerminalRenderSnapshot, layout: &TerminalRenderLayout,
     palette: &TerminalPalette, font_size: f32, selection: Option<TerminalSelection>,
+    search: Option<&SearchResults>,
 ) -> Result<(), String> {
     let expected = canvas_width.checked_mul(canvas_height).and_then(|area| area.checked_mul(4))
         .ok_or_else(|| "Terminal canvas dimensions overflow".to_owned())?;
@@ -209,6 +210,22 @@ pub(crate) fn draw_terminal_snapshot(
             let (start, end) = if anchor <= extent { (anchor, extent) } else { (extent, anchor) };
             (local_row, placement.column) >= start && (local_row, placement.column) <= end
         });
+        let search_highlight = search.and_then(|results| {
+            results.matches().iter().enumerate().find(|(_, found)| {
+                found.start.row == placement.history_row
+                    && placement.column >= found.start.column.min(found.end.column)
+                    && placement.column <= found.start.column.max(found.end.column)
+            })
+        });
+        if let Some((index, _)) = search_highlight {
+            let is_current = search.is_some_and(|results| results.current_index() == Some(index));
+            style.background = if is_current {
+                TerminalRgba::rgb(245, 176, 65).with_alpha(190)
+            } else {
+                TerminalRgba::rgb(245, 176, 65).with_alpha(88)
+            };
+            style.foreground = TerminalRgba::rgb(28, 30, 36);
+        }
         if selected {
             style.foreground = palette.selection_foreground;
             style.background = palette.selection_background;
@@ -238,7 +255,7 @@ mod tests {
                 &aurea_terminal_screen::TerminalScreen::new(1, 1, 0).unwrap().render_snapshot(),
                 &aurea_terminal_screen::TerminalViewport::new(),
                 aurea_terminal_screen::TerminalCellMetrics::new(8.0, 16.0, 12.0).unwrap(),
-                0, 0, 8, 16).unwrap(), &TerminalPalette::default(), 14.0, None);
+                0, 0, 8, 16).unwrap(), &TerminalPalette::default(), 14.0, None, None);
         assert!(result.is_err());
         assert_eq!(pixels, vec![0; 4]);
     }
