@@ -200,6 +200,46 @@ impl ShellRuntime {
             .map(|service| service.subscribe_client_events())
     }
 
+    /// Returns one application's current clipboard grants to trusted Shell UI.
+    pub fn clipboard_client_permissions(
+        &self,
+        client: aurea_desktop_api::clipboard::ClipboardClientId,
+    ) -> Result<
+        (
+            aurea_desktop_api::clipboard::ClipboardPermission,
+            aurea_desktop_api::clipboard::ClipboardPermission,
+        ),
+        aurea_desktop_api::clipboard::ClipboardError,
+    > {
+        let service = self
+            .clipboard_service
+            .as_ref()
+            .ok_or(aurea_desktop_api::clipboard::ClipboardError::ProviderUnavailable)?;
+        aurea_desktop_api::clipboard::ClipboardProvider::client_permissions(
+            service.as_ref(),
+            client,
+        )
+    }
+
+    /// Updates one application's clipboard grants from trusted Shell UI.
+    pub fn set_clipboard_client_permissions(
+        &self,
+        client: aurea_desktop_api::clipboard::ClipboardClientId,
+        read: aurea_desktop_api::clipboard::ClipboardPermission,
+        write: aurea_desktop_api::clipboard::ClipboardPermission,
+    ) -> Result<bool, aurea_desktop_api::clipboard::ClipboardError> {
+        let service = self
+            .clipboard_service
+            .as_ref()
+            .ok_or(aurea_desktop_api::clipboard::ClipboardError::ProviderUnavailable)?;
+        aurea_desktop_api::clipboard::ClipboardProvider::set_client_permissions(
+            service.as_ref(),
+            client,
+            read,
+            write,
+        )
+    }
+
     /// Shares the process-wide text provider with this Shell runtime.
     pub(crate) fn attach_text_services(&mut self, services: TextServices) {
         self.text_services = services;
