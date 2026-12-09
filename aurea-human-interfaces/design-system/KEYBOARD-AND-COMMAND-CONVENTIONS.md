@@ -100,9 +100,13 @@ A shortcut must not silently perform an irreversible operation. Permanent deleti
 
 ## 7. Menu and command consistency
 
-Common commands must appear in consistent menu categories and use consistent wording. The menu bar follows File, Edit, View, Navigate, Window, Help; localized labels must preserve the same order and meaning.
+Every first-party application uses the same canonical menu bar in this exact order: File, Edit, View, Navigate, Window, Help. Italian labels are File, Modifica, Visualizza, Vai, Finestra, Aiuto. The common menus are not omitted or reordered; when an action is unavailable in the current context, its canonical position remains visible and disabled where appropriate.
 
-A command available from a context menu should use the same label and shortcut as its equivalent in the application menu.
+Shared commands keep the same semantic identity, menu category, label, relative order, icon meaning and shortcut across applications. A context-menu copy of a shared command uses the same label and shortcut as its menu-bar equivalent.
+
+Applications may append their own workflow-specific commands after shared commands in the relevant menu, separated by a divider. A dedicated app-specific top-level menu is allowed only for a substantial workflow and is inserted after View and before Navigate. Aurea Terminal's Tabs menu is the reference example. Its presence does not alter the six common menus.
+
+Menu shortcuts must match actual runtime bindings. Menu visibility and enabled state are presentation only; protected operations still require authorization at the service boundary.
 
 ## 8. Validation checklist
 
