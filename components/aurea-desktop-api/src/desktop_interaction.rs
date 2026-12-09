@@ -54,17 +54,8 @@ pub enum DesktopPanelKind {
 }
 
 
-/// Availability of the focused application's text-input target.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum InputMethodAvailability {
-    /// The private input-method protocol is not connected or was withdrawn.
-    #[default]
-    Unavailable,
-    /// The protocol is connected, but no text-input client is active.
-    Inactive,
-    /// A text-input client has activated the input method.
-    Active,
-}
+/// Compatibility name for the shared text-services availability contract.
+pub use crate::text_services::TextInputAvailability as InputMethodAvailability;
 
 /// Shared Shell-to-compositor input-method availability projection.
 #[derive(Debug, Clone, Default)]
