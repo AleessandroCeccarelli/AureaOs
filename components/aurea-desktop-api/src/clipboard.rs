@@ -244,9 +244,7 @@ impl ClipboardTransferSender {
                     .send_gate
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner);
-                if self.terminal.load(Ordering::Acquire)
-                    || self.cancelled.load(Ordering::Acquire)
-                {
+                if self.terminal.load(Ordering::Acquire) || self.cancelled.load(Ordering::Acquire) {
                     return Err(ClipboardError::TransferClosed);
                 }
                 self.sender.try_send(event)
