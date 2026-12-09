@@ -107,13 +107,6 @@ impl InputMethodClient {
         connection.flush().is_ok()
     }
 
-    /// Reports whether a focused application currently has text input enabled.
-    pub(crate) fn is_active(&self) -> bool {
-        self.shared
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .active
-    }
 }
 
 impl Drop for InputMethodClient {
