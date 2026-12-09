@@ -103,7 +103,7 @@ jobs:
           else
             # The compositor and desktop depend on the terminal-screen block,
             # which is intentionally deferred until Clipboard is complete.
-            cargo check -p aurea-desktop-api -p aurea-clipboard -p aurea-shell --all-targets
+            cargo check --locked -p aurea-desktop-api -p aurea-clipboard -p aurea-shell --all-targets
           fi
 
       - name: Preserve resolved Cargo lockfile for review
