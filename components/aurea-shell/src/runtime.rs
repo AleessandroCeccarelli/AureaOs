@@ -179,7 +179,7 @@ impl ShellRuntime {
             .is_some_and(|client| client.commit_text(text));
         if committed {
             if let Err(error) = self.emoji_recents.record(text) {
-                tracing::warn!(%error, "Unable to persist Emoji Picker recent item");
+                eprintln!("AureaOS: unable to persist Emoji Picker recent item: {error}");
             }
         }
         committed
