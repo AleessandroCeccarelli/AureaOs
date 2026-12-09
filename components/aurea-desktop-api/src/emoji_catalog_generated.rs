@@ -33,3 +33,5 @@ pub const EMOJI_CATALOG: &[EmojiEntry] = &[
     EmojiEntry { glyph: "🇺🇸", category: "flags", keywords: &["flag", "united states", "usa"] },
 ];
 
+
+pub const EMOJI_VARIANTS: &[EmojiVariant] = &[];
