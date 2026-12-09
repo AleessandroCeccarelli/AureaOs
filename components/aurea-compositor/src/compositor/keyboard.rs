@@ -216,26 +216,22 @@ impl AureaCompositor {
                                 search.category(),
                                 &recents,
                             );
-                            let delta = match raw {
-                                0xff51 => -1,
-                                0xff53 => 1,
-                                0xff52 => -6,
-                                0xff54 => 6,
-                                _ => 0,
-                            };
-                            search.move_selection(delta, results.len());
-                        } else if modifiers.shift && matches!(raw, 0xff51 | 0xff53) {
-                            let recents = compositor.desktop_interactions
-                                .emoji_picker_recents_controller().snapshot();
-                            let results = aurea_desktop_api::emoji::picker_entries_for_category(
-                                &search.query(),
-                                search.category(),
-                                &recents,
-                            );
-                            if let Some(entry) = results.get(search.selected_index()) {
-                                let variants = aurea_desktop_api::emoji::emoji_variants(entry.glyph).count();
-                                let delta = if raw == 0xff51 { -1 } else { 1 };
-                                search.move_variant_selection(delta, variants);
+                            if modifiers.shift && matches!(raw, 0xff51 | 0xff53) {
+                                if let Some(entry) = results.get(search.selected_index()) {
+                                    let variants = aurea_desktop_api::emoji::emoji_variants(entry.glyph).count();
+                                    let delta = if raw == 0xff51 { -1 } else { 1 };
+                                    search.move_variant_selection(delta, variants);
+                                }
+                            } else {
+                                let delta = match raw {
+                                    0xff51 => -1,
+                                    0xff53 => 1,
+                                    0xff52 => -6,
+                                    0xff54 => 6,
+                                    _ => 0,
+                                };
+                                search.reset_variant_selection();
+                                search.move_selection(delta, results.len());
                             }
                         } else if raw == 0xff0d || raw == 0xff8d {
                             let recents = compositor.desktop_interactions
