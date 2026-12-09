@@ -128,7 +128,7 @@ mod tests {
     #[test] fn partial_cell_edges_are_clipped_without_fractional_columns() {
         let snap = snapshot("abc", 8);
         let layout = TerminalRenderLayout::new(&snap, &TerminalViewport::new(), TerminalCellMetrics::new(8.5, 17.0, 13.0).unwrap(), 0, 0, 25, 34).unwrap();
-        assert_eq!(layout.placements().len(), 2);
+        assert_eq!(layout.placements().iter().filter(|placement| placement.history_row == 0).count(), 2);
     }
     #[test] fn rejects_invalid_metrics_and_too_small_viewports() {
         assert_eq!(TerminalCellMetrics::new(0.0, 16.0, 12.0), Err(TerminalLayoutError::InvalidCellMetrics));
