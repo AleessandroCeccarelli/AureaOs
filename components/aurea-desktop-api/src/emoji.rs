@@ -67,7 +67,7 @@ fn category_search_terms(category_id: &str) -> &'static [&'static str] {
         "people-body" => &[
             "people", "person", "body", "persone", "corpo", "menschen",
             "körper", "koerper", "personas", "cuerpo", "personnes",
-            "personne", "corps", "pessoas",
+            "personne", "corps", "pessoas", "pessoa",
         ],
         "animals-nature" => &[
             "animals", "nature", "animali", "natura", "tiere", "natur",
@@ -75,11 +75,11 @@ fn category_search_terms(category_id: &str) -> &'static [&'static str] {
         ],
         "food-drink" => &[
             "food", "drink", "cibo", "bevande", "essen", "trinken",
-            "comida", "bebida", "bebidas", "nourriture", "boissons",
+            "comida", "bebida", "bebidas", "nourriture", "boissons", "alimentos", "alimento",
         ],
         "travel-places" => &[
             "travel", "places", "viaggi", "luoghi", "reisen", "orte",
-            "viajes", "lugares", "voyages", "lieux", "viagens", "lugares",
+            "viajes", "lugares", "voyages", "lieux", "viagens",
         ],
         "activities" => &[
             "activities", "attività", "attivita", "aktivitäten", "actividades",
@@ -231,6 +231,10 @@ mod tests {
         assert!(search_emoji("animali").any(|entry| entry.category == "animals-nature"));
         assert!(search_emoji("bandiere").any(|entry| entry.category == "flags"));
         assert!(search_emoji("food cibo").any(|entry| entry.category == "food-drink"));
+        assert!(search_emoji("corps").any(|entry| entry.category == "people-body"));
+        assert!(search_emoji("bebidas").any(|entry| entry.category == "food-drink"));
+        assert!(search_emoji("viagens").any(|entry| entry.category == "travel-places"));
+        assert!(search_emoji("emocoes").any(|entry| entry.category == "smileys-emotion"));
     }
 
     #[test]
