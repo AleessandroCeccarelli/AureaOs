@@ -51,7 +51,27 @@ fn is_mime_token(value: &str) -> bool {
             byte.is_ascii_alphanumeric()
                 || matches!(
                     byte,
-                    b'!' | b'#' | b'
+                    33 | 35 | 36 | 37 | 38 | 39 | 42 | 43 | 45 | 46 | 94 | 95 | 96 | 124 | 126
+                )
+        })
+}
+
+fn is_mime_parameter_value(value: &str) -> bool {
+    if is_mime_token(value) {
+        return true;
+    }
+
+    value.starts_with('"')
+        && value.ends_with('"')
+        && value.len() >= 2
+        && value.as_bytes()[1..value.len() - 1]
+            .iter()
+            .all(|byte| (0x20..=0x7e).contains(byte) && **byte != 34 && **byte != 92)
+}
+
+/// Validated MIME type or legacy Wayland selection atom offered by a source.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct ClipboardMimeType(String);
 
 impl ClipboardMimeType {
     pub fn new(value: impl Into<String>) -> Result<Self, ClipboardError> {
