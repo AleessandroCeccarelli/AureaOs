@@ -19,11 +19,11 @@ use std::{
 
 use wayland_client::{
     Connection, Dispatch, EventQueue, QueueHandle,
-    globals::{GlobalList, GlobalListHandler},
-    protocol::wl_seat::WlSeat,
+    globals::{registry_queue_init, GlobalList, GlobalListContents},
+    protocol::{wl_registry, wl_seat::WlSeat},
 };
 use wayland_protocols_misc::zwp_input_method_v2::client::{
-    zwp_input_method_manager_v2::ZwpInputMethodManagerV2,
+    zwp_input_method_manager_v2::{self, ZwpInputMethodManagerV2},
     zwp_input_method_v2::{self, ZwpInputMethodV2},
 };
 
@@ -188,38 +188,47 @@ struct ClientState {
     unavailable: bool,
 }
 
-impl GlobalListHandler for ClientState {}
-
-impl Dispatch<WlSeat, ClientState> for () {
+impl Dispatch<wl_registry::WlRegistry, GlobalListContents> for ClientState {
     fn event(
-        &self,
+        _state: &mut ClientState,
+        _proxy: &wl_registry::WlRegistry,
+        _event: wl_registry::Event,
+        _data: &GlobalListContents,
+        _conn: &Connection,
+        _qh: &QueueHandle<ClientState>,
+    ) {}
+}
+
+impl Dispatch<WlSeat, ()> for ClientState {
+    fn event(
         _state: &mut ClientState,
         _proxy: &WlSeat,
         _event: wayland_client::protocol::wl_seat::Event,
+        _data: &(),
         _conn: &Connection,
         _qh: &QueueHandle<ClientState>,
     ) {
     }
 }
 
-impl Dispatch<ZwpInputMethodManagerV2, ClientState> for () {
+impl Dispatch<ZwpInputMethodManagerV2, ()> for ClientState {
     fn event(
-        &self,
         _state: &mut ClientState,
         _proxy: &ZwpInputMethodManagerV2,
-        _event: zwp_input_method_v2::zwp_input_method_manager_v2::Event,
+        _event: zwp_input_method_manager_v2::Event,
+        _data: &(),
         _conn: &Connection,
         _qh: &QueueHandle<ClientState>,
     ) {
     }
 }
 
-impl Dispatch<ZwpInputMethodV2, ClientState> for () {
+impl Dispatch<ZwpInputMethodV2, ()> for ClientState {
     fn event(
-        &self,
         state: &mut ClientState,
         _proxy: &ZwpInputMethodV2,
         event: zwp_input_method_v2::Event,
+        _data: &(),
         _conn: &Connection,
         _qh: &QueueHandle<ClientState>,
     ) {
@@ -284,12 +293,15 @@ fn run_client(
         .into_iter()
         .find(|global| global.interface == "wl_seat")
         .ok_or_else(|| io::Error::other("compositor did not advertise a Wayland seat"))?;
-    let seat = globals
-        .bind_specific::<WlSeat, _, _>(&queue_handle, seat_global.name, 1..=9, ())
-        .map_err(io::Error::other)?;
+    let seat = globals.registry().bind(
+        seat_global.name,
+        seat_global.version.min(9),
+        &queue_handle,
+        (),
+    );
 
     let manager = globals
-        .bind_singleton::<ZwpInputMethodManagerV2, _, _>(&queue_handle, 1..=1, ())
+        .bind::<ZwpInputMethodManagerV2, ClientState, _>(&queue_handle, 1..=1, ())
         .map_err(io::Error::other)?;
     let input_method = manager.get_input_method(&seat, &queue_handle, ());
 
