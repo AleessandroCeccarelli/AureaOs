@@ -16,7 +16,7 @@ use aurea_terminal_core::{
     encode_key, encode_paste, KeyCode, KeyModifiers, KeyboardMode, SessionError, SessionEvent,
     TerminalGeometry, TerminalSession, TerminalSize,
 };
-use aurea_terminal_screen::{GridError, TerminalRenderSnapshot, TerminalScreen};
+use aurea_terminal_screen::{GridError, TerminalMetadata, TerminalRenderSnapshot, TerminalScreen};
 use aurea_terminal_vt::{VtInputError, VtParser};
 
 /// Maximum number of PTY events processed by one non-blocking poll.
@@ -264,6 +264,14 @@ impl TerminalRuntime {
 
     pub fn screen(&self) -> &TerminalScreen { &self.screen }
     pub fn screen_mut(&mut self) -> &mut TerminalScreen { &mut self.screen }
+
+    /// Metadata advertised by the running shell/application through safe OSC
+    /// sequences. The frontend may use this for the tab/window title and
+    /// working-directory presentation; hyperlinks remain inert until clicked.
+    pub fn metadata(&self) -> &TerminalMetadata {
+        self.screen.metadata()
+    }
+
     pub fn snapshot(&self) -> TerminalRenderSnapshot { self.screen.render_snapshot() }
     /// Generation of the renderable screen; changes only after content or geometry updates.
     pub fn screen_revision(&self) -> u64 { self.screen_revision }
