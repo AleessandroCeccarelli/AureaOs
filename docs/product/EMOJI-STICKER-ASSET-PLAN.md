@@ -8,6 +8,18 @@ Target: Friday 11 December or Saturday 12 December 2026.
 
 Do not fetch assets from unofficial mirrors. Record the upstream revision, retrieval date, checksums and license files for every imported collection.
 
+## Unicode data and compatibility baseline
+
+- Baseline: Unicode Emoji 18.0 / UTS #51 and the matching CLDR emoji annotations and ordering.
+- Official charts: https://unicode.org/emoji/charts-18.0/
+- Official specification: https://www.unicode.org/reports/tr51/
+- Machine-readable Unicode data: https://www.unicode.org/Public/emoji/18.0/
+- Use the Unicode/CLDR top-level picker groups, in order: Smileys & Emotion; People & Body; Animals & Nature; Food & Drink; Travel & Places; Activities; Objects; Symbols; Flags.
+- "All" and "Recently used" are AureaOS convenience views, not Unicode categories.
+- Skin-tone modifiers, hair components, gender variants and ZWJ combinations are Unicode-defined components/sequences. They must be exposed as variants of their base emoji where applicable, not as invented top-level groups.
+- Import the version-matched machine-readable files (including emoji-test.txt, emoji-sequences.txt, emoji-zwj-sequences.txt and emoji-variation-sequences.txt) and CLDR short names/keywords/order. Keep the Unicode/CLDR version and source checksums pinned in the asset manifest.
+- Never claim the curated in-code sample catalog is the complete Unicode repertoire. The full catalog is generated from the pinned official data files.
+
 ## Approved upstream sources
 
 ### Noto Emoji font and static artwork
