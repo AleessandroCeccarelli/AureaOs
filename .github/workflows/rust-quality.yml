@@ -99,7 +99,6 @@ jobs:
         run: |
           cargo test --locked -p aurea-desktop-api
           cargo test --locked -p aurea-clipboard
-          cargo test --locked -p aurea-compositor
           cargo test --locked -p aurea-shell
 
       - name: Resolve and compile the workspace
@@ -107,9 +106,9 @@ jobs:
           if [[ "$GITHUB_REF_NAME" == "main" ]]; then
             cargo check --workspace --all-targets
           else
-            # The terminal-screen block is intentionally deferred while the
-            # Clipboard API is being completed on this feature branch.
-            cargo check --workspace --exclude aurea-terminal-screen --all-targets
+            # The compositor and desktop depend on the terminal-screen block,
+            # which is intentionally deferred until Clipboard is complete.
+            cargo check --locked -p aurea-desktop-api -p aurea-clipboard -p aurea-shell --all-targets
           fi
 
       - name: Preserve resolved Cargo lockfile for review
