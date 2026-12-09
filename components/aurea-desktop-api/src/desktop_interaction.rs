@@ -82,6 +82,8 @@ pub enum DesktopInteraction {
     ToggleLauncher,
     /// Toggles the shared Shell emoji, GIF and sticker picker.
     ToggleEmojiPicker,
+    /// Inserts text selected from a native Shell input panel into the focused text input.
+    CommitInputText { text: String },
     /// Requests a system power action from a Launcher control.
     PowerActionRequested {
         action: PowerAction,
