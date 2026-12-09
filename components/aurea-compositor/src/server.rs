@@ -10,6 +10,7 @@ mod client;
 #[cfg(feature = "drm")]
 mod display_configuration;
 mod display_events;
+mod text_insertion;
 #[cfg(feature = "drm")]
 mod display_inventory;
 #[cfg(feature = "drm")]

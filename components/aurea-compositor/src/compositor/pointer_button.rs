@@ -202,6 +202,7 @@ impl AureaCompositor {
                 }
                 if button == BTN_LEFT {
                     if let Some(text) = selected_text {
+                        let target = self.text_target_generation();
                         if self
                             .desktop_interactions
                             .send(DesktopInteraction::CommitInputText {
@@ -214,10 +215,11 @@ impl AureaCompositor {
                                         return;
                                     }
                                 },
+                                target,
                             })
                             .is_err()
                         {
-                            tracing::debug!("Shell input-method receiver is no longer available");
+                            tracing::debug!("Shell text insertion receiver is no longer available");
                         }
                     }
                 }

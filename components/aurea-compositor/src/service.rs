@@ -109,6 +109,7 @@ impl CompositorFactory for WaylandCompositorFactory {
         pointer_settings: std::sync::mpsc::Receiver<PointerSettingsCommand>,
         desktop_pointer_behavior: std::sync::mpsc::Receiver<DesktopPointerBehaviorCommand>,
         tiling_settings: TilingSettingsController,
+        text_insertion: aurea_desktop_api::text_services::TextInsertionReceiver,
     ) -> io::Result<Box<dyn CompositorService>> {
         let mut server = WaylandServer::new_with_primary_drm(
             &self.socket_name,
@@ -120,6 +121,7 @@ impl CompositorFactory for WaylandCompositorFactory {
             pointer_settings,
             desktop_pointer_behavior,
             tiling_settings,
+            text_insertion,
         )?;
         if let Some(state) = self.initial_trash_state {
             server.set_trash_state(state);

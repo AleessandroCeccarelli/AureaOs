@@ -14,6 +14,7 @@ use aurea_desktop_api::{
     desktop::DockPresentationController,
     desktop_interaction::desktop_interaction_channel,
     display::DisplayColorController,
+    text_services::text_insertion_channel,
     input::{
         desktop_pointer_behavior_channel, pointer_settings_channel, touchpad_settings_channel,
     },
@@ -85,6 +86,8 @@ fn run_with_shutdown_handler(
         }
     }
     runtime.attach_text_services(text_services);
+    let (text_insertion_controller, text_insertion_receiver) = text_insertion_channel();
+    runtime.attach_text_insertion_controller(text_insertion_controller);
     let (interaction_sender, interaction_receiver) = desktop_interaction_channel();
     let input_method_availability = interaction_receiver.input_method_availability_controller();
     runtime.attach_emoji_recents_controller(interaction_receiver.emoji_picker_recents_controller());
@@ -112,6 +115,7 @@ fn run_with_shutdown_handler(
             pointer_receiver,
             desktop_pointer_behavior_receiver,
             tiling_settings,
+            text_insertion_receiver,
         )?;
 
         // Transfer the private input-method capability before reporting readiness.

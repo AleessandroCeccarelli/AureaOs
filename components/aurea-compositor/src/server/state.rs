@@ -13,6 +13,7 @@ use std::{
 #[cfg(feature = "drm")]
 use aurea_desktop_api::display::DisplayColorAdjustment;
 use aurea_desktop_api::display::DisplayColorController;
+use aurea_desktop_api::text_services::TextInsertionReceiver;
 #[cfg(feature = "drm")]
 use aurea_desktop_api::input::{
     DesktopPointerBehaviorCommand, PointerSettingsCommand, TouchpadSettingsCommand,
@@ -54,6 +55,8 @@ pub(super) struct WaylandState {
     pub(super) clients: Vec<Client>,
     /// Private Shell endpoint for the compositor-authorized input-method client.
     pub(super) trusted_input_method_connection: Option<std::os::unix::net::UnixStream>,
+    /// Bounded Shell-to-Compositor text insertion requests.
+    pub(super) text_insertion_receiver: Option<TextInsertionReceiver>,
     pub(super) disconnected_clients: Arc<Mutex<Vec<ClientId>>>,
     pub(super) error: Option<io::Error>,
 

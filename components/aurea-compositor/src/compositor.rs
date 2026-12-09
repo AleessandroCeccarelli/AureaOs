@@ -91,6 +91,7 @@ mod tablet;
 mod tablet_calibration;
 mod tablet_output_mapping;
 pub(crate) mod tiling;
+mod text_focus;
 mod touchscreen;
 mod window_move_grab;
 pub(crate) mod window_placement;
@@ -129,6 +130,8 @@ pub struct AureaCompositor {
         smithay::wayland::fractional_scale::FractionalScaleManagerState,
     seat_state: SeatState<Self>,
     seat: Seat<Self>,
+    /// Compositor-owned generations for the active text-input destination.
+    text_focus: text_focus::TextFocusTracker,
     touch: Option<TouchHandle<Self>>,
     consumed_shortcut_keys: HashSet<Keycode>,
     /// Durable default Num Lock preference, independent from the active XKB layout.
@@ -228,6 +231,10 @@ impl SeatHandler for AureaCompositor {
         &mut self.seat_state
     }
 
+    fn focus_changed(&mut self, _seat: &Seat<Self>, _focused: Option<&WlSurface>) {
+        self.text_focus.keyboard_focus_changed();
+    }
+
     fn cursor_image(&mut self, _seat: &Seat<Self>, image: CursorImageStatus) {
         self.cursor_image = image;
         if matches!(&self.cursor_image, CursorImageStatus::Named(_)) {
@@ -305,6 +312,7 @@ impl AureaCompositor {
             _fractional_scale_manager_state: fractional_scale_manager_state,
             seat_state,
             seat,
+            text_focus: text_focus::TextFocusTracker::default(),
             touch: None,
             consumed_shortcut_keys: HashSet::new(),
             keyboard_num_lock_store: keyboard_num_lock_store::KeyboardNumLockStore::default(),

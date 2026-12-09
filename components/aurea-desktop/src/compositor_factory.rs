@@ -71,6 +71,7 @@ impl CompositorFactory for DesktopCompositorFactory {
         pointer_settings: std::sync::mpsc::Receiver<PointerSettingsCommand>,
         desktop_pointer_behavior: std::sync::mpsc::Receiver<DesktopPointerBehaviorCommand>,
         tiling_settings: TilingSettingsController,
+        text_insertion: aurea_desktop_api::text_services::TextInsertionReceiver,
     ) -> io::Result<Box<dyn CompositorService>> {
         // Read the initial Trash state in the desktop composition root.
         // The compositor receives only the semantic value, never filesystem access.
@@ -91,6 +92,7 @@ impl CompositorFactory for DesktopCompositorFactory {
             pointer_settings,
             desktop_pointer_behavior,
             tiling_settings,
+            text_insertion,
         )?;
         Ok(compositor)
     }

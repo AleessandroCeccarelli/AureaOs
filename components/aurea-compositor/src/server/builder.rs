@@ -13,6 +13,7 @@ use aurea_desktop_api::{
     tiling::TilingSettingsController,
 };
 use std::{os::unix::net::UnixStream, sync::mpsc::Receiver};
+use aurea_desktop_api::text_services::TextInsertionReceiver;
 
 use std::{
     io,
@@ -53,6 +54,7 @@ pub(super) fn build(
     pointer_settings_receiver: Receiver<PointerSettingsCommand>,
     desktop_pointer_behavior_receiver: Receiver<DesktopPointerBehaviorCommand>,
     tiling_settings: TilingSettingsController,
+    text_insertion_receiver: Option<TextInsertionReceiver>,
 ) -> io::Result<(EventLoop<'static, WaylandState>, WaylandState)> {
     let event_loop = EventLoop::<WaylandState>::try_new().map_err(io::Error::other)?;
 
@@ -110,6 +112,7 @@ pub(super) fn build(
         compositor,
         clients: vec![trusted_client],
         trusted_input_method_connection: Some(trusted_shell_stream),
+        text_insertion_receiver,
         disconnected_clients,
         error: None,
         display_color,

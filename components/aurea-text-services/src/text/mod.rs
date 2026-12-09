@@ -6,6 +6,8 @@
 //! Provider-independent text request validation and outcomes.
 
 pub use aurea_desktop_api::text_services::{
-    MAX_TEXT_INSERTION_BYTES, TextInputAvailability, TextInsertionError,
-    TextInsertionOutcome, TextInsertionRequest, TextTargetGeneration,
+    MAX_PENDING_TEXT_INSERTIONS, MAX_TEXT_INSERTION_BYTES, TextInputAvailability, TextInsertionError,
+    text_insertion_channel, TextInsertionCommand, TextInsertionController,
+    TextInsertionOutcome, TextInsertionReceiver, TextInsertionRequest, TextInsertionResponse,
+    TextTargetGeneration,
 };

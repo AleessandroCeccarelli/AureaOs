@@ -24,6 +24,7 @@ use aurea_desktop_api::{
     input::{DesktopPointerBehaviorCommand, PointerSettingsCommand, TouchpadSettingsCommand},
 };
 use smithay::reexports::calloop::EventLoop;
+use aurea_desktop_api::text_services::TextInsertionReceiver;
 #[cfg(feature = "drm")]
 use std::sync::mpsc::Receiver;
 
@@ -71,6 +72,7 @@ impl WaylandServer {
             pointer_settings,
             desktop_pointer_behavior,
             TilingSettingsController::default(),
+            None,
         );
 
         #[cfg(not(feature = "drm"))]
@@ -83,6 +85,7 @@ impl WaylandServer {
             pointer_settings,
             desktop_pointer_behavior,
             TilingSettingsController::default(),
+            None,
         );
 
         let (event_loop, state) = parts?;
@@ -110,6 +113,7 @@ impl WaylandServer {
             pointer_settings,
             desktop_pointer_behavior,
             TilingSettingsController::default(),
+            None,
         )
     }
 
@@ -125,6 +129,7 @@ impl WaylandServer {
         pointer_settings: Receiver<PointerSettingsCommand>,
         desktop_pointer_behavior: Receiver<DesktopPointerBehaviorCommand>,
         tiling_settings: TilingSettingsController,
+        text_insertion: TextInsertionReceiver,
     ) -> io::Result<Self> {
         let mut drm_session = session::create_session()?;
         let drm_device = session::open_primary_device(&mut drm_session, seat)?;
@@ -140,6 +145,7 @@ impl WaylandServer {
             pointer_settings,
             desktop_pointer_behavior,
             tiling_settings,
+            Some(text_insertion),
         )
     }
 
@@ -165,6 +171,7 @@ impl WaylandServer {
             pointer_settings,
             desktop_pointer_behavior,
             TilingSettingsController::default(),
+            None,
         )
     }
 
@@ -225,6 +232,7 @@ impl WaylandServer {
         pointer_settings: Receiver<PointerSettingsCommand>,
         desktop_pointer_behavior: Receiver<DesktopPointerBehaviorCommand>,
         tiling_settings: TilingSettingsController,
+        text_insertion: Option<TextInsertionReceiver>,
     ) -> io::Result<Self> {
         let (event_loop, state) = super::builder::build(
             socket_name,
@@ -237,6 +245,7 @@ impl WaylandServer {
             pointer_settings,
             desktop_pointer_behavior,
             tiling_settings,
+            text_insertion,
         )?;
 
         Ok(Self { event_loop, state })
@@ -419,6 +428,7 @@ impl WaylandServer {
                     .dispatch(dispatch_interval, &mut self.state)
                     .map_err(io::Error::other)?;
 
+                super::text_insertion::process_requests(&mut self.state);
                 self.state.compositor.poll_animated_media();
 
                 #[cfg(feature = "drm")]

@@ -305,6 +305,7 @@ impl AureaCompositor {
                                     .to_owned();
                                 search.set_selected_index(0, results.len());
                                 search.reset_variant_selection();
+                                let target = compositor.text_target_generation();
                                 let _ = compositor.desktop_interactions.send(
                                     aurea_desktop_api::desktop_interaction::DesktopInteraction::CommitInputText {
                                         selection: match aurea_desktop_api::emoji::EmojiSelection::from_glyph(text) {
@@ -314,6 +315,7 @@ impl AureaCompositor {
                                                 return FilterResult::Intercept(());
                                             }
                                         },
+                                        target,
                                     },
                                 );
                             }
