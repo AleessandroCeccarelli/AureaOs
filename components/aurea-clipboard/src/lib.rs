@@ -119,6 +119,7 @@ impl ClipboardProvider for ClipboardService {
             Arc::clone(&offer.source)
         };
 
+        let mime_type = mime_type.clone();
         let (sender, stream) = clipboard_read_stream();
         thread::Builder::new()
             .name("aurea-clipboard-read".to_owned())
