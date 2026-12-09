@@ -5,7 +5,7 @@
 - Product target: AureaOS Roma 1.0.
 - Runtime target: Fedora Linux 45, x86_64, native Wayland session only.
 - Language: Rust.
-- Status: implementation plan; the application and its runtime are not yet implemented.
+- Status: terminal core/runtime partially implemented; native Wayland application shell and window presentation are still pending.
 
 ## Product commitment
 
@@ -50,6 +50,24 @@ These candidates are deliberately separated: PTY/process lifecycle, VT parsing a
 - No arbitrary line-count limit on copy. Large clipboard payloads use incremental Wayland transfer and never block the UI. Resource failures are explicit; no silent truncation.
 - Keyboard-first navigation, accessible labels/focus, scalable font and light/dark theme.
 - Clear process exit status, restart/new-tab behavior and reliable cleanup on window close, logout and compositor shutdown.
+
+## Window presentation and motion
+
+Aurea Terminal must use the shared AureaOS compositor window-transition system. The effect belongs to the Wayland toplevel presentation, never to the PTY worker or terminal process.
+
+The visual target is restrained Windows 11-style motion: polished, quick and almost imperceptible during normal use. It must not bounce, overshoot, wobble, flash or delay interaction.
+
+- **Open:** fade from transparent to fully visible while scaling gently from 0.985 to 1.0; target duration 180–200 ms.
+- **Close:** fade out while scaling gently from 1.0 to 0.99; target duration 140–160 ms.
+- **Easing:** monotonic ease-out on entry and ease-in on exit; no spring or elastic curve.
+- **Origin:** keep the window's final geometry and center stable. Do not make the window chase the pointer or animate from an arbitrary screen corner.
+- **Reduced motion:** honor the system accessibility preference. When enabled, skip scale and use either no transition or a very short opacity-only change.
+- **Frame scheduling:** request frames only while a transition is active; stop immediately on completion, output removal or surface destruction.
+- **Lifecycle safety:** closing starts PTY/process shutdown asynchronously at once. The compositor may finish the short visual exit before unmapping the surface, but the animation must never hold a worker, wait on a child process, block the event loop or delay resource release.
+- **Failure fallback:** if animation state cannot be allocated or a frame is missed, show/hide the window immediately. Animation failure must never crash the compositor or leave an invisible mapped window.
+- **Consistency:** use the same shared timing/easing tokens for other application windows; do not implement a terminal-only animation fork.
+
+The current compositor already has animation scheduling for selected desktop elements, but a general toplevel enter/exit transition is not yet implemented. This specification is therefore a product requirement, not a claim that the terminal window already animates. Implement it in the compositor/window presentation layer when the native Wayland application shell is integrated.
 
 ## Process and resource model
 
