@@ -44,18 +44,61 @@ include!("emoji_catalog_generated.rs");
 /// Returns catalog entries matching a query without allocating or changing
 /// the user's query. Empty/whitespace-only queries return the full catalog.
 pub fn search_emoji(query: &str) -> impl Iterator<Item = &'static EmojiEntry> + '_ {
-    let query = query.trim().to_lowercase();
+    let terms: Vec<String> = query
+        .split_whitespace()
+        .map(str::to_lowercase)
+        .collect();
     EMOJI_CATALOG.iter().filter(move |entry| {
-        query.is_empty()
-            || entry.glyph.contains(query.as_str())
-            || entry.category.contains(query.as_str())
-            || EMOJI_CATEGORIES.iter()
-                .find(|category| category.id == entry.category)
-                .is_some_and(|category| category.label.to_lowercase().contains(query.as_str()))
-            || entry.keywords.iter().any(|keyword| keyword.contains(query.as_str()))
+        terms.is_empty()
+            || terms.iter().all(|term| {
+                entry.glyph.contains(term)
+                    || entry.category.contains(term)
+                    || EMOJI_CATEGORIES
+                        .iter()
+                        .find(|category| category.id == entry.category)
+                        .is_some_and(|category| category.label.to_lowercase().contains(term))
+                    || entry.keywords.iter().any(|keyword| keyword.contains(term))
+            })
     })
 }
 
+
+
+/// Returns a category label in the active AureaOS interface language.
+///
+/// Search keywords are multilingual and independent of this presentation
+/// label, so users can search with imported CLDR languages while keeping the
+/// desktop's selected language unchanged.
+pub fn category_label(category_id: &str, language_tag: &str) -> &'static str {
+    let language = language_tag
+        .split(['-', '_'])
+        .next()
+        .unwrap_or("en")
+        .to_ascii_lowercase();
+    let index = EMOJI_CATEGORIES
+        .iter()
+        .position(|category| category.id == category_id)
+        .unwrap_or(0);
+    const LABELS: [[&str; 10]; 7] = [
+        ["Tutte", "Faccine ed emozioni", "Persone e corpo", "Animali e natura", "Cibo e bevande", "Viaggi e luoghi", "Attività", "Oggetti", "Simboli", "Bandiere"],
+        ["All", "Smileys & Emotion", "People & Body", "Animals & Nature", "Food & Drink", "Travel & Places", "Activities", "Objects", "Symbols", "Flags"],
+        ["Alle", "Smileys & Emotion", "Menschen & Körper", "Tiere & Natur", "Essen & Trinken", "Reisen & Orte", "Aktivitäten", "Objekte", "Symbole", "Flaggen"],
+        ["Tout", "Smileys et émotions", "Personnes et corps", "Animaux et nature", "Nourriture et boissons", "Voyages et lieux", "Activités", "Objets", "Symboles", "Drapeaux"],
+        ["Todas", "Caras y emociones", "Personas y cuerpo", "Animales y naturaleza", "Comida y bebida", "Viajes y lugares", "Actividades", "Objetos", "Símbolos", "Banderas"],
+        ["Tudo", "Smileys e emoções", "Pessoas e corpo", "Animais e natureza", "Comida e bebida", "Viagens e lugares", "Atividades", "Objetos", "Símbolos", "Bandeiras"],
+        ["All", "Smileys & Emotion", "People & Body", "Animals & Nature", "Food & Drink", "Travel & Places", "Activities", "Objects", "Symbols", "Flags"],
+    ];
+    let locale_index = match language.as_str() {
+        "it" => 0,
+        "de" => 2,
+        "fr" => 3,
+        "es" => 4,
+        "pt" => 5,
+        "en" => 6,
+        _ => 1,
+    };
+    LABELS[locale_index][index]
+}
 
 /// Builds the exact visible picker order: matching search results, or recent
 /// emoji followed by the remaining catalog when the query is empty.
