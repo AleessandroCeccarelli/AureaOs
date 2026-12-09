@@ -36,6 +36,16 @@ Keep hardware input separate from command execution:
 
 Keep each layer small and single-purpose. Do not place hardware-specific tables, service operations and keyboard event filtering in one large keyboard handler.
 
+## Standard Emoji hardware key
+
+The dedicated Emoji control is not a Logitech-only feature. The USB HID Usage Tables define Consumer Page (0x0C), usage 0x0D9, **Invoke/Dismiss Emoji Picker** (HUTRR101). The Linux HID input layer maps this usage to the standard evdev keycode `KEY_EMOJI_PICKER` (0x249). AureaOS must consume that semantic key through the normal Linux input/libinput path; it must not identify the feature by Logitech vendor/product IDs or by a printed keycap label.
+
+The key may be absent, may be exposed only through a vendor-specific report, or may be translated by firmware. Support is therefore capability-based: handle `KEY_EMOJI_PICKER` when the kernel exposes it, and do not claim that every Emoji-labelled key is standardized. Vendor-specific fallback mappings belong in a separate, documented compatibility layer and must never guess from device identity alone.
+
+The same picker must also be available through the default global shortcut `Super+.` (Super+Period). Both entry points dispatch one shell-owned semantic action, **ToggleEmojiPicker**. The picker should open only when a text-entry context can accept insertion; otherwise it may offer browsing/copying without injecting text into an unrelated surface. Press/repeat events must not open multiple instances. A key release must be consumed consistently when its press was consumed.
+
+The picker is an AureaOS shell surface, not a keyboard-driver feature. It should provide emoji search/categories/recent items and, as the media pipeline is integrated, GIF and sticker discovery. Selection must insert through the focused Wayland text-input path where supported; clipboard insertion is a controlled fallback, not the primary architecture. The same shell surface and action are used by dedicated hardware keys and the keyboard shortcut.
+
 ## Expected behavior
 
 | Hardware action | Semantic destination |
