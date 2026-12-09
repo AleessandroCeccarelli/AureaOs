@@ -231,6 +231,7 @@ pub struct ClipboardTransferSender {
     completed: Arc<AtomicBool>,
     cancelled: Arc<AtomicBool>,
     cancellation_error: Arc<Mutex<Option<ClipboardError>>>,
+    transferred_bytes: Arc<AtomicU64>,
     send_gate: Arc<Mutex<()>>,
 }
 
@@ -242,6 +243,7 @@ impl Clone for ClipboardTransferSender {
             completed: Arc::clone(&self.completed),
             cancelled: Arc::clone(&self.cancelled),
             cancellation_error: Arc::clone(&self.cancellation_error),
+            transferred_bytes: Arc::clone(&self.transferred_bytes),
             send_gate: Arc::clone(&self.send_gate),
         }
     }
@@ -254,6 +256,7 @@ impl ClipboardTransferSender {
         if bytes.is_empty() || bytes.len() > MAX_CLIPBOARD_CHUNK_BYTES {
             return Err(ClipboardError::ChunkTooLarge);
         }
+        let bytes_len = bytes.len();
         let mut event = ClipboardTransferEvent::Chunk(bytes);
         loop {
             let result = {
@@ -264,7 +267,19 @@ impl ClipboardTransferSender {
                 if self.terminal.load(Ordering::Acquire) || self.cancelled.load(Ordering::Acquire) {
                     return Err(ClipboardError::TransferClosed);
                 }
-                self.sender.try_send(event)
+                let next_total = self
+                    .transferred_bytes
+                    .load(Ordering::Acquire)
+                    .checked_add(bytes_len as u64)
+                    .filter(|total| *total <= MAX_CLIPBOARD_TRANSFER_BYTES)
+                    .ok_or(ClipboardError::TransferTooLarge)?;
+                match self.sender.try_send(event) {
+                    Ok(()) => {
+                        self.transferred_bytes.store(next_total, Ordering::Release);
+                        Ok(())
+                    }
+                    Err(error) => Err(error),
+                }
             };
 
             match result {
@@ -294,8 +309,15 @@ impl ClipboardTransferSender {
         if self.terminal.load(Ordering::Acquire) || self.cancelled.load(Ordering::Acquire) {
             return Err(ClipboardError::TransferClosed);
         }
+        let next_total = self
+            .transferred_bytes
+            .load(Ordering::Acquire)
+            .checked_add(bytes.len() as u64)
+            .filter(|total| *total <= MAX_CLIPBOARD_TRANSFER_BYTES)
+            .ok_or(ClipboardError::TransferTooLarge)?;
         self.sender
             .try_send(ClipboardTransferEvent::Chunk(bytes))
+            .map(|()| self.transferred_bytes.store(next_total, Ordering::Release))
             .map_err(map_send_error)
     }
 
@@ -382,6 +404,7 @@ pub fn clipboard_read_stream() -> (ClipboardTransferSender, ClipboardReadStream)
     let (sender, receiver) = mpsc::sync_channel(CLIPBOARD_TRANSFER_QUEUE_CHUNKS);
     let cancelled = Arc::new(AtomicBool::new(false));
     let cancellation_error = Arc::new(Mutex::new(None));
+    let transferred_bytes = Arc::new(AtomicU64::new(0));
     (
         ClipboardTransferSender {
             sender,
@@ -389,6 +412,7 @@ pub fn clipboard_read_stream() -> (ClipboardTransferSender, ClipboardReadStream)
             completed: Arc::new(AtomicBool::new(false)),
             cancelled: Arc::clone(&cancelled),
             cancellation_error: Arc::clone(&cancellation_error),
+            transferred_bytes: Arc::clone(&transferred_bytes),
             send_gate: Arc::new(Mutex::new(())),
         },
         ClipboardReadStream {
