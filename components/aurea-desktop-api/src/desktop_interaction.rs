@@ -66,7 +66,9 @@ impl EmojiPickerSearchController {
     /// Replaces the active search query, bounded to avoid untrusted growth.
     pub fn set_query(&self, query: impl AsRef<str>) {
         let query = query.as_ref();
-        let bounded: String = query.chars().take(64).collect();
+        let bounded: String = unicode_segmentation::UnicodeSegmentation::graphemes(query, true)
+            .take(64)
+            .collect();
         *self.query.write().unwrap_or_else(std::sync::PoisonError::into_inner) = bounded;
         self.selected_index.store(0, std::sync::atomic::Ordering::Release);
         self.selected_variant_index.store(0, std::sync::atomic::Ordering::Release);
