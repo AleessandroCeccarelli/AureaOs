@@ -128,6 +128,7 @@ pub struct AureaCompositor {
     _input_method_manager_state: InputMethodManagerState,
     data_device_state: smithay::wayland::selection::data_device::DataDeviceState,
     clipboard_provider: Option<Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>>,
+    clipboard_clients: HashMap<ClientId, aurea_desktop_api::clipboard::ClipboardClientId>,
     _text_input_manager_state: TextInputManagerState,
     _fractional_scale_manager_state:
         smithay::wayland::fractional_scale::FractionalScaleManagerState,
@@ -320,6 +321,7 @@ impl AureaCompositor {
             _input_method_manager_state: input_method_manager_state,
             data_device_state,
             clipboard_provider,
+            clipboard_clients: HashMap::new(),
             _text_input_manager_state: text_input_manager_state,
             _fractional_scale_manager_state: fractional_scale_manager_state,
             seat_state,
@@ -404,6 +406,37 @@ impl AureaCompositor {
     /// Returns the shared session clipboard provider, when supplied by the Shell.
     pub(crate) fn clipboard_provider(&self) -> Option<Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>> {
         self.clipboard_provider.as_ref().map(Arc::clone)
+    }
+
+    /// Maps a Wayland client identity to a provider-issued clipboard capability.
+    pub(crate) fn clipboard_client_id(
+        &mut self,
+        client_id: ClientId,
+    ) -> Option<aurea_desktop_api::clipboard::ClipboardClientId> {
+        if let Some(id) = self.clipboard_clients.get(&client_id) {
+            return Some(*id);
+        }
+        let provider = self.clipboard_provider.as_ref()?;
+        let id = provider.register_client().ok()?;
+        self.clipboard_clients.insert(client_id, id);
+        Some(id)
+    }
+
+    /// Drops broker capabilities when their Wayland clients disconnect.
+    pub(crate) fn prune_clipboard_clients(&mut self) {
+        let disconnected = self
+            .clipboard_clients
+            .keys()
+            .copied()
+            .filter(|client| self.display_handle.get_client(*client).is_err())
+            .collect::<Vec<_>>();
+        if let Some(provider) = self.clipboard_provider.as_ref() {
+            for client in disconnected {
+                if let Some(id) = self.clipboard_clients.remove(&client) {
+                    provider.unregister_client(id);
+                }
+            }
+        }
     }
 
     /// Returns Smithay's Wayland data-device protocol state.
