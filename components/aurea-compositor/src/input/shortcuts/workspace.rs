@@ -41,6 +41,16 @@ pub(super) fn resolve(keysym: u32, modifiers: ModifiersState) -> Option<Shortcut
         return Some(ShortcutAction::ShowOverview);
     }
 
+    // Super+. opens the system Emoji picker without consuming ordinary period input.
+    if keysym == 0x002e
+        && modifiers.logo
+        && !modifiers.ctrl
+        && !modifiers.alt
+        && !modifiers.shift
+    {
+        return Some(ShortcutAction::ToggleEmojiPicker);
+    }
+
     // Standalone Super is resolved on key release by the keyboard input path.
     // The initial key-down is held pending so modified chords remain available.
     if matches!(keysym, keysyms::KEY_Super_L | keysyms::KEY_Super_R)
