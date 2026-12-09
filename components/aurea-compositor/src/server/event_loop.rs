@@ -392,14 +392,24 @@ impl WaylandServer {
 
                 // Poll a pending wallpaper decode promptly without requesting
                 // redundant frames while the current background is still valid.
-                let dispatch_interval = if animation_active || wallpaper_decode_pending {
+                let mut dispatch_interval = if animation_active || wallpaper_decode_pending {
                     Duration::from_millis(16)
                 } else {
                     Duration::from_millis(100)
                 };
+                // Animated UI assets wake the loop at their actual frame boundary.
+                // The ordinary 100 ms idle cap still services pending decode results.
+                if let Some(deadline) = self.state.compositor.next_animated_media_deadline() {
+                    let until_frame = deadline
+                        .saturating_duration_since(std::time::Instant::now())
+                        .max(Duration::from_millis(1));
+                    dispatch_interval = dispatch_interval.min(until_frame);
+                }
                 self.event_loop
                     .dispatch(dispatch_interval, &mut self.state)
                     .map_err(io::Error::other)?;
+
+                self.state.compositor.poll_animated_media();
 
                 #[cfg(feature = "drm")]
                 super::display_configuration::process_requests(&mut self.state);
