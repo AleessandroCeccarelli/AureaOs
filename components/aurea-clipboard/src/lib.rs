@@ -592,6 +592,7 @@ impl ClipboardProvider for ClipboardService {
         &self,
         client: ClipboardClientId,
     ) -> Result<Option<ClipboardOffer>, ClipboardError> {
+        self.prune_invalid_offer(None);
         let state = self
             .state
             .read()
