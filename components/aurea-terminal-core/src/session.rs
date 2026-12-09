@@ -12,6 +12,7 @@ use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::mpsc::{self, Receiver, SyncSender, TrySendError};
 use std::thread;
 use std::time::Duration;
+use std::sync::{Arc, Mutex};
 
 use crate::{PtyPair, SessionError, SessionResult, TerminalSize};
 
@@ -26,14 +27,16 @@ pub enum SessionEvent {
     Output(Vec<u8>),
     OutputClosed,
     OutputError(String),
+    Exited(ExitStatus),
 }
 
 /// One independent shell process, PTY and pair of bounded I/O pipelines.
 pub struct TerminalSession {
-    child: Child,
+    child: Option<Child>,
     pty: PtyPair,
     input: SyncSender<Vec<u8>>,
     output: Receiver<SessionEvent>,
+    output_tx: SyncSender<SessionEvent>,
     closed: bool,
 }
 
@@ -97,12 +100,12 @@ impl TerminalSession {
         let master_writer = pty.master().try_clone()?;
 
         let (output_tx, output) = mpsc::sync_channel(OUTPUT_QUEUE_DEPTH);
-        spawn_output_worker(master_reader, output_tx);
+        spawn_output_worker(master_reader, output_tx.clone());
 
         let (input, input_rx) = mpsc::sync_channel(INPUT_QUEUE_DEPTH);
         spawn_input_worker(master_writer, input_rx);
 
-        Ok(Self { child, pty, input, output, closed: false })
+        Ok(Self { child: Some(child), pty, input, output, output_tx, closed: false })
     }
 
     /// Queue input without blocking the graphical event loop.
@@ -135,37 +138,52 @@ impl TerminalSession {
 
     /// Poll the child without blocking the UI thread.
     pub fn try_wait(&mut self) -> SessionResult<Option<ExitStatus>> {
-        self.child.try_wait().map_err(SessionError::from)
+        match self.child.as_mut() {
+            Some(child) => {
+                let status = child.try_wait().map_err(SessionError::from)?;
+                if status.is_some() { self.child.take(); }
+                Ok(status)
+            }
+            None => Ok(None),
+        }
     }
 
-    /// Request graceful termination, then reap the child.
+    /// Request session shutdown without waiting on the graphical event loop.
+    ///
+    /// A dedicated reaper owns the child after this call and performs bounded
+    /// SIGHUP → SIGTERM → SIGKILL escalation before reaping it.
     pub fn close(&mut self) -> SessionResult<()> {
         if self.closed { return Ok(()); }
         self.closed = true;
-        if self.child.try_wait()?.is_none() {
-            // SIGHUP mirrors the controlling-terminal hangup used by terminal
-            // emulators when a tab is closed.
-            let result = unsafe { libc::kill(-(self.child.id() as libc::pid_t), libc::SIGHUP) };
-            if result == -1 {
-                let error = io::Error::last_os_error();
-                if error.raw_os_error() != Some(libc::ESRCH) {
-                    let _ = self.child.kill();
-                }
-            }
-            for _ in 0..20 {
-                if self.child.try_wait()?.is_some() { return Ok(()); }
-                thread::sleep(Duration::from_millis(25));
-            }
-            if self.child.try_wait()?.is_none() {
-                let _ = unsafe { libc::kill(-(self.child.id() as libc::pid_t), libc::SIGTERM) };
-                for _ in 0..10 {
-                    if self.child.try_wait()?.is_some() { return Ok(()); }
-                    thread::sleep(Duration::from_millis(25));
-                }
-                let _ = unsafe { libc::kill(-(self.child.id() as libc::pid_t), libc::SIGKILL) };
-                self.child.wait()?;
-            }
+
+        let Some(mut child) = self.child.take() else {
+            return Ok(());
+        };
+        if child.try_wait()?.is_some() {
+            return Ok(());
         }
+
+        let child_slot = Arc::new(Mutex::new(Some(child)));
+        let worker_slot = Arc::clone(&child_slot);
+        let exit_tx = self.output_tx.clone();
+
+        let worker = thread::Builder::new()
+            .name("aurea-terminal-reaper".into())
+            .spawn(move || {
+                let Some(mut child) = worker_slot.lock().ok().and_then(|mut slot| slot.take()) else {
+                    return;
+                };
+                reap_child(&mut child, &exit_tx);
+            });
+
+        if let Err(error) = worker {
+            if let Ok(mut slot) = child_slot.lock() {
+                self.child = slot.take();
+            }
+            self.closed = false;
+            return Err(SessionError::Io(error));
+        }
+
         Ok(())
     }
 }
@@ -173,6 +191,39 @@ impl TerminalSession {
 impl Drop for TerminalSession {
     fn drop(&mut self) {
         let _ = self.close();
+    }
+}
+
+fn reap_child(child: &mut Child, events: &SyncSender<SessionEvent>) {
+    let process_group = -(child.id() as libc::pid_t);
+    let _ = unsafe { libc::kill(process_group, libc::SIGHUP) };
+
+    for _ in 0..20 {
+        match child.try_wait() {
+            Ok(Some(status)) => {
+                let _ = events.send(SessionEvent::Exited(status));
+                return;
+            }
+            Ok(None) => thread::sleep(Duration::from_millis(25)),
+            Err(_) => break,
+        }
+    }
+
+    let _ = unsafe { libc::kill(process_group, libc::SIGTERM) };
+    for _ in 0..10 {
+        match child.try_wait() {
+            Ok(Some(status)) => {
+                let _ = events.send(SessionEvent::Exited(status));
+                return;
+            }
+            Ok(None) => thread::sleep(Duration::from_millis(25)),
+            Err(_) => break,
+        }
+    }
+
+    let _ = unsafe { libc::kill(process_group, libc::SIGKILL) };
+    if let Ok(status) = child.wait() {
+        let _ = events.send(SessionEvent::Exited(status));
     }
 }
 
