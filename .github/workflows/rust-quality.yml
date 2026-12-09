@@ -95,11 +95,14 @@ jobs:
       - name: Enforce AureaOS platform dependency boundaries
         run: bash tools/architecture/check-platform-boundaries.sh
 
-      - name: Run focused Clipboard, Text Services and desktop integration tests
-        run: |
-          cargo test --locked -p aurea-desktop-api
-          cargo test --locked -p aurea-clipboard
-          cargo test --locked -p aurea-shell
+      - name: Preserve resolved Cargo lockfile for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aureaos-cargo-lockfile
+          path: Cargo.lock
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Resolve and compile the workspace
         run: |
@@ -108,7 +111,7 @@ jobs:
           else
             # The compositor and desktop depend on the terminal-screen block,
             # which is intentionally deferred until Clipboard is complete.
-            cargo check --locked -p aurea-desktop-api -p aurea-clipboard -p aurea-shell --all-targets
+            cargo check -p aurea-desktop-api -p aurea-clipboard -p aurea-shell --all-targets
           fi
 
       - name: Preserve resolved Cargo lockfile for review
@@ -119,6 +122,12 @@ jobs:
           path: Cargo.lock
           if-no-files-found: error
           retention-days: 7
+
+      - name: Run focused Clipboard, Text Services and desktop integration tests
+        run: |
+          cargo test --locked -p aurea-desktop-api
+          cargo test --locked -p aurea-clipboard
+          cargo test --locked -p aurea-shell
 
       - name: Run focused Text Services integration tests
         run: cargo test --locked -p aurea-text-services
