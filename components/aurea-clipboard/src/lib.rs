@@ -649,7 +649,7 @@ mod tests {
 
         service.unregister_client(writer);
         assert!(service.snapshot().offer.is_none());
-        assert!(!service.client_can_read(reader));
+        assert!(service.client_can_read(reader));
         assert!(matches!(
             service.set_client_permissions(
                 writer,
@@ -692,6 +692,34 @@ mod tests {
         assert!(service
             .write_for(other, offer(), Arc::new(BytesSource(vec![2])))
             .is_ok());
+    }
+
+    #[test]
+    fn per_client_read_revocation_cancels_only_that_clients_active_transfer() {
+        let service = ClipboardService::new();
+        let writer = service.register_client().unwrap();
+        let reader = service.register_client().unwrap();
+        let id = service
+            .write_for(writer, offer(), Arc::new(CancellationAwareSource))
+            .unwrap();
+        let mime = ClipboardMimeType::new("text/plain;charset=utf-8").unwrap();
+        let stream = service.read_for(reader, id, &mime).unwrap();
+
+        service
+            .set_client_permissions(
+                reader,
+                ClipboardPermission::Denied,
+                ClipboardPermission::Granted,
+            )
+            .unwrap();
+
+        assert_eq!(
+            stream.recv_timeout(Duration::from_secs(1)).unwrap(),
+            ClipboardTransferEvent::Failed(ClipboardError::PermissionDenied)
+        );
+        assert!(service.client_can_read(writer));
+        assert!(!service.client_can_read(reader));
+        assert_eq!(service.snapshot().offer.unwrap().id(), id);
     }
 
     #[test]
