@@ -17,6 +17,7 @@ mod pty;
 mod screen;
 mod session;
 mod vt;
+mod welcome;
 
 pub use decoder::Utf8Decoder;
 pub use dimensions::TerminalSize;
@@ -26,3 +27,4 @@ pub use pty::PtyPair;
 pub use screen::{Cell, CellStyle, TerminalColor, TerminalScreen};
 pub use session::{SessionEvent, TerminalSession};
 pub use vt::{TerminalModes, VtEmulator};
+pub use welcome::SystemSummary;
