@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# AureaOS — Aurea Terminal Core
+# Copyright (C) 2026 Alessandro Ceccarelli
+
+[package]
+name = "aurea-terminal-core"
+version = "0.1.0"
+edition = "2024"
+description = "Platform-isolated PTY sessions and terminal process lifecycle for AureaOS"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+libc = "0.2"
