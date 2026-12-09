@@ -23,6 +23,8 @@ pub const MAX_CLIPBOARD_MIME_TYPES: usize = 32;
 pub const MAX_CLIPBOARD_MIME_TYPE_BYTES: usize = 255;
 /// Maximum size of one transfer chunk.
 pub const MAX_CLIPBOARD_CHUNK_BYTES: usize = 64 * 1024;
+/// Maximum total size of one clipboard transfer (256 MiB).
+pub const MAX_CLIPBOARD_TRANSFER_BYTES: u64 = 256 * 1024 * 1024;
 /// Bounded in-flight chunks per transfer (at most 512 KiB per direction).
 pub const CLIPBOARD_TRANSFER_QUEUE_CHUNKS: usize = 8;
 
@@ -434,16 +436,23 @@ pub trait ClipboardProvider: Send + Sync {
 
     fn snapshot(&self) -> ClipboardSnapshot;
 
-    /// Starts an asynchronous, bounded read of one offered representation.
-    ///
-    /// The provider writes chunks from a worker/native transfer source. The
-    /// caller consumes the returned stream on a worker and handles completion
-    /// or failure explicitly; no silent truncation is permitted.
+    /// Starts an asynchronous read for a trusted in-process caller.
     fn read(
         &self,
         offer: ClipboardOfferId,
         mime_type: &ClipboardMimeType,
     ) -> Result<ClipboardReadStream, ClipboardError>;
+
+    /// Starts an asynchronous read on behalf of one authenticated Wayland client.
+    fn read_for(
+        &self,
+        client: ClipboardClientId,
+        offer: ClipboardOfferId,
+        mime_type: &ClipboardMimeType,
+    ) -> Result<ClipboardReadStream, ClipboardError>;
+
+    /// Identifies the client that owns the current offer, if it is application-owned.
+    fn current_offer_owner(&self) -> Option<ClipboardClientId>;
 
     /// Replaces the active selection with a new MIME offer.
     ///
