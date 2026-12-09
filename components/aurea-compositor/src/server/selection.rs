@@ -18,7 +18,10 @@ use aurea_desktop_api::clipboard::{
 use smithay::{
     delegate_data_device,
     input::Seat,
-    reexports::wayland_server::protocol::wl_surface::WlSurface,
+    reexports::wayland_server::{
+        backend::ClientId,
+        protocol::wl_surface::WlSurface,
+    },
     wayland::selection::{
         SelectionHandler, SelectionTarget,
         data_device::{
@@ -100,11 +103,21 @@ impl SelectionHandler for AureaCompositor {
             return;
         }
 
+        self.prune_clipboard_clients();
         let Some(provider) = self.clipboard_provider() else {
             return;
         };
 
         let Some(source) = source else {
+            let _ = provider.clear();
+            return;
+        };
+
+        let Some(wayland_client) = source.client_id() else {
+            let _ = provider.clear();
+            return;
+        };
+        let Some(clipboard_client) = self.clipboard_client_id(wayland_client) else {
             let _ = provider.clear();
             return;
         };
@@ -135,11 +148,26 @@ impl SelectionHandler for AureaCompositor {
         };
 
         let write_source = Arc::new(WaylandClipboardSource { source });
-        if provider.write(offer, write_source).is_err() {
+        if provider.write_for(clipboard_client, offer, write_source).is_err() {
             // Do not leave a previous application's offer visible when the
             // newly selected source cannot be accepted by the system policy.
             let _ = provider.clear();
         }
+    }
+
+    fn allow_selection_receive(&mut self, client_id: ClientId, ty: SelectionTarget) -> bool {
+        if ty != SelectionTarget::Clipboard {
+            return true;
+        }
+
+        self.prune_clipboard_clients();
+        let Some(provider) = self.clipboard_provider() else {
+            return false;
+        };
+        let Some(clipboard_client) = self.clipboard_client_id(client_id) else {
+            return false;
+        };
+        provider.client_can_read(clipboard_client)
     }
 }
 
