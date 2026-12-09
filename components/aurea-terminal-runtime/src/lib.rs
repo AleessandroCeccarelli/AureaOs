@@ -361,6 +361,19 @@ mod tests {
     }
 
     #[test]
+    fn close_preserves_exit_status_when_child_exited_before_poll() {
+        let size = TerminalSize::new(24, 80, 800, 384).unwrap();
+        let mut runtime = TerminalRuntime::spawn(Path::new("/bin/sh"), size, 16).unwrap();
+        runtime.send_input(b"exit 9\\n").unwrap();
+
+        // Let the shell exit without polling the runtime first.
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        runtime.close().unwrap();
+
+        assert_eq!(runtime.exit().and_then(|exit| exit.code), Some(9));
+    }
+
+    #[test]
     fn zero_budget_poll_does_not_advance_screen_revision() {
         let size = TerminalSize::new(24, 80, 0, 0).unwrap();
         let mut runtime = TerminalRuntime::spawn(Path::new("/bin/sh"), size, 16).unwrap();
