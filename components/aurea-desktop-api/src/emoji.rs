@@ -143,3 +143,28 @@ pub fn picker_entries_for_category(
     }
     entries
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::{category_label, search_emoji};
+
+    #[test]
+    fn category_labels_follow_the_active_interface_language() {
+        assert_eq!(category_label("all", "it-IT"), "Tutte");
+        assert_eq!(category_label("flags", "it-IT"), "Bandiere");
+        assert_eq!(category_label("people-body", "de-DE"), "Menschen & Körper");
+        assert_eq!(category_label("food-drink", "fr-FR"), "Nourriture et boissons");
+        assert_eq!(category_label("activities", "es-ES"), "Actividades");
+        assert_eq!(category_label("objects", "pt"), "Objetos");
+        assert_eq!(category_label("flags", "en-GB"), "Flags");
+        assert_eq!(category_label("unknown", "unknown"), "All");
+    }
+
+    #[test]
+    fn search_requires_all_query_terms_and_matches_multiple_words() {
+        assert!(search_emoji("grinning face").any(|entry| entry.glyph == "😀"));
+        assert!(!search_emoji("grinning nonexistent").any(|entry| entry.glyph == "😀"));
+        assert!(search_emoji("pizza italian").any(|entry| entry.glyph == "🍕"));
+    }
+}
