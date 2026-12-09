@@ -1,0 +1,141 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Aurea Terminal Screen Model
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Stable, renderer-independent linear selection over the visible screen grid.
+
+use crate::{CellWidth, TerminalScreen};
+
+/// Zero-based position in the visible terminal grid.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub struct SelectionPoint {
+    pub row: usize,
+    pub column: usize,
+}
+
+impl SelectionPoint {
+    pub const fn new(row: usize, column: usize) -> Self {
+        Self { row, column }
+    }
+}
+
+/// A linear selection with an anchor and a moving extent.
+///
+/// Coordinates are kept independent of renderer objects. The selection is
+/// clamped to the current screen dimensions when text is extracted, so a
+/// resize cannot cause an out-of-bounds read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TerminalSelection {
+    anchor: SelectionPoint,
+    extent: SelectionPoint,
+}
+
+impl TerminalSelection {
+    pub const fn new(anchor: SelectionPoint, extent: SelectionPoint) -> Self {
+        Self { anchor, extent }
+    }
+
+    pub const fn collapsed(point: SelectionPoint) -> Self {
+        Self::new(point, point)
+    }
+
+    pub const fn anchor(&self) -> SelectionPoint { self.anchor }
+    pub const fn extent(&self) -> SelectionPoint { self.extent }
+
+    pub fn set_extent(&mut self, extent: SelectionPoint) {
+        self.extent = extent;
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.anchor == self.extent
+    }
+
+    /// Extract selected text in reading order.
+    ///
+    /// Continuation cells for wide graphemes are skipped, and trailing blank
+    /// cells are trimmed per row. Interior spaces and explicit row breaks are
+    /// preserved. Clipboard transport and asynchronous Wayland transfer are
+    /// intentionally outside this model.
+    pub fn selected_text(&self, screen: &TerminalScreen) -> String {
+        if screen.rows() == 0 || screen.columns() == 0 {
+            return String::new();
+        }
+
+        let clamp = |point: SelectionPoint| SelectionPoint {
+            row: point.row.min(screen.rows() - 1),
+            column: point.column.min(screen.columns() - 1),
+        };
+        let anchor = clamp(self.anchor);
+        let extent = clamp(self.extent);
+        let (start, end) = if anchor <= extent {
+            (anchor, extent)
+        } else {
+            (extent, anchor)
+        };
+
+        let mut output = String::new();
+        for row in start.row..=end.row {
+            let first = if row == start.row { start.column } else { 0 };
+            let last = if row == end.row { end.column } else { screen.columns() - 1 };
+            let mut line = String::new();
+
+            for column in first..=last {
+                let Some(cell) = screen.cell(row, column) else { continue; };
+                if cell.width != CellWidth::Continuation {
+                    line.push_str(&cell.text);
+                }
+            }
+
+            output.push_str(line.trim_end_matches(' '));
+            if row != end.row {
+                output.push('\n');
+            }
+        }
+        output
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use aurea_terminal_vt::VtAction;
+
+    fn screen_with_text(rows: usize, columns: usize, text: &str) -> TerminalScreen {
+        let mut screen = TerminalScreen::new(rows, columns, 16).unwrap();
+        for character in text.chars() {
+            screen.apply(&VtAction::Print(character));
+        }
+        screen
+    }
+
+    #[test]
+    fn extracts_forward_and_reverse_selection_identically() {
+        let screen = screen_with_text(2, 8, "hello");
+        let forward = TerminalSelection::new(SelectionPoint::new(0, 1), SelectionPoint::new(0, 3));
+        let reverse = TerminalSelection::new(SelectionPoint::new(0, 3), SelectionPoint::new(0, 1));
+        assert_eq!(forward.selected_text(&screen), "ell");
+        assert_eq!(reverse.selected_text(&screen), "ell");
+    }
+
+    #[test]
+    fn preserves_row_breaks_and_trims_trailing_blanks() {
+        let screen = screen_with_text(2, 8, "one\ntwo");
+        let selection = TerminalSelection::new(SelectionPoint::new(0, 0), SelectionPoint::new(1, 7));
+        assert_eq!(selection.selected_text(&screen), "one\ntwo");
+    }
+
+    #[test]
+    fn keeps_wide_grapheme_once() {
+        let screen = screen_with_text(1, 8, "界");
+        let selection = TerminalSelection::new(SelectionPoint::new(0, 0), SelectionPoint::new(0, 1));
+        assert_eq!(selection.selected_text(&screen), "界");
+    }
+
+    #[test]
+    fn clamps_coordinates_after_resize() {
+        let screen = screen_with_text(1, 4, "test");
+        let selection = TerminalSelection::new(SelectionPoint::new(99, 99), SelectionPoint::new(99, 99));
+        assert_eq!(selection.selected_text(&screen), "t");
+    }
+}

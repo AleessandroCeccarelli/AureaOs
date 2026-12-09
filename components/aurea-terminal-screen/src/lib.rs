@@ -17,6 +17,7 @@ mod grid;
 mod metadata;
 mod screen;
 mod scrollback;
+mod selection;
 
 pub use attributes::{CellAttributes, UnderlineStyle};
 pub use cell::{Cell, CellWidth};
@@ -26,3 +27,4 @@ pub use grid::{GridError, MAX_GRID_CELLS};
 pub use metadata::{Hyperlink, TerminalMetadata};
 pub use screen::TerminalScreen;
 pub use scrollback::Scrollback;
+pub use selection::{SelectionPoint, TerminalSelection};
