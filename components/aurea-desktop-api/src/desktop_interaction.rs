@@ -145,6 +145,21 @@ impl EmojiPickerSearchController {
         self.selected_variant_index.store(0, std::sync::atomic::Ordering::Release);
     }
 
+    /// Removes the final Unicode grapheme from the active query.
+    ///
+    /// A grapheme may contain multiple scalar values (for example a letter
+    /// followed by a combining accent), so deleting one char is not sufficient.
+    pub fn delete_previous_grapheme(&self) {
+        use unicode_segmentation::UnicodeSegmentation;
+
+        let mut query = self.query.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some((index, _)) = query.grapheme_indices(true).next_back() {
+            query.truncate(index);
+        }
+        self.selected_index.store(0, std::sync::atomic::Ordering::Release);
+        self.selected_variant_index.store(0, std::sync::atomic::Ordering::Release);
+    }
+
     /// Removes the final query word, including preceding whitespace.
     ///
     /// This keeps word-editing behavior inside the shared search controller so
