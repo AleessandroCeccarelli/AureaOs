@@ -56,7 +56,9 @@ impl InputMethodClient {
         let worker = thread::Builder::new()
             .name("aurea-input-method".to_owned())
             .spawn(move || {
+                let terminal_availability = worker_availability.clone();
                 if let Err(error) = run_client(stream, worker_shared, worker_availability, ready_sender.clone()) {
+                    terminal_availability.set(InputMethodAvailability::Unavailable);
                     let _ = ready_sender.send(Err(error.to_string()));
                 }
             })?;
