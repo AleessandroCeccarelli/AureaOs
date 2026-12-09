@@ -23,6 +23,7 @@ The platform API is the supported boundary between applications and desktop serv
 | Experience | Platform owner | Application integration |
 |---|---|---|
 | Appearance, themes and accessibility | Aurea Appearance / Human Interfaces | Read system preferences and use semantic tokens and accessible controls |
+| Application menu structure and shared commands | Aurea Human Interfaces; exposed through Aurea Desktop API contracts where runtime integration is needed | Use the canonical menu model, shared command IDs, labels, ordering, shortcut metadata and application-specific extension rules |
 | Notifications and history | Aurea Notifications | Submit notifications and actions through the system service |
 | Window state, workspaces and tiling | Aurea Shell / Window Manager | Use supported requests and state notifications |
 | Passkeys and credentials | Aurea Credential Broker (planned) | Request mediated authentication; never access raw credential storage |
@@ -60,6 +61,18 @@ The existing `aurea-desktop-api` crate already contains internal contracts used 
 - Unknown required capabilities must fail closed.
 - APIs expose user intent and safe operations, not raw access to privileged system internals.
 
+## 4.1 Shared application menu contract
+
+All first-party applications consume one AureaOS menu convention owned by Human Interfaces. The canonical menu bar always contains File, Edit, View, Navigate, Window and Help in that order. Localized labels may change, but ordering, shared command identity, command placement and relative ordering do not.
+
+Shared commands use stable semantic command identifiers rather than application-specific labels or callback conventions. Their menu placement, localized label key, icon meaning, shortcut metadata, enabled/disabled state and invocation contract are defined once and reused by applications. The same command must not appear under different top-level menus in different applications.
+
+Applications may append product-specific commands inside a canonical menu after its shared commands. A dedicated application-specific top-level menu is permitted only for a substantial, distinct workflow; it is inserted after View and before Navigate. Aurea Terminal's Tabs menu is the reference example. This extension must not reorder or replace the six canonical menus.
+
+The API contract describes command identity and metadata; Human Interfaces owns presentation, localization, ordering, spacing and interaction behavior. Applications provide capability-checked actions and state, not private copies of the shared menu system. Menu visibility or disabled state is not an authorization boundary: the service must still authenticate and authorize every protected operation.
+
+The detailed visual and command conformance rules live in [AureaOS Application Design Guidelines](../../aurea-human-interfaces/APP-DESIGN-GUIDELINES.md). Do not implement a competing menu convention in an application.
+ 
 ## 5. Application manifest foundation
 
 The Rust `aurea_desktop_api::application` module defines:
