@@ -12,6 +12,8 @@ use std::{
 };
 
 use crate::input_method::InputMethodClient;
+use aurea_clipboard::ClipboardService;
+use std::sync::Arc;
 use crate::locale_preferences_store::LocalePreferencesStore;
 use aurea_desktop_api::text_services::{
     MAX_PENDING_TEXT_INSERTIONS, TextInsertionController, TextInsertionOutcome,
@@ -77,6 +79,7 @@ pub struct ShellRuntime {
     text_insertion_controller: Option<TextInsertionController>,
     pending_text_insertions: VecDeque<(String, Instant, TextInsertionResponse)>,
     text_services: TextServices,
+    clipboard_service: Option<Arc<ClipboardService>>,
     emoji_recents_controller:
         Option<aurea_desktop_api::desktop_interaction::EmojiPickerRecentsController>,
 }
@@ -170,8 +173,19 @@ impl ShellRuntime {
             text_insertion_controller: None,
             pending_text_insertions: VecDeque::new(),
             text_services: TextServices::new(),
+            clipboard_service: None,
             emoji_recents_controller: None,
         }
+    }
+
+    /// Attaches the one session-wide clipboard provider.
+    pub(crate) fn attach_clipboard_service(&mut self, service: Arc<ClipboardService>) {
+        self.clipboard_service = Some(service);
+    }
+
+    /// Returns the shared clipboard provider handle for trusted Shell clients.
+    pub fn clipboard_service(&self) -> Option<Arc<ClipboardService>> {
+        self.clipboard_service.as_ref().map(Arc::clone)
     }
 
     /// Shares the process-wide text provider with this Shell runtime.
