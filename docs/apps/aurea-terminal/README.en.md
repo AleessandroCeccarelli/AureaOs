@@ -34,6 +34,7 @@ The architecture is modular: each component has a clear responsibility, and the 
 - Local command and filesystem path completion providers.
 - Per-tab history suggestions; each terminal tab owns an independent in-memory history store.
 - Per-session completion preferences and an explicit history-clear operation.
+- Up/Down history navigation: results are filtered by the initial input prefix, and the original draft is restored when moving past the newest entry. An empty prompt browses the full history.
 - Local completion uses scan limits and never executes suggestions. The engine is synchronous, so the graphical integration must call it from a worker rather than the compositor event loop.
 - Native Bash/Zsh/Fish completion is not implemented yet; quoted and escaped forms are reserved for a future isolated shell adapter.
 
