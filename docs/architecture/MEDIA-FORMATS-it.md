@@ -61,7 +61,19 @@ I seguenti formati sono esclusi dall'elenco approvato per gli sfondi nella versi
 
 L'elenco è volutamente chiuso. Non aggiungere decoder di ripiego e non accettare silenziosamente altri formati senza una decisione registrata.
 
-## 4. Formati audio e musicali
+## 4. Sticker e risorse animate per l'interfaccia
+
+Gli sticker sono approvati come risorse immagine con trasparenza per chat, notifiche e altre superfici UI gestite dalle applicazioni. Questa approvazione è distinta dalla politica degli sfondi desktop: GIF, APNG e WebP animato restano rifiutati come sfondi.
+
+| Risorsa sticker | Formati accettati | Comportamento |
+|---|---|---|
+| Sticker statico | PNG, WebP statico | Conservare il canale alpha; mantenere le proporzioni e adattare l'immagine allo spazio UI disponibile |
+| Sticker animato | GIF, APNG, WebP animato | Conservare trasparenza, temporizzazione dei fotogrammi e metadati di ripetizione; decodificare sul worker multimediale limitato |
+| Contenitori sticker vettoriali/video (inclusi TGS/Lottie e WebM) | Rinviati | Richiedono decisioni separate su renderer/codec, risorse e licenze |
+
+Gli importatori devono verificare le firme del contenuto e non fidarsi delle sole estensioni. Le risorse animate rispettano i limiti condivisi: massimo 120 fotogrammi, dimensioni e numero di pixel validati, byte decodificati aggregati limitati e coda di decodifica limitata. Una risorsa rifiutata o non supportata deve produrre un fallback visibile, senza bloccare l'interfaccia. Gli sticker non vengono riprodotti automaticamente fuori dalla regione UI visibile; la riproduzione è attiva soltanto mentre la superficie proprietaria è visibile.
+
+## 5. Formati audio e musicali
 
 **Al momento questo registro non approva ancora alcun codec o contenitore audio/musicale.**
 
@@ -73,11 +85,11 @@ La sezione è riservata alle future decisioni di prodotto riguardanti almeno:
 
 La presenza di una libreria, di un pacchetto Linux o del supporto in un'altra applicazione non implica il supporto audio in AureaOS. I formati audio potranno essere aggiunti soltanto dopo una decisione esplicita e una verifica di compatibilità e licenze per Fedora.
 
-## 5. Altre categorie multimediali
+## 6. Altre categorie multimediali
 
 Altre categorie (per esempio riproduzione video, acquisizione, streaming, sottotitoli e interscambio professionale) **non sono approvate da questo documento**. Prima di aggiungere codec o contenitori serviranno decisioni separate su ambito e architettura.
 
-## 6. Requisiti per dipendenze e implementazione
+## 7. Requisiti per dipendenze e implementazione
 
 - Fedora Linux 45 è la base di compatibilità. Fedora è l'ambiente di sviluppo e validazione, non l'autorità per le dipendenze del prodotto.
 - Mantenere le implementazioni specifiche dei codec dentro `aurea-media` o un altro componente multimediale designato esplicitamente. Il compositor riceve buffer di pixel validati e non deve possedere dipendenze dai codec immagine.
@@ -88,7 +100,7 @@ Altre categorie (per esempio riproduzione video, acquisizione, streaming, sottot
 - Registrare le decisioni precise su decoder/librerie e pacchetti nel documento architetturale e nel diario di sviluppo.
 - Aggiornare questo registro inglese e la variante italiana nella stessa modifica ogni volta che cambia la politica.
 
-## 7. Procedura per le modifiche
+## 8. Procedura per le modifiche
 
 Un nuovo formato può essere aggiunto soltanto quando sono documentati tutti i seguenti elementi:
 1. Caso d'uso e ambito esatto di estensioni/contenitori.
