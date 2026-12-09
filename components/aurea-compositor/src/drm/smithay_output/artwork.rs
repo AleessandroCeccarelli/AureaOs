@@ -2017,22 +2017,34 @@ fn overview_panel_snapshot(
                 "pt" => "Pesquisar emoji",
                 _ => "Search emoji",
             };
+            // Keep the tail visible while typing so the insertion point
+            // always corresponds to the text shown in the field.
+            let visible_query: String = unicode_segmentation::UnicodeSegmentation::graphemes(
+                emoji_query, true,
+            )
+            .rev()
+            .take(30)
+            .collect::<Vec<_>>()
+            .into_iter()
+            .rev()
+            .collect();
             let query_display = if emoji_query.is_empty() {
                 query_placeholder.to_owned()
             } else {
-                unicode_segmentation::UnicodeSegmentation::graphemes(emoji_query, true)
-                    .take(30)
-                    .collect()
+                visible_query
             };
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, &query_display, 32, 61, 8.0, secondary)?;
-            // Keep the caret away from the trailing clear affordance. It is
-            // intentionally static to avoid a permanent animation timer.
-            let query_graphemes = unicode_segmentation::UnicodeSegmentation::graphemes(
-                emoji_query, true,
-            )
-            .count();
-            let caret_x = (32 + query_graphemes.min(34) as i32 * 5).min(207);
-            fill_panel_rect(&mut pixels, caret_x, 51, caret_x + 1, 64, focus_accent);
+            // Keep the caret aligned with the visible grapheme tail and away
+            // from the trailing clear affordance; no animation timer needed.
+            if !emoji_query.is_empty() {
+                let visible_graphemes = unicode_segmentation::UnicodeSegmentation::graphemes(
+                    emoji_query, true,
+                )
+                .count()
+                .min(30);
+                let caret_x = (32 + visible_graphemes as i32 * 5).min(207);
+                fill_panel_rect(&mut pixels, caret_x, 51, caret_x + 1, 64, focus_accent);
+            }
             if !emoji_query.is_empty() {
                 // A visible clear control makes search recovery discoverable
                 // without requiring users to know the Backspace shortcut.
