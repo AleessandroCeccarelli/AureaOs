@@ -61,6 +61,7 @@ pub struct RenderScene<'a> {
     context_menu: Option<DesktopContextMenuLayout>,
     active_panel: Option<DesktopPanelKind>,
     emoji_picker_query: String,
+    emoji_picker_category: String,
     emoji_picker_recents: Vec<String>,
     power_confirmation: Option<PowerConfirmationPresentation>,
     workspace_osd: Option<u8>,
@@ -160,6 +161,7 @@ impl<'a> RenderScene<'a> {
             context_menu: None,
             active_panel: None,
             emoji_picker_query: String::new(),
+            emoji_picker_category: "all".to_owned(),
             emoji_picker_recents: Vec::new(),
             power_confirmation: None,
             workspace_osd: None,
@@ -304,6 +306,17 @@ impl<'a> RenderScene<'a> {
     pub fn with_emoji_picker_query(mut self, query: String) -> Self {
         self.emoji_picker_query = query.chars().take(64).collect();
         self
+    }
+
+    /// Captures the active Emoji Picker category for this render frame.
+    pub fn with_emoji_picker_category(mut self, category: String) -> Self {
+        self.emoji_picker_category = category;
+        self
+    }
+
+    /// Returns the active category id.
+    pub fn emoji_picker_category(&self) -> &str {
+        &self.emoji_picker_category
     }
 
     /// Captures the recent emoji list for this render frame.
