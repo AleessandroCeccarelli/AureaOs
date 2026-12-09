@@ -208,6 +208,20 @@ impl AureaCompositor {
                             search.set_query("");
                         } else if raw == 0xff09 || raw == 0xfe20 {
                             search.cycle_category(modifiers.shift || raw == 0xfe20);
+                        } else if matches!(raw, 0xff50 | 0xff57) {
+                            // Home/End provide deterministic access to the first
+                            // and last visible result without traversing the grid.
+                            let recents = compositor.desktop_interactions
+                                .emoji_picker_recents_controller().snapshot();
+                            let results = aurea_desktop_api::emoji::picker_entries_for_category(
+                                &search.query(),
+                                search.category(),
+                                &recents,
+                            );
+                            if !results.is_empty() {
+                                let index = if raw == 0xff50 { 0 } else { results.len() - 1 };
+                                search.set_selected_index(index, results.len());
+                            }
                         } else if matches!(raw, 0xff51 | 0xff52 | 0xff53 | 0xff54) {
                             let recents = compositor.desktop_interactions
                                 .emoji_picker_recents_controller().snapshot();
