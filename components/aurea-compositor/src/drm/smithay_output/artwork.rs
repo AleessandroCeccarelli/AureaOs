@@ -2063,14 +2063,21 @@ fn overview_panel_snapshot(
             } else {
                 category_label
             };
-            // Compact mouse-operable category switcher; arrow hit zones mirror
-            // these exact artwork coordinates in compositor pointer handling.
+            // Compact category navigation: arrows remain mouse-operable and
+            // the position indicator makes the active group discoverable.
             fill_panel_rect(&mut pixels, 18, 76, 40, 100, field);
             fill_panel_rect(&mut pixels, 216, 76, 238, 100, field);
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, "<", 26, 92, 10.0, foreground)?;
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, ">", 223, 92, 10.0, foreground)?;
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, section_label, 48, 92, 7.0, foreground)?;
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Tab", 190, 92, 6.0, secondary)?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, section_label, 48, 92, 6.6, foreground)?;
+            let category_position = aurea_desktop_api::emoji::EMOJI_CATEGORIES
+                .iter()
+                .position(|category| category.id == emoji_category)
+                .unwrap_or(0) + 1;
+            let category_total = aurea_desktop_api::emoji::EMOJI_CATEGORIES.len();
+            fill_panel_rect(&mut pixels, 188, 81, 189, 95, border);
+            let position_label = format!("{category_position:02}/{category_total:02}");
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, &position_label, 193, 92, 5.0, secondary)?;
             // Keep the hint limited to insertion until the verified Unicode
             // variant dataset is imported; do not advertise unavailable choices.
             let navigation_hint = match language {
