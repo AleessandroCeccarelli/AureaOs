@@ -12,7 +12,7 @@ use aurea_desktop_api::{
     input::{DesktopPointerBehaviorCommand, PointerSettingsCommand, TouchpadSettingsCommand},
     tiling::TilingSettingsController,
 };
-use std::sync::mpsc::Receiver;
+use std::{os::unix::net::UnixStream, sync::mpsc::Receiver};
 
 use std::{
     io,
@@ -65,6 +65,17 @@ pub(super) fn build(
         tiling_settings,
     );
 
+    // Create the Shell input-method capability as a private connected socket pair.
+    // The compositor endpoint is registered directly with this Display; it is
+    // never exposed through the public Wayland listening socket.
+    let (trusted_shell_stream, trusted_compositor_stream) = UnixStream::pair()?;
+    let trusted_client_state =
+        super::client::AureaClientState::new(Arc::new(Mutex::new(Vec::new())));
+    let trusted_client = display_handle
+        .insert_client(trusted_compositor_stream, Arc::new(trusted_client_state))
+        .map_err(io::Error::other)?;
+    compositor.authorize_trusted_input_method_client(trusted_client.id().clone());
+
     #[cfg(feature = "drm")]
     let session_active = drm_session
         .as_ref()
@@ -96,7 +107,8 @@ pub(super) fn build(
     let mut state = WaylandState {
         display,
         compositor,
-        clients: Vec::new(),
+        clients: vec![trusted_client],
+        trusted_input_method_connection: Some(trusted_shell_stream),
         disconnected_clients: Arc::new(Mutex::new(Vec::new())),
         error: None,
         display_color,
