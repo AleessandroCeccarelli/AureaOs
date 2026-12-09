@@ -21,6 +21,7 @@ mod search;
 mod scrollback;
 mod selection;
 mod render_snapshot;
+mod palette;
 mod text;
 mod viewport;
 
@@ -35,4 +36,5 @@ pub use search::{SearchMatch, SearchPoint, SearchResults};
 pub use scrollback::Scrollback;
 pub use selection::{SelectionPoint, TerminalSelection};
 pub use render_snapshot::{TerminalRenderRow, TerminalRenderSnapshot};
+pub use palette::{ResolvedCellStyle, TerminalPalette, TerminalRgba};
 pub use viewport::TerminalViewport;
