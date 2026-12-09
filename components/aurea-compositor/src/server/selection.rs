@@ -20,8 +20,9 @@ use std::{
 
 use aurea_desktop_api::clipboard::{
     ClipboardError, ClipboardMimeType, ClipboardProvider, ClipboardTransferEvent,
-    ClipboardTransferSender, ClipboardWriteOffer, ClipboardWriteSource, MAX_CLIPBOARD_CHUNK_BYTES,
-    MAX_CLIPBOARD_MIME_TYPES, MAX_CLIPBOARD_TRANSFER_BYTES,
+    ClipboardTransferSender, ClipboardWriteOffer, ClipboardWriteSource,
+    CLIPBOARD_TRANSFER_IDLE_TIMEOUT, MAX_CLIPBOARD_CHUNK_BYTES, MAX_CLIPBOARD_MIME_TYPES,
+    MAX_CLIPBOARD_TRANSFER_BYTES,
 };
 use smithay::{
     delegate_data_device,
@@ -217,7 +218,7 @@ impl SelectionHandler for AureaCompositor {
             .spawn(move || {
                 let mut transferred = 0_u64;
                 loop {
-                    match stream.recv_timeout(Duration::from_secs(30)) {
+                    match stream.recv_timeout(CLIPBOARD_TRANSFER_IDLE_TIMEOUT) {
                         Ok(ClipboardTransferEvent::Chunk(bytes)) => {
                             transferred = transferred.saturating_add(bytes.len() as u64);
                             if transferred > MAX_CLIPBOARD_TRANSFER_BYTES
@@ -228,7 +229,7 @@ impl SelectionHandler for AureaCompositor {
                         }
                         Ok(ClipboardTransferEvent::Finished) => return,
                         Ok(ClipboardTransferEvent::Failed(_)) => return,
-                        Err(std::sync::mpsc::RecvTimeoutError::Timeout) => continue,
+                        Err(std::sync::mpsc::RecvTimeoutError::Timeout) => return,
                         Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return,
                     }
                 }
