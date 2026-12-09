@@ -275,6 +275,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "aurea-terminal-completion"
+version = "0.1.0"
+
+[[package]]
 name = "aurea-terminal-core"
 version = "0.1.0"
 dependencies = [
