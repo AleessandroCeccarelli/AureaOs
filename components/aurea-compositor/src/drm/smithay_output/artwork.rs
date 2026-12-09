@@ -2073,15 +2073,15 @@ fn overview_panel_snapshot(
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Tab", 190, 92, 6.0, secondary)?;
             // Keep the hint limited to insertion until the verified Unicode
             // variant dataset is imported; do not advertise unavailable choices.
-            let insert_hint = match language {
-                "it" => "Clic/Shift+Invio: inserisci",
-                "de" => "Klick/Shift+Enter: Einfügen",
-                "fr" => "Clic/Shift+Entrée : insérer",
-                "es" => "Clic/Shift+Intro: insertar",
-                "pt" => "Clique/Shift+Enter: inserir",
-                _ => "Click/Shift+Enter: insert",
+            let navigation_hint = match language {
+                "it" => "Frecce: scegli · Invio: inserisci · Tab: categorie",
+                "de" => "Pfeile: wählen · Enter: einfügen · Tab: Kategorien",
+                "fr" => "Flèches : choisir · Entrée : insérer · Tab : catégories",
+                "es" => "Flechas: elegir · Intro: insertar · Tab: categorías",
+                "pt" => "Setas: escolher · Enter: inserir · Tab: categorias",
+                _ => "Arrows: select · Enter: insert · Tab: categories",
             };
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, insert_hint, 20, 153, 5.0, secondary)?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, navigation_hint, 20, 153, 4.8, secondary)?;
             if results.is_empty() {
                 let empty_label = match language {
                     "it" => "Nessuna emoji trovata",
