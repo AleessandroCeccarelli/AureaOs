@@ -403,13 +403,14 @@ pub fn clipboard_read_stream() -> (ClipboardTransferSender, ClipboardReadStream)
 /// Application-facing provider contract.
 ///
 /// This is a trusted in-process capability, not an application-facing IPC
-/// endpoint. The owning Shell/broker must authenticate applications before
-/// exposing operations. Session permission state is enforced here; per-client
-/// identities and grants belong to the next broker integration. An offer ID is
-/// a freshness token, not an authorization credential. Providers must reject
-/// stale IDs and must not expose payloads through snapshots or diagnostics.
+/// endpoint. The compositor maps authenticated Wayland client identities to
+/// provider-issued IDs, and this provider enforces independent read/write
+/// grants. A future Shell permission surface may change those grants; it must
+/// never expose this capability directly to untrusted processes. An offer ID
+/// is a freshness token, not an authorization credential. Providers must
+/// reject stale IDs and must not expose payloads through snapshots or diagnostics.
 pub trait ClipboardProvider: Send + Sync {
-    /// Registers a Wayland client with deny-by-default read access.
+    /// Registers a Wayland client with the session's default clipboard grants.
     fn register_client(&self) -> Result<ClipboardClientId, ClipboardError>;
 
     /// Revokes all grants and ownership associated with a disconnected client.
