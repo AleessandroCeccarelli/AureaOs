@@ -45,6 +45,10 @@ impl ClipboardWriteSource for WaylandClipboardSource {
         mime_type: &ClipboardMimeType,
         sink: ClipboardTransferSender,
     ) -> Result<(), ClipboardError> {
+        if !self.source.is_alive() {
+            return Err(ClipboardError::ProviderUnavailable);
+        }
+
         // Wayland requires an fd for each receive request. A Unix stream pair
         // gives the worker a readable endpoint while Smithay passes the writer
         // endpoint to the owning application.
@@ -78,7 +82,11 @@ impl ClipboardWriteSource for WaylandClipboardSource {
     }
 
     fn cancel(&self) {
-        self.source.cancel();
+        // Smithay already cancels replaced client selections. Check liveness
+        // before forwarding cleanup so the protocol event is never duplicated.
+        if self.source.is_alive() {
+            self.source.cancel();
+        }
     }
 }
 
