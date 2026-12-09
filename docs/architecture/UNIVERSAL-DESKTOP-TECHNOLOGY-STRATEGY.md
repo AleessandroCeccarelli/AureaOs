@@ -3,7 +3,7 @@
 # AureaOS — Universal Desktop and Technology Strategy
 
 - Status: Product and architecture direction; individual integrations remain subject to implementation and verification.
-- Platform baseline: Fedora Linux 45, amd64.
+- Current release baseline: Fedora Linux 45, amd64. This is a deployment choice, not a permanent platform lock.
 - Product: AureaOS Roma 1.0 and the longer-term Aurea Desktop ecosystem.
 
 ## 1. Product conclusion
@@ -72,6 +72,47 @@ Advanced tools are a first-class use case but must not dominate the default expe
 
 Do not make developer tools a mandatory part of the base image if they can be installed cleanly through Aurea Store or documented system packages.
 
+## 3.1 Technology independence and replaceability
+
+A selected foundation is the current implementation baseline, not a permanent marriage. AureaOS commits to its product behavior, user data contracts and documented APIs; it does not promise lifetime allegiance to a particular upstream project, graphics API, compositor framework, distribution or kernel.
+
+Apply the following rules to every foundational dependency:
+
+- **Own the contract, reuse the implementation.** AureaOS defines stable internal interfaces for product behavior and places third-party APIs behind adapters. Do not leak Smithay, EGL, OpenGL, libseat, Fedora package types or distribution-specific paths into unrelated product/domain crates.
+- **Keep policy above mechanism.** Window behavior, focus policy, workspace rules, themes, accessibility semantics and user preferences belong to AureaOS. A backend translates those decisions into the active platform's mechanisms.
+- **Separate domain state from platform resources.** Product state must not require a live DRM object, EGL context, Wayland resource, systemd unit or RPM metadata to be represented, tested or persisted.
+- **Use capability-based interfaces.** Discover and report supported features at runtime. Do not assume every renderer, display backend, device, kernel or distribution offers identical capabilities.
+- **Keep adapters replaceable, not needlessly generic.** Introduce a boundary where a dependency crosses a product/component boundary or owns a likely migration seam. Do not create speculative plugin frameworks or abstract every small function.
+- **Version contracts and define failure behavior.** Each adapter documents ownership, threading, lifecycle, errors, capability discovery and shutdown. Migrations must preserve observable product behavior or document an intentional change.
+- **Maintain a migration path.** A replacement proposal includes a compatibility matrix, upstream health/license review, a prototype behind the same contract, hardware/CI evidence, rollback plan and data/config migration where applicable.
+
+### Replaceable seams
+
+| Current baseline | AureaOS-owned seam | What must remain independent |
+|---|---|---|
+| Smithay + Wayland server integration | Compositor policy, window/surface lifecycle contracts, input/focus policy, output inventory | Desktop policy and app/service APIs must not depend on Smithay types |
+| EGL + OpenGL GLES renderer | Scene graph, render commands, textures/surfaces, output capabilities and presentation contract | Window management, shell state, settings, animations and app contracts |
+| DRM/KMS + libseat + udev | Display-device/session backend and output lifecycle contract | Product display preferences, output identity policy and recovery state |
+| Fedora 45 + RPM/KIWI | OS integration profile: package manifest, service integration, initramfs/boot and image builder | Product configuration, application APIs, user data formats and desktop UX |
+| Linux kernel interfaces | Narrow device/input/display/process adapters and documented syscall/device assumptions | Product logic and persistent data; no claim that arbitrary non-Linux kernels are supported |
+| PipeWire/GStreamer and other system services | Media/audio capability APIs and service adapters | Media UX, routing policy, user preferences and application-facing contracts |
+
+### What portability means for AureaOS
+
+The first supported platform remains **Linux**. Replaceability does not mean pretending that Windows, macOS, BSD and Linux share the same kernel, process, device or security model. It means that a future Linux distribution change, compositor framework change, renderer change or system-service replacement should be a bounded engineering project rather than a rewrite of the desktop's product logic.
+
+Changing Wayland or the Linux kernel would be a major platform port, not a routine backend swap. The architecture should reduce unnecessary coupling, but must not hide fundamental differences behind misleading lowest-common-denominator APIs.
+
+### Dependency review questions
+
+Before a foundational dependency is adopted or expanded, record:
+1. Which AureaOS contract does it implement?
+2. Which crates/modules are allowed to know its native types?
+3. Can the product state and policy be tested without it?
+4. How are capabilities, failure, hotplug, shutdown and version changes represented?
+5. What would have to change to replace it, and which user-visible behaviors/data must remain stable?
+6. Is the abstraction justified by a real boundary, or is it speculative indirection?
+
 ## 3. Technology selection model
 
 AureaOS uses three adoption lanes. A new technology is welcome, but novelty alone is not a reason to make it a system dependency.
@@ -111,8 +152,8 @@ This is a direction and evaluation map, not a claim that the components are inte
 |---|---|---|---|
 | Base OS | Fedora Linux 45 stable, kernel and packaged drivers; official Fedora 45 and updates repositories only in the current Live image | Product integration, package policy and supported hardware matrix | Foundation; no RPM Fusion, COPR or other third-party repositories are enabled in the current image |
 | Session and services | systemd, D-Bus, logind/session mechanisms already selected | Aurea session lifecycle, service policy and user-facing controls | Foundation |
-| Wayland compositor | Smithay, Wayland protocols, Calloop, libseat; Fedora DRM/KMS, udev and libinput interfaces | Aurea compositor, shell, scene composition, input policy and window behavior | Foundation; reuse upstream backends, avoid parallel platform managers |
-| Rendering | Smithay GLES2 through EGL only | Aurea scene composition, output policy and presentation integration | GLES path active in source; physical hardware validation still required; no alternate renderer is planned |
+| Wayland compositor | Smithay, Wayland protocols, Calloop, libseat; Fedora DRM/KMS, udev and libinput interfaces | Aurea compositor, shell, scene composition, input policy and window behavior | Current Linux baseline; isolate behind compositor/session adapters and AureaOS-owned policy contracts |
+| Rendering | Smithay GLES2 through EGL only | Aurea scene composition, output policy and presentation integration | Current GLES/EGL implementation; isolate renderer contract so another backend can be evaluated without rewriting compositor policy |
 | Input | libinput, xkbcommon, kernel input interfaces | Unified settings, interaction policy, gestures and accessible behavior | Foundation |
 | Audio/video routing | PipeWire + WirePlumber | Aurea controls, device UX, privacy indicators and routing UI | Foundation/product integration |
 | Media pipelines | GStreamer 1.x | Aurea Media API, supported-format policy, capture/playback workflows | Product integration; Fedora Linux 45 packages GStreamer 1.26.x |
