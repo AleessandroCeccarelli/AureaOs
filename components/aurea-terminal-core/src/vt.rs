@@ -134,7 +134,10 @@ impl VtEmulator {
         for mode in params {
             match mode {
                 1 => self.modes.application_cursor_keys = enabled,
-                7 => self.modes.auto_wrap = enabled,
+                7 => {
+                    self.modes.auto_wrap = enabled;
+                    self.screen.set_auto_wrap(enabled);
+                },
                 25 => self.modes.cursor_visible = enabled,
                 2004 => self.modes.bracketed_paste = enabled,
                 _ => {}
