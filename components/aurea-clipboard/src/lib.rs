@@ -584,7 +584,7 @@ impl ClipboardProvider for ClipboardService {
                 .write()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             Self::permission_error(state.write_permission)?;
-            let id = self.next_id();
+            let id = self.next_id()?;
             let metadata = ClipboardOffer::new(id, offer.mime_types().to_vec())?;
             let previous = state.active.replace(ActiveOffer {
                 id,
