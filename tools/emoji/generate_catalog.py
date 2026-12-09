@@ -114,7 +114,7 @@ def generate(
     annotations_by_locale = [
         (locale, read_cldr(path)) for locale, path in cldr_sources
     ]
-    primary_locale, primary_annotations = next(
+    _, primary_annotations = next(
         ((locale, data) for locale, data in annotations_by_locale if locale == "en"),
         annotations_by_locale[0],
     )
@@ -193,11 +193,16 @@ def main() -> int:
 
     try:
         cldr_sources = []
+        seen_locales = set()
         for source in args.cldr_annotations:
             locale, separator, path = source.partition("=")
             if not separator or not locale.strip() or not path.strip():
                 raise ValueError("--cldr-annotations must use LOCALE=PATH")
-            cldr_sources.append((locale.strip(), Path(path.strip())))
+            locale = locale.strip().lower()
+            if locale in seen_locales:
+                raise ValueError(f"duplicate CLDR locale: {locale}")
+            seen_locales.add(locale)
+            cldr_sources.append((locale, Path(path.strip())))
         content, count, unicode_hash, cldr_hashes = generate(
             args.emoji_test, cldr_sources
         )
