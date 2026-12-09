@@ -2091,11 +2091,17 @@ fn overview_panel_snapshot(
                     let x = 28 + (index % 6) * 36;
                     let y = 116 + (index / 6) * 28;
                     if index == emoji_selected_index {
-                        let accent = match theme {
-                            DesktopTheme::Light => [0, 120, 212, 255],
-                            DesktopTheme::Dark => [96, 165, 250, 255],
+                        // Keep the selected cell legible without placing a
+                        // saturated accent slab behind the emoji artwork.
+                        let (selection, accent) = match theme {
+                            DesktopTheme::Light => ([222, 237, 250, 255], [0, 120, 212, 255]),
+                            DesktopTheme::Dark => ([52, 72, 96, 255], [96, 165, 250, 255]),
                         };
-                        fill_panel_rect(&mut pixels, x - 5, y - 18, x + 27, y + 5, accent);
+                        fill_panel_rect(&mut pixels, x - 5, y - 18, x + 27, y + 5, selection);
+                        fill_panel_rect(&mut pixels, x - 5, y - 18, x + 27, y - 17, accent);
+                        fill_panel_rect(&mut pixels, x - 5, y + 4, x + 27, y + 5, accent);
+                        fill_panel_rect(&mut pixels, x - 5, y - 17, x - 4, y + 4, accent);
+                        fill_panel_rect(&mut pixels, x + 26, y - 17, x + 27, y + 4, accent);
                     }
                     let displayed_glyph = if index == emoji_selected_index {
                         aurea_desktop_api::emoji::emoji_variants(glyph)
