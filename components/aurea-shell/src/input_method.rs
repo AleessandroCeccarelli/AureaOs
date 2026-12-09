@@ -170,6 +170,7 @@ impl Drop for InputMethodAvailabilityReset {
 
 struct ClientState {
     shared: Arc<Mutex<SharedInputMethod>>,
+    unavailable: bool,
 }
 
 impl GlobalListHandler for ClientState {}
@@ -207,33 +208,34 @@ impl Dispatch<ZwpInputMethodV2, ClientState> for () {
         _conn: &Connection,
         _qh: &QueueHandle<ClientState>,
     ) {
-        let mut state = state
+        let mut shared = state
             .shared
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         match event {
             zwp_input_method_v2::Event::Activate => {
-                state.active = true;
-                if let Some(availability) = &state.availability {
+                shared.active = true;
+                if let Some(availability) = &shared.availability {
                     availability.set(InputMethodAvailability::Active);
                 }
             }
             zwp_input_method_v2::Event::Deactivate => {
-                state.active = false;
-                if let Some(availability) = &state.availability {
+                shared.active = false;
+                if let Some(availability) = &shared.availability {
                     availability.set(InputMethodAvailability::Inactive);
                 }
             }
             zwp_input_method_v2::Event::Done => {
-                state.done_serial = state.done_serial.wrapping_add(1);
+                shared.done_serial = shared.done_serial.wrapping_add(1);
             }
             zwp_input_method_v2::Event::Unavailable => {
-                state.active = false;
-                if let Some(availability) = &state.availability {
+                state.unavailable = true;
+                shared.active = false;
+                if let Some(availability) = &shared.availability {
                     availability.set(InputMethodAvailability::Unavailable);
                 }
-                state.proxy = None;
-                state.connection = None;
+                shared.proxy = None;
+                shared.connection = None;
             }
             _ => {}
         }
@@ -280,13 +282,26 @@ fn run_client(
         availability.set(InputMethodAvailability::Inactive);
     }
 
-    let mut client_state = ClientState { shared };
+    let mut client_state = ClientState {
+        shared,
+        unavailable: false,
+    };
     queue.roundtrip(&mut client_state).map_err(io::Error::other)?;
+    if client_state.unavailable {
+        return Err(io::Error::other(
+            "compositor withdrew the private input-method capability",
+        ));
+    }
     let _ = ready.send(Ok(()));
 
     loop {
         queue
             .blocking_dispatch(&mut client_state)
             .map_err(io::Error::other)?;
+        if client_state.unavailable {
+            return Err(io::Error::other(
+                "compositor withdrew the private input-method capability",
+            ));
+        }
     }
 }
