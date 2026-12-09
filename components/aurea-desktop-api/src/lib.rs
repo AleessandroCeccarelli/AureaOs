@@ -26,6 +26,7 @@ pub mod notifications;
 pub mod power;
 pub mod tiling;
 pub mod time;
+pub mod text_services;
 pub mod window_management;
 pub mod windows;
 
