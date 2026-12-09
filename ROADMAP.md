@@ -33,6 +33,9 @@ Developing first-party replacements for these application categories may be cons
 
 ## Current Status
 
+**Dedicated Emoji hardware-key compatibility — 9 December 2026:** the keyboard policy now specifies the upstream Linux standard path: USB HID Consumer usage 0x0C/0x0D9 (HUTRR101, Invoke/Dismiss Emoji Picker) is mapped by the Linux HID input layer to evdev `KEY_EMOJI_PICKER` (0x249). AureaOS will consume that semantic event without Logitech-specific matching. The default software entry point is `Super+.`; both routes must dispatch one shell-owned Toggle Emoji Picker action. This is a specification/compatibility decision only: the compositor event route, shell picker surface, focused text insertion and GIF/sticker browsing are not yet connected. No functional support is claimed until the end-to-end path exists and is validated on a standard HID keyboard.
+
+
 **Static sticker decoding foundation — 9 December 2026:** `aurea-media` now exposes `decode_sticker` for bounded static PNG and WebP sticker imports. It preserves the RGBA alpha channel and rejects APNG/animated WebP in the static path, preventing accidental first-frame imports; GIF remains on the dedicated animation decoder. The API and the existing bounded still-image worker now expose static sticker decoding without adding a per-sticker thread. This is media-layer groundwork only: application import flows, visible sticker surfaces and compositor-owned animation scheduling are not yet integrated. No build, test, CI or ISO validation is claimed for this source change.
 
 
