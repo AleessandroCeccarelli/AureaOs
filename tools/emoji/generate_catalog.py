@@ -14,7 +14,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import re
 import sys
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
@@ -70,8 +69,11 @@ def read_cldr(path: Path) -> dict[str, tuple[str, tuple[str, ...]]]:
                 part.strip() for part in value.split("|") if part.strip()
             )
     return {
-        sequence: (names.get(sequence, ""), tuple(dict.fromkeys(words)))
-        for sequence, words in keywords.items() | names.items()
+        sequence: (
+            names.get(sequence, ""),
+            tuple(dict.fromkeys(keywords.get(sequence, []))),
+        )
+        for sequence in set(keywords) | set(names)
     }
 
 
