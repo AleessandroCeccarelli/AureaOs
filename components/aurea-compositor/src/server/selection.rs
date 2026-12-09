@@ -9,11 +9,19 @@
 //! Payload transfer remains incremental and runs on the clipboard provider's
 //! worker thread; drag-and-drop callbacks stay independent.
 
-use std::{io::Read, os::unix::net::UnixStream, sync::Arc, time::Duration};
+use std::{
+    fs::File,
+    io::{Read, Write},
+    os::unix::net::UnixStream,
+    sync::Arc,
+    thread,
+    time::Duration,
+};
 
 use aurea_desktop_api::clipboard::{
-    ClipboardError, ClipboardMimeType, ClipboardProvider, ClipboardTransferSender,
-    ClipboardWriteOffer, ClipboardWriteSource, MAX_CLIPBOARD_CHUNK_BYTES, MAX_CLIPBOARD_MIME_TYPES,
+    ClipboardError, ClipboardMimeType, ClipboardProvider, ClipboardTransferEvent,
+    ClipboardTransferSender, ClipboardWriteOffer, ClipboardWriteSource,
+    MAX_CLIPBOARD_CHUNK_BYTES, MAX_CLIPBOARD_MIME_TYPES, MAX_CLIPBOARD_TRANSFER_BYTES,
 };
 use smithay::{
     delegate_data_device,
@@ -153,6 +161,72 @@ impl SelectionHandler for AureaCompositor {
             // newly selected source cannot be accepted by the system policy.
             let _ = provider.clear();
         }
+    }
+
+    fn receive_selection(
+        &mut self,
+        client_id: ClientId,
+        ty: SelectionTarget,
+        mime_type: String,
+        fd: std::os::fd::OwnedFd,
+        source: smithay::wayland::selection::SelectionSource,
+    ) {
+        if ty != SelectionTarget::Clipboard {
+            source.send(mime_type, fd);
+            return;
+        }
+
+        let Some(owner_wayland_id) = source.client_id() else {
+            return;
+        };
+        let Some(owner) = self.clipboard_client_id(owner_wayland_id) else {
+            return;
+        };
+        let Some(reader) = self.clipboard_client_id(client_id) else {
+            return;
+        };
+        let Some(provider) = self.clipboard_provider() else {
+            return;
+        };
+
+        // A stale Wayland offer must never be rebound to a newer provider offer.
+        if provider.current_offer_owner() != Some(owner) {
+            return;
+        }
+        let Some(offer) = provider.snapshot().offer else {
+            return;
+        };
+        let Ok(mime_type) = ClipboardMimeType::new(mime_type) else {
+            return;
+        };
+        let Ok(stream) = provider.read_for(reader, offer.id(), &mime_type) else {
+            return;
+        };
+
+        // The target's fd is never written on the Wayland event loop. This
+        // relay keeps the provider's cancellation and byte limits authoritative.
+        let mut writer = File::from(fd);
+        let _ = thread::Builder::new()
+            .name("aurea-clipboard-relay".to_owned())
+            .spawn(move || {
+                let mut transferred = 0_u64;
+                loop {
+                    match stream.recv_timeout(Duration::from_secs(30)) {
+                        Ok(ClipboardTransferEvent::Chunk(bytes)) => {
+                            transferred = transferred.saturating_add(bytes.len() as u64);
+                            if transferred > MAX_CLIPBOARD_TRANSFER_BYTES
+                                || writer.write_all(&bytes).is_err()
+                            {
+                                return;
+                            }
+                        }
+                        Ok(ClipboardTransferEvent::Finished) => return,
+                        Ok(ClipboardTransferEvent::Failed(_)) => return,
+                        Err(std::sync::mpsc::RecvTimeoutError::Timeout) => continue,
+                        Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return,
+                    }
+                }
+            });
     }
 
     fn allow_selection_receive(&mut self, client_id: ClientId, ty: SelectionTarget) -> bool {
