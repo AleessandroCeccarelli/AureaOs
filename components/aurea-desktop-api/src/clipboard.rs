@@ -71,6 +71,21 @@ impl ClipboardMimeType {
     }
 }
 
+/// Opaque identity assigned by the trusted clipboard broker to one Wayland client.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct ClipboardClientId(u64);
+
+impl ClipboardClientId {
+    /// Creates an identity inside the trusted provider/broker boundary.
+    pub fn from_provider(value: u64) -> Self {
+        Self(value)
+    }
+
+    pub fn value(self) -> u64 {
+        self.0
+    }
+}
+
 /// Current clipboard permission state for one operation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ClipboardPermission {
@@ -392,6 +407,31 @@ pub fn clipboard_read_stream() -> (ClipboardTransferSender, ClipboardReadStream)
 /// a freshness token, not an authorization credential. Providers must reject
 /// stale IDs and must not expose payloads through snapshots or diagnostics.
 pub trait ClipboardProvider: Send + Sync {
+    /// Registers a Wayland client with deny-by-default read access.
+    fn register_client(&self) -> Result<ClipboardClientId, ClipboardError>;
+
+    /// Revokes all grants and ownership associated with a disconnected client.
+    fn unregister_client(&self, client: ClipboardClientId);
+
+    /// Changes one client's read/write grants. Revocation cancels active reads.
+    fn set_client_permissions(
+        &self,
+        client: ClipboardClientId,
+        read: ClipboardPermission,
+        write: ClipboardPermission,
+    ) -> Result<bool, ClipboardError>;
+
+    /// Returns whether this client may receive the current clipboard selection.
+    fn client_can_read(&self, client: ClipboardClientId) -> bool;
+
+    /// Publishes an offer owned by one authenticated client.
+    fn write_for(
+        &self,
+        client: ClipboardClientId,
+        offer: ClipboardWriteOffer,
+        source: std::sync::Arc<dyn ClipboardWriteSource>,
+    ) -> Result<ClipboardOfferId, ClipboardError>;
+
     fn snapshot(&self) -> ClipboardSnapshot;
 
     /// Starts an asynchronous, bounded read of one offered representation.
