@@ -47,10 +47,10 @@ impl VtEmulator {
                     }
                 }
                 ParserState::Osc { escaped } => {
-                    if character == '\u{7}' || (escaped && character == '\\\\') {
+                    if character == '\u{7}' || (escaped && character == '\\') {
                         ParserState::Ground
                     } else {
-                        ParserState::Osc { escaped: character == '\\u{1b}' }
+                        ParserState::Osc { escaped: character == '\u{1b}' }
                     }
                 }
             };
