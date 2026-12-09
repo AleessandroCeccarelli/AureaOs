@@ -63,6 +63,19 @@ thread_local! {
     static COLOR_FACE: RefCell<Option<ColorEmojiFace>> = const { RefCell::new(None) };
 }
 
+/// Resolves the integer FreeType strike size and matching font-unit scale.
+///
+/// FreeType receives an integer pixel height. Shaping advances must use that
+/// same effective size rather than the original fractional request, otherwise
+/// fractional UI scales can drift from the rasterized bitmap.
+fn effective_pixel_size(pixel_size: f32) -> Result<(u32, f32), String> {
+    if !pixel_size.is_finite() || !(1.0..=256.0).contains(&pixel_size) {
+        return Err("Color emoji size is outside the supported range".to_owned());
+    }
+    let pixel_height = pixel_size.ceil() as u32;
+    Ok((pixel_height, pixel_height as f32))
+}
+
 /// Shapes and draws one complete emoji run. Returns the final horizontal pen.
 pub(super) fn draw_run(
     destination: &mut [u8],
@@ -77,9 +90,7 @@ pub(super) fn draw_run(
     if text.is_empty() {
         return Ok(origin_x);
     }
-    if !pixel_size.is_finite() || !(1.0..=256.0).contains(&pixel_size) {
-        return Err("Color emoji size is outside the supported range".to_owned());
-    }
+    let (pixel_height, effective_size) = effective_pixel_size(pixel_size)?;
 
     let bytes = font_bytes()?;
     let shaping_face = rustybuzz::Face::from_slice(bytes, 0)
@@ -88,7 +99,7 @@ pub(super) fn draw_run(
     if units_per_em == 0 {
         return Err("Noto Color Emoji has an invalid units-per-em value".to_owned());
     }
-    let scale = pixel_size / units_per_em as f32;
+    let scale = effective_size / units_per_em as f32;
 
     let mut buffer = rustybuzz::UnicodeBuffer::new();
     buffer.push_str(text);
@@ -106,7 +117,6 @@ pub(super) fn draw_run(
         let renderer = cached
             .as_mut()
             .ok_or_else(|| "Color emoji renderer initialization failed".to_owned())?;
-        let pixel_height = pixel_size.ceil().clamp(1.0, 256.0) as u32;
         renderer
             .face
             .set_pixel_sizes(0, pixel_height)
@@ -149,4 +159,28 @@ pub(super) fn draw_run(
         }
         Ok(pen_x)
     })
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::effective_pixel_size;
+
+    #[test]
+    fn fractional_emoji_size_uses_the_same_integer_strike_and_advance_scale() {
+        assert_eq!(effective_pixel_size(16.1).unwrap(), (17, 17.0));
+        assert_eq!(effective_pixel_size(16.0).unwrap(), (16, 16.0));
+    }
+
+    #[test]
+    fn emoji_size_rejects_non_finite_and_out_of_range_values() {
+        for size in [f32::NAN, f32::INFINITY, 0.0, 0.99, 256.01] {
+            assert!(effective_pixel_size(size).is_err(), "{size}");
+        }
+    }
+
+    #[test]
+    fn maximum_emoji_size_is_supported() {
+        assert_eq!(effective_pixel_size(256.0).unwrap(), (256, 256.0));
+    }
 }
