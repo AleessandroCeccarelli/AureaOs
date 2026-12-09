@@ -102,7 +102,7 @@ impl InputMethodClient {
             (proxy, connection, state.done_serial)
         };
 
-        proxy.commit_string(text);
+        proxy.commit_string(text.to_owned());
         proxy.commit(serial);
         connection.flush().is_ok()
     }
