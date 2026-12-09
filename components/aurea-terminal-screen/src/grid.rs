@@ -153,18 +153,50 @@ impl Grid {
         let measured = UnicodeWidthStr::width(self.cells[index].text.as_str()).clamp(1, 2);
         let new_width = if measured == 2 { 2 } else { 1 };
 
-        if old_width == 1 && new_width == 2 && column + 1 < self.columns {
-            let continuation = self.index(row, column + 1);
-            self.cells[continuation] = Cell::continuation(self.attributes);
-            if !self.cursor.wrap_pending && self.cursor.column == column + 1 {
-                if self.cursor.column + 1 >= self.columns {
-                    self.cursor.column = self.columns - 1;
-                    self.cursor.wrap_pending = true;
-                } else {
-                    self.cursor.column += 1;
+        if old_width == 1 && new_width == 2 {
+            // A variation selector can turn a text-presentation glyph into a
+            // wide emoji after its base character was already placed. At the
+            // right edge, move the whole grapheme through the normal scroll
+            // path instead of leaving a two-column glyph clipped in one cell.
+            if column + 1 >= self.columns {
+                if self.cursor.wrap_pending && self.wraparound && self.columns >= 2 {
+                    let attributes = self.cells[index].attributes;
+                    let text = std::mem::take(&mut self.cells[index].text);
+                    self.cells[index] = Cell::blank(attributes);
+                    self.cursor.column = 0;
+                    self.line_feed();
+                    let moved = self.index(self.cursor.row, 0);
+                    self.cells[moved] = Cell {
+                        text,
+                        width: CellWidth::Double,
+                        attributes,
+                    };
+                    let continuation = self.index(self.cursor.row, 1);
+                    self.cells[continuation] = Cell::continuation(attributes);
+                    if self.columns == 2 {
+                        self.cursor.column = 1;
+                        self.cursor.wrap_pending = true;
+                    } else {
+                        self.cursor.column = 2;
+                        self.cursor.wrap_pending = false;
+                    }
                 }
+            } else {
+                let attributes = self.cells[index].attributes;
+                let next_column = column + 1;
+                self.clear_wide_at(row, next_column);
+                let continuation = self.index(row, next_column);
+                self.cells[continuation] = Cell::continuation(attributes);
+                if !self.cursor.wrap_pending && self.cursor.column == next_column {
+                    if self.cursor.column + 1 >= self.columns {
+                        self.cursor.column = self.columns - 1;
+                        self.cursor.wrap_pending = true;
+                    } else {
+                        self.cursor.column += 1;
+                    }
+                }
+                self.cells[index].width = CellWidth::Double;
             }
-            self.cells[index].width = CellWidth::Double;
         } else if old_width == 2 && new_width == 1 {
             if column + 1 < self.columns {
                 let continuation = self.index(row, column + 1);
@@ -423,6 +455,41 @@ mod resize_tests {
         assert_eq!(grid.cell(0, 0).unwrap().width, CellWidth::Double);
         assert_eq!(grid.cell(0, 1).unwrap().width, CellWidth::Continuation);
         assert_eq!(grid.cursor.column, 2);
+    }
+
+    #[test]
+    fn variation_selector_preserves_original_cell_attributes() {
+        let mut grid = Grid::new(1, 6, 0).unwrap();
+        grid.attributes.bold = true;
+        grid.write_char('✈');
+        grid.attributes.bold = false;
+        grid.write_char('\u{FE0F}');
+        assert!(grid.cell(0, 0).unwrap().attributes.bold);
+        assert!(grid.cell(0, 1).unwrap().attributes.bold);
+    }
+
+    #[test]
+    fn emoji_widening_clears_an_overlapped_wide_grapheme_completely() {
+        let mut grid = Grid::new(1, 8, 0).unwrap();
+        grid.write_char('✈');
+        grid.write_char('界');
+        grid.move_cursor(0, 0);
+        grid.write_char('✈');
+        grid.write_char('\u{FE0F}');
+        assert_eq!(grid.cell(0, 0).unwrap().width, CellWidth::Double);
+        assert_eq!(grid.cell(0, 1).unwrap().width, CellWidth::Continuation);
+        assert_eq!(grid.cell(0, 2).unwrap().text, " ");
+        assert_eq!(grid.cell(0, 3).unwrap().text, " ");
+    }
+
+    #[test]
+    fn emoji_widening_at_right_edge_wraps_the_complete_grapheme() {
+        let mut grid = Grid::new(2, 4, 4).unwrap();
+        write_line(&mut grid, "abc✈️");
+        assert_eq!(grid.cell(0, 3).unwrap().text, " ");
+        assert_eq!(grid.cell(1, 0).unwrap().text, "✈️");
+        assert_eq!(grid.cell(1, 0).unwrap().width, CellWidth::Double);
+        assert_eq!(grid.cell(1, 1).unwrap().width, CellWidth::Continuation);
     }
 
     #[test]
