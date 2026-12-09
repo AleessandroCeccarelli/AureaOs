@@ -56,10 +56,10 @@ impl TerminalScreen {
     pub fn export_text(&self) -> String {
         let history = self.grid.scrollback.to_text();
         let visible = self.visible_text();
-        match (history.is_empty(), visible.is_empty()) {
-            (true, _) => visible,
-            (false, true) => history,
-            (false, false) => format!("{history}\n{visible}"),
+        if self.grid.scrollback.is_empty() {
+            visible
+        } else {
+            format!("{history}\n{visible}")
         }
     }
 
