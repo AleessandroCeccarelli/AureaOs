@@ -35,6 +35,9 @@ jobs:
       - name: Check out AureaOS
         uses: actions/checkout@v6
 
+      - name: Install Git for formatting diff
+        run: dnf -y install git
+
       - name: Install stable Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
