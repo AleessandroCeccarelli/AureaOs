@@ -847,6 +847,7 @@ impl SmithayDrmOutput {
                 DesktopPanelKind::SnapLayouts => "system:snap-layouts-panel",
                 DesktopPanelKind::SystemSettings => "system:settings-panel",
                 DesktopPanelKind::PowerConfirmation => "system:power-confirmation-panel",
+                DesktopPanelKind::EmojiPicker => "system:emoji-picker-panel",
                 DesktopPanelKind::ContextMenu => unreachable!(),
             },
             revision: panel_revision,
@@ -876,6 +877,7 @@ impl SmithayDrmOutput {
 
         let (width_ratio, height_ratio, max_width) = match panel {
             DesktopPanelKind::SystemSettings => (88_i32, 82_i32, 1280_i32),
+            DesktopPanelKind::EmojiPicker => (58_i32, 54_i32, 720_i32),
             DesktopPanelKind::SnapLayouts => (66_i32, 14_i32, 1100_i32),
             _ => (75_i32, 62_i32, 960_i32),
         };
@@ -1948,6 +1950,29 @@ fn overview_panel_snapshot(
                 7.0,
                 foreground,
             )?;
+        }
+        DesktopPanelKind::EmojiPicker => {
+            let foreground = match theme {
+                DesktopTheme::Light => [38, 48, 62],
+                DesktopTheme::Dark => [245, 245, 245],
+            };
+            let secondary = match theme {
+                DesktopTheme::Light => [92, 99, 108],
+                DesktopTheme::Dark => [190, 195, 202],
+            };
+            let field = match theme {
+                DesktopTheme::Light => [232, 235, 239, 255],
+                DesktopTheme::Dark => [58, 61, 66, 255],
+            };
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Emoji, GIF & Stickers", 24, 34, 13.0, foreground)?;
+            fill_panel_rect(&mut pixels, 22, 44, 234, 70, field);
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Search emoji, GIFs and stickers", 32, 61, 8.0, secondary)?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Frequently used", 24, 88, 9.0, foreground)?;
+            for (index, glyph) in ["😀", "😂", "🥰", "👍", "❤️", "🎉", "😎", "🤔", "🙌", "😭", "🔥", "🚀"].iter().enumerate() {
+                let x = 28 + (index % 6) * 36;
+                let y = 116 + (index / 6) * 28;
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, glyph, x, y, 16.0, foreground)?;
+            }
         }
         DesktopPanelKind::PowerConfirmation => {
             use aurea_desktop_api::power::{PowerAction, PowerRequestState};
