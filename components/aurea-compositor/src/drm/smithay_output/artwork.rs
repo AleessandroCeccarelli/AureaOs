@@ -853,6 +853,7 @@ impl SmithayDrmOutput {
         );
         let selection_revision = if panel == DesktopPanelKind::EmojiPicker {
             (scene.emoji_picker_selected_index() as u64).rotate_left(17)
+                ^ (scene.emoji_picker_selected_variant_index() as u64).rotate_left(29)
         } else {
             0
         };
@@ -884,6 +885,7 @@ impl SmithayDrmOutput {
                     scene.emoji_picker_category(),
                     scene.emoji_picker_recents(),
                     scene.emoji_picker_selected_index(),
+                    scene.emoji_picker_selected_variant_index(),
                 )?),
             );
         }
@@ -1759,6 +1761,7 @@ fn overview_panel_snapshot(
     emoji_category: &str,
     emoji_recents: &[String],
     emoji_selected_index: usize,
+    emoji_selected_variant_index: usize,
 ) -> Result<ShmBufferSnapshot, String> {
     const WIDTH: usize = 256;
     const HEIGHT: usize = 160;
@@ -2059,7 +2062,15 @@ fn overview_panel_snapshot(
                         };
                         fill_panel_rect(&mut pixels, x - 5, y - 18, x + 27, y + 5, accent);
                     }
-                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, glyph, x, y, 16.0, foreground)?;
+                    let displayed_glyph = if index == emoji_selected_index {
+                        aurea_desktop_api::emoji::emoji_variants(glyph)
+                            .nth(emoji_selected_variant_index)
+                            .map(|variant| variant.glyph)
+                            .unwrap_or(glyph)
+                    } else {
+                        glyph
+                    };
+                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, displayed_glyph, x, y, 16.0, foreground)?;
                 }
             }
         }
