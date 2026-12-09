@@ -11,17 +11,16 @@ use std::{
     time::{Duration, Instant},
 };
 
-use std::sync::Arc;
-
-use aurea_clipboard::ClipboardService;
 use crate::input_method::InputMethodClient;
 use crate::locale_preferences_store::LocalePreferencesStore;
+use aurea_clipboard::ClipboardService;
 use aurea_desktop_api::text_services::{
     MAX_PENDING_TEXT_INSERTIONS, TextInsertionController, TextInsertionOutcome,
     TextInsertionRequest, TextInsertionResponse,
 };
 use aurea_human_interfaces::localization::Locale;
 use aurea_text_services::TextServices;
+use std::sync::Arc;
 
 use aurea_power_manager::{
     LogindBackend, PowerManagerError, PowerRequestSnapshot, ShellConfirmationHandle,
