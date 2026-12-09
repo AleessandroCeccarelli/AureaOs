@@ -447,6 +447,37 @@ mod tests {
     }
 
     #[test]
+    fn resize_does_not_leave_orphaned_wide_glyph() {
+        let mut screen = screen();
+        screen.put_char('界');
+        screen.resize(TerminalSize::new(1, 3, 0, 0).unwrap());
+        assert_eq!(screen.cell(0, 0).unwrap(), &Cell::default());
+    }
+
+    #[test]
+    fn erasing_continuation_also_erases_wide_glyph_base() {
+        let mut screen = screen();
+        screen.put_char('界');
+        screen.move_cursor(0, 1);
+        screen.erase_line(0);
+        assert_eq!(screen.cell(0, 0).unwrap(), &Cell::default());
+        assert_eq!(screen.cell(1, 0).unwrap(), &Cell::default());
+    }
+
+    #[test]
+    fn disabling_autowrap_keeps_cursor_inside_last_column() {
+        let mut screen = TerminalScreen::new(TerminalSize::new(3, 2, 0, 0).unwrap(), 4);
+        screen.set_auto_wrap(false);
+        screen.put_char('a');
+        screen.put_char('b');
+        screen.put_char('c');
+        screen.put_char('d');
+        assert_eq!(screen.cursor(), (2, 0));
+        assert_eq!(screen.cell(2, 0).unwrap().grapheme, "d");
+        assert_eq!(screen.cell(0, 1).unwrap().grapheme, " ");
+    }
+
+    #[test]
     fn scrollback_is_bounded_and_exposes_oldest_retained_line() {
         let mut screen = TerminalScreen::new(TerminalSize::new(8, 2, 0, 0).unwrap(), 2);
         screen.put_char('A');
