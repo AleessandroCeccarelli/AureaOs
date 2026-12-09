@@ -2119,9 +2119,10 @@ fn overview_panel_snapshot(
                 };
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, empty_label, 32, 124, 9.0, secondary)?;
             } else {
-                for (index, glyph) in results.iter().enumerate() {
-                    let x = 28 + (index % 6) * 36;
-                    let y = 116 + (index / 6) * 28;
+                for (index, glyph) in results.iter().enumerate().skip((emoji_selected_index / 12) * 12).take(12) {
+                    let page_index = index % 12;
+                    let x = 28 + (page_index % 6) * 36;
+                    let y = 116 + (page_index / 6) * 28;
                     if index == emoji_selected_index {
                         // Keep the selected cell legible without placing a
                         // saturated accent slab behind the emoji artwork.
