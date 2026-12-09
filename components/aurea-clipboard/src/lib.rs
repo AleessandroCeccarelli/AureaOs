@@ -298,7 +298,7 @@ impl ClipboardService {
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             if transfers.len() >= MAX_ACTIVE_CLIPBOARD_TRANSFERS {
-                return Err(ClipboardError::TransportFailure);
+                return Err(ClipboardError::TooManyTransfers);
             }
             transfers.insert(
                 transfer_id,
