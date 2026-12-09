@@ -78,6 +78,10 @@ pub struct TerminalPoll {
     pub events_processed: usize,
     pub output_bytes: usize,
     pub actions_applied: usize,
+    /// Whether this batch changed the renderable screen contents or geometry.
+    pub screen_changed: bool,
+    /// Monotonic screen generation observed after this batch, when available.
+    pub screen_revision: u64,
     pub output_closed: bool,
     pub exit: Option<TerminalExit>,
     pub errors: Vec<String>,
@@ -88,6 +92,7 @@ pub struct TerminalRuntime {
     session: TerminalSession,
     parser: VtParser,
     screen: TerminalScreen,
+    screen_revision: u64,
     output_closed: bool,
     exit: Option<TerminalExit>,
 }
@@ -135,6 +140,7 @@ impl TerminalRuntime {
             session,
             parser: VtParser::new(),
             screen,
+            screen_revision: 0,
             output_closed: false,
             exit: None,
         })
@@ -155,6 +161,7 @@ impl TerminalRuntime {
         resized_screen.resize(usize::from(size.rows()), usize::from(size.columns()))?;
         self.session.resize(size)?;
         self.screen = resized_screen;
+        self.screen_revision = self.screen_revision.wrapping_add(1);
         Ok(())
     }
 
@@ -168,6 +175,7 @@ impl TerminalRuntime {
         resized_screen.resize(usize::from(size.rows()), usize::from(size.columns()))?;
         self.session.resize_to_geometry(geometry)?;
         self.screen = resized_screen;
+        self.screen_revision = self.screen_revision.wrapping_add(1);
         Ok(())
     }
 
@@ -209,7 +217,11 @@ impl TerminalRuntime {
                     update.output_bytes += bytes.len();
                     let actions = self.parser.advance(&bytes)?;
                     update.actions_applied += actions.len();
-                    for action in actions { self.screen.apply(&action); }
+                    if !actions.is_empty() {
+                        for action in actions { self.screen.apply(&action); }
+                        update.screen_changed = true;
+                        self.screen_revision = self.screen_revision.wrapping_add(1);
+                    }
                 }
                 SessionEvent::OutputClosed => {
                     self.output_closed = true;
@@ -231,12 +243,15 @@ impl TerminalRuntime {
                 update.exit = Some(exit);
             }
         }
+        update.screen_revision = self.screen_revision;
         Ok(update)
     }
 
     pub fn screen(&self) -> &TerminalScreen { &self.screen }
     pub fn screen_mut(&mut self) -> &mut TerminalScreen { &mut self.screen }
     pub fn snapshot(&self) -> TerminalRenderSnapshot { self.screen.render_snapshot() }
+    /// Generation of the renderable screen; changes only after content or geometry updates.
+    pub fn screen_revision(&self) -> u64 { self.screen_revision }
     pub fn output_closed(&self) -> bool { self.output_closed }
     pub fn exit(&self) -> Option<TerminalExit> { self.exit }
 
@@ -315,6 +330,18 @@ mod tests {
         assert!(runtime.screen().export_text().contains("AUREA_RUNTIME_OK"));
         assert_eq!(runtime.exit().and_then(|exit| exit.code), Some(7));
         assert!(runtime.output_closed());
+    }
+
+    #[test]
+    fn zero_budget_poll_does_not_advance_screen_revision() {
+        let size = TerminalSize::new(24, 80, 0, 0).unwrap();
+        let mut runtime = TerminalRuntime::spawn(Path::new("/bin/sh"), size, 16).unwrap();
+        let revision = runtime.screen_revision();
+        let update = runtime.poll(0).unwrap();
+        assert!(!update.screen_changed);
+        assert_eq!(update.screen_revision, revision);
+        assert_eq!(runtime.screen_revision(), revision);
+        runtime.close().unwrap();
     }
 
     #[test]
