@@ -17,12 +17,14 @@ pub struct TerminalScreen {
     grid: Grid,
     inactive_grid: Option<Grid>,
     alternate_active: bool,
+    application_cursor: bool,
+    bracketed_paste: bool,
     metadata: TerminalMetadata,
 }
 
 impl TerminalScreen {
     pub fn new(rows: usize, columns: usize, scrollback_lines: usize) -> Result<Self, GridError> {
-        Ok(Self { grid: Grid::new(rows, columns, scrollback_lines)?, inactive_grid: None, alternate_active: false, metadata: TerminalMetadata::default() })
+        Ok(Self { grid: Grid::new(rows, columns, scrollback_lines)?, inactive_grid: None, alternate_active: false, application_cursor: false, bracketed_paste: false, metadata: TerminalMetadata::default() })
     }
 
     pub fn rows(&self) -> usize { self.grid.rows() }
@@ -32,6 +34,8 @@ impl TerminalScreen {
     pub fn cells(&self) -> &[Cell] { self.grid.cells() }
     pub fn scrollback(&self) -> &crate::Scrollback { &self.grid.scrollback }
     pub fn is_alternate_screen_active(&self) -> bool { self.alternate_active }
+    pub fn application_cursor_mode(&self) -> bool { self.application_cursor }
+    pub fn bracketed_paste_mode(&self) -> bool { self.bracketed_paste }
     pub fn metadata(&self) -> &TerminalMetadata { &self.metadata }
 
     pub fn resize(&mut self, rows: usize, columns: usize) -> Result<(), GridError> {
@@ -49,6 +53,8 @@ impl TerminalScreen {
             }
         }
         self.alternate_active = false;
+        self.application_cursor = false;
+        self.bracketed_paste = false;
         self.grid.reset();
         if let Some(inactive) = &mut self.inactive_grid { inactive.reset(); }
     }
@@ -170,9 +176,11 @@ impl TerminalScreen {
     fn private_modes(&mut self, values: &[u16], enabled: bool) {
         for mode in values {
             match mode {
+                1 => self.application_cursor = enabled,
                 6 => self.grid.set_origin_mode(enabled),
                 7 => self.grid.set_wraparound(enabled),
                 25 => self.grid.set_cursor_visible(enabled),
+                2004 => self.bracketed_paste = enabled,
                 47 => self.switch_alternate(enabled, false, false),
                 1047 => self.switch_alternate(enabled, true, false),
                 1049 => self.switch_alternate(enabled, true, true),

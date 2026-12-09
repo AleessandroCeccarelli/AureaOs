@@ -53,7 +53,8 @@ pub fn encode_key(key: &KeyCode, modifiers: KeyModifiers, mode: KeyboardMode) ->
         }
         KeyCode::Enter => b"\r".to_vec(),
         KeyCode::Tab if modifiers.shift => b"\x1b[Z".to_vec(),
-        KeyCode::Tab | KeyCode::BackTab => b"\t".to_vec(),
+        KeyCode::Tab => b"\t".to_vec(),
+        KeyCode::BackTab => b"\x1b[Z".to_vec(),
         KeyCode::Backspace => b"\x7f".to_vec(),
         KeyCode::Escape => b"\x1b".to_vec(),
         KeyCode::Up => cursor_key(b'A', mode.application_cursor, modifier),
