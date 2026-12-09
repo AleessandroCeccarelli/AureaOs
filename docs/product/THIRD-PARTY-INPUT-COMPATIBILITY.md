@@ -18,6 +18,14 @@ macOS provides native handling for common function-row system actions. Users can
 
 Product implication: common standardized functions should work without requiring a vendor utility. The system must understand semantic hardware controls rather than treating every key as ordinary text.
 
+### 1.1.1 Dedicated Emoji key: Linux standard
+
+The USB HID Usage Tables define Consumer Page (0x0C), usage 0x0D9, **Invoke/Dismiss Emoji Picker** (HUTRR101). The upstream Linux HID input driver maps that usage to evdev `KEY_EMOJI_PICKER` (0x249). This is the correct generic integration point for keyboards that expose the standard usage; AureaOS must handle the semantic keycode rather than special-case Logitech devices.
+
+This does not make every keycap labelled Emoji automatically compatible: some keyboards use vendor-specific reports or firmware translations. AureaOS must support the standard event first and treat vendor mappings as optional, explicitly documented compatibility work.
+
+AureaOS's default software entry point will be `Super+.` (Super+Period). The hardware key and shortcut converge on one shell-owned Toggle Emoji Picker action and one picker surface. Linux desktops currently differ in their defaults: KDE documents Meta+Period, Fedora documents Super+Period for IBus/GNOME, and Windows documents Win+Period. AureaOS adopts the familiar Windows/Fedora chord while preserving the dedicated hardware control.
+
 ### 1.2 Manufacturer enhancement layer
 
 Logitech states that some advanced keys use native operating-system key codes and work without its customization software, while newer or vendor-specific actions may not have an existing standard code. Logitech explicitly cites Emoji, Dictation and video-call mute as examples requiring Logi Options+ for their intended behavior on Windows and macOS.
