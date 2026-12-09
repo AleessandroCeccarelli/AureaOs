@@ -117,6 +117,36 @@ impl EmojiPickerSearchController {
         self.selected_index.store(next, std::sync::atomic::Ordering::Release);
     }
 
+    /// Moves vertically through a fixed-column result grid without wrapping
+    /// into a different row when the user reaches its top or bottom edge.
+    pub fn move_selection_vertical(
+        &self,
+        direction: isize,
+        columns: usize,
+        result_count: usize,
+    ) {
+        if columns == 0 || result_count == 0 || direction == 0 {
+            if result_count == 0 {
+                self.selected_index.store(0, std::sync::atomic::Ordering::Release);
+            }
+            return;
+        }
+
+        let current = self.selected_index().min(result_count - 1);
+        let row = current / columns;
+        let column = current % columns;
+        let target_row = row as isize + direction;
+        if target_row < 0 {
+            return;
+        }
+
+        let target_index = target_row as usize * columns + column;
+        if target_index < result_count {
+            self.selected_index.store(target_index, std::sync::atomic::Ordering::Release);
+            self.selected_variant_index.store(0, std::sync::atomic::Ordering::Release);
+        }
+    }
+
     /// Selects a visible result, clamping stale pointer/keyboard indices.
     pub fn set_selected_index(&self, index: usize, result_count: usize) {
         let selected = if result_count == 0 { 0 } else { index.min(result_count - 1) };
