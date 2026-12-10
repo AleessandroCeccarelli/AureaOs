@@ -43,7 +43,7 @@ The architecture is modular: each component has a clear responsibility, and the 
 - The tab manager is a UI-independent backend component: the tab strip, controls, and animations are not yet claimed as implemented.
 - Up/Down history navigation: results are filtered by the initial input prefix, and the original draft is restored when moving past the newest entry. An empty prompt browses the full history.
 - Explicit search within the current tab's history, newest results first and capped at 200 entries per request.
-- Native clipboard bridge: copied text is published as a UTF-8 MIME offer through AureaOS's shared Clipboard service; payload bytes are transferred in bounded chunks on demand.
+- Native clipboard bridge: selections from the visible grid and retained scrollback can be extracted from the Screen model and published as UTF-8 MIME offers through AureaOS's shared Clipboard service; payload bytes are transferred in bounded chunks on demand.
 - Paste from clipboard: the request returns an asynchronous stream; text collection is capped at 16 MiB and must run on a worker, never on the graphical event loop. The collected text is passed to `TerminalRuntime::paste`, which applies the shell's bracketed-paste mode.
 - The bridge does not bypass permissions: a consent-required or denied read is returned to the frontend. The Shell UI must handle authorization; permissions are never granted implicitly.
 - The bridge uses the in-process provider already shared with Shell and does not create a second clipboard, parallel history, or alternate Wayland path.
