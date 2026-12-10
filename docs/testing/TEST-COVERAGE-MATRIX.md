@@ -9,7 +9,6 @@ Fedora development machine; no result is implied by the presence of a test.
 | Workspace crate | Source area | Coverage |
 |---|---|---|
 | `aurea-capture` | `tests/frame.rs` | Frame dimensions, stride, padding, buffer length, arithmetic overflow, RGBA/BGRA |
-| `aurea-capture` | `tests/frame.rs` | Frame dimensions, stride, padding, buffer length, arithmetic overflow, RGBA/BGRA |
 | `aurea-capture` | `tests/frame_queue.rs` | Zero limits, queue capacity, byte budget, timestamp ordering, draining and accounting |
 | `aurea-capture` | `tests/inbox.rs` | Session isolation, close semantics, queue full, contention, poisoned locks, worker access |
 | `aurea-color` | `tests/header.rs` | ICC header boundaries, signature, reserved bytes, tag count, duplicate tags, invalid ranges, overlap and shared payloads |
@@ -20,7 +19,6 @@ Fedora development machine; no result is implied by the presence of a test.
 | `aurea-desktop` | `tests/keyboard_layout_store.rs` | Layout and variant parsing, invalid fields, missing file and persistence |
 | `aurea-desktop` | `tests/color_configuration_manager.rs` | Display/configuration validation, assignment lifecycle, disconnect/reconnect and persistence |
 | `aurea-media` | `tests/decoder.rs` | Empty/oversized input, PNG decode, RGBA output, dimension/pixel/output limits and malformed data |
-| `aurea-media` | `tests/worker.rs` | Bounded queue contract, oversized requests, decode errors, successful decode and cloned handles |
 | `aurea-media` | `tests/worker.rs` | Bounded queue contract, oversized requests, decode errors, successful decode and cloned handles |
 | `aurea-human-interfaces` | `tests/geometry.rs` | Half-open hit testing, negative origins, empty/oversized rectangles, saturation and insets |
 | `aurea-power-manager` | `tests/manager.rs` | Caller validation, ownership, Shell authorization, confirmation, backend success/failure, cancellation and expiry |
