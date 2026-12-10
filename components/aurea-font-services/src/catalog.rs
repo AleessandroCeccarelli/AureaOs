@@ -132,7 +132,7 @@ impl FontCatalog {
 
         let mut saw_unverified = false;
         for face in candidates {
-            match coverage.coverage(face, request.grapheme) {
+            match coverage.coverage(face, request.grapheme)? {
                 CoverageStatus::Covered => {
                     return Ok(FallbackResult {
                         face: Some(face.clone()),
@@ -156,8 +156,8 @@ impl FontCatalog {
 struct UnverifiedCoverage;
 
 impl FontCoverageProvider for UnverifiedCoverage {
-    fn coverage(&self, _face: &FontFaceHandle, _grapheme: &str) -> CoverageStatus {
-        CoverageStatus::Unverified
+    fn coverage(&self, _face: &FontFaceHandle, _grapheme: &str) -> FontServiceResult<CoverageStatus> {
+        Ok(CoverageStatus::Unverified)
     }
 }
 
@@ -285,12 +285,12 @@ mod tests {
     }
 
     impl FontCoverageProvider for TestCoverage {
-        fn coverage(&self, face: &FontFaceHandle, grapheme: &str) -> CoverageStatus {
-            if grapheme == "👩‍💻" && face.info().id == self.covered_face {
+        fn coverage(&self, face: &FontFaceHandle, grapheme: &str) -> FontServiceResult<CoverageStatus> {
+            Ok(if grapheme == "👩‍💻" && face.info().id == self.covered_face {
                 CoverageStatus::Covered
             } else {
                 CoverageStatus::Missing
-            }
+            })
         }
     }
 
