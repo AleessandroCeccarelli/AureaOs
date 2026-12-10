@@ -97,6 +97,24 @@ impl TextRun<'_> {
             cell.column.checked_add(usize::from(cell.column_span))
         })
     }
+
+    /// Map a complete UTF-8 byte cluster back to the leading cell range.
+    /// Returns cell indices, not terminal columns; use the cells' column and
+    /// column_span fields to obtain the corresponding terminal geometry.
+    pub fn cell_range_for_cluster(&self, byte_start: usize, byte_end: usize) -> Option<std::ops::Range<usize>> {
+        if byte_start >= byte_end { return None; }
+        let mut offset = 0usize;
+        let mut start = None;
+        let mut end = None;
+        for (index, cell) in self.cells.iter().enumerate() {
+            let next = offset.checked_add(cell.text.len())?;
+            if offset == byte_start { start = Some(index); }
+            if next == byte_end { end = Some(index + 1); }
+            offset = next;
+        }
+        let range = start?..end?;
+        (range.start < range.end).then_some(range)
+    }
 }
 
 /// Rasterized glyph positioned relative to the beginning of its terminal row.
@@ -131,7 +149,9 @@ impl ShapedTextRun {
         }
         let text_len = input.byte_len();
         for glyph in &self.glyphs {
-            if glyph.cluster_start >= glyph.cluster_end || glyph.cluster_end > text_len {
+            if glyph.cluster_start >= glyph.cluster_end || glyph.cluster_end > text_len
+                || input.cell_range_for_cluster(glyph.cluster_start, glyph.cluster_end).is_none()
+            {
                 return Err(TextRunError::InvalidClusterRange);
             }
             glyph.image.validate().map_err(|_| TextRunError::InvalidGlyphImage)?;
