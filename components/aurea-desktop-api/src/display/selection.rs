@@ -118,16 +118,14 @@ fn select_automatic_mode(
     // A verified VRR envelope is usable only with a fixed mode whose maximum
     // refresh reaches the reported upper bound. If no such mode is present,
     // retain the safe fixed-refresh selection.
-    if refresh_policy != DisplayRefreshPolicy::Fixed {
-        if let Some(range) = display.capabilities.variable_refresh {
-            if let Some(mode) = modes
-                .iter()
-                .copied()
-                .find(|mode| mode.refresh_millihz() >= range.maximum_millihz())
-            {
-                return Some(mode);
-            }
-        }
+    if refresh_policy != DisplayRefreshPolicy::Fixed
+        && let Some(range) = display.capabilities.variable_refresh
+        && let Some(mode) = modes
+            .iter()
+            .copied()
+            .find(|mode| mode.refresh_millihz() >= range.maximum_millihz())
+    {
+        return Some(mode);
     }
 
     if let Some(cadence) = context.frame_cadence_millihz {
