@@ -88,10 +88,8 @@ impl TerminalScreen {
     }
 
     pub fn reset(&mut self) {
-        if self.alternate_active {
-            if let Some(inactive) = &mut self.inactive_grid {
-                std::mem::swap(&mut self.grid, inactive);
-            }
+        if self.alternate_active && let Some(inactive) = &mut self.inactive_grid {
+            std::mem::swap(&mut self.grid, inactive);
         }
         self.alternate_active = false;
         self.application_cursor = false;
