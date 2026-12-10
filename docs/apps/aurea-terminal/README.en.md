@@ -121,3 +121,6 @@ The `software_renderer.rs` module composes a CPU RGBA frame with a 64 MiB alloca
 
 
 The `shm_buffer.rs` module defines shared-buffer lifecycle policy: validated dimensions and stride, a 64 MiB cap, at most three slots, generation-tagged leases and release only from the matching compositor callback. Redraw requests are coalesced while a frame callback is pending. Initial formats are ARGB8888 and XRGB8888; the adapter must explicitly convert the renderer's RGBA byte order. wl_shm/mmap creation, wl_buffer objects, attach/commit and Wayland listeners are not implemented yet.
+
+
+The `encode_frame` conversion maps renderer RGBA pixels to the little-endian Wayland SHM byte order: BGRA for ARGB8888 and BGRX for XRGB8888. It validates dimensions and byte length before copying. The next integration step will use `smithay-client-toolkit::shm::slot::SlotPool`, avoiding a parallel mmap/FD allocator.
