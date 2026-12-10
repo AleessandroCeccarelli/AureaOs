@@ -26,6 +26,30 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  msrv:
+    name: Minimum supported Rust version (1.85.0)
+    runs-on: ubuntu-24.04
+    container:
+      image: fedora:45
+    timeout-minutes: 90
+    steps:
+      - name: Install native build dependencies
+        run: |
+          dnf -y install git gcc gcc-c++ make pkgconf-pkg-config
+          dnf -y install libudev-devel libinput-devel libseat-devel
+          dnf -y install wayland-devel libxkbcommon-devel
+          dnf -y install mesa-libEGL-devel mesa-libGLES-devel
+          dnf -y install libdrm-devel libgbm-devel libdisplay-info-devel freetype-devel turbojpeg-devel
+
+      - name: Check out AureaOS
+        uses: actions/checkout@v6
+
+      - name: Install the declared minimum Rust toolchain
+        uses: dtolnay/rust-toolchain@1.85.0
+
+      - name: Verify the full workspace at MSRV
+        run: cargo check --locked --workspace --all-targets
+
   rust-format:
     name: Rust formatting
     runs-on: ubuntu-24.04
