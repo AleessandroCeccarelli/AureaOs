@@ -137,16 +137,19 @@ impl TerminalShortcutMap {
         &mut self,
         command: TerminalCommand,
         chord: TerminalKeyChord,
-    ) -> Result<(), TerminalShortcutConflict> {
+    ) -> Result<(), TerminalShortcutError> {
+        if chord.modifiers.super_key {
+            return Err(TerminalShortcutError::ReservedSuperModifier);
+        }
         if let Some(existing) = self.bindings.iter().find(|binding| {
             binding.command != command
                 && binding.chord.modifiers == chord.modifiers
                 && keys_match(&binding.chord.key, &chord.key)
         }) {
-            return Err(TerminalShortcutConflict {
+            return Err(TerminalShortcutError::Conflict(TerminalShortcutConflict {
                 requested: command,
                 occupied_by: existing.command,
-            });
+            }));
         }
         self.bindings.retain(|binding| binding.command != command);
         self.bindings.push(TerminalShortcutBinding { command, chord });
@@ -166,6 +169,13 @@ fn keys_match(left: &KeyCode, right: &KeyCode) -> bool {
         (KeyCode::Function(a), KeyCode::Function(b)) => a == b,
         _ => left == right,
     }
+}
+
+/// Why a shortcut binding was rejected.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TerminalShortcutError {
+    ReservedSuperModifier,
+    Conflict(TerminalShortcutConflict),
 }
 
 /// A shortcut conflict that leaves the previous map untouched.
@@ -222,7 +232,13 @@ mod tests {
             TerminalCommand::Paste,
             TerminalKeyChord::new(KeyCode::Character("t".into()), ctrl_shift()).unwrap(),
         );
-        assert_eq!(result.unwrap_err().occupied_by, TerminalCommand::NewTab);
+        assert_eq!(
+            result.unwrap_err(),
+            TerminalShortcutError::Conflict(TerminalShortcutConflict {
+                requested: TerminalCommand::Paste,
+                occupied_by: TerminalCommand::NewTab,
+            }),
+        );
         assert_eq!(map, before);
     }
 
@@ -235,6 +251,19 @@ mod tests {
         ).unwrap();
         assert_eq!(map.resolve(&KeyCode::Character("G".into()), ctrl_shift()), Some(TerminalCommand::Find));
         assert_eq!(map.resolve(&KeyCode::Character("f".into()), ctrl_shift()), None);
+    }
+
+    #[test]
+    fn reserved_super_modifier_cannot_be_bound_even_via_direct_chord_construction() {
+        let mut map = TerminalShortcutMap::default();
+        let chord = TerminalKeyChord {
+            key: KeyCode::Character("x".into()),
+            modifiers: KeyModifiers { super_key: true, ..KeyModifiers::default() },
+        };
+        assert_eq!(
+            map.bind(TerminalCommand::Find, chord),
+            Err(TerminalShortcutError::ReservedSuperModifier),
+        );
     }
 
     #[test]
