@@ -37,6 +37,7 @@ L'architettura è modulare: ogni componente ha una responsabilità precisa e non
 - Gestione backend delle schede: ogni scheda possiede un runtime indipendente (PTY, parser, schermo, cronologia e completamento), un identificatore stabile e uno stato attivo selezionabile.
 - Limite esplicito di 16 sessioni per finestra; la creazione oltre il limite viene rifiutata senza alterare le schede esistenti.
 - Chiusura controllata della scheda: se lo shutdown segnala un errore, la scheda resta gestita; chiudendo la scheda attiva viene selezionata quella successiva nella stessa posizione, oppure la precedente se era l'ultima.
+- Il gestore esegue il polling di tutte le schede con un budget indipendente per ciascuna: anche le schede in background continuano a drenare l'output e una scheda rumorosa non può consumare il budget delle altre. Gli errori vengono restituiti per scheda, senza interrompere il polling delle successive.
 - Il gestore delle schede è un componente backend indipendente dalla UI: la barra delle schede, i pulsanti e le animazioni non sono ancora dichiarati implementati.
 - Navigazione della cronologia con freccia su/giù: i risultati sono filtrati dal testo iniziale e il testo digitato viene ripristinato tornando in fondo. Con una riga vuota si naviga tutta la cronologia.
 - Ricerca esplicita nella cronologia della scheda, con risultati dal più recente e limite massimo di 200 elementi per richiesta.
