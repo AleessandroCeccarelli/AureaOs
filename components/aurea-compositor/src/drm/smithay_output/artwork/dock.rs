@@ -13,7 +13,7 @@ impl SmithayDrmOutput {
     /// The plate is rasterized into a small renderer-owned RGBA snapshot and
     /// uploaded through the existing GLES artwork cache. Its geometry remains
     /// output-local and is scaled using the active output's effective scale.
-    pub(super) fn prepare_dock_artwork(
+    pub(in crate::drm::smithay_output) fn prepare_dock_artwork(
         &mut self,
         renderer: &mut GlesRenderer,
         scene: &RenderScene<'_>,
