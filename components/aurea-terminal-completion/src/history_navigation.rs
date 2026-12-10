@@ -49,7 +49,7 @@ impl HistoryNavigator {
     }
 
     /// Move toward newer commands, restoring the untouched draft at the end.
-    pub fn next(&mut self) -> Option<String> {
+    pub fn newer(&mut self) -> Option<String> {
         let index = self.index?;
         if index == 0 {
             self.index = None;
@@ -87,8 +87,8 @@ mod tests {
         assert_eq!(navigation.previous(&history, "git s").as_deref(), Some("git switch main"));
         assert_eq!(navigation.previous(&history, "git switch main").as_deref(), Some("git status"));
         assert_eq!(navigation.previous(&history, "git status").as_deref(), Some("git status"));
-        assert_eq!(navigation.next().as_deref(), Some("git switch main"));
-        assert_eq!(navigation.next().as_deref(), Some("git s"));
+        assert_eq!(navigation.newer().as_deref(), Some("git switch main"));
+        assert_eq!(navigation.newer().as_deref(), Some("git s"));
         assert!(!navigation.is_active());
     }
 
