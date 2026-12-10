@@ -118,3 +118,6 @@ Il modulo `render_plan.rs` collega lo snapshot immutabile dello screen model all
 
 
 Il modulo `software_renderer.rs` compone un frame RGBA CPU con limite di allocazione di 64 MiB, clipping, sfondi delle celle, copertura alpha dei glifi, decorazioni e cursore outline. La rasterizzazione dei caratteri è fornita tramite il contratto `GlyphRasterizer`: non abbiamo introdotto un font fittizio né scelto ancora un motore tipografico. Il prossimo passaggio dovrà collegare il servizio font/testo AureaOS o un backend di shaping e rasterizzazione compatibile, con fallback ed emoji a colori. Buffer SHM Wayland, chrome, ombre, blur, selezione e ricerca non sono ancora implementati.
+
+
+Il modulo `shm_buffer.rs` definisce il ciclo di vita dei buffer condivisi: dimensioni e stride verificati, limite di 64 MiB, tre slot massimi, lease con generazione e rilascio solo alla callback corrispondente del compositor. Le richieste di redraw vengono accorpate mentre è pendente un frame callback. I formati iniziali sono ARGB8888 e XRGB8888; l'adattatore dovrà convertire esplicitamente l'ordine dei byte RGBA del renderer. Non sono ancora implementati creazione wl_shm/mmap, oggetti wl_buffer, attach/commit o listener Wayland.
