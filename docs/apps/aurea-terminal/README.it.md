@@ -33,7 +33,7 @@ L'architettura è modulare: ogni componente ha una responsabilità precisa e non
 - Cronologia di sessione in memoria, limitata e con filtri prudenziali per evitare di conservare comandi che sembrano contenere segreti.
 - Completamento locale di comandi e percorsi tramite provider.
 - Suggerimenti dalla cronologia della singola scheda; ogni scheda mantiene il proprio archivio in memoria.
-- Preferenze del completamento configurabili per sessione e possibilità di cancellare la cronologia.
+- Preferenze del completamento configurabili per sessione: suggerimenti in linea, completamento esplicito con Tab e cronologia attivabili separatamente. Il numero di candidati restituiti è limitato a un massimo di 64. È inoltre possibile cancellare la cronologia.
 - Navigazione della cronologia con freccia su/giù: i risultati sono filtrati dal testo iniziale e il testo digitato viene ripristinato tornando in fondo. Con una riga vuota si naviga tutta la cronologia.
 - Ricerca esplicita nella cronologia della scheda, con risultati dal più recente e limite massimo di 200 elementi per richiesta.
 - Il completamento locale usa limiti di scansione e non esegue mai i suggerimenti. Il motore è sincrono: l'integrazione grafica dovrà invocarlo su un worker, non nel ciclo eventi del compositor.
