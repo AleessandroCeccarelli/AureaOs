@@ -42,10 +42,10 @@ impl DesktopWindowPreviewLayout {
     ///
     /// Layout order is preserved and later previews win when bounds overlap,
     /// matching the desktop hit-testing policy.
-    pub fn preview_at<'a>(
-        previews: &'a [DesktopWindowPreview],
+    pub fn preview_at(
+        previews: &[DesktopWindowPreview],
         point: DesktopPoint,
-    ) -> Option<&'a DesktopWindowPreview> {
+    ) -> Option<&DesktopWindowPreview> {
         previews
             .iter()
             .rev()
