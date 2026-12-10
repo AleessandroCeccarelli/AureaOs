@@ -1,0 +1,121 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# AureaOS — Shared Font Service Contract
+
+**Status:** architecture contract for implementation  
+**Date:** 10 December 2026  
+**Branch:** `feature/aurea-terminal-development`
+
+## Purpose
+
+AureaOS must use one deterministic font inventory and fallback policy across compositor-owned labels, shell controls and Aurea Terminal. Renderers may have different pixel targets and lifecycles, but they must not independently discover, load or rank the same system fonts.
+
+This contract defines the boundary before a backend is selected. It does not add a font engine or claim that a shared font service is implemented.
+
+## Ownership decision
+
+Create a dedicated `aurea-font-services` crate rather than extending `aurea-text-services`.
+
+- `aurea-font-services` owns font inventory, stable face identity, immutable font data, metadata, matching/fallback decisions and shared resource budgets.
+- `aurea-text-services` continues to own text-domain orchestration: insertion, composition, emoji catalog and recents, dictation/read-aloud coordination and shared text preferences.
+- `aurea-compositor` owns compositor drawing and its renderer adapter.
+- `aurea-terminal-wayland` owns terminal grid geometry, row/cell mapping, text itemization and its renderer adapter.
+- A future shared shaping adapter may be introduced only after the backend prototype is accepted. Font inventory must not become coupled to a particular shaper or rasterizer.
+
+The font service must not depend on Wayland, Smithay, SCTK, GPU APIs, a shell toolkit or renderer-specific pixel types.
+
+## Contract surface
+
+The public surface should remain small and backend-neutral:
+
+- `FontCatalog`: immutable snapshot of installed AureaOS faces and their metadata.
+- `FontFaceId`: stable identifier within a catalog generation; never a vector index exposed to consumers.
+- `FontFaceInfo`: family, style, weight, stretch, supported axes, source identity and coverage summary where available.
+- `FontFaceHandle`: cheap, cloneable handle to immutable face bytes/metadata; no raw FreeType face or third-party parser type escapes.
+- `FontRequest`: family preference, weight, style, stretch, script/language hints and presentation intent.
+- `FallbackRequest`: one complete grapheme cluster plus script/language and emoji/text presentation intent.
+- `FallbackResult`: selected face handle and an explicit coverage result; missing coverage is represented, never silently described as success.
+- `CatalogGeneration`: invalidates derived face/shape/raster cache entries when inventory changes.
+- Typed errors distinguish unavailable catalog, unreadable source, malformed font, unsupported face/index, missing coverage and resource-budget exhaustion.
+
+Exact Rust signatures are intentionally deferred until the first backend prototype clarifies the minimum required metadata. Do not expose `read-fonts`, HarfRust, Skrifa, Swash, Fontique, FreeType or fontdue types in this contract.
+
+## Font discovery and loading
+
+1. The initial catalog is built from the curated AureaOS font manifest and installed font assets. Do not recursively scan arbitrary user/system paths on every renderer startup.
+2. The manifest defines deterministic family/style priority and licensing/provenance metadata. Runtime discovery may extend the catalog later, but must be explicit, bounded and generation-tracked.
+3. Read each font source once per catalog generation. Validate file size and face index before parsing; retain immutable bytes behind shared ownership.
+4. A malformed optional face is quarantined and reported. It must not prevent the desktop or Terminal from starting if a valid primary face remains.
+5. A missing or malformed primary face produces a typed service error. Callers choose a documented safe fallback; they must not panic or repeatedly retry filesystem I/O in a frame loop.
+6. Face handles are immutable and may be shared across workers. Mutable rasterizer state and thread-affine native handles remain private to renderer workers.
+
+## Matching and fallback
+
+- Match by explicit request attributes first, then deterministic manifest priority.
+- Resolve fallback for a complete extended grapheme cluster, not individual Unicode scalar values. Combining marks, variation selectors, keycaps, regional-indicator pairs, modifiers and ZWJ sequences must remain intact.
+- Use script and language hints to rank candidates, but verify actual glyph coverage for the whole cluster before selecting a face.
+- Emoji/text presentation is an explicit hint. VS15 requests text presentation; VS16 requests emoji presentation where the font supports it.
+- If no face covers the complete cluster, return a structured missing-coverage result. The renderer may draw the primary face's missing-glyph symbol, but must not split the cluster into unrelated faces without an explicit, tested policy.
+- Bidi resolution belongs to the text-layout layer over the complete logical paragraph/terminal row, before visual shaping runs are split by style or font. The font service supplies face selection; it does not reorder terminal cells.
+
+## Resource and cache policy
+
+The service owns budgets and accounting, not an unbounded global cache.
+
+- Bound manifest entries, source-file bytes, open face data, per-face metadata and concurrent loads.
+- Cache keys include catalog generation, face ID, variation coordinates and all matching-relevant request attributes.
+- Renderer-specific shape/raster cache keys additionally include size, scale, hinting/raster mode, palette and subpixel phase. Those caches remain owned by the renderer adapter.
+- Cache insertion must be fallible and budget-aware. On pressure, evict least-recently-used derived entries before rejecting a new face load.
+- Use checked arithmetic for byte counts and dimensions. Reject oversized or overflowing inputs before allocation.
+- Avoid holding global locks while parsing, shaping or rasterizing. Publish a fully validated immutable face only after loading completes.
+- Catalog replacement is atomic from consumers' perspective; old handles remain valid until released.
+
+Initial numeric budgets should be selected from measured AureaOS font assets and realistic multi-window workloads during the prototype, then made explicit constants/configuration. Do not invent arbitrary production limits before measuring the shipped font set.
+
+## Renderer integration
+
+The compositor and Terminal use the same catalog and fallback decisions but retain renderer-specific adapters:
+
+- The compositor can continue to use its existing raster path during migration; its hardcoded `font_set.rs` becomes an adapter consumer only after the shared service is ready.
+- Terminal's `TextShaper` contract remains Aurea-owned. Its adapter converts shared face handles to private backend objects and maps glyph IDs, clusters, advances, offsets, bearings and bitmap formats into `ShapedTextRun`.
+- A renderer must never construct a font catalog or reread font files for each label, row or frame.
+- Pixel size, DPI, output scale and subpixel placement belong to the renderer request/cache key, not to the shared face identity.
+- Full-color glyph rendering remains a separate capability from monochrome outline rasterization. Preserve source pixel format and alpha semantics explicitly.
+
+## Failure and threading guarantees
+
+- No panic for malformed fonts, unsupported tables, missing glyphs, failed rasterization or cache exhaustion.
+- No filesystem I/O, font scanning, unbounded parsing or synchronous font download in the Wayland event loop or frame callback.
+- Expensive discovery/parsing occurs during service initialization or on a bounded worker path; consumers receive a ready catalog snapshot or a typed unavailable result.
+- Never share mutable FreeType faces across threads. Native handles are worker-local and dropped on their owning worker.
+- A failed optional font load is observable through structured diagnostics but does not crash unrelated text rendering.
+- Every public operation has bounded input size and bounded output/allocation behavior.
+
+## Migration sequence
+
+1. Add the crate boundary and backend-neutral catalog/face/fallback contracts; no new shaping/rasterization dependencies.
+2. Build the curated catalog from the font manifest and add deterministic matching plus malformed/missing-font handling.
+3. Add focused unit tests for stable IDs, catalog generations, whole-grapheme coverage, deterministic fallback, error paths and resource accounting.
+4. Adapt compositor text and color-emoji paths to consume shared face data without changing the existing rendering behavior.
+5. Prototype HarfRust + Skrifa + Swash behind the Terminal adapter; reconcile their exact dependency graph and MSRV before adding any dependency.
+6. Verify Latin, combining marks, CJK, Arabic/Hebrew, emoji sequences, COLR color glyphs, fallback and malformed fonts on actual AureaOS assets.
+7. Only then connect the native Terminal window to the shaped frame path and perform one integrated verification pass.
+
+## Explicit non-goals
+
+- Replacing `aurea-text-services` or moving emoji catalog/recents into the font service.
+- Making the compositor or Terminal depend on each other's renderer.
+- Introducing GTK, Qt, COSMIC Text or another desktop's UI framework.
+- Replacing the compositor's current Rustybuzz/FreeType implementation as part of this Terminal block.
+- Selecting a production shaper/rasterizer before prototype and compatibility gates pass.
+- Adding a font daemon or process boundary without a demonstrated lifecycle or security requirement.
+
+## Current repository facts
+
+At the time of this contract, `aurea-compositor` owns a process-wide font set in `render/text/font_set.rs` using hardcoded Aurea font paths, Rustybuzz 0.14.1 and fontdue 0.9.3. Color emoji use a separate FreeType path with worker-local faces. `aurea-text-services` currently owns emoji and text-domain services, not font loading. `aurea-terminal-wayland` has an Aurea-owned shaping contract but no font backend dependency yet.
+
+The inspected HarfRust 0.16.2 release uses `read-fonts ^0.47.0`, requires Rust 1.85 or later and scales shaping metrics manually from font units. This supports a low-level prototype but does not remove the need to set and enforce AureaOS's own workspace MSRV. Keep the current compositor dependency versions unchanged during this work.
+
+## Acceptance
+
+This contract is accepted only when both compositor and Terminal can request the same catalog/fallback result, all resource/error paths are bounded, third-party types remain private, and existing compositor rendering behavior is preserved through migration.
