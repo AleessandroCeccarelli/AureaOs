@@ -43,10 +43,18 @@ struct CachedFace<T> {
     retained_bytes: usize,
 }
 
-#[derive(Default)]
 struct CacheState<T> {
     entries: BTreeMap<FaceCacheKey, CachedFace<T>>,
     retained_bytes: usize,
+}
+
+impl<T> Default for CacheState<T> {
+    fn default() -> Self {
+        Self {
+            entries: BTreeMap::new(),
+            retained_bytes: 0,
+        }
+    }
 }
 
 /// Bounded, thread-safe cache of parsed face objects.
