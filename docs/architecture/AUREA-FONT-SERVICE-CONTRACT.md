@@ -119,3 +119,12 @@ The inspected HarfRust 0.16.2 release uses `read-fonts ^0.47.0`, requires Rust 1
 ## Acceptance
 
 This contract is accepted only when both compositor and Terminal can request the same catalog/fallback result, all resource/error paths are bounded, third-party types remain private, and existing compositor rendering behavior is preserved through migration.
+
+
+## Implementation progress — first service slice
+
+The workspace now registers `aurea-font-services`. Its initial backend-neutral types include immutable face handles, stable face IDs, catalog generations, family/weight requests and explicit grapheme fallback results. The curated manifest matches the seven font files installed by `tools/iso/fedora/config.sh`: Noto Sans regular/italic variable faces, Noto Sans Symbols 2, Noto Sans Math, Noto Color Emoji and Source Code Pro regular/bold.
+
+The catalog loader reads only manifest paths, requires the primary Noto Sans face, skips absent optional faces, and applies per-file and aggregate byte ceilings. Reads are bounded even if a source changes after metadata inspection. It does not yet parse or validate OpenType tables. Accordingly, fallback currently reports `CoverageStatus::Unverified`; it never claims coverage before a cmap parser is integrated. The parser-backed coverage adapter is the next implementation slice.
+
+Focused unit tests cover catalog construction, duplicate IDs, family/weight matching, explicit unverified fallback and manifest identity/primary-face invariants. They have been authored but not executed. No font-engine dependency has been added, and compositor rendering has not yet been migrated.
