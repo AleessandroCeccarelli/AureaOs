@@ -93,9 +93,7 @@ Il workspace Rust si trova in `components/`. I crate hanno responsabilità disti
 
 La radice di composizione collega i componenti, ma non deve assorbirne le responsabilità interne. La shell coordina la sessione e non deve possedere rendering del compositor o gestione dei dispositivi video.
 
-Questi componenti costituiscono una base tecnica iniziale. Non sono ancora un desktop grafico completo.
-
-Rendering completo, presentazione fisica dei fotogrammi, configurazione DRM/KMS completa, gestione completa degli input e gestione definitiva delle finestre sono ancora in sviluppo.
+Il desktop AureaOS è stato osservato in esecuzione su hardware Lenovo reale durante la sessione del 7–8 dicembre 2026, senza sfarfallii visibili segnalati. La sessione ha confermato una superficie desktop visibile, l'apertura del Launcher tramite tastiera e il funzionamento del tasto Super. Non certifica tutte le interazioni o l'intero parco hardware: menu contestuale, tap singolo del touchpad, rifinitura del Launcher, Dock e tiling con finestre reali restano da completare o verificare. La presentazione fisica osservata non equivale alla qualificazione di una nuova ISO riproducibile.
 
 ### OpenGL ES ed EGL
 
@@ -121,9 +119,9 @@ AureaOS prevede una funzionalità di prima parte per screenshot e registrazione 
 
 Per le applicazioni isolate, l'interoperabilità passa dalle interfacce XDG Screenshot e ScreenCast. Il backend deve dichiarare solo versioni e sorgenti realmente supportate. Un flusso video ScreenCast non garantisce di per sé l'acquisizione dell'audio di sistema: l'audio richiede una sorgente PipeWire e un'autorizzazione separate.
 
-Il protocollo Wayland `ext-image-copy-cdnf5ure-v1` potrà essere valutato con la sua maturazione, ma non è una dipendenza obbligatoria finché resta in staging. Il protocollo deprecato `wlr-screencopy` non è una dipendenza architetturale.
+Il protocollo Wayland `ext-image-copy-capture-v1` potrà essere valutato con la sua maturazione, ma non è una dipendenza obbligatoria finché resta in staging. Il protocollo deprecato `wlr-screencopy` non è una dipendenza architetturale.
 
-Per responsabilità, sicurezza, pipeline e verifiche si veda [Acquisizione e registrazione dello schermo](../architecture/SCREEN-CDNF5URE-AND-RECORDING.md).
+Per responsabilità, sicurezza, pipeline e verifiche si veda [Acquisizione e registrazione dello schermo](../architecture/SCREEN-CAPTURE-AND-RECORDING.md).
 
 ## 5. Modularità e responsabilità
 
@@ -161,7 +159,7 @@ AureaOS distingue tre domini di aggiornamento:
 
 Ogni dominio deve avere responsabilità chiare, verifica d’integrità e procedure di aggiornamento adeguate.
 
-I meccanismi completi del canale di aggiornamento AureaOS e l’integrazione definitiva del negozio non sono ancora implementati.
+La politica stabilisce Aurea Update come unico percorso ufficiale e supportato per gli aggiornamenti di sistema; l'applicazione e l'enforcement runtime restano requisiti di rilascio, non funzionalità da considerare già completate.
 
 ## 8. Regola di verifica
 
@@ -175,7 +173,7 @@ Prima di dichiararla pronta occorre verificare, secondo il suo ambito:
 - Gestione corretta del ciclo di vita, inclusi disconnessione, riavvio e rimozione.
 - Test del contratto pubblico.
 - Comportamento comprensibile per l’utente e documentazione aggiornata.
-- Assenza di dipendenze nascoste da X11, XWayland, OpenGL o da un altro ambiente desktop.
+- Assenza di dipendenze nascoste da X11, XWayland, renderer software o da un altro ambiente desktop.
 
 La compilazione in CI, i test automatizzati e la validazione su hardware reale sono livelli di verifica distinti. Non devono essere confusi.
 
