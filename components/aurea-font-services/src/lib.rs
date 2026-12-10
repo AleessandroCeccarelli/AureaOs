@@ -17,5 +17,5 @@ mod manifest;
 pub use catalog::{FontCatalog, FontCatalogBuilder};
 pub use error::{FontServiceError, FontServiceResult};
 pub use face::{CatalogGeneration, FontFaceHandle, FontFaceId, FontFaceInfo, FontFaceStyle, FontWeight};
-pub use fallback::{FallbackRequest, FallbackResult, FontRequest, MissingGlyphPolicy};
+pub use fallback::{CoverageStatus, FallbackRequest, FallbackResult, FontRequest, MissingGlyphPolicy};
 pub use manifest::{AUREA_FONT_MANIFEST, FontManifestEntry};
