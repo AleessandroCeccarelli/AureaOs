@@ -5,10 +5,9 @@
 
 //! Bounded CPU renderer for a terminal draw plan.
 //!
-//! Font shaping/rasterization is injected through GlyphRasterizer so this
-//! crate does not select or bundle a font engine. A production text backend
-//! can provide HarfBuzz/FreeType or the AureaOS text service while this
-//! module remains responsible for pixel composition and terminal decorations.
+//! Font shaping/rasterization is injected through private Aurea backend
+//! contracts so this crate does not select or bundle a font engine. The
+//! renderer remains responsible for pixel composition and terminal decoration.
 
 use crate::{build_text_runs, Color, ShapedTextRun, TextDirection, TextRunError, TextShaper, TerminalRenderPlan};
 use aurea_terminal_screen::UnderlineStyle;
@@ -49,7 +48,7 @@ pub const MAX_GLYPH_BYTES: usize = 4 * 1024 * 1024;
 pub enum GlyphPixelFormat {
     /// One alpha-coverage byte per pixel; the terminal cell foreground is applied.
     Alpha8,
-    /// Straight-alpha RGBA bytes; used for color glyphs such as emoji.
+    /// Straight-alpha RGBA source bytes; used for color glyphs such as emoji.
     Rgba8,
 }
 
@@ -107,7 +106,7 @@ pub enum RenderError {
     InvalidShapedRun,
 }
 
-/// Owned straight-alpha RGBA frame, ready for a Wayland SHM upload adapter.
+/// Owned premultiplied-alpha RGBA frame, ready for Wayland SHM conversion.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SoftwareFrame {
     pub width: u32,
