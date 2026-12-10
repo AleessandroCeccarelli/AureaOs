@@ -102,9 +102,9 @@ The compositor should reuse Smithay's maintained EGL/GL, DRM/KMS, GBM, libinput,
 
 DMA-BUF import, modifiers, direct scanout, HDR, explicit synchronization and multi-GPU rendering are optional optimizations. They are not prerequisites for the first visible desktop.
 
-### Screen capture and recording (planned architecture)
+### Screen capture and recording (partial implementation foundation)
 
-AureaOS plans a first-party capture capability for screenshots and screen recording. It is a system capability, not compositor-owned application logic.
+AureaOS is developing a first-party capture capability for screenshots and screen recording. It is a system capability, not compositor-owned application logic. Source foundations now include bounded capture sessions/frames, a session-bound inbox, broker-backed authorization checks and an explicit GLES2/EGL offscreen screenshot adapter with synchronous readback. The active output loop, capture-session delivery, portal/UI, PNG export, recording and PipeWire audio paths are not complete.
 
 - The shell owns capture entry points, source selection UI, global shortcut dispatch, persistent recording status and user stop controls.
 - The compositor owns trusted Wayland surface/output state and the authorized delivery of final composed frames. It must not own video encoding, audio mixing or destination-file management.
