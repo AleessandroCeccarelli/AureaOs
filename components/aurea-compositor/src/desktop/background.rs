@@ -8,18 +8,13 @@
 use super::DesktopTheme;
 
 /// Background source currently supported by the desktop surface.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub enum DesktopBackground {
     /// Use the color associated with the active desktop theme.
+    #[default]
     ThemeDefault,
     /// Use an explicit normalized RGBA color.
     SolidColor([f32; 4]),
-}
-
-impl Default for DesktopBackground {
-    fn default() -> Self {
-        Self::ThemeDefault
-    }
 }
 
 impl DesktopBackground {
