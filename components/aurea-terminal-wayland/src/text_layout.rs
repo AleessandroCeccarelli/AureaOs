@@ -6,7 +6,7 @@
 //! Aurea-owned contract between the terminal cell grid and a private font backend.
 //!
 //! The terminal grid remains authoritative. A backend receives contiguous,
-//! style-homogeneous cell runs and returns glyphs positioned in row-local
+//! style-homogeneous cell runs and returns glyphs positioned in run-local
 //! 26.6 fixed-point pixel coordinates. It never owns terminal cursor,
 //! selection, cell backgrounds, row wrapping or window geometry.
 
@@ -200,10 +200,11 @@ impl TextRun<'_> {
     }
 }
 
-/// Rasterized glyph positioned relative to the beginning of its terminal row.
+/// Rasterized glyph positioned relative to the beginning of its shaping run.
 ///
 /// Coordinates and advances use 26.6 fixed-point pixels to preserve
-/// subpixel shaping metrics. cluster_start/end are UTF-8 byte offsets into
+/// subpixel shaping metrics. Origins are relative to the run's first cell;
+/// cluster_start/end are UTF-8 byte offsets into
 /// the concatenation of TextRunCell::text values and must cover complete
 /// grapheme boundaries; a ligature may cover multiple adjacent cells.
 #[derive(Debug, Clone, PartialEq, Eq)]
