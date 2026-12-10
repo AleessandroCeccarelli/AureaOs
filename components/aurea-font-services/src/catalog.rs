@@ -3,12 +3,13 @@
 // AureaOS — Shared Font Services
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-use std::{collections::BTreeMap, sync::Arc};
+use std::{collections::BTreeMap, fs, path::Path, sync::Arc};
 
 use crate::{
     error::{FontServiceError, FontServiceResult},
     face::{CatalogGeneration, FontFaceHandle, FontFaceId, FontFaceInfo},
     fallback::{FallbackRequest, FallbackResult, FontRequest, MissingGlyphPolicy},
+    manifest::AUREA_FONT_MANIFEST,
 };
 
 /// Immutable catalog snapshot shared by compositor, shell and applications.
@@ -20,6 +21,46 @@ pub struct FontCatalog {
 }
 
 impl FontCatalog {
+    /// Loads the curated AureaOS font set once during service initialization.
+    /// Optional faces are skipped when absent; the primary face is mandatory.
+    /// Every file and the aggregate catalog are bounded before allocation.
+    pub fn load_curated(root: &Path, generation: CatalogGeneration) -> FontServiceResult<Self> {
+        const MAX_FACE_BYTES: u64 = 64 * 1024 * 1024;
+        const MAX_CATALOG_BYTES: u64 = 192 * 1024 * 1024;
+        let mut builder = FontCatalogBuilder::new(generation);
+        let mut total_bytes = 0_u64;
+
+        for entry in AUREA_FONT_MANIFEST {
+            let path = root.join(entry.relative_path);
+            let metadata = match fs::metadata(&path) {
+                Ok(metadata) => metadata,
+                Err(_) if !entry.primary => continue,
+                Err(_) => return Err(FontServiceError::FontSourceUnavailable),
+            };
+            let size = metadata.len();
+            if size == 0 {
+                if entry.primary { return Err(FontServiceError::EmptyFontData); }
+                continue;
+            }
+            if size > MAX_FACE_BYTES {
+                if entry.primary { return Err(FontServiceError::FontFileTooLarge); }
+                continue;
+            }
+            total_bytes = total_bytes.checked_add(size).ok_or(FontServiceError::CatalogBudgetExceeded)?;
+            if total_bytes > MAX_CATALOG_BYTES {
+                return Err(FontServiceError::CatalogBudgetExceeded);
+            }
+            let bytes = match fs::read(&path) {
+                Ok(bytes) if bytes.len() as u64 == size => Arc::<[u8]>::from(bytes),
+                Ok(_) => return Err(FontServiceError::FontSourceUnavailable),
+                Err(_) if !entry.primary => continue,
+                Err(_) => return Err(FontServiceError::FontSourceUnavailable),
+            };
+            builder.add_face(entry.face_info(), bytes, entry.primary)?;
+        }
+        builder.build()
+    }
+
     pub fn generation(&self) -> CatalogGeneration {
         self.generation
     }
@@ -98,6 +139,9 @@ impl FontCatalogBuilder {
         }
         if bytes.is_empty() {
             return Err(FontServiceError::EmptyFontData);
+        }
+        if primary && self.primary.is_some() {
+            return Err(FontServiceError::MultiplePrimaryFaces);
         }
         if self.faces.contains_key(&info.id) {
             return Err(FontServiceError::DuplicateFaceId);
