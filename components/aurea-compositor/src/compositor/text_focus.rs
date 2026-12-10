@@ -157,7 +157,6 @@ mod tests {
     #[test]
     fn text_input_lifecycle_transition_invalidates_same_resource_target() {
         let mut tracker = TextFocusTracker::default();
-        tracker.active_text_input = None;
 
         let before = TextTargetGeneration::from_compositor(
             tracker.keyboard_focus_generation,
