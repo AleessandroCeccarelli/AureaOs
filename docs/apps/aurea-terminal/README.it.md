@@ -132,3 +132,8 @@ La conversione `encode_frame` trasforma i pixel RGBA del renderer nell'ordine by
 
 
 Il nuovo `frame_pipeline.rs` collega snapshot, viewport, palette di sistema/chiara/scura, render plan, renderer CPU e conversione SHM in un'unica pipeline tipizzata. Il backend tipografico resta iniettato: non è stato introdotto un rasterizzatore fittizio. L'host Wayland conserva ora il buffer SCTK e verifica `SlotPool::canvas` prima di riscriverlo; se il compositor lo sta ancora usando, crea un nuovo slot invece di sovrascrivere memoria attiva. La pipeline non è ancora invocata da `main.rs`, che presenta ancora il frame statico iniziale: manca la scelta e l'integrazione del motore font, poi il collegamento al controller PTY.
+
+
+### Scelta del motore tipografico
+
+È stata selezionata COSMIC Text 0.19.0 come backend tipografico da integrare: shaping avanzato, fallback dei font, layout bidirezionale e rasterizzazione Swash con emoji a colori. Il backend sarà isolato in `font_backend.rs`. Prima dell'integrazione verrà evoluto il contratto temporaneo per glifo singolo in un'interfaccia per righe/run, capace di preservare shaping contestuale e immagini RGBA a colori. La dipendenza non è ancora stata aggiunta e il renderer non è ancora collegato al motore. Decisione e vincoli sono descritti in `docs/architecture/AUREA-TERMINAL-TEXT-RENDERING.md`.
