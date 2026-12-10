@@ -8,7 +8,7 @@ use std::{collections::BTreeMap, fs, io::Read, path::Path, sync::Arc};
 use crate::{
     error::{FontServiceError, FontServiceResult},
     face::{CatalogGeneration, FontFaceHandle, FontFaceId, FontFaceInfo},
-    fallback::{CoverageStatus, FallbackRequest, FallbackResult, FontRequest, MissingGlyphPolicy},
+    fallback::{CoverageStatus, FallbackRequest, FallbackResult, FontCoverageProvider, FontRequest, MissingGlyphPolicy},
     manifest::AUREA_FONT_MANIFEST,
 };
 
@@ -105,23 +105,59 @@ impl FontCatalog {
         Some(first)
     }
 
-    /// Until a parser-backed cmap check is installed, this method reports
-    /// missing coverage rather than making an unsafe per-scalar guess.
+    /// Conservative fallback while no cmap provider is configured.
+    /// Coverage remains explicitly unverified.
     pub fn fallback_for_cluster(
         &self,
-        _request: &FallbackRequest<'_>,
+        request: &FallbackRequest<'_>,
         policy: MissingGlyphPolicy,
     ) -> FontServiceResult<FallbackResult> {
-        match policy {
-            MissingGlyphPolicy::ReportMissing => Ok(FallbackResult {
-                face: None,
-                coverage: CoverageStatus::Unverified,
-            }),
-            MissingGlyphPolicy::UsePrimaryMissingGlyph => Ok(FallbackResult {
-                face: self.primary_face(),
-                covers_complete_cluster: false,
-            }),
+        self.fallback_for_cluster_with(request, policy, &UnverifiedCoverage)
+    }
+
+    /// Resolve a complete grapheme against deterministic catalog candidates.
+    /// Only confirmed complete-cluster coverage selects a covering face.
+    pub fn fallback_for_cluster_with(
+        &self,
+        request: &FallbackRequest<'_>,
+        policy: MissingGlyphPolicy,
+        coverage: &dyn FontCoverageProvider,
+    ) -> FontServiceResult<FallbackResult> {
+        if request.grapheme.is_empty() {
+            return Err(FontServiceError::EmptyGrapheme);
         }
+
+        let mut candidates = self.faces.values().collect::<Vec<_>>();
+        candidates.sort_by_key(|face| face.info().id);
+
+        let mut saw_unverified = false;
+        for face in candidates {
+            match coverage.coverage(face, request.grapheme) {
+                CoverageStatus::Covered => {
+                    return Ok(FallbackResult {
+                        face: Some(face.clone()),
+                        coverage: CoverageStatus::Covered,
+                    });
+                }
+                CoverageStatus::Unverified => saw_unverified = true,
+                CoverageStatus::Missing => {}
+            }
+        }
+
+        let status = if saw_unverified { CoverageStatus::Unverified } else { CoverageStatus::Missing };
+        let face = match policy {
+            MissingGlyphPolicy::ReportMissing => None,
+            MissingGlyphPolicy::UsePrimaryMissingGlyph => self.primary_face(),
+        };
+        Ok(FallbackResult { face, coverage: status })
+    }
+}
+
+struct UnverifiedCoverage;
+
+impl FontCoverageProvider for UnverifiedCoverage {
+    fn coverage(&self, _face: &FontFaceHandle, _grapheme: &str) -> CoverageStatus {
+        CoverageStatus::Unverified
     }
 }
 
