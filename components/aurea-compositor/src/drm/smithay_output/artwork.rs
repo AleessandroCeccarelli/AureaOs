@@ -1263,8 +1263,7 @@ impl SmithayDrmOutput {
             .width()
             .saturating_mul(3)
             .saturating_div(4)
-            .min(960)
-            .max(1);
+            .clamp(1, 960);
         let panel_height_physical = panel_width_physical
             .saturating_mul(5)
             .saturating_div(8)
@@ -1690,8 +1689,10 @@ fn panel_dimmer_snapshot() -> Result<ShmBufferSnapshot, String> {
     const SIZE: usize = 256;
     const ALPHA: u8 = 112;
     let mut pixels = vec![0_u8; SIZE * SIZE * 4];
-    for pixel in pixels.chunks_exact_mut(4) {
-        pixel.copy_from_slice(&[0, 0, 0, ALPHA]);
+    let (pixels, remainder) = pixels.as_chunks_mut::<4>();
+    debug_assert!(remainder.is_empty());
+    for pixel in pixels {
+        *pixel = [0, 0, 0, ALPHA];
     }
     ShmBufferSnapshot::from_rgba8(SIZE as u32, SIZE as u32, pixels)
         .map_err(|error| format!("AureaOS panel dimmer is invalid: {error}"))
@@ -1845,8 +1846,10 @@ fn overview_panel_snapshot(
         DesktopPanelKind::ContextMenu => [249, 249, 249, 248],
     };
     let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
-    for pixel in pixels.chunks_exact_mut(4) {
-        pixel.copy_from_slice(&background);
+    let (pixels, remainder) = pixels.as_chunks_mut::<4>();
+    debug_assert!(remainder.is_empty());
+    for pixel in pixels {
+        *pixel = background;
     }
     fill_panel_rect(&mut pixels, 12, 12, 244, 148, [220, 220, 220, 255]);
     fill_panel_rect(&mut pixels, 18, 18, 238, 142, background);
