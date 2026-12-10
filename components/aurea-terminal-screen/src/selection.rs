@@ -145,6 +145,20 @@ impl TerminalSelection {
     }
 }
 
+/// Resolve a cell in oldest-first combined history coordinates.
+fn history_cell(
+    screen: &TerminalScreen,
+    history_rows: usize,
+    row: usize,
+    column: usize,
+) -> Option<&Cell> {
+    if row < history_rows {
+        screen.scrollback().line(row)?.get(column)
+    } else {
+        screen.cell(row - history_rows, column)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -222,19 +236,5 @@ mod tests {
         let screen = screen_with_text(1, 4, "test");
         let selection = TerminalSelection::new(SelectionPoint::new(99, 99), SelectionPoint::new(99, 99));
         assert_eq!(selection.selected_text(&screen), "t");
-    }
-}
-
-/// Resolve a cell in oldest-first combined history coordinates.
-fn history_cell(
-    screen: &TerminalScreen,
-    history_rows: usize,
-    row: usize,
-    column: usize,
-) -> Option<&Cell> {
-    if row < history_rows {
-        screen.scrollback().line(row)?.get(column)
-    } else {
-        screen.cell(row - history_rows, column)
     }
 }
