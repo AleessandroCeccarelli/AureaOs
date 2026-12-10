@@ -10,7 +10,7 @@
 
 use std::collections::HashMap;
 use std::sync::{Arc, mpsc};
-use std::thread::{self, JoinHandle};
+use std::thread;
 
 use aurea_desktop_api::clipboard::{ClipboardError, ClipboardProvider, ClipboardReadStream};
 use aurea_terminal_core::{KeyCode, KeyModifiers, TerminalSize};
