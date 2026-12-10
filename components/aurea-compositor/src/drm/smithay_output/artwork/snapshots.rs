@@ -1,0 +1,1115 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Raster snapshot builders shared by the Smithay output artwork presenters.
+
+use super::*;
+
+pub(super) fn dock_surface_revision(
+    surface: [u8; 3],
+    border: [u8; 3],
+    opacity: f32,
+    radius_x: f32,
+    radius_y: f32,
+    width: u32,
+    height: u32,
+) -> u64 {
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    use std::hash::{Hash, Hasher};
+    surface.hash(&mut hasher);
+    border.hash(&mut hasher);
+    opacity.to_bits().hash(&mut hasher);
+    radius_x.to_bits().hash(&mut hasher);
+    radius_y.to_bits().hash(&mut hasher);
+    width.hash(&mut hasher);
+    height.hash(&mut hasher);
+    hasher.finish()
+}
+
+/// Rasterizes a restrained rounded translucent Dock plate with a fine edge.
+pub(super) fn dock_surface_snapshot(
+    width: u32,
+    height: u32,
+    surface_rgb: [u8; 3],
+    border_rgb: [u8; 3],
+    opacity: f32,
+    radius_x: f32,
+    radius_y: f32,
+) -> Result<ShmBufferSnapshot, String> {
+    let width = usize::try_from(width).map_err(|_| "Dock width is not representable")?;
+    let height = usize::try_from(height).map_err(|_| "Dock height is not representable")?;
+    if width == 0 || height == 0 || width > 8192 || height > 1024 {
+        return Err("Dock surface dimensions are outside the supported range".to_owned());
+    }
+    let alpha = opacity.clamp(0.0, 1.0);
+    let radius_x = radius_x.clamp(0.0, width as f32 / 2.0);
+    let radius_y = radius_y.clamp(0.0, height as f32 / 2.0);
+    let mut pixels = vec![0_u8; width * height * 4];
+    for y in 0..height {
+        for x in 0..width {
+            let px = x as f32 + 0.5;
+            let py = y as f32 + 0.5;
+            let left = px < radius_x;
+            let right = px > width as f32 - radius_x;
+            let top = py < radius_y;
+            let bottom = py > height as f32 - radius_y;
+            let in_corner = (left || right) && (top || bottom);
+            let mut coverage = 1.0_f32;
+            if in_corner && radius_x > 0.0 && radius_y > 0.0 {
+                let cx = if left {
+                    radius_x
+                } else {
+                    width as f32 - radius_x
+                };
+                let cy = if top {
+                    radius_y
+                } else {
+                    height as f32 - radius_y
+                };
+                let dx = (px - cx) / radius_x;
+                let dy = (py - cy) / radius_y;
+                let distance = (dx * dx + dy * dy).sqrt();
+                let pixel_scale = radius_x.min(radius_y);
+                coverage = ((1.0 - distance) * pixel_scale + 0.5).clamp(0.0, 1.0);
+            }
+            if coverage <= 0.0 {
+                continue;
+            }
+            let edge = x < 2 || y < 2 || x + 2 >= width || y + 2 >= height;
+            let color = if edge { border_rgb } else { surface_rgb };
+            let effective_alpha = alpha * coverage * if edge { 0.58 } else { 1.0 };
+            let a = (effective_alpha * 255.0).round() as u8;
+            let offset = (y * width + x) * 4;
+            pixels[offset..offset + 4].copy_from_slice(&[
+                (u16::from(color[0]) * u16::from(a) / 255) as u8,
+                (u16::from(color[1]) * u16::from(a) / 255) as u8,
+                (u16::from(color[2]) * u16::from(a) / 255) as u8,
+                a,
+            ]);
+        }
+    }
+    ShmBufferSnapshot::from_rgba8(width as u32, height as u32, pixels)
+        .map_err(|error| format!("AureaOS Dock surface is invalid: {error}"))
+}
+
+/// Builds a low-alpha neutral-blue accent sweep with soft transparent edges.
+pub(super) fn workspace_transition_snapshot() -> Result<ShmBufferSnapshot, String> {
+    const WIDTH: usize = 256;
+    const HEIGHT: usize = 256;
+    let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
+    for y in 0..HEIGHT {
+        for x in 0..WIDTH {
+            let normalized = (x as f32 / (WIDTH - 1) as f32 - 0.5).abs() * 2.0;
+            let edge = (1.0 - normalized).clamp(0.0, 1.0);
+            let alpha = (edge * edge * 30.0).round() as u8;
+            let offset = (y * WIDTH + x) * 4;
+            let red = (116_u16 * u16::from(alpha) / 255) as u8;
+            let green = (164_u16 * u16::from(alpha) / 255) as u8;
+            let blue = (210_u16 * u16::from(alpha) / 255) as u8;
+            pixels[offset..offset + 4].copy_from_slice(&[red, green, blue, alpha]);
+        }
+    }
+    ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
+        .map_err(|error| format!("AureaOS workspace transition artwork is invalid: {error}"))
+}
+
+/// Rasterizes a white seven-segment workspace digit on a subtle dark plate.
+pub(super) fn workspace_number_snapshot(workspace: u8) -> Result<ShmBufferSnapshot, String> {
+    const WIDTH: usize = 256;
+    const HEIGHT: usize = 256;
+    let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
+    for y in 18..238 {
+        for x in 18..238 {
+            let edge = x < 22 || y < 22 || x >= 234 || y >= 234;
+            let alpha = if edge { 184 } else { 160 };
+            let offset = (y * WIDTH + x) * 4;
+            pixels[offset..offset + 4].copy_from_slice(&[12, 18, 28, alpha]);
+        }
+    }
+
+    let segments: [[bool; 7]; 5] = [
+        [true, true, true, true, true, true, false],
+        [false, true, true, false, false, false, false],
+        [true, true, false, true, true, false, true],
+        [true, true, true, true, false, false, true],
+        [false, true, true, false, false, true, true],
+    ];
+    let active = segments.get(usize::from(workspace)).ok_or_else(|| {
+        format!("Workspace OSD received unsupported workspace number {workspace}")
+    })?;
+    let bars = [
+        (80, 46, 176, 62),
+        (168, 58, 184, 124),
+        (168, 132, 184, 198),
+        (80, 194, 176, 210),
+        (72, 132, 88, 198),
+        (72, 58, 88, 124),
+        (80, 120, 176, 136),
+    ];
+    for (enabled, (left, top, right, bottom)) in active.iter().zip(bars) {
+        if !enabled {
+            continue;
+        }
+        for y in top..bottom {
+            for x in left..right {
+                let offset = (y * WIDTH + x) * 4;
+                pixels[offset..offset + 4].copy_from_slice(&[255, 255, 255, 255]);
+            }
+        }
+    }
+    ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
+        .map_err(|error| format!("AureaOS workspace OSD is invalid: {error}"))
+}
+
+pub(super) fn snap_assist_preview_revision(candidate_id: &str, revision: u64) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    candidate_id.hash(&mut hasher);
+    revision.hash(&mut hasher);
+    hasher.finish()
+}
+
+pub(super) fn title_revision(title: &str, index: usize) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    title.hash(&mut hasher);
+    index.hash(&mut hasher);
+    hasher.finish()
+}
+
+/// Rasterizes a compact Fluent-style title plate for one Snap Assist candidate.
+pub(super) fn snap_assist_title_snapshot(title: &str) -> Result<ShmBufferSnapshot, String> {
+    const WIDTH: usize = 320;
+    const HEIGHT: usize = 36;
+    let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
+    for y in 0..HEIGHT {
+        for x in 0..WIDTH {
+            let alpha = if y < 1 || y + 1 == HEIGHT { 208 } else { 184 };
+            let offset = (y * WIDTH + x) * 4;
+            pixels[offset..offset + 4].copy_from_slice(&[18, 24, 34, alpha]);
+        }
+    }
+    let label = if title.chars().count() > 38 {
+        let shortened = title.chars().take(35).collect::<String>();
+        format!("{shortened}…")
+    } else {
+        title.to_owned()
+    };
+    draw_ui_text(
+        &mut pixels,
+        WIDTH,
+        HEIGHT,
+        &label,
+        12,
+        23,
+        12.0,
+        [248, 250, 252],
+    )?;
+    ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
+        .map_err(|error| format!("AureaOS Snap Assist title artwork is invalid: {error}"))
+}
+
+/// Builds a full-output translucent black layer using premultiplied RGBA.
+pub(super) fn panel_dimmer_snapshot() -> Result<ShmBufferSnapshot, String> {
+    const SIZE: usize = 256;
+    const ALPHA: u8 = 112;
+    let mut pixels = vec![0_u8; SIZE * SIZE * 4];
+    let (pixel_chunks, remainder) = pixels.as_chunks_mut::<4>();
+    debug_assert!(remainder.is_empty());
+    for pixel in pixel_chunks {
+        *pixel = [0, 0, 0, ALPHA];
+    }
+    ShmBufferSnapshot::from_rgba8(SIZE as u32, SIZE as u32, pixels)
+        .map_err(|error| format!("AureaOS panel dimmer is invalid: {error}"))
+}
+
+pub(super) fn context_menu_labels_key(theme: DesktopTheme, locale: Locale) -> DesktopIconTextureKey {
+    let locale_revision = locale.language_tag().bytes().fold(0_u64, |hash, byte| {
+        hash.wrapping_mul(31).wrapping_add(u64::from(byte))
+    });
+    let theme_revision = match theme {
+        DesktopTheme::Light => 1,
+        DesktopTheme::Dark => 2,
+    };
+    DesktopIconTextureKey {
+        asset_id: "system:context-menu-localized-labels",
+        revision: (locale_revision << 2) | theme_revision,
+        pixel_size: 256,
+    }
+}
+
+pub(super) fn context_menu_labels_snapshot(
+    theme: DesktopTheme,
+    locale: Locale,
+) -> Result<ShmBufferSnapshot, String> {
+    const SIZE: usize = 256;
+    let foreground = match theme {
+        DesktopTheme::Light => [38, 52, 73],
+        DesktopTheme::Dark => [238, 244, 255],
+    };
+    let mut pixels = vec![0_u8; SIZE * SIZE * 4];
+    let labels = [
+        SettingsText::CreateFolder.resolve(locale),
+        SettingsText::UseAsWallpaper.resolve(locale),
+        SettingsText::DisplaySettings.resolve(locale),
+        SettingsText::Personalization.resolve(locale),
+    ];
+    for (label, baseline) in labels.into_iter().zip([39, 75, 111, 147]) {
+        draw_ui_text(
+            &mut pixels,
+            SIZE,
+            SIZE,
+            label,
+            48,
+            baseline,
+            14.0,
+            foreground,
+        )?;
+    }
+    ShmBufferSnapshot::from_rgba8(SIZE as u32, SIZE as u32, pixels)
+        .map_err(|error| format!("AureaOS localized context-menu labels are invalid: {error}"))
+}
+
+pub(super) fn launcher_power_label_key(
+    action: PowerAction,
+    theme: DesktopTheme,
+    locale: Locale,
+) -> DesktopIconTextureKey {
+    let action_name = match action {
+        PowerAction::Shutdown => "shutdown",
+        PowerAction::Restart => "restart",
+        PowerAction::Suspend => "suspend",
+    };
+    let theme_name = match theme {
+        DesktopTheme::Light => "light",
+        DesktopTheme::Dark => "dark",
+    };
+    let revision = locale.language_tag().bytes().fold(0_u64, |hash, byte| {
+        hash.wrapping_mul(31).wrapping_add(u64::from(byte))
+    });
+    let asset_id = match (action_name, theme_name) {
+        ("shutdown", "light") => "system:launcher-power-label:shutdown:light",
+        ("shutdown", "dark") => "system:launcher-power-label:shutdown:dark",
+        ("restart", "light") => "system:launcher-power-label:restart:light",
+        ("restart", "dark") => "system:launcher-power-label:restart:dark",
+        ("suspend", "light") => "system:launcher-power-label:suspend:light",
+        ("suspend", "dark") => "system:launcher-power-label:suspend:dark",
+        _ => unreachable!("power action and theme mapping is exhaustive"),
+    };
+    DesktopIconTextureKey {
+        asset_id,
+        revision,
+        pixel_size: 96,
+    }
+}
+
+pub(super) fn launcher_power_label_snapshot(
+    action: PowerAction,
+    theme: DesktopTheme,
+    locale: Locale,
+) -> Result<ShmBufferSnapshot, String> {
+    const SIZE: usize = 96;
+    let label = match action {
+        PowerAction::Shutdown => SettingsText::PowerShutdown.resolve(locale),
+        PowerAction::Restart => SettingsText::PowerRestart.resolve(locale),
+        PowerAction::Suspend => SettingsText::PowerSuspend.resolve(locale),
+    };
+    let foreground = match theme {
+        DesktopTheme::Light => [26, 26, 26],
+        DesktopTheme::Dark => [245, 245, 245],
+    };
+    let mut pixels = vec![0_u8; SIZE * SIZE * 4];
+    let estimated_width = (label.chars().count() as i32 * 7).min(SIZE as i32);
+    let origin_x = ((SIZE as i32 - estimated_width) / 2).max(0);
+    draw_ui_text(
+        &mut pixels,
+        SIZE,
+        SIZE,
+        label,
+        origin_x,
+        82,
+        11.0,
+        foreground,
+    )?;
+    ShmBufferSnapshot::from_rgba8(SIZE as u32, SIZE as u32, pixels)
+        .map_err(|error| format!("AureaOS Launcher power label is invalid: {error}"))
+}
+
+/// Builds a neutral panel plate. Real application thumbnails are supplied
+/// separately from committed Wayland SHM snapshots.
+pub(super) fn overview_panel_snapshot(
+    panel: DesktopPanelKind,
+    power_confirmation: Option<
+        aurea_desktop_api::desktop_interaction::PowerConfirmationPresentation,
+    >,
+    theme: DesktopTheme,
+    window_management: aurea_desktop_api::window_management::WindowManagementPreferences,
+    active_workspace: usize,
+    locale: Locale,
+    emoji_query: &str,
+    emoji_category: &str,
+    emoji_recents: &[String],
+    emoji_selected_index: usize,
+    emoji_selected_variant_index: usize,
+    input_availability: aurea_desktop_api::desktop_interaction::InputMethodAvailability,
+) -> Result<ShmBufferSnapshot, String> {
+    const WIDTH: usize = 256;
+    const HEIGHT: usize = 160;
+    let background = match panel {
+        DesktopPanelKind::Overview => [249, 249, 249, 248],
+        DesktopPanelKind::AppExpose => [243, 243, 243, 248],
+        DesktopPanelKind::SnapLayouts => match theme {
+            DesktopTheme::Light => [249, 249, 249, 224],
+            DesktopTheme::Dark => [38, 38, 38, 238],
+        },
+        DesktopPanelKind::SystemSettings => [243, 243, 243, 250],
+        DesktopPanelKind::PowerConfirmation => [250, 250, 250, 252],
+        DesktopPanelKind::EmojiPicker => match theme {
+            DesktopTheme::Light => [249, 249, 249, 248],
+            DesktopTheme::Dark => [38, 38, 38, 244],
+        },
+        DesktopPanelKind::ContextMenu => [249, 249, 249, 248],
+    };
+    let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
+    let (pixel_chunks, remainder) = pixels.as_chunks_mut::<4>();
+    debug_assert!(remainder.is_empty());
+    for pixel in pixel_chunks {
+        *pixel = background;
+    }
+    fill_panel_rect(&mut pixels, 12, 12, 244, 148, [220, 220, 220, 255]);
+    fill_panel_rect(&mut pixels, 18, 18, 238, 142, background);
+    if panel == DesktopPanelKind::PowerConfirmation {
+        // Distinct visual regions align with the compositor-owned hit targets.
+        fill_panel_rect(&mut pixels, 38, 42, 218, 44, [0, 120, 212, 255]);
+        fill_panel_rect(&mut pixels, 48, 62, 208, 66, [190, 190, 190, 255]);
+        fill_panel_rect(&mut pixels, 48, 74, 190, 76, [210, 210, 210, 255]);
+        fill_panel_rect(&mut pixels, 48, 90, 208, 112, [232, 232, 232, 255]);
+        fill_panel_rect(&mut pixels, 48, 118, 144, 136, [0, 120, 212, 255]);
+        fill_panel_rect(&mut pixels, 152, 118, 208, 136, [218, 218, 218, 255]);
+    }
+    if panel == DesktopPanelKind::SystemSettings {
+        // Neutral native-window scaffold. The panel title is rasterized
+        // from the AureaOS-managed Noto Sans font above; Fluent symbols remain
+        // separate Human Interfaces artwork assets.
+        fill_panel_rect(&mut pixels, 19, 19, 82, 141, [247, 247, 247, 255]);
+        fill_panel_rect(&mut pixels, 82, 19, 84, 141, [220, 220, 220, 255]);
+        fill_panel_rect(&mut pixels, 92, 34, 158, 38, [0, 120, 212, 255]);
+        for top in [52, 70, 88, 106, 124] {
+            fill_panel_rect(&mut pixels, 92, top, 156, top + 2, [205, 205, 205, 255]);
+        }
+        fill_panel_rect(&mut pixels, 174, 34, 224, 38, [190, 190, 190, 255]);
+        fill_panel_rect(&mut pixels, 174, 52, 226, 108, [250, 250, 250, 255]);
+    }
+    match panel {
+        DesktopPanelKind::Overview => {
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                SettingsText::Overview.resolve(locale),
+                24,
+                38,
+                13.0,
+                [38, 48, 62],
+            )?;
+        }
+        DesktopPanelKind::SnapLayouts => {
+            let (tile, text, frame) = match theme {
+                DesktopTheme::Light => ([205, 218, 231, 255], [38, 48, 62], [224, 228, 233, 255]),
+                DesktopTheme::Dark => ([69, 91, 110, 255], [245, 245, 245], [74, 74, 74, 255]),
+            };
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                SettingsText::ChooseLayout.resolve(locale),
+                24,
+                38,
+                13.0,
+                text,
+            )?;
+            // Each preview card is a compositor-owned Snap target. Pointer
+            // hit testing maps these exact rectangles to the matching preset.
+            for (left, right) in [(24, 88), (96, 160), (168, 232)] {
+                fill_panel_rect(&mut pixels, left, 54, right, 136, frame);
+                fill_panel_rect(&mut pixels, left + 3, 57, right - 3, 133, background);
+            }
+            fill_panel_rect(&mut pixels, 28, 61, 54, 129, tile);
+            fill_panel_rect(&mut pixels, 58, 61, 84, 129, tile);
+            fill_panel_rect(&mut pixels, 100, 61, 126, 129, tile);
+            fill_panel_rect(&mut pixels, 130, 61, 156, 94, tile);
+            fill_panel_rect(&mut pixels, 130, 98, 156, 129, tile);
+            for (left, top, right, bottom) in [
+                (172, 61, 198, 94),
+                (202, 61, 228, 94),
+                (172, 98, 198, 129),
+                (202, 98, 228, 129),
+            ] {
+                fill_panel_rect(&mut pixels, left, top, right, bottom, tile);
+            }
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                SettingsText::TwoColumns.resolve(locale),
+                28,
+                148,
+                8.0,
+                text,
+            )?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                SettingsText::ThreeAreas.resolve(locale),
+                105,
+                148,
+                8.0,
+                text,
+            )?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                SettingsText::FourAreas.resolve(locale),
+                174,
+                148,
+                8.0,
+                text,
+            )?;
+        }
+        DesktopPanelKind::AppExpose => {
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                SettingsText::OpenWindows.resolve(locale),
+                24,
+                38,
+                13.0,
+                [38, 48, 62],
+            )?;
+        }
+        DesktopPanelKind::SystemSettings => {
+            let foreground = match theme {
+                DesktopTheme::Light => [38, 48, 62],
+                DesktopTheme::Dark => [245, 245, 245],
+            };
+            let surface = match theme {
+                DesktopTheme::Light => [250, 250, 250, 255],
+                DesktopTheme::Dark => [48, 48, 48, 255],
+            };
+            let border = match theme {
+                DesktopTheme::Light => [205, 205, 205, 255],
+                DesktopTheme::Dark => [86, 86, 86, 255],
+            };
+            fill_panel_rect(&mut pixels, 92, 48, 230, 82, surface);
+            fill_panel_rect(&mut pixels, 92, 88, 230, 122, surface);
+            fill_panel_rect(&mut pixels, 168, 58, 230, 82, border);
+            fill_panel_rect(&mut pixels, 168, 88, 230, 112, border);
+            if window_management.snap_enabled {
+                fill_panel_rect(&mut pixels, 198, 62, 226, 78, [0, 120, 212, 255]);
+                fill_panel_rect(&mut pixels, 210, 64, 224, 76, [255, 255, 255, 255]);
+            } else {
+                fill_panel_rect(&mut pixels, 172, 62, 194, 78, surface);
+            }
+            if window_management.automatic_tiling_enabled[active_workspace] {
+                fill_panel_rect(&mut pixels, 198, 92, 226, 108, [0, 120, 212, 255]);
+                fill_panel_rect(&mut pixels, 210, 94, 224, 106, [255, 255, 255, 255]);
+            } else {
+                fill_panel_rect(&mut pixels, 172, 92, 194, 108, surface);
+            }
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                SettingsText::WindowTitle.resolve(locale),
+                92,
+                40,
+                12.0,
+                foreground,
+            )?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                SettingsText::WindowManagement.resolve(locale),
+                92,
+                58,
+                8.0,
+                foreground,
+            )?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                SettingsText::SnapEnabled.resolve(locale),
+                98,
+                72,
+                8.0,
+                foreground,
+            )?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                SettingsText::AutomaticTilingEnabled.resolve(locale),
+                98,
+                102,
+                8.0,
+                foreground,
+            )?;
+            let workspace_label = format!(
+                "{} {}",
+                SettingsText::ActiveWorkspace.resolve(locale),
+                active_workspace + 1
+            );
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                &workspace_label,
+                98,
+                132,
+                7.0,
+                foreground,
+            )?;
+        }
+        DesktopPanelKind::EmojiPicker => {
+            let foreground = match theme {
+                DesktopTheme::Light => [38, 48, 62],
+                DesktopTheme::Dark => [245, 245, 245],
+            };
+            let secondary = match theme {
+                DesktopTheme::Light => [92, 99, 108],
+                DesktopTheme::Dark => [190, 195, 202],
+            };
+            let secondary_rgba = [secondary[0], secondary[1], secondary[2], 255];
+            let border = match theme {
+                DesktopTheme::Light => [214, 219, 225, 255],
+                DesktopTheme::Dark => [78, 82, 88, 255],
+            };
+            let field = match theme {
+                DesktopTheme::Light => [232, 235, 239, 255],
+                DesktopTheme::Dark => [58, 61, 66, 255],
+            };
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                "Emoji",
+                24,
+                34,
+                13.0,
+                foreground,
+            )?;
+            fill_panel_rect(&mut pixels, 22, 44, 234, 70, field);
+            // The picker is a modal keyboard target while visible. A restrained
+            // accent outline makes its search field's active focus explicit.
+            let focus_accent = match theme {
+                DesktopTheme::Light => [0, 120, 212, 255],
+                DesktopTheme::Dark => [96, 165, 250, 255],
+            };
+            fill_panel_rect(&mut pixels, 22, 44, 234, 45, focus_accent);
+            fill_panel_rect(&mut pixels, 22, 69, 234, 70, focus_accent);
+            fill_panel_rect(&mut pixels, 22, 45, 23, 69, focus_accent);
+            fill_panel_rect(&mut pixels, 233, 45, 234, 69, focus_accent);
+            let language = locale.language_tag().split('-').next().unwrap_or("en");
+            let query_placeholder = match language {
+                "it" => "Cerca emoji",
+                "de" => "Emoji suchen",
+                "fr" => "Rechercher un emoji",
+                "es" => "Buscar emoji",
+                "pt" => "Pesquisar emoji",
+                _ => "Search emoji",
+            };
+            // Keep the tail visible while typing so the insertion point
+            // always corresponds to the text shown in the field.
+            let visible_query: String =
+                unicode_segmentation::UnicodeSegmentation::graphemes(emoji_query, true)
+                    .rev()
+                    .take(30)
+                    .collect::<Vec<_>>()
+                    .into_iter()
+                    .rev()
+                    .collect();
+            let query_display = if emoji_query.is_empty() {
+                query_placeholder.to_owned()
+            } else {
+                visible_query
+            };
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                &query_display,
+                32,
+                61,
+                8.0,
+                secondary,
+            )?;
+            // Keep the caret aligned with the visible grapheme tail and away
+            // from the trailing clear affordance; no animation timer needed.
+            if !emoji_query.is_empty() {
+                let visible_graphemes =
+                    unicode_segmentation::UnicodeSegmentation::graphemes(emoji_query, true)
+                        .count()
+                        .min(30);
+                let caret_x = (32 + visible_graphemes as i32 * 5).min(207);
+                fill_panel_rect(
+                    &mut pixels,
+                    caret_x as usize,
+                    51,
+                    (caret_x + 1) as usize,
+                    64,
+                    focus_accent,
+                );
+            }
+            if !emoji_query.is_empty() {
+                // A visible clear control makes search recovery discoverable
+                // without requiring users to know the Backspace shortcut.
+                fill_panel_rect(&mut pixels, 216, 50, 230, 64, field);
+                fill_panel_rect(&mut pixels, 220, 54, 222, 56, secondary_rgba);
+                fill_panel_rect(&mut pixels, 224, 54, 226, 56, secondary_rgba);
+                fill_panel_rect(&mut pixels, 222, 56, 224, 58, secondary_rgba);
+                fill_panel_rect(&mut pixels, 220, 58, 222, 60, secondary_rgba);
+                fill_panel_rect(&mut pixels, 224, 58, 226, 60, secondary_rgba);
+            }
+            let results: Vec<_> =
+                aurea_text_services::emoji::picker_page(emoji_query, emoji_category, emoji_recents)
+                    .into_iter()
+                    .map(|entry| entry.glyph)
+                    .collect();
+            let category_label =
+                aurea_text_services::emoji::category_label(emoji_category, locale.language_tag());
+            // Show a "recent" heading only when the visible twelve-cell
+            // page can actually be filled by the recent history. Otherwise
+            // the grid also contains catalog defaults, so keep the honest
+            // category label while still placing recents first.
+            let section_label =
+                if emoji_query.is_empty() && emoji_category == "all" && emoji_recents.len() >= 12 {
+                    match locale.language_tag().split('-').next().unwrap_or("en") {
+                        "it" => "Usate di recente",
+                        "de" => "Zuletzt verwendet",
+                        "fr" => "Récemment utilisés",
+                        "es" => "Usados recientemente",
+                        "pt" => "Usados recentemente",
+                        _ => "Recently used",
+                    }
+                } else {
+                    category_label
+                };
+            // Compact category navigation: arrows remain mouse-operable and
+            // the position indicator makes the active group discoverable.
+            fill_panel_rect(&mut pixels, 18, 76, 40, 100, field);
+            fill_panel_rect(&mut pixels, 216, 76, 238, 100, field);
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "<", 26, 92, 10.0, foreground)?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, ">", 223, 92, 10.0, foreground)?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                section_label,
+                48,
+                92,
+                6.6,
+                foreground,
+            )?;
+            let category_position = aurea_desktop_api::emoji::EMOJI_CATEGORIES
+                .iter()
+                .position(|category| category.id == emoji_category)
+                .unwrap_or(0)
+                + 1;
+            let category_total = aurea_desktop_api::emoji::EMOJI_CATEGORIES.len();
+            fill_panel_rect(&mut pixels, 188, 81, 189, 95, border);
+            let position_label = format!("{category_position:02}/{category_total:02}");
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                &position_label,
+                193,
+                92,
+                5.0,
+                secondary,
+            )?;
+            // Keep the hint limited to insertion until the verified Unicode
+            // variant dataset is imported; do not advertise unavailable choices.
+            let navigation_hint = match language {
+                "it" => "Frecce: scegli · Invio: inserisci · Tab: categorie",
+                "de" => "Pfeile: wählen · Enter: einfügen · Tab: Kategorien",
+                "fr" => "Flèches : choisir · Entrée : insérer · Tab : catégories",
+                "es" => "Flechas: elegir · Intro: insertar · Tab: categorías",
+                "pt" => "Setas: escolher · Enter: inserir · Tab: categorias",
+                _ => "Arrows: select · Enter: insert · Tab: categories",
+            };
+            use aurea_desktop_api::desktop_interaction::InputMethodAvailability;
+            let input_status = match (language, input_availability) {
+                ("it", InputMethodAvailability::Active) => "Pronto per inserire",
+                ("it", InputMethodAvailability::Inactive) => "Seleziona un campo di testo",
+                ("it", InputMethodAvailability::Unavailable) => "Inserimento non disponibile",
+                ("de", InputMethodAvailability::Active) => "Bereit zum Einfügen",
+                ("de", InputMethodAvailability::Inactive) => "Textfeld zum Einfügen auswählen",
+                ("de", InputMethodAvailability::Unavailable) => "Einfügen nicht verfügbar",
+                ("fr", InputMethodAvailability::Active) => "Prêt à insérer",
+                ("fr", InputMethodAvailability::Inactive) => "Sélectionnez un champ de texte",
+                ("fr", InputMethodAvailability::Unavailable) => "Insertion indisponible",
+                ("es", InputMethodAvailability::Active) => "Listo para insertar",
+                ("es", InputMethodAvailability::Inactive) => "Selecciona un campo de texto",
+                ("es", InputMethodAvailability::Unavailable) => "Inserción no disponible",
+                ("pt", InputMethodAvailability::Active) => "Pronto para inserir",
+                ("pt", InputMethodAvailability::Inactive) => "Selecione um campo de texto",
+                ("pt", InputMethodAvailability::Unavailable) => "Inserção indisponível",
+                (_, InputMethodAvailability::Active) => "Ready to insert",
+                (_, InputMethodAvailability::Inactive) => "Select a text field to insert",
+                (_, InputMethodAvailability::Unavailable) => "Insertion unavailable",
+            };
+            let status_color = match input_availability {
+                InputMethodAvailability::Active => match theme {
+                    DesktopTheme::Light => [24, 128, 72],
+                    DesktopTheme::Dark => [110, 210, 150],
+                },
+                InputMethodAvailability::Inactive => secondary,
+                InputMethodAvailability::Unavailable => match theme {
+                    DesktopTheme::Light => [166, 86, 24],
+                    DesktopTheme::Dark => [238, 174, 104],
+                },
+            };
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                input_status,
+                20,
+                143,
+                5.2,
+                status_color,
+            )?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                navigation_hint,
+                20,
+                153,
+                4.8,
+                secondary,
+            )?;
+            if results.is_empty() {
+                let empty_label = match language {
+                    "it" => "Nessuna emoji trovata",
+                    "de" => "Keine Emoji gefunden",
+                    "fr" => "Aucun emoji trouvé",
+                    "es" => "No se encontraron emojis",
+                    "pt" => "Nenhum emoji encontrado",
+                    _ => "No matching emoji",
+                };
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    empty_label,
+                    32,
+                    124,
+                    9.0,
+                    secondary,
+                )?;
+            } else {
+                for (index, glyph) in results
+                    .iter()
+                    .enumerate()
+                    .skip((emoji_selected_index / 12) * 12)
+                    .take(12)
+                {
+                    let page_index = index % 12;
+                    let x = 28 + (page_index % 6) * 36;
+                    let y = 116 + (page_index / 6) * 28;
+                    if index == emoji_selected_index {
+                        // Keep the selected cell legible without placing a
+                        // saturated accent slab behind the emoji artwork.
+                        let (selection, accent) = match theme {
+                            DesktopTheme::Light => ([222, 237, 250, 255], [0, 120, 212, 255]),
+                            DesktopTheme::Dark => ([52, 72, 96, 255], [96, 165, 250, 255]),
+                        };
+                        fill_panel_rect(&mut pixels, x - 5, y - 18, x + 27, y + 5, selection);
+                        fill_panel_rect(&mut pixels, x - 5, y - 18, x + 27, y - 17, accent);
+                        fill_panel_rect(&mut pixels, x - 5, y + 4, x + 27, y + 5, accent);
+                        fill_panel_rect(&mut pixels, x - 5, y - 17, x - 4, y + 4, accent);
+                        fill_panel_rect(&mut pixels, x + 26, y - 17, x + 27, y + 4, accent);
+                    }
+                    let displayed_glyph = if index == emoji_selected_index {
+                        aurea_text_services::emoji::variants(glyph)
+                            .nth(emoji_selected_variant_index)
+                            .map(|variant| variant.glyph)
+                            .unwrap_or(glyph)
+                    } else {
+                        glyph
+                    };
+                    draw_ui_text(
+                        &mut pixels,
+                        WIDTH,
+                        HEIGHT,
+                        displayed_glyph,
+                        x as i32,
+                        y as i32,
+                        16.0,
+                        foreground,
+                    )?;
+                }
+            }
+        }
+        DesktopPanelKind::PowerConfirmation => {
+            use aurea_desktop_api::power::{PowerAction, PowerRequestState};
+            let foreground = [38, 48, 62];
+            let secondary = [82, 88, 98];
+            let (title, question, confirm_label) = match power_confirmation {
+                Some(request) => {
+                    let (title, confirm_label) = match request.action {
+                        PowerAction::Shutdown => (
+                            SettingsText::ConfirmShutdown.resolve(locale),
+                            SettingsText::PowerShutdown.resolve(locale),
+                        ),
+                        PowerAction::Restart => (
+                            SettingsText::ConfirmRestart.resolve(locale),
+                            SettingsText::PowerRestart.resolve(locale),
+                        ),
+                        PowerAction::Suspend => (
+                            SettingsText::ConfirmSuspend.resolve(locale),
+                            SettingsText::PowerSuspend.resolve(locale),
+                        ),
+                    };
+                    let question = match request.state {
+                        PowerRequestState::AwaitingConfirmation => {
+                            SettingsText::ConfirmAction.resolve(locale)
+                        }
+                        PowerRequestState::Processing => {
+                            SettingsText::PowerRequestPending.resolve(locale)
+                        }
+                        PowerRequestState::Accepted => {
+                            SettingsText::PowerRequestAccepted.resolve(locale)
+                        }
+                        PowerRequestState::Cancelled => {
+                            SettingsText::PowerRequestCancelled.resolve(locale)
+                        }
+                        PowerRequestState::Denied => {
+                            SettingsText::PowerRequestDenied.resolve(locale)
+                        }
+                        PowerRequestState::Failed => {
+                            SettingsText::PowerRequestFailed.resolve(locale)
+                        }
+                        PowerRequestState::Expired => {
+                            SettingsText::PowerRequestExpired.resolve(locale)
+                        }
+                    };
+                    (title, question, confirm_label)
+                }
+                None => (
+                    SettingsText::Power.resolve(locale),
+                    SettingsText::PowerUnavailable.resolve(locale),
+                    SettingsText::PowerShutdown.resolve(locale),
+                ),
+            };
+            // Spacious centered hierarchy: the Fluent glyph is composited as a
+            // separate high-resolution element above this quiet neutral surface.
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, title, 28, 82, 13.0, foreground)?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                question,
+                38,
+                101,
+                9.0,
+                secondary,
+            )?;
+            if power_confirmation
+                .is_some_and(|request| request.state == PowerRequestState::AwaitingConfirmation)
+            {
+                fill_panel_rect(&mut pixels, 24, 119, 124, 151, [0, 120, 212, 255]);
+                fill_panel_rect(&mut pixels, 132, 119, 232, 151, [220, 220, 220, 255]);
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    confirm_label,
+                    56,
+                    139,
+                    10.0,
+                    [255, 255, 255],
+                )?;
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    SettingsText::Cancel.resolve(locale),
+                    160,
+                    139,
+                    10.0,
+                    foreground,
+                )?;
+            }
+        }
+        DesktopPanelKind::ContextMenu => {}
+    }
+    // The panel plate remains neutral; real application thumbnails are
+    // composited above it by prepare_window_preview_artwork.
+    ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
+        .map_err(|error| format!("AureaOS overview panel is invalid: {error}"))
+}
+
+/// Builds the first real Launcher content layer without inventing app entries.
+/// Search and section labels are visual scaffolding until Shell input and Quaero
+/// provide live state; no result or favorite is fabricated here.
+pub(super) fn launcher_content_snapshot(
+    theme: DesktopTheme,
+    locale: Locale,
+) -> Result<ShmBufferSnapshot, String> {
+    const WIDTH: usize = 256;
+    const HEIGHT: usize = 192;
+    let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
+    let (field, border, foreground, secondary) = match theme {
+        DesktopTheme::Light => (
+            [255, 255, 255, 232],
+            [205, 205, 205, 220],
+            [38, 48, 62],
+            [82, 88, 98],
+        ),
+        DesktopTheme::Dark => (
+            [42, 42, 42, 232],
+            [86, 86, 86, 220],
+            [244, 244, 244],
+            [190, 190, 190],
+        ),
+    };
+
+    // A restrained search surface spans the content width and remains legible
+    // over the Colosseum photograph in both approved desktop themes.
+    fill_panel_rect(&mut pixels, 18, 18, 238, 50, border);
+    fill_panel_rect(&mut pixels, 19, 19, 237, 49, field);
+    draw_ui_text(
+        &mut pixels,
+        WIDTH,
+        HEIGHT,
+        SettingsText::LauncherSearchPlaceholder.resolve(locale),
+        29,
+        39,
+        8.0,
+        secondary,
+    )?;
+
+    draw_ui_text(
+        &mut pixels,
+        WIDTH,
+        HEIGHT,
+        SettingsText::Favorites.resolve(locale),
+        20,
+        76,
+        10.0,
+        foreground,
+    )?;
+    fill_panel_rect(&mut pixels, 20, 84, 236, 85, border);
+    draw_ui_text(
+        &mut pixels,
+        WIDTH,
+        HEIGHT,
+        SettingsText::AllApplications.resolve(locale),
+        20,
+        108,
+        10.0,
+        foreground,
+    )?;
+    fill_panel_rect(&mut pixels, 20, 116, 236, 117, border);
+
+    ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
+        .map_err(|error| format!("AureaOS Launcher content snapshot is invalid: {error}"))
+}
+
+pub(super) fn fill_panel_rect(
+    pixels: &mut [u8],
+    left: usize,
+    top: usize,
+    right: usize,
+    bottom: usize,
+    color: [u8; 4],
+) {
+    for y in top..bottom {
+        for x in left..right {
+            let offset = (y * 256 + x) * 4;
+            pixels[offset..offset + 4].copy_from_slice(&color);
+        }
+    }
+}
+
+/// Creates a small premultiplied-alpha blue outline for selected desktop items.
+pub(super) fn selection_outline_snapshot() -> Result<ShmBufferSnapshot, String> {
+    const SIZE: usize = 64;
+    const BORDER: usize = 3;
+    const ALPHA: u8 = 144;
+    // Premultiplied RGBA: every color component is bounded by alpha.
+    const COLOR: [u8; 4] = [0, 68, 120, ALPHA];
+
+    let mut pixels = vec![0_u8; SIZE * SIZE * 4];
+    for y in 0..SIZE {
+        for x in 0..SIZE {
+            if x < BORDER || y < BORDER || x >= SIZE - BORDER || y >= SIZE - BORDER {
+                let offset = (y * SIZE + x) * 4;
+                pixels[offset..offset + 4].copy_from_slice(&COLOR);
+            }
+        }
+    }
+
+    ShmBufferSnapshot::from_rgba8(SIZE as u32, SIZE as u32, pixels)
+        .map_err(|error| format!("AureaOS desktop selection artwork is invalid: {error}"))
+}
+
+/// Converts the shared global-logical context-menu bounds to one output's
+/// transformed physical coordinates. Geometry is output-local and clipped
+/// by the KMS target rather than assuming a single-monitor desktop origin.
+pub(super) fn context_menu_geometry(
+    menu: &aurea_desktop_api::desktop::DesktopContextMenuLayout,
+    target: &RenderTarget,
+) -> Option<((f64, f64), (i32, i32))> {
+    use smithay::utils::Transform;
+
+    let bounds = menu.placement().bounds();
+    let origin = bounds.origin();
+    let logical_origin = (origin.x, origin.y);
+    let logical_size = (bounds.width(), bounds.height());
+
+    let geometry = if let Some(scale) = target.fractional_scale() {
+        crate::render::geometry::surface_geometry_with_fractional_scale(
+            logical_origin,
+            logical_size,
+            1,
+            Transform::Normal,
+            target.logical_origin(),
+            scale,
+        )?
+    } else {
+        crate::render::geometry::surface_geometry(
+            logical_origin,
+            logical_size,
+            1,
+            Transform::Normal,
+            target.logical_origin(),
+            target.scale(),
+        )?
+    };
+
+    let geometry = crate::render::geometry::transform_geometry_for_output(
+        geometry,
+        target.width(),
+        target.height(),
+        target.transform(),
+    )?;
+
+    Some((
+        (geometry.x() as f64, geometry.y() as f64),
+        (
+            i32::try_from(geometry.width()).ok()?,
+            i32::try_from(geometry.height()).ok()?,
+        ),
+    ))
+}
