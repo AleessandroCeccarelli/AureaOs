@@ -147,8 +147,8 @@ mod tests {
 
     #[test]
     fn rejects_control_characters_and_out_of_range_replacement() {
-        let mut invalid_control = candidate("bad\\ncommand");
-        invalid_control.display = "bad\\ncommand".into();
+        let mut invalid_control = candidate("bad\ncommand");
+        invalid_control.display = "bad\ncommand".into();
         let mut invalid_range = candidate("checkout");
         invalid_range.replace_start = 7;
         let backend = FakeBackend {
