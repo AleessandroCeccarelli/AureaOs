@@ -1,61 +1,108 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
-# Aurea Terminal — text shaping and rasterization decision
+# Aurea Terminal — text shaping and rasterization architecture
 
-**Status:** accepted for implementation  
+**Status:** architecture evaluation in progress; no backend selected  
 **Date:** 10 December 2026  
 **Scope:** `components/aurea-terminal-wayland`
 
-## Decision
+## Objective
 
-Use **COSMIC Text 0.19.0** as the first concrete text shaping and rasterization backend for Aurea Terminal. Keep it behind an Aurea-owned adapter in `font_backend.rs`; do not expose COSMIC Text types outside that module or make the terminal screen/runtime depend on it.
+Aurea Terminal needs production-quality text shaping and glyph rasterization without surrendering ownership of its terminal grid, rendering policy, visual identity or public interfaces to a third-party desktop or widget toolkit.
 
-COSMIC Text provides advanced shaping through HarfRust, system font discovery and fallback through fontdb, and glyph rasterization through Swash. Its documented capabilities include bidirectional layout, ligatures, font fallback and color emoji. The dependency is MIT/Apache-2.0 dual-licensed. Pin the exact version when adding it to the manifest; update Cargo.lock through Cargo during the eventual integrated verification, never by hand.
+The text engine is an internal implementation detail. All external contracts must use Aurea-owned types. No third-party font-engine types may escape the private font backend module or become dependencies of the terminal screen/runtime APIs.
 
-## Required adapter design
+No text backend dependency has been approved for addition to Cargo manifests yet.
 
-The current `GlyphRasterizer::rasterize(grapheme, ...)` contract is a temporary monochrome prototype boundary, not a sufficient production text API. Shaping one grapheme independently cannot correctly model contextual shaping across a row, bidirectional runs or font fallback decisions over a sequence.
+## Candidates under evaluation
 
-Before connecting COSMIC Text, replace that boundary with a row/run-oriented contract that:
+### A. Integrated text engine: COSMIC Text 0.19.0
 
-- accepts a complete logical terminal row or contiguous style run, preserving cell coordinates and wide-cell continuation semantics;
-- shapes complete Unicode text spans, never splitting UTF-8, combining sequences or emoji ZWJ sequences;
-- preserves terminal cell advances and maps shaped glyph positions back to terminal columns; terminal ligatures must remain disabled unless a deliberate, cell-safe policy is designed;
-- supports font fallback, bold/italic attributes, combining marks, CJK wide cells, bidirectional text and emoji presentation;
-- returns bounded glyph images with explicit pixel format and alpha/color semantics, bearings and placement;
-- preserves full-color Swash output instead of reducing color emoji to a monochrome coverage mask;
-- uses a shared font system and raster cache per terminal window, not one font database/cache per cell;
-- applies explicit cache and allocation limits, and returns typed errors rather than panicking or allocating without bounds.
+COSMIC Text is a standalone Rust text library, not the COSMIC desktop or compositor. Its documented feature set combines shaping (HarfRust), font discovery (fontdb), fallback, bidirectional layout, caching and optional Swash rasterization, including color emoji. It is the most integrated candidate and would reduce the amount of text infrastructure AureaOS must implement and maintain.
 
-The CPU compositor remains responsible for cell backgrounds, selection, cursor, underline/strike decorations, clipping and final RGBA composition. The font adapter owns font discovery, shaping, fallback and glyph image production. The Wayland layer owns only surface/buffer lifecycle and frame scheduling.
+Trade-off: it brings its own higher-level buffer/layout model and policy. Aurea Terminal would need a carefully constrained adapter so that terminal cell geometry, cursor positions, selection, wide-cell continuations and row-based repaint remain authoritative. Its layout abstraction must not become the terminal's source of truth.
 
-## Font policy
+Reference: https://docs.rs/crate/cosmic-text/0.19.0
 
-Use the system font database and deterministic fallback order. Prefer the configured terminal monospace family for text; use fallback faces only for missing glyph coverage. Emoji fallback must preserve color glyphs where available. Do not bundle or download fonts at runtime, and do not assume that a particular proprietary font is installed. A packaged AureaOS font set can be selected later through the system font configuration.
+### B. Aurea-owned composition of focused libraries
 
-## Performance and safety
+A lower-level stack can combine:
+- **HarfRust or Rustybuzz** for OpenType shaping;
+- **fontdb** for installed-font discovery and face matching;
+- **Swash** for glyph scaling and rasterization;
+- **skrifa/read-fonts** for font metadata, metrics and glyph access where needed;
+- **unicode-bidi** and **unicode-script** for bidirectional and script analysis;
+- an Aurea-owned fallback resolver, row/run layout, glyph cache and cell mapping.
 
-- Reuse one `FontSystem` and `SwashCache` per application/window.
-- Cache shaped rows and rasterized glyphs using stable keys derived from text, style, font size, scale and font database generation.
-- Bound cache memory and evict least-recently-used entries; cache pressure must not block Wayland dispatch.
-- Shape/rasterize only changed visible rows where possible.
-- Keep the existing 64 MiB frame ceiling and add independent limits for glyph dimensions, row length and font cache.
-- Do not hold font-system/cache locks while dispatching Wayland events or performing PTY I/O.
-- Font discovery or cache failures must degrade to a visible fallback glyph, never crash the terminal or compositor.
+HarfRust is a Rust HarfBuzz port built on the Fontations/read-fonts direction and reports matching HarfBuzz v14.5.1. Rustybuzz is a mature Rust port with broad HarfBuzz compatibility, but its own crate documentation notes it is behind HarfBuzz and slower in its published performance comparison. The two shapers are alternatives, not dependencies to include together.
 
-## Implementation order
+fontdb deliberately does not implement fallback; it provides font storage and matching. That means fallback policy and coverage selection would be AureaOS responsibilities. Swash exposes lower-level shaping and rasterization facilities, but using it does not remove the need to design a terminal-specific layout/fallback layer.
 
-1. Replace the per-grapheme monochrome trait with a row/run shaping contract and a color-capable glyph image type.
-2. Implement the COSMIC Text adapter in `font_backend.rs`, keeping third-party types private.
-3. Integrate the adapter with the bounded CPU compositor and preserve cell-to-pixel geometry.
-4. Add explicit font configuration and fallback policy through AureaOS preferences.
-5. Connect the frame pipeline to the native Wayland host only after text output, scaling and resource ownership are coherent.
-6. Run the integrated build and test pass only when the complete rendering block is assembled.
+References:
+- https://docs.rs/crate/harfrust
+- https://docs.rs/crate/rustybuzz
+- https://docs.rs/fontdb
+- https://docs.rs/swash
+- https://docs.rs/skrifa
+- https://docs.rs/unicode-bidi
 
-## References
+## Initial comparison
 
-- [COSMIC Text API documentation](https://docs.rs/cosmic-text/0.19.0/cosmic_text/)
-- [COSMIC Text 0.19.0 crate metadata and license](https://docs.rs/crate/cosmic-text/0.19.0)
-- [COSMIC Text project README](https://github.com/pop-os/cosmic-text)
+| Criterion | COSMIC Text | Aurea-owned composition |
+|---|---|---|
+| Advanced shaping | Integrated HarfRust | Select and integrate a shaper |
+| Font discovery | Integrated fontdb | fontdb or an Aurea platform provider |
+| Font fallback | Built-in policy | Must be designed and maintained by AureaOS |
+| Bidirectional layout | Integrated | Must integrate bidi analysis and own row/run policy |
+| Color glyph rasterization | Optional Swash path | Swash integration and format coverage must be verified |
+| Terminal cell mapping | Adapter required | Native responsibility from the start |
+| Cache and resource limits | Inspect and constrain library behavior | Full policy ownership, more implementation work |
+| Dependency surface | Larger integrated abstraction | More focused crates, more integration boundaries |
+| Long-term control | Adapter boundary, but library layout remains | Greater control; greater maintenance burden |
 
-This decision selects the implementation backend; it does not claim that the dependency has already been added, that the adapter exists, or that the rendering path has been compiled or tested.
+This is a qualitative architecture comparison, not a benchmark. Performance, color-font coverage (including COLRv1 and bitmap emoji), font fallback correctness, malformed-font behavior, MSRV, licensing and dependency-tree impact must be verified against exact crate versions before selection.
+
+## Aurea Terminal requirements (non-negotiable)
+
+The production backend must:
+
+- accept a complete logical row or contiguous style/script run, preserving cell coordinates and wide-cell continuation semantics;
+- shape complete text spans, never splitting UTF-8, combining sequences or emoji ZWJ sequences;
+- preserve terminal cell advances and map shaped glyph positions back to terminal columns;
+- keep terminal ligatures disabled unless a deliberate, cell-safe policy is designed;
+- support font fallback, bold/italic attributes, combining marks, CJK wide cells, bidirectional text and emoji presentation;
+- return bounded glyph images with explicit pixel format, alpha/color semantics, bearings and placement;
+- preserve full-color glyph output where the selected rasterizer and font format support it;
+- use a shared font database and raster cache per terminal application/window, not one instance per cell;
+- enforce explicit cache, glyph-dimension, row-length and allocation limits;
+- return typed errors and visible fallback glyphs rather than panic or crash on missing/corrupt fonts;
+- keep font work and cache contention away from Wayland dispatch and PTY I/O.
+
+The CPU compositor remains responsible for cell backgrounds, selection, cursor, underline/strike decorations, clipping and final RGBA composition. The font backend owns font discovery, shaping, fallback and glyph image production. The Wayland layer owns surface/buffer lifecycle and frame scheduling.
+
+## Current implementation boundary
+
+The current `GlyphRasterizer::rasterize(grapheme, ...)` contract is a temporary monochrome-oriented prototype boundary. It is not a production text API: shaping each grapheme independently cannot correctly model contextual shaping across a row, bidirectional runs or fallback decisions over a sequence.
+
+The existing renderer's color-capable glyph image representation is a useful foundation, but it does not itself provide shaping, font fallback or proof of complete color-font format support.
+
+Before connecting any backend, replace the per-grapheme trait with an Aurea-owned row/run contract. Keep third-party types private in the backend adapter.
+
+## Evaluation sequence
+
+1. Inspect the current renderer, render plan and cell model to define the exact row/run input and glyph placement output.
+2. Build a small, isolated technical comparison of COSMIC Text versus a focused HarfRust/Swash/fontdb composition. Do not connect either to the app yet.
+3. Verify complex scripts, combining marks, CJK, bidi, emoji ZWJ sequences, color emoji formats, font fallback and malformed-font behavior.
+4. Compare dependency count, MSRV, licenses, cache controls, allocation bounds and integration complexity against the AureaOS toolchain.
+5. Select the backend only when it demonstrably satisfies the terminal-specific requirements with the least long-term risk.
+6. Implement the Aurea-owned row/run contract and adapter.
+7. Integrate with the bounded CPU compositor and preserve cell-to-pixel geometry.
+8. Add font configuration and fallback policy through AureaOS preferences.
+9. Connect the frame pipeline to the native Wayland host only after text output, scaling and resource ownership are coherent.
+10. Run the integrated build and test pass only when the complete rendering block is assembled.
+
+## Current recommendation
+
+Do not treat COSMIC Text as selected or accepted for implementation. Keep it as a strong integrated candidate. In parallel, evaluate the focused-library composition because it offers greater direct control over fallback, cell mapping and cache policy, at the cost of more AureaOS-owned code.
+
+No Cargo dependency, font backend implementation or public API commitment should be made until this comparison is complete.
