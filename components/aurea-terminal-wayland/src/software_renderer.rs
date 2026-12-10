@@ -278,14 +278,13 @@ impl<S: TextShaper> SoftwareRenderer<S> {
                         .saturating_sub(i64::from(glyph.image.bearing_y))
                         .saturating_add(i64::from(origin_y));
                     if glyph_x < 0 || glyph_y < 0 { continue; }
-                    blend_glyph(
+                    blend_glyph_with_opacity(
                         &mut frame,
                         glyph_x.min(i64::from(u32::MAX)) as u32,
                         glyph_y.min(i64::from(u32::MAX)) as u32,
                         &glyph.image,
-                        if run.style.faint {
-                            Color::rgba(run.style.foreground.red, run.style.foreground.green, run.style.foreground.blue, run.style.foreground.alpha / 2)
-                        } else { run.style.foreground },
+                        run.style.foreground,
+                        if run.style.faint { 128 } else { 255 },
                     );
                 }
             }
@@ -337,6 +336,18 @@ fn fill_rect(frame: &mut SoftwareFrame, x: u32, y: u32, width: u32, height: u32,
 }
 
 fn blend_glyph(frame: &mut SoftwareFrame, x: u32, y: u32, bitmap: &GlyphBitmap, color: Color) {
+    blend_glyph_with_opacity(frame, x, y, bitmap, color, 255);
+}
+
+fn blend_glyph_with_opacity(
+    frame: &mut SoftwareFrame,
+    x: u32,
+    y: u32,
+    bitmap: &GlyphBitmap,
+    color: Color,
+    opacity: u8,
+) {
+    let color = Color::rgba(color.red, color.green, color.blue, (u16::from(color.alpha) * u16::from(opacity) / 255) as u8);
     for gy in 0..u32::from(bitmap.height) {
         for gx in 0..u32::from(bitmap.width) {
             let px = x.saturating_add(gx);
@@ -356,6 +367,7 @@ fn blend_glyph(frame: &mut SoftwareFrame, x: u32, y: u32, bitmap: &GlyphBitmap, 
                     blend_rgba_pixel(
                         &mut frame.pixels[index..index + 4],
                         &bitmap.pixels[source..source + 4],
+                        opacity,
                     );
                 }
             }
@@ -364,8 +376,8 @@ fn blend_glyph(frame: &mut SoftwareFrame, x: u32, y: u32, bitmap: &GlyphBitmap, 
 }
 
 /// Composite one straight-alpha RGBA glyph pixel over the terminal frame.
-fn blend_rgba_pixel(destination: &mut [u8], source: &[u8]) {
-    let alpha = u32::from(source[3]);
+fn blend_rgba_pixel(destination: &mut [u8], source: &[u8], opacity: u8) {
+    let alpha = u32::from(source[3]) * u32::from(opacity) / 255;
     if alpha == 0 { return; }
     let inverse = 255 - alpha;
     for channel in 0..3 {
