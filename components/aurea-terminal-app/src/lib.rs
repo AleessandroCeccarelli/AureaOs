@@ -260,9 +260,11 @@ impl AureaTerminalApplication {
     /// Deliver worker-collected text to the tab that originally requested it.
     /// If that tab has since closed, no other tab receives the clipboard data.
     pub fn deliver_paste(&self, payload: TerminalPastePayload) -> Result<bool, TerminalRuntimeError> {
-        let Some(runtime) = self.sessions.get(payload.target) else { return Ok(false); };
-        runtime.paste(&payload.text)?;
-        Ok(true)
+        TerminalCommandDispatcher::paste_text(
+            &self.sessions,
+            payload.target,
+            &payload.text,
+        )
     }
 
     pub fn search_active_output(&self, query: &str, case_sensitive: bool) -> Option<SearchResults> {
