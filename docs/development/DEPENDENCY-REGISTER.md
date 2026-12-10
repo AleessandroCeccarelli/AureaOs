@@ -4,7 +4,7 @@
 
 ## Authority and scope
 
-**Fedora Linux 45, x86_64, is the target system platform and package compatibility authority for AureaOS Roma 1.0.** The Fedora workstation is also the intended image-build host. The first-party desktop remains Rust, Wayland-only and Smithay-based, with Smithay GLES2/EGL as the sole compositor renderer and no software-renderer fallback. no X11 server, XWayland, GNOME, KDE or Xfce desktop is part of the target.
+**Fedora Linux 45, x86_64, is the target system platform and package compatibility authority for AureaOS Roma 1.0.** The Fedora workstation is also the intended image-build host. The first-party desktop remains Rust, Wayland-only and Smithay-based, with Smithay GLES2/EGL as the sole compositor renderer and no software-renderer fallback. No X11 server, XWayland, GNOME, KDE or Xfce desktop is part of the target.
 
 This register distinguishes an architectural selection from a package that has been verified, compiled, installed or tested. Fedora official Fedora 45 and updates repositories are the only configured target-image package sources. Third-party repositories and Flatpak remotes are not enabled in the current image. Unknown values are explicitly marked **Not verified**.
 
