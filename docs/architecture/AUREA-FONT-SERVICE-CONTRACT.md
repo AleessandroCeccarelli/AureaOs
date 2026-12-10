@@ -155,3 +155,28 @@ The current comparison is therefore:
 | Existing compositor Rustybuzz + FreeType | Already deployed and known to the compositor | Keep isolated during Terminal prototype; do not make it the shared service API |
 
 No dependency is added by this research update. The next code slice introduced the Aurea-owned `FontCoverageProvider` seam. The catalog can now ask a provider to verify an entire grapheme against each deterministic face candidate, distinguishes `Covered`, `Missing` and `Unverified`, and propagates parser/resource errors rather than silently converting them into missing coverage. The conservative no-parser path remains explicitly `Unverified`. Focused tests were added for complete ZWJ-cluster selection, all-faces-missing behavior and empty-cluster rejection; these tests have not been executed. The concrete parser remains undecided until both candidates have been prototyped against the actual seven-font manifest.
+
+
+## Backend research correction — 10 December 2026
+
+A direct check of the currently published docs.rs crate pages resolves the version discrepancy above: the published Open Tech Foundation crates exposed by the current registry documentation are **0.1.0**, including `otf-fonts`, `otf-fonts-core` and `otf-fonts-shape`. The earlier statement that the live pages identified 0.5.0 was incorrect and is superseded by this correction. Do not select or pin a 0.5.0 release on the basis of that earlier note.
+
+The current 0.1.0 documentation describes `otf-fonts-shape` as using HarfRust 0.16.2, `read-fonts 0.47.0`, ICU properties/segmenter and `unicode-bidi 0.3.18`. Its public API documents mixed-text script/bidi itemization, per-grapheme font fallback and explicit reporting of uncovered text. The umbrella `otf-fonts` documentation states Rust 1.88+; this is a constraint for the stack unless the exact selected leaf-crate manifests establish a narrower supported configuration. The workspace currently has no declared `rust-version`, so AureaOS must establish its own MSRV before adopting this or any candidate. Upstream conformance statements remain claims to verify against AureaOS's own corpus and fonts.
+
+This confirms the candidate remains interesting for whole-row bidi and grapheme fallback, but does not make it production-ready. It is new, its default umbrella features include capabilities the Terminal does not currently need, and the shaping API does not replace Aurea-owned renderer adapters, pixel rasterization, color glyph composition, or the shared catalog contract. No dependency is approved or added by this correction.
+
+### Cache and lifecycle clarification
+
+The service must distinguish three cache layers:
+
+1. **Catalog/face cache — Aurea-owned:** immutable parsed face metadata and parser objects, keyed by catalog generation plus face identity. A face is parsed once per generation, not once per grapheme, cell, row or frame.
+2. **Shaping cache — adapter-owned:** shaped runs keyed by text content, direction/script/language, face/variation selection and shaping features. It must be bounded and invalidated when the catalog generation changes.
+3. **Raster cache — renderer-owned:** glyph images keyed by face/variation, glyph ID, pixel size, output scale, raster mode, palette and subpixel phase. Renderer-specific pixel buffers never enter the shared font-service API.
+
+Cache misses must not trigger unbounded parsing or filesystem I/O on the Wayland event/frame path. Parsing occurs during bounded service initialization or on a bounded worker; immutable validated results are then published. Avoid holding cache locks while parsing, shaping or rasterizing. Errors and budget exhaustion remain explicit; they must never degrade into a false `Covered` result.
+
+A cmap-only implementation may prove scalar membership, but it cannot prove that a multi-scalar grapheme (including emoji ZWJ, flags, keycaps, modifiers or variation-selector sequences) shapes correctly. Such clusters remain `Unverified` until a shaping-aware provider confirms complete-cluster output and reports missing glyphs. Do not cache an unverified result as confirmed coverage.
+
+### Shared system contract
+
+The catalog is a system-level AureaOS service, not a Terminal feature. The compositor, shell and applications request the same immutable catalog generation and matching/fallback policy. The compositor and Terminal may use different renderer adapters, but they must receive consistent face identity and coverage decisions. Text insertion/composition and emoji catalog/recents remain in `aurea-text-services`; font inventory, face data, matching and fallback remain in `aurea-font-services`. No application may independently rescan the system font directories or silently create a competing font stack.
