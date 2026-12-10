@@ -8,7 +8,7 @@ use std::{collections::BTreeMap, fs, io::Read, path::Path, sync::Arc};
 use crate::{
     error::{FontServiceError, FontServiceResult},
     face::{CatalogGeneration, FontFaceHandle, FontFaceId, FontFaceInfo},
-    fallback::{FallbackRequest, FallbackResult, FontRequest, MissingGlyphPolicy},
+    fallback::{CoverageStatus, FallbackRequest, FallbackResult, FontRequest, MissingGlyphPolicy},
     manifest::AUREA_FONT_MANIFEST,
 };
 
@@ -115,7 +115,7 @@ impl FontCatalog {
         match policy {
             MissingGlyphPolicy::ReportMissing => Ok(FallbackResult {
                 face: None,
-                covers_complete_cluster: false,
+                coverage: CoverageStatus::Unverified,
             }),
             MissingGlyphPolicy::UsePrimaryMissingGlyph => Ok(FallbackResult {
                 face: self.primary_face(),
@@ -240,7 +240,7 @@ mod tests {
         };
 
         let result = catalog.fallback_for_cluster(&request, MissingGlyphPolicy::UsePrimaryMissingGlyph).unwrap();
-        assert!(!result.covers_complete_cluster);
+        assert_eq!(result.coverage, CoverageStatus::Unverified);
         assert_eq!(result.face.unwrap().info().id, FontFaceId(1));
     }
 }
