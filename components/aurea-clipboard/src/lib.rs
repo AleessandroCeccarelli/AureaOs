@@ -205,9 +205,10 @@ impl ClipboardService {
     fn next_id(&self) -> Result<ClipboardOfferId, ClipboardError> {
         let value = self
             .next_offer
-            .try_update(Ordering::AcqRel, Ordering::Acquire, |current| {
+            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |current| {
                 current.checked_add(1)
             })
+            .map(|previous| previous + 1)
             .map_err(|_| ClipboardError::TransportFailure)?;
         Ok(ClipboardOfferId::from_provider(value))
     }
@@ -288,9 +289,10 @@ impl ClipboardService {
         let (sender, stream) = clipboard_read_stream();
         let transfer_id = self
             .next_transfer
-            .try_update(Ordering::AcqRel, Ordering::Acquire, |current| {
+            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |current| {
                 current.checked_add(1)
             })
+            .map(|previous| previous + 1)
             .map_err(|_| ClipboardError::TransportFailure)?;
         {
             let mut transfers = self
@@ -404,9 +406,10 @@ impl ClipboardProvider for ClipboardService {
     fn register_client(&self) -> Result<ClipboardClientId, ClipboardError> {
         let client_value = self
             .next_client
-            .try_update(Ordering::AcqRel, Ordering::Acquire, |current| {
+            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |current| {
                 current.checked_add(1)
             })
+            .map(|previous| previous + 1)
             .map_err(|_| ClipboardError::TransportFailure)?;
         let id = ClipboardClientId::from_provider(client_value);
         let mut state = self
