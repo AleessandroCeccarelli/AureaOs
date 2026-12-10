@@ -158,7 +158,7 @@ impl DrmDevice {
 
     /// Returns Smithay's canonical identity for this opened DRM device.
     pub fn node(&self) -> Result<DrmNode, DrmDeviceError> {
-        DrmNode::from_dev_id(self.device.device_id() as u64)
+        DrmNode::from_dev_id(self.device.device_id())
             .map_err(|error| DrmDeviceError::OpenFailed(error.to_string()))
     }
 
