@@ -9,9 +9,15 @@
 //! knows nothing about Wayland surfaces, widgets, fonts or GPU resources.
 
 mod clipboard;
+mod command_dispatch;
 mod preferences;
 mod session_manager;
 mod shortcuts;
+
+pub use command_dispatch::{
+    TerminalCommandDispatchError, TerminalCommandDispatcher, TerminalCommandEffect,
+    TerminalFrontendCommand,
+};
 
 pub use clipboard::{
     MAX_TERMINAL_CLIPBOARD_TEXT_BYTES, TERMINAL_CLIPBOARD_READ_TIMEOUT,
