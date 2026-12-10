@@ -17,7 +17,7 @@ The current Aurea-owned contract in `components/aurea-terminal-wayland/src/text_
 
 | Candidate | Strengths | Terminal-specific concerns | Current assessment |
 |---|---|---|---|
-| HarfRust + Skrifa + Swash + font discovery adapter | Low-level OpenType shaping; Rust implementation aligned with the newer fontations parsing stack; separate control of glyph rasterization and font selection; Swash supports color glyph rendering | Aurea must own font matching/fallback, bidi itemization, cache policy, scale conversion and all grid mapping; exact Swash color-font coverage and dependency/MSRV matrix must be proven | **Preferred architecture to prototype** |
+| HarfRust + Skrifa + Swash + font discovery adapter | Low-level OpenType shaping; shared read-fonts ecosystem; Swash handles scalable outlines and embedded Apple/Google/Microsoft color bitmap and COLR/CPAL glyph sources; Skrifa exposes COLRv0/v1 paint traversal | Aurea must own font matching/fallback, bidi itemization, cache policy, scale conversion and grid mapping; COLRv1 gradient/transform compositing requires a verified paint-sink path rather than assuming Swash alone covers every v1 paint graph | **Preferred architecture to prototype** |
 | Parley / Parley Engine + Fontique | HarfRust-backed shaping; reusable font and layout contexts; lower-level Parley Engine exposes analysis, itemization, shaping and cluster data; higher-level Parley adds line breaking and bidi layout | Higher-level line layout must not override terminal rows/cell widths; current latest Parley docs report MSRV Rust 1.96; integration surface and dependency graph require review | Strong alternative, especially Parley Engine only |
 | COSMIC Text | Integrated shaping, font discovery/fallback, bidi, layout and optional rasterization; mature practical integration surface | General-purpose paragraph layout is broader than the terminal needs; its abstraction would own more layout policy than Aurea wants; its association with another desktop is not itself a technical objection | Keep as a benchmark/reference, not a default dependency |
 | Rustybuzz | Historically useful pure-Rust HarfBuzz port and already used by the compositor | Upstream repository is archived and explicitly recommends migration to HarfRust; do not select it for new Terminal work | Do not add as a new dependency |
@@ -36,13 +36,13 @@ Prototype the smallest low-level composition that can satisfy the existing `Text
 
 1. **Shaping:** HarfRust, hidden behind a private Aurea adapter.
 2. **Font parsing and metrics:** Skrifa/read-fonts, subject to version and license verification.
-3. **Glyph rasterization:** Swash, including color glyph output where supported by the actual bundled Aurea fonts.
+3. **Glyph rasterization:** Swash for outlines and its documented color glyph sources (Apple sbix, Google CBLC/CBDT and Microsoft COLR/CPAL); validate exact COLR version behavior against the pinned release. Skrifa's color-glyph paint API is the candidate path for COLRv1 paint graphs that require gradient/transform traversal not emitted by Swash.
 4. **Font discovery and fallback:** evaluate Fontique against a small Aurea-owned font catalog/selector. Do not assume a system font scan is appropriate for the Live image.
 5. **Bidirectional analysis:** explicit paragraph/run analysis before shaping; the terminal's row boundaries and cell mapping remain authoritative.
 6. **Caching:** Aurea-owned bounded face, shape and raster caches. No per-cell font-system construction and no unbounded global cache.
 7. **Adapter:** map backend glyph IDs, cluster byte ranges, advances, offsets, bearings and pixel formats into `ShapedTextRun`; reject malformed or out-of-range results before composition.
 
-This is a prototype direction, not a dependency commitment. In particular, Swash color-glyph support must be tested against Noto Color Emoji assets actually shipped by AureaOS, including ZWJ families, flags, variation selectors, skin-tone modifiers and the font's supported color tables. Unsupported color formats must fail safely to a documented fallback, never panic or corrupt the frame.
+This is a prototype direction, not a dependency commitment. Swash's upstream feature list documents Apple sbix, Google CBLC/CBDT and Microsoft COLR/CPAL color sources, while Skrifa documents COLRv0/v1 traversal and raw embedded bitmap access. These capabilities are not interchangeable: verify whether the exact Swash version fully paints the COLR/CPAL version in each Aurea font. If COLRv1 gradients, transforms or composites are not fully handled by Swash, use Skrifa's ColorPainter/paint graph with an Aurea-owned bounded raster canvas. Do not silently flatten unsupported paint nodes or convert full-color glyphs to monochrome. Test Noto Color Emoji assets actually shipped by AureaOS, including ZWJ families, flags, variation selectors and skin-tone modifiers. Unsupported formats must fail safely to a documented fallback, never panic or corrupt the frame.
 
 ## Acceptance gates
 
@@ -56,7 +56,7 @@ Before selecting or wiring a production backend, demonstrate:
 - Deterministic font fallback using the AureaOS font set.
 - Malformed font and missing glyph behavior without panic, crash, unbounded allocation or Wayland-loop blocking.
 - Bounded reusable caches, explicit worker ownership and cancellation behavior.
-- Compatibility with the repository's actual Rust toolchain, Fedora 45 build environment and licenses of the complete transitive dependency tree.
+- Compatibility with the repository's actual Rust toolchain, Fedora 45 build environment and licenses of the complete transitive dependency tree. The workspace currently uses edition 2024 and CI installs stable Rust but does not declare a project MSRV; pinning an MSRV is a prerequisite before accepting a new font stack.
 
 ## Implementation constraints
 
