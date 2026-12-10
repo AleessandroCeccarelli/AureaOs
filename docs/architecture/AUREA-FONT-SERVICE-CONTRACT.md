@@ -210,3 +210,22 @@ Focused tests have been authored for same-generation reuse, generation invalidat
 
 
 The parsed-face cache API now accepts a `FontCatalog` snapshot and a `FontFaceId`, rather than a caller-supplied generation plus arbitrary face handle. This makes cache identity derive from the same immutable catalog that supplied the face and prevents accidental generation/face mismatches at call sites. Missing IDs return `FaceUnavailable` without invoking the parser.
+
+
+## Parsed-face cache hardening — 10 December 2026
+
+The parsed-face cache now enforces both an entry-count ceiling and a retained-memory ceiling. The parser adapter must report a conservative retained-byte estimate for its immutable parsed object. Accounting uses checked addition before publication; an object that exceeds the budget is not inserted. Generation retirement releases the corresponding cache budget while active `Arc` handles remain valid.
+
+This closes an important gap in a count-only cache: a small number of unusually large parser objects must not bypass the service's memory policy. The estimate is adapter-owned and must include heap allocations retained by the parsed representation; it is not the source font byte count, which is already bounded by catalog loading.
+
+Tests now cover retained-memory rejection and accounting release in addition to entry count, generation identity, cache reuse, missing-face handling and active-handle lifetime. They remain authored but unexecuted.
+
+## Registry metadata verification — 10 December 2026
+
+The current docs.rs release pages and normalized published manifests have now been inspected directly. They resolve to `otf-fonts-core 0.5.0` and `otf-fonts-shape 0.5.0`, both published 9 December 2026. A search-index result still surfaced stale 0.1.0 metadata; the live release page lists 0.5.0 and the earlier releases separately. Prefer the live version page and normalized Cargo manifest over cached search snippets.
+
+The exact normalized manifests declare `rust-version = "1.98.1"` for both selected leaf crates. The core pins `read-fonts =0.47.0` and `skrifa =0.50.0`; the shape crate pins `harfrust =0.16.2`, `icu_segmenter =2.4.0`, `read-fonts =0.47.0`, `unicode-bidi =0.3.18`, uses `icu_properties ~2.4`, and depends on `otf-fonts-core ^0.5.0`. Both crates are Apache-2.0. This supersedes any earlier 1.88+ MSRV estimate: the currently inspected leaf manifests state 1.98.1.
+
+The project's current workflow installs the stable Rust toolchain, but no workspace `rust-version` or pinned toolchain file is present at the inspected paths. Therefore the dependency's declared MSRV is a real compatibility gate; do not add it until AureaOS intentionally sets and verifies its supported compiler baseline. The package is a very recent release, so upstream's published HarfBuzz and Unicode bidi comparisons remain upstream claims, not AureaOS acceptance results.
+
+The core documents Noto Color Emoji's CBDT bitmap support through PNG strikes and COLRv0/v1 paint callbacks, while also documenting unsupported SVG glyphs, monochrome EBDT bitmaps and non-PNG sbix images. The seven-font AureaOS prototype must validate the exact installed Noto Color Emoji file and preserve renderer alpha/color semantics before this backend can be approved.
