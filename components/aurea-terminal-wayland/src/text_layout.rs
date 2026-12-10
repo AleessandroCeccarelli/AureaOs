@@ -70,6 +70,7 @@ pub fn build_text_runs(row: &crate::RenderRow, direction: TextDirection) -> Vec<
     let mut active_style: Option<TextRunStyle> = None;
     let mut active_cells: Vec<TextRunCell<'_>> = Vec::new();
     let mut active_start = 0usize;
+    let mut active_bytes = 0usize;
 
     for cell in &row.cells {
         if cell.width == aurea_terminal_screen::CellWidth::Continuation {
@@ -84,6 +85,7 @@ pub fn build_text_runs(row: &crate::RenderRow, direction: TextDirection) -> Vec<
                     style,
                     cells: std::mem::take(&mut active_cells),
                 });
+                active_bytes = 0;
             }
             continue;
         }
@@ -99,8 +101,11 @@ pub fn build_text_runs(row: &crate::RenderRow, direction: TextDirection) -> Vec<
             previous.column + usize::from(previous.column_span)
         });
 
+        let exceeds_run_limit = active_cells.len() >= MAX_TEXT_RUN_CELLS
+            || active_bytes.saturating_add(cell.text.len()) > MAX_TEXT_RUN_BYTES;
         if active_style != Some(style)
             || expected_column.is_some_and(|column| column != cell.column)
+            || exceeds_run_limit
         {
             if let Some(previous_style) = active_style.take() {
                 runs.push(TextRun {
@@ -111,6 +116,7 @@ pub fn build_text_runs(row: &crate::RenderRow, direction: TextDirection) -> Vec<
                     cells: std::mem::take(&mut active_cells),
                 });
             }
+            active_bytes = 0;
             active_start = cell.column;
             active_style = Some(style);
         }
@@ -120,6 +126,7 @@ pub fn build_text_runs(row: &crate::RenderRow, direction: TextDirection) -> Vec<
             column_span: span,
             text: &cell.text,
         });
+        active_bytes = active_bytes.saturating_add(cell.text.len());
     }
 
     if let Some(style) = active_style {
