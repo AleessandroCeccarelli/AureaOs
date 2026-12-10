@@ -10,7 +10,7 @@
 //! can provide HarfBuzz/FreeType or the AureaOS text service while this
 //! module remains responsible for pixel composition and terminal decorations.
 
-use crate::{Color, TerminalRenderPlan};
+use crate::{build_text_runs, Color, ShapedTextRun, TextDirection, TextRunError, TextShaper, TerminalRenderPlan};
 use aurea_terminal_screen::UnderlineStyle;
 
 /// Pixel dimensions and cell metrics for one render target.
@@ -41,6 +41,8 @@ impl RenderMetrics {
 
 /// Maximum single-frame allocation (64 MiB).
 pub const MAX_RENDER_BYTES: usize = 64 * 1024 * 1024;
+/// Maximum decoded storage for one glyph image (4 MiB).
+pub const MAX_GLYPH_BYTES: usize = 4 * 1024 * 1024;
 
 /// Pixel encoding returned by a font backend.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -64,6 +66,9 @@ pub struct GlyphBitmap {
 
 impl GlyphBitmap {
     pub fn validate(&self) -> Result<(), RenderError> {
+        if self.width == 0 || self.height == 0 {
+            return Err(RenderError::InvalidGlyph);
+        }
         let channels = match self.format {
             GlyphPixelFormat::Alpha8 => 1usize,
             GlyphPixelFormat::Rgba8 => 4usize,
@@ -72,7 +77,7 @@ impl GlyphBitmap {
             .checked_mul(usize::from(self.height))
             .and_then(|pixels| pixels.checked_mul(channels))
             .ok_or(RenderError::InvalidGlyph)?;
-        if expected != self.pixels.len() {
+        if expected > MAX_GLYPH_BYTES || expected != self.pixels.len() {
             return Err(RenderError::InvalidGlyph);
         }
         Ok(())
@@ -98,6 +103,8 @@ pub enum RenderError {
     TargetTooLarge,
     InvalidGlyph,
     RasterizerFailure,
+    ShaperFailure,
+    InvalidShapedRun,
 }
 
 /// Owned straight-alpha RGBA frame, ready for a Wayland SHM upload adapter.
@@ -204,6 +211,117 @@ impl<R: GlyphRasterizer> SoftwareRenderer<R> {
         }
 
         Ok(frame)
+    }
+}
+
+
+/// Row/run renderer path. Unlike the prototype grapheme renderer, this path
+/// shapes complete style-homogeneous runs and maps returned clusters back to
+/// the terminal grid. It remains optional until a production font adapter is
+/// selected and wired by the application.
+impl<S: TextShaper> SoftwareRenderer<S> {
+    pub fn render_shaped(
+        &mut self,
+        plan: &TerminalRenderPlan,
+        metrics: RenderMetrics,
+        direction: TextDirection,
+    ) -> Result<SoftwareFrame, RenderError> {
+        let metrics = metrics.validate()?;
+        let byte_len = (u64::from(metrics.width) * u64::from(metrics.height) * 4) as usize;
+        let mut frame = SoftwareFrame {
+            width: metrics.width,
+            height: metrics.height,
+            pixels: vec![0; byte_len],
+        };
+        fill_rect(&mut frame, 0, 0, metrics.width, metrics.height, plan.background);
+
+        for (row_index, row) in plan.rows.iter().enumerate() {
+            let y = (row_index as u32).saturating_mul(u32::from(metrics.cell_height));
+            if y >= metrics.height { break; }
+
+            // Cell backgrounds and terminal decorations remain owned by Aurea.
+            for cell in &row.cells {
+                let x = (cell.column as u32).saturating_mul(u32::from(metrics.cell_width));
+                if x >= metrics.width { break; }
+                let span = if cell.width == aurea_terminal_screen::CellWidth::Double { 2 } else { 1 };
+                let cell_pixels = u32::from(metrics.cell_width).saturating_mul(span);
+                fill_rect(&mut frame, x, y, cell_pixels, u32::from(metrics.cell_height), cell.background);
+                if cell.hidden || cell.width == aurea_terminal_screen::CellWidth::Continuation { continue; }
+                let decoration_y = y.saturating_add(u32::from(metrics.baseline))
+                    .min(metrics.height.saturating_sub(1));
+                match cell.underline {
+                    UnderlineStyle::None => {}
+                    UnderlineStyle::Single | UnderlineStyle::Curly | UnderlineStyle::Dotted | UnderlineStyle::Dashed => {
+                        fill_rect(&mut frame, x, decoration_y, cell_pixels, 1, cell.foreground);
+                    }
+                    UnderlineStyle::Double => {
+                        fill_rect(&mut frame, x, decoration_y.saturating_sub(2), cell_pixels, 1, cell.foreground);
+                        fill_rect(&mut frame, x, decoration_y, cell_pixels, 1, cell.foreground);
+                    }
+                }
+                if cell.strike {
+                    fill_rect(&mut frame, x, y.saturating_add(u32::from(metrics.cell_height) / 2), cell_pixels, 1, cell.foreground);
+                }
+            }
+
+            for run in build_text_runs(row, direction) {
+                run.validate().map_err(|_| RenderError::InvalidShapedRun)?;
+                let shaped = self.shape_checked(&run, metrics.cell_width, metrics.cell_height)?;
+                for glyph in &shaped.glyphs {
+                    let origin_x = glyph.origin_x_26_6.div_euclid(64);
+                    let origin_y = glyph.origin_y_26_6.div_euclid(64);
+                    let glyph_x = (run.start_column as i64 * i64::from(metrics.cell_width))
+                        .saturating_add(i64::from(origin_x))
+                        .saturating_add(i64::from(glyph.image.bearing_x));
+                    let glyph_y = i64::from(y)
+                        .saturating_add(i64::from(metrics.baseline))
+                        .saturating_sub(i64::from(glyph.image.bearing_y))
+                        .saturating_add(i64::from(origin_y));
+                    if glyph_x < 0 || glyph_y < 0 { continue; }
+                    blend_glyph(
+                        &mut frame,
+                        glyph_x.min(i64::from(u32::MAX)) as u32,
+                        glyph_y.min(i64::from(u32::MAX)) as u32,
+                        &glyph.image,
+                        if run.style.faint {
+                            Color::rgba(run.style.foreground.red, run.style.foreground.green, run.style.foreground.blue, run.style.foreground.alpha / 2)
+                        } else { run.style.foreground },
+                    );
+                }
+            }
+        }
+
+        if let Some((cursor_row, cursor_column)) = plan.cursor {
+            let x = (cursor_column as u32).saturating_mul(u32::from(metrics.cell_width));
+            let y = (cursor_row as u32).saturating_mul(u32::from(metrics.cell_height));
+            if x < metrics.width && y < metrics.height {
+                let cursor_color = Color::rgba(plan.foreground.red, plan.foreground.green, plan.foreground.blue, 180);
+                let width = u32::from(metrics.cell_width).min(metrics.width - x);
+                let height = u32::from(metrics.cell_height).min(metrics.height - y);
+                fill_rect(&mut frame, x, y, width, 1, cursor_color);
+                if height > 1 { fill_rect(&mut frame, x, y + height - 1, width, 1, cursor_color); }
+                if height > 2 {
+                    fill_rect(&mut frame, x, y + 1, 1, height - 2, cursor_color);
+                    if width > 1 { fill_rect(&mut frame, x + width - 1, y + 1, 1, height - 2, cursor_color); }
+                }
+            }
+        }
+        Ok(frame)
+    }
+
+    fn shape_checked(
+        &mut self,
+        run: &crate::TextRun<'_>,
+        cell_width: u16,
+        cell_height: u16,
+    ) -> Result<ShapedTextRun, RenderError> {
+        let shaped = self.rasterizer.shape(run, cell_width, cell_height)
+            .map_err(|_| RenderError::ShaperFailure)?;
+        shaped.validate(run).map_err(|error| match error {
+            TextRunError::InvalidGlyphImage => RenderError::InvalidGlyph,
+            _ => RenderError::InvalidShapedRun,
+        })?;
+        Ok(shaped)
     }
 }
 
