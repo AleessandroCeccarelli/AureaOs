@@ -2661,7 +2661,9 @@ mod selection_outline_tests {
         assert!(
             snapshot
                 .pixels()
-                .chunks_exact(4)
+                .as_chunks::<4>()
+                .0
+                .iter()
                 .all(|pixel| pixel[0] <= pixel[3] && pixel[1] <= pixel[3] && pixel[2] <= pixel[3])
         );
     }

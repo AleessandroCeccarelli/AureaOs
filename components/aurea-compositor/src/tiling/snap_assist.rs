@@ -302,7 +302,7 @@ mod tests {
     #[test]
     fn keyboard_selection_wraps_and_resolves_explicit_placement() {
         let zones = SnapLayoutPreset::FourAreas.zones(output(), 8).unwrap();
-        let candidates = vec![
+        let candidates = [
             SnapAssistWindow {
                 id: "first".into(),
                 bounds: zones[0],

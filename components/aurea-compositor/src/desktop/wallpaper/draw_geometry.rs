@@ -129,8 +129,10 @@ mod tests {
         };
         let bytes = uv.to_push_constant_bytes();
         let values = bytes
-            .chunks_exact(4)
-            .map(|chunk| f32::from_ne_bytes(chunk.try_into().unwrap()))
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|chunk| f32::from_ne_bytes(*chunk))
             .collect::<Vec<_>>();
         assert_eq!(values, vec![0.1, 0.2, 0.8, 0.9]);
     }
