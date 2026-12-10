@@ -207,3 +207,6 @@ The backend-neutral service now includes `ParsedFaceCache<P>` and the `FontFaceP
 Sequential requests for the same face/generation reuse the parsed object. Concurrent misses may perform duplicate parsing before one immutable result is published; this is intentional to avoid holding a global lock during expensive parser work. Cache capacity is hard-bounded; the caller must retire older generations before loading a new generation when capacity is reached. Existing `Arc` handles remain valid after cache retirement.
 
 Focused tests have been authored for same-generation reuse, generation invalidation, entry-budget enforcement, active-handle lifetime and zero-capacity rejection. They have not yet been executed. The parser implementation and third-party dependency remain deliberately unselected.
+
+
+The parsed-face cache API now accepts a `FontCatalog` snapshot and a `FontFaceId`, rather than a caller-supplied generation plus arbitrary face handle. This makes cache identity derive from the same immutable catalog that supplied the face and prevents accidental generation/face mismatches at call sites. Missing IDs return `FaceUnavailable` without invoking the parser.
