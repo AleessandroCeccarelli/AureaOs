@@ -128,3 +128,22 @@ The workspace now registers `aurea-font-services`. Its initial backend-neutral t
 The catalog loader reads only manifest paths, requires the primary Noto Sans face, skips absent optional faces, and applies per-file and aggregate byte ceilings. Reads are bounded even if a source changes after metadata inspection. It does not yet parse or validate OpenType tables. Accordingly, fallback currently reports `CoverageStatus::Unverified`; it never claims coverage before a cmap parser is integrated. The parser-backed coverage adapter is the next implementation slice.
 
 Focused unit tests cover catalog construction, duplicate IDs, family/weight matching, explicit unverified fallback and manifest identity/primary-face invariants. They have been authored but not executed. No font-engine dependency has been added, and compositor rendering has not yet been migrated.
+
+
+## Backend research update — 10 December 2026
+
+A newly published candidate changes the shaping comparison and must be evaluated before dependencies are added: the Open Tech Foundation `otf-fonts` stack, currently at 0.1.0. Its `otf-fonts-core` exposes its own `Font` API for names, metrics, cmap/character coverage, outlines, variations and embedding rights. The separate `otf-fonts-shape` crate combines HarfRust with script itemization, Unicode bidi (UAX #9), whole-grapheme font fallback and explicit reporting of clusters no font covers. Its documentation reports comparison against HarfBuzz for several scripts and the Unicode 18 bidi conformance corpus. The umbrella crate currently requires Rust 1.88+ and uses Apache-2.0 licensing. These are upstream claims and require independent AureaOS prototype verification.
+
+This candidate is architecturally interesting because its shape layer explicitly performs bidi and itemization across the full text input before producing logical and visual runs; it directly addresses the previously identified risk of resolving direction independently inside style-split terminal runs. It also exposes a missing-coverage list instead of silently dropping uncovered clusters.
+
+It is not selected for production. Version 0.1.0 is very new; the current public stack is broader than Aurea Terminal needs (paragraph layout, subsetting and WOFF features are not required for the terminal grid); and `otf-fonts-core` provides outlines, not a complete Aurea-owned pixel/color-glyph raster path. We must verify exact feature flags, dependency graph, MSRV, memory bounds, thread-safety, malformed-font behavior, licensing and actual output mapping before adoption. Keep the renderer-owned rasterization and color glyph boundary separate.
+
+The current comparison is therefore:
+
+| Candidate | Strength | Open question |
+| --- | --- | --- |
+| HarfRust + Skrifa + Swash | Focused shaping, font metadata/paint graph and rasterization components; granular adapters | We own bidi/itemization/fallback integration; dependency versions and COLRv1 raster path must be proven together |
+| Open Tech Foundation `otf-fonts-core` + `otf-fonts-shape` | Integrated cmap, matching, script itemization, whole-grapheme fallback and bidi | 0.1.0 maturity, Rust 1.88+ MSRV, API fit and raster/color glyph integration |
+| Existing compositor Rustybuzz + FreeType | Already deployed and known to the compositor | Keep isolated during Terminal prototype; do not make it the shared service API |
+
+No dependency is added by this research update. The next code slice should introduce a private coverage-parser adapter seam and tests for whole-grapheme coverage, while keeping the parser implementation undecided until both candidates have been prototyped against the actual seven-font manifest.
