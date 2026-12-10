@@ -1,0 +1,124 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Aurea Terminal Runtime
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Clipboard bridge for terminal text copy and paste.
+//!
+//! The bridge talks only to AureaOS's shared clipboard contract. It does not
+//! bypass provider permissions, retain clipboard history, or access Wayland.
+//! Clipboard reads are streamed and must be collected on a worker thread.
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use aurea_desktop_api::clipboard::{
+    ClipboardError, ClipboardMimeType, ClipboardProvider, ClipboardReadStream,
+    ClipboardTransferEvent, ClipboardTransferSender, ClipboardWriteOffer,
+    ClipboardWriteSource, MAX_CLIPBOARD_CHUNK_BYTES,
+};
+
+/// Maximum clipboard text Aurea Terminal will collect for one paste.
+pub const MAX_TERMINAL_CLIPBOARD_TEXT_BYTES: usize = 16 * 1024 * 1024;
+/// Idle timeout while collecting a clipboard text transfer on a worker.
+pub const TERMINAL_CLIPBOARD_READ_TIMEOUT: Duration = Duration::from_secs(30);
+
+const TEXT_MIME_TYPES: [&str; 2] = ["text/plain;charset=utf-8", "text/plain"];
+
+struct TextClipboardSource {
+    text: Arc<[u8]>,
+}
+
+impl ClipboardWriteSource for TextClipboardSource {
+    fn stream(
+        &self,
+        _mime_type: &ClipboardMimeType,
+        sink: ClipboardTransferSender,
+    ) -> Result<(), ClipboardError> {
+        for chunk in self.text.chunks(MAX_CLIPBOARD_CHUNK_BYTES) {
+            if sink.is_cancelled() {
+                return Err(ClipboardError::TransferClosed);
+            }
+            sink.send_chunk(chunk.to_vec())?;
+        }
+        Ok(())
+    }
+}
+
+/// Shared clipboard operations used by Aurea Terminal frontends.
+pub struct TerminalClipboard {
+    provider: Arc<dyn ClipboardProvider>,
+}
+
+impl TerminalClipboard {
+    /// Attach the trusted in-process provider supplied by AureaOS Shell.
+    pub fn new(provider: Arc<dyn ClipboardProvider>) -> Self {
+        Self { provider }
+    }
+
+    /// Publish UTF-8 text through the system clipboard service.
+    ///
+    /// The provider owns the source after publication and streams it on demand.
+    pub fn copy_text(&self, text: impl Into<String>) -> Result<(), ClipboardError> {
+        let bytes: Arc<[u8]> = Arc::from(text.into().into_bytes());
+        if bytes.len() > MAX_TERMINAL_CLIPBOARD_TEXT_BYTES {
+            return Err(ClipboardError::TransferTooLarge);
+        }
+
+        let mime_type = ClipboardMimeType::new(TEXT_MIME_TYPES[0])?;
+        let offer = ClipboardWriteOffer::new(vec![mime_type])?;
+        let source = Arc::new(TextClipboardSource { text: bytes });
+        self.provider.write(offer, source)?;
+        Ok(())
+    }
+
+    /// Start a text read without waiting for clipboard data.
+    ///
+    /// PermissionRequired and PermissionDenied are intentionally returned to
+    /// the caller. The Shell permission UI must resolve consent; this bridge
+    /// never silently grants clipboard access.
+    pub fn request_text_paste(&self) -> Result<ClipboardReadStream, ClipboardError> {
+        let snapshot = self.provider.snapshot();
+        let offer = snapshot.offer.ok_or(ClipboardError::ProviderUnavailable)?;
+        let mime_type = TEXT_MIME_TYPES
+            .iter()
+            .find_map(|candidate| {
+                let mime = ClipboardMimeType::new(*candidate).ok()?;
+                offer.supports(&mime).then_some(mime)
+            })
+            .ok_or(ClipboardError::UnsupportedMimeType)?;
+
+        self.provider.read(offer.id(), &mime_type)
+    }
+
+    /// Collect a previously requested text stream on a worker thread.
+    ///
+    /// This method blocks while waiting for chunks and must never run on the
+    /// compositor or graphical event loop. The returned string can then be
+    /// passed to TerminalRuntime::paste, which applies bracketed-paste mode.
+    pub fn collect_text(stream: ClipboardReadStream) -> Result<String, ClipboardError> {
+        let mut bytes = Vec::new();
+        loop {
+            match stream.recv_timeout(TERMINAL_CLIPBOARD_READ_TIMEOUT) {
+                Ok(ClipboardTransferEvent::Chunk(chunk)) => {
+                    let next_len = bytes.len().checked_add(chunk.len())
+                        .filter(|length| *length <= MAX_TERMINAL_CLIPBOARD_TEXT_BYTES)
+                        .ok_or(ClipboardError::TransferTooLarge)?;
+                    bytes.reserve(next_len.saturating_sub(bytes.len()));
+                    bytes.extend_from_slice(&chunk);
+                }
+                Ok(ClipboardTransferEvent::Finished) => {
+                    return String::from_utf8(bytes)
+                        .map_err(|_| ClipboardError::TransportFailure);
+                }
+                Ok(ClipboardTransferEvent::Failed(error)) => return Err(error),
+                Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                    return Err(ClipboardError::TransportFailure);
+                }
+                Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+                    return Err(ClipboardError::TransferClosed);
+                }
+            }
+        }
+    }
+}
