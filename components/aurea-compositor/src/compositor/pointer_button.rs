@@ -320,7 +320,7 @@ impl AureaCompositor {
                         .flatten()?;
                     let origin = bounds.origin();
                     let size = bounds.size();
-                    let panel_width = (size.width as f32 * 0.75).min(960.0).max(1.0);
+                    let panel_width = (size.width as f32 * 0.75).clamp(1.0, 960.0);
                     let panel_height =
                         (panel_width * 62.0 / 75.0).min((size.height as f32 - 32.0).max(1.0));
                     let left = (size.width as f32 - panel_width) / 2.0;
@@ -377,7 +377,7 @@ impl AureaCompositor {
                             .flatten()?;
                         let origin = bounds.origin();
                         let size = bounds.size();
-                        let panel_width = (size.width as f32 * 0.88).min(1280.0).max(1.0);
+                        let panel_width = (size.width as f32 * 0.88).clamp(1.0, 1280.0);
                         let panel_height =
                             (panel_width * 82.0 / 88.0).min((size.height as f32 - 32.0).max(1.0));
                         let left = (size.width as f32 - panel_width) / 2.0;
@@ -453,7 +453,7 @@ impl AureaCompositor {
                             .flatten()?;
                         let origin = bounds.origin();
                         let size = bounds.size();
-                        let panel_width = (size.width as f32 * 0.66).min(1100.0).max(1.0);
+                        let panel_width = (size.width as f32 * 0.66).clamp(1.0, 1100.0);
                         let panel_height =
                             (panel_width * 14.0 / 66.0).min((size.height as f32 - 32.0).max(1.0));
                         let left = (size.width as f32 - panel_width) / 2.0;
@@ -941,11 +941,7 @@ impl AureaCompositor {
             (f64::from(output.width()) * output_scale).round().max(1.0) as u32;
         let panel_height_physical =
             (f64::from(output.height()) * output_scale).round().max(1.0) as u32;
-        let panel_width = panel_width_physical
-            .saturating_mul(3)
-            .saturating_div(4)
-            .min(960)
-            .max(1);
+        let panel_width = panel_width_physical.saturating_mul(3).saturating_div(4).clamp(1, 960);
         let panel_height = panel_width
             .saturating_mul(5)
             .saturating_div(8)
