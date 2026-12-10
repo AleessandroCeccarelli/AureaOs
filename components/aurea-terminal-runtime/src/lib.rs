@@ -18,7 +18,7 @@ pub use clipboard::{
 
 pub use session_manager::{
     MAX_TERMINAL_SESSIONS, TerminalSessionId, TerminalSessionManager,
-    TerminalSessionManagerError,
+    TerminalSessionManagerError, TerminalTabSnapshot,
 };
 
 use std::path::Path;
