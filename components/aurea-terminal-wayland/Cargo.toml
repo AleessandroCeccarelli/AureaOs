@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# AureaOS — Aurea Terminal Wayland Presentation
+# Copyright (C) 2026 Alessandro Ceccarelli
+
+[package]
+name = "aurea-terminal-wayland"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "Native Wayland presentation adapter for Aurea Terminal"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+aurea-terminal-screen = { path = "../aurea-terminal-screen" }
+smithay-client-toolkit = "=0.20.0"

@@ -1,0 +1,10 @@
+#%PAM-1.0
+# SPDX-License-Identifier: GPL-3.0-or-later
+# This PAM service is used only by aurea-desktop.service, which already runs
+# as the fixed, unprivileged "aurea" account. systemd calls the PAM
+# authenticate, account and session phases when PAMName is configured.
+# Permit those non-interactive service phases; no password is requested or
+# accepted here. pam_systemd registers the resulting session with logind.
+auth     required pam_permit.so
+account  required pam_permit.so
+session  required pam_systemd.so

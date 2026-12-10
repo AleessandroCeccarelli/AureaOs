@@ -1,0 +1,27 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<node name="/org/aureaos/Power1">
+  <interface name="org.aureaos.Power1">
+    <method name="RequestAction">
+      <arg name="action" type="s" direction="in"/>
+      <arg name="request_id" type="s" direction="out"/>
+    </method>
+    <method name="GetRequest">
+      <arg name="request_id" type="s" direction="in"/>
+      <arg name="state" type="s" direction="out"/>
+      <arg name="detail" type="s" direction="out"/>
+    </method>
+    <method name="ConfirmRequest">
+      <arg name="request_id" type="s" direction="in"/>
+      <arg name="accepted" type="b" direction="out"/>
+    </method>
+    <method name="CancelRequest">
+      <arg name="request_id" type="s" direction="in"/>
+      <arg name="accepted" type="b" direction="out"/>
+    </method>
+    <signal name="RequestStateChanged">
+      <arg name="request_id" type="s"/>
+      <arg name="state" type="s"/>
+      <arg name="detail" type="s"/>
+    </signal>
+  </interface>
+</node>

@@ -1,0 +1,78 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# Developing Applications for AureaOS
+
+- Status: initial developer contract; not yet a released SDK.
+- Target: AureaOS Roma 1.0, Fedora Linux 45, Wayland-only.
+- API crate: `aurea-desktop-api`.
+
+## 1. The central rule
+
+AureaOS applications share the platform's services and design language. First-party and third-party applications must use documented AureaOS APIs for platform-owned experiences instead of implementing parallel system behavior.
+
+This includes notifications, appearance and accessibility preferences, window/workspace integration, file access, credentials, device permissions, search and system installation/update workflows as those APIs become available.
+
+Applications remain free to choose a suitable implementation language or UI toolkit. Using a different toolkit does not exempt an application from the platform's security, accessibility, interaction and service contracts.
+
+## 2. Developer requirements
+
+- Give the application a stable reverse-DNS-style identifier.
+- Declare the AureaOS API version targeted by the application.
+- Request only the capabilities actually needed.
+- Treat capability declarations as requests, never as grants.
+- Treat `RequiresUserConsent` as pending user action, not approval.\n- Never cache a local grant record as authorization; the system broker must authorize each protected operation.
+- Use AureaOS Human Interfaces semantic tokens and accessible interaction patterns.
+- Submit notifications through the system notification service.
+- Use mediated credential/passkey flows; never store or export private keys.
+- Use file and device portals for user-controlled access.
+- Respect system appearance, reduced-motion, contrast and accessibility preferences.
+- Handle service unavailability, denial, cancellation and revocation as normal outcomes.
+- Avoid depending on compositor internals, private shell modules or undocumented IPC names.
+
+## 3. Initial Rust contract
+
+The current workspace crate exposes the initial application contract under:
+
+```rust
+use aurea_desktop_api::application::{
+    ApiVersion, ApplicationCapability, ApplicationId, ApplicationManifest,
+    CURRENT_API_VERSION,
+};
+```
+
+The manifest type records application identity, name, version, target API version, optional summary and requested capabilities. Call `validate()` before accepting a manifest.
+
+This API foundation is currently Rust-only. No external SDK package, stable binary interface, D-Bus client library, installer integration or running permission broker has been released. The crate now defines typed permission request/decision/grant contracts, but these types do not grant access by themselves. D-Bus is the selected desktop IPC transport; its service interfaces are being specified. The public surface may evolve before the first stable SDK release.
+
+## 4. Capability principles
+
+Capabilities are explicit and least-privilege. Examples include notifications, reading appearance, requesting window/workspace integration, file access, network client access, audio playback/capture, camera, screen capture and mediated credential operations.
+
+A manifest declaration does not grant access. Runtime authorization must bind the request to the authenticated installed application and be enforced by the service receiving the request.
+
+Sensitive permissions must be granted through AureaOS-owned UI and remain inspectable and revocable in system settings.
+
+## 5. Design and interaction
+
+Applications should look and behave as members of one desktop:
+
+- use AureaOS Human Interfaces tokens rather than hard-coded competing palettes;
+- respond to system appearance and accessibility preferences;
+- provide keyboard navigation, focus indication and accessible names;
+- use system notifications and standard window/workspace behavior;
+- preserve familiar file, drag-and-drop and clipboard workflows through approved platform contracts;
+- avoid unnecessary custom title bars, notification surfaces or system status indicators.
+
+Applications need not share identical layouts. They must share consistent system integration and predictable behavior.
+
+## 6. Compatibility
+
+The application API uses major/minor versioning. A major change may break compatibility; a minor release adds backwards-compatible contracts. Applications must not assume that a newer minor API exists on an older platform.
+
+AureaOS will publish a stable external compatibility promise only after the IPC transport, authorization model, service contracts and SDK packaging have been implemented and reviewed.
+
+## 7. Current limitations
+
+This guide describes the intended integration contract, not a finished developer platform. There is currently no public IPC transport, installer-consumed manifest format, runtime permission broker, external SDK distribution or third-party application certification process.
+
+See [AureaOS Application API Architecture](../architecture/AUREAOS-APPLICATION-API-ARCHITECTURE.md) for the authoritative platform boundary and implementation status.

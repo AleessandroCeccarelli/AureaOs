@@ -1,0 +1,273 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# AureaOS — Shared Font Service Contract
+
+**Status:** architecture contract for implementation  
+**Date:** 10 December 2026  
+**Branch:** `feature/aurea-terminal-development`
+
+## Purpose
+
+AureaOS must use one deterministic font inventory and fallback policy across compositor-owned labels, shell controls and Aurea Terminal. Renderers may have different pixel targets and lifecycles, but they must not independently discover, load or rank the same system fonts.
+
+This contract defines the boundary before a backend is selected. It does not add a font engine or claim that a shared font service is implemented.
+
+## Ownership decision
+
+Create a dedicated `aurea-font-services` crate rather than extending `aurea-text-services`.
+
+- `aurea-font-services` owns font inventory, stable face identity, immutable font data, metadata, matching/fallback decisions and shared resource budgets.
+- `aurea-text-services` continues to own text-domain orchestration: insertion, composition, emoji catalog and recents, dictation/read-aloud coordination and shared text preferences.
+- `aurea-compositor` owns compositor drawing and its renderer adapter.
+- `aurea-terminal-wayland` owns terminal grid geometry, row/cell mapping, text itemization and its renderer adapter.
+- A future shared shaping adapter may be introduced only after the backend prototype is accepted. Font inventory must not become coupled to a particular shaper or rasterizer.
+
+The font service must not depend on Wayland, Smithay, SCTK, GPU APIs, a shell toolkit or renderer-specific pixel types.
+
+## Contract surface
+
+The public surface should remain small and backend-neutral:
+
+- `FontCatalog`: immutable snapshot of installed AureaOS faces and their metadata.
+- `FontFaceId`: stable identifier within a catalog generation; never a vector index exposed to consumers.
+- `FontFaceInfo`: family, style, weight, stretch, supported axes, source identity and coverage summary where available.
+- `FontFaceHandle`: cheap, cloneable handle to immutable face bytes/metadata; no raw FreeType face or third-party parser type escapes.
+- `FontRequest`: family preference, weight, style, stretch, script/language hints and presentation intent.
+- `FallbackRequest`: one complete grapheme cluster plus script/language and emoji/text presentation intent.
+- `FallbackResult`: selected face handle and an explicit coverage result; missing coverage is represented, never silently described as success.
+- `CatalogGeneration`: invalidates derived face/shape/raster cache entries when inventory changes.
+- Typed errors distinguish unavailable catalog, unreadable source, malformed font, unsupported face/index, missing coverage and resource-budget exhaustion.
+
+Exact Rust signatures are intentionally deferred until the first backend prototype clarifies the minimum required metadata. Do not expose `read-fonts`, HarfRust, Skrifa, Swash, Fontique, FreeType or fontdue types in this contract.
+
+## Font discovery and loading
+
+1. The initial catalog is built from the curated AureaOS font manifest and installed font assets. Do not recursively scan arbitrary user/system paths on every renderer startup.
+2. The manifest defines deterministic family/style priority and licensing/provenance metadata. Runtime discovery may extend the catalog later, but must be explicit, bounded and generation-tracked.
+3. Read each font source once per catalog generation. Validate file size and face index before parsing; retain immutable bytes behind shared ownership.
+4. A malformed optional face is quarantined and reported. It must not prevent the desktop or Terminal from starting if a valid primary face remains.
+5. A missing or malformed primary face produces a typed service error. Callers choose a documented safe fallback; they must not panic or repeatedly retry filesystem I/O in a frame loop.
+6. Face handles are immutable and may be shared across workers. Mutable rasterizer state and thread-affine native handles remain private to renderer workers.
+
+## Matching and fallback
+
+- Match by explicit request attributes first, then deterministic manifest priority.
+- Resolve fallback for a complete extended grapheme cluster, not individual Unicode scalar values. Combining marks, variation selectors, keycaps, regional-indicator pairs, modifiers and ZWJ sequences must remain intact.
+- Use script and language hints to rank candidates, but verify actual glyph coverage for the whole cluster before selecting a face.
+- Emoji/text presentation is an explicit hint. VS15 requests text presentation; VS16 requests emoji presentation where the font supports it.
+- If no face covers the complete cluster, return a structured missing-coverage result. The renderer may draw the primary face's missing-glyph symbol, but must not split the cluster into unrelated faces without an explicit, tested policy.
+- Bidi resolution belongs to the text-layout layer over the complete logical paragraph/terminal row, before visual shaping runs are split by style or font. The font service supplies face selection; it does not reorder terminal cells.
+
+## Resource and cache policy
+
+The service owns budgets and accounting, not an unbounded global cache.
+
+- Bound manifest entries, source-file bytes, open face data, per-face metadata and concurrent loads.
+- Cache keys include catalog generation, face ID, variation coordinates and all matching-relevant request attributes.
+- Renderer-specific shape/raster cache keys additionally include size, scale, hinting/raster mode, palette and subpixel phase. Those caches remain owned by the renderer adapter.
+- Cache insertion must be fallible and budget-aware. On pressure, evict least-recently-used derived entries before rejecting a new face load.
+- Use checked arithmetic for byte counts and dimensions. Reject oversized or overflowing inputs before allocation.
+- Avoid holding global locks while parsing, shaping or rasterizing. Publish a fully validated immutable face only after loading completes.
+- Catalog replacement is atomic from consumers' perspective; old handles remain valid until released.
+
+Initial numeric budgets should be selected from measured AureaOS font assets and realistic multi-window workloads during the prototype, then made explicit constants/configuration. Do not invent arbitrary production limits before measuring the shipped font set.
+
+## Renderer integration
+
+The compositor and Terminal use the same catalog and fallback decisions but retain renderer-specific adapters:
+
+- The compositor can continue to use its existing raster path during migration; its hardcoded `font_set.rs` becomes an adapter consumer only after the shared service is ready.
+- Terminal's `TextShaper` contract remains Aurea-owned. Its adapter converts shared face handles to private backend objects and maps glyph IDs, clusters, advances, offsets, bearings and bitmap formats into `ShapedTextRun`.
+- A renderer must never construct a font catalog or reread font files for each label, row or frame.
+- Pixel size, DPI, output scale and subpixel placement belong to the renderer request/cache key, not to the shared face identity.
+- Full-color glyph rendering remains a separate capability from monochrome outline rasterization. Preserve source pixel format and alpha semantics explicitly.
+
+## Failure and threading guarantees
+
+- No panic for malformed fonts, unsupported tables, missing glyphs, failed rasterization or cache exhaustion.
+- No filesystem I/O, font scanning, unbounded parsing or synchronous font download in the Wayland event loop or frame callback.
+- Expensive discovery/parsing occurs during service initialization or on a bounded worker path; consumers receive a ready catalog snapshot or a typed unavailable result.
+- Never share mutable FreeType faces across threads. Native handles are worker-local and dropped on their owning worker.
+- A failed optional font load is observable through structured diagnostics but does not crash unrelated text rendering.
+- Every public operation has bounded input size and bounded output/allocation behavior.
+
+## Migration sequence
+
+1. Add the crate boundary and backend-neutral catalog/face/fallback contracts; no new shaping/rasterization dependencies.
+2. Build the curated catalog from the font manifest and add deterministic matching plus malformed/missing-font handling.
+3. Add focused unit tests for stable IDs, catalog generations, whole-grapheme coverage, deterministic fallback, error paths and resource accounting.
+4. Adapt compositor text and color-emoji paths to consume shared face data without changing the existing rendering behavior.
+5. Prototype HarfRust + Skrifa + Swash behind the Terminal adapter; reconcile their exact dependency graph and MSRV before adding any dependency.
+6. Verify Latin, combining marks, CJK, Arabic/Hebrew, emoji sequences, COLR color glyphs, fallback and malformed fonts on actual AureaOS assets.
+7. Only then connect the native Terminal window to the shaped frame path and perform one integrated verification pass.
+
+## Explicit non-goals
+
+- Replacing `aurea-text-services` or moving emoji catalog/recents into the font service.
+- Making the compositor or Terminal depend on each other's renderer.
+- Introducing GTK, Qt, COSMIC Text or another desktop's UI framework.
+- Replacing the compositor's current Rustybuzz/FreeType implementation as part of this Terminal block.
+- Selecting a production shaper/rasterizer before prototype and compatibility gates pass.
+- Adding a font daemon or process boundary without a demonstrated lifecycle or security requirement.
+
+## Current repository facts
+
+At the time of this contract, `aurea-compositor` owns a process-wide font set in `render/text/font_set.rs` using hardcoded Aurea font paths, Rustybuzz 0.14.1 and fontdue 0.9.3. Color emoji use a separate FreeType path with worker-local faces. `aurea-text-services` currently owns emoji and text-domain services, not font loading. `aurea-terminal-wayland` has an Aurea-owned shaping contract but no font backend dependency yet.
+
+The inspected HarfRust 0.16.2 release uses `read-fonts ^0.47.0`, requires Rust 1.85 or later and scales shaping metrics manually from font units. This supports a low-level prototype but does not remove the need to set and enforce AureaOS's own workspace MSRV. Keep the current compositor dependency versions unchanged during this work.
+
+## Acceptance
+
+This contract is accepted only when both compositor and Terminal can request the same catalog/fallback result, all resource/error paths are bounded, third-party types remain private, and existing compositor rendering behavior is preserved through migration.
+
+
+## Implementation progress — first service slice
+
+The workspace now registers `aurea-font-services`. Its initial backend-neutral types include immutable face handles, stable face IDs, catalog generations, family/weight requests and explicit grapheme fallback results. The curated manifest matches the seven font files installed by `tools/iso/fedora/config.sh`: Noto Sans regular/italic variable faces, Noto Sans Symbols 2, Noto Sans Math, Noto Color Emoji and Source Code Pro regular/bold.
+
+The catalog loader reads only manifest paths, requires the primary Noto Sans face, skips absent optional faces, and applies per-file and aggregate byte ceilings. Reads are bounded even if a source changes after metadata inspection. It does not yet parse or validate OpenType tables. Accordingly, fallback currently reports `CoverageStatus::Unverified`; it never claims coverage before a cmap parser is integrated. The parser-backed coverage adapter is the next implementation slice.
+
+Focused unit tests cover catalog construction, duplicate IDs, family/weight matching, explicit unverified fallback and manifest identity/primary-face invariants. They have been authored but not executed. No font-engine dependency has been added, and compositor rendering has not yet been migrated.
+
+
+## Backend research update — 10 December 2026
+
+A current documentation check has materially updated the Open Tech Foundation Fonts candidate: the live docs.rs pages now identify `otf-fonts-core` and `otf-fonts-shape` as 0.5.0, not only the 0.1.0 release first seen in the initial search. The shape crate documents HarfRust 0.16.2, `read-fonts =0.47.0`, ICU properties/segmenter and `unicode-bidi 0.3.18`. Its documented shaping API accepts a font stack, itemizes mixed text by bidi level/script/font, selects fallback per grapheme, and reports uncovered text. The docs describe conformance comparisons against HarfBuzz and the Unicode 18 bidi corpus. These are upstream documentation claims, not AureaOS test results.
+
+The core API provides `Font::from_bytes(Arc<[u8]>, face_index)`, `glyph_id(char)` and `chars()`; font objects are immutable and documented as Send + Sync. This makes it a credible parser/metadata adapter candidate for the existing immutable face bytes. However, scalar cmap membership alone is not proof that a multi-scalar emoji grapheme is rendered as one valid glyph sequence; sequence correctness must be verified by the shaping layer and explicit missing-cluster reporting.
+
+The live docs currently expose a version discrepancy between search-index snippets (0.1.0) and the version rendered by docs.rs (0.5.0). Do not pin a dependency from search snippets. Resolve the exact crates.io release metadata, Cargo.toml, rust-version and feature/dependency graph at implementation time. The 1.88+ MSRV claim currently appears in the umbrella crate documentation; verify the exact MSRV for the selected individual crates before adopting them.
+
+
+
+A newly published candidate changes the shaping comparison and must be evaluated before dependencies are added: the Open Tech Foundation `otf-fonts` stack, currently at 0.1.0. Its `otf-fonts-core` exposes its own `Font` API for names, metrics, cmap/character coverage, outlines, variations and embedding rights. The separate `otf-fonts-shape` crate combines HarfRust with script itemization, Unicode bidi (UAX #9), whole-grapheme font fallback and explicit reporting of clusters no font covers. Its documentation reports comparison against HarfBuzz for several scripts and the Unicode 18 bidi conformance corpus. The umbrella crate currently requires Rust 1.88+ and uses Apache-2.0 licensing. These are upstream claims and require independent AureaOS prototype verification.
+
+This candidate is architecturally interesting because its shape layer explicitly performs bidi and itemization across the full text input before producing logical and visual runs; it directly addresses the previously identified risk of resolving direction independently inside style-split terminal runs. It also exposes a missing-coverage list instead of silently dropping uncovered clusters.
+
+It is not selected for production. Version 0.1.0 is very new; the current public stack is broader than Aurea Terminal needs (paragraph layout, subsetting and WOFF features are not required for the terminal grid); and `otf-fonts-core` provides outlines, not a complete Aurea-owned pixel/color-glyph raster path. We must verify exact feature flags, dependency graph, MSRV, memory bounds, thread-safety, malformed-font behavior, licensing and actual output mapping before adoption. Keep the renderer-owned rasterization and color glyph boundary separate.
+
+The current comparison is therefore:
+
+| Candidate | Strength | Open question |
+| --- | --- | --- |
+| HarfRust + Skrifa + Swash | Focused shaping, font metadata/paint graph and rasterization components; granular adapters | We own bidi/itemization/fallback integration; dependency versions and COLRv1 raster path must be proven together |
+| Open Tech Foundation `otf-fonts-core` + `otf-fonts-shape` | Integrated cmap, matching, script itemization, whole-grapheme fallback and bidi | 0.1.0 maturity, Rust 1.88+ MSRV, API fit and raster/color glyph integration |
+| Existing compositor Rustybuzz + FreeType | Already deployed and known to the compositor | Keep isolated during Terminal prototype; do not make it the shared service API |
+
+No dependency is added by this research update. The next code slice introduced the Aurea-owned `FontCoverageProvider` seam. The catalog can now ask a provider to verify an entire grapheme against each deterministic face candidate, distinguishes `Covered`, `Missing` and `Unverified`, and propagates parser/resource errors rather than silently converting them into missing coverage. The conservative no-parser path remains explicitly `Unverified`. Focused tests were added for complete ZWJ-cluster selection, all-faces-missing behavior and empty-cluster rejection; these tests have not been executed. The concrete parser remains undecided until both candidates have been prototyped against the actual seven-font manifest.
+
+
+## Backend research correction — 10 December 2026
+
+A direct check of the currently published docs.rs crate pages resolves the version discrepancy above: the published Open Tech Foundation crates exposed by the current registry documentation are **0.1.0**, including `otf-fonts`, `otf-fonts-core` and `otf-fonts-shape`. The earlier statement that the live pages identified 0.5.0 was incorrect and is superseded by this correction. Do not select or pin a 0.5.0 release on the basis of that earlier note.
+
+The current 0.1.0 documentation describes `otf-fonts-shape` as using HarfRust 0.16.2, `read-fonts 0.47.0`, ICU properties/segmenter and `unicode-bidi 0.3.18`. Its public API documents mixed-text script/bidi itemization, per-grapheme font fallback and explicit reporting of uncovered text. The umbrella `otf-fonts` documentation states Rust 1.88+; this is a constraint for the stack unless the exact selected leaf-crate manifests establish a narrower supported configuration. The workspace currently has no declared `rust-version`, so AureaOS must establish its own MSRV before adopting this or any candidate. Upstream conformance statements remain claims to verify against AureaOS's own corpus and fonts.
+
+This confirms the candidate remains interesting for whole-row bidi and grapheme fallback, but does not make it production-ready. It is new, its default umbrella features include capabilities the Terminal does not currently need, and the shaping API does not replace Aurea-owned renderer adapters, pixel rasterization, color glyph composition, or the shared catalog contract. No dependency is approved or added by this correction.
+
+### Cache and lifecycle clarification
+
+The service must distinguish three cache layers:
+
+1. **Catalog/face cache — Aurea-owned:** immutable parsed face metadata and parser objects, keyed by catalog generation plus face identity. A face is parsed once per generation, not once per grapheme, cell, row or frame.
+2. **Shaping cache — adapter-owned:** shaped runs keyed by text content, direction/script/language, face/variation selection and shaping features. It must be bounded and invalidated when the catalog generation changes.
+3. **Raster cache — renderer-owned:** glyph images keyed by face/variation, glyph ID, pixel size, output scale, raster mode, palette and subpixel phase. Renderer-specific pixel buffers never enter the shared font-service API.
+
+Cache misses must not trigger unbounded parsing or filesystem I/O on the Wayland event/frame path. Parsing occurs during bounded service initialization or on a bounded worker; immutable validated results are then published. Avoid holding cache locks while parsing, shaping or rasterizing. Errors and budget exhaustion remain explicit; they must never degrade into a false `Covered` result.
+
+A cmap-only implementation may prove scalar membership, but it cannot prove that a multi-scalar grapheme (including emoji ZWJ, flags, keycaps, modifiers or variation-selector sequences) shapes correctly. Such clusters remain `Unverified` until a shaping-aware provider confirms complete-cluster output and reports missing glyphs. Do not cache an unverified result as confirmed coverage.
+
+### Shared system contract
+
+The catalog is a system-level AureaOS service, not a Terminal feature. The compositor, shell and applications request the same immutable catalog generation and matching/fallback policy. The compositor and Terminal may use different renderer adapters, but they must receive consistent face identity and coverage decisions. Text insertion/composition and emoji catalog/recents remain in `aurea-text-services`; font inventory, face data, matching and fallback remain in `aurea-font-services`. No application may independently rescan the system font directories or silently create a competing font stack.
+
+
+## Backend research correction — 10 December 2026, current registry snapshot
+
+A fresh check of the live docs.rs pages and the normalized published Cargo manifests supersedes the earlier version notes in this document. The current published pages now resolve to **0.5.0**, released 9 December 2026, for `otf-fonts-core`, `otf-fonts-shape` and the umbrella `otf-fonts`. The 0.1.0 release remains in their version histories; it is not the current page version.
+
+The exact normalized 0.5.0 manifests declare **Rust 1.98.1** for both `otf-fonts-core` and `otf-fonts-shape`; the umbrella crate also declares 1.98.1. The workspace does not yet declare its own `rust-version`, and the project's CI toolchain must be checked against this requirement before any adoption. Treat 1.98.1 as the candidate's declared MSRV, not as a requirement for AureaOS until the workspace toolchain policy is deliberately updated.
+
+The 0.5.0 dependency graph is materially clearer:
+
+- `otf-fonts-core`: `read-fonts =0.47.0`, `skrifa =0.50.0`.
+- `otf-fonts-shape`: `harfrust =0.16.2`, `icu_properties ~2.4`, `icu_segmenter =2.4.0`, `otf-fonts-core ^0.5.0`, `read-fonts =0.47.0`, `unicode-bidi =0.3.18`.
+- The umbrella `otf-fonts` enables shaping, paragraph layout, complex-script dictionary data, subsetting and WOFF decoding by default. AureaOS should not adopt the umbrella defaults if only core parsing and shaping are required; direct leaf dependencies with explicit features would be more controlled, subject to the MSRV gate.
+
+The 0.5.0 core documentation additionally describes COLRv0/COLRv1 paint callbacks and CPAL palettes, plus PNG bitmap access for sbix and CBDT/CBLC emoji strikes. It explicitly does not read SVG glyphs, monochrome EBDT bitmaps or non-PNG sbix images. This is relevant to the installed Noto Color Emoji font, but actual font-file compatibility and renderer mapping still require a local prototype.
+
+The shaping documentation describes whole-grapheme font fallback, mixed-script itemization, UAX #9 bidi, visual runs and explicit missing-text reporting. Its published page reports comparisons with HarfBuzz and Unicode 18 bidi tests; these are upstream test claims and must not be presented as AureaOS verification.
+
+**Decision remains: candidate only, not selected.** The 0.5.0 release is very recent and declares a high Rust MSRV. The next acceptance gates are: establish AureaOS workspace MSRV/toolchain; inspect the exact 0.5.0 source and feature surface; build a small isolated prototype against the seven installed font assets; compare Latin, Arabic/Hebrew, combining sequences, CJK and emoji; validate Noto Color Emoji CBDT output; and measure memory and malformed-font behavior. No dependency is added until those gates pass.
+
+## Parsed face cache — implementation slice
+
+The backend-neutral service now includes `ParsedFaceCache<P>` and the `FontFaceParser` adapter seam. Cache keys combine `CatalogGeneration` and `FontFaceId`; parsed objects are immutable `Arc` values and remain backend-private. The cache has an explicit entry ceiling, parses outside the mutex, publishes results only after successful parsing, exposes generation-retention cleanup and reports lock poisoning/resource exhaustion as typed errors.
+
+Sequential requests for the same face/generation reuse the parsed object. Concurrent misses may perform duplicate parsing before one immutable result is published; this is intentional to avoid holding a global lock during expensive parser work. Cache capacity is hard-bounded; the caller must retire older generations before loading a new generation when capacity is reached. Existing `Arc` handles remain valid after cache retirement.
+
+Focused tests have been authored for same-generation reuse, generation invalidation, entry-budget enforcement, active-handle lifetime and zero-capacity rejection. They have not yet been executed. The parser implementation and third-party dependency remain deliberately unselected.
+
+
+The parsed-face cache API now accepts a `FontCatalog` snapshot and a `FontFaceId`, rather than a caller-supplied generation plus arbitrary face handle. This makes cache identity derive from the same immutable catalog that supplied the face and prevents accidental generation/face mismatches at call sites. Missing IDs return `FaceUnavailable` without invoking the parser.
+
+
+## Parsed-face cache hardening — 10 December 2026
+
+The parsed-face cache now enforces both an entry-count ceiling and a retained-memory ceiling. The parser adapter must report a conservative retained-byte estimate for its immutable parsed object. Accounting uses checked addition before publication; an object that exceeds the budget is not inserted. Generation retirement releases the corresponding cache budget while active `Arc` handles remain valid.
+
+This closes an important gap in a count-only cache: a small number of unusually large parser objects must not bypass the service's memory policy. The estimate is adapter-owned and must include heap allocations retained by the parsed representation; it is not the source font byte count, which is already bounded by catalog loading.
+
+Tests now cover retained-memory rejection and accounting release in addition to entry count, generation identity, cache reuse, missing-face handling and active-handle lifetime. They remain authored but unexecuted.
+
+## Registry metadata verification — 10 December 2026
+
+The current docs.rs release pages and normalized published manifests have now been inspected directly. They resolve to `otf-fonts-core 0.5.0` and `otf-fonts-shape 0.5.0`, both published 9 December 2026. A search-index result still surfaced stale 0.1.0 metadata; the live release page lists 0.5.0 and the earlier releases separately. Prefer the live version page and normalized Cargo manifest over cached search snippets.
+
+The exact normalized manifests declare `rust-version = "1.98.1"` for both selected leaf crates. The core pins `read-fonts =0.47.0` and `skrifa =0.50.0`; the shape crate pins `harfrust =0.16.2`, `icu_segmenter =2.4.0`, `read-fonts =0.47.0`, `unicode-bidi =0.3.18`, uses `icu_properties ~2.4`, and depends on `otf-fonts-core ^0.5.0`. Both crates are Apache-2.0. This supersedes any earlier 1.88+ MSRV estimate: the currently inspected leaf manifests state 1.98.1.
+
+The project's current workflow installs the stable Rust toolchain, but no workspace `rust-version` or pinned toolchain file is present at the inspected paths. Therefore the dependency's declared MSRV is a real compatibility gate; do not add it until AureaOS intentionally sets and verifies its supported compiler baseline. The package is a very recent release, so upstream's published HarfBuzz and Unicode bidi comparisons remain upstream claims, not AureaOS acceptance results.
+
+The core documents Noto Color Emoji's CBDT bitmap support through PNG strikes and COLRv0/v1 paint callbacks, while also documenting unsupported SVG glyphs, monochrome EBDT bitmaps and non-PNG sbix images. The seven-font AureaOS prototype must validate the exact installed Noto Color Emoji file and preserve renderer alpha/color semantics before this backend can be approved.
+
+
+## Cached grapheme coverage adapter — implementation slice
+
+The catalog-aware coverage contract is now wired to the parsed-face cache. `FontCoverageProvider` receives the immutable `FontCatalog` snapshot and a `FontFaceId`; it no longer accepts a detached face handle that could be paired with the wrong catalog generation. `CachedFontCoverage<P>` resolves that identity through `ParsedFaceCache<P>`, then delegates the complete grapheme string to the backend-neutral `ParsedFontFace` capability.
+
+This keeps parser types private, derives cache generation and face bytes from one catalog snapshot, and avoids reparsing the same face for every fallback query. The adapter exposes generation retirement and bounded-cache accounting without exposing the parsed backend object. Parser errors and cache-budget failures propagate as typed service errors.
+
+The new integration test verifies that repeated ZWJ-cluster coverage requests parse the face once, pass the whole grapheme through the parsed-face capability and reuse the cached object. Existing catalog fallback tests were updated to the catalog-aware provider signature. Tests remain authored but unexecuted; no font parser dependency has been selected.
+
+
+## Shaping-aware coverage contract — implementation hardening
+
+The parsed-face capability is explicitly named `shape_cluster_coverage` and its contract now requires evidence from the shaped output for the complete extended grapheme. Scalar cmap membership alone is not sufficient for a `Covered` result. A backend that cannot verify cluster-level output must return `Unverified`; this prevents combining sequences, variation selectors, emoji modifiers, flags, keycaps and ZWJ sequences from being incorrectly accepted based on independent scalar lookups.
+
+The cache adapter preserves all three outcomes and propagates backend errors unchanged. Additional focused tests cover an `Unverified` result and a typed backend failure. No concrete shaper is wired in yet: the service contract is now ready for a shaping adapter, but actual coverage remains unverified until a backend is selected and exercised against AureaOS's installed font set.
+
+## Shaper candidate assessment — 10 December 2026
+
+The current registry release of `otf-fonts-shape` is 0.5.0 (9 December 2026). Its normalized manifest declares Rust 1.98.1, pins HarfRust 0.16.2, ICU Properties 2.4, ICU Segmenter 2.4.0, `read-fonts` 0.47.0 and `otf-fonts-core` 0.5.0. It offers an attractive high-level pipeline: bidi and script itemization, whole-grapheme font fallback, shaping with context, and explicit missing-cluster ranges. However, the declared MSRV is not compatible with an unspecified AureaOS compiler baseline. Its upstream conformance claims are not AureaOS validation. Keep it as a reference implementation, not a production dependency.
+
+HarfRust 0.16.2 is a lower-level alternative. Its 26 November 2026 release tracks HarfBuzz 15.2.0 and declares Rust 1.85 or later. It uses `read-fonts` 0.47.0 and documents known conformance gaps and malformed-font errors. HarfRust supplies shaping, not the complete AureaOS font-stack policy: bidi paragraph analysis, script itemization, grapheme-level fallback, cluster-to-terminal-cell mapping, cache ownership and rasterization remain separate responsibilities.
+
+Current decision: do not add either dependency in this slice. Prototype the direct HarfRust adapter first only after establishing the actual AureaOS compiler baseline. Keep the high-level `otf-fonts-shape` implementation as a behavioral reference for fallback and itemization. The prototype acceptance gate must include the exact installed Noto Sans variable, Noto Sans Symbols 2, Noto Sans Math, Noto Color Emoji and Source Code Pro files; combining sequences; variation selectors; regional-indicator flags; keycaps; emoji modifiers and ZWJ sequences; Arabic/Hebrew mixed with Latin; CJK; malformed font input; bounded allocation; and stable glyph-cluster byte ranges. Color emoji painting is a separate capability and must not be inferred from successful monochrome shaping.
+
+No dependency, lockfile change, or production renderer migration is authorized by this assessment.
+
+## Workspace Rust minimum supported version — decision, 10 December 2026
+
+**Decision: AureaOS workspace MSRV is Rust 1.85.0.** All workspace packages inherit this value through `workspace.package.rust-version`.
+
+Rationale:
+
+1. Rust 1.85.0 is the first stable compiler for the Rust 2024 edition, which the workspace packages use. Choosing an earlier compiler would contradict the edition declared by the project.
+2. The direct HarfRust 0.16.2 candidate declares Rust 1.85 or later, so this floor preserves the option to prototype the lower-level shaping engine without raising the project's baseline.
+3. The higher-level `otf-fonts-shape 0.5.0` declares Rust 1.98.1. It is therefore intentionally excluded from the production dependency set: adopting it would raise the minimum by more than thirteen releases without enough AureaOS-specific evidence to justify that cost.
+4. A minimum version is a compatibility promise, not a recommendation to build with an old compiler. Development and release CI continue to use current stable Rust; a separate pinned 1.85.0 job checks the declared floor.
+5. The MSRV may be raised only through an explicit architecture decision, after checking every workspace crate and dependency, updating this document and CI together, and recording the concrete benefit.
+
+This is a deliberate compatibility floor, not a claim that every target/dependency combination has already passed on 1.85.0. The pinned MSRV CI job is the acceptance gate. If the current locked dependency graph cannot compile at this floor, fix or pin the incompatible dependency where practical; raise the MSRV only if there is no reasonable compatible alternative. Do not silently let a transitive dependency raise the workspace baseline.
+
+The workspace root defines `workspace.package.rust-version = "1.85"`; each package inherits it using `rust-version.workspace = true`. The current stable CI remains the primary build/test environment, while the MSRV job is a compatibility guard.

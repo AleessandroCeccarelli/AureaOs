@@ -1,0 +1,63 @@
+name: AureaOS Fedora Live ISO
+
+# Manual remote diagnostic build only. Production ISOs are built natively
+# on the Fedora 45 workstation and saved to ~/Documenti.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aureaos-fedora-live-iso-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-live-iso:
+    name: Fedora 45 KIWI NG Live ISO (diagnostic)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    container:
+      image: fedora:45
+      options: --privileged --security-opt label=disable
+    steps:
+      - name: Install Fedora KIWI build prerequisites
+        run: |
+          dnf -y upgrade
+          dnf -y install \
+            sudo git tar findutils coreutils util-linux binutils xorriso squashfs-tools \
+            kiwi-cli kiwi-systemdeps kiwi-systemdeps-iso-media \
+            kiwi-systemdeps-bootloaders distribution-gpg-keys mtools dracut rpm pax-utils systemd \
+            qemu-system-x86-core qemu-img edk2-ovmf
+      - name: Check out AureaOS source
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+      - name: Mark checkout safe for the privileged Fedora container
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Validate ISO diagnostic shell scripts
+        run: |
+          bash -n tools/iso/build-live-iso.sh
+          bash -n tools/iso/validate-live-image.sh
+          bash -n tools/iso/test-uefi-boot.sh
+          bash -n tools/iso/scripts/aurea-live-session
+          bash -n tools/iso/scripts/aurea-diagnose
+      - name: Build diagnostic Live ISO
+        env:
+          OUTPUT_DIR: /tmp/aureaos-iso
+          BUILD_ROOT: /var/tmp/aureaos-kiwi-build-${{ github.sha }}-${{ github.run_id }}
+        run: |
+          bash tools/iso/build-live-iso.sh
+          (cd /tmp/aureaos-iso && sha256sum --check AureaOS.iso.sha256)
+      - name: Upload ISO, checksum, manifest and build logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: aureaos-fedora45-live-iso-diagnostic-${{ github.sha }}
+          if-no-files-found: warn
+          retention-days: 14
+          path: |
+            /tmp/aureaos-iso/
+            /var/tmp/aureaos-kiwi-build-${{ github.sha }}-${{ github.run_id }}/build-provenance.txt
+            /var/tmp/aureaos-kiwi-build-${{ github.sha }}-${{ github.run_id }}/prepare.log
+            /var/tmp/aureaos-kiwi-build-${{ github.sha }}-${{ github.run_id }}/create-*.log

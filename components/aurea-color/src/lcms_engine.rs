@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// AureaOS — Color Management
+
+//! Little CMS implementation of the backend-independent transform contract.
+
+use lcms2::{Flags, Intent, PixelFormat, Profile, Transform};
+
+use crate::{ColorTransformEngine, ColorTransformError, ColorTransformOptions, RenderingIntent};
+
+/// Executes RGB ICC transforms through Little CMS.
+///
+/// A transform and its profile handles are created per call. No mutable
+/// Little CMS cache or transform handle is shared between threads.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct LittleCmsTransformEngine;
+
+impl ColorTransformEngine for LittleCmsTransformEngine {
+    fn transform_rgba_f32(
+        &self,
+        source_profile: &[u8],
+        destination_profile: &[u8],
+        pixels: &mut [f32],
+        pixel_count: usize,
+        options: ColorTransformOptions,
+    ) -> Result<(), ColorTransformError> {
+        let expected_components = pixel_count
+            .checked_mul(4)
+            .ok_or(ColorTransformError::InvalidPixelBuffer)?;
+        if pixels.len() != expected_components || pixels.iter().any(|value| !value.is_finite()) {
+            return Err(ColorTransformError::InvalidPixelBuffer);
+        }
+        if pixel_count == 0 {
+            return Ok(());
+        }
+        if pixel_count > u32::MAX as usize {
+            return Err(ColorTransformError::InvalidPixelBuffer);
+        }
+        if !is_rgb_profile(source_profile) || !is_rgb_profile(destination_profile) {
+            return Err(ColorTransformError::UnsupportedTransform);
+        }
+
+        let source =
+            Profile::new_icc(source_profile).map_err(|_| ColorTransformError::EngineFailure)?;
+        let destination = Profile::new_icc(destination_profile)
+            .map_err(|_| ColorTransformError::EngineFailure)?;
+
+        let intent = match options.rendering_intent {
+            RenderingIntent::Perceptual => Intent::Perceptual,
+            RenderingIntent::RelativeColorimetric => Intent::RelativeColorimetric,
+            RenderingIntent::Saturation => Intent::Saturation,
+            RenderingIntent::AbsoluteColorimetric => Intent::AbsoluteColorimetric,
+        };
+
+        let flags = if options.black_point_compensation {
+            Flags::COPY_ALPHA | Flags::BLACKPOINT_COMPENSATION
+        } else {
+            Flags::COPY_ALPHA
+        };
+
+        let transform = Transform::new_flags(
+            &source,
+            PixelFormat::RGBA_FLT,
+            &destination,
+            PixelFormat::RGBA_FLT,
+            intent,
+            flags,
+        )
+        .map_err(|_| ColorTransformError::UnsupportedTransform)?;
+
+        let mut rgba_pixels: Vec<[f32; 4]> = pixels.as_chunks::<4>().0.to_vec();
+
+        transform.transform_in_place(&mut rgba_pixels);
+
+        for (target, transformed) in pixels.as_chunks_mut::<4>().0.iter_mut().zip(rgba_pixels) {
+            target.copy_from_slice(&transformed);
+        }
+
+        Ok(())
+    }
+}
+
+fn is_rgb_profile(profile: &[u8]) -> bool {
+    profile.get(16..20) == Some(b"RGB ")
+}

@@ -1,0 +1,294 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! GLES presentation for shared window caption bars and their Fluent-shaped controls.
+
+use std::collections::HashMap;
+
+use smithay::backend::{
+    allocator::Fourcc,
+    renderer::{
+        element::{
+            Kind,
+            texture::{TextureBuffer, TextureRenderElement},
+        },
+        gles::{GlesRenderer, GlesTexture},
+    },
+};
+use smithay::utils::Transform;
+use unicode_segmentation::UnicodeSegmentation;
+
+use aurea_desktop_api::appearance::ColorScheme;
+use aurea_human_interfaces::resolve_color_token;
+
+use crate::{desktop::DesktopTheme, render::RenderScene};
+
+const MAX_CACHED_WINDOW_TITLES: usize = 128;
+
+/// Renderer-local caption materials. All textures belong to one EGL context.
+#[derive(Default)]
+pub struct GlesWindowChromeCache {
+    background: Option<TextureBuffer<GlesTexture>>,
+    border: Option<TextureBuffer<GlesTexture>>,
+    active_scheme: Option<ColorScheme>,
+    minimize: Option<TextureBuffer<GlesTexture>>,
+    maximize: Option<TextureBuffer<GlesTexture>>,
+    close: Option<TextureBuffer<GlesTexture>>,
+    titles: HashMap<String, TextureBuffer<GlesTexture>>,
+}
+
+impl GlesWindowChromeCache {
+    fn icon_pixels(kind: u8, color: [u8; 3]) -> Vec<u8> {
+        let mut pixels = vec![0_u8; 24 * 24 * 4];
+        let mut put = |x: usize, y: usize| {
+            let offset = (y * 24 + x) * 4;
+            pixels[offset..offset + 4].copy_from_slice(&[color[0], color[1], color[2], 255]);
+        };
+        match kind {
+            0 => {
+                for x in 6..18 {
+                    put(x, 17);
+                }
+            }
+            1 => {
+                for x in 5..19 {
+                    put(x, 5);
+                    put(x, 18);
+                }
+                for y in 5..19 {
+                    put(5, y);
+                    put(18, y);
+                }
+            }
+            _ => {
+                for i in 6..18 {
+                    put(i, i);
+                    put(23 - i, i);
+                }
+            }
+        }
+        pixels
+    }
+
+    fn ensure(&mut self, renderer: &mut GlesRenderer, scheme: ColorScheme) -> Result<(), String> {
+        if self.active_scheme != Some(scheme) {
+            self.background = None;
+            self.border = None;
+            self.minimize = None;
+            self.maximize = None;
+            self.close = None;
+            self.titles.clear();
+            self.active_scheme = Some(scheme);
+        }
+
+        let surface =
+            resolve_color_token("--aurea-surface-panel", scheme).unwrap_or_else(|| match scheme {
+                ColorScheme::Light => aurea_human_interfaces::RgbaColor::opaque(249, 249, 249),
+                ColorScheme::Dark => aurea_human_interfaces::RgbaColor::opaque(43, 43, 43),
+            });
+        let foreground =
+            resolve_color_token("--aurea-text-primary", scheme).unwrap_or_else(|| match scheme {
+                ColorScheme::Light => aurea_human_interfaces::RgbaColor::opaque(26, 26, 26),
+                ColorScheme::Dark => aurea_human_interfaces::RgbaColor::opaque(245, 245, 245),
+            });
+        let border = resolve_color_token("--aurea-border-subtle", scheme)
+            .unwrap_or_else(|| aurea_human_interfaces::RgbaColor::opaque(128, 128, 128));
+
+        if self.background.is_none() {
+            self.background = Some(
+                TextureBuffer::from_memory(
+                    renderer,
+                    &[surface.red, surface.green, surface.blue, surface.alpha],
+                    Fourcc::Abgr8888,
+                    (1, 1),
+                    false,
+                    1,
+                    Transform::Normal,
+                    None,
+                )
+                .map_err(|error| format!("Window caption background upload failed: {error}"))?,
+            );
+        }
+        if self.border.is_none() {
+            self.border = Some(
+                TextureBuffer::from_memory(
+                    renderer,
+                    &[border.red, border.green, border.blue, border.alpha],
+                    Fourcc::Abgr8888,
+                    (1, 1),
+                    false,
+                    1,
+                    Transform::Normal,
+                    None,
+                )
+                .map_err(|error| format!("Window caption border upload failed: {error}"))?,
+            );
+        }
+        for (slot, kind) in [
+            (&mut self.minimize, 0),
+            (&mut self.maximize, 1),
+            (&mut self.close, 2),
+        ] {
+            if slot.is_none() {
+                slot.replace(
+                    TextureBuffer::from_memory(
+                        renderer,
+                        &Self::icon_pixels(
+                            kind,
+                            [foreground.red, foreground.green, foreground.blue],
+                        ),
+                        Fourcc::Abgr8888,
+                        (24, 24),
+                        false,
+                        1,
+                        Transform::Normal,
+                        None,
+                    )
+                    .map_err(|error| format!("Window caption icon upload failed: {error}"))?,
+                );
+            }
+        }
+        Ok(())
+    }
+
+    /// Composes a restrained title strip and the three standard caption controls.
+    pub fn render_elements(
+        &mut self,
+        renderer: &mut GlesRenderer,
+        scene: &RenderScene<'_>,
+        output_origin: (i32, i32),
+        output_scale: f64,
+    ) -> Result<Vec<TextureRenderElement<GlesTexture>>, String> {
+        if !output_scale.is_finite() || output_scale <= 0.0 {
+            return Ok(Vec::new());
+        }
+        if scene.window_chrome().is_empty() {
+            return Ok(Vec::new());
+        }
+        let scheme = match scene.context_menu_theme() {
+            DesktopTheme::Light => ColorScheme::Light,
+            DesktopTheme::Dark => ColorScheme::Dark,
+        };
+        self.ensure(renderer, scheme)?;
+        let foreground =
+            resolve_color_token("--aurea-text-primary", scheme).unwrap_or_else(|| match scheme {
+                ColorScheme::Light => aurea_human_interfaces::RgbaColor::opaque(26, 26, 26),
+                ColorScheme::Dark => aurea_human_interfaces::RgbaColor::opaque(245, 245, 245),
+            });
+        let border = self.border.as_ref().expect("caption border prepared");
+        let background = self
+            .background
+            .as_ref()
+            .expect("caption background prepared");
+        let icons = [
+            self.minimize.as_ref().expect("minimize icon prepared"),
+            self.maximize.as_ref().expect("maximize icon prepared"),
+            self.close.as_ref().expect("close icon prepared"),
+        ];
+        let mut elements = Vec::with_capacity(scene.window_chrome().len() * 5);
+        for window in scene.window_chrome() {
+            if window.size.w < 120 || window.size.h < 40 {
+                continue;
+            }
+            let x = window.location.x.saturating_sub(output_origin.0);
+            let y = window.location.y.saturating_sub(output_origin.1);
+            let height = 36.min(window.size.h);
+            elements.push(TextureRenderElement::from_texture_buffer(
+                (f64::from(x), f64::from(y)),
+                background,
+                Some(1.0),
+                None,
+                Some((window.size.w, height).into()),
+                Kind::Unspecified,
+            ));
+
+            elements.push(TextureRenderElement::from_texture_buffer(
+                (f64::from(x), f64::from(y + height - 1)),
+                border,
+                Some(1.0),
+                None,
+                Some((window.size.w, 1).into()),
+                Kind::Unspecified,
+            ));
+
+            let title = window.title.trim();
+            if !title.is_empty() {
+                // #MaiSpezzareLeParole: il limite del titolo rispetta i
+                // grapheme cluster, così accenti ed emoji composte restano interi.
+                let cache_key = title.graphemes(true).take(256).collect::<String>();
+                if !self.titles.contains_key(&cache_key)
+                    && self.titles.len() < MAX_CACHED_WINDOW_TITLES
+                {
+                    let mut pixels = vec![0_u8; 320 * 36 * 4];
+                    crate::render::text::draw_ui_text(
+                        &mut pixels,
+                        320,
+                        36,
+                        &cache_key,
+                        0,
+                        23,
+                        13.0,
+                        [foreground.red, foreground.green, foreground.blue],
+                    )?;
+                    let texture = TextureBuffer::from_memory(
+                        renderer,
+                        &pixels,
+                        Fourcc::Abgr8888,
+                        (320, 36),
+                        false,
+                        1,
+                        Transform::Normal,
+                        None,
+                    )
+                    .map_err(|error| format!("Window title upload failed: {error}"))?;
+                    self.titles.insert(cache_key.clone(), texture);
+                }
+                let title_width = window.size.w.saturating_sub(170).clamp(0, 320);
+                if title_width > 0 {
+                    if let Some(texture) = self.titles.get(&cache_key) {
+                        elements.push(TextureRenderElement::from_texture_buffer(
+                            (f64::from(x + 16), f64::from(y)),
+                            texture,
+                            Some(1.0),
+                            None,
+                            Some((title_width, height).into()),
+                            Kind::Unspecified,
+                        ));
+                    }
+                }
+            }
+
+            let button_width = 46_i32;
+            for (index, icon) in icons.iter().enumerate() {
+                let left = window
+                    .size
+                    .w
+                    .saturating_sub(button_width * (3 - index as i32));
+                let icon_left = left + 11;
+                let icon_top = (height - 24) / 2;
+                elements.push(TextureRenderElement::from_texture_buffer(
+                    (f64::from(x + icon_left), f64::from(y + icon_top)),
+                    icon,
+                    Some(1.0),
+                    None,
+                    Some((24, 24).into()),
+                    Kind::Unspecified,
+                ));
+            }
+        }
+        Ok(elements)
+    }
+
+    /// Releases caption textures before the owning EGL context is destroyed.
+    pub fn clear(&mut self) {
+        self.background = None;
+        self.border = None;
+        self.active_scheme = None;
+        self.minimize = None;
+        self.maximize = None;
+        self.close = None;
+        self.titles.clear();
+    }
+}

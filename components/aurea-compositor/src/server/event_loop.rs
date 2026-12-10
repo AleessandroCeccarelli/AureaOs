@@ -1,0 +1,528 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Wayland server runtime and Calloop event loop execution.
+
+use std::{
+    io,
+    sync::atomic::{AtomicBool, Ordering},
+    time::Duration,
+};
+
+use aurea_desktop_api::input::{
+    desktop_pointer_behavior_channel, pointer_settings_channel, touchpad_settings_channel,
+};
+use aurea_desktop_api::text_services::TextInsertionReceiver;
+use aurea_desktop_api::{
+    desktop::DockPresentationController, desktop_interaction::desktop_interaction_channel,
+    display::DisplayColorController, keyboard::KeyboardLayoutId, tiling::TilingSettingsController,
+};
+#[cfg(feature = "drm")]
+use aurea_desktop_api::{
+    desktop_interaction::DesktopInteractionSender,
+    input::{DesktopPointerBehaviorCommand, PointerSettingsCommand, TouchpadSettingsCommand},
+};
+use smithay::reexports::calloop::EventLoop;
+#[cfg(feature = "drm")]
+use std::sync::mpsc::Receiver;
+
+#[cfg(feature = "drm")]
+use crate::drm::{DrmSession, device::DrmDevice};
+
+use super::state::WaylandState;
+
+#[cfg(feature = "drm")]
+use super::session;
+
+/// Owns the Wayland display state and its Calloop event loop.
+pub struct WaylandServer {
+    event_loop: EventLoop<'static, WaylandState>,
+    state: WaylandState,
+}
+
+impl WaylandServer {
+    /// Creates a server bound to the requested Wayland socket name.
+    ///
+    /// This constructor does not require a native DRM session.
+    pub fn new(socket_name: &str) -> io::Result<Self> {
+        Self::new_with_display_color(socket_name, DisplayColorController::new())
+    }
+
+    /// Creates a server with a shared display color policy channel.
+    pub fn new_with_display_color(
+        socket_name: &str,
+        display_color: DisplayColorController,
+    ) -> io::Result<Self> {
+        let (interactions, _receiver) = desktop_interaction_channel();
+        let (_touchpad_controller, touchpad_settings) = touchpad_settings_channel();
+        let (_pointer_controller, pointer_settings) = pointer_settings_channel();
+        let (_desktop_pointer_behavior_controller, desktop_pointer_behavior) =
+            desktop_pointer_behavior_channel();
+        #[cfg(feature = "drm")]
+        let parts = super::builder::build(
+            socket_name,
+            None,
+            None,
+            display_color,
+            DockPresentationController::new(),
+            interactions,
+            touchpad_settings,
+            pointer_settings,
+            desktop_pointer_behavior,
+            TilingSettingsController::default(),
+            None,
+            None,
+        );
+
+        #[cfg(not(feature = "drm"))]
+        let parts = super::builder::build(
+            socket_name,
+            display_color,
+            DockPresentationController::new(),
+            interactions,
+            touchpad_settings,
+            pointer_settings,
+            desktop_pointer_behavior,
+            TilingSettingsController::default(),
+            None,
+            None,
+        );
+
+        let (event_loop, state) = parts?;
+
+        Ok(Self { event_loop, state })
+    }
+
+    /// Creates a server with a native libseat session.
+    #[cfg(feature = "drm")]
+    pub fn new_with_drm(socket_name: &str) -> io::Result<Self> {
+        let drm_session = session::create_session()?;
+        let (interactions, _receiver) = desktop_interaction_channel();
+        let (_touchpad_controller, touchpad_settings) = touchpad_settings_channel();
+        let (_pointer_controller, pointer_settings) = pointer_settings_channel();
+        let (_desktop_pointer_behavior_controller, desktop_pointer_behavior) =
+            desktop_pointer_behavior_channel();
+        Self::build(
+            socket_name,
+            Some(drm_session),
+            None,
+            DisplayColorController::new(),
+            DockPresentationController::new(),
+            interactions,
+            touchpad_settings,
+            pointer_settings,
+            desktop_pointer_behavior,
+            TilingSettingsController::default(),
+            None,
+            None,
+        )
+    }
+
+    /// Creates a server with a libseat session and the primary GPU for a seat.
+    #[cfg(feature = "drm")]
+    pub fn new_with_primary_drm(
+        socket_name: &str,
+        seat: &str,
+        display_color: DisplayColorController,
+        dock_presentation: DockPresentationController,
+        interactions: DesktopInteractionSender,
+        touchpad_settings: Receiver<TouchpadSettingsCommand>,
+        pointer_settings: Receiver<PointerSettingsCommand>,
+        desktop_pointer_behavior: Receiver<DesktopPointerBehaviorCommand>,
+        tiling_settings: TilingSettingsController,
+        text_insertion: TextInsertionReceiver,
+        clipboard: std::sync::Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>,
+    ) -> io::Result<Self> {
+        let mut drm_session = session::create_session()?;
+        let drm_device = session::open_primary_device(&mut drm_session, seat)?;
+
+        Self::build(
+            socket_name,
+            Some(drm_session),
+            Some(drm_device),
+            display_color,
+            dock_presentation,
+            interactions,
+            touchpad_settings,
+            pointer_settings,
+            desktop_pointer_behavior,
+            tiling_settings,
+            Some(text_insertion),
+            Some(clipboard),
+        )
+    }
+
+    /// Creates a server with a native libseat session and an opened DRM device.
+    #[cfg(feature = "drm")]
+    pub fn new_with_drm_device(socket_name: &str, device_path: &str) -> io::Result<Self> {
+        let mut drm_session = session::create_session()?;
+        let drm_device = session::open_device(&mut drm_session, device_path)?;
+
+        let (interactions, _receiver) = desktop_interaction_channel();
+        let (_touchpad_controller, touchpad_settings) = touchpad_settings_channel();
+        let (_pointer_controller, pointer_settings) = pointer_settings_channel();
+        let (_desktop_pointer_behavior_controller, desktop_pointer_behavior) =
+            desktop_pointer_behavior_channel();
+        Self::build(
+            socket_name,
+            Some(drm_session),
+            Some(drm_device),
+            DisplayColorController::new(),
+            DockPresentationController::new(),
+            interactions,
+            touchpad_settings,
+            pointer_settings,
+            desktop_pointer_behavior,
+            TilingSettingsController::default(),
+            None,
+            None,
+        )
+    }
+
+    /// Returns a cloneable handle for submitting asynchronous display changes.
+    #[cfg(feature = "drm")]
+    pub fn display_configuration_handle(&self) -> super::DisplayConfigurationHandle {
+        self.state.display_configuration_handle.clone()
+    }
+
+    /// Returns a thread-safe display service backed by the live DRM/KMS pipeline.
+    ///
+    /// Callers may use the synchronous DisplayManager contract from a worker
+    /// thread. KMS staging, rendering, VBlank completion and Wayland publication
+    /// remain serialized by the Calloop event loop.
+    #[cfg(feature = "drm")]
+    pub fn display_manager(&self) -> super::CompositorDisplayManager {
+        self.state
+            .display_inventory
+            .manager_handle(self.state.display_configuration_handle.clone())
+    }
+
+    /// Returns whether the native session is currently active.
+    #[cfg(feature = "drm")]
+    pub fn session_active(&self) -> bool {
+        self.state.session_active
+    }
+
+    /// Returns the currently discovered display descriptors.
+    ///
+    /// The inventory is maintained from the compositor's authoritative output
+    /// registry and is available before the event loop starts.
+    #[cfg(feature = "drm")]
+    pub fn displays(&self) -> Vec<aurea_desktop_api::display::DisplayDescriptor> {
+        self.state.display_inventory.snapshot()
+    }
+
+    /// Subscribes to display connection and capability changes.
+    ///
+    /// Events are delivered in inventory reconciliation order. A receiver
+    /// created after startup receives future changes, not a replay of the
+    /// current inventory; call `displays` first for the initial snapshot.
+    #[cfg(feature = "drm")]
+    pub fn subscribe_display_events(
+        &mut self,
+    ) -> std::sync::mpsc::Receiver<aurea_desktop_api::display::DisplayEvent> {
+        self.state.display_inventory.subscribe()
+    }
+
+    #[cfg(feature = "drm")]
+    fn build(
+        socket_name: &str,
+        drm_session: Option<DrmSession>,
+        drm_device: Option<DrmDevice>,
+        display_color: DisplayColorController,
+        dock_presentation: DockPresentationController,
+        interactions: DesktopInteractionSender,
+        touchpad_settings: Receiver<TouchpadSettingsCommand>,
+        pointer_settings: Receiver<PointerSettingsCommand>,
+        desktop_pointer_behavior: Receiver<DesktopPointerBehaviorCommand>,
+        tiling_settings: TilingSettingsController,
+        text_insertion: Option<TextInsertionReceiver>,
+        clipboard: Option<std::sync::Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>>,
+    ) -> io::Result<Self> {
+        let (event_loop, state) = super::builder::build(
+            socket_name,
+            drm_session,
+            drm_device,
+            display_color,
+            dock_presentation,
+            interactions,
+            touchpad_settings,
+            pointer_settings,
+            desktop_pointer_behavior,
+            tiling_settings,
+            text_insertion,
+            clipboard,
+        )?;
+
+        Ok(Self { event_loop, state })
+    }
+
+    /// Transfers the private Shell endpoint for the trusted input-method client.
+    ///
+    /// The matching compositor endpoint is already registered with the Wayland
+    /// display and authorized by its exact ClientId. This capability is one-shot.
+    pub fn take_trusted_input_method_connection(
+        &mut self,
+    ) -> Option<std::os::unix::net::UnixStream> {
+        self.state.trusted_input_method_connection.take()
+    }
+
+    /// Applies the user's selected keyboard layout before the event loop starts.
+    pub fn set_keyboard_layout(&mut self, layout: &KeyboardLayoutId) -> io::Result<()> {
+        self.state.compositor.set_keyboard_layout(layout)
+    }
+
+    /// Sets the initial desktop Trash artwork state before the event loop starts.
+    pub fn set_trash_state(&mut self, state: aurea_desktop_api::desktop::DesktopTrashState) {
+        self.state
+            .compositor
+            .set_trash_state_for_all_workspaces(state);
+    }
+
+    /// Sets the initial still-image wallpaper and output fit policy before startup.
+    pub fn set_wallpaper(
+        &mut self,
+        asset: crate::desktop::WallpaperAsset,
+        fit_mode: crate::desktop::WallpaperFitMode,
+    ) {
+        self.state
+            .compositor
+            .desktop_manager_mut()
+            .set_initial_wallpaper_for_all(asset, fit_mode);
+    }
+
+    /// Sets an independent initial wallpaper for each virtual workspace.
+    pub fn set_workspace_wallpapers(
+        &mut self,
+        wallpapers: [(
+            crate::desktop::WallpaperAsset,
+            crate::desktop::WallpaperFitMode,
+        ); 4],
+    ) {
+        for (workspace, (asset, fit_mode)) in wallpapers.into_iter().enumerate() {
+            self.state
+                .compositor
+                .desktop_manager_mut()
+                .set_workspace_wallpaper(workspace, asset, fit_mode);
+        }
+    }
+
+    /// Changes one workspace wallpaper while the server is running.
+    pub fn set_workspace_wallpaper(
+        &mut self,
+        workspace: usize,
+        asset: crate::desktop::WallpaperAsset,
+        fit_mode: crate::desktop::WallpaperFitMode,
+    ) -> bool {
+        self.state
+            .compositor
+            .set_workspace_wallpaper(workspace, asset, fit_mode)
+    }
+
+    /// Runs the server until shutdown is requested.
+    ///
+    /// Smithay and legacy KMS outputs are explicitly disabled before their
+    /// GBM and renderer resources are released, both on normal shutdown and when the event loop fails.
+    pub fn run(&mut self, shutdown: &AtomicBool) -> io::Result<()> {
+        eprintln!(
+            "AureaOS compositor: entering Calloop event loop; shutdown_requested={}",
+            shutdown.load(Ordering::Acquire)
+        );
+        #[cfg(feature = "drm")]
+        {
+            let active_outputs = self
+                .state
+                .compositor
+                .output_manager()
+                .registry()
+                .iter()
+                .filter(|output| output.is_enabled())
+                .count();
+            let smithay_presenters = self.state.smithay_outputs.iter().count();
+            eprintln!(
+                "AureaOS compositor: session_active={} discovered_drm_devices={} active_outputs={} smithay_presenters={} output_surface_managers={} gles_backends={}",
+                self.state.session_active,
+                self.state.udev_device_ids.len(),
+                active_outputs,
+                smithay_presenters,
+                self.state.drm_surfaces.len(),
+                self.state.gles_backends.len()
+            );
+            // Submit the built-in wallpaper to the decode worker before the
+            // first event-loop wait. The initial frame can still use the
+            // desktop color fallback, then wallpaper completion schedules
+            // the replacement frame through poll_wallpaper_decode().
+            self.state.compositor.poll_wallpaper_decode();
+            self.state.compositor.request_all_output_frames();
+        }
+
+        let run_result = (|| {
+            #[cfg(feature = "drm")]
+            {
+                let missing_presenters = self
+                    .state
+                    .compositor
+                    .output_manager()
+                    .registry()
+                    .iter()
+                    .filter(|output| output.is_enabled())
+                    .filter(|output| self.state.smithay_outputs.get(output.id()).is_none())
+                    .map(|output| output.id().to_string())
+                    .collect::<Vec<_>>();
+                if !missing_presenters.is_empty() {
+                    return Err(io::Error::other(format!(
+                        "AureaOS: active Wayland outputs have no Smithay GLES/KMS presenter: {}",
+                        missing_presenters.join(", ")
+                    )));
+                }
+            }
+
+            while !shutdown.load(Ordering::Acquire) {
+                self.state.compositor.sync_tiling_settings();
+                #[cfg(feature = "drm")]
+                {
+                    let adjustment = self.state.display_color.adjustment();
+                    if adjustment != self.state.last_display_color_adjustment {
+                        self.state.last_display_color_adjustment = adjustment;
+                        self.state.compositor.request_all_output_frames();
+                    }
+                }
+
+                #[cfg(feature = "drm")]
+                let animation_active = self.state.compositor.cursor_animation_active()
+                    || self.state.compositor.dock_animation_active()
+                    || self.state.compositor.launcher_animation_active()
+                    || self.state.compositor.workspace_osd_active()
+                    || self.state.compositor.window_drag_animation_active()
+                    || self
+                        .state
+                        .compositor
+                        .workspace_transition_progress()
+                        .is_some()
+                    || self.state.smithay_outputs.has_pending_cursor_work();
+
+                #[cfg(not(feature = "drm"))]
+                let animation_active = false;
+
+                #[cfg(feature = "drm")]
+                if animation_active {
+                    self.state.compositor.request_all_output_frames();
+                }
+
+                #[cfg(feature = "drm")]
+                let wallpaper_decode_pending = self.state.compositor.wallpaper_decode_pending();
+
+                #[cfg(not(feature = "drm"))]
+                let wallpaper_decode_pending = false;
+
+                // Poll a pending wallpaper decode promptly without requesting
+                // redundant frames while the current background is still valid.
+                let mut dispatch_interval = if animation_active || wallpaper_decode_pending {
+                    Duration::from_millis(16)
+                } else {
+                    Duration::from_millis(100)
+                };
+                // Animated UI assets wake the loop at their actual frame boundary.
+                // The ordinary 100 ms idle cap still services pending decode results.
+                if let Some(deadline) = self.state.compositor.next_animated_media_deadline() {
+                    let until_frame = deadline
+                        .saturating_duration_since(std::time::Instant::now())
+                        .max(Duration::from_millis(1));
+                    dispatch_interval = dispatch_interval.min(until_frame);
+                }
+                self.event_loop
+                    .dispatch(dispatch_interval, &mut self.state)
+                    .map_err(io::Error::other)?;
+
+                super::text_insertion::process_requests(&mut self.state);
+                self.state.compositor.poll_animated_media();
+
+                #[cfg(feature = "drm")]
+                super::display_configuration::process_requests(&mut self.state);
+
+                #[cfg(feature = "drm")]
+                self.state.compositor.poll_workspace_osd();
+                self.state.compositor.poll_workspace_transition();
+                #[cfg(feature = "drm")]
+                self.state.compositor.poll_wallpaper_decode();
+
+                #[cfg(feature = "drm")]
+                self.state.compositor.apply_deferred_pointer_recenter();
+
+                #[cfg(feature = "drm")]
+                super::input::apply_pending_touchpad_settings(&mut self.state);
+                #[cfg(feature = "drm")]
+                super::input::apply_pending_pointer_settings(&mut self.state);
+                #[cfg(feature = "drm")]
+                super::input::apply_pending_desktop_pointer_behavior(&mut self.state);
+
+                #[cfg(feature = "drm")]
+                super::rendering::render_pending_outputs(&mut self.state)?;
+
+                if let Some(error) = self.state.error.take() {
+                    return Err(error);
+                }
+            }
+
+            Ok(())
+        })();
+
+        #[cfg(feature = "drm")]
+        if let Some(transaction) = self.state.pending_display_configuration.take() {
+            transaction.complete(Err(
+                "display configuration was cancelled because the compositor is shutting down"
+                    .to_owned(),
+            ));
+        }
+
+        #[cfg(feature = "drm")]
+        let cleanup_result = match self.state.smithay_outputs.disable_all() {
+            Err(error) => Err(io::Error::other(format!(
+                "Smithay KMS shutdown failed; presenter and GBM/GLES resources were retained: {error}"
+            ))),
+            Ok(()) => {
+                // Release Smithay-owned swapchains only after every output has
+                // stopped scanning out. Then disable untransferred native surfaces
+                // before releasing the shared GBM and renderer dependencies.
+                self.state.smithay_outputs.clear();
+                match super::drm_surface_lifecycle::clear_all(&mut self.state) {
+                    None => {
+                        // Smithay presenters and untransferred native surfaces are
+                        // disabled. Drop GLES/EGL contexts before their shared
+                        // GBM devices so no renderer retains a stale device.
+                        self.state.gles_backends.clear();
+                        super::gbm_lifecycle::clear_gbm_devices(&mut self.state);
+                        Ok(())
+                    }
+                    Some(error) => Err(io::Error::other(format!(
+                        "{error}; dependent GBM resources were retained"
+                    ))),
+                }
+            }
+        };
+
+        #[cfg(not(feature = "drm"))]
+        let cleanup_result: io::Result<()> = Ok(());
+
+        if run_result.is_ok() {
+            eprintln!(
+                "AureaOS compositor: event loop stopped cleanly; DRM/GBM/graphics cleanup completed={}",
+                cleanup_result.is_ok()
+            );
+        } else if let Err(error) = &run_result {
+            eprintln!("AureaOS compositor: event loop failed: {error}");
+        }
+
+        match (run_result, cleanup_result) {
+            (Err(primary), Err(cleanup)) => {
+                eprintln!("AureaOS: graphics cleanup also failed during shutdown: {cleanup}");
+                Err(primary)
+            }
+            (Err(primary), Ok(())) => Err(primary),
+            (Ok(()), Err(cleanup)) => Err(cleanup),
+            (Ok(()), Ok(())) => Ok(()),
+        }
+    }
+}

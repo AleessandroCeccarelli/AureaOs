@@ -1,0 +1,33 @@
+
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# AureaOS
+# Copyright (C) 2026 Alessandro Ceccarelli
+
+[workspace]
+members = [
+    "components/aurea-capture",
+    "components/aurea-color",
+    "components/aurea-desktop-api",
+    "components/aurea-clipboard",
+    "components/aurea-shell",
+    "components/aurea-compositor",
+    "components/aurea-desktop",
+    "components/aurea-media",
+    "components/aurea-text-services",
+    "components/aurea-font-services",
+    "components/aurea-terminal-core",
+    "components/aurea-terminal-vt",
+    "components/aurea-terminal-screen",
+    "components/aurea-terminal-completion",
+    "components/aurea-terminal-runtime",
+    "components/aurea-terminal-app",
+    "components/aurea-terminal-wayland",
+    "components/aurea-power-manager",
+    "components/aurea-human-interfaces",
+]
+resolver = "3"
+
+[workspace.package]
+# Minimum supported Rust version for AureaOS workspace crates.
+rust-version = "1.100"

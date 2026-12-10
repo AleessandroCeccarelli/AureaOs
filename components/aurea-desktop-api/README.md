@@ -1,0 +1,53 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# Aurea Desktop API
+
+This crate is the canonical source of technology-independent contracts shared by AureaOS desktop components and, over time, application developers.
+
+It must remain independent of Smithay, the compositor renderer, and any particular UI toolkit. It defines data types and service interfaces; it does not own service processes, IPC transport, authorization policy implementation or graphical presentation.
+
+## Current modules
+
+- `ai`: provider-neutral Aurea Intelligence provider identifiers, per-user provider profile/status metadata and default-provider selection contracts. Credential material is intentionally excluded.
+- `language`: shared writing-language catalog for the seven initial locales, spellcheck and dictionary request/result types, personal-dictionary change requests and typed service errors. These are API contracts, not an implemented dictionary engine or service.
+- `application`: application API version, application identity, declared capabilities, manifest validation, bounded capability requests, broker decisions, grant records, authenticated-caller contracts, deny-by-default policy evaluation, application-scoped grant repository contracts, a process-local development repository adapter, policy/consent/storage orchestration with per-operation grant verification, authenticated notification and window-management adapters, trusted D-Bus caller-identity resolution boundaries, and authenticated session-end grant cleanup.
+- `appearance`: shared appearance and accessibility preference contracts.
+- `notifications`: typed notification requests, notification-center policy and Do Not Disturb contracts.
+- `credentials`: mediated WebAuthn/passkey assertion request and result contracts; private key material is never exposed.
+- `windows`: application window-management intent contracts.
+- `accessibility`: session-wide assistive preferences and accessibility capability contracts; no screen reader, speech engine or hardware adapter is implied.
+- `calendar` and `notes`: application-facing event and notes data/provider contracts; no calendar or notes storage/synchronization service is implied.
+- `clipboard`: shared MIME-typed clipboard offers, bounded streaming transfers, provider lifecycle and authorization outcomes. This is the canonical shared clipboard contract used by desktop clients; it does not by itself prove every client workflow is integrated.
+- `desktop`, `desktop_interaction`, `display`, `hardware_monitor`, `input`, `keyboard`, `power`, `tiling`, `time`, `window_management` and `windows`: shared desktop, display, hardware-monitoring, input, power, layout, time and window-management contracts.
+- `emoji` and `text_services`: shared emoji catalog/selection and text-insertion contracts. The separate `aurea-text-services` crate owns the in-process text/emoji service core.
+
+## Application contract example
+
+```rust
+use aurea_desktop_api::application::{
+    ApiVersion, ApplicationCapability, ApplicationId, ApplicationManifest,
+    CURRENT_API_VERSION,
+};
+
+let manifest = ApplicationManifest {
+    id: ApplicationId::new("it.aureaos.example").expect("valid application id"),
+    name: "Example".to_owned(),
+    version: "1.0.0".to_owned(),
+    api_version: ApiVersion::new(
+        CURRENT_API_VERSION.major,
+        CURRENT_API_VERSION.minor,
+    ),
+    summary: Some("An example AureaOS application".to_owned()),
+    capabilities: vec![ApplicationCapability::Notifications],
+};
+
+manifest.validate().expect("compatible application manifest");
+```
+
+A declared capability is only a request. It is not a permission grant and must never be treated as proof of authorization.
+
+## Stability status
+
+The crate is an evolving internal workspace contract and an initial public-API foundation. The `ai` and `language` modules currently define data contracts only; provider orchestration, credential storage, dictionary data/engines, personal dictionary persistence and D-Bus service implementations remain unimplemented. It is not yet a released external SDK. D-Bus session bus is the selected transport, but no production service implementation, concrete D-Bus credential provider, OS process/application resolver, consent UI, policy configuration loading, durable grant persistence, installer-consumed manifest format, language bindings or third-party certification process is available.
+
+The in-memory grant repository is a development adapter only: its records are process-local, are not durable and must not be used as the production permission store. The authoritative design and security model is documented in [AureaOS Application API Architecture](../../docs/architecture/AUREAOS-APPLICATION-API-ARCHITECTURE.md) and [D-Bus Service Interfaces](../../docs/architecture/AUREAOS-DBUS-SERVICE-INTERFACES.md). External developers should also read the [Application Developer Guide](../../docs/development/APP-DEVELOPER-GUIDE.md).

@@ -1,0 +1,477 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Captures same-output Snap Assist candidates from the live window manager.
+
+use smithay::{
+    reexports::wayland_server::{Resource, protocol::wl_surface::WlSurface},
+    utils::IsAlive,
+};
+
+use crate::tiling::{
+    TileRect,
+    snap_assist::{SnapAssistOffer, SnapAssistSelection, SnapAssistWindow},
+    snap_layout::SnapLayoutPreset,
+};
+
+use super::AureaCompositor;
+
+/// A compositor-owned offer retained after a successful Snap Bar placement.
+///
+/// Surface handles are kept separately from the pure offer model. The model
+/// carries stable per-offer IDs; this session resolves those IDs back to
+/// Wayland surfaces only when a later input action commits a placement.
+pub(super) struct SnapAssistSession {
+    pub(super) output_id: crate::output::OutputId,
+    pub(super) output: TileRect,
+    pub(super) workspace: usize,
+    pub(super) offer: SnapAssistOffer,
+    pub(super) selection: SnapAssistSelection,
+    candidates: Vec<(String, WlSurface, TileRect)>,
+}
+
+impl SnapAssistSession {
+    fn new(
+        output_id: crate::output::OutputId,
+        output: TileRect,
+        workspace: usize,
+        offer: SnapAssistOffer,
+        candidates: Vec<(String, WlSurface, TileRect)>,
+    ) -> Option<Self> {
+        let selection = SnapAssistSelection::first(&offer)?;
+        Some(Self {
+            output_id,
+            output,
+            workspace,
+            offer,
+            selection,
+            candidates,
+        })
+    }
+
+    /// Resolves the selected candidate without exposing internal surface storage.
+    pub(super) fn selected_surface_and_zone(&self) -> Option<(WlSurface, TileRect)> {
+        let (candidate_id, zone) = self.selection.placement(&self.offer)?;
+        let surface = self
+            .candidates
+            .iter()
+            .find(|(id, _, _)| id == candidate_id)?
+            .1
+            .clone();
+        Some((surface, zone))
+    }
+
+    pub(super) fn move_focus(&mut self, zone_delta: isize, window_delta: isize) -> bool {
+        let zone_changed = self.selection.move_zone(zone_delta, &self.offer);
+        let window_changed = self.selection.move_window(window_delta, &self.offer);
+        zone_changed || window_changed
+    }
+
+    pub(super) fn select_at(&mut self, x: i32, y: i32) -> Option<bool> {
+        if let Some((index, _)) = self
+            .candidates
+            .iter()
+            .enumerate()
+            .find(|(_, (_, _, bounds))| contains(*bounds, x, y))
+        {
+            self.selection.select_window(index, &self.offer);
+            return Some(true);
+        }
+        if let Some((index, _)) = self
+            .offer
+            .zones
+            .iter()
+            .enumerate()
+            .find(|(_, zone)| contains(**zone, x, y))
+        {
+            self.selection.select_zone(index, &self.offer);
+            return Some(false);
+        }
+        None
+    }
+
+    /// Removes candidates that have been unmapped, destroyed, or hidden by a
+    /// workspace change. The remaining offer keeps its zones and restarts
+    /// selection at the first still-valid candidate.
+    fn retain_visible_candidates(&mut self, visible: &[(WlSurface, TileRect)]) -> bool {
+        let previous = std::mem::take(&mut self.candidates);
+        let mut refreshed = Vec::with_capacity(previous.len());
+        let mut changed = false;
+
+        for (id, surface, old_bounds) in previous {
+            if !surface.alive() {
+                changed = true;
+                continue;
+            }
+            if let Some((_, bounds)) = visible.iter().find(|(candidate, _)| candidate == &surface) {
+                changed |= old_bounds != *bounds;
+                refreshed.push((id, surface, *bounds));
+            } else {
+                changed = true;
+            }
+        }
+
+        self.candidates = refreshed;
+        if !changed {
+            return false;
+        }
+
+        self.offer.windows.retain(|id| {
+            self.candidates
+                .iter()
+                .any(|(candidate_id, _, _)| candidate_id == id)
+        });
+        if let Some(selection) = SnapAssistSelection::first(&self.offer) {
+            self.selection = selection;
+        }
+        true
+    }
+
+    pub(super) fn presentation(&self) -> Option<crate::render::SnapAssistPresentation> {
+        let selected_zone = *self.offer.zones.get(self.selection.zone_index())?;
+        let candidate_ids = self
+            .offer
+            .windows
+            .iter()
+            .filter_map(|id| {
+                self.candidates
+                    .iter()
+                    .find(|(candidate_id, _, _)| candidate_id == id)
+                    .map(|(_, surface, _)| {
+                        use std::hash::{Hash, Hasher};
+                        let mut identity = std::collections::hash_map::DefaultHasher::new();
+                        surface.id().hash(&mut identity);
+                        format!("{:016x}", identity.finish())
+                    })
+            })
+            .collect();
+        let candidate_bounds = self
+            .offer
+            .windows
+            .iter()
+            .filter_map(|id| {
+                self.candidates
+                    .iter()
+                    .find(|(candidate_id, _, _)| candidate_id == id)
+                    .map(|(_, _, bounds)| *bounds)
+            })
+            .collect();
+        Some(crate::render::SnapAssistPresentation {
+            output: self.output,
+            zones: self.offer.zones.clone(),
+            selected_zone,
+            candidate_bounds,
+            candidate_ids,
+            candidate_titles: Vec::new(),
+            selected_candidate_index: self.selection.window_index(),
+        })
+    }
+}
+
+fn contains(rect: TileRect, x: i32, y: i32) -> bool {
+    rect.width > 0
+        && rect.height > 0
+        && x >= rect.x
+        && x < rect.x.saturating_add(rect.width)
+        && y >= rect.y
+        && y < rect.y.saturating_add(rect.height)
+}
+
+impl AureaCompositor {
+    /// Dismisses an offer when its owning logical output disappears or changes
+    /// geometry during a committed output reconciliation.
+    pub(super) fn reconcile_snap_assist_output(&mut self) -> bool {
+        let Some(session_output) = self.snap_assist.as_ref().map(|session| session.output) else {
+            return false;
+        };
+
+        let session_output_id = self.snap_assist.as_ref().map(|session| session.output_id);
+        let output_still_matches = session_output_id.is_some_and(|output_id| {
+            self.output_manager
+                .registry()
+                .get(output_id)
+                .filter(|output| output.is_enabled())
+                .and_then(|output| {
+                    let bounds = self
+                        .output_manager
+                        .logical_bounds(output.id())
+                        .ok()
+                        .flatten()?;
+                    let origin = bounds.origin();
+                    let size = bounds.size();
+                    TileRect::new(
+                        i32::try_from(origin.x).ok()?,
+                        i32::try_from(origin.y).ok()?,
+                        size.width,
+                        size.height,
+                    )
+                })
+                == Some(session_output)
+        });
+
+        if output_still_matches {
+            return false;
+        }
+
+        self.snap_assist = None;
+        self.request_all_output_frames();
+        true
+    }
+
+    /// Reconciles an open Snap Assist offer with the current workspace and
+    /// live mapped toplevel set. Stale Wayland surface handles never remain
+    /// selectable after an unmap, destroy, or workspace transition.
+    pub(crate) fn reconcile_snap_assist_candidates(&mut self) -> bool {
+        let Some(session) = self.snap_assist.as_ref() else {
+            return false;
+        };
+        if session.workspace != self.window_manager.active_workspace() {
+            self.snap_assist = None;
+            self.request_all_output_frames();
+            return true;
+        }
+
+        let visible: Vec<(WlSurface, TileRect)> = self
+            .window_manager
+            .visible_toplevels_with_location()
+            .filter_map(|(toplevel, _)| {
+                let surface = toplevel.wl_surface().clone();
+                let (location, size) = self
+                    .window_manager
+                    .mapped_toplevel_drag_geometry(&surface)?;
+                let bounds = TileRect::new(location.0, location.1, size.0, size.1)?;
+                Some((surface, bounds))
+            })
+            .collect();
+        let changed = self
+            .snap_assist
+            .as_mut()
+            .is_some_and(|session| session.retain_visible_candidates(&visible));
+        let no_longer_actionable = self
+            .snap_assist
+            .as_ref()
+            .is_some_and(|session| !session.offer.is_actionable());
+        if no_longer_actionable {
+            self.snap_assist = None;
+        }
+        if changed || no_longer_actionable {
+            self.request_all_output_frames();
+        }
+        changed || no_longer_actionable
+    }
+}
+
+impl AureaCompositor {
+    /// Captures the visible, mapped, non-minimized active-workspace windows
+    /// intersecting the output and publishes an explicit Snap Assist offer.
+    pub(super) fn open_snap_assist(
+        &mut self,
+        dragged_surface: &WlSurface,
+        preset: SnapLayoutPreset,
+        output: TileRect,
+        gap: i32,
+        snapped_bounds: TileRect,
+    ) {
+        let matching_outputs: Vec<_> = self
+            .output_manager
+            .registry()
+            .iter()
+            .filter(|candidate| candidate.is_enabled())
+            .filter_map(|candidate| {
+                let bounds = self
+                    .output_manager
+                    .logical_bounds(candidate.id())
+                    .ok()
+                    .flatten()?;
+                let origin = bounds.origin();
+                let size = bounds.size();
+                let rect = TileRect::new(
+                    i32::try_from(origin.x).ok()?,
+                    i32::try_from(origin.y).ok()?,
+                    size.width,
+                    size.height,
+                )?;
+                (rect == output).then_some(candidate.id())
+            })
+            .collect();
+        // Identical logical rectangles cannot identify an owning monitor
+        // safely; do not create an offer whose lifecycle would be ambiguous.
+        let [output_id] = matching_outputs.as_slice() else {
+            self.snap_assist = None;
+            self.request_all_output_frames();
+            return;
+        };
+        let output_id = *output_id;
+        let workspace = self.window_manager.active_workspace();
+        let visible: Vec<_> = self
+            .window_manager
+            .visible_toplevels_with_location()
+            .filter_map(|(toplevel, _)| {
+                let surface = toplevel.wl_surface().clone();
+                let (location, size) = self
+                    .window_manager
+                    .mapped_toplevel_drag_geometry(&surface)?;
+                let bounds = if surface == *dragged_surface {
+                    // XDG configure is asynchronous: the client's committed
+                    // geometry may still describe its pre-snap position here.
+                    snapped_bounds
+                } else {
+                    TileRect::new(location.0, location.1, size.0, size.1)?
+                };
+                Some((surface, bounds))
+            })
+            .collect();
+
+        // Only the just-placed window reserves its zone. Other visible
+        // windows are candidates to move into the remaining free zones, so
+        // their current locations must not suppress the suggestions.
+        let occupied = [snapped_bounds];
+        let candidates: Vec<_> = visible
+            .iter()
+            .enumerate()
+            .map(|(index, (_surface, bounds))| SnapAssistWindow {
+                id: format!("candidate-{index}"),
+                bounds: *bounds,
+            })
+            .collect();
+        let candidate_surfaces: Vec<_> = visible
+            .iter()
+            .enumerate()
+            .map(|(index, (surface, bounds))| {
+                (format!("candidate-{index}"), surface.clone(), *bounds)
+            })
+            .collect();
+
+        let Some(dragged_index) = visible
+            .iter()
+            .position(|(surface, _)| surface == dragged_surface)
+        else {
+            self.snap_assist = None;
+            self.request_all_output_frames();
+            return;
+        };
+        let dragged_id = format!("candidate-{dragged_index}");
+
+        let offer = SnapAssistOffer::new(preset, output, gap, &occupied, &candidates, &dragged_id);
+        let retained_candidates = candidate_surfaces
+            .into_iter()
+            .filter(|(id, _, _)| offer.windows.iter().any(|candidate| candidate == id))
+            .collect();
+
+        self.snap_assist =
+            SnapAssistSession::new(output_id, output, workspace, offer, retained_candidates);
+        self.request_all_output_frames();
+    }
+}
+
+impl AureaCompositor {
+    /// Routes a pointer hit to a zone or commits the selected candidate.
+    ///
+    /// Clicking a free zone changes the destination; clicking a candidate
+    /// applies that candidate to the currently selected zone.
+    pub(super) fn select_snap_assist_at(&mut self, x: i32, y: i32) -> bool {
+        let Some(select_candidate) = self
+            .snap_assist
+            .as_mut()
+            .and_then(|session| session.select_at(x, y))
+        else {
+            return false;
+        };
+        if select_candidate {
+            self.apply_snap_assist_selection()
+        } else {
+            self.request_all_output_frames();
+            true
+        }
+    }
+
+    /// Dismisses the current offer without changing any window geometry.
+    pub(super) fn dismiss_snap_assist(&mut self) -> bool {
+        let dismissed = self.snap_assist.take().is_some();
+        if dismissed {
+            self.request_all_output_frames();
+        }
+        dismissed
+    }
+
+    /// Moves keyboard focus through the current offer without committing it.
+    pub(super) fn move_snap_assist_focus(
+        &mut self,
+        zone_delta: isize,
+        window_delta: isize,
+    ) -> bool {
+        let changed = self
+            .snap_assist
+            .as_mut()
+            .is_some_and(|session| session.move_focus(zone_delta, window_delta));
+        if changed {
+            self.request_all_output_frames();
+        }
+        changed
+    }
+
+    /// Applies the currently focused window/zone pair if the offer is still valid.
+    pub(super) fn apply_snap_assist_selection(&mut self) -> bool {
+        let Some(session) = self.snap_assist.take() else {
+            return false;
+        };
+        if session.workspace != self.window_manager.active_workspace() {
+            self.request_all_output_frames();
+            return false;
+        }
+
+        let Some((surface, zone)) = session.selected_surface_and_zone() else {
+            self.snap_assist = Some(session);
+            return false;
+        };
+        let output_is_current = self
+            .output_manager
+            .registry()
+            .get(session.output_id)
+            .filter(|output| output.is_enabled())
+            .and_then(|output| {
+                let bounds = self
+                    .output_manager
+                    .logical_bounds(output.id())
+                    .ok()
+                    .flatten()?;
+                let origin = bounds.origin();
+                let size = bounds.size();
+                TileRect::new(origin.x, origin.y, size.width, size.height)
+            })
+            == Some(session.output);
+        if !output_is_current {
+            self.request_all_output_frames();
+            return false;
+        }
+        let still_visible = self
+            .window_manager
+            .visible_toplevels_with_location()
+            .any(|(toplevel, _)| toplevel.wl_surface() == &surface);
+        let still_on_output = self
+            .window_manager
+            .mapped_toplevel_drag_geometry(&surface)
+            .and_then(|(location, size)| TileRect::new(location.0, location.1, size.0, size.1))
+            .is_some_and(|bounds| {
+                bounds.x < session.output.x.saturating_add(session.output.width)
+                    && session.output.x < bounds.x.saturating_add(bounds.width)
+                    && bounds.y < session.output.y.saturating_add(session.output.height)
+                    && session.output.y < bounds.y.saturating_add(bounds.height)
+            });
+
+        if !still_visible || !still_on_output || !output_is_current {
+            self.request_all_output_frames();
+            return false;
+        }
+
+        let applied = self.window_manager.set_toplevel_geometry(
+            &surface,
+            (zone.x, zone.y),
+            (zone.width, zone.height),
+        );
+        self.request_all_output_frames();
+        applied
+    }
+}

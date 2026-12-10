@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# AureaOS — Aurea Terminal VT Adapter
+# Copyright (C) 2026 Alessandro Ceccarelli
+
+[package]
+name = "aurea-terminal-vt"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "Renderer-independent VT protocol adapter for Aurea Terminal"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+vte = "=0.15.0"

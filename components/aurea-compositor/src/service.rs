@@ -1,0 +1,158 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Aurea Compositor
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Adapter between the shared desktop API and the native Wayland server.
+
+use std::io;
+
+use aurea_desktop_api::{
+    CompositorCreateInfo, CompositorFactory, CompositorService, ShutdownSignal,
+    desktop::DesktopTrashState, keyboard::KeyboardLayoutId,
+};
+
+use crate::WaylandServer;
+
+/// Default Wayland display socket shared with native desktop clients.
+pub const DEFAULT_WAYLAND_DISPLAY_NAME: &str = "wayland-0";
+
+/// Default libseat seat used by the native desktop session.
+pub const DEFAULT_WAYLAND_SEAT_NAME: &str = "seat0";
+
+/// Configuration and factory for the native Wayland compositor.
+#[derive(Clone, Debug)]
+pub struct WaylandCompositorFactory {
+    socket_name: String,
+    seat: String,
+    keyboard_layout: Option<KeyboardLayoutId>,
+    initial_trash_state: Option<DesktopTrashState>,
+    initial_wallpaper: Option<(
+        crate::desktop::WallpaperAsset,
+        crate::desktop::WallpaperFitMode,
+    )>,
+    initial_workspace_wallpapers: Option<
+        [(
+            crate::desktop::WallpaperAsset,
+            crate::desktop::WallpaperFitMode,
+        ); 4],
+    >,
+}
+
+impl WaylandCompositorFactory {
+    /// Creates a factory with the requested Wayland socket and seat.
+    pub fn new(socket_name: impl Into<String>, seat: impl Into<String>) -> Self {
+        Self {
+            socket_name: socket_name.into(),
+            seat: seat.into(),
+            keyboard_layout: None,
+            initial_trash_state: None,
+            initial_wallpaper: None,
+            initial_workspace_wallpapers: None,
+        }
+    }
+
+    /// Supplies the initial Trash state captured by the desktop composition root.
+    pub fn with_trash_state(mut self, state: DesktopTrashState) -> Self {
+        self.initial_trash_state = Some(state);
+        self
+    }
+
+    /// Applies the user's initial wallpaper selection and fit policy.
+    pub fn with_wallpaper(
+        mut self,
+        asset: crate::desktop::WallpaperAsset,
+        fit_mode: crate::desktop::WallpaperFitMode,
+    ) -> Self {
+        self.initial_wallpaper = Some((asset, fit_mode));
+        self
+    }
+
+    /// Applies independent initial wallpapers to the four virtual workspaces.
+    pub fn with_workspace_wallpapers(
+        mut self,
+        wallpapers: [(
+            crate::desktop::WallpaperAsset,
+            crate::desktop::WallpaperFitMode,
+        ); 4],
+    ) -> Self {
+        self.initial_workspace_wallpapers = Some(wallpapers);
+        self
+    }
+
+    /// Uses a persisted user-selected keyboard layout for the session.
+    pub fn with_keyboard_layout(mut self, layout: KeyboardLayoutId) -> Self {
+        self.keyboard_layout = Some(layout);
+        self
+    }
+}
+
+impl Default for WaylandCompositorFactory {
+    fn default() -> Self {
+        Self::new(DEFAULT_WAYLAND_DISPLAY_NAME, DEFAULT_WAYLAND_SEAT_NAME)
+    }
+}
+
+impl CompositorFactory for WaylandCompositorFactory {
+    fn create(&self, info: CompositorCreateInfo) -> io::Result<Box<dyn CompositorService>> {
+        let CompositorCreateInfo {
+            display_color,
+            dock_presentation,
+            interactions,
+            touchpad_settings,
+            pointer_settings,
+            desktop_pointer_behavior,
+            tiling_settings,
+            text_insertion,
+            clipboard,
+        } = info;
+
+        let mut server = WaylandServer::new_with_primary_drm(
+            &self.socket_name,
+            &self.seat,
+            display_color,
+            dock_presentation,
+            interactions,
+            touchpad_settings,
+            pointer_settings,
+            desktop_pointer_behavior,
+            tiling_settings,
+            text_insertion,
+            clipboard,
+        )?;
+        if let Some(state) = self.initial_trash_state {
+            server.set_trash_state(state);
+        }
+        if let Some((asset, fit_mode)) = self.initial_wallpaper.clone() {
+            server.set_wallpaper(asset, fit_mode);
+        }
+        if let Some(wallpapers) = self.initial_workspace_wallpapers.clone() {
+            server.set_workspace_wallpapers(wallpapers);
+        }
+        if let Some(layout) = self.keyboard_layout.as_ref()
+            && let Err(error) = server.set_keyboard_layout(layout)
+        {
+            eprintln!(
+                "AureaOS: saved keyboard layout could not be applied; keeping the default XKB layout: {error}"
+            );
+        }
+
+        Ok(Box::new(WaylandCompositorService { server }))
+    }
+}
+
+/// Native Wayland server implementing the shared compositor contract.
+struct WaylandCompositorService {
+    server: WaylandServer,
+}
+
+impl CompositorService for WaylandCompositorService {
+    fn take_trusted_input_method_connection(&mut self) -> Option<std::os::unix::net::UnixStream> {
+        self.server.take_trusted_input_method_connection()
+    }
+
+    fn run(&mut self, shutdown: &ShutdownSignal) -> io::Result<()> {
+        let shutdown_flag = shutdown.atomic_flag();
+        self.server.run(&shutdown_flag)
+    }
+}

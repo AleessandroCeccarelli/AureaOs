@@ -1,0 +1,80 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Start the native desktop and leave failures visible to systemd/journald.
+# Do not replace a failed compositor with an interactive shell: that masks
+# the service failure and makes the boot appear stuck in an unexplained loop.
+
+set -u
+
+logger --tag aurea-live-session -- "Starting native Wayland desktop on seat0/tty1" || true
+
+# Most systems expose the primary DRM card almost immediately. Keep a short,
+# bounded allowance for slower firmware/driver initialization without making
+# a failed graphics boot look like an ordinary one-minute delay.
+has_drm_card() {
+    [ -d /dev/dri ] || return 1
+    for node in /dev/dri/card*; do
+        [ -c "$node" ] && return 0
+    done
+    return 1
+}
+
+waited=0
+while [ "$waited" -lt 80 ]; do
+    has_drm_card && break
+    sleep 0.25
+    waited=$((waited + 1))
+done
+
+if [ ! -d /dev/dri ]; then
+    message="No /dev/dri directory appeared within the 20-second startup window; the kernel has not exposed a DRM device."
+elif ! has_drm_card; then
+    message="No DRM card node appeared within the 20-second startup window; inspect kernel driver binding and DRM initialization."
+else
+    message=""
+fi
+
+# Device-node creation can precede completion of udev property assignment.
+# Smithay's primary_gpu(seat0) discovery depends on the completed udev view.
+# The service already orders after systemd-udev-trigger; this short settle is
+# only a final queue barrier, not a second long hardware startup wait.
+if [ -z "$message" ]; then
+    if ! command -v udevadm >/dev/null 2>&1; then
+        message="udevadm is unavailable; cannot confirm DRM device discovery is complete."
+    elif ! udevadm settle --timeout=5; then
+        message="udev did not finish processing device events within 5 seconds; refusing to start the compositor with an incomplete device inventory."
+    fi
+fi
+
+if [ -z "$message" ]; then
+    for node in /dev/dri/card*; do
+        [ -c "$node" ] || continue
+        properties="$(udevadm info --query=property --name="$node" 2>/dev/null | grep -E '^(ID_SEAT|ID_PATH|ID_FOR_SEAT)=' | tr '\n' ' ' || true)"
+        logger --tag aurea-live-session -- "DRM device $node udev properties: ${properties:-none reported}" || true
+    done
+fi
+
+# AureaOS currently requires a physical DRM/KMS device. Do not start the
+# compositor without one: it cannot create a GLES presenter, and doing so
+# only obscures the original boot failure with a secondary initialization error.
+if [ -n "$message" ]; then
+    logger --priority err --tag aurea-live-session -- "$message" || true
+    printf '\n%s\n' "$message" > /dev/tty 2>/dev/null || true
+    exit 1
+fi
+
+if /usr/bin/aurea-desktop; then
+    status=0
+else
+    status=$?
+fi
+
+if [ "$status" -eq 0 ]; then
+    logger --tag aurea-live-session -- "AureaOS desktop session stopped cleanly" || true
+else
+    message="AureaOS compositor stopped with exit status ${status}; inspect this boot's aurea-desktop.service journal for the first DRM/GBM/EGL/GLES error."
+    logger --priority err --tag aurea-live-session -- "$message" || true
+    printf '\n%s\n' "$message" > /dev/tty 2>/dev/null || true
+fi
+
+exit "$status"

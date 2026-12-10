@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# AureaOS — Aurea Compositor
+# Copyright (C) 2026 Alessandro Ceccarelli
+
+[package]
+name = "aurea-compositor"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "Native Wayland compositor for AureaOS"
+license = "GPL-3.0-or-later"
+
+[features]
+default = []
+# Native Smithay GLES2/EGL rendering. OpenGL ES is the sole compositor renderer.
+gles = ["smithay/backend_egl", "smithay/renderer_gl"]
+heif = ["aurea-media/heif"]
+
+# Native Linux desktop backend.
+# DRM/KMS manages physical displays; GBM allocates presentation buffers.
+# Smithay GLES2/EGL is the sole hardware rendering API.
+# libinput, Udev and libseat provide input, device discovery and session access.
+drm = [
+    "smithay/backend_drm",
+    "smithay/backend_gbm",
+    "smithay/backend_libinput",
+    "dep:udev",
+    "smithay/backend_udev",
+    "smithay/backend_session_libseat",
+    "gles",
+]
+
+
+[dependencies]
+aurea-desktop-api = { path = "../aurea-desktop-api" }
+aurea-text-services = { path = "../aurea-text-services" }
+aurea-human-interfaces = { path = "../aurea-human-interfaces" }
+aurea-media = { path = "../aurea-media" }
+aurea-terminal-screen = { path = "../aurea-terminal-screen" }
+freetype-rs = "=0.38.0"
+fontdue = { version = "=0.9.3", default-features = false, features = ["std", "simd"] }
+rustybuzz = { version = "=0.14.1", default-features = false, features = ["std"] }
+unicode-segmentation = "=1.12.0"
+unicode-bidi = "=0.3.18"
+tracing = "0.1"
+sha2 = "0.11"
+toml = "1.2"
+serde = { version = "1", features = ["derive"] }
+udev = { version = "0.9", optional = true }
+libc = "0.2"
+
+[dependencies.smithay]
+git = "https://github.com/AleessandroCeccarelli/smithay"
+rev = "a0dac56eee7ff361dd707c64f987fd7feb24b210"
+default-features = false
+features = ["wayland_frontend", "desktop"]

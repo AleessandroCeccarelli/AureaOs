@@ -1,0 +1,24 @@
+
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# AureaOS — Aurea Desktop
+# Copyright (C) 2026 Alessandro Ceccarelli
+
+[package]
+name = "aurea-desktop"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "Desktop entry point and composition root for AureaOS"
+license = "GPL-3.0-or-later"
+
+[features]
+default = []
+# Enable decoder-only HEIC/AVIF support in the production desktop image.
+heif = ["aurea-compositor/heif"]
+
+[dependencies]
+aurea-desktop-api = { path = "../aurea-desktop-api" }
+aurea-human-interfaces = { path = "../aurea-human-interfaces" }
+aurea-shell = { path = "../aurea-shell" }
+aurea-compositor = { path = "../aurea-compositor", features = ["drm"] }
