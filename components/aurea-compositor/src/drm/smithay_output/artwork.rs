@@ -75,7 +75,7 @@ impl SmithayDrmOutput {
         // Stretch a compact strip across the output while compensating its
         // horizontal corner radius so the final logical radius stays circular.
         let texture_width = 256_u32;
-        let texture_height = render_height.min(256).max(1);
+        let texture_height = render_height.clamp(1, 256);
         let radius_x = (f64::from(dock.corner_radius) * scale * f64::from(texture_width)
             / f64::from(render_width)) as f32;
         let radius_y = (f64::from(dock.corner_radius) * scale * f64::from(texture_height)
