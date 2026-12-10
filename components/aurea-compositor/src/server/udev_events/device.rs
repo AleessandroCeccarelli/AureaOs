@@ -116,7 +116,7 @@ fn retry_queued_device_changes(state: &mut WaylandState) {
 
 /// Registers discovery metadata once, then integrates the opened device if the
 /// seat is active. Open failures are non-fatal so unrelated GPUs keep running.
-
+///
 /// Processes DRM notifier events through one shared presentation lifecycle.
 ///
 /// Startup and hot-plug registration both use this handler so VBlank
