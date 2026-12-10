@@ -33,6 +33,7 @@ impl EdidInfo {
         if bytes
             .as_chunks::<128>()
             .0
+            .iter()
             .any(|block| block.iter().fold(0_u8, |sum, byte| sum.wrapping_add(*byte)) != 0)
         {
             return None;
