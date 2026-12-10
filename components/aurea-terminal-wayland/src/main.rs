@@ -128,7 +128,7 @@ impl TerminalWindow {
                 wl_shm::Format::Argb8888,
             )?,
         };
-        for pixel in canvas.chunks_exact_mut(4) {
+        for pixel in canvas.as_chunks_mut::<4>().0 {
             let rgba: &mut [u8; 4] = pixel.try_into()?;
             *rgba = [18, 19, 21, 255];
         }
