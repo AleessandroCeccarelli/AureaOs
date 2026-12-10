@@ -5,6 +5,8 @@
 
 //! Bounds the number of protocol objects owned by each Wayland client.
 
+use std::cmp::Reverse;
+
 use smithay::reexports::wayland_server::{DisplayHandle, backend::DisconnectReason};
 
 const MAX_OBJECTS_PER_CLIENT: usize = 2048;
@@ -41,7 +43,7 @@ fn select_clients_to_disconnect<Client>(mut counts: Vec<(Client, usize)>) -> Vec
     let mut total = counts
         .iter()
         .fold(0usize, |sum, (_, count)| sum.saturating_add(*count));
-    counts.sort_by(|left, right| right.1.cmp(&left.1));
+    counts.sort_by_key(|(_, count)| Reverse(*count));
 
     let mut disconnected = Vec::new();
     for (client_id, count) in counts {
