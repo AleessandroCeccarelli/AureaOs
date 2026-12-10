@@ -19,5 +19,6 @@ pub enum FontServiceError {
     CatalogUnavailable,
     FaceUnavailable,
     MissingGlyphCoverage,
+    EmptyGrapheme,
     ResourceLimit,
 }
