@@ -582,8 +582,21 @@ mod tests {
         let mut runtime = TerminalRuntime::spawn(Path::new("/bin/sh"), size, 16).unwrap();
         runtime.send_input(b"exit 9\n").unwrap();
 
-        // Let the shell exit without polling the runtime first.
-        std::thread::sleep(std::time::Duration::from_millis(50));
+        // Observe process termination at the session boundary without
+        // consuming the runtime's queued Exited event. This removes scheduler
+        // timing from the test while preserving the close-before-runtime-poll
+        // scenario the regression is intended to cover.
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        loop {
+            if runtime.session.try_wait().unwrap().is_some() {
+                break;
+            }
+            assert!(
+                std::time::Instant::now() < deadline,
+                "terminal child did not exit within the test deadline"
+            );
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
         runtime.close().unwrap();
 
         assert_eq!(runtime.exit().and_then(|exit| exit.code), Some(9));
