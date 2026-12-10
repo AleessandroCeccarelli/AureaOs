@@ -59,6 +59,11 @@ The architecture is modular: each component has a clear responsibility, and the 
 - Chords resolve to semantic commands and do not execute UI operations directly. Conflicts are rejected without changing the previous map. Super remains reserved for the desktop, and `Ctrl+C` without Shift continues to reach the shell as an interrupt.
 - The catalog and map are backend components: graphical menus are not connected yet, and there is no shortcut customization screen yet.
 
+- A single command dispatcher provides the semantic entry point for menus, keyboard shortcuts and the future command palette. The runtime executes tab creation/closing, cyclic tab navigation, scrollback clearing and font-size changes; typed effects are returned for window-level operations owned by the graphical frontend.
+- Clipboard adapters copy the active tab selection (including selections spanning scrollback), request paste as a non-blocking stream, and deliver collected text to the PTY using bracketed paste. Stream collection must stay on a worker and authorization errors are propagated.
+- Active output search is exposed through the dispatcher and the Screen model. The graphical results panel, match highlighting and navigation remain frontend responsibilities.
+- Font commands update the shared preference model in 1 pt steps within the 8–32 pt bounds. Persistent storage and immediate graphical application are still to be connected.
+
 ## How to use it
 
 This section will be completed alongside the final application interface and menus. The user guide will provide verified steps and shortcuts for:
