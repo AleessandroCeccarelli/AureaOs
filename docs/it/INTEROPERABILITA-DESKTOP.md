@@ -109,7 +109,7 @@ Un’integrazione non è completa solo perché compila. Deve dimostrare:
 - Gestione corretta del ciclo di vita, inclusi disconnessione, riavvio e rimozione.
 - Test del contratto pubblico.
 - Comportamento chiaro per l’utente e documentazione.
-- Nessuna dipendenza nascosta da X11, XWayland, OpenGL o da un altro ambiente desktop.
+- Nessuna dipendenza nascosta da X11, XWayland, stack OpenGL desktop legacy o da un altro ambiente desktop. Il renderer Smithay GLES2/EGL del compositor è una dipendenza esplicita della piattaforma.
 
 ## Riferimenti
 
