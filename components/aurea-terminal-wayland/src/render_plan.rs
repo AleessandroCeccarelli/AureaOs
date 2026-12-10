@@ -99,7 +99,7 @@ impl TerminalRenderPlan {
                         foreground: from_screen_color(style.foreground),
                         background: from_screen_color(style.background),
                         bold: style.bold,
-                        faint: style.faint,
+                        faint: cell.attributes.faint,
                         italic: style.italic,
                         underline: style.underline,
                         strike: style.strike,
