@@ -28,7 +28,7 @@ The architecture is modular: each component has a clear responsibility, and the 
 - Paste support, including bracketed-paste mode.
 - Incremental VT parsing across input chunks.
 - Text attributes and colors, alternate-screen modes, and memory-bounded scrollback.
-- Search, selection, and text export.
+- Search across shell output and retained scrollback, with navigable matches and renderer-independent coordinates; selection and text export.
 - OSC metadata for title, application name, working directory, and hyperlinks. Hyperlinks are never opened automatically.
 - Bounded in-memory session history with conservative filtering of commands that appear to contain secrets.
 - Local command and filesystem path completion providers.
