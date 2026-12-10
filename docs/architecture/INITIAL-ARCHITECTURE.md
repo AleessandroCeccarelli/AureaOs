@@ -56,7 +56,7 @@ The target base is Fedora Linux 45, `x86_64`, using only the official Fedora 45 
 
 The repository contains a Fedora 45 KIWI NG Live image profile that builds the native AureaOS desktop into the Live root.
 
-This bootstrap is not a complete or bootable AureaOS image and does not yet configure the final installed filesystem.
+**Historical status at the time this section was written:** the bootstrap had not yet produced a complete or bootable AureaOS image and did not configure the final installed filesystem. This statement is superseded by the 7–8 December 2026 Lenovo desktop session recorded in the document banner and current rendering/roadmap documentation; that later observation does not, by itself, certify the current ISO artifact or installed-system layout.
 
 Aurea Time is planned to own backup and restore. AureaOS will not use Btrfs native snapshots as its backup and restore workflow.
 
