@@ -315,8 +315,23 @@ impl Grid {
         let start = self.index(self.cursor.row, 0);
         let cursor = self.index(self.cursor.row, self.cursor.column);
         let end = start + self.columns;
-        let range = match mode { 1 => start..=cursor, 2 => start..end, _ => cursor..end };
-        for index in range { self.cells[index] = Cell::blank(self.attributes); }
+        match mode {
+            1 => {
+                for index in start..=cursor {
+                    self.cells[index] = Cell::blank(self.attributes);
+                }
+            }
+            2 => {
+                for index in start..end {
+                    self.cells[index] = Cell::blank(self.attributes);
+                }
+            }
+            _ => {
+                for index in cursor..end {
+                    self.cells[index] = Cell::blank(self.attributes);
+                }
+            }
+        }
     }
 
     pub fn erase_display(&mut self, mode: u16) {
