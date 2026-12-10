@@ -59,11 +59,11 @@ impl TerminalClipboard {
     /// Publish UTF-8 text through the system clipboard service.
     ///
     /// The provider owns the source after publication and streams it on demand.
-    pub fn copy_text(&self, text: impl Into<String>) -> Result<(), ClipboardError> {
-        let bytes: Arc<[u8]> = Arc::from(text.into().into_bytes());
-        if bytes.len() > MAX_TERMINAL_CLIPBOARD_TEXT_BYTES {
+    pub fn copy_text(&self, text: &str) -> Result<(), ClipboardError> {
+        if text.len() > MAX_TERMINAL_CLIPBOARD_TEXT_BYTES {
             return Err(ClipboardError::TransferTooLarge);
         }
+        let bytes: Arc<[u8]> = Arc::from(text.as_bytes());
 
         let mime_type = ClipboardMimeType::new(TEXT_MIME_TYPES[0])?;
         let offer = ClipboardWriteOffer::new(vec![mime_type])?;
