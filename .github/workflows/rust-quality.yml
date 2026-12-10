@@ -1,7 +1,5 @@
 
-    needs: prepare-workspace-metadata
-    needs: prepare-workspace-metadata
-    needs: prepare-workspace-metadataname: AureaOS Rust Quality
+name: AureaOS Rust Quality
 
 on:
   workflow_dispatch:
@@ -70,6 +68,7 @@ jobs:
           fi
 
   msrv:
+    needs: prepare-workspace-metadata
     name: Minimum supported Rust version (1.85.0)
     runs-on: ubuntu-24.04
     container:
@@ -96,14 +95,17 @@ jobs:
         run: cargo check --locked --workspace --all-targets
 
   rust-format:
+    needs: prepare-workspace-metadata
     name: Rust formatting
     runs-on: ubuntu-24.04
     container:
       image: fedora:45
     timeout-minutes: 20
     steps:
-      - name: Check out AureaOS
+      - name: Check out AureaOS branch
         uses: actions/checkout@v6
+        with:
+          ref: ${{ github.ref_name }}
 
       - name: Install stable Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -131,6 +133,7 @@ jobs:
           fi
 
   rust-quality:
+    needs: prepare-workspace-metadata
     name: Workspace tests and DRM/GLES compilation
     runs-on: ubuntu-24.04
     container:
@@ -145,8 +148,10 @@ jobs:
           dnf -y install mesa-libEGL-devel mesa-libGLES-devel
           dnf -y install libdrm-devel libgbm-devel libdisplay-info-devel freetype-devel turbojpeg-devel
 
-      - name: Check out AureaOS
+      - name: Check out AureaOS branch
         uses: actions/checkout@v6
+        with:
+          ref: ${{ github.ref_name }}
 
       - name: Install stable Rust toolchain
         uses: dtolnay/rust-toolchain@stable
