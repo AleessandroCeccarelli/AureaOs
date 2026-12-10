@@ -32,6 +32,11 @@ Le versioni italiane sono pensate per facilitare la collaborazione e la revision
 - [Avvio GRUB2 e dracut Live](AVVIO-GRUB2-DRACUT.md)
 - [Scelta di Btrfs e layout del disco di sistema](PROGETTAZIONE-BTRFS-E-RIPRISTINO.md)
 
+## Applicazioni
+
+- [Aurea Terminal — guida e architettura (italiano)](../apps/aurea-terminal/README.it.md)
+- [Aurea Terminal — guide and architecture (English)](../apps/aurea-terminal/README.en.md)
+
 ## Percorso e stato del progetto
 
 - [Roadmap](ROADMAP.md)
