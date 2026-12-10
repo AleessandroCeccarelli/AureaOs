@@ -94,9 +94,7 @@ The desktop has been observed running on physical Lenovo hardware. Full input be
 
 ### OpenGL ES and EGL
 
-OpenGL ES 2 through EGL is the selected baseline rendering path for the AureaOS compositor, using Smithay's maintained GL renderer and Fedora/Mesa. The desktop remains Wayland-only; choosing GLES does not introduce X11 or XWayland.
-
-OpenGL ES 2 through EGL is the exclusive hardware rendering path for the AureaOS compositor, using Smithay's GLES renderer and the Fedora Mesa stack. The project does not define a parallel graphics API or a software-rendering fallback.
+OpenGL ES 2 through EGL, using Smithay's maintained GLES renderer and Fedora/Mesa, is the exclusive hardware rendering and presentation path for the AureaOS compositor. The desktop remains Wayland-only; choosing GLES does not introduce X11 or XWayland. The project does not define a parallel graphics API or a software-rendering fallback.
 
 The compositor source of truth is the Smithay GLES2/EGL path. Keep the build, package set, shaders, features and runtime checks aligned with OpenGL ES/EGL. Preserve DRM/KMS, GBM, DMA-BUF and synchronization only where required by the active GLES presentation path.
 
