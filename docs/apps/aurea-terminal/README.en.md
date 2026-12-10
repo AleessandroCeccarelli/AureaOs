@@ -89,3 +89,16 @@ Development is taking place on the `feature/aurea-terminal-development` branch. 
 ## Documentation layout
 
 Each AureaOS application is documented under `docs/apps/<app-name>/`, with Italian and English versions maintained together. This directory can also contain application-specific user guides and technical notes as they become useful.
+
+
+## Native Wayland window and graphical presentation
+
+The selected architecture is **Smithay Client Toolkit (SCTK) 0.21.1** for the native Wayland client, isolated in a dedicated `aurea-terminal-wayland` crate. SCTK is a client toolkit built on `wayland-client`: it is not the Smithay compositor and does not replace AureaOS's compositor.
+
+The `aurea-terminal-app` controller remains toolkit-independent. The Wayland layer will own connection, xdg-toplevel window lifecycle, configure and resize handling, input, focus, frames and surface lifecycle. Rendering, typography, terminal grid, decorations, tabs, menus and settings remain AureaOS modules using Human Interfaces contracts. GTK and Qt will not be introduced.
+
+SCTK is aligned with the Wayland generation already used by the project: `wayland-client 0.31.14` and Calloop 0.14. Its dependency will be pinned exactly to `=0.21.1` to avoid implicit upgrades. SCTK is not a renderer or a complete widget toolkit; those responsibilities remain explicitly ours. Terminal runs as a normal unprivileged Wayland client and will not access DRM/KMS, libseat or Smithay server-side APIs directly.
+
+The first milestone is a native window with correct configure/close/teardown handling, HiDPI geometry and non-blocking dispatch. PTY, completion and Clipboard collection continue to use bounded work or background workers. The UI will then be composed as separate modules: window chrome, tab strip, terminal surface, menus/command palette, search and settings. None of these parts will be described as complete before real integration.
+
+For detailed boundaries, compatibility and implementation sequence, see `docs/architecture/AUREA-TERMINAL-IMPLEMENTATION.md`.
