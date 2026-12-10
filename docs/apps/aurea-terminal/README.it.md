@@ -112,3 +112,6 @@ Il livello Wayland ora centralizza in moduli separati i token visivi e la geomet
 
 
 La struttura della chrome è centralizzata in `layout.rs`: titlebar, menu, tab strip, dimensioni dei controlli, raggi e allocazione dell'area terminale. L'ordine dei menu è File, Edit, View, Tabs, Help. Sono contratti logici per il renderer, non controlli grafici già attivi.
+
+
+Il modulo `render_plan.rs` collega lo snapshot immutabile dello screen model alla palette AureaOS e produce un piano di disegno limitato al viewport: righe con coordinate assolute, celle con colori e attributi risolti, celle wide/continuation preservate e cursore solo se visibile. Non rasterizza ancora i caratteri né crea buffer Wayland: shaping, emoji, composizione pixel e presentazione restano responsabilità del renderer.
