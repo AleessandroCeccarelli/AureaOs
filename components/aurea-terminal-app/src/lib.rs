@@ -9,7 +9,8 @@
 //! adapter can consume its snapshots and effects without owning PTYs.
 
 use std::collections::HashMap;
-use std::sync::Arc;
+use std::sync::{Arc, mpsc};
+use std::thread::{self, JoinHandle};
 
 use aurea_desktop_api::clipboard::{ClipboardError, ClipboardProvider, ClipboardReadStream};
 use aurea_terminal_core::{KeyCode, KeyModifiers, TerminalSize};
@@ -51,6 +52,37 @@ impl From<TerminalCommandDispatchError> for TerminalApplicationError {
 pub struct TerminalTabPresentationState {
     pub selection: Option<TerminalSelection>,
     pub viewport: TerminalViewport,
+}
+
+/// A paste request is pinned to the tab that was active when the user invoked it.
+pub struct TerminalPasteRequest {
+    target: TerminalSessionId,
+    stream: ClipboardReadStream,
+}
+
+/// Clipboard text collected off the UI thread, still targeted at its originating tab.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TerminalPastePayload {
+    pub target: TerminalSessionId,
+    pub text: String,
+}
+
+impl TerminalPasteRequest {
+    /// Collect clipboard chunks on a dedicated worker and return a receiver
+    /// that the UI can poll without blocking its event loop.
+    pub fn collect_on_worker(self)
+        -> std::io::Result<mpsc::Receiver<Result<TerminalPastePayload, ClipboardError>>>
+    {
+        let (sender, receiver) = mpsc::sync_channel(1);
+        thread::Builder::new()
+            .name("aurea-terminal-clipboard-paste".into())
+            .spawn(move || {
+                let result = TerminalClipboard::collect_text(self.stream)
+                    .map(|text| TerminalPastePayload { target: self.target, text });
+                let _ = sender.send(result);
+            })?;
+        Ok(receiver)
+    }
 }
 
 /// One application controller corresponds to one native terminal window.
@@ -217,16 +249,19 @@ impl AureaTerminalApplication {
     }
 
     /// Begin paste without blocking. Collect this stream on a worker.
-    pub fn request_paste(&self) -> Result<ClipboardReadStream, ClipboardError> {
-        self.clipboard.as_ref()
+    pub fn request_paste(&self) -> Result<TerminalPasteRequest, ClipboardError> {
+        let target = self.sessions.active_id().ok_or(ClipboardError::ProviderUnavailable)?;
+        let stream = self.clipboard.as_ref()
             .ok_or(ClipboardError::ProviderUnavailable)?
-            .request_text_paste()
+            .request_text_paste()?;
+        Ok(TerminalPasteRequest { target, stream })
     }
 
-    /// Deliver text collected on a worker to the active PTY.
-    pub fn paste_collected_text(&self, text: &str) -> Result<bool, TerminalRuntimeError> {
-        let Some(runtime) = self.sessions.active() else { return Ok(false); };
-        runtime.paste(text)?;
+    /// Deliver worker-collected text to the tab that originally requested it.
+    /// If that tab has since closed, no other tab receives the clipboard data.
+    pub fn deliver_paste(&self, payload: TerminalPastePayload) -> Result<bool, TerminalRuntimeError> {
+        let Some(runtime) = self.sessions.get(payload.target) else { return Ok(false); };
+        runtime.paste(&payload.text)?;
         Ok(true)
     }
 
