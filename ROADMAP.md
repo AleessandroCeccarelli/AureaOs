@@ -8,6 +8,14 @@ AureaOS Roma 1.0 targets Fedora Linux 45, `amd64` (x86-64).
 
 AureaOS uses Fedora as its platform foundation (kernel, drivers, firmware, Mesa, services and repositories). The Rust desktop environment, UI toolkit, controls, system functions, core applications and product identity are developed and maintained by AureaOS. No GNOME, KDE Plasma, Xfce or other desktop-environment framework is a runtime dependency.
 
+## Current implementation checkpoint — 10 December 2026
+
+The desktop has been observed running on physical Lenovo hardware during the December 7–8 session, with no visible flicker and working keyboard entry points for the Launcher. This supersedes older roadmap entries that describe the desktop as not yet visible. The observation does not certify every desktop interaction or every ISO revision. Open desktop work includes contextual-menu actions, correct single-tap touchpad behavior, Launcher redesign/interactions, Dock completion, and tiling/window interaction validation.
+
+Aurea Terminal is being developed on `feature/aurea-terminal-development`. Its backend work now includes modular PTY/runtime and screen foundations, scrollback, selection/export, search primitives, completion, tab/session management, preferences, shared Clipboard integration, and semantic command/shortcut definitions. Native application UI, menu dispatch, settings UI, persistent preferences and integrated validation remain outstanding. Complete the implementation block before the agreed grouped test/correction pass. Do not treat backend catalogs as connected UI features.
+
+The 4–5 December delivery deadline and boot-failure statements in older entries are historical. The current priorities are desktop stability and interaction completion, Aurea Terminal completion, and repeatable boot/ISO validation tied to exact commits and artifacts.
+
 ## Product Direction
 
 The first release focuses on delivering a complete and coherent AureaOS desktop experience without attempting to develop every application from scratch.
