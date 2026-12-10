@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Shared Font Services
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Shared, renderer-independent font inventory and fallback contracts.
+//!
+//! This crate deliberately has no shaping, rasterization, Wayland or toolkit
+//! dependency. Backend-specific font objects stay inside renderer adapters.
+
+mod catalog;
+mod error;
+mod face;
+mod fallback;
+
+pub use catalog::{CatalogGeneration, FontCatalog, FontCatalogBuilder};
+pub use error::{FontServiceError, FontServiceResult};
+pub use face::{FontFaceHandle, FontFaceId, FontFaceInfo, FontFaceStyle, FontWeight};
+pub use fallback::{FallbackRequest, FallbackResult, FontRequest, MissingGlyphPolicy};
