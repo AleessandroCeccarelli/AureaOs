@@ -44,8 +44,11 @@ impl SessionHistory{
  pub fn clear(&self){self.lock().entries.clear();}
  pub fn set_limits(&self,max_entries:usize,max_command_bytes:usize){
   let mut s=self.lock();s.max_entries=max_entries.clamp(1,HARD_MAX_ENTRIES);s.max_command_bytes=max_command_bytes.clamp(1,HARD_MAX_COMMAND_BYTES);
-  while s.entries.len()>s.max_entries{s.entries.pop_front();}
-  let max=s.max_command_bytes;s.entries.retain(|e|e.command.len()<=max);
+  let max=s.max_command_bytes;
+  s.entries.retain(|entry| entry.command.len() <= max);
+  while s.entries.len() > s.max_entries {
+   s.entries.pop_front();
+  }
  }
  pub fn len(&self)->usize{self.lock().entries.len()}
  pub fn is_empty(&self)->bool{self.len()==0}
