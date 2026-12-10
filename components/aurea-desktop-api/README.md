@@ -10,12 +10,11 @@ It must remain independent of Smithay, the compositor renderer, and any particul
 
 - `ai`: provider-neutral Aurea Intelligence provider identifiers, per-user provider profile/status metadata and default-provider selection contracts. Credential material is intentionally excluded.
 - `language`: shared writing-language catalog for the seven initial locales, spellcheck and dictionary request/result types, personal-dictionary change requests and typed service errors. These are API contracts, not an implemented dictionary engine or service.
-- `application`: application API version, application identity, declared capabilities, manifest validation, bounded capability requests, broker decisions, grant records, an authenticated-caller contract and a deny-by-default policy evaluator application-scoped grant repository contract, a process-local development repository adapter, policy/consent/storage orchestration service with per-operation grant verification, and authenticated notification and window-management adapters that enforce their respective capabilities before delegation, trusted D-Bus caller identity resolution boundary and authenticated session-end grant cleanup.
+- `application`: application API version, application identity, declared capabilities, manifest validation, bounded capability requests, broker decisions, grant records, authenticated-caller contracts, deny-by-default policy evaluation, application-scoped grant repository contracts, a process-local development repository adapter, policy/consent/storage orchestration with per-operation grant verification, authenticated notification and window-management adapters, trusted D-Bus caller-identity resolution boundaries, and authenticated session-end grant cleanup.
 - `appearance`: shared appearance and accessibility preference contracts.
 - `notifications`: typed notification requests, notification-center policy and Do Not Disturb contracts.
 - `credentials`: mediated WebAuthn/passkey assertion request and result contracts; private key material is never exposed.
 - `windows`: application window-management intent contracts.
-- `appearance`: system appearance and accessibility preference contracts.
 - Other modules define the existing desktop, display, input, keyboard, power, time and tiling contracts.
 
 ## Application contract example
