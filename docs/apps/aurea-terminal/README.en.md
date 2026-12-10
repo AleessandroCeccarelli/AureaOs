@@ -118,3 +118,6 @@ The `render_plan.rs` module bridges immutable screen snapshots to the AureaOS pa
 
 
 The `software_renderer.rs` module composes a CPU RGBA frame with a 64 MiB allocation cap, clipping, cell backgrounds, glyph alpha coverage, decorations and an outline cursor. Character rasterization is supplied through the `GlyphRasterizer` contract: no fake font has been introduced and no typography engine has been selected yet. The next step must connect AureaOS text/font services or a compatible shaping and rasterization backend, including fallback fonts and color emoji. Wayland SHM buffers, window chrome, shadows, blur, selection and search overlays are not implemented yet.
+
+
+The `shm_buffer.rs` module defines shared-buffer lifecycle policy: validated dimensions and stride, a 64 MiB cap, at most three slots, generation-tagged leases and release only from the matching compositor callback. Redraw requests are coalesced while a frame callback is pending. Initial formats are ARGB8888 and XRGB8888; the adapter must explicitly convert the renderer's RGBA byte order. wl_shm/mmap creation, wl_buffer objects, attach/commit and Wayland listeners are not implemented yet.
