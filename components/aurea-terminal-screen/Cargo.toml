@@ -7,6 +7,7 @@
 name = "aurea-terminal-screen"
 version = "0.1.0"
 edition = "2024"
+rust-version.workspace = true
 description = "Renderer-independent terminal grid, cells and scrollback for AureaOS"
 license = "GPL-3.0-or-later"
 
