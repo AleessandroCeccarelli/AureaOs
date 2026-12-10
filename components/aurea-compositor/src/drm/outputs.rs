@@ -155,7 +155,6 @@ pub fn register_drm_output_descriptors(
 /// Reconciles a device's existing output IDs with its current connector set.
 ///
 /// OutputManager preserves positions and user configuration for retained IDs.
-
 pub fn reconcile_drm_outputs(
     device: &DrmDevice,
     manager: &mut OutputManager,
