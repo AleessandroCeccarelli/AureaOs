@@ -6,7 +6,7 @@
 
 Questo registro è la fonte ingegneristica per librerie, pacchetti di sistema, crate Rust, strumenti e servizi runtime usati o valutati da AureaOS.
 
-**Fedora Linux 45, x86_64, è sia la piattaforma di destinazione sia l'ambiente di build previsto per Roma 1.0.** Il desktop proprietario resta Rust, Wayland-only e basato su Smithay, con Smithay GLES2/EGL come unico renderer e percorso di presentazione; non è previsto un fallback software. Non sono previsti server X11, XWayland, GNOME, KDE o Xfce.
+**Fedora Linux 45, x86_64, è sia la piattaforma di destinazione sia l'ambiente di build previsto per Roma 1.0.** Il desktop sviluppato da AureaOS resta Rust, Wayland-only e basato su Smithay, con Smithay GLES2/EGL come unico renderer e percorso di presentazione; non è previsto un fallback software. Non sono previsti server X11, XWayland, GNOME, KDE o Xfce.
 
 Il registro distingue una scelta architetturale da un pacchetto effettivamente risolto, compilato, installato o testato. I valori non noti sono indicati come **Non verificato**.
 
@@ -30,7 +30,7 @@ AureaOS usa nome, grafica e identità di release propri. Non viene presentata co
 | Modulo Live initramfs | `dracut-kiwi-live` | Disponibile nei repository Fedora 45; boot Live non ancora provato |
 | Creazione ISO | `xorriso` | Dipendenza host prevista |
 | Verifica SquashFS | `squashfs-tools` | Dipendenza host prevista |
-| Chiavi di firma Fedora | `fedora-gpg-keys` | Dipendenza bootstrap immagine |
+| Chiavi di firma Fedora | `distribution-gpg-keys` | Dipendenza richiesta dalla descrizione di build immagine |
 
 Fonti:
 - https://packages.fedoraproject.org/pkgs/kiwi/kiwi-cli/fedora-45.html
