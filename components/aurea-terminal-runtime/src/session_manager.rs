@@ -150,6 +150,23 @@ impl TerminalSessionManager {
         Ok(id)
     }
 
+    /// Move a tab to a new display position without restarting its shell.
+    ///
+    /// The destination is clamped to the last valid position. The active tab
+    /// remains the same session even when its position changes.
+    pub fn reorder(
+        &mut self,
+        id: TerminalSessionId,
+        destination: usize,
+    ) -> Result<(), TerminalSessionManagerError> {
+        let source = self.tabs.iter().position(|tab| tab.id == id)
+            .ok_or(TerminalSessionManagerError::UnknownSession(id))?;
+        let tab = self.tabs.remove(source);
+        let destination = destination.min(self.tabs.len());
+        self.tabs.insert(destination, tab);
+        Ok(())
+    }
+
     /// Change the selected tab. Returns an error instead of silently
     /// selecting a different tab when the supplied identity is stale.
     pub fn activate(
