@@ -1,0 +1,183 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Aurea Terminal row/run text contract
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Aurea-owned contract between the terminal cell grid and a private font backend.
+//!
+//! The terminal grid remains authoritative. A backend receives contiguous,
+//! style-homogeneous cell runs and returns glyphs positioned in row-local
+//! 26.6 fixed-point pixel coordinates. It never owns terminal cursor,
+//! selection, cell backgrounds, row wrapping or window geometry.
+
+use crate::{Color, GlyphBitmap};
+
+/// Maximum number of leading cells accepted in one shaping run.
+pub const MAX_TEXT_RUN_CELLS: usize = 4096;
+/// Maximum UTF-8 bytes accepted in one shaping run (1 MiB).
+pub const MAX_TEXT_RUN_BYTES: usize = 1024 * 1024;
+
+/// Text direction requested for a run. Auto delegates paragraph/run analysis
+/// to the backend; the terminal still owns the visual row and cell mapping.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum TextDirection {
+    #[default]
+    Auto,
+    LeftToRight,
+    RightToLeft,
+}
+
+/// Resolved style shared by every cell in a shaping run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TextRunStyle {
+    pub foreground: Color,
+    pub bold: bool,
+    pub italic: bool,
+    pub faint: bool,
+}
+
+/// One leading terminal cell supplied to the shaper.
+///
+/// Continuation cells are intentionally omitted: a double-width leading cell
+/// has column_span = 2 and owns the corresponding two-column advance.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TextRunCell<'a> {
+    pub column: usize,
+    pub column_span: u8,
+    pub text: &'a str,
+}
+
+/// A contiguous sequence of terminal cells with identical shaping style.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TextRun<'a> {
+    pub row: usize,
+    pub start_column: usize,
+    pub direction: TextDirection,
+    pub style: TextRunStyle,
+    pub cells: Vec<TextRunCell<'a>>,
+}
+
+impl TextRun<'_> {
+    /// Validate bounded input, monotonic cell mapping and grapheme ownership.
+    ///
+    /// The screen model already stores one extended grapheme per leading cell.
+    /// This check prevents accidental empty cells, gaps, overlaps and
+    /// unbounded text from crossing the font-backend boundary.
+    pub fn validate(&self) -> Result<(), TextRunError> {
+        if self.cells.is_empty() || self.cells.len() > MAX_TEXT_RUN_CELLS {
+            return Err(TextRunError::InvalidCellCount);
+        }
+        let mut expected_column = self.start_column;
+        let mut total_bytes = 0usize;
+        for cell in &self.cells {
+            if cell.text.is_empty() || !matches!(cell.column_span, 1 | 2)
+                || cell.column != expected_column
+            {
+                return Err(TextRunError::InvalidCellMapping);
+            }
+            total_bytes = total_bytes.checked_add(cell.text.len())
+                .ok_or(TextRunError::TextTooLarge)?;
+            if total_bytes > MAX_TEXT_RUN_BYTES {
+                return Err(TextRunError::TextTooLarge);
+            }
+            expected_column = expected_column.checked_add(usize::from(cell.column_span))
+                .ok_or(TextRunError::InvalidCellMapping)?;
+        }
+        Ok(())
+    }
+
+    pub fn byte_len(&self) -> usize {
+        self.cells.iter().map(|cell| cell.text.len()).sum()
+    }
+
+    pub fn end_column(&self) -> Option<usize> {
+        self.cells.last().and_then(|cell| {
+            cell.column.checked_add(usize::from(cell.column_span))
+        })
+    }
+}
+
+/// Rasterized glyph positioned relative to the beginning of its terminal row.
+///
+/// Coordinates and advances use 26.6 fixed-point pixels to preserve
+/// subpixel shaping metrics. cluster_start/end are UTF-8 byte offsets into
+/// the concatenation of TextRunCell::text values and must cover complete
+/// grapheme boundaries; a ligature may cover multiple adjacent cells.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PositionedGlyph {
+    pub image: GlyphBitmap,
+    pub cluster_start: usize,
+    pub cluster_end: usize,
+    pub origin_x_26_6: i32,
+    pub origin_y_26_6: i32,
+    pub advance_x_26_6: i32,
+}
+
+/// Complete result for one shaped run.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ShapedTextRun {
+    pub glyphs: Vec<PositionedGlyph>,
+    pub advance_x_26_6: i32,
+}
+
+/// Failures detected before any font backend is invoked.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TextRunError {
+    InvalidCellCount,
+    InvalidCellMapping,
+    TextTooLarge,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn style() -> TextRunStyle {
+        TextRunStyle { foreground: Color::rgb(240, 240, 240), bold: false, italic: false, faint: false }
+    }
+
+    #[test]
+    fn accepts_contiguous_single_and_double_width_cells() {
+        let run = TextRun {
+            row: 3,
+            start_column: 2,
+            direction: TextDirection::Auto,
+            style: style(),
+            cells: vec![
+                TextRunCell { column: 2, column_span: 1, text: "A" },
+                TextRunCell { column: 3, column_span: 2, text: "界" },
+                TextRunCell { column: 5, column_span: 1, text: "B" },
+            ],
+        };
+        assert_eq!(run.validate(), Ok(()));
+        assert_eq!(run.end_column(), Some(6));
+        assert_eq!(run.byte_len(), 5);
+    }
+
+    #[test]
+    fn rejects_gaps_overlaps_and_invalid_spans() {
+        for cells in [
+            vec![TextRunCell { column: 1, column_span: 1, text: "A" }, TextRunCell { column: 3, column_span: 1, text: "B" }],
+            vec![TextRunCell { column: 1, column_span: 2, text: "界" }, TextRunCell { column: 2, column_span: 1, text: "B" }],
+            vec![TextRunCell { column: 1, column_span: 0, text: "A" }],
+        ] {
+            let run = TextRun { row: 0, start_column: 1, direction: TextDirection::Auto, style: style(), cells };
+            assert_eq!(run.validate(), Err(TextRunError::InvalidCellMapping));
+        }
+    }
+
+    #[test]
+    fn rejects_empty_text_and_unbounded_runs() {
+        let empty = TextRun {
+            row: 0, start_column: 0, direction: TextDirection::Auto, style: style(),
+            cells: vec![TextRunCell { column: 0, column_span: 1, text: "" }],
+        };
+        assert_eq!(empty.validate(), Err(TextRunError::InvalidCellMapping));
+
+        let oversized = TextRun {
+            row: 0, start_column: 0, direction: TextDirection::Auto, style: style(),
+            cells: vec![TextRunCell { column: 0, column_span: 1, text: &"x".repeat(MAX_TEXT_RUN_BYTES + 1) }],
+        };
+        assert_eq!(oversized.validate(), Err(TextRunError::TextTooLarge));
+    }
+}
