@@ -33,7 +33,7 @@ impl EdidHdrCapabilities {
         }
 
         let mut capabilities = Self::default();
-        for extension in edid.chunks_exact(128).skip(1) {
+        for extension in edid.as_chunks::<128>().0.iter().skip(1) {
             if extension[0] != CTA_EXTENSION_TAG || extension[1] < CTA_REVISION_MIN {
                 continue;
             }
@@ -91,14 +91,16 @@ impl EdidHdrCapabilities {
 fn is_valid_edid(edid: &[u8]) -> bool {
     const HEADER: [u8; 8] = [0x00, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x00];
 
-    if edid.len() < 128 || edid.len() % 128 != 0 || edid.len() > 32 * 128 {
+    if edid.len() < 128 || !edid.len().is_multiple_of(128) || edid.len() > 32 * 128 {
         return false;
     }
     if edid[..8] != HEADER || usize::from(edid[126]) + 1 != edid.len() / 128 {
         return false;
     }
 
-    edid.chunks_exact(128)
+    edid.as_chunks::<128>()
+        .0
+        .iter()
         .all(|block| block.iter().fold(0_u8, |sum, byte| sum.wrapping_add(*byte)) == 0)
 }
 
