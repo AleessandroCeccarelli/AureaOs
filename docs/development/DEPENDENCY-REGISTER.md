@@ -34,7 +34,7 @@ The current image deliberately avoids external application catalogs while the Au
 | Purpose | Fedora 45 package/tool | Status | Evidence |
 |---|---|---|---|
 | Image builder | `kiwi-cli` | Available in Fedora 45. A KIWI artifact tied to the current source commit and checksum is not recorded in this register; see the ISO Factory evidence gate. | https://packages.fedoraproject.org/pkgs/kiwi/kiwi-cli/fedora-45.html |
-| KIWI Live initramfs integration | `dracut-kiwi-live` | Available in Fedora 45; Live boot not yet tested | https://packages.fedoraproject.org/pkgs/kiwi/dracut-kiwi-live/fedora-45.html |
+| KIWI Live initramfs integration | `dracut-kiwi-live` | Available in Fedora 45. A desktop session was observed on Lenovo hardware on 7–8 December, but the exact ISO checksum and source commit were not recorded; boot acceptance of a current candidate remains unproven. | https://packages.fedoraproject.org/pkgs/kiwi/dracut-kiwi-live/fedora-45.html |
 | ISO mastering | `xorriso` | Required on build host; installed by build prerequisites | Fedora package metadata must be checked during first build |
 | SquashFS validation | `squashfs-tools` | Required on build host; installed by build prerequisites | Fedora package metadata must be checked during first build |
 | Fedora signing keys | `distribution-gpg-keys` | Required by the image build description | Fedora package metadata must be checked during first build |
