@@ -20,7 +20,7 @@ impl EdidInfo {
     /// Invalid lengths, headers, extension counts, or checksums are rejected.
     pub fn parse(bytes: &[u8]) -> Option<Self> {
         const HEADER: [u8; 8] = [0x00, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x00];
-        if bytes.len() < 128 || bytes.len() % 128 != 0 || bytes.len() > 32 * 128 {
+        if bytes.len() < 128 || !bytes.len().is_multiple_of(128) || bytes.len() > 32 * 128 {
             return None;
         }
         if bytes[..8] != HEADER {
@@ -31,7 +31,8 @@ impl EdidInfo {
             return None;
         }
         if bytes
-            .chunks_exact(128)
+            .as_chunks::<128>()
+            .0
             .any(|block| block.iter().fold(0_u8, |sum, byte| sum.wrapping_add(*byte)) != 0)
         {
             return None;
@@ -59,7 +60,7 @@ impl EdidInfo {
             monitor_name: None,
             serial_number: None,
         };
-        for descriptor in bytes[54..126].chunks_exact(18) {
+        for descriptor in bytes[54..126].as_chunks::<18>().0 {
             if descriptor[..3] != [0, 0, 0] || descriptor[4] != 0 {
                 continue;
             }
