@@ -107,7 +107,7 @@ Aurea Link must not become part of the compositor, render thread, Aurea Media de
 - Handles single/multiple files, large video, interrupted transfer, duplicate names, low disk space, rejection and device disappearance.
 - Verifies integrity and never exposes partial files as complete.
 - No transfer without user consent; discovery alone never establishes trust.
-- Works on Fedora Linux 45 without GNOME/KDE session dependencies, X11/XWayland or OpenGL.
+- Works on Fedora Linux 45 without GNOME/KDE session dependencies, X11/XWayland or a legacy desktop OpenGL stack. AureaOS itself uses Smithay GLES2 through EGL for compositor rendering.
 - No media transfer blocks compositor or rendering.
 - Accessible by keyboard and screen reader, with readable progress and recoverable errors.
 - No cloud account or Internet connection required for local-network transfer.
