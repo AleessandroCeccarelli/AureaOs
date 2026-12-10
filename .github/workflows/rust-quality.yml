@@ -107,6 +107,9 @@ jobs:
       image: fedora:45
     timeout-minutes: 20
     steps:
+      - name: Install Fedora Rust formatter and Git
+        run: dnf -y install git rust cargo rustfmt
+
       - name: Check out AureaOS branch
         uses: actions/checkout@v6
         with:
@@ -117,9 +120,6 @@ jobs:
         with:
           name: aureaos-prepared-workspace-metadata
           path: .
-
-      - name: Install Fedora Rust formatter and Git
-        run: dnf -y install git rust cargo rustfmt
 
       - name: Apply canonical Rust formatting on main
         if: github.ref_name == 'main'
