@@ -14,6 +14,7 @@ pub enum FontServiceError {
     FontFileTooLarge,
     CatalogBudgetExceeded,
     DuplicateFaceId,
+    MultiplePrimaryFaces,
     InvalidFaceMetadata,
     CatalogUnavailable,
     FaceUnavailable,
