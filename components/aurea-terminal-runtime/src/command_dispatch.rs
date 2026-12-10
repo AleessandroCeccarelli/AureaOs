@@ -38,6 +38,8 @@ pub enum TerminalCommandEffect {
     TabActivated(TerminalSessionId),
     /// Retained history was cleared; the visible grid remains unchanged.
     ScrollbackCleared(TerminalSessionId),
+    /// Shared application preferences changed and should be persisted by the frontend.
+    PreferencesChanged,
     /// The final tab was closed; the frontend should close its application window.
     CloseWindow,
     /// The command is owned by the frontend and must be completed there.
@@ -119,7 +121,7 @@ impl TerminalCommandDispatcher {
         command: TerminalCommand,
         sessions: &mut TerminalSessionManager,
         size: TerminalSize,
-        preferences: &TerminalPreferences,
+        preferences: &mut TerminalPreferences,
     ) -> Result<TerminalCommandEffect, TerminalCommandDispatchError> {
         use TerminalCommand as C;
         use TerminalFrontendCommand as F;
@@ -151,9 +153,18 @@ impl TerminalCommandDispatcher {
             C::ClearScrollback => sessions.clear_active_scrollback()
                 .map(TerminalCommandEffect::ScrollbackCleared)
                 .unwrap_or(TerminalCommandEffect::NoActiveTab),
-            C::IncreaseFontSize => TerminalCommandEffect::Frontend(F::IncreaseFontSize),
-            C::DecreaseFontSize => TerminalCommandEffect::Frontend(F::DecreaseFontSize),
-            C::ResetFontSize => TerminalCommandEffect::Frontend(F::ResetFontSize),
+            C::IncreaseFontSize => {
+                preferences.increase_font_size();
+                TerminalCommandEffect::PreferencesChanged
+            }
+            C::DecreaseFontSize => {
+                preferences.decrease_font_size();
+                TerminalCommandEffect::PreferencesChanged
+            }
+            C::ResetFontSize => {
+                preferences.reset_font_size();
+                TerminalCommandEffect::PreferencesChanged
+            }
             C::ToggleFullscreen => TerminalCommandEffect::Frontend(F::ToggleFullscreen),
         };
         Ok(effect)
