@@ -180,3 +180,45 @@ The active development branch is `feature/aurea-terminal-development`. Recent im
 The output-search and navigation implementation must continue to reuse the existing screen/search/viewport model rather than create a duplicate search engine. Export must state clearly that only currently retained scrollback can be exported; already-evicted output cannot be reconstructed. Search/completion and clipboard stream collection must never block the compositor event loop.
 
 The current implementation work is being completed before the integrated test and correction pass, as agreed. Do not mark the terminal release-ready until that pass and a real application-level usage check have been completed.
+
+
+## Native Wayland presentation decision — 10 December 2026
+
+The native application window will be implemented as a separate `aurea-terminal-wayland` presentation crate. The selected integration toolkit is **Smithay Client Toolkit (SCTK) 0.21.1**, built on `wayland-client` 0.31.14. This is a client-side toolkit: it is not the Smithay compositor library and it does not replace or modify AureaOS's compositor.
+
+### Responsibility boundaries
+
+- `aurea-terminal-app` remains the toolkit-independent application controller. It owns tab/session orchestration, semantic command dispatch, preferences, selection, viewport and Clipboard coordination.
+- `aurea-terminal-wayland` owns the native Wayland client lifecycle, xdg-toplevel/window events, configure/resize acknowledgement, input translation, frame scheduling and presentation-surface lifecycle. It adapts native events into controller operations and controller snapshots/effects into renderer input.
+- AureaOS Human Interfaces owns reusable first-party visual contracts and design tokens. Terminal-specific layout and controls are implemented by AureaOS, not delegated to GTK or Qt.
+- A dedicated renderer module owns glyph shaping/rasterization, cell backgrounds, decorations, cursor, selection, search highlights and damage tracking. SCTK provides Wayland client/window/surface utilities; it is not treated as a widget system or renderer.
+- The compositor remains the system compositor and policy owner. The Terminal is an ordinary unprivileged Wayland client and must not access DRM/KMS, libseat, compositor internals or another client's surfaces.
+
+### Compatibility and dependency policy
+
+The repository currently pins `wayland-client = 0.31.14` in Shell. SCTK 0.21.1 declares `wayland-client ^0.31.14` and `calloop ^0.14.0`, matching the Wayland client generation and Calloop 0.14 line already used by the current Smithay 0.7 stack. Keep the SCTK dependency exact-pinned at `=0.21.1` for reproducible integration; do not independently upgrade Wayland protocol crates in the Terminal. The SCTK default feature set includes Calloop integration and XKB support. The initial client should use the existing native Wayland session and must not add an X11 fallback.
+
+SCTK is a practical integration choice, not a claim that it has no limitations. Its scope is protocol/client lifecycle convenience; it does not provide AureaOS visual styling, a complete application widget library, a terminal renderer, shell integration, clipboard policy, or compositor functionality. These remain explicit AureaOS responsibilities. Keep SCTK behind the presentation crate so a future toolkit change cannot contaminate the terminal controller or runtime.
+
+### Rendering and event-loop rules
+
+The presentation layer must acknowledge every xdg configure before attaching a buffer for the configured state, handle scale-factor and output changes, and avoid blocking the Wayland/Calloop dispatch thread. PTY polling, clipboard stream collection, filesystem completion and other potentially blocking work remain bounded or worker-driven. Resize events are converted to validated physical buffer and character-cell geometry before updating PTYs. Frame callbacks and damage are coalesced so a busy PTY cannot cause an unbounded render queue.
+
+The first implementation should prioritize a robust native xdg-toplevel, clean close/reap ordering, input/focus correctness, HiDPI-aware geometry and a predictable buffer lifecycle. The custom AureaOS presentation then grows in separate modules: window chrome, tab strip, terminal surface, menus/command palette, find UI and settings. Window decorations and controls must follow AureaOS Fluent-inspired tokens, with restrained Windows-like open/close transitions; animation must never delay process shutdown or event dispatch.
+
+### Explicit non-goals
+
+- No GTK, Qt, Electron or embedded web runtime.
+- No second clipboard implementation or private clipboard protocol; continue using AureaOS's shared Clipboard API and the standard Wayland data-device path.
+- No direct dependency on Smithay server-side compositor APIs from the Terminal client.
+- No assumption that SCTK renders widgets or terminal glyphs.
+- No claim of production readiness until the native client, renderer, menus and settings are integrated and verified on the Live ISO and physical hardware.
+
+### Implementation sequence
+
+1. Establish the isolated Wayland presentation crate and pinned SCTK dependency.
+2. Implement connection, registry/global binding, xdg-toplevel configure/close lifecycle and deterministic teardown.
+3. Add a surface renderer behind a small renderer contract; begin with a reliable buffer path before optimizing.
+4. Bridge keyboard, pointer, scale and resize events into `aurea-terminal-app` without moving PTY or Clipboard work onto the event loop.
+5. Implement AureaOS window chrome, tab strip, terminal grid, menus, find and preferences as separate presentation modules.
+6. Refresh `Cargo.lock` with Cargo and run the agreed integrated test/build/hardware verification pass only after the current implementation block is complete.
