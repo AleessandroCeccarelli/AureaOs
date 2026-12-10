@@ -12,6 +12,10 @@ The detailed technology map, adoption criteria, multimedia boundaries, portal st
 
 ## 1. Platform and Product Architecture
 
+### Fedora-first technology and dependency policy
+
+Fedora Linux 45 is the reference source for native platform packages, libraries, development headers, system services and the Rust build toolchain. AureaOS must reuse Fedora's maintained implementations rather than ship parallel copies. Cargo remains the dependency manager for Rust workspace crates; Fedora-packaged Rust crates are preferred when they are compatible with the project's build and API needs. Exact dependency pins and Git forks require a documented technical reason and an upgrade/removal condition. The detailed, normative rules are in [Fedora Technology and Dependency Policy](docs/architecture/FEDORA-TECHNOLOGY-AND-DEPENDENCY-POLICY.md).
+
 **First-party does not mean closed-source.** AureaOS develops and maintains its own desktop environment, shell, compositor integration, system services, and named applications. These are first-party AureaOS components, but original project code is released under GPL-3.0-or-later unless a file explicitly states another license. In public descriptions, use *AureaOS-developed*, *first-party*, or *AureaOS-native* rather than *proprietary* when referring to code ownership or architecture. See [Project identity and terminology](docs/PROJECT-IDENTITY-AND-TERMINOLOGY.md).
 
 AureaOS Roma 1.0 targets Fedora Linux 45 on amd64 (x86-64).
