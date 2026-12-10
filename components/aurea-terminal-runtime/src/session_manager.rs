@@ -13,7 +13,7 @@ use std::path::Path;
 
 use aurea_terminal_core::TerminalSize;
 
-use crate::{TerminalPoll, TerminalPreferences, TerminalRuntime, TerminalRuntimeError};
+use crate::{RecordOutcome, TerminalPoll, TerminalPreferences, TerminalRuntime, TerminalRuntimeError};
 
 /// Maximum number of live terminal tabs owned by one application window.
 pub const MAX_TERMINAL_SESSIONS: usize = 16;
@@ -272,6 +272,18 @@ impl TerminalSessionManager {
 
     pub fn get_mut(&mut self, id: TerminalSessionId) -> Option<&mut TerminalRuntime> {
         self.tabs.iter_mut().find(|tab| tab.id == id).map(|tab| &mut tab.runtime)
+    }
+
+    /// Record a submitted command in the history belonging to its originating tab.
+    ///
+    /// Unknown or already-closed tabs are reported as `None`; history never
+    /// falls through to the currently active tab.
+    pub fn record_submitted_command(
+        &self,
+        id: TerminalSessionId,
+        command: &str,
+    ) -> Option<RecordOutcome> {
+        self.get(id).map(|runtime| runtime.record_submitted_command(command))
     }
 
     pub fn active(&self) -> Option<&TerminalRuntime> {
