@@ -127,7 +127,7 @@ impl Locale {
     /// Unknown languages safely fall back to US English.
     pub fn from_language_tag(tag: &str) -> Self {
         let normalized = tag
-            .split(|character| character == '.' || character == '@')
+            .split(['.', '@'])
             .next()
             .unwrap_or_default()
             .replace('_', "-")
