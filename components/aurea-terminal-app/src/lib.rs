@@ -13,7 +13,7 @@ use std::sync::Arc;
 
 use aurea_desktop_api::clipboard::{ClipboardError, ClipboardProvider, ClipboardReadStream};
 use aurea_terminal_core::{KeyCode, KeyModifiers, TerminalSize};
-use aurea_terminal_screen::{SearchResults, SelectionPoint, TerminalSelection, TerminalViewport};
+use aurea_terminal_screen::{SearchResults, TerminalSelection, TerminalViewport};
 use aurea_terminal_runtime::{
     TerminalClipboard, TerminalCommand, TerminalCommandDispatchError,
     TerminalCommandDispatcher, TerminalCommandEffect, TerminalPreferences,
@@ -134,14 +134,8 @@ impl AureaTerminalApplication {
     /// The caller supplies validated character and pixel dimensions.
     pub fn resize(&mut self, size: TerminalSize) -> Vec<(TerminalSessionId, Result<(), TerminalRuntimeError>)> {
         self.size = size;
-        self.sessions.session_ids().collect::<Vec<_>>().into_iter().map(|id| {
-            let result = self.sessions.get_mut(id)
-                .ok_or_else(|| TerminalRuntimeError::Session(
-                    // A stale ID is impossible while this method owns the manager.
-                    aurea_terminal_core::SessionError::Closed,
-                ))
-                .and_then(|runtime| runtime.resize(size));
-            (id, result)
+        self.sessions.session_ids().collect::<Vec<_>>().into_iter().filter_map(|id| {
+            self.sessions.get_mut(id).map(|runtime| (id, runtime.resize(size)))
         }).collect()
     }
 
