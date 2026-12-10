@@ -109,3 +109,6 @@ The `aurea-terminal-wayland` crate has been created and registered in the worksp
 ### Visual foundation and geometry
 
 The Wayland layer now centralizes visual tokens and window geometry in separate modules. Light/dark palettes use cool neutral surfaces, a restrained blue accent and a high-contrast dark terminal canvas; semantic roles also include ANSI colors. Window materials and motion durations are shared tokens, not effects already rendered. Geometry distinguishes logical units from physical pixels, handles HiDPI scale and derives a never-zero PTY grid. The renderer must apply these contracts without blocking Wayland dispatch.
+
+
+Window chrome structure is centralized in `layout.rs`: titlebar, menu row, tab strip, control dimensions, corner radii and terminal content allocation. Menu order is File, Edit, View, Tabs, Help. These are logical renderer contracts, not active graphical controls yet.
