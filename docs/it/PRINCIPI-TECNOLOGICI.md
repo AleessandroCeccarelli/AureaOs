@@ -8,7 +8,7 @@ AureaOS deve essere adatto a bambini, anziani, utenti alle prime armi, studenti,
 
 Il progetto adotta tre livelli di selezione tecnologica: fondamenta mature e compatibili con Fedora per i percorsi critici; infrastruttura Linux consolidata integrata tramite esperienza e API AureaOS; prototipi isolati per tecnologie nuove o immature. I componenti sperimentali non devono diventare silenziosamente dipendenze obbligatorie del rilascio.
 
-La mappa tecnologica dettagliata, i criteri di adozione, i confini multimediali, la strategia dei portali, gli obiettivi di accessibilità, i criteri di valutazione del toolkit UI e le priorità immediate sono descritti nella [Strategia del desktop universale e delle tecnologie](docs/architecture/UNIVERSAL-DESKTOP-TECHNOLOGY-STRATEGY.md).
+La mappa tecnologica dettagliata, i criteri di adozione, i confini multimediali, la strategia dei portali, gli obiettivi di accessibilità, i criteri di valutazione del toolkit UI e le priorità immediate sono descritti nella [Strategia del desktop universale e delle tecnologie](../architecture/UNIVERSAL-DESKTOP-TECHNOLOGY-STRATEGY.md).
 
 ## 1. Piattaforma e architettura del prodotto
 
@@ -22,7 +22,7 @@ AureaOS è una distribuzione Linux basata su Fedora, orientata all’interfaccia
 
 L’architettura è suddivisa in due livelli principali:
 
-- **Fondazione Fedora:** fornisce kernel Linux, driver, firmware, Mesa/OpenGL ES, servizi, gestione dispositivi, pacchetti e aggiornamenti.
+- **Fondazione Fedora:** fornisce kernel Linux, driver, firmware, Mesa/EGL/GLES, servizi, gestione dispositivi e pacchetti di base.
 - **Livello prodotto AureaOS:** fornisce ambiente desktop Rust, toolkit UI, controlli, funzioni, integrazione di sistema, esperienza utente e applicazioni sviluppate specificamente per AureaOS.
 
 L'immagine Live corrente usa soltanto i repository ufficiali Fedora 45 e updates. RPM Fusion, COPR e remoti Flathub/Flatpak di terze parti non sono abilitati. Qualsiasi fonte aggiuntiva richiede una decisione esplicita con verifica hardware, licenze e sicurezza. Vedi [Architettura della piattaforma desktop AureaOS](ARCHITETTURA-PIATTAFORMA-DESKTOP-AUREAOS.md).
@@ -84,7 +84,7 @@ L’implementazione attuale di `aurea-compositor` utilizza:
 - **libseat** per l’accesso alla sessione e ai dispositivi.
 - **DRM e Udev** per il rilevamento dei dispositivi grafici e le fondamenta del ciclo di vita delle uscite video.
 
-Il workspace Rust si trova in `components/`. I crate hanno responsabilità distinte e devono restare concentrati sul prodotto AureaOS, non sostituire infrastrutture già offerte da Fedora e Smithay.
+Il workspace Rust si trova in `components/`. I crate desktop principali comprendono `aurea-desktop`, `aurea-shell`, `aurea-desktop-api`, `aurea-compositor`, `aurea-capture`, `aurea-media`, `aurea-color`, `aurea-power-manager` e `aurea-human-interfaces`. Hanno responsabilità distinte e devono restare concentrati sul prodotto AureaOS, non sostituire infrastrutture già offerte da Fedora e Smithay.
 
 - `aurea-desktop`: punto di ingresso del desktop e radice di composizione.
 - `aurea-shell`: ciclo di vita della sessione e coordinamento degli eventi.
@@ -93,9 +93,7 @@ Il workspace Rust si trova in `components/`. I crate hanno responsabilità disti
 
 La radice di composizione collega i componenti, ma non deve assorbirne le responsabilità interne. La shell coordina la sessione e non deve possedere rendering del compositor o gestione dei dispositivi video.
 
-Questi componenti costituiscono una base tecnica iniziale. Non sono ancora un desktop grafico completo.
-
-Rendering completo, presentazione fisica dei fotogrammi, configurazione DRM/KMS completa, gestione completa degli input e gestione definitiva delle finestre sono ancora in sviluppo.
+Il desktop AureaOS è stato osservato in esecuzione su hardware Lenovo reale durante la sessione del 7–8 dicembre 2026, senza sfarfallii visibili segnalati. La sessione ha confermato una superficie desktop visibile, l'apertura del Launcher tramite tastiera e il funzionamento del tasto Super. Non certifica tutte le interazioni o l'intero parco hardware: menu contestuale, tap singolo del touchpad, rifinitura del Launcher, Dock e tiling con finestre reali restano da completare o verificare. La presentazione fisica osservata non equivale alla qualificazione di una nuova ISO riproducibile.
 
 ### OpenGL ES ed EGL
 
@@ -107,9 +105,9 @@ Le applicazioni native Wayland sono il bersaglio di compatibilità desktop. Le a
 
 La presenza di un’applicazione su Flathub non garantisce che funzioni su AureaOS. Occorre valutare protocollo grafico, toolkit, runtime, dipendenze e API di rendering effettivamente richieste.
 
-### Acquisizione dello schermo e registrazione (architettura pianificata)
+### Acquisizione dello schermo e registrazione (fondazioni implementate parzialmente)
 
-AureaOS prevede una funzionalità di prima parte per screenshot e registrazione dello schermo. È una capacità di sistema, non una responsabilità applicativa del compositor.
+AureaOS sta sviluppando una funzionalità di prima parte per screenshot e registrazione dello schermo. È una capacità di sistema, non una responsabilità applicativa del compositor. Nel codice sono presenti contratti e sessioni di acquisizione limitati, inbox di frame legata alla sessione, controlli di autorizzazione tramite broker e un adapter screenshot GLES2/EGL offscreen con readback sincrono. Il loop di output attivo, la consegna alla sessione di acquisizione, i portali/UI, l'esportazione PNG, la registrazione e l'audio PipeWire non sono ancora completati.
 
 - La shell gestisce i punti di accesso, l'interfaccia di selezione della sorgente, le scorciatoie globali, l'indicatore persistente e il comando di arresto.
 - Il compositor mantiene lo stato attendibile di superfici e uscite Wayland e fornisce i fotogrammi finali autorizzati. Non deve gestire codifica video, mix audio o file di destinazione.
@@ -121,9 +119,9 @@ AureaOS prevede una funzionalità di prima parte per screenshot e registrazione 
 
 Per le applicazioni isolate, l'interoperabilità passa dalle interfacce XDG Screenshot e ScreenCast. Il backend deve dichiarare solo versioni e sorgenti realmente supportate. Un flusso video ScreenCast non garantisce di per sé l'acquisizione dell'audio di sistema: l'audio richiede una sorgente PipeWire e un'autorizzazione separate.
 
-Il protocollo Wayland `ext-image-copy-cdnf5ure-v1` potrà essere valutato con la sua maturazione, ma non è una dipendenza obbligatoria finché resta in staging. Il protocollo deprecato `wlr-screencopy` non è una dipendenza architetturale.
+Il protocollo Wayland `ext-image-copy-capture-v1` potrà essere valutato con la sua maturazione, ma non è una dipendenza obbligatoria finché resta in staging. Il protocollo deprecato `wlr-screencopy` non è una dipendenza architetturale.
 
-Per responsabilità, sicurezza, pipeline e verifiche si veda [Acquisizione e registrazione dello schermo](../architecture/SCREEN-CDNF5URE-AND-RECORDING.md).
+Per responsabilità, sicurezza, pipeline e verifiche si veda [Acquisizione e registrazione dello schermo](../architecture/SCREEN-CAPTURE-AND-RECORDING.md).
 
 ## 5. Modularità e responsabilità
 
@@ -161,7 +159,7 @@ AureaOS distingue tre domini di aggiornamento:
 
 Ogni dominio deve avere responsabilità chiare, verifica d’integrità e procedure di aggiornamento adeguate.
 
-I meccanismi completi del canale di aggiornamento AureaOS e l’integrazione definitiva del negozio non sono ancora implementati.
+La politica stabilisce Aurea Update come unico percorso ufficiale e supportato per gli aggiornamenti di sistema; l'applicazione e l'enforcement runtime restano requisiti di rilascio, non funzionalità da considerare già completate.
 
 ## 8. Regola di verifica
 
@@ -175,7 +173,7 @@ Prima di dichiararla pronta occorre verificare, secondo il suo ambito:
 - Gestione corretta del ciclo di vita, inclusi disconnessione, riavvio e rimozione.
 - Test del contratto pubblico.
 - Comportamento comprensibile per l’utente e documentazione aggiornata.
-- Assenza di dipendenze nascoste da X11, XWayland, OpenGL o da un altro ambiente desktop.
+- Assenza di dipendenze nascoste da X11, XWayland, renderer software o da un altro ambiente desktop.
 
 La compilazione in CI, i test automatizzati e la validazione su hardware reale sono livelli di verifica distinti. Non devono essere confusi.
 

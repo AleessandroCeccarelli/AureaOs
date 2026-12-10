@@ -8,6 +8,12 @@ Fedora Linux 45 is the upstream system foundation selected for AureaOS Roma 1.0.
 
 The base distribution is the platform, not the desktop experience. AureaOS owns its desktop and first-party applications. The target must not depend on GNOME, KDE Plasma, Xfce or any other desktop environment, session, shell or framework.
 
+## Fedora-first dependency baseline
+
+The package and toolchain selection rules are defined in [Fedora Technology and Dependency Policy](FEDORA-TECHNOLOGY-AND-DEPENDENCY-POLICY.md). Prefer Fedora 45 RPM packages for native platform libraries, development headers, compilers and system services. Cargo remains the Rust workspace dependency manager; Fedora-packaged Rust crates may be used when their packaging and APIs fit the build. Do not maintain private copies of Fedora system libraries without a documented technical exception.
+
+The Rust workspace targets Edition 2024 and Cargo resolver 3, with Rust 1.100 as its declared minimum, matching the Rust 1.100.0 package currently shipped by Fedora 45 stable updates. CI uses Fedora's `rust`, `cargo` and `rustfmt` packages rather than an independently installed rustup compiler.
+
 ## Target
 
 - Distribution: Fedora Linux 45 Stable.
@@ -103,7 +109,7 @@ A successful KIWI command is not proof that the image boots.
 4. **Physical boot validation:** the exact checksum-verified ISO is written to USB with Fedora Media Writer, boots directly in UEFI on the target Lenovo, and reaches the AureaOS desktop. Ventoy is an optional additional compatibility test.
 5. **Hardware validation:** pointer/input devices, DRM/KMS, EGL/OpenGL ES, networking, audio and display behavior on physical hardware.
 
-The repository profile and scripts are committed, but no Fedora KIWI build or boot test has yet been reported as successful. Do not mark any later validation level complete without actual output.
+Historical note: this statement described the earlier repository snapshot and is superseded by the December 7–8 report that the AureaOS desktop was running on the Lenovo. Keep the validation levels separate: a physical desktop session has been observed, but this alone does not establish that the current branch has a freshly reproducible KIWI build, a structurally validated ISO, or a complete release image. Record the exact commit, build output, checksum and hardware result for each new validation run.
 
 ## References
 
@@ -113,3 +119,8 @@ The repository profile and scripts are committed, but no Fedora KIWI build or bo
 - KIWI NG create: https://osinside.github.io/kiwi/commands/system_create.html
 - Fedora 45 KIWI CLI: https://packages.fedoraproject.org/pkgs/kiwi/kiwi-cli/fedora-45.html
 - Fedora 45 KIWI Live dracut module: https://packages.fedoraproject.org/pkgs/kiwi/dracut-kiwi-live/fedora-45.html
+
+
+## Status correction — 10 December 2026
+
+The desktop has been reported running on physical Lenovo hardware during the December 7–8 session. This updates the older statement above that no boot test had succeeded. It does not automatically validate every image revision or the current feature branch: image creation, structural validation, exact artifact identity, repeatability and hardware behavior must be tied to the specific commit and ISO tested. Fedora remains the system foundation; AureaOS owns its desktop experience and first-party applications.

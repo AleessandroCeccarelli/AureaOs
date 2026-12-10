@@ -193,7 +193,7 @@ A Wayland-only product with a native GLES2/EGL compositor has real compatibility
 - Develop an AureaOS portal backend for the interfaces the compositor and shell can genuinely provide. Do not depend on GNOME/KDE desktop backends or import their desktop session.
 - Keep the portal frontend's security model: validate requests, enforce least privilege, require consent for sensitive resources and isolate applications.
 - Publish a compatibility matrix with tested application, architecture, runtime, Wayland protocol and graphics requirements.
-- If an application requires X11/XWayland or OpenGL, mark it incompatible or unsupported unless a separately approved solution exists. Do not quietly violate the product's Wayland/GLES2/EGL decisions.
+- If an application requires X11/XWayland, mark it incompatible with the initial Wayland-only target unless a separately approved solution exists. Evaluate OpenGL and other application graphics requirements independently against Fedora/Mesa runtime support; the compositor's own renderer remains Smithay GLES2/EGL. Do not change the compositor architecture to accommodate an application implicitly.
 
 ## 6.1 Cross-device continuity and sharing
 

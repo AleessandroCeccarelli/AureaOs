@@ -73,7 +73,10 @@ impl CompletionEngine {
         if !request.validate() {
             return Err(CompletionError::InvalidCursor);
         }
-        if !settings.enabled {
+        if !settings.enabled
+            || (request.explicit && !settings.tab_completion)
+            || (!request.explicit && !settings.inline_suggestions)
+        {
             return Ok(CompletionResult::default());
         }
 
@@ -115,7 +118,9 @@ impl CompletionEngine {
                 left.display.to_lowercase().cmp(&right.display.to_lowercase())
             })
         });
-        result.candidates.truncate(settings.max_candidates);
+        result.candidates.truncate(settings.max_candidates.min(
+            crate::settings::MAX_COMPLETION_CANDIDATES,
+        ));
         Ok(result)
     }
 }

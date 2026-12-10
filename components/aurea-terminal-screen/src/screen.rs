@@ -8,6 +8,7 @@
 use aurea_terminal_vt::VtAction;
 
 use crate::metadata::TerminalMetadata;
+use crate::text::cells_to_text;
 
 use crate::{Cell, CellAttributes, Grid, GridError, TerminalColor, UnderlineStyle};
 
@@ -33,10 +34,45 @@ impl TerminalScreen {
     pub fn cell(&self, row: usize, column: usize) -> Option<&Cell> { self.grid.cell(row, column) }
     pub fn cells(&self) -> &[Cell] { self.grid.cells() }
     pub fn scrollback(&self) -> &crate::Scrollback { &self.grid.scrollback }
+    /// Approximate retained history allocation, excluding allocator overhead.
+    pub fn scrollback_retained_bytes(&self) -> usize { self.grid.scrollback.retained_bytes() }
+    /// Number of complete rows no longer available because of retention limits.
+    pub fn scrollback_evicted_lines(&self) -> u64 { self.grid.scrollback.evicted_lines() }
+    /// Approximate text/cell bytes no longer retained.
+    pub fn scrollback_evicted_bytes(&self) -> u64 { self.grid.scrollback.evicted_bytes() }
     pub fn is_alternate_screen_active(&self) -> bool { self.alternate_active }
     pub fn application_cursor_mode(&self) -> bool { self.application_cursor }
     pub fn bracketed_paste_mode(&self) -> bool { self.bracketed_paste }
     pub fn metadata(&self) -> &TerminalMetadata { &self.metadata }
+
+    /// Capture an owned, renderer-neutral snapshot for a render pass.
+    pub fn render_snapshot(&self) -> crate::TerminalRenderSnapshot {
+        crate::TerminalRenderSnapshot::from_screen(self)
+    }
+
+    /// Export the visible grid from top to bottom, preserving blank rows.
+    pub fn visible_text(&self) -> String {
+        self.grid.cells()
+            .chunks(self.columns())
+            .map(cells_to_text)
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+
+    /// Export all currently retained scrollback followed by the visible grid.
+    ///
+    /// The result is complete for the data still retained by this screen.
+    /// Lines evicted by the configured scrollback capacity cannot be recovered;
+    /// callers should expose that retention boundary in any export UI.
+    pub fn export_text(&self) -> String {
+        let history = self.grid.scrollback.to_text();
+        let visible = self.visible_text();
+        if self.grid.scrollback.is_empty() {
+            visible
+        } else {
+            format!("{history}\n{visible}")
+        }
+    }
 
     pub fn resize(&mut self, rows: usize, columns: usize) -> Result<(), GridError> {
         self.grid.resize(rows, columns)?;
@@ -44,6 +80,11 @@ impl TerminalScreen {
             inactive.resize(rows, columns)?;
         }
         Ok(())
+    }
+
+    /// Discard retained scrollback without altering the visible grid or terminal modes.
+    pub fn clear_scrollback(&mut self) {
+        self.grid.scrollback.clear();
     }
 
     pub fn reset(&mut self) {
@@ -57,6 +98,8 @@ impl TerminalScreen {
         self.bracketed_paste = false;
         self.grid.reset();
         if let Some(inactive) = &mut self.inactive_grid { inactive.reset(); }
+        // RIS resets terminal presentation metadata as well as screen modes.
+        self.metadata = TerminalMetadata::default();
     }
 
     /// Apply one parsed protocol action to the terminal screen state.
@@ -80,7 +123,7 @@ impl TerminalScreen {
 
     fn execute(&mut self, byte: u8) {
         match byte {
-            0x07 => {} // BEL is surfaced to the notification/audio policy later.
+            0x07 => {}
             0x08 => self.grid.backspace(),
             0x09 => {
                 let next = ((self.grid.cursor.column / 8) + 1) * 8;
@@ -238,5 +281,67 @@ impl TerminalScreen {
             }
             index += 1;
         }
+    }
+}
+
+#[cfg(test)]
+mod export_tests {
+    use super::*;
+    use aurea_terminal_vt::VtAction;
+
+    fn print(screen: &mut TerminalScreen, text: &str) {
+        for character in text.chars() {
+            if character == '\n' {
+                screen.apply(&VtAction::Execute(0x0A));
+                screen.apply(&VtAction::Execute(0x0D));
+            } else {
+                screen.apply(&VtAction::Print(character));
+            }
+        }
+    }
+
+    #[test]
+    fn terminal_reset_clears_osc_metadata() {
+        let mut screen = TerminalScreen::new(2, 12, 4).unwrap();
+        screen.apply(&VtAction::Osc {
+            params: vec![b"2".to_vec(), b"Aurea Terminal".to_vec()],
+            bell_terminated: true,
+        });
+        assert_eq!(screen.metadata().title(), Some("Aurea Terminal"));
+
+        screen.reset();
+
+        assert_eq!(screen.metadata().title(), None);
+        assert_eq!(screen.metadata().icon_name(), None);
+        assert_eq!(screen.metadata().working_directory(), None);
+        assert_eq!(screen.metadata().active_hyperlink(), None);
+    }
+
+    #[test]
+    fn exports_scrollback_before_visible_rows() {
+        let mut screen = TerminalScreen::new(2, 8, 4).unwrap();
+        print(&mut screen, "one\ntwo\nthree");
+        assert_eq!(screen.export_text(), "one\ntwo\nthree");
+    }
+
+    #[test]
+    fn visible_export_preserves_empty_rows_and_trims_padding() {
+        let mut screen = TerminalScreen::new(3, 8, 0).unwrap();
+        print(&mut screen, "hello");
+        assert_eq!(screen.visible_text(), "hello\n\n");
+    }
+
+    #[test]
+    fn export_keeps_wide_graphemes_once() {
+        let mut screen = TerminalScreen::new(1, 8, 0).unwrap();
+        print(&mut screen, "界");
+        assert_eq!(screen.visible_text(), "界");
+    }
+
+    #[test]
+    fn export_reports_only_retained_scrollback_content() {
+        let mut screen = TerminalScreen::new(1, 8, 1).unwrap();
+        print(&mut screen, "one\ntwo\nthree");
+        assert_eq!(screen.export_text(), "two\nthree");
     }
 }

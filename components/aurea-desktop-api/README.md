@@ -10,13 +10,16 @@ It must remain independent of Smithay, the compositor renderer, and any particul
 
 - `ai`: provider-neutral Aurea Intelligence provider identifiers, per-user provider profile/status metadata and default-provider selection contracts. Credential material is intentionally excluded.
 - `language`: shared writing-language catalog for the seven initial locales, spellcheck and dictionary request/result types, personal-dictionary change requests and typed service errors. These are API contracts, not an implemented dictionary engine or service.
-- `application`: application API version, application identity, declared capabilities, manifest validation, bounded capability requests, broker decisions, grant records, an authenticated-caller contract and a deny-by-default policy evaluator application-scoped grant repository contract, a process-local development repository adapter, policy/consent/storage orchestration service with per-operation grant verification, and authenticated notification and window-management adapters that enforce their respective capabilities before delegation, trusted D-Bus caller identity resolution boundary and authenticated session-end grant cleanup.
+- `application`: application API version, application identity, declared capabilities, manifest validation, bounded capability requests, broker decisions, grant records, authenticated-caller contracts, deny-by-default policy evaluation, application-scoped grant repository contracts, a process-local development repository adapter, policy/consent/storage orchestration with per-operation grant verification, authenticated notification and window-management adapters, trusted D-Bus caller-identity resolution boundaries, and authenticated session-end grant cleanup.
 - `appearance`: shared appearance and accessibility preference contracts.
 - `notifications`: typed notification requests, notification-center policy and Do Not Disturb contracts.
 - `credentials`: mediated WebAuthn/passkey assertion request and result contracts; private key material is never exposed.
 - `windows`: application window-management intent contracts.
-- `appearance`: system appearance and accessibility preference contracts.
-- Other modules define the existing desktop, display, input, keyboard, power, time and tiling contracts.
+- `accessibility`: session-wide assistive preferences and accessibility capability contracts; no screen reader, speech engine or hardware adapter is implied.
+- `calendar` and `notes`: application-facing event and notes data/provider contracts; no calendar or notes storage/synchronization service is implied.
+- `clipboard`: shared MIME-typed clipboard offers, bounded streaming transfers, provider lifecycle and authorization outcomes. This is the canonical shared clipboard contract used by desktop clients; it does not by itself prove every client workflow is integrated.
+- `desktop`, `desktop_interaction`, `display`, `hardware_monitor`, `input`, `keyboard`, `power`, `tiling`, `time`, `window_management` and `windows`: shared desktop, display, hardware-monitoring, input, power, layout, time and window-management contracts.
+- `emoji` and `text_services`: shared emoji catalog/selection and text-insertion contracts. The separate `aurea-text-services` crate owns the in-process text/emoji service core.
 
 ## Application contract example
 

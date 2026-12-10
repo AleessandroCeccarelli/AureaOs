@@ -7,6 +7,7 @@
 name = "aurea-compositor"
 version = "0.1.0"
 edition = "2024"
+rust-version.workspace = true
 description = "Native Wayland compositor for AureaOS"
 license = "GPL-3.0-or-later"
 
@@ -28,7 +29,6 @@ drm = [
     "smithay/backend_udev",
     "smithay/backend_session_libseat",
     "gles",
-    "dep:libc",
 ]
 
 
@@ -37,6 +37,7 @@ aurea-desktop-api = { path = "../aurea-desktop-api" }
 aurea-text-services = { path = "../aurea-text-services" }
 aurea-human-interfaces = { path = "../aurea-human-interfaces" }
 aurea-media = { path = "../aurea-media" }
+aurea-terminal-screen = { path = "../aurea-terminal-screen" }
 freetype-rs = "=0.38.0"
 fontdue = { version = "=0.9.3", default-features = false, features = ["std", "simd"] }
 rustybuzz = { version = "=0.14.1", default-features = false, features = ["std"] }
@@ -47,10 +48,10 @@ sha2 = "0.11"
 toml = "1.2"
 serde = { version = "1", features = ["derive"] }
 udev = { version = "0.9", optional = true }
-libc = { version = "0.2", optional = true }
+libc = "0.2"
 
 [dependencies.smithay]
 git = "https://github.com/AleessandroCeccarelli/smithay"
-rev = "9a3a9e5bd5cd576d85576f732561022ea5aa1814"
+rev = "a0dac56eee7ff361dd707c64f987fd7feb24b210"
 default-features = false
 features = ["wayland_frontend", "desktop"]

@@ -2,13 +2,13 @@
 
 # AureaOS Typography Resources
 
-This directory contains the complete AureaOS-selected source font stack and its upstream notices. Fedora provides fontconfig/FreeType infrastructure only; AureaOS owns, packages and validates every selected runtime font.
+This directory contains the retained source font assets and their upstream notices. Fedora provides fontconfig/FreeType infrastructure; AureaOS packages the repository-managed font files into its image. Bundling a family does not, by itself, approve it as the final system default.
 
 ## Managed font stack
 
 | Family | AureaOS role | Runtime source | License |
 |---|---|---|---|
-| Noto Sans Variable | Primary interface and display family | `source/google-fonts/noto-sans/` | SIL Open Font License 1.1 |
+| Noto Sans Variable | Bundled sans-serif candidate for interface/display use; final system-default selection remains open | `source/google-fonts/noto-sans/` | SIL Open Font License 1.1 |
 | Source Code Pro | Monospaced and developer-facing family | `source/adobe/source-code-pro/` | SIL Open Font License 1.1 |
 | Noto Color Emoji | Color emoji fallback | `source/google-fonts/noto-color-emoji/` | SIL Open Font License 1.1 |
 | Noto Sans Symbols 2 | Supplementary Unicode symbols | `source/google-fonts/noto-sans-symbols-2/` | SIL Open Font License 1.1 |
@@ -30,7 +30,7 @@ The upstream font family names and notices are preserved. AureaOS does not renam
 
 - Keep source font binaries and their upstream licenses together and unchanged.
 - Update the repository source assets and this documentation together when the selected stack changes.
-- Keep UI and display tokens aligned with Noto Sans and monospaced tokens aligned with Source Code Pro.
-- Ship Noto Color Emoji from the repository source tree; do not delegate selected runtime fonts to Fedora packages.
+- Keep the current sans-serif candidate and monospaced family aligned with typography tokens, while treating the final system font decision as open.
+- Ship Noto Color Emoji from the repository source tree; do not delegate the bundled emoji fallback to Fedora packages.
 - Validate glyph coverage, readability and scaling before changing the stack.
 - A future original AureaOS type family may be considered separately; it is not a prerequisite for the current desktop.

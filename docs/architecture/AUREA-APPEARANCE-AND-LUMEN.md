@@ -4,7 +4,7 @@
 
 ## Project maturity and intent
 
-AureaOS is in an early, embryonic development phase. This document records the current product direction and API experiments; it is not a final visual standard, a release promise, or a guarantee that every described capability will ship.
+AureaOS is an actively developed operating-system project. A desktop session was observed running on the target Lenovo hardware on 7–8 December 2026; this milestone does not mean that every desktop service, appearance control or Lumen capability is complete. This document records exploratory product direction and API experiments; it is not a final visual standard, a release promise, or a guarantee that every described capability will ship.
 
 Names, modes, architecture, APIs, palette values, geometry, interaction patterns and implementation choices may change during development. They should be revised when testing, accessibility review, hardware validation, developer feedback or better technical options justify it.
 
@@ -56,7 +56,7 @@ These are proposed ownership boundaries, not a statement that all services or IP
 
 ## Guidance for application developers
 
-During this early phase, developers should:
+While these contracts and services are still evolving, developers should:
 
 1. Prefer the shared appearance contracts and semantic tokens over hard-coded assumptions.
 2. Expect names, token values and API details to evolve before a stable compatibility commitment.
@@ -68,7 +68,7 @@ A future stability policy and API versioning/deprecation process must be defined
 
 ## Current implementation status
 
-Rust contracts currently exist for appearance identity and Lumen preferences. The existing shell Night Light model and OpenGL ES output adjustment path are foundations, not a complete Lumen service.
+Rust contracts currently exist for appearance identity and Lumen preferences. The existing Shell Night Light model and OpenGL ES output adjustment path are foundations, not a complete Lumen service. The Lenovo desktop milestone does not establish that the Appearance provider, settings UI or environmental adaptation is available.
 
 Concrete appearance provider, sensor discovery, solar/time provider, policy coordinator, persistence, native settings controls and application-facing IPC remain implementation work. Physical hardware validation is also outstanding.
 

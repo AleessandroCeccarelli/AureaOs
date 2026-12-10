@@ -19,7 +19,8 @@ Applications remain free to choose a suitable implementation language or UI tool
 - Give the application a stable reverse-DNS-style identifier.
 - Declare the AureaOS API version targeted by the application.
 - Request only the capabilities actually needed.
-- Treat capability declarations as requests, never as grants.\n- Treat `RequiresUserConsent` as pending user action, not approval.\n- Never cache a local grant record as authorization; the system broker must authorize each protected operation.
+- Treat capability declarations as requests, never as grants.
+- Treat `RequiresUserConsent` as pending user action, not approval.\n- Never cache a local grant record as authorization; the system broker must authorize each protected operation.
 - Use AureaOS Human Interfaces semantic tokens and accessible interaction patterns.
 - Submit notifications through the system notification service.
 - Use mediated credential/passkey flows; never store or export private keys.

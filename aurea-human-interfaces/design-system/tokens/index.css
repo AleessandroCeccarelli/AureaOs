@@ -86,6 +86,14 @@
   --aurea-space-8: 32px;
   --aurea-space-10: 40px;
 
+  /* Iconography: app identity marks and interface glyphs are separate systems. */
+  --aurea-icon-app-reference: 64px;
+  --aurea-icon-glyph-compact: 16px;
+  --aurea-icon-glyph-standard: 20px;
+  --aurea-icon-glyph-prominent: 24px;
+  --aurea-icon-glyph-large: 32px;
+  --aurea-icon-optical-inset: 2px;
+
   --aurea-font-ui: "Noto Sans", system-ui, sans-serif;
   --aurea-font-display: "Noto Sans", system-ui, sans-serif;
   --aurea-font-mono: "Source Code Pro", monospace;

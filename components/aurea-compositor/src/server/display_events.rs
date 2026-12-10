@@ -29,6 +29,10 @@ fn remove_disconnected_clients(state: &mut WaylandState) {
         !disconnected_clients.contains(&client_id)
     });
 
+    for client_id in disconnected_clients {
+        state.compositor.unregister_clipboard_client(client_id);
+    }
+
     let windows_changed = state.compositor.window_manager().remove_dead_toplevels();
     if windows_changed {
         crate::compositor::tiling::retile_active_workspace(&mut state.compositor);

@@ -23,7 +23,7 @@ Le versioni italiane sono pensate per facilitare la collaborazione e la revision
 - [Guida per sviluppatori di applicazioni](../development/APP-DEVELOPER-GUIDE.md)
 - [Interfacce D-Bus dei servizi desktop AureaOS](../architecture/AUREAOS-DBUS-SERVICE-INTERFACES.md)
 
-## Scelte tecniche e architettura
+## Architettura e strategie di prodotto
 
 - [Strategia del desktop universale e delle tecnologie](../architecture/UNIVERSAL-DESKTOP-TECHNOLOGY-STRATEGY.md)
 - [Architettura Aurea Link e Aurea Share](ARCHITETTURA-AUREA-LINK-SHARE.md)
@@ -32,15 +32,21 @@ Le versioni italiane sono pensate per facilitare la collaborazione e la revision
 - [Avvio GRUB2 e dracut Live](AVVIO-GRUB2-DRACUT.md)
 - [Scelta di Btrfs e layout del disco di sistema](PROGETTAZIONE-BTRFS-E-RIPRISTINO.md)
 
+## Applicazioni
+
+- [Aurea Terminal — guida e architettura (italiano)](../apps/aurea-terminal/README.it.md)
+- [Aurea Terminal — guide and architecture (English)](../apps/aurea-terminal/README.en.md)
+
 ## Percorso e stato del progetto
 
 - [Roadmap](ROADMAP.md)
 - [Diario di bordo](DIARIO-DI-BORDO.md)
 
-## Criterio di manutenzione
+## Sviluppo e manutenzione
+
+- [ISO Factory](ISO-FACTORY.md) — procedura per generare e verificare la ISO Live con Fedora e KIWI NG.
+- [Politica di manutenzione della documentazione](../development/DOCUMENTATION-MAINTENANCE.md) — fonte di verità, terminologia dello stato, gestione delle note storiche e parità italiano/inglese.
 
 Le traduzioni devono conservare significato, vincoli, terminologia e stato effettivo dei documenti originali. Non devono introdurre nuove decisioni né trasformare funzionalità pianificate o sperimentali in funzionalità completate.
 
 In caso di divergenza, il documento originale in inglese e il codice sorgente devono essere consultati e la differenza deve essere segnalata. Le modifiche sostanziali alle decisioni di progetto vanno riportate in entrambe le lingue.
-
-- [ISO Factory](ISO-FACTORY.md) — procedura per generare e verificare la ISO Live con Fedora e KIWI NG.

@@ -4,7 +4,7 @@
 
 ## Status
 
-Product and architecture direction for Roma 1.0. AureaOS already contains a command-line diagnostic collector (`aurea-diagnose`) and recovery TTY foundations. A graphical Aurea Terminal application, integrated diagnostic center and the full safe command workflow described here are not yet implemented.
+Product and architecture direction for Roma 1.0. AureaOS contains a command-line diagnostic collector (`aurea-diagnose`) and recovery TTY foundations. Aurea Terminal's modular core/runtime is now under active implementation and includes PTY/session management, screen and scrollback models, selection/export, search primitives, completion, tabs, preferences, a shared Clipboard bridge, and semantic commands/shortcuts. The native application shell, visible menus, command dispatch, integrated diagnostic center and full end-to-end workflows remain separate integration work. See [Aurea Terminal Implementation](AUREA-TERMINAL-IMPLEMENTATION.md) for the current technical status.
 
 The implementation architecture, dependency evaluation and delivery acceptance criteria are maintained in [Aurea Terminal Implementation](AUREA-TERMINAL-IMPLEMENTATION.md). That document is the implementation source of truth; this document continues to define the broader Terminal and Diagnostics product boundary.
 

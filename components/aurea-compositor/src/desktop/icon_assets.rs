@@ -95,6 +95,20 @@ pub(crate) fn desktop_context_menu_asset(theme: DesktopTheme) -> DesktopIconAsse
     }
 }
 
+
+/// Resolves the 64-logical-pixel Aurea Terminal symbol at the output density.
+pub(crate) fn aurea_terminal_application_symbol_asset(output_scale: f64) -> DesktopIconAssetDescriptor {
+    let pixel_size = DesktopIconRasterSize::for_scale(output_scale).pixels();
+    DesktopIconAssetDescriptor {
+        key: DesktopIconTextureKey {
+            asset_id: "application:aurea-terminal:symbol",
+            revision: 3,
+            pixel_size,
+        },
+        relative_path: format!("icons/generated/applications/aurea-terminal-symbol-{pixel_size}.rgba"),
+    }
+}
+
 /// Resolves the original AureaOS launcher mark at the density required by an output.
 pub(crate) fn aurea_launcher_mark_asset(output_scale: f64) -> DesktopIconAssetDescriptor {
     let pixel_size = match output_scale {
@@ -311,6 +325,27 @@ mod tests {
         assert_eq!(dark.key.pixel_size, 256);
         assert!(light.relative_path.ends_with("context-menu-light-256.rgba"));
         assert!(dark.relative_path.ends_with("context-menu-dark-256.rgba"));
+    }
+
+
+    #[test]
+    fn terminal_symbol_uses_the_shared_64_logical_pixel_density_steps() {
+        let cases = [
+            (1.0, 64),
+            (1.25, 96),
+            (1.5, 96),
+            (1.75, 128),
+            (2.0, 128),
+            (2.5, 192),
+            (3.0, 192),
+        ];
+        for (scale, expected_size) in cases {
+            let symbol = super::aurea_terminal_application_symbol_asset(scale);
+            assert_eq!(symbol.key.asset_id, "application:aurea-terminal:symbol");
+            assert_eq!(symbol.key.revision, 3);
+            assert_eq!(symbol.key.pixel_size, expected_size);
+            assert!(symbol.relative_path.ends_with(&format!("aurea-terminal-symbol-{expected_size}.rgba")));
+        }
     }
 
     #[test]

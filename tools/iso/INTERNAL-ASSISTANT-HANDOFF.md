@@ -1,7 +1,9 @@
-# AureaOS ISO Factory — Internal Assistant Handoff
+# AureaOS ISO Factory — Historical Internal Handoff Archive
 
-Last updated: 2026-12-06  
-Branch: `main` only — never create or switch to another development branch  
+> **Historical archive — not the current operational handoff.** This file preserves dated diagnostic notes and decisions from the ISO work of 4–6 December 2026. Its branch instructions, deadlines, boot status and proposed next actions are superseded. The desktop was subsequently observed running on physical Lenovo hardware during the 7–8 December session. For current architecture and evidence levels, consult [Documentation Maintenance](../../docs/development/DOCUMENTATION-MAINTENANCE.md), [ISO Factory](../../docs/development/ISO-FACTORY.md), [Build Strategy](BUILD-STRATEGY.md), and the current branch source. Do not execute old instructions in this archive without rechecking them against current source and user approval.
+
+Last updated as historical material: 2026-12-06  
+Historical branch context: `main`  
 Repository: `AleessandroCeccarelli/AureaOs`
 
 ## Universal graphics hardware policy — 6 December 2026
@@ -21,9 +23,9 @@ The red AMD driver `FAILED` message observed on the Lenovo is not enough to iden
 
 **Unresolved runtime evidence:** the earlier QEMU logs are incomplete. One run showed the desktop service starting while the session wrapper waited for DRM; another reached the AureaOS banner/kernel login stage but timed out waiting for the service-start message. The exact `/dev/dri` inventory, udev properties, logind seat state, libseat error and first EGL/GLES error are not available. Do not infer the final cause from the source alone.
 
-## Release-critical checkpoint — 2026-12-04
+## Historical release-critical checkpoint — 2026-12-04 (superseded)
 
-**Immediate priority: deliver and physically boot a Fedora 45 Live ISO by 5 December 2026. Do not divert into Launcher feature work until this acceptance gate is passed.**
+**Expired historical priority: deliver and physically boot a Fedora 45 Live ISO by 5 December 2026. Do not divert into Launcher feature work until this acceptance gate is passed.**
 
 The exact current source HEAD is the source of truth. CI run `47328768897` passed all four source jobs on commit `9c71839c4fd82d2fac84e8f2348053c8d2be449b`: Rust formatting, dependency audit, Fedora 45 media/desktop compatibility and Fedora 45 workspace/DRM+GLES checks. A follow-up validator change for the enabled tty2 recovery getty exposed a ShellCheck quoting warning in run `47344064964`; the quoting was corrected in commit `1dfb8c700addd4fecfef518c03973146d32f5c8f`, with full CI in run `47344433370`. This confirms source checks only, not KIWI build or physical boot.
 

@@ -126,7 +126,7 @@ An integration is not complete merely because it compiles. It must demonstrate:
 - Correct lifecycle handling, including disconnect, restart and removal.
 - Tests for its public contract.
 - Clear user-facing behavior and documentation.
-- No hidden dependency on X11, XWayland, or another desktop environment.
+- No hidden dependency on X11, XWayland, legacy desktop OpenGL or another desktop environment. The compositor's approved Smithay GLES2/EGL renderer is an explicit platform dependency.
 
 ## References
 
@@ -161,6 +161,16 @@ The following families are the intended common platform surface. This list defin
 | Accessibility | Shared preferences, semantic conventions and assistive-service integration | Expose accessible controls and consume system accessibility settings |
 | Media and capture | Shared media capabilities and separately authorized capture sessions | Query supported formats/capabilities and request scoped operations |
 | Application integration | App identity, launch, file associations and portal grants | Use standard desktop metadata and permission-mediated operations |
+
+### Clipboard contract
+
+The public Rust contract lives in `aurea-desktop-api::clipboard`. It defines MIME-typed offers, opaque offer generations, explicit read/write permission states, typed failures, bounded incremental read streams and cooperative cancellation. Payload bytes are never included in clipboard snapshots or diagnostic metadata.
+
+The in-process `aurea-clipboard` provider owns the active offer, source lifetime, per-client read/write grants and transfer registry. MIME validation accepts both structured MIME identifiers and legacy Wayland selection atoms such as `UTF8_STRING`, `STRING` and `TEXT`, preserving XWayland interoperability. The compositor maps each live Wayland `ClientId` to an opaque provider-issued `ClipboardClientId`, registers it on first use and revokes its capability when the Wayland client disconnects. The Smithay selection hook authorizes every receive request and routes clipboard reads through the provider rather than forwarding file descriptors directly to source clients. A private Unix stream connects each native source to a bounded worker; a second off-loop relay writes the authorized stream to the requesting client's fd. Replaced, cleared, dead or revoked sources invalidate their offer generation; active reads are cancelled before source teardown.
+
+Transfers use chunks no larger than 64 KiB, a bounded queue of eight chunks, a maximum of eight concurrent read workers, a 256 MiB total payload limit, a 30-second no-progress timeout and an explicit capacity error when all eight worker slots are occupied. Producers apply cancellable backpressure; consumers and nonblocking fd relays run off the graphical event loop. Dropping a read stream cancels its producer, including when a destination stops reading. Completion, failure, stale offers, source teardown, client disconnect and permission revocation are explicit.
+
+**Remaining product integration:** per-client grant storage and enforcement are implemented, with native clients retaining the session's default grants for compatibility. The Shell permission prompt/settings surface is not yet implemented; the runtime already exposes client lifecycle events and grant inspection/update methods for it. Standard Wayland data-device and data-control protocols are the application-facing transport for basic copy/paste, so no separate bespoke Clipboard IPC is required. Clipboard history UI and persistence are separate work; payload bytes are not retained by the provider.
 
 ### Text and emoji contract
 

@@ -1,0 +1,136 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Aurea Terminal frame pipeline
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! End-to-end CPU frame pipeline from application snapshots to SHM-ready bytes.
+//! The font backend is injected; this layer owns palette, viewport and sizing.
+
+use aurea_terminal_screen::TerminalRenderSnapshot;
+
+use crate::{
+    Color, GlyphRasterizer, RenderError, RenderMetrics, RenderViewport, TextDirection, TextShaper,
+    ShmBufferLayout, ShmPixelFormat, SoftwareFrame, SoftwareRenderer,
+    TerminalAppearance, TerminalPalette, TerminalRenderPlan,
+};
+
+#[derive(Debug)]
+pub enum FramePipelineError {
+    Render(RenderError),
+    Buffer(crate::BufferError),
+}
+
+impl std::fmt::Display for FramePipelineError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Render(error) => write!(f, "terminal render: {error:?}"),
+            Self::Buffer(error) => write!(f, "terminal SHM conversion: {error:?}"),
+        }
+    }
+}
+
+impl std::error::Error for FramePipelineError {}
+
+impl From<RenderError> for FramePipelineError {
+    fn from(error: RenderError) -> Self { Self::Render(error) }
+}
+impl From<crate::BufferError> for FramePipelineError {
+    fn from(error: crate::BufferError) -> Self { Self::Buffer(error) }
+}
+
+/// Owns the CPU renderer and resolves one consistent appearance per frame.
+pub struct TerminalFramePipeline<R> {
+    renderer: SoftwareRenderer<R>,
+    appearance: TerminalAppearance,
+    system_is_dark: bool,
+}
+
+impl<R: GlyphRasterizer> TerminalFramePipeline<R> {
+    pub fn new(rasterizer: R, appearance: TerminalAppearance, system_is_dark: bool) -> Self {
+        Self {
+            renderer: SoftwareRenderer::new(rasterizer),
+            appearance,
+            system_is_dark,
+        }
+    }
+
+    pub fn set_appearance(&mut self, appearance: TerminalAppearance, system_is_dark: bool) {
+        self.appearance = appearance;
+        self.system_is_dark = system_is_dark;
+    }
+
+    pub fn render_snapshot(
+        &mut self,
+        snapshot: &TerminalRenderSnapshot,
+        viewport: RenderViewport,
+        metrics: RenderMetrics,
+    ) -> Result<SoftwareFrame, FramePipelineError> {
+        let palette: TerminalPalette = self.appearance.palette(self.system_is_dark);
+        let plan = TerminalRenderPlan::from_snapshot(snapshot, viewport, palette);
+        Ok(self.renderer.render(&plan, metrics)?)
+    }
+
+    pub fn render_shm(
+        &mut self,
+        snapshot: &TerminalRenderSnapshot,
+        viewport: RenderViewport,
+        metrics: RenderMetrics,
+        format: ShmPixelFormat,
+    ) -> Result<(SoftwareFrame, ShmBufferLayout, Vec<u8>), FramePipelineError> {
+        let frame = self.render_snapshot(snapshot, viewport, metrics)?;
+        let layout = ShmBufferLayout::new(frame.width, frame.height, format)?;
+        let bytes = layout.encode_frame(&frame)?;
+        Ok((frame, layout, bytes))
+    }
+}
+
+
+/// Row/run shaping entry points for the production text backend.
+///
+/// Kept separate from the prototype grapheme pipeline so the application can
+/// migrate without changing the screen snapshot, palette or SHM contracts.
+impl<S: TextShaper> TerminalFramePipeline<S> {
+    pub fn with_shaper(shaper: S, appearance: TerminalAppearance, system_is_dark: bool) -> Self {
+        Self {
+            renderer: SoftwareRenderer::new(shaper),
+            appearance,
+            system_is_dark,
+        }
+    }
+
+    pub fn set_shaped_appearance(&mut self, appearance: TerminalAppearance, system_is_dark: bool) {
+        self.appearance = appearance;
+        self.system_is_dark = system_is_dark;
+    }
+
+    pub fn render_snapshot_shaped(
+        &mut self,
+        snapshot: &TerminalRenderSnapshot,
+        viewport: RenderViewport,
+        metrics: RenderMetrics,
+        direction: TextDirection,
+    ) -> Result<SoftwareFrame, FramePipelineError> {
+        let palette: TerminalPalette = self.appearance.palette(self.system_is_dark);
+        let plan = TerminalRenderPlan::from_snapshot(snapshot, viewport, palette);
+        Ok(self.renderer.render_shaped(&plan, metrics, direction)?)
+    }
+
+    pub fn render_shm_shaped(
+        &mut self,
+        snapshot: &TerminalRenderSnapshot,
+        viewport: RenderViewport,
+        metrics: RenderMetrics,
+        format: ShmPixelFormat,
+        direction: TextDirection,
+    ) -> Result<(SoftwareFrame, ShmBufferLayout, Vec<u8>), FramePipelineError> {
+        let frame = self.render_snapshot_shaped(snapshot, viewport, metrics, direction)?;
+        let layout = ShmBufferLayout::new(frame.width, frame.height, format)?;
+        let bytes = layout.encode_frame(&frame)?;
+        Ok((frame, layout, bytes))
+    }
+}
+
+/// A tiny utility for drawing a renderer-independent solid frame in diagnostics.
+pub const fn terminal_canvas_color() -> Color {
+    TerminalPalette::dark().terminal_background
+}

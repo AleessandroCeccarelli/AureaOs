@@ -8,6 +8,7 @@
 name = "aurea-shell"
 version = "0.1.0"
 edition = "2024"
+rust-version.workspace = true
 description = "Desktop shell for AureaOS"
 license = "GPL-3.0-or-later"
 autobins = false
@@ -17,6 +18,7 @@ ctrlc = "3"
 wayland-client = "=0.31.14"
 wayland-protocols-misc = { version = "=0.3.12", features = ["client"] }
 aurea-desktop-api = { path = "../aurea-desktop-api" }
+aurea-clipboard = { path = "../aurea-clipboard" }
 aurea-text-services = { path = "../aurea-text-services" }
 aurea-human-interfaces = { path = "../aurea-human-interfaces" }
 aurea-power-manager = { path = "../aurea-power-manager" }

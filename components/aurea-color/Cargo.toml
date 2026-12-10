@@ -5,10 +5,12 @@
 name = "aurea-color"
 version = "0.1.0"
 edition = "2024"
+rust-version.workspace = true
 description = "ICC profile inspection and color-management services for AureaOS"
 license = "GPL-3.0-or-later"
 
 [dependencies]
 aurea-desktop-api = { path = "../aurea-desktop-api" }
-lcms2 = "6.3"
+# 6.1.x releases are yanked; 6.0.4 is the maintained non-yanked MSRV-safe line.
+lcms2 = "=6.0.4"
 sha2 = "0.11"

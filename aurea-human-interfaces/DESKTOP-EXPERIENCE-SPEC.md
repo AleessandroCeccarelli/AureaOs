@@ -409,3 +409,10 @@ This specification remains the design authority; this section records source pro
 - **Dock motion status:** the shared Dock transition is connected to compositor frames and artwork. Auto-hide pointer-edge reveal is implemented. Fullscreen-aware Intelligent visibility and keyboard reveal remain incomplete.
 - **Verification:** source commit `a5c54d68c0e82b8638fbceae7dadb4297a9f6742` passed all four jobs in CI run `47314904682`, including formatting, dependency audit and Fedora 45 build/tests. This is not ISO or hardware validation.
 - **Remaining validation:** a current KIWI ISO, UEFI boot, and visible Dock/Launcher/wallpaper/pointer on the target Lenovo remain unverified.
+
+
+## Physical feedback checkpoint — 10 December 2026
+
+The specification above remains the intended product behavior, not a blanket claim of implementation. During the December 7–8 Lenovo session, the desktop was visible without reported flicker; the Launcher opened from the keyboard (A and Super), and the contextual menu appeared but its entries did not perform their actions. The user also reported incorrect single-tap touchpad behavior, a Launcher visual design that needs redesign, and a Dock that does not yet match the approved concept. Tiling was not yet exercised by dragging a real application window to the top edge.
+
+These observations define the next interaction-completion work. Update each implementation-status bullet only when the corresponding code path is integrated; mark hardware verification separately from source implementation. In particular, do not treat a visible panel or hit-test region as proof that its menu actions work.

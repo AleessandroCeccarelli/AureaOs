@@ -4,7 +4,7 @@
 
 ## Authority and scope
 
-**Fedora Linux 45, x86_64, is the target system platform and package compatibility authority for AureaOS Roma 1.0.** The Fedora workstation is also the intended image-build host. The first-party desktop remains Rust, Wayland-only and Smithay-based, with Smithay GLES2/EGL as the sole compositor renderer and no software-renderer fallback. no X11 server, XWayland, GNOME, KDE or Xfce desktop is part of the target.
+**Fedora Linux 45, x86_64, is the target system platform and package compatibility authority for AureaOS Roma 1.0.** The Fedora workstation is also the intended image-build host. The first-party desktop remains Rust, Wayland-only and Smithay-based, with Smithay GLES2/EGL as the sole compositor renderer and no software-renderer fallback. No X11 server, XWayland, GNOME, KDE or Xfce desktop is part of the target.
 
 This register distinguishes an architectural selection from a package that has been verified, compiled, installed or tested. Fedora official Fedora 45 and updates repositories are the only configured target-image package sources. Third-party repositories and Flatpak remotes are not enabled in the current image. Unknown values are explicitly marked **Not verified**.
 
@@ -33,8 +33,8 @@ The current image deliberately avoids external application catalogs while the Au
 
 | Purpose | Fedora 45 package/tool | Status | Evidence |
 |---|---|---|---|
-| Image builder | `kiwi-cli` | Available in Fedora 45; build not yet executed | https://packages.fedoraproject.org/pkgs/kiwi/kiwi-cli/fedora-45.html |
-| KIWI Live initramfs integration | `dracut-kiwi-live` | Available in Fedora 45; Live boot not yet tested | https://packages.fedoraproject.org/pkgs/kiwi/dracut-kiwi-live/fedora-45.html |
+| Image builder | `kiwi-cli` | Available in Fedora 45. A KIWI artifact tied to the current source commit and checksum is not recorded in this register; see the ISO Factory evidence gate. | https://packages.fedoraproject.org/pkgs/kiwi/kiwi-cli/fedora-45.html |
+| KIWI Live initramfs integration | `dracut-kiwi-live` | Available in Fedora 45. A desktop session was observed on Lenovo hardware on 7–8 December, but the exact ISO checksum and source commit were not recorded; boot acceptance of a current candidate remains unproven. | https://packages.fedoraproject.org/pkgs/kiwi/dracut-kiwi-live/fedora-45.html |
 | ISO mastering | `xorriso` | Required on build host; installed by build prerequisites | Fedora package metadata must be checked during first build |
 | SquashFS validation | `squashfs-tools` | Required on build host; installed by build prerequisites | Fedora package metadata must be checked during first build |
 | Fedora signing keys | `distribution-gpg-keys` | Required by the image build description | Fedora package metadata must be checked during first build |

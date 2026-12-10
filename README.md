@@ -22,40 +22,40 @@ AureaOS is an independently branded Fedora-derived distribution. It is not an of
 
 ## Project Status
 
-**Latest verified source CI (4 December 2026):** [Run 47328768897](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47328768897) passed all four jobs on commit `9c71839c4fd82d2fac84e8f2348053c8d2be449b`, including Rust formatting, dependency audit, Fedora 45 native media/desktop compatibility and Fedora 45 workspace/DRM+GLES checks. The enabled tty2 recovery getty and its target linkage are now explicitly checked by the ISO validator; that follow-up, including a ShellCheck quoting correction discovered in the first attempt, is under CI in [run 47344433370](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47344433370). The desktop service fails visibly without automatic compositor restart loops. This still does not prove a built or booted ISO. CI success does not prove KIWI ISO creation, structural validation, QEMU boot or Lenovo hardware operation.
+**Latest CI result recorded (4 December 2026; not a verification of the current feature branch):** [Run 47328768897](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47328768897) passed all four jobs on commit `9c71839c4fd82d2fac84e8f2348053c8d2be449b`, including Rust formatting, dependency audit, Fedora 45 native media/desktop compatibility and Fedora 45 workspace/DRM+GLES checks. The enabled tty2 recovery getty and its target linkage are now explicitly checked by the ISO validator; that follow-up, including a ShellCheck quoting correction discovered in the first attempt, is under CI in [run 47344433370](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47344433370). The desktop service fails visibly without automatic compositor restart loops. This still does not prove a built or booted ISO. CI success does not prove KIWI ISO creation, structural validation, QEMU boot or Lenovo hardware operation.
 
-AureaOS is in an early prototype stage. The repository includes a Fedora 45 KIWI Live image profile, a native desktop build hook, ISO validation scripts, design resources, and the Rust components for the desktop session. The earlier boot attempts did not produce an accepted bootable system: a direct Fedora Media Writer USB test stalled after kernel startup, while a separate Ventoy test stopped in dracut because the expected live script was missing. These are distinct failures and neither has a verified root cause or fix yet. A fresh KIWI build, structural validation and direct UEFI Lenovo boot remain release gates.
+The project has moved beyond the initial bootstrap. During the 7–8 December hardware work, the AureaOS desktop was reported running on the Lenovo: the screen was stable without visible flicker, the Launcher opened through its keyboard entry points, the Super key worked, and the contextual menu appeared. This is a meaningful physical-hardware milestone, but it is not evidence that every desktop interaction is complete. Remaining observations include non-functional contextual-menu actions, Launcher interaction/visual refinements, touchpad single-tap behavior, Dock completion, and further window/tiling validation. Treat the user's observed desktop session as a verified milestone; do not generalize it into a claim that the full desktop or release image is finished.
 
 The project has progressed beyond its initial bootstrap stage. Its first system components are being developed as independent, modular Rust projects.
 
-The Rust workspace is organized under `components/` and currently contains nine crates:
+The desktop platform layer is organized under `components/` and the nine crates listed below cover its principal system responsibilities. Aurea Terminal is developed in a separate set of focused crates, listed in its [application documentation](docs/apps/aurea-terminal/README.en.md):
 
-- **`aurea-desktop`** — the desktop entry point and composition root. It wires the desktop components together; it is not yet a finished desktop session or graphical interface.
+- **`aurea-desktop`** — the desktop entry point and composition root. It wires the desktop components together to start the AureaOS session.
 - **`aurea-shell`** — coordinates session lifecycle, events, compositor startup, and shutdown.
 - **`aurea-desktop-api`** — provides shared contracts between desktop components.
-- **`aurea-capture`** — provides the technology-independent capture request and session-coordination core; media and compositor adapters are not implemented yet.
-- **`aurea-compositor`** — implements the early Smithay-based Wayland compositor and owns compositor, graphics-device, and output responsibilities.
+- **`aurea-capture`** — provides the technology-independent capture request/session core, bounded frame worker and session inbox. A compositor-side GLES2/EGL offscreen screenshot adapter and synchronous readback prototype are present in source; active output-loop/session integration, portal/UI, PNG output, recording and PipeWire audio remain incomplete.
+- **`aurea-compositor`** — implements the native Smithay-based Wayland compositor, including the initial DRM/KMS and GLES2/EGL presentation path; complete window management, input behavior, output lifecycle and broader hardware validation remain in progress.
 - **`aurea-media`** — owns bounded native media inspection and decoding adapters.
 - **`aurea-human-interfaces`** — contains the first-party Rust UI primitives and accessible control contracts; the complete native component library remains under development.
 - **`aurea-color`** — owns shared color types and color-management foundations.
 - **`aurea-power-manager`** — provides the systemd-logind power-action integration used by the Shell.
 
-The shell, compositor, API, and composition root are separate components with explicit responsibilities. Their presence in the workspace does not mean that Aurea Desktop is complete.
+The shell, compositor, API, and composition root are separate components with explicit responsibilities. The desktop has been demonstrated on the target Lenovo, while complete interaction coverage, window management, settings, first-party application integration and release qualification remain in progress.
 
-The current compositor contains early graphics and output integration. This code is subject to an architecture audit: Fedora/Linux, Mesa, libinput, udev, libseat and Smithay must own their respective platform responsibilities wherever supported APIs exist. AureaOS must retain only the compositor-specific integration, scene composition, desktop policy and presentation work. The presence of custom GPU/DRM modules is not a commitment to maintain a parallel hardware stack.
+The compositor uses the approved Smithay GLES2/EGL graphics and output path. Its platform boundaries remain subject to ongoing architecture review: Fedora/Linux, Mesa, libinput, udev, libseat and Smithay must own their respective platform responsibilities wherever supported APIs exist. AureaOS retains compositor-specific integration, scene composition, desktop policy and presentation work. The presence of an adapter does not authorize maintaining a parallel GPU/DRM hardware stack.
 
-AureaOS is not yet a usable graphical desktop. Several essential capabilities remain under development:
+AureaOS is an actively developing graphical desktop. The desktop was observed running on physical Lenovo hardware during the December 7–8 session. This verifies a visible session on that machine, not every output mode, GPU, input device or release artifact. Remaining engineering work includes:
 
-- Physical DRM/KMS validation of the Smithay GLES2/EGL scene-composition and scanout path remains outstanding.
-- Complete DRM/KMS display configuration, robust output recovery, and full session validation.
-- Complete keyboard navigation/focus, pointer, touch, and gesture input handling.
-- Full window management and desktop interaction.
-- A finished graphical shell and integrated system applications.
-- A complete, bootable AureaOS installation image.
+- Broader DRM/KMS output lifecycle and recovery validation beyond the tested Lenovo session.
+- Correct touchpad single-tap behavior and complete keyboard, pointer, touch and gesture coverage.
+- Contextual-menu action dispatch and Launcher interaction/design completion.
+- Dock sections, visibility policy and full window-management/tiling interactions.
+- Complete Settings workflows, shared Human Interfaces controls and first-party application integration.
+- Repeatable KIWI image creation and structural validation tied to the exact source commit and tested ISO.
 
-The immediate delivery priority is a clean Fedora 45 KIWI Live ISO that reaches the AureaOS desktop on the target Lenovo by 5 December 2026. KIWI prepare/create, structural validation and physical boot remain unverified; do not treat the green Rust CI as an ISO or boot result.
+The current engineering priorities are to stabilize the boot/session chain, finish the desktop interaction fundamentals, and complete Aurea Terminal as a first-party application. KIWI build/validation status must be recorded separately from physical desktop observations; do not treat CI success as proof of a bootable ISO.
 
-Visual tokens, themes, icons, illustrations, and wallpapers are present as design assets. Their presence does not mean a working desktop or shared application library exists.
+Visual tokens, themes, icons, illustrations and wallpapers are present as design assets. The desktop itself has been demonstrated on Lenovo hardware; these assets alone do not prove that the shared application toolkit or every application surface is complete.
 
 ## Product Direction
 
@@ -192,7 +192,9 @@ AureaOS product ownership and visual identity are separate from software licensi
 The project is not adopting a proprietary or dual-licensing model at this stage. Any future change to the licensing or distribution model is an open strategic decision and must be reviewed separately, with attention to copyright ownership, contributor permissions, and applicable license obligations.
 
 
-## Current engineering checkpoint — 4 December 2026
+## Historical engineering checkpoint — 4 December 2026
+
+The following diagnostic notes describe the state before the December 7–8 Lenovo desktop session. Their statements that no desktop was visible or no physical desktop boot had succeeded are superseded by the current Project Status section above. They remain useful as historical evidence for the earlier image and source snapshot.
 
 AureaOS Roma 1.0 is a Fedora Linux 45-based native Wayland desktop prototype. The repository contains a KIWI Live image definition, Fedora root configuration hook, native Rust desktop, systemd/PAM session integration, runtime asset generation and a structural ISO validator. The image profile uses Fedora's official Fedora 45 and updates repositories only; Flatpak is present as Fedora infrastructure but no third-party remotes are configured. Quaero, Fides, global search and the application catalog are planned work and are not prerequisites for the initial demonstrable desktop.
 
@@ -218,7 +220,7 @@ The current release investigation has made the boot-session path more explicit:
 
 The available QEMU evidence is not sufficient to identify the final runtime failure. One earlier log showed `aurea-desktop.service` starting while the live-session wrapper waited for DRM; another openQA run reached the AureaOS release banner and kernel login stage but timed out waiting for the desktop-service start message. No complete boot journal, udev properties, libseat error or DRM/EGL failure trace is available from those runs. A source-level service start is not proof of a visible desktop.
 
-**Current acceptance status:** no current KIWI build, structural validation result, successful QEMU desktop session or physical Lenovo desktop boot has been observed in this checkpoint. The new udev ordering and structural validation gate are committed on `main`, but their runtime effect remains unverified. A source scan also found and removed two stray module-scope semicolons in `components/aurea-compositor/src/server/udev_events.rs`; no Rust build was run afterward, so compilation remains unconfirmed. Do not claim the ISO or desktop is ready until the exact generated image reaches the visible AureaOS desktop with a working pointer.
+**Historical acceptance status (4 December 2026):** at the time of this checkpoint, no current KIWI build, structural validation result, successful QEMU desktop session or physical Lenovo desktop boot had been observed. The new udev ordering and structural validation gate are committed on `main`, but their runtime effect remains unverified. A source scan also found and removed two stray module-scope semicolons in `components/aurea-compositor/src/server/udev_events.rs`; no Rust build was run afterward, so compilation remains unconfirmed. Do not claim the ISO or desktop is ready until the exact generated image reaches the visible AureaOS desktop with a working pointer.
 
 ## Engineering rule — one file, one responsibility
 
@@ -233,7 +235,9 @@ AureaOS follows a strict single-responsibility source-file rule: **one file must
 This rule is an architectural constraint for new code and refactoring, not a formatting preference.
 
 
-## Desktop engineering checkpoint — 4 December 2026
+## Historical desktop engineering checkpoint — 4 December 2026
+
+The following checkpoint is retained as a historical record. Its statements about the desktop not yet being visible and the delivery deadline are superseded by the December 7–8 hardware observations and the current roadmap.
 
 The active desktop source includes the full-width floating Dock plate, Aurea launcher mark, Launcher panel attached to the mark and extending rightward, theme-aware materials, 12 logical-pixel shared corner radius, offset shadow and approved Colosseum PNG Launcher artwork. The Launcher search placeholder and section headings are now rendered from the active locale catalog, alongside localized Overview, App Exposé, Snap Layouts, context-menu and power surfaces. These remain visual scaffolding only: there is no search input handling, Quaero integration, app grid, favorites or real application discovery.
 
@@ -241,7 +245,7 @@ The Launcher power controls (Spegni, Riavvia, Standby) have source-level pointer
 
 The active Smithay output path composes wallpaper, Wayland surfaces, native pointer, context menu and desktop artwork. The exact visual result and physical pointer behavior remain unverified until the current ISO boots on the Lenovo. Dock app sections, complete window management, keyboard navigation/focus, Quick Settings, full Settings workflows and application launching remain incomplete.
 
-**Delivery priority:** produce a structurally validated Fedora 45 Live ISO and demonstrate it on the target Lenovo. Do not divert effort into unimplemented applications or cosmetic Launcher content before the boot chain and visible desktop are proven. Keep all work on `main`; no ISO or hardware success may be claimed without observed results.
+**Historical delivery priority (4 December 2026):** produce a structurally validated Fedora 45 Live ISO and demonstrate it on the target Lenovo. This priority was subsequently updated after the desktop became visible on hardware. Branch policy and current priorities are documented in the Development Workflow and Roadmap.
 
 ## Live hardware investigation — 6 December 2026
 

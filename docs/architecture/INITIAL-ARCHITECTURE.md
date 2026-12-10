@@ -2,7 +2,7 @@
 
 # AureaOS Initial Architecture
 
-> **Historical snapshot:** this document records an earlier architecture and implementation state. Its earlier rendering and presentation descriptions are superseded. The approved and active compositor renderer is Smithay GLES2 through EGL; the obsolete graphics source, shaders and custom presentation lifecycle have been removed. Consult `AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md` and the current [desktop rendering pipeline](DESKTOP-RENDERING-AND-MEDIA-PIPELINE.md) for the current renderer contract.
+> **Historical snapshot — early development, superseded:** implementation-status statements in this document describe an earlier repository state and must not be used as the current project status. In particular, claims that no desktop was visible or that no Live boot had succeeded predate the December 7–8, 2026 Lenovo desktop session. The approved and active compositor renderer is Smithay GLES2 through EGL. Consult `AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md`, the current [desktop rendering pipeline](DESKTOP-RENDERING-AND-MEDIA-PIPELINE.md) and [Roadmap](../../ROADMAP.md) for current status and architecture.
 
 ## 1. Purpose
 
@@ -56,7 +56,7 @@ The target base is Fedora Linux 45, `x86_64`, using only the official Fedora 45 
 
 The repository contains a Fedora 45 KIWI NG Live image profile that builds the native AureaOS desktop into the Live root.
 
-This bootstrap is not a complete or bootable AureaOS image and does not yet configure the final installed filesystem.
+**Historical status at the time this section was written:** the bootstrap had not yet produced a complete or bootable AureaOS image and did not configure the final installed filesystem. This statement is superseded by the 7–8 December 2026 Lenovo desktop session recorded in the document banner and current rendering/roadmap documentation; that later observation does not, by itself, certify the current ISO artifact or installed-system layout.
 
 Aurea Time is planned to own backup and restore. AureaOS will not use Btrfs native snapshots as its backup and restore workflow.
 
@@ -104,7 +104,7 @@ The intended component relationship is:
 - `aurea-desktop-api` provides technology-neutral contracts shared between desktop components.
 - `aurea-compositor` implements the Wayland compositor and owns graphics and display responsibilities.
 
-The desktop composition architecture is an early implementation foundation. It does not yet provide a complete graphical desktop or finished user experience.
+At the time of this historical snapshot, the desktop composition architecture was an early implementation foundation. This sentence does not describe the current desktop milestone; consult the current Roadmap.
 
 ### 4.4 Desktop Session: Aurea Shell
 
@@ -120,7 +120,7 @@ Its responsibilities include:
 
 The shell and compositor are separate components. The shell owns session coordination; it does not own the compositor's rendering or display-device responsibilities.
 
-The current implementation is an early technical foundation. It is not yet a complete graphical desktop shell and does not provide the final user interface.
+At the time of this historical snapshot, the implementation was an early technical foundation and did not provide the final graphical shell. This status was superseded by the December 7–8, 2026 Lenovo desktop session.
 
 ### 4.5 Desktop API: Aurea Desktop API
 
@@ -167,7 +167,7 @@ The current prototype includes:
 - Logical output layout and output reconciliation.
 - Publication of registered outputs as Wayland output globals.
 
-The compositor is not yet a complete graphical desktop.
+At the time of this historical snapshot, the compositor was not yet a complete graphical desktop. This is a historical status statement, not the current project status.
 
 The following capabilities remain incomplete:
 

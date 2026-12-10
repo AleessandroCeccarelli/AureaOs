@@ -10,15 +10,15 @@ Do not fetch assets from unofficial mirrors. Record the upstream revision, retri
 
 ## Existing AureaOS font integration — do not blindly redownload
 
-The Fedora image script already expects a Noto Color Emoji font at the external build-input path
-`$SOURCE/aurea-human-interfaces/fonts/source/google-fonts/noto-color-emoji/NotoColorEmoji.ttf`.
-It installs that file into `/usr/share/fonts/aureaos/noto-color-emoji/`, installs the matching license, registers the Emoji fontconfig alias and verifies the font family with `fc-query`.
+The Noto Color Emoji font is now tracked in the repository at
+`aurea-human-interfaces/fonts/source/google-fonts/noto-color-emoji/NotoColorEmoji.ttf`,
+with its matching `LICENSE` file alongside it. The Fedora image hook reads it from the repository snapshot under `$SOURCE`, installs it into `/usr/share/fonts/aureaos/noto-color-emoji/`, registers the Emoji fontconfig alias and verifies the font family with `fc-query`.
 
-The font source directory is not present as a tracked directory in the current GitHub repository tree, so this repository inspection cannot prove which exact upstream revision is currently in the user's local build workspace or whether the font is already available there. Before the planned asset-import session:
-1. Inspect the existing local source file and its SHA-256/version metadata.
+The exact upstream release/commit and acquisition checksum are not yet recorded in this plan. Before replacing or supplementing the tracked font:
+1. Inspect the tracked source file and record its SHA-256/version metadata.
 2. Compare it with the selected official Noto Emoji release.
 3. Reuse it if it matches; replace it only if outdated or incomplete, preserving the OFL and copyright notices.
-4. Do not mistake this single color font for the complete static SVG/PNG emoji artwork collection.
+4. Do not mistake this single color font for the complete static SVG/PNG emoji artwork collection. The compositor's current fontdue path does not render the font's color bitmap glyph tables as full-color emoji; a dedicated color-glyph path and the separate static/animated artwork imports remain distinct work.
 
 ## Unicode data and compatibility baseline
 

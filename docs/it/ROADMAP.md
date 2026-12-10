@@ -29,26 +29,32 @@ L'immagine attuale utilizza la base software fornita da Fedora e non abilita sor
 
 ## Stato attuale
 
-**Ultima CI completa verificata il 4 dicembre 2026:** commit `4116a7e1ff339fc83f1f94fa15b20f7bb65bd8cd`, run [47327640207](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47327640207), tutti e quattro i job superati: formattazione, audit dipendenze, compatibilità Fedora 45 media/desktop e compilazione/test workspace con DRM+GLES. Include la politica `Restart=no` e il relativo controllo del validatore. Nessuno di questi risultati dimostra una ISO costruita o avviata.
+**Ultimo riferimento CI registrato in questo documento (4 dicembre 2026):** commit `4116a7e1ff339fc83f1f94fa15b20f7bb65bd8cd`, run [47327640207](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47327640207), tutti e quattro i job superati: formattazione, audit dipendenze, compatibilità Fedora 45 media/desktop e compilazione/test workspace con DRM+GLES. Include la politica `Restart=no` e il relativo controllo del validatore. Nessuno di questi risultati dimostra una ISO costruita o avviata.
 
 Questa esecuzione verifica i controlli configurati nella CI. Non dimostra il funzionamento dell’uscita DRM/KMS su hardware fisico, un desktop grafico completo o un’immagine di installazione avviabile. L’audit di sicurezza del progetto documenta inoltre rischi e attività ancora aperte, compreso l’avviso relativo alla dipendenza transitiva `cgmath 0.18.0`: il successo del job non deve essere interpretato come un rapporto dipendenze privo di avvisi.
 
-### Priorità immediate di rilascio — scadenza 5 dicembre 2026
+### Priorità operative aggiornate — 10 dicembre 2026
 
-Congelare nuove funzioni desktop. Priorità assoluta: eseguire KIWI prepare/create da `main`, superare il validatore strutturale e avviare sul Lenovo la stessa ISO verificata con checksum. Obiettivo visibile: wallpaper AureaOS, puntatore, Dock, Launcher, menu contestuale e pannello di alimentazione già implementati. Quaero, Fides, ricerca/griglia applicazioni e servizi Dock incompleti sono rinviati. Il precedente avvio USB diretto si è bloccato dopo il kernel; il tentativo Ventoy ha avuto un errore distinto nel percorso Live di dracut. Nessuna delle due anomalie è considerata risolta senza una nuova prova reale.
+La scadenza del 5 dicembre è superata e non costituisce più un obiettivo operativo. Durante la sessione del 7–8 dicembre il desktop AureaOS è stato osservato avviato sul Lenovo, senza sfarfallii visibili; sono stati verificati l'apertura del Launcher tramite tastiera e il funzionamento del tasto Super. Restano da correggere o completare le azioni del menu contestuale, la semantica del tap singolo sul touchpad, la grafica e le interazioni del Launcher, il Dock e la verifica del tiling con finestre reali.
 
-### Priorità architetturali (dopo l'accettazione dell'avvio ISO)
+Le priorità correnti sono: (1) stabilità della catena boot/sessione e ripetibilità ISO; (2) completamento dell'esperienza desktop e input; (3) chiusura modulare di Aurea Terminal; (4) integrazione delle applicazioni e dei servizi condivisi. La prova desktop sul Lenovo non equivale alla validazione di tutte le funzioni né a una release pronta.
 
-1. Completare l'audit e semplificare il codice GPU/DRM/GBM personalizzato riutilizzando Fedora e Smithay.
-2. Mantenere l'immagine iniziale sui soli repository ufficiali Fedora 45; non abilitare RPM Fusion, COPR o sorgenti applicative esterne senza una decisione esplicita.
-3. Realizzare le fondamenta del toolkit nativo Rust Aurea Human Interfaces.
-4. Ottenere il primo desktop visibile: sfondo, puntatore, input, dock e launcher.
-5. Completare il blocco puntatore/input prima di passare alla configurazione monitor e agli effetti opzionali.
-6. Completare e validare fisicamente la pipeline Smithay GLES2/EGL e DRM/KMS. Roma 1.0 non prevede renderer software alternativi; l'hardware privo di un percorso GLES2/EGL funzionante non rientra nei requisiti grafici supportati.
+### Priorità architetturali correnti
+
+1. Stabilizzare e completare la catena di avvio/sessione e rendere ripetibile la creazione della ISO.
+2. Mantenere l'immagine sui soli repository ufficiali Fedora 45; non abilitare RPM Fusion, COPR o sorgenti applicative esterne senza una decisione esplicita.
+3. Completare il comportamento di input, in particolare il tap singolo del touchpad e le azioni del menu contestuale.
+4. Rifinire Launcher e completare Dock, pannelli e notifiche.
+5. Completare gestione finestre, workspace e tiling con finestre reali.
+6. Integrare impostazioni e controlli desktop condivisi.
+7. Proseguire con le applicazioni e i servizi secondo le priorità del catalogo prodotto.
+8. Eseguire la verifica raggruppata di build, immagine, avvio e hardware prima della qualificazione di rilascio.
 
 Vedi [Architettura della piattaforma desktop](ARCHITETTURA-PIATTAFORMA-DESKTOP-AUREAOS.md) e [Requisiti hardware](../architecture/HARDWARE-REQUIREMENTS.md).
 
-### Implementato nel repository
+### Inventario storico dell'implementazione — 4 dicembre 2026
+
+L'elenco seguente fotografa il repository al checkpoint del 4 dicembre 2026 e non costituisce una dichiarazione completa dello stato corrente. Il desktop è stato successivamente osservato in esecuzione su Lenovo il 7–8 dicembre; per lo stato operativo corrente fanno fede le priorità aggiornate sopra, il codice e i registri di sviluppo.
 
 - Documentazione di visione, contributi, direzione tecnologica e architettura iniziale.
 - Manifest dei pacchetti Fedora e script di bootstrap per un root filesystem Fedora minimo, solo terminale.
@@ -77,9 +83,7 @@ Vedi [Architettura della piattaforma desktop](ARCHITETTURA-PIATTAFORMA-DESKTOP-A
 - Controller condiviso e lock-free per il colore del display, collegato dal runtime della shell tramite API desktop allo stato del server Wayland.
 - Il controller Night Light e la politica colore condivisa sono fondamenta di prodotto; il passaggio colore finale nel renderer GLES non è ancora completato né validato. OpenGL ES tramite EGL è il percorso grafico attivo. Servizio di attivazione degli orari, persistenza, comunicazione delle capacità e controlli visibili sono ancora da completare.
 
-Questi componenti costituiscono una base iniziale per desktop e dispositivi grafici. Non sono ancora un desktop grafico utilizzabile né una pipeline grafica completa.
-
-Il profilo Fedora/KIWI e il validatore sono presenti, ma non è ancora stata dimostrata una build KIWI completa né un avvio Live valido. La ISO non è dichiarata avviabile fino alla prova fisica.
+Questi elementi descrivono il checkpoint storico del 4 dicembre. Il successivo test del 7–8 dicembre ha mostrato il desktop in esecuzione sul Lenovo, senza sfarfallii visibili. Questo risultato non sostituisce una build KIWI fresca e identificata tramite checksum, la validazione strutturale dell'immagine o la verifica di tutte le interazioni desktop.
 
 ### In sviluppo e validazione
 
@@ -240,7 +244,9 @@ Il canale di aggiornamento del sistema AureaOS e l’integrazione completa del n
 10. Comunicazione onesta di stato, limitazioni e licenze.
 
 
-## Aggiornamento operativo — 4 dicembre 2026
+## Registro storico — aggiornamento operativo del 4 dicembre 2026
+
+Le istruzioni e le scadenze riportate in questa sezione descrivono lo stato di quel giorno e non sono più la priorità corrente. Il successivo avvio del desktop sul Lenovo è registrato nell'aggiornamento operativo del 10 dicembre.
 
 La priorità di consegna concordata è ottenere una ISO Live Fedora 45 avviabile e dimostrabile sul Lenovo entro il 5 dicembre 2026. La build di produzione va eseguita nativamente sul portatile Fedora 45 e l'ISO finale va salvata in `~/Documenti`. Le applicazioni Quaero e Fides e la ricerca globale sono lavoro futuro e non sono prerequisiti della prima ISO dimostrabile.
 
@@ -248,4 +254,9 @@ Le prime immagini storiche non sono artefatti Roma 1.0 accettati: un precedente 
 
 Non dichiarare il progetto consegnato finché non è stata osservata la schermata desktop sulla macchina reale. Non confondere CI verde, ISO creata, ISO strutturalmente valida e boot fisico: sono risultati distinti.
 
-Il dettaglio cronologico e i riferimenti Git sono nel [Diario di bordo](docs/it/DIARIO-DI-BORDO.md).
+Il dettaglio cronologico e i riferimenti Git sono nel [Diario di bordo](DIARIO-DI-BORDO.md).
+
+
+## Stato Aurea Terminal — 10 dicembre 2026
+
+Aurea Terminal è in sviluppo sul branch `feature/aurea-terminal-development`. Sono presenti blocchi backend per sessioni PTY, schermo/VT, scrollback, selezione ed esportazione, ricerca, completamento, schede, preferenze, Clipboard condivisa e catalogo semantico dei comandi/scorciatoie. Il catalogo comandi non implica che menu grafici e dispatch siano già collegati. Le preferenze non implicano ancora una schermata o persistenza. La raccolta dello stream Clipboard deve avvenire su worker e rispettare il consenso Shell. Il ciclo integrato di test è pianificato dopo il completamento del blocco, non va anticipato con test ripetuti durante l'implementazione.

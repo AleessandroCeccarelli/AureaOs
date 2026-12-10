@@ -4,7 +4,7 @@
 
 ## Project status
 
-AureaOS is in an early development phase. This document records the current system-time direction and API contract, not a completed daemon or a frozen implementation specification.
+AureaOS is under active development. This document records the current system-time direction and evolving API contract, not a completed time-service daemon or a frozen implementation specification.
 
 ## Goals
 

@@ -13,7 +13,9 @@ pub struct PathCommandProvider {
 }
 impl PathCommandProvider {
     pub fn new(max_candidates: usize, max_scanned_entries: usize) -> Self {
-        let directories = env::var_os("PATH").map(|v| env::split_paths(&v).collect()).unwrap_or_default();
+        let directories: Vec<PathBuf> = env::var_os("PATH")
+            .map(|value| env::split_paths(&value).collect())
+            .unwrap_or_default();
         Self::from_directories(directories, max_candidates, max_scanned_entries)
     }
     pub fn from_directories(directories: impl IntoIterator<Item = PathBuf>, max_candidates: usize, max_scanned_entries: usize) -> Self {

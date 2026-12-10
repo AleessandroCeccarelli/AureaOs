@@ -60,4 +60,4 @@ The Rust media format enum and wallpaper importer therefore accept AVIF only thr
 
 ## Validation status
 
-The Fedora package names are present in the KIWI profile. The Rust format detector now accepts AVIF only and rejects HEIC. The first Fedora KIWI build and AVIF decode tests against the final image are still pending. Do not mark AVIF production-ready until the image build and runtime tests pass.
+The Fedora package names are present in the KIWI profile. The Rust format detector accepts AVIF only and rejects HEIC. A Fedora KIWI Live image was built and the AureaOS desktop was observed running on the target Lenovo on 7–8 December 2026. However, the available record does not identify the image checksum/source commit or demonstrate AVIF decoding on that final image. AVIF must not be marked production-ready until the exact candidate image is identified and AVIF runtime tests pass.

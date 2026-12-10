@@ -2,10 +2,10 @@
 
 # AureaOS ISO Factory
 
-**Status (4 December 2026):** Fedora 45 + KIWI NG implementation and structural validator are committed on `main`. Source CI run `47328768897` passed all four jobs on commit `9c71839c4fd82d2fac84e8f2348053c8d2be449b`. The tty2 recovery getty validator exposed one ShellCheck quoting warning in run `47344064964`; the quoting was corrected in the current source, and the complete follow-up CI is run `47344433370`. No current source has yet completed a full KIWI prepare/create, structural ISO validation, QEMU boot or physical Lenovo boot.  
-**Last reviewed:** 2026-12-04  
+**Status (10 December 2026):** Fedora 45 + KIWI NG remains the selected image factory. The December 7–8 session subsequently observed the AureaOS desktop running on physical Lenovo hardware; this supersedes the older blanket statement that no physical desktop boot had succeeded. However, the available record does not identify a fresh KIWI image build, checksum and exact source commit for that observed session. Do not infer current ISO reproducibility or structural validation from the desktop observation. Record KIWI prepare/create, validator output, artifact checksum, QEMU result and physical boot separately for each exact candidate.  
+**Last reviewed:** 2026-12-10  
 **Repository:** `AleessandroCeccarelli/AureaOs`  
-**Primary branch:** `main`  
+**Integration baseline:** `main`; feature work may remain isolated until explicitly approved for integration.  
 **Target platform:** Fedora Linux 45, x86_64
 
 This document is the operating procedure for turning a clean, committed AureaOS source snapshot into a Live ISO. The machine-readable source of truth is `tools/iso/fedora/config.xml`; the architecture and package policy are documented in [Fedora Base](../architecture/FEDORA-BASE.md).
@@ -37,7 +37,7 @@ The builder also needs sufficient free disk space for the Fedora root tree, Carg
 
 ## 3. Build the ISO
 
-Start from a clean, committed checkout on `main`:
+Start from a clean, committed checkout of the exact approved integration commit. Production images must be built from `main`; feature branches are not release inputs unless explicitly authorized:
 
 ```bash
 git status --short --branch
@@ -127,11 +127,11 @@ Do not infer physical boot success from a successful KIWI build or ISO structura
 - Never overwrite a candidate with the same build ID.
 - Do not remove or clean a workspace unless explicitly requested.
 - Record the exact source commit and build tool version for every candidate.
-- Work on `main` unless the project owner explicitly changes this rule.
+- Use feature branches for isolated development. Production ISO builds remain gated to the approved, clean integration baseline (`main`) by the build coordinator; never rewrite or merge branches as part of the build procedure.
 
 ## 9. Current status
 
-The Fedora 45 KIWI image description, Fedora root bootstrap, desktop integration hook, ISO coordinator and structural validator are committed. The current source commit `9c71839c4fd82d2fac84e8f2348053c8d2be449b` passed all four source CI jobs in run `47328768897`. The additional tty2 getty enablement validation and its ShellCheck correction are included in source commit `1dfb8c700addd4fecfef518c03973146d32f5c8f`; its CI run is `47344433370`. These source CI runs do not build or validate an ISO. `.github/workflows/iso-build.yml` remains manual and is reserved for remote diagnostic builds. The production ISO is intended to be built natively on the Fedora 45 workstation, with output under `~/Documenti`. No KIWI prepare/create result for the current source is recorded: ISO generation, structural validation, QEMU boot and direct Lenovo boot remain pending. Earlier physical attempts stalled before reaching the desktop, including a Ventoy initramfs failure and a separate Fedora Media Writer attempt with boot messages and reduced GRUB display. Those historical failures must not be presented as the state of a newly built image. The immediate delivery target is a structurally validated current ISO and a direct UEFI USB boot on the target Lenovo by 5 December 2026; this is a target, not a result or guarantee. Quaero, Fides and other first-party applications are intentionally outside this initial bootable-desktop milestone.
+The Fedora 45 KIWI image description, Fedora root bootstrap, desktop integration hook, ISO coordinator and structural validator are committed. The current source commit `9c71839c4fd82d2fac84e8f2348053c8d2be449b` passed all four source CI jobs in run `47328768897`. The additional tty2 getty enablement validation and its ShellCheck correction are included in source commit `1dfb8c700addd4fecfef518c03973146d32f5c8f`; its CI run is `47344433370`. These source CI runs do not build or validate an ISO. `.github/workflows/iso-build.yml` remains manual and is reserved for remote diagnostic builds. The production ISO is intended to be built natively on the Fedora 45 workstation, with output under `~/Documenti`. No KIWI prepare/create result for the current source is recorded: ISO generation, structural validation, QEMU boot and direct Lenovo boot remain pending. Earlier physical attempts stalled before reaching the desktop, including a Ventoy initramfs failure and a separate Fedora Media Writer attempt with boot messages and reduced GRUB display. Those historical failures must not be presented as the state of a newly built image. This 4 December checkpoint is historical. The desktop was subsequently observed on Lenovo hardware on 7–8 December; that observation does not identify or certify a newly built ISO. Before the next release candidate, record a fresh native build, structural validation, checksum, exact commit and direct UEFI boot result. Quaero, Fides and other first-party applications are intentionally outside this initial bootable-desktop milestone.
 
 ### Fedora 45 compatibility shim
 

@@ -12,6 +12,10 @@ The detailed technology map, adoption criteria, multimedia boundaries, portal st
 
 ## 1. Platform and Product Architecture
 
+### Fedora-first technology and dependency policy
+
+Fedora Linux 45 is the reference source for native platform packages, libraries, development headers, system services and the Rust build toolchain. AureaOS must reuse Fedora's maintained implementations rather than ship parallel copies. Cargo remains the dependency manager for Rust workspace crates; Fedora-packaged Rust crates are preferred when they are compatible with the project's build and API needs. Exact dependency pins and Git forks require a documented technical reason and an upgrade/removal condition. The detailed, normative rules are in [Fedora Technology and Dependency Policy](docs/architecture/FEDORA-TECHNOLOGY-AND-DEPENDENCY-POLICY.md).
+
 **First-party does not mean closed-source.** AureaOS develops and maintains its own desktop environment, shell, compositor integration, system services, and named applications. These are first-party AureaOS components, but original project code is released under GPL-3.0-or-later unless a file explicitly states another license. In public descriptions, use *AureaOS-developed*, *first-party*, or *AureaOS-native* rather than *proprietary* when referring to code ownership or architecture. See [Project identity and terminology](docs/PROJECT-IDENTITY-AND-TERMINOLOGY.md).
 
 AureaOS Roma 1.0 targets Fedora Linux 45 on amd64 (x86-64).
@@ -90,13 +94,11 @@ The current Rust workspace contains seven crates:
 
 These are software boundaries, not permission to duplicate Fedora's platform services. The compositor must not own a parallel GPU inventory, driver stack, input backend, session manager or DRM/GBM implementation when Fedora and Smithay already expose a suitable maintained API. Existing custom modules are subject to the audit described in [Desktop Platform Architecture](docs/architecture/AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md).
 
-The desktop is not complete. A real visible desktop, full input behavior, shared Rust-native controls and physical presentation validation remain outstanding.
+The desktop has been observed running on physical Lenovo hardware. Full input behavior, touchpad interaction, window management, shared Rust-native controls, broader hardware coverage and release validation remain outstanding. A successful session on one test machine is a milestone, not proof of complete platform support.
 
 ### OpenGL ES and EGL
 
-OpenGL ES 2 through EGL is the selected baseline rendering path for the AureaOS compositor, using Smithay's maintained GL renderer and Fedora/Mesa. The desktop remains Wayland-only; choosing GLES does not introduce X11 or XWayland.
-
-OpenGL ES 2 through EGL is the exclusive hardware rendering path for the AureaOS compositor, using Smithay's GLES renderer and the Fedora Mesa stack. The project does not define a parallel graphics API or a software-rendering fallback.
+OpenGL ES 2 through EGL, using Smithay's maintained GLES renderer and Fedora/Mesa, is the exclusive hardware rendering and presentation path for the AureaOS compositor. The desktop remains Wayland-only; choosing GLES does not introduce X11 or XWayland. The project does not define a parallel graphics API or a software-rendering fallback.
 
 The compositor source of truth is the Smithay GLES2/EGL path. Keep the build, package set, shaders, features and runtime checks aligned with OpenGL ES/EGL. Preserve DRM/KMS, GBM, DMA-BUF and synchronization only where required by the active GLES presentation path.
 
@@ -104,9 +106,9 @@ The compositor should reuse Smithay's maintained EGL/GL, DRM/KMS, GBM, libinput,
 
 DMA-BUF import, modifiers, direct scanout, HDR, explicit synchronization and multi-GPU rendering are optional optimizations. They are not prerequisites for the first visible desktop.
 
-### Screen capture and recording (planned architecture)
+### Screen capture and recording (partial implementation foundation)
 
-AureaOS plans a first-party capture capability for screenshots and screen recording. It is a system capability, not compositor-owned application logic.
+AureaOS is developing a first-party capture capability for screenshots and screen recording. It is a system capability, not compositor-owned application logic. Source foundations now include bounded capture sessions/frames, a session-bound inbox, broker-backed authorization checks and an explicit GLES2/EGL offscreen screenshot adapter with synchronous readback. The active output loop, capture-session delivery, portal/UI, PNG export, recording and PipeWire audio paths are not complete.
 
 - The shell owns capture entry points, source selection UI, global shortcut dispatch, persistent recording status and user stop controls.
 - The compositor owns trusted Wayland surface/output state and the authorized delivery of final composed frames. It must not own video encoding, audio mixing or destination-file management.

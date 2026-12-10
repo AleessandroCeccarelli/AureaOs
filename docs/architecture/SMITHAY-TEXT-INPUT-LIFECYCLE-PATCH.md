@@ -16,7 +16,7 @@ AureaOS must invalidate a captured text insertion target whenever the active `zw
 
 Smithay 0.7 exposes the active text-input handle through `TextInputSeat::text_input().with_active_text_input()`, but it does not expose a public activation/deactivation callback. Polling the active resource ID cannot observe a transient lifecycle transition when the same object is disabled and re-enabled before the next poll.
 
-The current upstream development API introduces `TextInputActivation`. This document specifies a minimal backport to the 0.7 dispatch architecture. It does not claim that the patch is already present or that the current workspace has the new hook.
+The current upstream development API introduced `TextInputActivation`, which informed the original design. The required lifecycle hook and idempotence guard have since been integrated on AureaOS `main`; the implementation and acceptance evidence are recorded in the status and verification sections below.
 
 **IT**
 
@@ -24,7 +24,7 @@ AureaOS deve invalidare un destinatario di inserimento testo già acquisito ogni
 
 Smithay 0.7 espone l'handle del text-input attivo tramite `TextInputSeat::text_input().with_active_text_input()`, ma non espone un callback pubblico di attivazione/disattivazione. Il polling dell'ID della risorsa non può osservare una transizione temporanea quando lo stesso oggetto viene disabilitato e riabilitato prima del polling successivo.
 
-L'attuale API in sviluppo upstream introduce `TextInputActivation`. Questo documento specifica una retroportazione minima sull'architettura di dispatch della versione 0.7. Non afferma che la patch sia già presente né che il workspace disponga già del nuovo hook.
+L'API upstream in sviluppo ha introdotto `TextInputActivation`, che ha ispirato il progetto originale. Il hook di ciclo di vita e la protezione di idempotenza richiesti sono stati successivamente integrati in `main` di AureaOS; implementazione e criteri di accettazione sono riportati nelle sezioni sullo stato e sulla verifica.
 
 ## 2. Source inspection / Ispezione del sorgente
 

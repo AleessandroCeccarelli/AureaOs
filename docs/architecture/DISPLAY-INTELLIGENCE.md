@@ -215,7 +215,9 @@ The compositor currently provides:
 - Wayland output publication.
 - Initial DRM hotplug and session lifecycle integration.
 
-The shared API contracts are present for display modes, capability profiles, VRR ranges, output layout and scale, automatic/manual policy, lifecycle events, and transactional configuration. The initial `CompositorDisplayManager` provider now translates mode, scale, and position requests into the Calloop-owned KMS transaction path. A verified hardware capability provider, application-facing IPC, and end-to-end hardware validation remain outstanding.\n\nThe following capabilities are not yet implemented as complete features:
+The shared API contracts are present for display modes, capability profiles, VRR ranges, output layout and scale, automatic/manual policy, lifecycle events, and transactional configuration. The initial `CompositorDisplayManager` provider now translates mode, scale, and position requests into the Calloop-owned KMS transaction path. A verified hardware capability provider, application-facing IPC, and end-to-end hardware validation remain outstanding.
+
+The following capabilities are not yet implemented as complete features:
 
 - Failure-safe enable/disable and reactivation of connected CRTCs through the display-manager API.
 - Verified physical DRM/KMS behavior across supported GPUs and monitors; source integration alone is not hardware certification.

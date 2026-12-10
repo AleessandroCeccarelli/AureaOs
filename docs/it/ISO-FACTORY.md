@@ -2,10 +2,10 @@
 
 # AureaOS ISO Factory
 
-**Stato (4 dicembre 2026):** profilo Fedora 45 + KIWI NG, hook desktop e validatore strutturale pubblicati su `main`. Il run CI `47328768897` ha superato tutti e quattro i job sul commit `9c71839c4fd82d2fac84e8f2348053c8d2be449b`. Il controllo del getty tty2 ha fatto emergere un avviso di quoting di ShellCheck nel run `47344064964`; la correzione è nel sorgente attuale e la verifica completa è nel run `47344433370`. Nessuna ISO del sorgente attuale è stata ancora costruita, validata strutturalmente o avviata sul Lenovo.
-**Ultima revisione:** 4 dicembre 2026  
+**Stato documentale:** la procedura descrive il flusso di produzione KIWI NG per Fedora 45. I riferimenti CI del 4 dicembre sono snapshot storici. Il desktop è stato osservato in esecuzione su Lenovo il 7–8 dicembre 2026, ma la documentazione disponibile non associa quella sessione a una ISO corrente identificata da checksum né dimostra una nuova build KIWI e validazione strutturale. Non confondere l'osservazione del desktop con l'accettazione dell'artefatto di rilascio.
+**Ultima revisione dello stato:** 10 dicembre 2026  
 **Repository:** `AleessandroCeccarelli/AureaOs`  
-**Branch principale:** `main`  
+**Branch di integrazione/rilascio:** `main` (lo sviluppo può avvenire su branch feature; la produzione resta soggetta ai controlli e ai vincoli del builder).  
 **Piattaforma prevista:** Fedora Linux 45, x86_64
 
 Questo documento descrive la procedura operativa per trasformare uno snapshot pulito e committato di AureaOS in una ISO Live. La fonte di verità della composizione è `tools/iso/fedora/config.xml`; architettura e pacchetti sono descritti in [Base Fedora](../architecture/FEDORA-BASE.md).
@@ -36,7 +36,7 @@ Servono spazio libero sufficiente per il root tree Fedora, la compilazione Cargo
 
 ## 3. Generazione della ISO
 
-Partire da un checkout pulito e committato su `main`:
+Per una build di produzione, partire da un checkout pulito e committato su `main`. I branch feature restano validi per lo sviluppo, ma non vanno usati per aggirare i gate di produzione:
 
 ```bash
 git status --short --branch

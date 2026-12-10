@@ -30,18 +30,17 @@ The division of work is direct and complementary:
 
 This is not a relationship in which one person does all the engineering and an AI simply offers suggestions. The engineering work is itself a central part of ChatGPT's contribution.
 
-## Repository workflow: work directly on main
+## Repository workflow: main as integration baseline, approved Terminal branch exception
 
-The default and explicitly approved working branch for ChatGPT's AureaOS implementation work is **`main`**.
+The normal integration and release baseline is **`main`**. On 9 December 2026, Alessandro explicitly authorized ChatGPT to choose the workflow for completing Aurea Terminal; ChatGPT chose to keep the Terminal implementation on **`feature/aurea-terminal-development`** until the current implementation block and its directly related API/documentation work are complete. Alessandro accepted that workflow.
 
-- ChatGPT must inspect the current `main` state and make repository changes directly on `main`.
-- Do not create or use feature branches, topic branches, forks, or pull requests as the normal development workflow.
-- Do not move implementation into a separate branch for convenience or to organize work into smaller changes.
-- If a change has already been made on another branch, bring the complete, reviewed work back to `main` without discarding unrelated or newer changes, then close the temporary pull request and stop using that branch.
-- If GitHub permissions or repository protection prevent a direct update to `main`, explain the exact restriction and ask Alessandro before choosing an alternative. Do not silently substitute a branch-based workflow.
-- Keep commits focused and meaningful, but commit directly to `main`. Do not claim that `main` has been updated until its remote ref has actually advanced and the resulting commit has been verified.
+- Continue the currently authorized Aurea Terminal and directly related documentation/API work on `feature/aurea-terminal-development`.
+- Do not make unrelated feature work on this branch or start additional branches.
+- Do not update `main`, merge, or cherry-pick the unfinished block merely to make the branch policy appear consistent. First complete and review the coherent block; integrate it into `main` as one deliberate, verified change when the user authorizes that integration step.
+- Preserve unrelated or newer changes on both branches. Verify the exact source and destination refs before any integration operation.
+- If a future task is unrelated to the authorized Terminal block, use `main` as the default working branch unless Alessandro explicitly authorizes another workflow.
 
-This is a standing project instruction, not a temporary preference. It takes precedence over an assistant's default habit of creating feature branches.
+This is a recorded, task-scoped exception to the normal main-first workflow, not a general approval for permanent parallel development.
 
 ## What this partnership makes possible
 

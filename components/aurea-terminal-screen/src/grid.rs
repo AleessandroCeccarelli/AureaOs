@@ -8,6 +8,7 @@
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 use crate::{Cell, CellAttributes, CellWidth, Cursor, Scrollback};
+use crate::grapheme::extends_previous_grapheme;
 
 /// Hard upper bound to avoid pathological allocations from terminal resize.
 pub const MAX_GRID_CELLS: usize = 1_000_000;
@@ -76,7 +77,13 @@ impl Grid {
 
     pub fn write_char(&mut self, character: char) {
         let char_width = UnicodeWidthChar::width(character).unwrap_or(1);
-        if char_width == 0 || character == '\u{200d}' || self.previous_ends_joiner() || self.is_regional_pair(character) {
+        if self.previous_cell_column().and_then(|column| self.cell(self.cursor.row, column))
+            .is_some_and(|cell| extends_previous_grapheme(&cell.text, character))
+        {
+            self.append_to_previous(character);
+            return;
+        }
+        if char_width == 0 {
             self.append_to_previous(character);
             return;
         }
@@ -135,31 +142,72 @@ impl Grid {
         }
     }
 
-    fn previous_ends_joiner(&self) -> bool {
-        self.previous_cell_column()
-            .and_then(|column| self.cell(self.cursor.row, column))
-            .is_some_and(|cell| cell.text.ends_with('\u{200d}'))
-    }
-
-    fn is_regional_pair(&self, character: char) -> bool {
-        let code = character as u32;
-        let is_regional = (0x1F1E6..=0x1F1FF).contains(&code);
-        if !is_regional { return false; }
-        let previous = self.previous_cell_column().and_then(|column| self.cell(self.cursor.row, column));
-        previous.is_some_and(|cell| {
-            cell.text.chars().count() == 1
-                && cell.text.chars().next().is_some_and(|c| (0x1F1E6..=0x1F1FF).contains(&(c as u32)))
-        })
-    }
-
     fn append_to_previous(&mut self, character: char) {
         let Some(column) = self.previous_cell_column() else { return; };
         let row = self.cursor.row;
-        if let Some(cell) = self.cells.get_mut(row * self.columns + column) {
-            if cell.width != CellWidth::Continuation {
-                cell.text.push(character);
-                let width = UnicodeWidthStr::width(cell.text.as_str()).clamp(1, 2);
-                cell.width = if width == 2 { CellWidth::Double } else { CellWidth::Single };
+        let index = self.index(row, column);
+        if self.cells[index].width == CellWidth::Continuation { return; }
+
+        let old_width = if self.cells[index].width == CellWidth::Double { 2 } else { 1 };
+        self.cells[index].text.push(character);
+        let measured = UnicodeWidthStr::width(self.cells[index].text.as_str()).clamp(1, 2);
+        let new_width = if measured == 2 { 2 } else { 1 };
+
+        if old_width == 1 && new_width == 2 {
+            // A variation selector can turn a text-presentation glyph into a
+            // wide emoji after its base character was already placed. At the
+            // right edge, move the whole grapheme through the normal scroll
+            // path instead of leaving a two-column glyph clipped in one cell.
+            if column + 1 >= self.columns {
+                if self.cursor.wrap_pending && self.wraparound && self.columns >= 2 {
+                    let attributes = self.cells[index].attributes;
+                    let text = std::mem::take(&mut self.cells[index].text);
+                    self.cells[index] = Cell::blank(attributes);
+                    self.cursor.column = 0;
+                    self.line_feed();
+                    let moved = self.index(self.cursor.row, 0);
+                    self.cells[moved] = Cell {
+                        text,
+                        width: CellWidth::Double,
+                        attributes,
+                    };
+                    let continuation = self.index(self.cursor.row, 1);
+                    self.cells[continuation] = Cell::continuation(attributes);
+                    if self.columns == 2 {
+                        self.cursor.column = 1;
+                        self.cursor.wrap_pending = true;
+                    } else {
+                        self.cursor.column = 2;
+                        self.cursor.wrap_pending = false;
+                    }
+                }
+            } else {
+                let attributes = self.cells[index].attributes;
+                let next_column = column + 1;
+                self.clear_wide_at(row, next_column);
+                let continuation = self.index(row, next_column);
+                self.cells[continuation] = Cell::continuation(attributes);
+                if !self.cursor.wrap_pending && self.cursor.column == next_column {
+                    if self.cursor.column + 1 >= self.columns {
+                        self.cursor.column = self.columns - 1;
+                        self.cursor.wrap_pending = true;
+                    } else {
+                        self.cursor.column += 1;
+                    }
+                }
+                self.cells[index].width = CellWidth::Double;
+            }
+        } else if old_width == 2 && new_width == 1 {
+            if column + 1 < self.columns {
+                let continuation = self.index(row, column + 1);
+                self.cells[continuation] = Cell::blank(self.attributes);
+            }
+            self.cells[index].width = CellWidth::Single;
+            if self.cursor.wrap_pending && self.cursor.column == self.columns - 1 {
+                self.cursor.wrap_pending = false;
+                self.cursor.column = column + 1;
+            } else if self.cursor.column > column + 1 {
+                self.cursor.column -= 1;
             }
         }
     }
@@ -267,8 +315,23 @@ impl Grid {
         let start = self.index(self.cursor.row, 0);
         let cursor = self.index(self.cursor.row, self.cursor.column);
         let end = start + self.columns;
-        let range = match mode { 1 => start..=cursor, 2 => start..end, _ => cursor..end };
-        for index in range { self.cells[index] = Cell::blank(self.attributes); }
+        match mode {
+            1 => {
+                for index in start..=cursor {
+                    self.cells[index] = Cell::blank(self.attributes);
+                }
+            }
+            2 => {
+                for index in start..end {
+                    self.cells[index] = Cell::blank(self.attributes);
+                }
+            }
+            _ => {
+                for index in cursor..end {
+                    self.cells[index] = Cell::blank(self.attributes);
+                }
+            }
+        }
     }
 
     pub fn erase_display(&mut self, mode: u16) {
@@ -281,23 +344,57 @@ impl Grid {
         }
     }
 
+    /// Resize the visible grid while retaining the newest rows.
+    ///
+    /// Rows removed from the top are appended to scrollback in display order.
+    /// Newly added rows are blank and appended at the bottom. Column changes
+    /// preserve the left side of each row; text reflow is deliberately left to
+    /// a future logical-line model rather than guessed from physical cells.
     pub fn resize(&mut self, rows: usize, columns: usize) -> Result<(), GridError> {
         if rows == 0 || columns == 0 { return Err(GridError::EmptyDimensions); }
         let count = rows.checked_mul(columns).ok_or(GridError::GridTooLarge)?;
         if count > MAX_GRID_CELLS { return Err(GridError::GridTooLarge); }
 
+        let removed_rows = self.rows.saturating_sub(rows);
+        for row in 0..removed_rows {
+            let start = row * self.columns;
+            let end = start + self.columns;
+            self.scrollback.push(self.cells[start..end].to_vec());
+        }
+
+        let retained_rows = rows.min(self.rows);
+        let source_start = removed_rows * self.columns;
         let mut next = vec![Cell::default(); count];
-        for row in 0..rows.min(self.rows) {
-            for column in 0..columns.min(self.columns) {
-                next[row * columns + column] = self.cells[self.index(row, column)].clone();
+        for row in 0..retained_rows {
+            let source = source_start + row * self.columns;
+            let destination = row * columns;
+            let copied_columns = columns.min(self.columns);
+            next[destination..destination + copied_columns]
+                .clone_from_slice(&self.cells[source..source + copied_columns]);
+
+            // Never leave half of a wide grapheme at a clipped row edge.
+            if copied_columns > 0 {
+                let edge = destination + copied_columns - 1;
+                if next[edge].width == CellWidth::Double {
+                    next[edge] = Cell::blank(self.attributes);
+                } else if next[edge].width == CellWidth::Continuation {
+                    next[edge] = Cell::blank(self.attributes);
+                    if copied_columns > 1 {
+                        next[edge - 1] = Cell::blank(self.attributes);
+                    }
+                }
             }
         }
+
         self.rows = rows;
         self.columns = columns;
         self.cells = next;
-        self.cursor.row = self.cursor.row.min(rows - 1);
+        self.cursor.row = self.cursor.row.saturating_sub(removed_rows).min(rows - 1);
         self.cursor.column = self.cursor.column.min(columns - 1);
         self.cursor.wrap_pending = false;
+        self.saved_cursor.row = self.saved_cursor.row.saturating_sub(removed_rows).min(rows - 1);
+        self.saved_cursor.column = self.saved_cursor.column.min(columns - 1);
+        self.saved_cursor.wrap_pending = false;
         self.scroll_top = 0;
         self.scroll_bottom = rows - 1;
         Ok(())
@@ -313,5 +410,151 @@ impl Grid {
         self.origin_mode = false;
         self.scroll_top = 0;
         self.scroll_bottom = self.rows - 1;
+    }
+}
+
+
+#[cfg(test)]
+mod resize_tests {
+    use super::*;
+    use crate::CellWidth;
+
+    fn write_line(grid: &mut Grid, text: &str) {
+        for character in text.chars() {
+            if character == '\n' {
+                grid.line_feed();
+                grid.carriage_return();
+            } else {
+                grid.write_char(character);
+            }
+        }
+    }
+
+    fn row_text(grid: &Grid, row: usize) -> String {
+        grid.cells[row * grid.columns..(row + 1) * grid.columns]
+            .iter()
+            .filter(|cell| cell.width != CellWidth::Continuation)
+            .map(|cell| cell.text.as_str())
+            .collect::<String>()
+            .trim_end()
+            .to_owned()
+    }
+
+    #[test]
+    fn emoji_modifier_is_kept_in_one_double_width_cell() {
+        let mut grid = Grid::new(1, 8, 0).unwrap();
+        write_line(&mut grid, "👍🏽");
+        assert_eq!(grid.cell(0, 0).unwrap().text, "👍🏽");
+        assert_eq!(grid.cell(0, 0).unwrap().width, CellWidth::Double);
+        assert_eq!(grid.cell(0, 1).unwrap().width, CellWidth::Continuation);
+        assert_eq!(grid.cursor.column, 2);
+    }
+
+    #[test]
+    fn flag_and_zwj_family_are_single_grapheme_cells() {
+        let mut grid = Grid::new(2, 12, 0).unwrap();
+        write_line(&mut grid, "🇮🇹");
+        assert_eq!(grid.cell(0, 0).unwrap().text, "🇮🇹");
+        assert_eq!(grid.cell(0, 0).unwrap().width, CellWidth::Double);
+        write_line(&mut grid, "\n👨‍👩‍👧‍👦");
+        assert_eq!(grid.cell(1, 0).unwrap().text, "👨‍👩‍👧‍👦");
+        assert_eq!(grid.cell(1, 0).unwrap().width, CellWidth::Double);
+        assert_eq!(grid.cell(1, 1).unwrap().width, CellWidth::Continuation);
+    }
+
+    #[test]
+    fn variation_selector_expands_cell_and_reserves_continuation() {
+        let mut grid = Grid::new(1, 6, 0).unwrap();
+        write_line(&mut grid, "✈️");
+        assert_eq!(grid.cell(0, 0).unwrap().text, "✈️");
+        assert_eq!(grid.cell(0, 0).unwrap().width, CellWidth::Double);
+        assert_eq!(grid.cell(0, 1).unwrap().width, CellWidth::Continuation);
+        assert_eq!(grid.cursor.column, 2);
+    }
+
+    #[test]
+    fn variation_selector_preserves_original_cell_attributes() {
+        let mut grid = Grid::new(1, 6, 0).unwrap();
+        grid.attributes.bold = true;
+        grid.write_char('✈');
+        grid.attributes.bold = false;
+        grid.write_char('\u{FE0F}');
+        assert!(grid.cell(0, 0).unwrap().attributes.bold);
+        assert!(grid.cell(0, 1).unwrap().attributes.bold);
+    }
+
+    #[test]
+    fn emoji_widening_clears_an_overlapped_wide_grapheme_completely() {
+        let mut grid = Grid::new(1, 8, 0).unwrap();
+        grid.write_char('✈');
+        grid.write_char('界');
+        grid.move_cursor(0, 0);
+        grid.write_char('✈');
+        grid.write_char('\u{FE0F}');
+        assert_eq!(grid.cell(0, 0).unwrap().width, CellWidth::Double);
+        assert_eq!(grid.cell(0, 1).unwrap().width, CellWidth::Continuation);
+        assert_eq!(grid.cell(0, 2).unwrap().text, " ");
+        assert_eq!(grid.cell(0, 3).unwrap().text, " ");
+    }
+
+    #[test]
+    fn emoji_widening_at_right_edge_wraps_the_complete_grapheme() {
+        let mut grid = Grid::new(2, 4, 4).unwrap();
+        write_line(&mut grid, "abc✈️");
+        assert_eq!(grid.cell(0, 3).unwrap().text, " ");
+        assert_eq!(grid.cell(1, 0).unwrap().text, "✈️");
+        assert_eq!(grid.cell(1, 0).unwrap().width, CellWidth::Double);
+        assert_eq!(grid.cell(1, 1).unwrap().width, CellWidth::Continuation);
+    }
+
+    #[test]
+    fn shrinking_height_moves_removed_top_rows_into_scrollback() {
+        let mut grid = Grid::new(4, 8, 8).unwrap();
+        write_line(&mut grid, "one\ntwo\nthree\nfour");
+        grid.resize(2, 8).unwrap();
+        assert_eq!(grid.scrollback.to_text(), "one\ntwo");
+        assert_eq!(row_text(&grid, 0), "three");
+        assert_eq!(row_text(&grid, 1), "four");
+    }
+
+    #[test]
+    fn growing_height_preserves_existing_rows_and_adds_blank_rows() {
+        let mut grid = Grid::new(2, 8, 8).unwrap();
+        write_line(&mut grid, "one\ntwo");
+        grid.resize(4, 8).unwrap();
+        assert_eq!(row_text(&grid, 0), "one");
+        assert_eq!(row_text(&grid, 1), "two");
+        assert_eq!(row_text(&grid, 2), "");
+        assert_eq!(row_text(&grid, 3), "");
+    }
+
+    #[test]
+    fn shrinking_width_does_not_leave_half_a_wide_grapheme() {
+        let mut grid = Grid::new(1, 4, 0).unwrap();
+        grid.write_char('界');
+        grid.resize(1, 1).unwrap();
+        assert_eq!(grid.cell(0, 0).unwrap().text, " ");
+        assert_eq!(grid.cell(0, 0).unwrap().width, CellWidth::Single);
+    }
+
+    #[test]
+    fn resize_keeps_cursor_on_the_retained_content() {
+        let mut grid = Grid::new(4, 8, 8).unwrap();
+        write_line(&mut grid, "one\ntwo\nthree\nfour");
+        grid.move_cursor(3, 2);
+        grid.resize(2, 8).unwrap();
+        assert_eq!(grid.cursor.row, 1);
+        assert_eq!(grid.cursor.column, 2);
+    }
+
+    #[test]
+    fn invalid_resize_does_not_mutate_grid_or_scrollback() {
+        let mut grid = Grid::new(2, 8, 8).unwrap();
+        write_line(&mut grid, "keep");
+        let before = grid.cells.clone();
+        assert_eq!(grid.resize(0, 8), Err(GridError::EmptyDimensions));
+        assert_eq!(grid.resize(usize::MAX, 2), Err(GridError::GridTooLarge));
+        assert_eq!(grid.cells, before);
+        assert!(grid.scrollback.is_empty());
     }
 }

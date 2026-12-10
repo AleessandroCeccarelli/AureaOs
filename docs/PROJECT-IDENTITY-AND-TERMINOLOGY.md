@@ -52,17 +52,17 @@ Smithay is a set of building blocks for Wayland compositors, not a complete desk
 
 ## Honest implementation status
 
-The repository is an early prototype, not a usable daily desktop or a bootable AureaOS release. The Rust workspace contains the desktop composition root, shell, shared internal API, and Smithay-based compositor foundations. DRM device/output lifecycle and an initial OpenGL ES SHM composition/scanout path exist in source.
+AureaOS has progressed beyond its initial compositor/bootstrap prototype. The project has a Fedora Linux 45-based live desktop that was observed running on the target Lenovo hardware during the 7–8 December 2026 session. The desktop was reported stable without visible flicker; the Launcher opened from its keyboard entry points and the Super key worked. The contextual menu was visible, but its entries were not operational. Touchpad single-tap behavior, Launcher visual and interaction refinements, Dock completion, and real-window/tiling validation remained open at that checkpoint.
 
-At the latest recorded CI checkpoint (GitHub Actions, Ubuntu 24.04, 17 November 2026):
-- `cargo fmt --all -- --check` passed.
-- `cargo check --workspace --locked` and `cargo check -p aurea-compositor --features drm --locked` passed.
-- `cargo audit` completed with two allowed warnings for transitive `cgmath 0.18.0`; this is not a clean dependency audit.
-- Physical DRM/KMS display validation and a bootable desktop image remain pending.
+This hardware observation is a verified milestone for that specific session and machine. It does not certify every ISO revision, all supported hardware, a complete desktop experience, or release readiness. Keep the evidence levels separate: CI, compilation, tests, KIWI image creation, structural ISO validation, QEMU boot, and physical hardware operation are distinct checks.
 
-The seven compiler errors identified on 15 November were fixed in commits `ae6605e` and `b749427`. See [the successful GitHub Actions run](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/44056628316).
+The latest CI evidence recorded in the root README is from 4 December 2026 on commit `9c71839c4fd82d2fac84e8f2348053c8d2be449b`. It passed the four listed jobs, but it is not evidence for the current feature-branch head and does not prove that an ISO was built or booted. The current documentation and Aurea Terminal work are on `feature/aurea-terminal-development`; the branch head must be checked independently before making any claim about current CI or validation.
 
-The presence of code or design documentation is not evidence that a feature is complete. Each component must be labelled as implemented, prototype, foundation, planned, candidate, or undecided according to the evidence in the repository.
+Aurea Terminal is under active development on that feature branch. Its backend includes PTY/session, terminal parsing and screen foundations, bounded scrollback and I/O, search/selection/export, completion, tab/session management, preferences validation, semantic command and shortcut models, and integration with the shared Clipboard service. These are implementation foundations; the native application UI, menu/shortcut dispatch, graphical settings, persistent preferences and grouped end-to-end verification must not be presented as complete unless separately evidenced.
+
+The `aurea-desktop-api` crate is the canonical, evolving internal workspace contract and an initial application-API foundation. It is not a released external SDK or a complete system-services framework. The in-memory grant repository is a development adapter, not durable production permission storage. D-Bus service implementations, production caller identity and authorization integration, consent UI, durable grant persistence and third-party developer certification remain incomplete as documented by the crate itself.
+
+The presence of code or design documentation is not evidence that a feature is integrated, user-visible, tested or complete. Label each component according to the strongest evidence actually available: proposed, planned, specified, implemented, integrated, verified, or release-ready. Do not infer one level from another.
 
 ## Public communication rule
 

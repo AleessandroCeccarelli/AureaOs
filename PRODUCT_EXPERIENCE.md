@@ -6,9 +6,9 @@ This document describes the product direction and planned user experience of Aur
 
 AureaOS targets Fedora Linux 45, `amd64` (x86-64), with a GUI-first, Wayland-first desktop.
 
-The repository includes initial Rust implementations of the desktop session coordinator and Wayland compositor, together with early DRM device and output management foundations.
+The repository includes the Rust desktop session coordinator, Smithay Wayland compositor, shared desktop APIs, Human Interfaces foundations and the Fedora 45 KIWI image workflow. The AureaOS desktop was observed running on physical Lenovo hardware during the December 7–8 development session, without visible flicker. This moves the project beyond a purely technical/headless prototype, but does not mean the complete desktop, every interaction, all hardware configurations or the release image are finished.
 
-These are technical prototypes, not a complete graphical desktop. The desktop UI, complete graphics pipeline, installer, bootable system image, and first-party end-user applications remain under development or planned.
+Current user-observed gaps include contextual-menu actions, touchpad single-tap behavior, Launcher visual/interaction polish, Dock completion and tiling validation with real windows. The installer, complete Settings workflows and several first-party applications remain under development or planned.
 
 Requirements below describe the intended product experience and do not imply that the corresponding features are already available.
 
@@ -135,13 +135,13 @@ The compositor uses Smithay 0.7, Calloop, libseat, Udev, and Linux DRM interface
 
 The current implementation also includes initial connector and display-mode discovery, output registration and reconciliation, logical output layout, and Wayland output publication.
 
-These components establish the technical foundation for Aurea Desktop, but they do not yet provide a complete desktop experience.
+These components provide the technical foundation for Aurea Desktop. The desktop was observed running on physical Lenovo hardware during the December 7–8, 2026 session, without visible flicker. This confirms a visible desktop session on that tested machine, not a complete or release-ready desktop.
 
-The compositor source now contains an active Smithay GLES2/EGL rendering path, per-output DRM/KMS presenters, GBM swapchain allocation, KMS frame submission, and CRTC VBlank completion. The scene adapter includes the built-in wallpaper, compositor-owned desktop artwork, and native pointer rendering. The asynchronous wallpaper decode path requests a replacement frame when the image is ready. This is implemented source integration, not proof of successful physical presentation: Fedora image creation, boot, and validation on the target hardware remain outstanding. Complete display configuration, full input handling, complete window management, and the finished graphical shell also remain incomplete.
+The source contains the Smithay GLES2/EGL rendering and presentation path, per-output DRM/KMS presenters, GBM swapchain allocation, KMS frame submission and CRTC VBlank completion, together with wallpaper, desktop artwork and native pointer rendering. The physical session demonstrates that a desktop frame was presented on the tested Lenovo. It does not certify every output lifecycle, hotplug/modeset transition, hardware family or ISO revision. Complete display configuration, input behavior, window management and the finished graphical shell remain in development. The current user-observed gaps include contextual-menu actions, touchpad single-tap behavior, Launcher refinement, Dock completion and real-window tiling validation.
 
 Rust is the primary programming language for AureaOS components where appropriate.
 
-**OpenGL ES 2 through EGL using Smithay is the sole compositor rendering and presentation path. No Pixman or other software-renderer fallback is planned.** The GLES2/EGL-to-DRM/KMS presentation path is implemented in source; successful runtime operation still requires Fedora build, ISO boot, and physical hardware validation.
+**OpenGL ES 2 through EGL using Smithay is the sole compositor rendering and presentation path. No Pixman or other software-renderer fallback is planned.** The GLES2/EGL-to-DRM/KMS path is implemented in source and was observed presenting a desktop on the Lenovo during the December 7–8 session. A fresh, checksum-identified KIWI image build and structural validation remain separate evidence gates.
 
 ## 6. First-Party Applications and System Integration
 

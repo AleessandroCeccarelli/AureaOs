@@ -8,11 +8,11 @@ Approved product direction and implementation contract. This document defines in
 
 ## Product direction
 
-**Aurea Intelligence is not itself an AI model. It is AureaOS's stable system integration point (the host/runtime) into which AI provider modules are installed.** Its job is to connect the operating system and its applications to whichever AI module the user configures, while keeping the same system APIs, permissions, context rules and user experience.
+**Aurea Intelligence is not itself an AI model. It is the intended stable system integration point (host/runtime contract) into which AI provider modules may be installed.** Its planned job is to connect the operating system and its applications to whichever AI module the user configures, while keeping the same system APIs, permissions, context rules and user experience. This describes the target architecture, not an implemented host/runtime.
 
 ChatGPT is the first planned provider module. Tomorrow it could be replaced or joined by other remote providers or local models. Adding, removing or changing a provider must not require rewriting the desktop, Quaero or application integrations: clients talk only to Aurea Intelligence's provider-neutral contracts. Provider-specific protocols and SDKs remain inside their respective modules.
 
-Provider setup is per user and system-wide. The user connects/configures a provider once in Aurea Settings; Aurea Intelligence stores the resulting protected provider credential/profile through the user-scoped Aurea credential service and makes the configured provider available to all authorized clients. Quaero, the desktop assistant/chatbot and first-party applications do not each implement their own login or store provider secrets. They invoke the same orchestrator and inherit the same account status, quota/error reporting and user privacy controls. A user may configure more than one provider and select a default or a per-task provider without changing application code.
+Provider setup is per user and system-wide. The target experience is that the user connects/configures a provider once in Aurea Settings; the future Aurea Intelligence host stores the resulting protected provider credential/profile through a user-scoped Aurea credential service and makes the configured provider available to authorized clients. This flow depends on services that are not yet implemented. Quaero, the desktop assistant/chatbot and first-party applications do not each implement their own login or store provider secrets. They invoke the same orchestrator and inherit the same account status, quota/error reporting and user privacy controls. A user may configure more than one provider and select a default or a per-task provider without changing application code.
 
 The shared setup experience must not falsely imply that every provider's consumer subscription grants API access. Authentication, subscription entitlement, API usage and billing are provider-specific and must be explained during connection. AureaOS unifies configuration and access; it cannot manufacture provider entitlements.
 
@@ -47,7 +47,7 @@ Capabilities are separate. Dictation does not imply ambient microphone access. S
 
 ## Architecture and ownership
 
-Keep implementation modular. Aurea Intelligence is the stable host and contract boundary; provider modules are replaceable integrations, not owners of system resources. Proposed modules, initially within a small aurea-intelligence workspace component unless a concrete process boundary requires otherwise:
+Keep implementation modular. Aurea Intelligence is intended to become the stable host and contract boundary; provider modules are replaceable integrations, not owners of system resources. The host, orchestrator and provider adapters remain implementation work. Proposed modules, initially within a small aurea-intelligence workspace component unless a concrete process boundary requires otherwise:
 
 - provider: provider-neutral request, response, streaming, capability and error contracts.
 - account: per-user provider profiles, protected credentials, connection status, default-provider selection and entitlement metadata, shared by every authorized AureaOS client.

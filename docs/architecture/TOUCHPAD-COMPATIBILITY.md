@@ -324,3 +324,10 @@ mutually exclusive UI toggles. `two_finger_scroll` and `edge_scrolling` remain
 field records whether libinput accepted `NoScroll`. This prevents a rejected
 configuration from being hidden by two inactive toggle statuses; `all_applied()`
 and `has_failures()` include the selected-mode result.
+
+
+## Hardware observation — Lenovo, 7–8 December 2026
+
+During the physical desktop session, the integrated touchpad exposed two-finger interaction, while the user-observed Launcher interaction did not follow the intended single-tap behavior: more than one tap was needed in the tested path, whereas a physical click on the lower-right area worked. This is an application/compositor interaction defect to investigate against the actual libinput event stream; it is not evidence that the hardware lacks tap capability.
+
+**Expected AureaOS behavior:** a single tap on the touchpad should activate the target once, and a subsequent single tap should dismiss/toggle the Launcher according to its focus/visibility policy. Do not implement double-tap as a workaround for a missing single-tap path. Verify tap-to-click device configuration, pointer-button synthesis, hit testing, event ordering and panel dismissal without swallowing normal application clicks. Keep the hardware capability report separate from the Launcher interaction policy.

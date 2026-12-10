@@ -60,4 +60,4 @@ L'enum dei formati media Rust e l'importatore degli sfondi accettano quindi solt
 
 ## Stato delle verifiche
 
-I nomi dei pacchetti Fedora sono presenti nel profilo KIWI. Il rilevatore Rust accetta ora soltanto AVIF e rifiuta HEIC. La prima build Fedora KIWI e i test di decodifica AVIF sull'immagine finale sono ancora da eseguire. AVIF non va dichiarato pronto per la produzione finché build e test runtime non saranno superati.
+I nomi dei pacchetti Fedora sono presenti nel profilo KIWI. Il rilevatore Rust accetta soltanto AVIF e rifiuta HEIC. Un'immagine Fedora KIWI Live è stata generata e il desktop AureaOS è stato osservato in esecuzione sul Lenovo di riferimento il 7–8 dicembre 2026. Tuttavia, le informazioni disponibili non identificano il checksum/commit sorgente dell'immagine né dimostrano la decodifica AVIF su quell'immagine finale. AVIF non va dichiarato pronto per la produzione finché non viene identificata l'immagine candidata esatta e non vengono superati i test runtime AVIF.

@@ -1,7 +1,7 @@
 # AureaOS Roma 1.0 — ISO Build Strategy
 
-Date: 2026-12-04  
-Status: Fedora 45 + KIWI NG implementation and structural validator committed on `main`; source CI run `47328768897` passed all four jobs for commit `9c71839c4fd82d2fac84e8f2348053c8d2be449b`; tty2 getty-link validator hardening is in run `47344064964`; KIWI prepare/create, structural validation of a generated ISO and Lenovo boot remain pending.
+Original strategy date: 2026-12-04  
+Status updated: 2026-12-10. Fedora 45 + KIWI NG remains the image architecture. The desktop was subsequently observed running on the Lenovo during the December 7–8 session. This supersedes the old blanket statement that no physical desktop boot had succeeded, but it does not establish a fresh ISO checksum, exact source commit, KIWI build log or structural validator result for that session. The next image gate is a repeatable native build and validation of one identified candidate, followed by physical testing of that same artifact.
 
 ## 1. Distribution and image factory
 
@@ -113,3 +113,8 @@ The latest full ISO workflow run, 47614788816, built source commit `ab383aba8a6c
 The current main line also fixes the AureaOS Plymouth integration: the wordmark is rasterized only after the bundled Noto Sans font has been installed and indexed by Fontconfig, and the structural validator checks the selected theme in `/etc/plymouth/plymouthd.conf` rather than expecting an unsupported `rd_plytheme` kernel argument.
 
 The next production step is a **fresh** native build on Fedora Linux 45 x86_64 using a new build workspace. Do not resume a root tree prepared from an earlier source snapshot: that would retain the previous desktop binary and configuration. KIWI `system prepare`, KIWI `system create`, structural validation of the generated ISO, QEMU/OVMF boot and physical Lenovo boot are still pending. No accepted ISO or successful physical boot is recorded yet.
+
+
+## Status correction — 10 December 2026
+
+The earlier December 4 failure reports and pending-boot statements are retained as historical evidence only. A later Lenovo session displayed the AureaOS desktop. Do not rewrite those historical failures as if they never occurred, and do not claim they were fixed by a particular source change without matching logs. For every new candidate, record: source commit, clean checkout, KIWI prepare/create logs, validator output, SHA-256, USB writing method, firmware boot result and observed desktop interactions. The same checksum-identified image must be used for each stage.

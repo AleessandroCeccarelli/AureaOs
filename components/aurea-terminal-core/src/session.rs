@@ -14,9 +14,13 @@ use std::thread;
 use std::time::Duration;
 use std::sync::{Arc, Mutex};
 
-use crate::{PtyPair, SessionError, SessionResult, TerminalSize};
+use crate::{PtyPair, SessionError, SessionResult, TerminalGeometry, TerminalSize};
 
 const OUTPUT_CHUNK_BYTES: usize = 8 * 1024;
+// 64 fixed 8 KiB chunks cap queued PTY output at 512 KiB per session.
+// The output worker intentionally blocks on a full queue: this propagates
+// pressure back through the PTY to the child instead of allocating without
+// bound or dropping terminal bytes. The UI thread only drains with try_recv.
 const OUTPUT_QUEUE_DEPTH: usize = 64;
 const INPUT_QUEUE_DEPTH: usize = 64;
 const MAX_INPUT_CHUNK_BYTES: usize = 64 * 1024;
@@ -27,14 +31,16 @@ pub enum SessionEvent {
     Output(Vec<u8>),
     OutputClosed,
     OutputError(String),
+    InputError(String),
     Exited(ExitStatus),
 }
 
 /// One independent shell process, PTY and pair of bounded I/O pipelines.
 pub struct TerminalSession {
     child: Option<Child>,
+    exit_status: Option<ExitStatus>,
     pty: PtyPair,
-    input: SyncSender<Vec<u8>>,
+    input: Option<SyncSender<Vec<u8>>>,
     output: Receiver<SessionEvent>,
     output_tx: SyncSender<SessionEvent>,
     closed: bool,
@@ -71,6 +77,12 @@ impl TerminalSession {
         let slave_stderr = pty.slave().try_clone()?;
         let slave_fd = pty.slave().as_raw_fd();
 
+        // Acquire every fallible PTY descriptor before spawning the child.
+        // Once spawn succeeds, no descriptor-clone error may return early and
+        // leave a live shell behind without a session owner.
+        let master_reader = pty.master().try_clone()?;
+        let master_writer = pty.master().try_clone()?;
+
         let mut command = Command::new(shell);
         command.arg("-l")
             .env("TERM", "xterm-256color")
@@ -94,18 +106,22 @@ impl TerminalSession {
             });
         }
 
-        let child = command.spawn()?;
+        let mut child = command.spawn()?;
         pty.close_slave();
-        let master_reader = pty.master().try_clone()?;
-        let master_writer = pty.master().try_clone()?;
 
         let (output_tx, output) = mpsc::sync_channel(OUTPUT_QUEUE_DEPTH);
-        spawn_output_worker(master_reader, output_tx.clone());
+        if let Err(error) = spawn_output_worker(master_reader, output_tx.clone()) {
+            terminate_spawned_child(&mut child);
+            return Err(SessionError::Io(error));
+        }
 
         let (input, input_rx) = mpsc::sync_channel(INPUT_QUEUE_DEPTH);
-        spawn_input_worker(master_writer, input_rx);
+        if let Err(error) = spawn_input_worker(master_writer, input_rx, output_tx.clone()) {
+            terminate_spawned_child(&mut child);
+            return Err(SessionError::Io(error));
+        }
 
-        Ok(Self { child: Some(child), pty, input, output, output_tx, closed: false })
+        Ok(Self { child: Some(child), exit_status: None, pty, input: Some(input), output, output_tx, closed: false })
     }
 
     /// Queue input without blocking the graphical event loop.
@@ -118,7 +134,8 @@ impl TerminalSession {
             });
         }
         if bytes.is_empty() { return Ok(()); }
-        match self.input.try_send(bytes.to_vec()) {
+        let Some(input) = self.input.as_ref() else { return Err(SessionError::SessionClosed); };
+        match input.try_send(bytes.to_vec()) {
             Ok(()) => Ok(()),
             Err(TrySendError::Full(_)) => Err(SessionError::InputQueueFull),
             Err(TrySendError::Disconnected(_)) => Err(SessionError::SessionClosed),
@@ -132,8 +149,17 @@ impl TerminalSession {
 
     /// Propagate the new character-grid and pixel dimensions to the PTY.
     pub fn resize(&self, size: TerminalSize) -> SessionResult<()> {
+        if self.closed { return Err(SessionError::SessionClosed); }
         self.pty.resize(size)?;
         Ok(())
+    }
+
+    /// Apply geometry derived from the renderer's physical surface and cell metrics.
+    ///
+    /// TIOCSWINSZ updates both character and pixel dimensions and lets the
+    /// kernel notify the foreground process group about the new terminal size.
+    pub fn resize_to_geometry(&self, geometry: TerminalGeometry) -> SessionResult<()> {
+        self.resize(geometry.terminal_size())
     }
 
     /// Poll the child without blocking the UI thread.
@@ -141,11 +167,25 @@ impl TerminalSession {
         match self.child.as_mut() {
             Some(child) => {
                 let status = child.try_wait().map_err(SessionError::from)?;
-                if status.is_some() { self.child.take(); }
+                if let Some(status) = status {
+                    self.child.take();
+                    self.exit_status = Some(status);
+                    self.finish_input();
+                }
                 Ok(status)
             }
             None => Ok(None),
         }
+    }
+
+    /// Release the input sender after process exit so the input worker terminates.
+    pub fn finish_input(&mut self) {
+        self.input.take();
+    }
+
+    /// Take a process status observed before the runtime consumed its event.
+    pub fn take_exit_status(&mut self) -> Option<ExitStatus> {
+        self.exit_status.take()
     }
 
     /// Request session shutdown without waiting on the graphical event loop.
@@ -155,12 +195,16 @@ impl TerminalSession {
     pub fn close(&mut self) -> SessionResult<()> {
         if self.closed { return Ok(()); }
         self.closed = true;
+        self.finish_input();
 
         let Some(mut child) = self.child.take() else {
             return Ok(());
         };
         match child.try_wait() {
-            Ok(Some(_)) => return Ok(()),
+            Ok(Some(status)) => {
+                self.exit_status = Some(status);
+                return Ok(());
+            },
             Ok(None) => {}
             Err(error) => {
                 self.child = Some(child);
@@ -241,7 +285,10 @@ fn is_executable_file(path: &Path) -> bool {
             .unwrap_or(false)
 }
 
-fn spawn_output_worker(mut reader: File, output: SyncSender<SessionEvent>) {
+/// Read fixed-size chunks away from the UI thread. `SyncSender::send` is
+/// intentionally allowed to wait when the bounded queue is full; the child
+/// then experiences normal PTY backpressure until the runtime drains events.
+fn spawn_output_worker(mut reader: File, output: SyncSender<SessionEvent>) -> io::Result<()> {
     thread::Builder::new()
         .name("aurea-terminal-output".into())
         .spawn(move || {
@@ -264,26 +311,35 @@ fn spawn_output_worker(mut reader: File, output: SyncSender<SessionEvent>) {
                     }
                     Err(error) => {
                         let _ = output.send(SessionEvent::OutputError(error.to_string()));
+                        let _ = output.send(SessionEvent::OutputClosed);
                         break;
                     }
                 }
             }
         })
-        .expect("failed to start Aurea Terminal output worker");
+        .map(|_| ())
 }
 
-fn spawn_input_worker(mut writer: File, input: Receiver<Vec<u8>>) {
+fn spawn_input_worker(
+    mut writer: File,
+    input: Receiver<Vec<u8>>,
+    events: SyncSender<SessionEvent>,
+) -> io::Result<()> {
     thread::Builder::new()
         .name("aurea-terminal-input".into())
         .spawn(move || {
             while let Ok(bytes) = input.recv() {
                 if let Err(error) = writer.write_all(&bytes) {
                     if error.raw_os_error() == Some(libc::EIO) { break; }
-                    // A broken PTY ends this input worker; the session reports
-                    // process/output closure through its normal lifecycle.
+                    let _ = events.send(SessionEvent::InputError(error.to_string()));
                     break;
                 }
             }
         })
-        .expect("failed to start Aurea Terminal input worker");
+        .map(|_| ())
+}
+
+fn terminate_spawned_child(child: &mut Child) {
+    let _ = child.kill();
+    let _ = child.wait();
 }

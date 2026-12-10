@@ -109,7 +109,7 @@ A new format may be added only when all of the following are recorded:
 3. Fedora-compatible decoder/library and required runtime packages.
 4. License and transitive dependency review.
 5. Resource limits and malformed-input behavior.
-6. Test coverage and verification status on Fedora and Fedora.
+6. Test coverage and verification status on Fedora Linux 45 and the supported development environment.
 7. Matching updates to both registry language versions.
 
 A codec being technically available is not, by itself, approval to ship it.

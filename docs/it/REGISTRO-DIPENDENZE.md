@@ -6,7 +6,7 @@
 
 Questo registro è la fonte ingegneristica per librerie, pacchetti di sistema, crate Rust, strumenti e servizi runtime usati o valutati da AureaOS.
 
-**Fedora Linux 45, x86_64, è sia la piattaforma di destinazione sia l'ambiente di build previsto per Roma 1.0.** Il desktop proprietario resta Rust, Wayland-only e basato su Smithay, con Smithay GLES2/EGL come unico renderer e percorso di presentazione; non è previsto un fallback software. Non sono previsti server X11, XWayland, GNOME, KDE o Xfce.
+**Fedora Linux 45, x86_64, è sia la piattaforma di destinazione sia l'ambiente di build previsto per Roma 1.0.** Il desktop sviluppato da AureaOS resta Rust, Wayland-only e basato su Smithay, con Smithay GLES2/EGL come unico renderer e percorso di presentazione; non è previsto un fallback software. Non sono previsti server X11, XWayland, GNOME, KDE o Xfce.
 
 Il registro distingue una scelta architetturale da un pacchetto effettivamente risolto, compilato, installato o testato. I valori non noti sono indicati come **Non verificato**.
 
@@ -26,11 +26,11 @@ AureaOS usa nome, grafica e identità di release propri. Non viene presentata co
 
 | Scopo | Pacchetto Fedora 45 | Stato |
 |---|---|---|
-| Image builder | `kiwi-cli` | Disponibile nei repository Fedora 45; build non ancora completata |
-| Modulo Live initramfs | `dracut-kiwi-live` | Disponibile nei repository Fedora 45; boot Live non ancora provato |
+| Image builder | `kiwi-cli` | Disponibile nei repository Fedora 45. In questo registro non è documentato un artefatto KIWI associato al commit sorgente e al checksum correnti; vedere i gate probatori della ISO Factory. |
+| Modulo Live initramfs | `dracut-kiwi-live` | Disponibile nei repository Fedora 45. Il desktop è stato osservato su Lenovo il 7–8 dicembre, ma non sono stati registrati checksum ISO e commit sorgente esatti; l'accettazione di una candidata corrente resta da dimostrare. |
 | Creazione ISO | `xorriso` | Dipendenza host prevista |
 | Verifica SquashFS | `squashfs-tools` | Dipendenza host prevista |
-| Chiavi di firma Fedora | `fedora-gpg-keys` | Dipendenza bootstrap immagine |
+| Chiavi di firma Fedora | `distribution-gpg-keys` | Dipendenza richiesta dalla descrizione di build immagine |
 
 Fonti:
 - https://packages.fedoraproject.org/pkgs/kiwi/kiwi-cli/fedora-45.html
@@ -71,7 +71,7 @@ Il decoder selezionato è `libheif`, tramite `libheif-rs 3.0.0`. Il profilo KIWI
 
 Fedora 45 distribuisce i moduli decoder libheif nel pacchetto runtime sotto `/usr/lib64/libheif/`; il profilo iniziale non richiede un pacchetto separato per ogni codec. Il pacchetto di sviluppo viene rimosso dopo la compilazione, mentre runtime e plugin restano.
 
-La decodifica deve rifiutare sequenze e contenitori multi-immagine, applicare limiti input/pixel/memoria, validare stride e dimensioni con aritmetica controllata e restituire RGBA8 posseduto. La feature è selezionata nel profilo ma non è ancora stata verificata con una build Fedora KIWI.
+La decodifica deve rifiutare sequenze e contenitori multi-immagine, applicare limiti input/pixel/memoria, validare stride e dimensioni con aritmetica controllata e restituire RGBA8 posseduto. La feature è selezionata nel profilo. Un'immagine Fedora KIWI Live è stata generata e il desktop è stato osservato sul Lenovo il 7–8 dicembre 2026, ma le informazioni disponibili non identificano checksum e commit dell'immagine né dimostrano la decodifica AVIF su quell'artefatto. La verifica runtime AVIF sull'immagine finale resta quindi aperta.
 
 ## Decisione TurboJPEG
 

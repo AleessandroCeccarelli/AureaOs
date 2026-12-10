@@ -8,7 +8,7 @@ This document describes the intended product and the principles that guide its d
 
 AureaOS targets Fedora Linux 45 on `amd64`. The project has progressed beyond its initial Fedora KIWI bootstrap: it now includes early Rust-based shell and compositor components, together with foundational DRM device discovery and display-output management.
 
-These components are still under development. AureaOS does not yet provide a complete graphical desktop or a usable daily operating system. Its desktop experience and system applications remain part of the ongoing development roadmap.
+The desktop was observed running on physical Lenovo hardware during the December 7–8 development session. AureaOS is therefore beyond a purely headless or bootstrap prototype, but it is not yet a finished daily operating system: interaction details, application integration, hardware coverage, and release validation remain active work. The philosophy in this document describes the intended product; implementation status belongs in the roadmap and engineering records.
 
 ## Familiarity Before Novelty
 

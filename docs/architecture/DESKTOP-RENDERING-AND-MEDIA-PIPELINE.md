@@ -2,11 +2,11 @@
 
 # Desktop Rendering and Media Pipeline
 
-**Current source snapshot:** 4 December 2026  
-**Target:** AureaOS Roma 1.0, Fedora Linux 45 x86_64  
-**Validation status (4 December 2026):** source commit `82f355f9e873e6091586e6bd0ac12f2da7587c40` passed all four Rust/Fedora CI jobs in run [47327314321](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47327314321); the subsequent `Restart=no` session policy and validator update passed all four jobs in run [47327640207](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47327640207). Current KIWI ISO creation, QEMU boot and physical Lenovo presentation are not yet verified.
+**Architecture snapshot:** 4 December 2026; status note updated 10 December 2026.  
+**Target:** AureaOS Roma 1.0, Fedora Linux 45 x86_64.  
+**Validation status:** the source CI runs cited below are historical automated checks. During the December 7–8 session, the AureaOS desktop was observed running on the Lenovo without visible flicker. That is physical evidence of a visible desktop session, but the available record does not identify a matching ISO checksum/source commit or certify the complete DRM/KMS feature set. Broader output lifecycle, recovery, scaling and other-hardware validation remain open. A fresh KIWI build and structural validation must be recorded independently.
 
-This document describes the current implementation on `main`. Older development notes previously accumulated in this file have been consolidated here so that removed renderers and superseded prototypes are not mistaken for active code.
+This document describes the architecture and implementation boundaries. Its dated source/CI references are historical snapshots; consult the current branch and the dated status note before treating a source detail as current. Older development notes previously accumulated in this file have been consolidated here so that removed renderers and superseded prototypes are not mistaken for active code.
 
 ## 1. Platform boundary
 
@@ -30,7 +30,7 @@ The configured startup chain is:
 5. `aurea-live-session` waits up to 20 seconds for a DRM card node, then allows up to 5 seconds for udev to settle before starting `/usr/bin/aurea-desktop`; either timeout is reported and aborts startup.
 6. The desktop composition root creates Aurea Shell and the native Wayland compositor.
 
-A separate tty2 recovery console and `aurea-diagnose` command are installed for physical-console diagnosis. The service uses `Restart=no`: a compositor failure is left visible on tty1/journald and is not automatically relaunched into a restart loop. The independent tty2 recovery console remains available. These are source/configuration facts; they do not prove that the target Lenovo successfully reaches the desktop.
+A separate tty2 recovery console and `aurea-diagnose` command are installed for physical-console diagnosis. The service uses `Restart=no`: a compositor failure is left visible on tty1/journald and is not automatically relaunched into a restart loop. The independent tty2 recovery console remains available. These are source/configuration facts. The later December 7–8 Lenovo session confirms that the desktop was visible on the tested hardware; it does not certify every startup path or the current image artifact.
 
 ## 3. Active graphics and presentation path
 

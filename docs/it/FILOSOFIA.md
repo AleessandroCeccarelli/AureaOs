@@ -4,9 +4,9 @@
 
 Questo documento descrive il prodotto a cui aspiriamo e i principi che ne guidano lo sviluppo. Non è la descrizione di un sistema operativo già completato.
 
-AureaOS si basa su Fedora Linux 45 per architettura `amd64`. Il progetto ha superato la fase del solo bootstrap Fedora: include componenti iniziali in Rust per shell e compositor, oltre alle fondamenta per il rilevamento dei dispositivi DRM e la gestione delle uscite video.
+AureaOS si basa su Fedora Linux 45 per architettura `amd64`. Il progetto ha superato la fase iniziale di bootstrap e comprende lo stack desktop Rust e le fondamenta delle applicazioni e delle API condivise. Durante la sessione del 7–8 dicembre 2026 il desktop è stato osservato in esecuzione su hardware Lenovo reale, senza sfarfallii visibili segnalati. Questo traguardo dimostra una sessione desktop visibile sulla macchina provata, non un sistema operativo già completo o pronto per il rilascio. Interazioni, integrazione delle applicazioni, copertura hardware e verifiche di rilascio restano attività aperte.
 
-Questi componenti sono ancora in sviluppo. AureaOS non offre ancora un desktop grafico completo né un sistema operativo pronto per l’uso quotidiano. Esperienza desktop e applicazioni di sistema fanno parte del percorso di sviluppo ancora in corso.
+La filosofia descritta qui riguarda il prodotto previsto; lo stato dell'implementazione appartiene alla roadmap e ai registri tecnici.
 
 ## Familiarità prima della novità
 

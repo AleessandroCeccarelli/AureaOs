@@ -32,9 +32,9 @@ L’obiettivo è costruire un’esperienza coerente, non limitarsi a riconfezion
 
 AureaOS riutilizzerà infrastrutture Linux mature e software di terze parti selezionato quando ciò sarà tecnicamente e praticamente appropriato.
 
-Il repository ha superato la sola fase iniziale di bootstrap Fedora. Include prime implementazioni Rust di `aurea-shell` e `aurea-compositor`, insieme alle fondamenta per Wayland, rilevamento dei dispositivi DRM e gestione delle uscite video.
+Il repository ha superato la fase iniziale di bootstrap Fedora e comprende lo stack desktop Rust, il flusso di creazione immagini KIWI per Fedora 45, API desktop condivise, le fondamenta di Human Interfaces e componenti di applicazioni sviluppate dal progetto. Durante la sessione di sviluppo del 7–8 dicembre 2026 il desktop AureaOS è stato osservato in esecuzione su hardware Lenovo reale. Questo risultato conferma una sessione desktop visibile sulla macchina provata; non significa che ogni interazione, applicazione, configurazione hardware o requisito di rilascio sia completo.
 
-Questi componenti costituiscono una base tecnica iniziale, non un desktop grafico completo. Interfaccia desktop, pipeline OpenGL ES/EGL completa di rendering e presentazione, programma di installazione, immagine avviabile e applicazioni di uso finale sviluppate dal progetto sono ancora in sviluppo o pianificate.
+Il lavoro corrente si concentra sulla stabilità della catena di avvio e sessione e sul completamento dell'esperienza desktop: input e touchpad, interazioni di Launcher e Dock, gestione e tiling delle finestre, impostazioni e applicazioni sviluppate dal progetto. Aurea Terminal è in sviluppo modulare: le capacità core/runtime sono separate dalla futura interfaccia grafica nativa.
 
 Per lo stato effettivo e le prossime attività si veda la [roadmap](ROADMAP.md).
 
@@ -104,11 +104,11 @@ La direzione tecnologica comprende:
 
 - Fedora Linux 45.
 - Wayland e Smithay per l’architettura grafica desktop.
-- OpenGL ES tramite EGL come percorso esclusivo scelto per il rendering grafico.
+- OpenGL ES 2 tramite EGL, con Smithay GLES2/EGL come unico renderer e percorso di presentazione del compositor.
 - PipeWire per l’infrastruttura multimediale.
 - NetworkManager per la gestione della rete.
 - systemd per sistema e servizi.
-- GRUB2 come bootloader previsto.
+- GRUB2 come boot manager UEFI; Secure Boot è disabilitato per Roma 1.0.
 - Btrfs come filesystem predefinito selezionato per il sistema installato.
 
 La scelta di queste tecnologie non significa che la loro integrazione completa sia già stata realizzata.
