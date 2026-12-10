@@ -38,3 +38,8 @@ pub mod theme;
 
 pub use geometry::{LogicalSize, PhysicalSize, TerminalGridSize};
 pub use theme::{Color, MotionTokens, TerminalAppearance, TerminalPalette, WindowMaterials};
+
+/// Fluent-inspired window regions, spacing and menu order.
+pub mod layout;
+
+pub use layout::{ChromeMetrics, ContentAllocation, MenuGroup, WindowRegions};
