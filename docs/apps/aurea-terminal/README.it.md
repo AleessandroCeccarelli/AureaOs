@@ -54,6 +54,11 @@ L'architettura è modulare: ogni componente ha una responsabilità precisa e non
 - Le preferenze condivise possono essere passate al gestore quando si crea una scheda: il budget di scrollback viene acquisito dalla nuova sessione. Le modifiche successive valgono per le schede create in seguito; non ridimensionano silenziosamente la memoria delle schede già aperte.
 - Il modulo definisce il modello e la validazione delle preferenze, non ancora la schermata grafica né il salvataggio persistente. Questi saranno collegati quando completeremo l'interfaccia e i menu.
 
+- Catalogo semantico dei comandi per i menu File, Modifica, Vista e Ricerca, con chiavi di localizzazione invece di etichette fissate nel backend.
+- Mappa scorciatoie configurabile: Nuova scheda `Ctrl+Shift+T`, Chiudi scheda `Ctrl+Shift+W`, Copia `Ctrl+Shift+C`, Incolla `Ctrl+Shift+V`, Trova `Ctrl+Shift+F`, Pulisci scrollback `Ctrl+Shift+K`, scheda successiva `Ctrl+Tab`, precedente `Ctrl+Shift+Tab`, dimensione carattere `Ctrl++` / `Ctrl+-` / `Ctrl+0`, schermo intero `F11`.
+- Le combinazioni vengono risolte in comandi semantici, non eseguono direttamente operazioni UI. I conflitti vengono rifiutati senza modificare la mappa precedente. Super resta riservato al desktop e `Ctrl+C` senza Shift continua a essere inviato alla shell come interruzione.
+- Il catalogo e la mappa sono backend: non esistono ancora menu grafici collegati né una schermata per personalizzare le scorciatoie.
+
 ## Come si usa
 
 Questa sezione sarà completata insieme all'interfaccia e ai menu definitivi. La documentazione operativa descriverà, con passaggi e scorciatoie verificate:
