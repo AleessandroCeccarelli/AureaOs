@@ -384,7 +384,7 @@ impl SmithayOutputRegistry {
         node: smithay::backend::drm::DrmNode,
         crtc: crtc::Handle,
     ) -> bool {
-        let device_id = node.dev_id() as u64;
+        let device_id = node.dev_id();
         self.outputs.iter().any(|(output_id, output)| {
             ((*output_id >> 32) as u64) == device_id && output.crtc() == crtc
         })
@@ -396,7 +396,7 @@ impl SmithayOutputRegistry {
         node: smithay::backend::drm::DrmNode,
         crtc: crtc::Handle,
     ) -> Option<OutputId> {
-        let device_id = node.dev_id() as u64;
+        let device_id = node.dev_id();
         self.outputs.iter().find_map(|(output_id, output)| {
             (((*output_id >> 32) as u64) == device_id && output.crtc() == crtc)
                 .then_some(*output_id)
@@ -412,7 +412,7 @@ impl SmithayOutputRegistry {
         node: smithay::backend::drm::DrmNode,
         crtc: crtc::Handle,
     ) -> Result<Option<OutputId>, String> {
-        let device_id = node.dev_id() as u64;
+        let device_id = node.dev_id();
         let Some(output_id) = self.outputs.iter().find_map(|(output_id, output)| {
             (((*output_id >> 32) as u64) == device_id && output.crtc() == crtc)
                 .then_some(*output_id)

@@ -30,7 +30,7 @@ pub(in crate::server) fn output_ids_for_device(
     state: &mut WaylandState,
     node: DrmNode,
 ) -> Vec<OutputId> {
-    let device_id = node.dev_id() as u64;
+    let device_id = node.dev_id();
 
     state
         .compositor
@@ -112,7 +112,7 @@ pub(in crate::server) fn refresh_device_outputs(
 
     state
         .drm_display_identities
-        .replace_device(node.dev_id() as u64, identity_evidence);
+        .replace_device(node.dev_id(), identity_evidence);
 
     let display = state.display.handle();
 

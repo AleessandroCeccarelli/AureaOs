@@ -147,7 +147,7 @@ pub(in crate::server) fn activate_discovered_devices(state: &mut WaylandState) {
 /// Withdraws logical outputs only after Smithay has stopped every plane on
 /// the device. On failure, retain the presenter registry and graphics owners.
 fn withdraw_outputs_after_disable(state: &mut WaylandState, node: smithay::backend::drm::DrmNode) {
-    match state.smithay_outputs.disable_device(node.dev_id() as u64) {
+    match state.smithay_outputs.disable_device(node.dev_id()) {
         Ok(()) => remove_device_outputs(state, node),
         Err(error) => eprintln!(
             "AureaOS: retaining outputs and Smithay presenters for {node}; KMS disable failed: {error}"
