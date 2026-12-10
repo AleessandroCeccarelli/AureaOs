@@ -30,6 +30,7 @@ pub use attributes::{CellAttributes, UnderlineStyle};
 pub use cell::{Cell, CellWidth};
 pub use color::TerminalColor;
 pub use cursor::Cursor;
+pub(crate) use grid::Grid;
 pub use grid::{GridError, MAX_GRID_CELLS};
 pub use metadata::{Hyperlink, TerminalMetadata};
 pub use screen::TerminalScreen;
