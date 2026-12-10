@@ -87,22 +87,23 @@ impl FontCatalog {
         self.primary.and_then(|id| self.face(id))
     }
 
-    /// Initial deterministic family/weight matching. Script-aware ranking
-    /// and verified whole-grapheme coverage are added with the parser adapter.
+    /// Deterministic family/weight matching. An omitted family means the
+    /// primary face's family, never an arbitrary cross-family weight match.
     pub fn match_face(&self, request: &FontRequest) -> Option<FontFaceHandle> {
-        let mut candidates = self.faces.values().filter(|face| {
-            request.family.as_ref().is_none_or(|family| {
-                face.info().family.eq_ignore_ascii_case(family)
-            })
+        let family = request.family.as_deref().or_else(|| {
+            self.primary_face().map(|face| face.info().family.as_str().to_owned()).as_deref()
         });
-        let first = candidates.next()?.clone();
-        if let Some(weight) = request.weight {
-            return self.faces.values()
-                .filter(|face| request.family.as_ref().is_none_or(|family| face.info().family.eq_ignore_ascii_case(family)))
-                .min_by_key(|face| face.info().weight.0.abs_diff(weight.0))
-                .cloned();
+
+        let candidates = self.faces.values().filter(|face| {
+            family.is_none_or(|family| face.info().family.eq_ignore_ascii_case(family))
+        });
+
+        match request.weight {
+            Some(weight) => candidates
+                .min_by_key(|face| (face.info().weight.0.abs_diff(weight.0), face.info().id))
+                .cloned(),
+            None => candidates.min_by_key(|face| face.info().id).cloned(),
         }
-        Some(first)
     }
 
     /// Conservative fallback while no cmap provider is configured.
