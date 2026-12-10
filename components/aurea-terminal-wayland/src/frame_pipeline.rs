@@ -90,6 +90,19 @@ impl<R: GlyphRasterizer> TerminalFramePipeline<R> {
 /// Kept separate from the prototype grapheme pipeline so the application can
 /// migrate without changing the screen snapshot, palette or SHM contracts.
 impl<S: TextShaper> TerminalFramePipeline<S> {
+    pub fn with_shaper(shaper: S, appearance: TerminalAppearance, system_is_dark: bool) -> Self {
+        Self {
+            renderer: SoftwareRenderer::new(shaper),
+            appearance,
+            system_is_dark,
+        }
+    }
+
+    pub fn set_shaped_appearance(&mut self, appearance: TerminalAppearance, system_is_dark: bool) {
+        self.appearance = appearance;
+        self.system_is_dark = system_is_dark;
+    }
+
     pub fn render_snapshot_shaped(
         &mut self,
         snapshot: &TerminalRenderSnapshot,
