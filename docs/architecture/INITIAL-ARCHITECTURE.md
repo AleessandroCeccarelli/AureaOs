@@ -2,7 +2,7 @@
 
 # AureaOS Initial Architecture
 
-> **Historical snapshot:** this document records an earlier architecture and implementation state. Its earlier rendering and presentation descriptions are superseded. The approved and active compositor renderer is Smithay GLES2 through EGL; the obsolete graphics source, shaders and custom presentation lifecycle have been removed. Consult `AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md` and the current [desktop rendering pipeline](DESKTOP-RENDERING-AND-MEDIA-PIPELINE.md) for the current renderer contract.
+> **Historical snapshot — early development, superseded:** implementation-status statements in this document describe an earlier repository state and must not be used as the current project status. In particular, claims that no desktop was visible or that no Live boot had succeeded predate the December 7–8, 2026 Lenovo desktop session. The approved and active compositor renderer is Smithay GLES2 through EGL. Consult `AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md`, the current [desktop rendering pipeline](DESKTOP-RENDERING-AND-MEDIA-PIPELINE.md) and [Roadmap](../../ROADMAP.md) for current status and architecture.
 
 ## 1. Purpose
 
