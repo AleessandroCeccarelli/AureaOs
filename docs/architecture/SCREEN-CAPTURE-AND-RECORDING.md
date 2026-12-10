@@ -2,7 +2,7 @@
 
 # Screen Capture and Recording
 
-**Status:** Architecture contract — planned, not yet implemented  
+**Status:** Partial source implementation — capture contracts, session runtime, bounded frame worker/inbox, broker-backed authorization adapter and an initial Smithay GLES2/EGL screenshot path exist. Full service/portal/UI integration, active output-loop wiring, asynchronous recording readback, PipeWire audio and encoding remain incomplete.  
 **Scope:** AureaOS Roma 1.0 desktop, shell, compositor, capture service and portal backend
 
 ## 1. Purpose
@@ -213,7 +213,7 @@ The capture core now includes `CaptureFrameInbox`, a bounded, session-bound hand
 
 The worker can process the inbox through the same non-blocking lock. If authorization or sink processing moves the worker out of its Running state, the inbox is marked closed while the queue lock is still held, preventing a producer from racing in another frame after the worker has stopped. The inbox uses the existing bounded `CaptureFrameQueue`; it does not introduce a second queue or an unbounded channel.
 
-The desktop API re-exports the renderer-neutral frame, inbox and session types for a future compositor adapter. This establishes only the CPU-frame handoff boundary. The active Smithay GLES/DRM renderer still does not expose a capture-owned final-scene target or deliver readback bytes to this inbox. No GPU readback, compositor wiring, PNG output or media encoding is claimed.
+The desktop API re-exports the renderer-neutral frame, inbox and session types. This establishes the CPU-frame handoff boundary. A separate Smithay GLES2/EGL implementation now also provides a bounded per-output offscreen target pool, ordered-scene rendering, synchronous RGBA8 readback and an initial authorization-checked screenshot adapter. That adapter is not yet invoked by the active output loop or a portal/service, and it does not publish frames into a finalized capture session. No PNG output or media encoding is claimed.
 
 
 Worker shutdown must close the inbox only after all queued frames have been delivered. If frames remain or the inbox lock is contended, shutdown reports that condition and remains retryable; it must not report a stopped worker while frames are pending or producers can still enqueue. Authorization or sink failures close the inbox under the same lock used for queue access, so no post-failure producer race can append frames.
@@ -221,7 +221,7 @@ Worker shutdown must close the inbox only after all queued frames have been deli
 
 ### Smithay GLES2/EGL offscreen capture design
 
-The pinned Smithay 0.7.0 API provides offscreen `GlesRenderbuffer`/`GlesTexture` targets and `ExportMem` copy/map operations. AureaOS has added a checked per-output target allocation budget, but has not yet created the GPU target pool or rendered the final scene into an offscreen target.
+The pinned Smithay 0.7.0 API provides offscreen `GlesRenderbuffer`/`GlesTexture` targets and `ExportMem` copy/map operations. AureaOS now has a checked per-output target allocation budget and target pool, ordered-scene offscreen rendering, and synchronous readback prototype. These are source-level primitives; the active output loop and capture-session lifecycle do not yet invoke the complete path.
 
 The public memory-export interface does not establish deferred asynchronous readback. The renderer is thread-affine and must remain on its owning Calloop thread; a worker thread cannot safely call into it. The initial prototype must measure the copy/map synchronization cost and remain outside continuous recording until a genuinely non-blocking transfer mechanism is verified for the actual GLES2/EGL context and driver. See [Smithay GLES2/EGL Capture Target Design](SMITHAY-GLES-CAPTURE-DESIGN.md).
 
@@ -229,4 +229,4 @@ The public memory-export interface does not establish deferred asynchronous read
 
 The compositor now has `CompositorCapturePublisher`, a session-scoped adapter over `CaptureFrameInbox`. It accepts an already-owned CPU frame and delegates to the bounded, non-blocking inbox. Queue saturation, contention, a closed session and unavailable inbox state are surfaced to the producer; none should block presentation.
 
-This is only the CPU-frame handoff. The active Smithay GLES2/EGL renderer is not yet producing capture frames, and no final-scene readback is wired to the publisher. See [Capture–Compositor Adapter](CAPTURE-COMPOSITOR-ADAPTER.md) for the renderer ownership constraints and implementation sequence.
+This is the CPU-frame handoff boundary. The compositor also has a separate source-level screenshot adapter that can render and read back an authorized output scene, but it is not yet wired into the active output loop, capture-session inbox or user-facing screenshot service. See [Capture–Compositor Adapter](CAPTURE-COMPOSITOR-ADAPTER.md) and [Smithay GLES2/EGL Capture Target Design](SMITHAY-GLES-CAPTURE-DESIGN.md) for the ownership constraints and remaining integration sequence.
