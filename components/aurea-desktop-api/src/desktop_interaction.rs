@@ -795,10 +795,8 @@ impl DesktopInteractionSender {
                 _ => {}
             }
         }
-        if result.is_ok() {
-            if let Some(selection) = selection {
-                self.selection.set_selected_item(selection);
-            }
+        if result.is_ok() && let Some(selection) = selection {
+            self.selection.set_selected_item(selection);
         }
         result
     }
