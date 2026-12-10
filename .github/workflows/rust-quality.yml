@@ -20,7 +20,7 @@ on:
       - ".github/workflows/rust-quality.yml"
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: aureaos-rust-quality-${{ github.ref }}
@@ -28,6 +28,8 @@ concurrency:
 
 jobs:
   prepare-workspace-metadata:
+    permissions:
+      contents: write
     name: Format font cache and refresh MSRV lockfile
     runs-on: ubuntu-24.04
     container:
