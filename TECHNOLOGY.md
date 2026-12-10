@@ -90,7 +90,7 @@ The current Rust workspace contains seven crates:
 
 These are software boundaries, not permission to duplicate Fedora's platform services. The compositor must not own a parallel GPU inventory, driver stack, input backend, session manager or DRM/GBM implementation when Fedora and Smithay already expose a suitable maintained API. Existing custom modules are subject to the audit described in [Desktop Platform Architecture](docs/architecture/AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md).
 
-The desktop is not complete. A real visible desktop, full input behavior, shared Rust-native controls and physical presentation validation remain outstanding.
+The desktop has been observed running on physical Lenovo hardware. Full input behavior, touchpad interaction, window management, shared Rust-native controls, broader hardware coverage and release validation remain outstanding. A successful session on one test machine is a milestone, not proof of complete platform support.
 
 ### OpenGL ES and EGL
 
