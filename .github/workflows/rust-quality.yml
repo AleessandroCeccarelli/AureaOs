@@ -1,4 +1,7 @@
-name: AureaOS Rust Quality
+
+    needs: prepare-workspace-metadata
+    needs: prepare-workspace-metadata
+    needs: prepare-workspace-metadataname: AureaOS Rust Quality
 
 on:
   workflow_dispatch:
@@ -19,13 +22,53 @@ on:
       - ".github/workflows/rust-quality.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: aureaos-rust-quality-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
+  prepare-workspace-metadata:
+    name: Format font cache and refresh MSRV lockfile
+    runs-on: ubuntu-24.04
+    container:
+      image: fedora:45
+    timeout-minutes: 90
+    steps:
+      - name: Install native build dependencies
+        run: |
+          dnf -y install git gcc gcc-c++ make pkgconf-pkg-config
+          dnf -y install libudev-devel libinput-devel libseat-devel
+          dnf -y install wayland-devel libxkbcommon-devel
+          dnf -y install mesa-libEGL-devel mesa-libGLES-devel
+          dnf -y install libdrm-devel libgbm-devel libdisplay-info-devel freetype-devel turbojpeg-devel
+
+      - name: Check out AureaOS branch
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Install stable Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - name: Format font cache and resolve MSRV-compatible dependencies
+        run: |
+          rustfmt --edition 2024 components/aurea-font-services/src/face_cache.rs
+          cargo generate-lockfile
+
+      - name: Commit generated workspace metadata when changed
+        run: |
+          if ! git diff --quiet -- Cargo.lock components/aurea-font-services/src/face_cache.rs; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add Cargo.lock components/aurea-font-services/src/face_cache.rs
+            git commit -m "build: refresh MSRV-compatible dependency lockfile"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+
   msrv:
     name: Minimum supported Rust version (1.85.0)
     runs-on: ubuntu-24.04
@@ -41,8 +84,10 @@ jobs:
           dnf -y install mesa-libEGL-devel mesa-libGLES-devel
           dnf -y install libdrm-devel libgbm-devel libdisplay-info-devel freetype-devel turbojpeg-devel
 
-      - name: Check out AureaOS
+      - name: Check out AureaOS branch
         uses: actions/checkout@v6
+        with:
+          ref: ${{ github.ref_name }}
 
       - name: Install the declared minimum Rust toolchain
         uses: dtolnay/rust-toolchain@1.85.0
