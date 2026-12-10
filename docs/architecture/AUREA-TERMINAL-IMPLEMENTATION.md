@@ -5,7 +5,7 @@
 - Product target: AureaOS Roma 1.0.
 - Runtime target: Fedora Linux 45, x86_64, native Wayland session only.
 - Language: Rust.
-- Status (10 December 2026): terminal core, screen, completion and runtime crates are implemented in substantial modular blocks. Runtime capabilities now include PTY lifecycle, VT/screen model, scrollback, selection/export, output/history search, completion providers, per-tab session management, tab snapshots/reordering, validated preferences, shared Clipboard bridge, and semantic command/shortcut registry. The native application shell, window presentation, menu rendering, actual command dispatch, settings UI and persistent preference storage are not yet established by these backend components.
+- Status (10 December 2026): terminal core, screen, completion and runtime crates are implemented in substantial modular blocks. Runtime capabilities include PTY lifecycle, VT/screen model, scrollback, selection/export, output/history search, completion providers, per-tab session management, tab snapshots/reordering, validated preferences, shared Clipboard bridge, semantic command/shortcut registry and a centralized command dispatcher. A new `aurea-terminal-app` workspace crate now provides a presentation-independent per-window application controller: tab lifecycle and ordering, shortcut resolution, shared preferences, render snapshots, per-tab selection/viewport state, output search, Clipboard copy, and tab-pinned asynchronous paste collection. It is not yet a native Wayland client, widget toolkit, rendered window, or menu/settings UI. The native application shell and presentation stack remain separate work.
 
 ## Product commitment
 
