@@ -34,6 +34,7 @@ The architecture is modular: each component has a clear responsibility, and the 
 - Local command and filesystem path completion providers.
 - Per-tab history suggestions; each terminal tab owns an independent in-memory history store.
 - Per-session completion preferences: inline suggestions, explicit Tab completion, and history suggestions can be enabled independently. Candidate output is capped at 64 results. The session history can also be cleared explicitly.
+- Tab reordering: a tab can be moved in the tab strip without restarting its shell; the active session identity remains unchanged when its position changes.
 - UI-ready tab snapshots: the backend exposes display order, stable ID, title, icon name, working directory, process exit status, and active-tab state. Text fields are owned copies, so the UI can retain them without borrowing the runtime.
 - Backend tab management: every tab owns an independent runtime (PTY, parser, screen, history, and completion), a stable identifier, and selectable active state.
 - Explicit limit of 16 sessions per window; creation beyond the limit is rejected without changing existing tabs.
