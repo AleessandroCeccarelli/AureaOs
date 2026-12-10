@@ -130,3 +130,19 @@ Corrections committed during this checkpoint:
 The reviewed changes were documentation-only. No Rust build, tests, KIWI build, ISO validation or physical-hardware test was run as part of this checkpoint. The feature-branch head at the end of these corrections was `0e12930be4330f4e7055b9a03971acbc99f829ae`; GitHub reported no check runs for that commit. These corrections do not certify the remaining Markdown files.
 
 The systematic review is still open for the full architecture/security set, keyboard/input policies, media/display specifications, third-party compatibility, dependency/license records, remaining component READMEs, Human Interfaces asset provenance, diagnostics and the remaining language parity. Continue from the exact branch head and record each reviewed document family; do not mark the repository-wide documentation pass complete until the full checklist has been exercised.
+
+
+### Follow-up review checkpoint — 10 December 2026
+
+The next review segment checked the security and dependency registers, license notices, Human Interfaces status and asset documentation, keyboard/input policies, display intelligence, media-format policy, and media-service boundaries against the current source tree.
+
+Additional corrections:
+- Marked Num Lock as implemented in compositor source, including enabled-by-default behavior, restoration after XKB layout changes and per-user persistence. The focused persistence tests are present but were not executed in this review.
+- Aligned the keyboard shortcut policy with the actual compositor resolver for standalone Super, Super+Tab and the Emoji Picker; the Windows-compatibility table no longer describes the source-level Emoji Picker path as wholly unimplemented.
+- Clarified that Noto Sans is a bundled sans-serif candidate, not an approved final system default, consistent with the Human Interfaces font decision.
+- Qualified physical visual validation of Trash/context-menu artwork: the desktop/context menu were observed on Lenovo, but individual asset acceptance and full interaction/scale/theme validation remain open.
+- Fixed a literal escaped newline in the Display Intelligence document and corrected a duplicated platform name in the English media-format registry.
+
+The reviewed documentation was checked against current source declarations where relevant. No build, test, CI, KIWI, ISO or hardware validation was run. The feature branch remains separate from `main`; no changes were made to `main`. At the start of this follow-up checkpoint, the feature-branch head was `d4a5ad9060b6c9fe339aa578fe8fcb72c05df877`, and GitHub reported no check runs for that commit.
+
+This is still not repository-wide certification. The remaining review must continue through the full Markdown inventory and verify each document against source/configuration, especially older architecture snapshots, component-specific documentation, and every remaining bilingual pair.
