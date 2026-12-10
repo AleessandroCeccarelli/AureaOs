@@ -76,6 +76,10 @@ Brightness of the display and brightness of the keyboard are separate controls a
 
 ## Num Lock default
 
+<badge>Implemented in compositor source</badge>
+
+The current compositor initializes Num Lock as enabled, restores the saved value after an XKB layout change, and persists physical-key toggles through `keyboard_num_lock_store.rs` to the per-user `keyboard-num-lock.conf` file. The store uses bounded, atomic same-directory replacement and restrictive file permissions. Three focused persistence tests are present in source; this documentation review did not execute them or verify the behavior on physical keyboards.
+
 - Num Lock is enabled by default when the AureaOS keyboard session is initialized.
 - The physical Num Lock key remains available and toggles between numeric keypad input and its standard navigation behavior.
 - Applying a keyboard layout must preserve the user's saved Num Lock choice; the saved state is re-applied after the keymap is replaced.
@@ -114,4 +118,4 @@ Hardware testing on representative physical devices is still required. Synthetic
 
 ## Implementation rule
 
-This document defines the compatibility target; it does not claim that these features are already implemented. Introduce semantic actions and service contracts incrementally, only when the receiving service is real. Keep the keyboard event path focused on input routing and never turn it into a collection of direct hardware-control operations.
+This document defines the broader keyboard hardware compatibility target. The Num Lock behavior above has a source-level compositor implementation; the other hardware-control and vendor-specific capabilities remain subject to their individual implementation and verification status. Introduce semantic actions and service contracts incrementally, only when the receiving service is real. Keep the keyboard event path focused on input routing and never turn it into a collection of direct hardware-control operations.
