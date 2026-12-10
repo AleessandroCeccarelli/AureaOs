@@ -160,3 +160,28 @@ impl FrameScheduler {
     pub fn callback_pending(&self) -> bool { self.callback_pending }
     pub fn redraw_pending(&self) -> bool { self.redraw_pending }
 }
+
+impl ShmBufferLayout {
+    /// Convert the software renderer's RGBA bytes to the byte order required
+    /// by little-endian wl_shm ARGB8888/XRGB8888 buffers.
+    pub fn encode_frame(self, frame: &SoftwareFrame) -> Result<Vec<u8>, BufferError> {
+        if !self.matches_frame(frame) {
+            return Err(BufferError::InvalidDimensions);
+        }
+        let source = frame.pixels();
+        if source.len() != self.byte_len {
+            return Err(BufferError::InvalidDimensions);
+        }
+        let mut destination = vec![0_u8; self.byte_len];
+        for (rgba, pixel) in source.chunks_exact(4).zip(destination.chunks_exact_mut(4)) {
+            pixel[0] = rgba[2]; // B
+            pixel[1] = rgba[1]; // G
+            pixel[2] = rgba[0]; // R
+            pixel[3] = match self.format {
+                ShmPixelFormat::Argb8888 => rgba[3],
+                ShmPixelFormat::Xrgb8888 => 0xff,
+            };
+        }
+        Ok(destination)
+    }
+}
