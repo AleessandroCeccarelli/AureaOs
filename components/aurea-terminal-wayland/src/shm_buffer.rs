@@ -173,7 +173,12 @@ impl ShmBufferLayout {
             return Err(BufferError::InvalidDimensions);
         }
         let mut destination = vec![0_u8; self.byte_len];
-        for (rgba, pixel) in source.chunks_exact(4).zip(destination.chunks_exact_mut(4)) {
+        let (source_pixels, source_remainder) = source.as_chunks::<4>();
+        let (destination_pixels, destination_remainder) = destination.as_chunks_mut::<4>();
+        if !source_remainder.is_empty() || !destination_remainder.is_empty() {
+            return Err(BufferError::InvalidDimensions);
+        }
+        for (rgba, pixel) in source_pixels.iter().zip(destination_pixels.iter_mut()) {
             pixel[0] = rgba[2]; // B
             pixel[1] = rgba[1]; // G
             pixel[2] = rgba[0]; // R
