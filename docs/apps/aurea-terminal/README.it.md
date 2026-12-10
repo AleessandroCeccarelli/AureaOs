@@ -43,7 +43,7 @@ L'architettura è modulare: ogni componente ha una responsabilità precisa e non
 - Il gestore delle schede è un componente backend indipendente dalla UI: la barra delle schede, i pulsanti e le animazioni non sono ancora dichiarati implementati.
 - Navigazione della cronologia con freccia su/giù: i risultati sono filtrati dal testo iniziale e il testo digitato viene ripristinato tornando in fondo. Con una riga vuota si naviga tutta la cronologia.
 - Ricerca esplicita nella cronologia della scheda, con risultati dal più recente e limite massimo di 200 elementi per richiesta.
-- Ponte appunti nativo: il testo copiato viene pubblicato come offerta MIME UTF-8 tramite il servizio Clipboard condiviso di AureaOS; il contenuto viene trasferito a blocchi limitati solo quando richiesto.
+- Ponte appunti nativo: la selezione della griglia visibile e quella che include lo scrollback possono essere estratte dal modello Screen e pubblicate come offerta MIME UTF-8 tramite il servizio Clipboard condiviso di AureaOS; il contenuto viene trasferito a blocchi limitati solo quando richiesto.
 - Incolla dagli appunti: la richiesta restituisce uno stream asincrono; la raccolta del testo è limitata a 16 MiB e deve avvenire su un worker, mai nel ciclo eventi grafico. Il testo raccolto viene passato a `TerminalRuntime::paste`, che applica la modalità bracketed-paste della shell.
 - Il ponte non aggira i permessi: se la lettura richiede consenso o è negata, l'errore viene restituito al frontend. La UI Shell deve gestire la richiesta di autorizzazione; non vengono concessi permessi implicitamente.
 - Il ponte usa il provider in-process già condiviso con Shell e non crea una seconda clipboard, una cronologia parallela o un percorso Wayland alternativo.
