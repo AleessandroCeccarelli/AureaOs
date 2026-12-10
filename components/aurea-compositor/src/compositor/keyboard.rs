@@ -112,10 +112,9 @@ impl AureaCompositor {
         // dead-key sequence before processing ordinary application input.
         if self.desktop_interactions.active_panel()
             != Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::EmojiPicker)
+            && let Some(compose) = self.emoji_compose.as_mut()
         {
-            if let Some(compose) = self.emoji_compose.as_mut() {
-                compose.reset();
-            }
+            compose.reset();
         }
 
         let serial = SERIAL_COUNTER.next_serial();
@@ -154,14 +153,14 @@ impl AureaCompositor {
                 // XKB_KEY_XF86EmojiPicker is the canonical XKB symbol for
                 // Linux KEY_EMOJI_PICKER (evdev 0x249). Match the semantic
                 // symbol, never a vendor/product identifier.
-                if state == KeyState::Pressed && key.modified_sym().raw() == 0x1008_1249 {
-                    if compositor.desktop_interactions
+                if state == KeyState::Pressed
+                    && key.modified_sym().raw() == 0x1008_1249
+                    && compositor.desktop_interactions
                         .send(aurea_desktop_api::desktop_interaction::DesktopInteraction::ToggleEmojiPicker)
                         .is_ok()
-                    {
-                        compositor.consumed_shortcut_keys.insert(keycode);
-                        return FilterResult::Intercept(());
-                    }
+                {
+                    compositor.consumed_shortcut_keys.insert(keycode);
+                    return FilterResult::Intercept(());
                 }
 
                 if state == KeyState::Pressed
@@ -256,7 +255,7 @@ impl AureaCompositor {
                                 let index = if raw == 0xff50 { 0 } else { results.len() - 1 };
                                 search.set_selected_index(index, results.len());
                             }
-                        } else if matches!(raw, 0xff51 | 0xff52 | 0xff53 | 0xff54) {
+                        } else if matches!(raw, 0xff51..=0xff54) {
                             let recents = compositor.desktop_interactions
                                 .emoji_picker_recents_controller().snapshot();
                             let results = aurea_text_services::emoji::picker_page(
