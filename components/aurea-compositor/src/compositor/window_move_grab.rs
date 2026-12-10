@@ -184,13 +184,12 @@ impl WindowMoveGrab {
                                 Self::output_at_with_id(compositor, start_data.location)
                             && current_area == area
                         {
-                                resize = Some(TilingResizeGrab {
-                                    output_id,
-                                    area,
-                                    axis: config.axis,
-                                    gap,
-                                });
-                            }
+                            resize = Some(TilingResizeGrab {
+                                output_id,
+                                area,
+                                axis: config.axis,
+                                gap,
+                            });
                         }
                     }
                 }
