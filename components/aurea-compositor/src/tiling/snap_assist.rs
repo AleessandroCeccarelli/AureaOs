@@ -270,7 +270,7 @@ mod tests {
     #[test]
     fn offer_excludes_the_snapped_window_and_windows_on_other_outputs() {
         let zones = SnapLayoutPreset::TwoColumns.zones(output(), 8).unwrap();
-        let candidates = vec![
+        let candidates = [
             SnapAssistWindow {
                 id: "snapped".into(),
                 bounds: zones[0],
