@@ -198,7 +198,7 @@ pub(in crate::server) fn handle_drm_event(
             // affected device before attempting rollback: a successful clear
             // releases any uncertain pending-frame ownership, while failures
             // retain the registry metadata and dependent graphics resources.
-            let disable = state.smithay_outputs.disable_device(node.dev_id() as u64);
+            let disable = state.smithay_outputs.disable_device(node.dev_id());
             let rollback = state.smithay_outputs.abort_staged_mode_batch();
             let message = match (disable, rollback) {
                 (Ok(()), Ok(())) => {
@@ -359,7 +359,7 @@ pub(super) fn open_and_integrate(state: &mut WaylandState, node: DrmNode) -> io:
         // Presenter construction can fail after earlier outputs on this same
         // device were already handed to Smithay. Disable all of them before
         // withdrawing logical outputs or releasing their graphics owners.
-        if let Err(disable_error) = state.smithay_outputs.disable_device(node.dev_id() as u64) {
+        if let Err(disable_error) = state.smithay_outputs.disable_device(node.dev_id()) {
             return Err(io::Error::other(format!(
                 "{error}; rollback could not disable Smithay presenters for {node}: {disable_error}; graphics dependencies remain retained"
             )));
@@ -427,7 +427,7 @@ pub(super) fn initialize_drm_surfaces(state: &mut WaylandState, node: DrmNode) -
     }
     if state
         .smithay_outputs
-        .device_has_pending_frames(node.dev_id() as u64)
+        .device_has_pending_frames(node.dev_id())
     {
         return Err(io::Error::other(format!(
             "cannot refresh DRM surfaces for {node} while a page flip still owns its submitted buffer"
@@ -438,7 +438,7 @@ pub(super) fn initialize_drm_surfaces(state: &mut WaylandState, node: DrmNode) -
     // connectors that Udev later reports as changed. Invalidate the complete
     // device membership before tearing down any presenter so an in-flight
     // multi-output modeset can never commit using stale KMS ownership.
-    let device_id = node.dev_id() as u64;
+    let device_id = node.dev_id();
     if state
         .pending_display_configuration
         .as_ref()
@@ -619,7 +619,7 @@ pub(super) fn remove_device(state: &mut WaylandState, node: DrmNode) -> io::Resu
         let affected = transaction
             .changed_outputs()
             .iter()
-            .any(|output_id| ((*output_id >> 32) as u64) == node.dev_id() as u64);
+            .any(|output_id| ((*output_id >> 32) as u64) == node.dev_id());
         if affected {
             transaction.invalidate();
         }
@@ -627,7 +627,7 @@ pub(super) fn remove_device(state: &mut WaylandState, node: DrmNode) -> io::Resu
 
     let recovery_error = state
         .smithay_outputs
-        .invalidate_batch_for_device(node.dev_id() as u64)
+        .invalidate_batch_for_device(node.dev_id())
         .err()
         .map(|error| {
             io::Error::other(format!(
