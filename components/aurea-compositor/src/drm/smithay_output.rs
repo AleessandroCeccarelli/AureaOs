@@ -208,14 +208,13 @@ impl SmithayDrmOutput {
 
         // Smithay explicitly requires the primary swapchain render fence to be
         // waited when the frame reports that synchronization is necessary.
-        if frame.needs_sync() {
-            if let PrimaryPlaneElement::Swapchain(primary) = &frame.primary_element {
-                if let Err(error) = primary.sync.wait() {
-                    let message =
-                        format!("Smithay GLES primary-plane render fence wait failed: {error:?}");
-                    return Err(self.rollback_error(message));
-                }
-            }
+        if frame.needs_sync()
+            && let PrimaryPlaneElement::Swapchain(primary) = &frame.primary_element
+            && let Err(error) = primary.sync.wait()
+        {
+            let message =
+                format!("Smithay GLES primary-plane render fence wait failed: {error:?}");
+            return Err(self.rollback_error(message));
         }
 
         if let Err(error) = self.compositor.queue_frame(()) {
