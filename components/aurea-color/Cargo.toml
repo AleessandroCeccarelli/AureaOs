@@ -11,6 +11,6 @@ license = "GPL-3.0-or-later"
 
 [dependencies]
 aurea-desktop-api = { path = "../aurea-desktop-api" }
-# Keep the color engine compatible with the workspace MSRV (Rust 1.85).
-lcms2 = "=6.1.1"
+# 6.1.x releases are yanked; 6.0.4 is the maintained non-yanked MSRV-safe line.
+lcms2 = "=6.0.4"
 sha2 = "0.11"
