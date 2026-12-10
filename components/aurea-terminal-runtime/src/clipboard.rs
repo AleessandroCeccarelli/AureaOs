@@ -12,6 +12,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use aurea_terminal_screen::{TerminalScreen, TerminalSelection};
 use aurea_desktop_api::clipboard::{
     ClipboardError, ClipboardMimeType, ClipboardProvider, ClipboardReadStream,
     ClipboardTransferEvent, ClipboardTransferSender, ClipboardWriteOffer,
@@ -54,6 +55,35 @@ impl TerminalClipboard {
     /// Attach the trusted in-process provider supplied by AureaOS Shell.
     pub fn new(provider: Arc<dyn ClipboardProvider>) -> Self {
         Self { provider }
+    }
+
+    /// Copy the current visible-grid selection through the shared clipboard.
+    ///
+    /// Returns `Ok(false)` when the selection is empty. Text extraction stays
+    /// in the renderer-independent screen model; this bridge owns transport only.
+    pub fn copy_selection(
+        &self,
+        selection: &TerminalSelection,
+        screen: &TerminalScreen,
+    ) -> Result<bool, ClipboardError> {
+        if selection.is_empty() {
+            return Ok(false);
+        }
+        self.copy_text(&selection.selected_text(screen))?;
+        Ok(true)
+    }
+
+    /// Copy a selection whose row coordinates include retained scrollback.
+    pub fn copy_history_selection(
+        &self,
+        selection: &TerminalSelection,
+        screen: &TerminalScreen,
+    ) -> Result<bool, ClipboardError> {
+        if selection.is_empty() {
+            return Ok(false);
+        }
+        self.copy_text(&selection.selected_history_text(screen))?;
+        Ok(true)
     }
 
     /// Publish UTF-8 text through the system clipboard service.
