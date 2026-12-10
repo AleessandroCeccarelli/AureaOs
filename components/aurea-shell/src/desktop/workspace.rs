@@ -12,7 +12,7 @@ pub const WORKSPACE_COUNT: u8 = 4;
 pub type WorkspaceId = u8;
 
 /// Owns the active virtual workspace.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct WorkspaceManager {
     active: WorkspaceId,
 }
@@ -40,8 +40,3 @@ impl WorkspaceManager {
     }
 }
 
-impl Default for WorkspaceManager {
-    fn default() -> Self {
-        Self { active: 0 }
-    }
-}
