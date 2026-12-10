@@ -3,7 +3,7 @@
 // AureaOS — Shared Font Services
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-use crate::face::{FontFaceHandle, FontWeight};
+use crate::{catalog::FontCatalog, face::{FontFaceHandle, FontFaceId, FontWeight}};
 
 /// Preferred face characteristics. Matching order is owned by the catalog.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -52,5 +52,17 @@ pub struct FallbackResult {
 /// concrete parser type remains private to the adapter; this trait is the
 /// stable service boundary used by the catalog and its tests.
 pub trait FontCoverageProvider: Send + Sync {
-    fn coverage(&self, face: &FontFaceHandle, grapheme: &str) -> crate::FontServiceResult<CoverageStatus>;
+    fn coverage(
+        &self,
+        catalog: &FontCatalog,
+        face_id: FontFaceId,
+        grapheme: &str,
+    ) -> crate::FontServiceResult<CoverageStatus>;
+}
+
+/// Parsed backend face capable of conservatively checking a complete grapheme.
+/// Implementations must not report `Covered` from scalar cmap membership alone
+/// when the cluster requires shaping, variation handling or emoji composition.
+pub trait ParsedFontFace: Send + Sync {
+    fn coverage(&self, grapheme: &str) -> crate::FontServiceResult<CoverageStatus>;
 }
