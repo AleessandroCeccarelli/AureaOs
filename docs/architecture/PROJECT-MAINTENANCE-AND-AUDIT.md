@@ -979,9 +979,11 @@ Le note sulle vecchie implementazioni di rendering in questo audit sono storiche
 
 The active frame dispatcher now renders pending outputs through `SmithayDrmOutput` and the per-device Smithay GLES/EGL renderer; Smithay's `DrmCompositor` owns the output swapchain and KMS submission. The old `OpenGL ESOutputScanoutBackend` and `OpenGL ESCpuOutputBackend` source files were unreachable (not registered by `drm.rs`) and have been removed. The migration is still incomplete: `ManagedDrmSurface` and its manager retain legacy presentation/frame-pool bookkeeping for surfaces before handoff, rollback and teardown, and the old OpenGL ES namespace/import/synchronization modules and Cargo dependencies remain. Do not treat those retained legacy resources as an active renderer or as the approved CPU fallback.
 
-#### Required next work
+#### Historical migration proposal — superseded by the active Smithay GLES2/EGL path
 
-1. Replace per-output OpenGL ES and CPU-upload pools with Smithay GBM buffered-surface/swapchain ownership and a single KMS page-flip lifecycle.
+The following numbered items record the proposal as written during the 29 November migration investigation. They are not current instructions to remove GLES2/EGL. The active renderer is Smithay GLES2/EGL with GBM/DRM/KMS; retain it and consult the architecture documents for current work.
+
+1. Replace per-output legacy OpenGL ES and CPU-upload pools with Smithay GBM buffered-surface/swapchain ownership and a single KMS page-flip lifecycle.
 2. Render the ordered AureaOS scene through Smithay `GlesRenderer` into the GBM DMA-BUF target and present it through Smithay DRM abstractions.
 3. Replace the OpenGL ES-specific dispatcher and DMA-BUF feedback lifecycle with renderer-neutral Smithay GLES capability and feedback handling.
 4. Keep unsupported devices on an explicit error path; do not introduce a second renderer without a new product decision.
