@@ -21,4 +21,5 @@ pub enum FontServiceError {
     MissingGlyphCoverage,
     EmptyGrapheme,
     ResourceLimit,
+    CacheUnavailable,
 }
