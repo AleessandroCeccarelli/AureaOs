@@ -69,7 +69,11 @@ impl TerminalClipboard {
         if selection.is_empty() {
             return Ok(false);
         }
-        self.copy_text(&selection.selected_text(screen))?;
+        let text = selection.selected_text(screen);
+        if text.is_empty() {
+            return Ok(false);
+        }
+        self.copy_text(&text)?;
         Ok(true)
     }
 
@@ -82,7 +86,11 @@ impl TerminalClipboard {
         if selection.is_empty() {
             return Ok(false);
         }
-        self.copy_text(&selection.selected_history_text(screen))?;
+        let text = selection.selected_history_text(screen);
+        if text.is_empty() {
+            return Ok(false);
+        }
+        self.copy_text(&text)?;
         Ok(true)
     }
 
