@@ -23,9 +23,9 @@ use std::{
 
 use aurea_desktop_api::clipboard::{
     CLIPBOARD_TRANSFER_IDLE_TIMEOUT, ClipboardError, ClipboardMimeType, ClipboardProvider,
-    ClipboardReadStream,
-    ClipboardTransferEvent, ClipboardTransferSender, ClipboardWriteOffer, ClipboardWriteSource,
-    MAX_CLIPBOARD_CHUNK_BYTES, MAX_CLIPBOARD_MIME_TYPES, MAX_CLIPBOARD_TRANSFER_BYTES,
+    ClipboardReadStream, ClipboardTransferEvent, ClipboardTransferSender, ClipboardWriteOffer,
+    ClipboardWriteSource, MAX_CLIPBOARD_CHUNK_BYTES, MAX_CLIPBOARD_MIME_TYPES,
+    MAX_CLIPBOARD_TRANSFER_BYTES,
 };
 use smithay::{
     delegate_data_device,
@@ -65,11 +65,8 @@ fn write_clipboard_chunk(
             events: libc::POLLOUT,
             revents: 0,
         };
-        let remaining = CLIPBOARD_TRANSFER_IDLE_TIMEOUT
-            .saturating_sub(last_progress.elapsed());
-        let timeout_ms = remaining
-            .as_millis()
-            .clamp(1, 50) as libc::c_int;
+        let remaining = CLIPBOARD_TRANSFER_IDLE_TIMEOUT.saturating_sub(last_progress.elapsed());
+        let timeout_ms = remaining.as_millis().clamp(1, 50) as libc::c_int;
         let ready = unsafe { libc::poll(&mut descriptor, 1, timeout_ms) };
         if ready < 0 {
             let error = io::Error::last_os_error();
@@ -279,7 +276,8 @@ impl SelectionHandler for AureaCompositor {
         let mut writer = File::from(fd);
         let raw_fd = writer.as_raw_fd();
         let flags = unsafe { libc::fcntl(raw_fd, libc::F_GETFL) };
-        if flags < 0 || unsafe { libc::fcntl(raw_fd, libc::F_SETFL, flags | libc::O_NONBLOCK) } < 0 {
+        if flags < 0 || unsafe { libc::fcntl(raw_fd, libc::F_SETFL, flags | libc::O_NONBLOCK) } < 0
+        {
             return;
         }
 
