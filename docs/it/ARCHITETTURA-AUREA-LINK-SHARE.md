@@ -107,7 +107,7 @@ Aurea Link non entra nel compositor, nel render thread, nel decoder Aurea Media 
 - File singoli/multipli, video grandi, interruzioni, nomi duplicati, spazio insufficiente, rifiuto e scomparsa dispositivo gestiti correttamente.
 - Integrità verificata; file parziali mai esposti come completi.
 - Nessun trasferimento senza consenso; discovery da sola non crea fiducia.
-- Fedora Linux 45 senza dipendenze di sessione GNOME/KDE, X11/XWayland o OpenGL.
+- Fedora Linux 45 senza dipendenze di sessione GNOME/KDE, X11/XWayland o da uno stack OpenGL desktop legacy. Il compositor AureaOS utilizza Smithay GLES2 tramite EGL per il rendering.
 - Nessun trasferimento blocca compositor o rendering.
 - Accessibile da tastiera e screen reader, con avanzamento leggibile ed errori recuperabili.
 - Nessun account cloud o Internet richiesto per trasferimenti LAN.
