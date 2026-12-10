@@ -90,10 +90,12 @@ The Wayland presentation crate now contains `text_layout.rs`, an Aurea-owned row
 - reverse mapping from complete output clusters to the originating leading-cell range;
 - bounded glyph count and validation of returned bitmap dimensions/byte format;
 - a private-backend-facing `TextShaper` trait with typed errors;
-- a render-row adapter that groups contiguous cells by shaping style, skips hidden/continuation cells, and preserves double-width spans;
-- preservation of faint text attributes in the render plan.
+- a render-row adapter that groups contiguous cells by shaping style, skips hidden/continuation cells, preserves double-width spans and splits runs at explicit cell/byte limits;
+- a row/run CPU renderer path that keeps backgrounds, cursor and decorations Aurea-owned, validates backend output before compositing and supports Alpha8/RGBA8 glyph images;
+- a shaped snapshot-to-SHM pipeline entry point, separate from the still-supported prototype grapheme path;
+- faint opacity applied consistently to monochrome and color glyph output.
 
-This is a contract, row-run builder and validation layer only. It is not yet connected to `SoftwareRenderer`, and it does not select or implement a font engine. The current per-grapheme renderer path remains a prototype until the row/run renderer is integrated.
+The row/run contract is now connected to an optional CPU renderer and SHM pipeline path. The native application still uses the prototype grapheme path until a production `TextShaper` adapter is selected and wired. No font engine has been selected or implemented.
 
 ## Current implementation boundary
 
