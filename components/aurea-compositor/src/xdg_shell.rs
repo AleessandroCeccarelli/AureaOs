@@ -96,7 +96,7 @@ impl XdgShellHandler for AureaCompositor {
 
     fn popup_destroyed(&mut self, surface: PopupSurface) {
         self.popup_placement_registry.remove(&surface);
-        self.forget_surface_tree_output_membership(&surface.wl_surface());
+        self.forget_surface_tree_output_membership(surface.wl_surface());
         self.reconcile_surface_outputs();
         self.request_all_output_frames();
     }
