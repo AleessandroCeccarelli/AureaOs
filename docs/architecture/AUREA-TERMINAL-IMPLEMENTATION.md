@@ -227,3 +227,13 @@ The first implementation should prioritize a robust native xdg-toplevel, clean c
 ### Wayland presentation scaffold checkpoint
 
 The `aurea-terminal-wayland` workspace crate has now been created and registered. Its manifest pins `smithay-client-toolkit =0.21.1` and depends on `aurea-terminal-app`; the crate root establishes the presentation boundary and stable application/window defaults. This is intentionally a scaffold only: no Wayland connection, xdg-toplevel, input dispatch, SHM buffer, renderer or executable entry point is claimed implemented yet. The next coding block is the native window lifecycle based on the SCTK 0.21.1 APIs, followed by the AureaOS renderer adapter. `Cargo.lock` has not been hand-edited; Cargo must refresh it during the agreed verification pass.
+
+
+### Visual foundation and geometry checkpoint
+
+The Wayland presentation crate now contains two independent foundations:
+
+- `theme.rs`: semantic light/dark palettes for window chrome and terminal ANSI colors, plus shared window material and motion tokens. Light surfaces use cool Windows 11/Fluent-inspired neutrals, a restrained blue accent, translucent chrome roles and a dark high-contrast terminal canvas. Dark mode preserves the same hierarchy and accent language. System appearance can resolve to either palette.
+- `geometry.rs`: logical window size, physical pixel conversion with scale-factor protection, and terminal cell-grid derivation. Transient zero scale/cell dimensions are clamped to safe non-zero values; dimensions are bounded to the PTY grid integer range.
+
+These are presentation contracts, not a rendered UI. Alpha values, corner radius, shadow and motion durations are inputs for the future renderer/compositor surface; no blur, shadow, animation or acrylic effect is claimed active until a renderer implements them. Motion tokens are intentionally short (open 160 ms, close 120 ms, hover 110 ms, tab switch 140 ms) and must never block Wayland dispatch or process lifecycle. The reference visual direction is Windows 11 continuity with AureaOS identity, not a pixel-for-pixel clone.
