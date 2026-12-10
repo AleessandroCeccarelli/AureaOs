@@ -103,7 +103,7 @@ Un fork completo di Smithay o un compositor Wayland interamente proprietario non
 
 **EN**
 
-The compositor uses the AureaOS Smithay compatibility fork, based on Smithay 0.7.0 and pinned to immutable revision `9a3a9e5bd5cd576d85576f732561022ea5aa1814`. The exact revision is declared in `components/aurea-compositor/Cargo.toml` and recorded in `Cargo.lock`.
+The compositor uses the AureaOS Smithay compatibility fork, based on Smithay 0.7.0 and pinned to immutable revision `a0dac56eee7ff361dd707c64f987fd7feb24b210`. The exact revision is declared in `components/aurea-compositor/Cargo.toml` and recorded in `Cargo.lock`.
 
 The fork adds the narrow `TextInputActivation` lifecycle hook to the 0.7 dispatch model. It emits callbacks after committed activation/deactivation and uses an idempotence guard so repeated requests do not create duplicate lifecycle notifications. The exact implementation and maintenance details are in [Smithay 0.7 — Text Input Lifecycle Hook](SMITHAY-TEXT-INPUT-LIFECYCLE-PATCH.md).
 
