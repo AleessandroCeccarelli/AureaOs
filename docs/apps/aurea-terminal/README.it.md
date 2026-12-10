@@ -50,6 +50,10 @@ L'architettura è modulare: ogni componente ha una responsabilità precisa e non
 - Il completamento locale usa limiti di scansione e non esegue mai i suggerimenti. Il motore è sincrono: l'integrazione grafica dovrà invocarlo su un worker, non nel ciclo eventi del compositor.
 - Il completamento nativo Bash/Zsh/Fish non è ancora implementato; le forme quotate o con escape restano demandate a un futuro adapter shell isolato.
 
+- Preferenze applicazione validate: dimensione carattere (8–32 pt), scrollback (fino a 100.000 righe), forma e lampeggio del cursore, copia automatica alla selezione e conferma prima di chiudere una sessione con processi attivi. I valori hanno default prudenti e i limiti vengono applicati prima di accettare una modifica.
+- Le preferenze condivise possono essere passate al gestore quando si crea una scheda: il budget di scrollback viene acquisito dalla nuova sessione. Le modifiche successive valgono per le schede create in seguito; non ridimensionano silenziosamente la memoria delle schede già aperte.
+- Il modulo definisce il modello e la validazione delle preferenze, non ancora la schermata grafica né il salvataggio persistente. Questi saranno collegati quando completeremo l'interfaccia e i menu.
+
 ## Come si usa
 
 Questa sezione sarà completata insieme all'interfaccia e ai menu definitivi. La documentazione operativa descriverà, con passaggi e scorciatoie verificate:
