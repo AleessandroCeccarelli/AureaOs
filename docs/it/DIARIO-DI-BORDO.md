@@ -1,7 +1,7 @@
 # Diario di bordo AureaOS
 
-Ultimo aggiornamento: 4 dicembre 2026  
-Branch di lavoro: `main`  
+Ultimo aggiornamento storico: 4 dicembre 2026  
+Branch di lavoro riportato nello snapshot: `main`  
 Base di sistema: Fedora Linux 45, x86_64  
 Image factory: KIWI NG
 
@@ -160,3 +160,18 @@ Sul laptop Fedora 45, aggiornare `main`, verificare il checkout pulito e lanciar
 Il compositor registra ora checkpoint espliciti durante la costruzione del server: inventario DRM ricevuto da udev, dispositivi acquisiti tramite libseat, dispositivi GBM inizializzati, renderer Smithay GLES2/EGL inizializzati e presenter KMS attivi. In caso di avvio incompleto, l'ultimo checkpoint nel journal restringe la diagnosi alla transizione successiva senza confondere la semplice presenza di `/dev/dri/card*` con una presentazione grafica riuscita.
 
 La catena da distinguere nei log è: nodo DRM creato → proprietà udev disponibili → sessione libseat attiva → FD DRM acquisito → GBM pronto → EGL/GLES2 pronto → superficie/presenter KMS inizializzato → primo frame e VBlank. La presenza dei checkpoint non sostituisce la prova su hardware: al momento non viene dichiarato alcun nuovo boot fisico, build ISO o test. La prossima verifica consolidata sarà eseguita nativamente su Fedora 45 prima della produzione ISO, come concordato.
+
+
+## Aggiornamento — 10 dicembre 2026
+
+### Desktop su hardware reale
+
+Nella sessione di sviluppo del 7–8 dicembre il desktop AureaOS è stato osservato avviato sul Lenovo. L'utente ha riportato assenza di sfarfallii, apertura del Launcher con il tasto A e con Super. Il menu contestuale è visibile ma le sue voci non sono ancora operative. Sul touchpad è stata rilevata una semantica non corretta del tap: l'obiettivo è apertura/chiusura con un singolo tap. Il Launcher richiede un redesign visivo e correzioni di interazione; il Dock non corrisponde ancora al disegno concordato. Il tiling non è stato ancora verificato trascinando una finestra reale.
+
+Questo risultato aggiorna le precedenti note del 4 dicembre che descrivevano il desktop come non ancora visibile. Non implica che tutte le funzioni desktop, la ISO o la compatibilità hardware siano state validate.
+
+### Aurea Terminal
+
+Lo sviluppo attivo prosegue sul branch `feature/aurea-terminal-development`, separato da `main`. I blocchi implementati nel runtime includono sessioni PTY indipendenti, gestione e riordino schede, snapshot per UI, preferenze validate, ponte verso il Clipboard condiviso di AureaOS, catalogo semantico dei comandi e mappa scorciatoie. Restano da integrare l'interfaccia nativa, menu e dispatch effettivi, schermata preferenze e persistenza. La ricerca output deve riutilizzare i modelli già presenti in `aurea-terminal-screen`; l'esportazione è limitata allo scrollback ancora conservato.
+
+La decisione operativa è completare il blocco Terminal prima di avviare il ciclo complessivo di test e correzioni. Non sono dichiarati test eseguiti per i commit del branch finché non viene lanciata la relativa verifica.
