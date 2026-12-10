@@ -131,7 +131,7 @@ pub(super) fn register_session_events(
                 // VT owns the input devices.
                 let time = smithay::utils::Clock::<smithay::utils::Monotonic>::new()
                     .now()
-                    .as_millis() as u32;
+                    .as_millis();
                 state.compositor.release_all_pointer_buttons(time);
                 state.compositor.cancel_active_pointer_gesture(time);
             }
