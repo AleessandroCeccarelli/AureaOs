@@ -62,7 +62,7 @@ impl DesktopCompositorFactory {
 }
 
 impl CompositorFactory for DesktopCompositorFactory {
-    fn create(&self, info: CompositorCreateInfo) -> io::Result<Box<dyn CompositorService>>
+    fn create(&self, info: CompositorCreateInfo) -> io::Result<Box<dyn CompositorService>> {
         // Read the initial Trash state in the desktop composition root.
         // The compositor receives only the semantic value, never filesystem access.
         let compositor_factory = match aurea_desktop::trash::initial_visual_state() {
@@ -74,17 +74,6 @@ impl CompositorFactory for DesktopCompositorFactory {
         };
 
         // Creating the native service also creates and binds the Wayland socket.
-        let compositor = compositor_factory.create(
-            display_color,
-            dock_presentation,
-            interactions,
-            touchpad_settings,
-            pointer_settings,
-            desktop_pointer_behavior,
-            tiling_settings,
-            text_insertion,
-            clipboard,
-        )?;
-        Ok(compositor)
+        compositor_factory.create(info)
     }
 }
