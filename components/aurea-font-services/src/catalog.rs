@@ -361,4 +361,35 @@ mod tests {
         );
     }
 
+
+    struct FailingCoverage;
+
+    impl FontCoverageProvider for FailingCoverage {
+        fn coverage(&self, _face: &FontFaceHandle, _grapheme: &str) -> FontServiceResult<CoverageStatus> {
+            Err(FontServiceError::ResourceLimit)
+        }
+    }
+
+    #[test]
+    fn fallback_propagates_provider_resource_errors() {
+        let mut builder = FontCatalogBuilder::new(CatalogGeneration(1));
+        builder.add_face(info(1, "Aurea Sans", 400), Arc::from([1_u8]), true).unwrap();
+        let catalog = builder.build().unwrap();
+        let request = FallbackRequest {
+            grapheme: "A",
+            language: Some("en"),
+            script: Some("Latn"),
+            emoji_presentation: false,
+        };
+
+        assert_eq!(
+            catalog.fallback_for_cluster_with(
+                &request,
+                MissingGlyphPolicy::ReportMissing,
+                &FailingCoverage,
+            ).unwrap_err(),
+            FontServiceError::ResourceLimit,
+        );
+    }
+
 }
