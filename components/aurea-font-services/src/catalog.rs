@@ -392,4 +392,21 @@ mod tests {
         );
     }
 
+
+    #[test]
+    fn omitted_family_matches_weight_only_within_primary_family() {
+        let mut builder = FontCatalogBuilder::new(CatalogGeneration(9));
+        builder.add_face(info(1, "Aurea Sans", 400), Arc::from([1_u8]), true).unwrap();
+        builder.add_face(info(2, "Aurea Sans", 700), Arc::from([2_u8]), false).unwrap();
+        builder.add_face(info(3, "Aurea Emoji", 650), Arc::from([3_u8]), false).unwrap();
+        let catalog = builder.build().unwrap();
+
+        let selected = catalog.match_face(&FontRequest {
+            weight: Some(FontWeight(650)),
+            ..FontRequest::default()
+        }).unwrap();
+
+        assert_eq!(selected.info().id, FontFaceId(2));
+    }
+
 }
