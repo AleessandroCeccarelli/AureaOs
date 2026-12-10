@@ -146,3 +146,25 @@ Additional corrections:
 The reviewed documentation was checked against current source declarations where relevant. No build, test, CI, KIWI, ISO or hardware validation was run. The feature branch remains separate from `main`; no changes were made to `main`. At the start of this follow-up checkpoint, the feature-branch head was `d4a5ad9060b6c9fe339aa578fe8fcb72c05df877`, and GitHub reported no check runs for that commit.
 
 This is still not repository-wide certification. The remaining review must continue through the full Markdown inventory and verify each document against source/configuration, especially older architecture snapshots, component-specific documentation, and every remaining bilingual pair.
+
+
+### Architecture, Human Interfaces and asset follow-up — 10 December 2026
+
+The next review segment covered the remaining architecture families, the Human Interfaces design specifications and resource inventories, product requirements for emoji/stickers and input compatibility, development workflow notes, and the Italian architecture/product documentation.
+
+Corrections committed during this segment:
+- Distinguished the exploratory Appearance/Lumen and Aurea Intelligence target architectures from the current implementation; removed stale wording that described the entire project as embryonic or implied an AI host/runtime already exists.
+- Updated the screen-capture documentation from “not implemented” to the actual partial source state: bounded capture/session contracts, worker and inbox, broker-backed authorization, GLES2/EGL offscreen target pool, synchronous RGBA8 readback and an initial authorization-checked screenshot adapter. The active output loop, capture-session delivery, portal/UI, PNG export, recording and PipeWire audio remain incomplete.
+- Resolved contradictory milestone statements in the Smithay GLES capture design and Text Input Lifecycle record.
+- Updated the root README and Technology Principles to describe the compositor and capture implementation at their actual maturity.
+- Corrected the Human–AI partnership workflow record: `main` remains the integration/release baseline, while the user-approved, task-scoped Terminal and directly related API/documentation work remains on `feature/aurea-terminal-development` until the block is complete and reviewed.
+- Corrected the Noto Color Emoji asset plan: the font and license are now tracked in the repository and consumed from the source snapshot by the Fedora image hook. The upstream revision/checksum still needs to be recorded; the font is not a substitute for static/animated artwork or the compositor's missing full-color glyph rendering path.
+- Corrected the locale flag inventory (13 tracked source flags, 12 active locale entries, with `br.svg` currently unmapped), the cursor validation wording, and a duplicated field phrase in the emoji catalog generator README.
+- Aligned Italian documentation with the English/source state for partial screen capture, Clipboard provider behavior and AVIF image-validation limits. The Italian interoperability guide now includes the shared Clipboard contract and its still-missing Shell consent UI.
+- Updated the Italian dependency register to distinguish the observed Lenovo desktop session from AVIF decoding evidence on an identified final ISO.
+
+The Human Interfaces design specifications remain specifications, not proof of complete native controls. The wallpaper, icon, cursor, font, sound, and color-profile collections were reviewed as source assets and their runtime boundaries were retained. No unverified visual acceptance, license clearance, or hardware capability was inferred from asset presence.
+
+At this checkpoint the feature branch head is `07d269fd87dd3f35b79591be0d16365a57767fd0`. The branch contains 187 Markdown files and 190 Markdown/reStructuredText/plain-text files in the current inventory. `main` remains at `cbfe2c4e0e629e3a0c623b08146ae8cb58a0e584`; no changes were made to it. GitHub reports zero check runs for the current feature-branch head. This pass was documentation/source inspection only: no Cargo build/tests, CI run, KIWI build, ISO validation, QEMU boot or physical test was run.
+
+The repository-wide review is still open. Remaining work includes systematic relative-link and SPDX/provenance validation across all 187 Markdown files, verification of all remaining source-to-document claims and any bilingual counterparts, and a final cross-document consistency pass after the next implementation block. Do not mark the documentation audit complete until these checks have been performed.
