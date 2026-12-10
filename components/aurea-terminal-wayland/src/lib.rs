@@ -48,3 +48,8 @@ pub use layout::{ChromeMetrics, ContentAllocation, MenuGroup, WindowRegions};
 pub mod render_plan;
 
 pub use render_plan::{RenderCell, RenderRow, RenderViewport, TerminalRenderPlan};
+
+/// Bounded CPU renderer and font-backend contract for terminal surfaces.
+pub mod software_renderer;
+
+pub use software_renderer::{GlyphBitmap, GlyphRasterizer, RenderError, RenderMetrics, SoftwareFrame, SoftwareRenderer, MAX_RENDER_BYTES};
