@@ -1,0 +1,124 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Shared Font Services
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+use std::{collections::BTreeMap, sync::Arc};
+
+use crate::{
+    error::{FontServiceError, FontServiceResult},
+    face::{CatalogGeneration, FontFaceHandle, FontFaceId, FontFaceInfo},
+    fallback::{FallbackRequest, FallbackResult, FontRequest, MissingGlyphPolicy},
+};
+
+/// Immutable catalog snapshot shared by compositor, shell and applications.
+#[derive(Debug, Clone)]
+pub struct FontCatalog {
+    generation: CatalogGeneration,
+    faces: Arc<BTreeMap<FontFaceId, FontFaceHandle>>,
+    primary: Option<FontFaceId>,
+}
+
+impl FontCatalog {
+    pub fn generation(&self) -> CatalogGeneration {
+        self.generation
+    }
+
+    pub fn face(&self, id: FontFaceId) -> Option<FontFaceHandle> {
+        self.faces.get(&id).cloned()
+    }
+
+    pub fn faces(&self) -> impl Iterator<Item = &FontFaceInfo> {
+        self.faces.values().map(|face| face.info())
+    }
+
+    pub fn primary_face(&self) -> Option<FontFaceHandle> {
+        self.primary.and_then(|id| self.face(id))
+    }
+
+    /// Initial deterministic family/weight matching. Script-aware ranking
+    /// and verified whole-grapheme coverage are added with the parser adapter.
+    pub fn match_face(&self, request: &FontRequest) -> Option<FontFaceHandle> {
+        let mut candidates = self.faces.values().filter(|face| {
+            request.family.as_ref().is_none_or(|family| {
+                face.info().family.eq_ignore_ascii_case(family)
+            })
+        });
+        let first = candidates.next()?.clone();
+        if let Some(weight) = request.weight {
+            return self.faces.values()
+                .filter(|face| request.family.as_ref().is_none_or(|family| face.info().family.eq_ignore_ascii_case(family)))
+                .min_by_key(|face| face.info().weight.0.abs_diff(weight.0))
+                .cloned();
+        }
+        Some(first)
+    }
+
+    /// Until a parser-backed cmap check is installed, this method reports
+    /// missing coverage rather than making an unsafe per-scalar guess.
+    pub fn fallback_for_cluster(
+        &self,
+        _request: &FallbackRequest<'_>,
+        policy: MissingGlyphPolicy,
+    ) -> FontServiceResult<FallbackResult> {
+        match policy {
+            MissingGlyphPolicy::ReportMissing => Ok(FallbackResult {
+                face: None,
+                covers_complete_cluster: false,
+            }),
+            MissingGlyphPolicy::UsePrimaryMissingGlyph => Ok(FallbackResult {
+                face: self.primary_face(),
+                covers_complete_cluster: false,
+            }),
+        }
+    }
+}
+
+/// Builder used during bounded service initialization, never in a frame path.
+#[derive(Debug, Default)]
+pub struct FontCatalogBuilder {
+    generation: Option<CatalogGeneration>,
+    faces: BTreeMap<FontFaceId, FontFaceHandle>,
+    primary: Option<FontFaceId>,
+}
+
+impl FontCatalogBuilder {
+    pub fn new(generation: CatalogGeneration) -> Self {
+        Self { generation: Some(generation), ..Self::default() }
+    }
+
+    pub fn add_face(
+        &mut self,
+        info: FontFaceInfo,
+        bytes: Arc<[u8]>,
+        primary: bool,
+    ) -> FontServiceResult<()> {
+        if info.family.trim().is_empty() || info.source_id.trim().is_empty() {
+            return Err(FontServiceError::InvalidFaceMetadata);
+        }
+        if bytes.is_empty() {
+            return Err(FontServiceError::EmptyFontData);
+        }
+        if self.faces.contains_key(&info.id) {
+            return Err(FontServiceError::DuplicateFaceId);
+        }
+        let id = info.id;
+        self.faces.insert(id, FontFaceHandle { info: Arc::new(info), bytes });
+        if primary {
+            self.primary = Some(id);
+        }
+        Ok(())
+    }
+
+    pub fn build(self) -> FontServiceResult<FontCatalog> {
+        let generation = self.generation.ok_or(FontServiceError::CatalogUnavailable)?;
+        if self.faces.is_empty() || self.primary.is_none() {
+            return Err(FontServiceError::CatalogUnavailable);
+        }
+        Ok(FontCatalog {
+            generation,
+            faces: Arc::new(self.faces),
+            primary: self.primary,
+        })
+    }
+}
