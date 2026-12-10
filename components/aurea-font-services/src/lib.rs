@@ -13,7 +13,7 @@ mod error;
 mod face;
 mod fallback;
 
-pub use catalog::{CatalogGeneration, FontCatalog, FontCatalogBuilder};
+pub use catalog::{FontCatalog, FontCatalogBuilder};
 pub use error::{FontServiceError, FontServiceResult};
-pub use face::{FontFaceHandle, FontFaceId, FontFaceInfo, FontFaceStyle, FontWeight};
+pub use face::{CatalogGeneration, FontFaceHandle, FontFaceId, FontFaceInfo, FontFaceStyle, FontWeight};
 pub use fallback::{FallbackRequest, FallbackResult, FontRequest, MissingGlyphPolicy};
