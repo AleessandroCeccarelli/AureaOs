@@ -33,6 +33,8 @@ pub enum TerminalFrontendCommand {
 pub enum TerminalCommandEffect {
     /// A runtime-owned tab operation completed.
     TabActivated(TerminalSessionId),
+    /// Retained history was cleared; the visible grid remains unchanged.
+    ScrollbackCleared(TerminalSessionId),
     /// The final tab was closed; the frontend should close its application window.
     CloseWindow,
     /// The command is owned by the frontend and must be completed there.
@@ -101,7 +103,9 @@ impl TerminalCommandDispatcher {
             C::Copy => TerminalCommandEffect::Frontend(F::Copy),
             C::Paste => TerminalCommandEffect::Frontend(F::Paste),
             C::Find => TerminalCommandEffect::Frontend(F::Find),
-            C::ClearScrollback => TerminalCommandEffect::Frontend(F::ClearScrollback),
+            C::ClearScrollback => sessions.clear_active_scrollback()
+                .map(TerminalCommandEffect::ScrollbackCleared)
+                .unwrap_or(TerminalCommandEffect::NoActiveTab),
             C::IncreaseFontSize => TerminalCommandEffect::Frontend(F::IncreaseFontSize),
             C::DecreaseFontSize => TerminalCommandEffect::Frontend(F::DecreaseFontSize),
             C::ResetFontSize => TerminalCommandEffect::Frontend(F::ResetFontSize),
