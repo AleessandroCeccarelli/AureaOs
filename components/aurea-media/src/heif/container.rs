@@ -19,10 +19,10 @@ const MSF1: &[u8; 4] = b"msf1";
 /// Fedora 45 base until a supported decoder is available in approved repos.
 pub fn detect_container_format(bytes: &[u8]) -> Option<ImageFormat> {
     let brands = parse_ftyp_brands(bytes)?;
-    if brands.iter().any(|brand| *brand == AVIS || *brand == MSF1) {
+    if brands.contains(&AVIS) || brands.contains(&MSF1) {
         return None;
     }
-    if brands.iter().any(|brand| *brand == AVIF) {
+    if brands.contains(&AVIF) {
         return Some(ImageFormat::Avif);
     }
     None
