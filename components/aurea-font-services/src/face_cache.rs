@@ -18,6 +18,7 @@ use crate::{
     catalog::FontCatalog,
     error::{FontServiceError, FontServiceResult},
     face::{CatalogGeneration, FontFaceHandle, FontFaceId},
+    fallback::{CoverageStatus, FontCoverageProvider, ParsedFontFace},
 };
 
 /// Backend adapter that turns immutable font bytes into an immutable parsed
@@ -197,6 +198,46 @@ impl<P: FontFaceParser> ParsedFaceCache<P> {
 
     pub fn max_bytes(&self) -> usize {
         self.max_bytes
+    }
+}
+
+/// Coverage adapter that resolves parsed faces through the generation-keyed cache.
+/// Repeated fallback queries therefore reuse one immutable parsed object.
+pub struct CachedFontCoverage<P: FontFaceParser> {
+    cache: ParsedFaceCache<P>,
+}
+
+impl<P: FontFaceParser> CachedFontCoverage<P> {
+    pub fn new(parser: P, max_entries: usize, max_bytes: usize) -> FontServiceResult<Self> {
+        Ok(Self { cache: ParsedFaceCache::new(parser, max_entries, max_bytes)? })
+    }
+
+    pub fn retain_generation(&self, generation: CatalogGeneration) -> FontServiceResult<usize> {
+        self.cache.retain_generation(generation)
+    }
+
+    pub fn cached_faces(&self) -> FontServiceResult<usize> {
+        self.cache.len()
+    }
+
+    pub fn retained_bytes(&self) -> FontServiceResult<usize> {
+        self.cache.retained_bytes()
+    }
+}
+
+impl<P> FontCoverageProvider for CachedFontCoverage<P>
+where
+    P: FontFaceParser,
+    P::Parsed: ParsedFontFace,
+{
+    fn coverage(
+        &self,
+        catalog: &FontCatalog,
+        face_id: FontFaceId,
+        grapheme: &str,
+    ) -> FontServiceResult<CoverageStatus> {
+        let parsed = self.cache.get_or_parse(catalog, face_id)?;
+        parsed.coverage(grapheme)
     }
 }
 
