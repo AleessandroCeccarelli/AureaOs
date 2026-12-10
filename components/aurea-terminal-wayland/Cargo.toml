@@ -12,6 +12,5 @@ description = "Native Wayland presentation adapter for Aurea Terminal"
 license = "GPL-3.0-or-later"
 
 [dependencies]
-aurea-terminal-app = { path = "../aurea-terminal-app" }
 aurea-terminal-screen = { path = "../aurea-terminal-screen" }
 smithay-client-toolkit = "=0.20.0"
