@@ -109,3 +109,6 @@ Il crate `aurea-terminal-wayland` è stato creato e registrato nel workspace, co
 ### Fondazione visiva e geometria
 
 Il livello Wayland ora centralizza in moduli separati i token visivi e la geometria della finestra. La palette chiara/scura usa superfici neutre fredde, accento blu sobrio e un'area terminale scura ad alto contrasto; i ruoli colore comprendono anche i colori ANSI. Materiali finestra e tempi di movimento sono token condivisi, non effetti già renderizzati. La geometria distingue unità logiche e pixel fisici, gestisce il fattore HiDPI e ricava una griglia PTY mai nulla. Il renderer dovrà applicare questi contratti senza bloccare il dispatch Wayland.
+
+
+La struttura della chrome è centralizzata in `layout.rs`: titlebar, menu, tab strip, dimensioni dei controlli, raggi e allocazione dell'area terminale. L'ordine dei menu è File, Edit, View, Tabs, Help. Sono contratti logici per il renderer, non controlli grafici già attivi.
