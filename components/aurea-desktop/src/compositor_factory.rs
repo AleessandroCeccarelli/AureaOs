@@ -10,12 +10,7 @@ use std::io;
 use aurea_compositor::service::WaylandCompositorFactory;
 use aurea_desktop_api::{
     CompositorCreateInfo, CompositorFactory, CompositorService,
-    desktop::DockPresentationController,
-    desktop_interaction::DesktopInteractionSender,
-    display::DisplayColorController,
-    input::{DesktopPointerBehaviorCommand, PointerSettingsCommand, TouchpadSettingsCommand},
     keyboard::KeyboardLayoutId,
-    tiling::TilingSettingsController,
 };
 
 /// Creates the native compositor service for the AureaOS desktop session.
