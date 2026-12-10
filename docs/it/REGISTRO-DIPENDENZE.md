@@ -26,7 +26,7 @@ AureaOS usa nome, grafica e identità di release propri. Non viene presentata co
 
 | Scopo | Pacchetto Fedora 45 | Stato |
 |---|---|---|
-| Image builder | `kiwi-cli` | Disponibile nei repository Fedora 45; build non ancora completata |
+| Image builder | `kiwi-cli` | Disponibile nei repository Fedora 45. In questo registro non è documentato un artefatto KIWI associato al commit sorgente e al checksum correnti; vedere i gate probatori della ISO Factory. |
 | Modulo Live initramfs | `dracut-kiwi-live` | Disponibile nei repository Fedora 45; boot Live non ancora provato |
 | Creazione ISO | `xorriso` | Dipendenza host prevista |
 | Verifica SquashFS | `squashfs-tools` | Dipendenza host prevista |
