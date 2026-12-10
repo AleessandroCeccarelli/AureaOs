@@ -132,6 +132,14 @@ Focused unit tests cover catalog construction, duplicate IDs, family/weight matc
 
 ## Backend research update — 10 December 2026
 
+A current documentation check has materially updated the Open Tech Foundation Fonts candidate: the live docs.rs pages now identify `otf-fonts-core` and `otf-fonts-shape` as 0.5.0, not only the 0.1.0 release first seen in the initial search. The shape crate documents HarfRust 0.16.2, `read-fonts =0.47.0`, ICU properties/segmenter and `unicode-bidi 0.3.18`. Its documented shaping API accepts a font stack, itemizes mixed text by bidi level/script/font, selects fallback per grapheme, and reports uncovered text. The docs describe conformance comparisons against HarfBuzz and the Unicode 18 bidi corpus. These are upstream documentation claims, not AureaOS test results.
+
+The core API provides `Font::from_bytes(Arc<[u8]>, face_index)`, `glyph_id(char)` and `chars()`; font objects are immutable and documented as Send + Sync. This makes it a credible parser/metadata adapter candidate for the existing immutable face bytes. However, scalar cmap membership alone is not proof that a multi-scalar emoji grapheme is rendered as one valid glyph sequence; sequence correctness must be verified by the shaping layer and explicit missing-cluster reporting.
+
+The live docs currently expose a version discrepancy between search-index snippets (0.1.0) and the version rendered by docs.rs (0.5.0). Do not pin a dependency from search snippets. Resolve the exact crates.io release metadata, Cargo.toml, rust-version and feature/dependency graph at implementation time. The 1.88+ MSRV claim currently appears in the umbrella crate documentation; verify the exact MSRV for the selected individual crates before adopting them.
+
+
+
 A newly published candidate changes the shaping comparison and must be evaluated before dependencies are added: the Open Tech Foundation `otf-fonts` stack, currently at 0.1.0. Its `otf-fonts-core` exposes its own `Font` API for names, metrics, cmap/character coverage, outlines, variations and embedding rights. The separate `otf-fonts-shape` crate combines HarfRust with script itemization, Unicode bidi (UAX #9), whole-grapheme font fallback and explicit reporting of clusters no font covers. Its documentation reports comparison against HarfBuzz for several scripts and the Unicode 18 bidi conformance corpus. The umbrella crate currently requires Rust 1.88+ and uses Apache-2.0 licensing. These are upstream claims and require independent AureaOS prototype verification.
 
 This candidate is architecturally interesting because its shape layer explicitly performs bidi and itemization across the full text input before producing logical and visual runs; it directly addresses the previously identified risk of resolving direction independently inside style-split terminal runs. It also exposes a missing-coverage list instead of silently dropping uncovered clusters.
