@@ -3,6 +3,7 @@
 name = "aurea-power-manager"
 version = "0.1.0"
 edition = "2024"
+rust-version.workspace = true
 description = "Modular, policy-driven power management service core for AureaOS"
 license = "GPL-3.0-or-later"
 
