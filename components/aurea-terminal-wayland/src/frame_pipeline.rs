@@ -9,7 +9,7 @@
 use aurea_terminal_screen::TerminalRenderSnapshot;
 
 use crate::{
-    Color, GlyphRasterizer, RenderError, RenderMetrics, RenderViewport,
+    Color, GlyphRasterizer, RenderError, RenderMetrics, RenderViewport, TextDirection, TextShaper,
     ShmBufferLayout, ShmPixelFormat, SoftwareFrame, SoftwareRenderer,
     TerminalAppearance, TerminalPalette, TerminalRenderPlan,
 };
@@ -78,6 +78,39 @@ impl<R: GlyphRasterizer> TerminalFramePipeline<R> {
         format: ShmPixelFormat,
     ) -> Result<(SoftwareFrame, ShmBufferLayout, Vec<u8>), FramePipelineError> {
         let frame = self.render_snapshot(snapshot, viewport, metrics)?;
+        let layout = ShmBufferLayout::new(frame.width, frame.height, format)?;
+        let bytes = layout.encode_frame(&frame)?;
+        Ok((frame, layout, bytes))
+    }
+}
+
+
+/// Row/run shaping entry points for the production text backend.
+///
+/// Kept separate from the prototype grapheme pipeline so the application can
+/// migrate without changing the screen snapshot, palette or SHM contracts.
+impl<S: TextShaper> TerminalFramePipeline<S> {
+    pub fn render_snapshot_shaped(
+        &mut self,
+        snapshot: &TerminalRenderSnapshot,
+        viewport: RenderViewport,
+        metrics: RenderMetrics,
+        direction: TextDirection,
+    ) -> Result<SoftwareFrame, FramePipelineError> {
+        let palette: TerminalPalette = self.appearance.palette(self.system_is_dark);
+        let plan = TerminalRenderPlan::from_snapshot(snapshot, viewport, palette);
+        Ok(self.renderer.render_shaped(&plan, metrics, direction)?)
+    }
+
+    pub fn render_shm_shaped(
+        &mut self,
+        snapshot: &TerminalRenderSnapshot,
+        viewport: RenderViewport,
+        metrics: RenderMetrics,
+        format: ShmPixelFormat,
+        direction: TextDirection,
+    ) -> Result<(SoftwareFrame, ShmBufferLayout, Vec<u8>), FramePipelineError> {
+        let frame = self.render_snapshot_shaped(snapshot, viewport, metrics, direction)?;
         let layout = ShmBufferLayout::new(frame.width, frame.height, format)?;
         let bytes = layout.encode_frame(&frame)?;
         Ok((frame, layout, bytes))
