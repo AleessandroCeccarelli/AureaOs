@@ -9,7 +9,7 @@ use std::io;
 
 use aurea_compositor::service::WaylandCompositorFactory;
 use aurea_desktop_api::{
-    CompositorFactory, CompositorService,
+    CompositorCreateInfo, CompositorFactory, CompositorService,
     desktop::DockPresentationController,
     desktop_interaction::DesktopInteractionSender,
     display::DisplayColorController,
@@ -62,18 +62,7 @@ impl DesktopCompositorFactory {
 }
 
 impl CompositorFactory for DesktopCompositorFactory {
-    fn create(
-        &self,
-        display_color: DisplayColorController,
-        dock_presentation: DockPresentationController,
-        interactions: DesktopInteractionSender,
-        touchpad_settings: std::sync::mpsc::Receiver<TouchpadSettingsCommand>,
-        pointer_settings: std::sync::mpsc::Receiver<PointerSettingsCommand>,
-        desktop_pointer_behavior: std::sync::mpsc::Receiver<DesktopPointerBehaviorCommand>,
-        tiling_settings: TilingSettingsController,
-        text_insertion: aurea_desktop_api::text_services::TextInsertionReceiver,
-        clipboard: std::sync::Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>,
-    ) -> io::Result<Box<dyn CompositorService>> {
+    fn create(&self, info: CompositorCreateInfo) -> io::Result<Box<dyn CompositorService>>
         // Read the initial Trash state in the desktop composition root.
         // The compositor receives only the semantic value, never filesystem access.
         let compositor_factory = match aurea_desktop::trash::initial_visual_state() {
