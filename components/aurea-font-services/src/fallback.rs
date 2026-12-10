@@ -44,3 +44,13 @@ pub struct FallbackResult {
     pub face: Option<FontFaceHandle>,
     pub coverage: CoverageStatus,
 }
+
+
+/// Aurea-owned seam for parser-backed cmap coverage.
+///
+/// Implementations inspect one complete extended grapheme cluster. The
+/// concrete parser type remains private to the adapter; this trait is the
+/// stable service boundary used by the catalog and its tests.
+pub trait FontCoverageProvider: Send + Sync {
+    fn coverage(&self, face: &FontFaceHandle, grapheme: &str) -> CoverageStatus;
+}
