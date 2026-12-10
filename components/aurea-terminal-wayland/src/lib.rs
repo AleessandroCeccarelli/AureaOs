@@ -58,3 +58,8 @@ pub use software_renderer::{GlyphBitmap, GlyphRasterizer, RenderError, RenderMet
 pub mod shm_buffer;
 
 pub use shm_buffer::{BufferError, BufferLease, FrameScheduler, ShmBufferLayout, ShmBufferPool, ShmPixelFormat, MAX_BUFFER_SLOTS};
+
+/// End-to-end snapshot-to-CPU-frame-to-SHM conversion pipeline.
+pub mod frame_pipeline;
+
+pub use frame_pipeline::{terminal_canvas_color, FramePipelineError, TerminalFramePipeline};
