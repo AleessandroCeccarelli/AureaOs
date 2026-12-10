@@ -139,7 +139,7 @@ impl AureaCompositor {
 
         let origin = bounds.origin();
         let size = bounds.size();
-        if size.width <= 0 || size.height <= 0 {
+        if size.width == 0 || size.height == 0 {
             return false;
         }
 
@@ -304,7 +304,7 @@ impl AureaCompositor {
                         .flatten()?;
                     let origin = bounds.origin();
                     let size = bounds.size();
-                    let panel_width = (size.width as f32 * 0.58).min(720.0).max(1.0);
+                    let panel_width = (size.width as f32 * 0.58).clamp(1.0, 720.0);
                     let panel_height =
                         (panel_width * 54.0 / 58.0).min((size.height as f32 - 32.0).max(1.0));
                     let left = origin.x as f32 + (size.width as f32 - panel_width) / 2.0;
