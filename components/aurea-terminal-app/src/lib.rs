@@ -222,10 +222,10 @@ impl AureaTerminalApplication {
     }
 
     pub fn set_selection(&mut self, selection: Option<TerminalSelection>) {
-        if let Some(id) = self.sessions.active_id() {
-            if let Some(state) = self.presentation.get_mut(&id) {
-                state.selection = selection;
-            }
+        if let Some(id) = self.sessions.active_id()
+            && let Some(state) = self.presentation.get_mut(&id)
+        {
+            state.selection = selection;
         }
     }
 
@@ -289,10 +289,10 @@ impl AureaTerminalApplication {
         total_rows: usize,
         viewport_rows: usize,
     ) {
-        if let Some(id) = self.sessions.active_id() {
-            if let Some(state) = self.presentation.get_mut(&id) {
-                state.viewport.scroll_to_row(row, total_rows, viewport_rows);
-            }
+        if let Some(id) = self.sessions.active_id()
+            && let Some(state) = self.presentation.get_mut(&id)
+        {
+            state.viewport.scroll_to_row(row, total_rows, viewport_rows);
         }
     }
 
