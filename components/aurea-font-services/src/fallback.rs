@@ -52,5 +52,5 @@ pub struct FallbackResult {
 /// concrete parser type remains private to the adapter; this trait is the
 /// stable service boundary used by the catalog and its tests.
 pub trait FontCoverageProvider: Send + Sync {
-    fn coverage(&self, face: &FontFaceHandle, grapheme: &str) -> CoverageStatus;
+    fn coverage(&self, face: &FontFaceHandle, grapheme: &str) -> crate::FontServiceResult<CoverageStatus>;
 }
