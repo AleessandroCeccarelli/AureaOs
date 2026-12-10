@@ -57,6 +57,9 @@ impl TerminalViewport {
 
     /// Return the visible row range in oldest-first combined history coordinates.
     pub fn visible_range(&self, total_rows: usize, viewport_rows: usize) -> Range<usize> {
+        if viewport_rows == 0 || total_rows == 0 {
+            return 0..0;
+        }
         let height = viewport_rows.min(total_rows);
         let maximum = total_rows.saturating_sub(height);
         let offset = self.rows_from_bottom.min(maximum);
