@@ -242,3 +242,8 @@ These are presentation contracts, not a rendered UI. Alpha values, corner radius
 ### Window chrome layout checkpoint
 
 A separate `layout.rs` now defines logical window regions and chrome metrics: a 48 px titlebar, 44 px menu row, 48 px tab strip, 40 px tab body, 28 px app icon, 46 px window-control hit widths, 36 px new-tab control and 12 px window corner radius. The terminal content allocation is derived after subtracting chrome and uses saturating arithmetic, so small/transient sizes cannot underflow. Menu group order is File, Edit, View, Tabs, Help; command semantics remain owned by the runtime dispatcher. These are logical layout contracts only; hit testing, drawing, accessibility announcements and window decorations remain to be implemented by the presentation layer.
+
+
+### Renderer contract checkpoint
+
+The Wayland crate now depends directly on `aurea-terminal-screen` and exposes `render_plan.rs`. It converts an immutable `TerminalRenderSnapshot` plus a bounded viewport into an owned `TerminalRenderPlan`: visible rows preserve absolute history coordinates, cells carry resolved foreground/background and rendition attributes, wide-cell continuation markers are retained, and the cursor is emitted only when it falls inside the visible viewport. ANSI palette roles are sourced from the selected light/dark Terminal theme. This is a CPU-side presentation plan only; it does not rasterize glyphs, blend translucent pixels, draw selection overlays, shape text, allocate Wayland buffers or submit frames. Those responsibilities belong to the renderer implementation, which must preserve grapheme clusters, emoji sequences, combining marks, bidirectional text policy and accessibility output rather than treating UTF-8 bytes as glyphs.
