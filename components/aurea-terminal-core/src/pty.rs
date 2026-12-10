@@ -66,8 +66,6 @@ impl PtyPair {
         };
         if result == -1 { Err(io::Error::last_os_error()) } else { Ok(()) }
     }
-
-    pub(crate) fn into_master(self) -> File { self.master }
 }
 
 impl AsRawFd for PtyPair {
