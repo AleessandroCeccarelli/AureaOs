@@ -16,7 +16,7 @@ AureaOS is one integrated desktop platform. The shell, first-party applications,
 
 An application should not create a competing notification center, appearance service, credential store, window policy or device-permission model when AureaOS provides the corresponding system capability.
 
-The platform API is the supported boundary between applications and desktop services. It is not a requirement that every application use the same programming language or widget toolkit. Applications may use different implementation technologies, but integration with AureaOS-owned services must follow the published contracts and security policy.
+The platform API is the intended boundary between applications and desktop services. The current crate is an evolving internal contract foundation; it is not yet a released external SDK. It is not a requirement that every application use the same programming language or widget toolkit. Applications may use different implementation technologies, but integration with AureaOS-owned services must follow the published contracts and security policy.
 
 ## 2. Shared experience ownership
 
