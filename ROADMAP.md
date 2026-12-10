@@ -304,7 +304,7 @@ The mechanisms for the AureaOS system update channel and the complete store inte
 
 ## Historical operational update — 2026-11-22 (superseded 4 December 2026)
 
-At that time the immediate priority was desktop development and ISO generation was paused pending a Fedora investigation. This instruction is historical and is superseded by the release-critical Fedora 45 Live ISO deadline of 5 December 2026 recorded in Current Status above.
+At that time the immediate priority was desktop development and ISO generation was paused pending a Fedora investigation. This instruction is historical. The 5 December 2026 ISO deadline that later superseded it has also expired; consult the current status and priorities at the top of this roadmap.
 
 The first Fedora Linux 45 Live image was generated and structurally inspected, but it is not an accepted Roma 1.0 artifact: the first real Ventoy boot on the Lenovo laptop stopped in initramfs. The current boot contract is UEFI-only; any earlier BIOS/UEFI hybrid description is obsolete. The failure was:
 `can't open '/scripts/live': No such file or directory`, followed by an init kernel panic. The image is therefore not currently considered a bootable Live system.
