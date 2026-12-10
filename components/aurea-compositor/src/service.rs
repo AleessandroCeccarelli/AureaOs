@@ -8,14 +8,8 @@
 use std::io;
 
 use aurea_desktop_api::{
-    CompositorFactory, CompositorService, ShutdownSignal,
+    CompositorCreateInfo, CompositorFactory, CompositorService, ShutdownSignal,
     desktop::DesktopTrashState,
-    desktop::DockPresentationController,
-    desktop_interaction::DesktopInteractionSender,
-    display::DisplayColorController,
-    input::{DesktopPointerBehaviorCommand, PointerSettingsCommand, TouchpadSettingsCommand},
-    keyboard::KeyboardLayoutId,
-    tiling::TilingSettingsController,
 };
 
 use crate::WaylandServer;
@@ -100,18 +94,19 @@ impl Default for WaylandCompositorFactory {
 }
 
 impl CompositorFactory for WaylandCompositorFactory {
-    fn create(
-        &self,
-        display_color: DisplayColorController,
-        dock_presentation: DockPresentationController,
-        interactions: DesktopInteractionSender,
-        touchpad_settings: std::sync::mpsc::Receiver<TouchpadSettingsCommand>,
-        pointer_settings: std::sync::mpsc::Receiver<PointerSettingsCommand>,
-        desktop_pointer_behavior: std::sync::mpsc::Receiver<DesktopPointerBehaviorCommand>,
-        tiling_settings: TilingSettingsController,
-        text_insertion: aurea_desktop_api::text_services::TextInsertionReceiver,
-        clipboard: std::sync::Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>,
-    ) -> io::Result<Box<dyn CompositorService>> {
+    fn create(&self, info: CompositorCreateInfo) -> io::Result<Box<dyn CompositorService>> {
+        let CompositorCreateInfo {
+            display_color,
+            dock_presentation,
+            interactions,
+            touchpad_settings,
+            pointer_settings,
+            desktop_pointer_behavior,
+            tiling_settings,
+            text_insertion,
+            clipboard,
+        } = info;
+
         let mut server = WaylandServer::new_with_primary_drm(
             &self.socket_name,
             &self.seat,
