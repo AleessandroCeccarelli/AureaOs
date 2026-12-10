@@ -103,13 +103,17 @@ impl TerminalCommandDispatcher {
         clipboard.request_text_paste()
     }
 
-    /// Deliver text collected from the clipboard worker to the active PTY.
-    /// Runtime paste applies the child's current bracketed-paste mode.
+    /// Deliver text collected from the clipboard worker to its originating tab.
+    ///
+    /// The caller must retain the session identity captured when the paste was
+    /// requested. If that tab has closed, the text is discarded rather than
+    /// redirected to whichever tab happens to be active.
     pub fn paste_text(
         sessions: &TerminalSessionManager,
+        target: TerminalSessionId,
         text: &str,
     ) -> Result<bool, crate::TerminalRuntimeError> {
-        let Some(runtime) = sessions.active() else {
+        let Some(runtime) = sessions.get(target) else {
             return Ok(false);
         };
         runtime.paste(text)?;
