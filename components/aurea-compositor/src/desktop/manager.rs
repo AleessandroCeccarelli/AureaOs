@@ -127,11 +127,9 @@ mod tests {
     #[test]
     fn every_workspace_starts_with_the_same_builtin_wallpaper() {
         let manager = DesktopManager::default();
-        for workspace in 0..crate::window_manager::WindowManager::WORKSPACE_COUNT {
+        for wallpaper in &manager.wallpapers {
             assert_eq!(
-                manager.wallpapers[workspace]
-                    .selected()
-                    .map(|asset| asset.id()),
+                wallpaper.selected().map(|asset| asset.id()),
                 Some("aureaos-blue-flow")
             );
         }
