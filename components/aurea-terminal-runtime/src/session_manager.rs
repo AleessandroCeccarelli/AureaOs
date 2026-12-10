@@ -13,7 +13,7 @@ use std::path::Path;
 
 use aurea_terminal_core::TerminalSize;
 
-use crate::{TerminalPoll, TerminalRuntime, TerminalRuntimeError};
+use crate::{TerminalPoll, TerminalPreferences, TerminalRuntime, TerminalRuntimeError};
 
 /// Maximum number of live terminal tabs owned by one application window.
 pub const MAX_TERMINAL_SESSIONS: usize = 16;
@@ -118,6 +118,18 @@ impl TerminalSessionManager {
         self.insert(runtime)
     }
 
+    /// Start a tab using the shared application preferences.
+    ///
+    /// The scrollback budget is captured when the tab is created; changing
+    /// application preferences later affects newly created tabs only.
+    pub fn spawn_configured_with_preferences(
+        &mut self,
+        size: TerminalSize,
+        preferences: &TerminalPreferences,
+    ) -> Result<TerminalSessionId, TerminalSessionManagerError> {
+        self.spawn_configured(size, preferences.scrollback_lines())
+    }
+
     /// Start a tab with an explicit executable.
     pub fn spawn(
         &mut self,
@@ -128,6 +140,16 @@ impl TerminalSessionManager {
         self.ensure_capacity()?;
         let runtime = TerminalRuntime::spawn(shell, size, scrollback_lines)?;
         self.insert(runtime)
+    }
+
+    /// Start an explicit executable using the shared application preferences.
+    pub fn spawn_with_preferences(
+        &mut self,
+        shell: &Path,
+        size: TerminalSize,
+        preferences: &TerminalPreferences,
+    ) -> Result<TerminalSessionId, TerminalSessionManagerError> {
+        self.spawn(shell, size, preferences.scrollback_lines())
     }
 
     fn ensure_capacity(&self) -> Result<(), TerminalSessionManagerError> {
