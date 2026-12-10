@@ -539,6 +539,7 @@ mod owner_tests {
             sender,
             aurea_desktop_api::desktop::DockPresentationController::new(),
             aurea_desktop_api::tiling::TilingSettingsController::default(),
+            None,
         );
         let device = InputDeviceId(42);
 
@@ -571,6 +572,7 @@ mod owner_tests {
             sender,
             aurea_desktop_api::desktop::DockPresentationController::new(),
             aurea_desktop_api::tiling::TilingSettingsController::default(),
+            None,
         );
         let device = InputDeviceId(43);
 
