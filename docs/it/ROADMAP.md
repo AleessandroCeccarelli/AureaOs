@@ -50,7 +50,9 @@ Le priorità correnti sono: (1) stabilità della catena boot/sessione e ripetibi
 
 Vedi [Architettura della piattaforma desktop](ARCHITETTURA-PIATTAFORMA-DESKTOP-AUREAOS.md) e [Requisiti hardware](../architecture/HARDWARE-REQUIREMENTS.md).
 
-### Implementato nel repository
+### Inventario storico dell'implementazione — 4 dicembre 2026
+
+L'elenco seguente fotografa il repository al checkpoint del 4 dicembre 2026 e non costituisce una dichiarazione completa dello stato corrente. Il desktop è stato successivamente osservato in esecuzione su Lenovo il 7–8 dicembre; per lo stato operativo corrente fanno fede le priorità aggiornate sopra, il codice e i registri di sviluppo.
 
 - Documentazione di visione, contributi, direzione tecnologica e architettura iniziale.
 - Manifest dei pacchetti Fedora e script di bootstrap per un root filesystem Fedora minimo, solo terminale.
@@ -79,9 +81,7 @@ Vedi [Architettura della piattaforma desktop](ARCHITETTURA-PIATTAFORMA-DESKTOP-A
 - Controller condiviso e lock-free per il colore del display, collegato dal runtime della shell tramite API desktop allo stato del server Wayland.
 - Il controller Night Light e la politica colore condivisa sono fondamenta di prodotto; il passaggio colore finale nel renderer GLES non è ancora completato né validato. OpenGL ES tramite EGL è il percorso grafico attivo. Servizio di attivazione degli orari, persistenza, comunicazione delle capacità e controlli visibili sono ancora da completare.
 
-Questi componenti costituiscono una base iniziale per desktop e dispositivi grafici. Non sono ancora un desktop grafico utilizzabile né una pipeline grafica completa.
-
-Il profilo Fedora/KIWI e il validatore sono presenti, ma non è ancora stata dimostrata una build KIWI completa né un avvio Live valido. La ISO non è dichiarata avviabile fino alla prova fisica.
+Questi elementi descrivono il checkpoint storico del 4 dicembre. Il successivo test del 7–8 dicembre ha mostrato il desktop in esecuzione sul Lenovo, senza sfarfallii visibili. Questo risultato non sostituisce una build KIWI fresca e identificata tramite checksum, la validazione strutturale dell'immagine o la verifica di tutte le interazioni desktop.
 
 ### In sviluppo e validazione
 
