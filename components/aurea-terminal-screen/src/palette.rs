@@ -76,7 +76,7 @@ impl TerminalPalette {
         let mut foreground = self.resolve(attributes.foreground, true);
         let mut background = self.resolve(attributes.background, false);
         if attributes.inverse { std::mem::swap(&mut foreground, &mut background); }
-        if attributes.faint { foreground.alpha = foreground.alpha / 2; }
+        if attributes.faint { foreground.alpha /= 2; }
         ResolvedCellStyle {
             foreground, background, bold: attributes.bold, italic: attributes.italic,
             underline: attributes.underline, strike: attributes.strike,
