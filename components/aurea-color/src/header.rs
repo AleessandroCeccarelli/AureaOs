@@ -102,7 +102,7 @@ impl IccHeader {
             let end = offset
                 .checked_add(size)
                 .ok_or(IccHeaderError::InvalidTagRange)?;
-            if size == 0 || offset < table_end || offset % 4 != 0 || end > declared_size {
+            if size == 0 || offset < table_end || !offset.is_multiple_of(4) || end > declared_size {
                 return Err(IccHeaderError::InvalidTagRange);
             }
             ranges.push((offset, end));

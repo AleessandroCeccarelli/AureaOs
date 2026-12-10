@@ -68,13 +68,13 @@ impl ColorTransformEngine for LittleCmsTransformEngine {
         .map_err(|_| ColorTransformError::UnsupportedTransform)?;
 
         let mut rgba_pixels: Vec<[f32; 4]> = pixels
-            .chunks_exact(4)
-            .map(|rgba| [rgba[0], rgba[1], rgba[2], rgba[3]])
-            .collect();
+            .as_chunks::<4>()
+            .0
+            .to_vec();
 
         transform.transform_in_place(&mut rgba_pixels);
 
-        for (target, transformed) in pixels.chunks_exact_mut(4).zip(rgba_pixels) {
+        for (target, transformed) in pixels.as_chunks_mut::<4>().0.iter_mut().zip(rgba_pixels) {
             target.copy_from_slice(&transformed);
         }
 
