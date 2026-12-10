@@ -7,9 +7,9 @@
 - Codice AureaOS: Rust.
 - Desktop: Wayland esclusivamente.
 - Framework compositor: Smithay.
-- Rendering nativo: OpenGL ES 2 tramite EGL, con il renderer GL mantenuto da Smithay.
-- Rendering: Smithay GLES2/EGL come unico percorso grafico e di presentazione. Non è previsto un fallback Pixman o un altro renderer software; l'hardware senza un percorso GLES2/EGL + DRM/KMS funzionante non è supportato da Roma 1.0.
-- GLES2/EGL tramite Smithay è il percorso grafico attivo e unico. Il vecchio backend renderer personalizzato non registrato è stato rimosso; non va confuso con il renderer GLES2/EGL attivo di Smithay.
+- Rendering nativo: OpenGL ES 2 tramite EGL, con il renderer GLES2 mantenuto da Smithay.
+- Rendering: Smithay GLES2/EGL è l'unico percorso grafico e di presentazione. Non è previsto un fallback Pixman o un altro renderer software; l'hardware senza un percorso GLES2/EGL + DRM/KMS funzionante non è supportato da Roma 1.0.
+- Il percorso GLES2/EGL di Smithay è attivo e costituisce la fonte di verità per build, pacchetti, shader, feature e controlli runtime.
 - Nessuna dipendenza da GNOME, KDE Plasma, Xfce o altri ambienti desktop.
 - Nessun X11 o XWayland.
 - Nessuna dipendenza da compositor, shell, toolkit o servizi di sessione appartenenti ad altri ambienti desktop.
@@ -58,11 +58,11 @@ La shell possiede desktop, dock, launcher, pannelli, Quick Settings, notifiche, 
 
 ## 5. Grafica OpenGL ES ed EGL
 
-Il renderer principale del compositor AureaOS sarà OpenGL ES 2 tramite EGL, usando l'integrazione `renderer_gl` di Smithay e l'implementazione fornita da Fedora/Mesa. È la scelta di base per ridurre complessità e ampliare la compatibilità grafica. Il desktop resta esclusivamente Wayland: OpenGL ES non comporta X11 o XWayland.
+Il renderer del compositor AureaOS è OpenGL ES 2 tramite EGL, usando l'integrazione GL/GLES mantenuta da Smithay e l'implementazione Fedora/Mesa. È il percorso grafico scelto per ridurre la complessità e perseguire un'ampia compatibilità hardware. Il desktop resta esclusivamente Wayland: OpenGL ES non comporta X11 o XWayland.
 
 Non è previsto alcun renderer software Pixman o fallback CPU. Se manca un percorso funzionante GLES2/EGL + GBM + DRM/KMS, il sistema deve segnalare l'errore e non cambiare renderer.
 
-OpenGL ES non è un requisito per installare o avviare AureaOS. Il codice OpenGL ES esistente è transitorio: non aggiungere nuove funzionalità. Prima si integra e valida GLES fino alla presentazione reale; successivamente si rimuovono in modo controllato codice OpenGL ES, dipendenze, shader, feature Cargo e riferimenti documentali obsoleti.
+Il percorso GLES2/EGL è attivo e non va rimosso né sostituito. Le integrazioni DRM/KMS, GBM e DMA-BUF vanno mantenute dove necessarie al percorso di presentazione effettivamente supportato da Smithay.
 
 DMA-BUF, modifier, direct scanout e sincronizzazione esplicita sono ottimizzazioni facoltative, mai prerequisiti per il primo desktop visibile. Non si duplicano gestione GPU, DRM, GBM, input o sessione già disponibili tramite Fedora e Smithay.
 
@@ -70,7 +70,7 @@ DMA-BUF, modifier, direct scanout e sincronizzazione esplicita sono ottimizzazio
 
 AureaOS vuole supportare una gamma ampia di computer x86-64, inclusi sistemi di circa quindici anni fa. È un obiettivo di compatibilità, non una garanzia di accelerazione OpenGL ES per ogni GPU di quell'epoca.
 
-Il supporto dipende da CPU, RAM, kernel Fedora, firmware, driver mantenuto, capacità EGL/GLES, formati buffer e presentazione DRM/KMS, display e input. Le macchine vanno classificate in base all'accelerazione GLES, al percorso software disponibile e alle prestazioni effettive, oppure come non supportate. Nessun computer è certificato solo in base all'anno o al nome della GPU.
+Il supporto dipende da CPU, RAM, kernel Fedora, firmware, driver mantenuto, capacità EGL/GLES, formati buffer e presentazione DRM/KMS, display e input. Le macchine vanno classificate come accelerate, accelerate legacy oppure non supportate in base al percorso GLES2/EGL effettivamente disponibile e alle prestazioni misurate. Non è previsto un percorso software alternativo. Nessun computer è certificato solo in base all'anno o al nome della GPU.
 
 Il supporto hardware dipende dalle capacità EGL/GLES, dai formati buffer e dalla presentazione DRM/KMS effettivamente disponibili. L'anno del computer o il nome della GPU non bastano per certificarlo.
 
@@ -84,21 +84,19 @@ Il sistema fornisce modalità video, informazioni disponibili su dimensioni e sc
 
 ## 8. Ordine di sviluppo
 
-1. Audit e semplificazione del codice compositor/backend rispetto alle responsabilità Fedora e Smithay.
-2. Fondamenta del toolkit Rust Aurea Human Interfaces.
-3. Prima superficie Wayland reale con sfondo e puntatore visibile.
-4. Completamento del blocco input: mouse, touchpad, touchscreen, tablet, gesti e menu contestuale.
-5. Dock, launcher, finestre, pannelli e notifiche.
-6. Configurazione display e impostazioni desktop.
-7. Applicazioni e servizi secondo il catalogo prodotto.
-8. Certificazione hardware, avvio immagine e aggiornamenti.
+1. Stabilizzare e completare la catena di avvio/sessione e verificare il percorso compositor GLES2/EGL.
+2. Completare il comportamento di input, mouse, touchpad, touchscreen, tablet, gesti e menu contestuale.
+3. Rifinire Launcher e completare Dock, pannelli e notifiche.
+4. Completare gestione finestre, workspace e tiling.
+5. Integrare impostazioni e controlli desktop condivisi.
+6. Completare le applicazioni e i servizi secondo le priorità del catalogo prodotto.
+7. Eseguire la verifica raggruppata di build, immagine, avvio e hardware prima della qualificazione di rilascio.
 
 Non espandere HDR, multi-GPU, interop GPU avanzata o effetti opzionali prima che il desktop di base sia visibile e affidabile.
 
 ## Documenti collegati
 
-- [Fedora Base](../architecture/FEDORA-BASE.md)
+- [Base Fedora](FEDORA-BASE.md)
 - [Requisiti hardware](../architecture/HARDWARE-REQUIREMENTS.md)
-- [Hardware Requirements](../architecture/HARDWARE-REQUIREMENTS.md)
 - [Roadmap](../../ROADMAP.md)
 - [Catalogo applicazioni e componenti](../product/APPLICATION-CATALOG.md)
