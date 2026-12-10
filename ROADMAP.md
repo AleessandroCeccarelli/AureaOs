@@ -65,16 +65,16 @@ Developing first-party replacements for these application categories may be cons
 **ISO pipeline hardening:** the main-only production-build guard passed in run [47321616679](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47321616679); structural validator changes passed in [run 47321678952](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47321678952). The current validator also checks the enabled tty2 recovery getty and its target link; this follow-up is under CI in run [47344064964](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47344064964).
 
 
-### Immediate release priorities — 4 December 2026
+### Historical checkpoint — 4 December 2026 (superseded)
 
-**Deadline: 5 December 2026.** Freeze new desktop features and focus on producing a clean Fedora 45 KIWI Live ISO from `main`, passing structural validation, then booting that exact checksummed ISO directly on the Lenovo. Required visible scope is the implemented wallpaper, pointer, Dock, Launcher, context menu and power panel. Quaero, Fides, app search/grid and incomplete Dock services are deferred. The previous direct-written USB stalled after kernel startup; a separate Ventoy failure occurred in dracut Live-root discovery. Neither failure is considered fixed until a fresh ISO is booted and the result observed.
+**Historical deadline: 5 December 2026 — expired.** The freeze and delivery instructions below describe the plan as it stood on 4 December. They are retained for chronology only and are superseded by the 10 December status above. The desktop was subsequently observed running on the Lenovo during the 7–8 December session; that observation does not certify a fresh checksum-identified ISO. Required visible scope is the implemented wallpaper, pointer, Dock, Launcher, context menu and power panel. Quaero, Fides, app search/grid and incomplete Dock services are deferred. The previous direct-written USB stalled after kernel startup; a separate Ventoy failure occurred in dracut Live-root discovery. Neither failure is considered fixed until a fresh ISO is booted and the result observed.
 
-### Immediate desktop priorities (deferred until ISO boot acceptance)
+### Historical desktop checkpoint — 4 December 2026 (superseded)
 
 **Current implementation checkpoint — 4 December 2026:** the Dock is rendered as one continuous full-output-width floating bar with a bottom inset; the Aurea mark sits at its left. The Launcher is rendered in the Smithay GLES2/EGL artwork path, starts at the Aurea mark and extends rightward, with source geometry of 50% of logical output width (maximum 1280 px) and 65% of logical output height (maximum 720 px). Its left edge remains anchored during the 220 ms transition. Light/Dark material, 12 px shared corner radius, offset shadow and the approved original Colosseum PNG artwork are in source. The Launcher now draws its search placeholder and section headings from the active locale catalog, and the current Overview, App Exposé, Snap Layouts, context menu and power confirmation surfaces use the same runtime locale. It does not yet accept search input or display application entries. The lower-right power controls have source-level pointer-to-Shell integration. Quaero, Fides and other first-party applications are intentionally deferred and are not prerequisites for the initial demonstrable desktop. Dock application sections, status services, Quick Settings and complete visibility policy remain incomplete. CI run [47314904682](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47314904682) passed the four automated source jobs; no current ISO build, QEMU boot or physical Lenovo validation is claimed.
 
 
-The active delivery scope is the existing base desktop and a demonstrable Fedora Live ISO. First-party applications and global search are planned, intentionally deferred capabilities; they are not blockers for the current desktop milestone.
+**Historical plan, not the current delivery order:** the active delivery scope at that checkpoint was the base desktop and a demonstrable Fedora Live ISO. First-party applications and global search are planned, intentionally deferred capabilities; they are not blockers for the current desktop milestone.
 
 1. Complete a clean Fedora 45 KIWI `system prepare` and `system create` using the exact current `main` commit.
 2. Pass the structural ISO validator, including the actual UEFI boot image, GRUB chain, kernel/initramfs, Live SquashFS, session unit, user, cursor themes and every generated runtime artwork payload used by the current compositor.
@@ -83,7 +83,7 @@ The active delivery scope is the existing base desktop and a demonstrable Fedora
 5. Only after the base desktop is demonstrated, resume Launcher input/focus, Quaero search, application activation, Fides and the remaining Dock/Quick Settings services.
 
 
-The active development scope is the AureaOS desktop itself. First-party end-user applications, including Fides, are deferred until the core shell is usable.
+**Historical plan, not the current delivery order:** the active development scope at that checkpoint was the AureaOS desktop itself. First-party end-user applications, including Fides, are deferred until the core shell is usable.
 
 1. Implement the floating Dock as a real shell surface: three zones (Aurea/launcher and workspaces, running applications, system status), visual states, pointer and keyboard interaction, and integration with window state.
 2. Implement the Launcher as a real, keyboard-first shell surface. The Aurea Dock control and the Super key must open the same Launcher; focus, dismissal and focus restoration must be reliable.
@@ -93,7 +93,7 @@ The active development scope is the AureaOS desktop itself. First-party end-user
 
 See [Desktop Platform Architecture](docs/architecture/AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md) and [Hardware Requirements](docs/architecture/HARDWARE-REQUIREMENTS.md).
 
-### Implemented in the Repository
+### Historical implementation inventory — 4 December 2026 (not a current completeness statement)
 
 - Project vision, contribution guidance, technical direction, and initial architecture documentation.
 - Fedora package manifests and a bootstrap script for a minimal, terminal-only Fedora root filesystem.
