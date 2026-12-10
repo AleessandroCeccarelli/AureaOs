@@ -200,25 +200,24 @@ impl AureaCompositor {
                 if button == BTN_LEFT
                     && let Some(text) = selected_text
                 {
-                        let target = self.text_target_generation();
-                        if self
-                            .desktop_interactions
-                            .send(DesktopInteraction::CommitInputText {
-                                selection: match aurea_desktop_api::emoji::EmojiSelection::from_glyph(text) {
-                                    Some(selection) => selection,
-                                    None => {
-                                        tracing::warn!("Emoji Picker rejected a selection outside the shared catalog");
-                                        self.desktop_panel_consumed_buttons.insert((device, button));
-                                        self.request_all_output_frames();
-                                        return;
-                                    }
-                                },
-                                target,
-                            })
-                            .is_err()
-                        {
-                            tracing::debug!("Shell text insertion receiver is no longer available");
-                        }
+                    let target = self.text_target_generation();
+                    if self
+                        .desktop_interactions
+                        .send(DesktopInteraction::CommitInputText {
+                            selection: match aurea_desktop_api::emoji::EmojiSelection::from_glyph(text) {
+                                Some(selection) => selection,
+                                None => {
+                                    tracing::warn!("Emoji Picker rejected a selection outside the shared catalog");
+                                    self.desktop_panel_consumed_buttons.insert((device, button));
+                                    self.request_all_output_frames();
+                                    return;
+                                }
+                            },
+                            target,
+                        })
+                        .is_err()
+                    {
+                        tracing::debug!("Shell text insertion receiver is no longer available");
                     }
                 }
                 self.desktop_panel_consumed_buttons.insert((device, button));
