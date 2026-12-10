@@ -64,6 +64,10 @@ L'architettura è modulare: ogni componente ha una responsabilità precisa e non
 - La ricerca dell'output attivo è esposta al dispatcher tramite il modello Screen. Il pannello grafico dei risultati, l'evidenziazione e la navigazione dei match restano responsabilità della UI.
 - Le variazioni font aggiornano il modello delle preferenze con passi di 1 pt e limiti 8–32 pt. Il salvataggio persistente e l'applicazione grafica immediata sono ancora da collegare.
 
+- Nuovo crate applicativo `aurea-terminal-app`: controller indipendente dal toolkit per una finestra Terminal. Coordina schede, scorciatoie, preferenze, snapshot di rendering, selezione e viewport per scheda, ricerca e bridge Clipboard. Non possiede il rendering né il ciclo di vita Wayland.
+- Le richieste Paste sono associate alla scheda che le ha originate. Lo stream viene raccolto su un worker e il risultato è consegnato solo alla sessione ancora esistente, evitando di incollare accidentalmente in una scheda diversa dopo un cambio di focus.
+- Il controller espone snapshot e stato al futuro adapter grafico. Non è ancora una finestra nativa, una UI renderizzata o un menu operativo.
+
 ## Come si usa
 
 Questa sezione sarà completata insieme all'interfaccia e ai menu definitivi. La documentazione operativa descriverà, con passaggi e scorciatoie verificate:
