@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+/// Maximum number of candidates returned by one completion request.
+pub const MAX_COMPLETION_CANDIDATES: usize = 64;
+
 /// Terminal completion preferences. System AI privacy and authorization policy
 /// belongs to Aurea Intelligence, not to the terminal.
 #[derive(Clone, Debug, Eq, PartialEq)]
