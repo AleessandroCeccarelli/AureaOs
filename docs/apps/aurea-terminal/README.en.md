@@ -37,6 +37,7 @@ The architecture is modular: each component has a clear responsibility, and the 
 - Backend tab management: every tab owns an independent runtime (PTY, parser, screen, history, and completion), a stable identifier, and selectable active state.
 - Explicit limit of 16 sessions per window; creation beyond the limit is rejected without changing existing tabs.
 - Controlled tab shutdown: if shutdown reports an error, the tab remains managed; closing the active tab selects the tab now at the same position, or the previous tab when the last one was closed.
+- The manager polls every tab with an independent event budget: background tabs keep draining their output, and a noisy tab cannot consume another tab's budget. Errors are reported per tab without preventing subsequent tabs from being polled.
 - The tab manager is a UI-independent backend component: the tab strip, controls, and animations are not yet claimed as implemented.
 - Up/Down history navigation: results are filtered by the initial input prefix, and the original draft is restored when moving past the newest entry. An empty prompt browses the full history.
 - Explicit search within the current tab's history, newest results first and capped at 200 entries per request.
