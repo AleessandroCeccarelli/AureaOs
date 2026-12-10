@@ -100,30 +100,23 @@ impl TerminalWindow {
             return Err("terminal surface exceeds 64 MiB".into());
         }
 
-        if self.buffer.is_none() {
-            let (buffer, _) = self.pool.create_buffer(
-                width as i32,
-                height as i32,
-                stride as i32,
-                wl_shm::Format::Argb8888,
-            )?;
-            self.buffer = Some(buffer);
-        }
-
-        let buffer = self.buffer.as_ref().expect("buffer initialized");
-        let canvas = match self.pool.canvas(buffer) {
-            Some(canvas) => canvas,
-            None => {
-                let (replacement, canvas) = self.pool.create_buffer(
+        let existing = self.buffer.take();
+        let (buffer, canvas) = match existing {
+            Some(buffer) => match self.pool.canvas(&buffer) {
+                Some(canvas) => (buffer, canvas),
+                None => self.pool.create_buffer(
                     width as i32,
                     height as i32,
                     stride as i32,
                     wl_shm::Format::Argb8888,
-                )?;
-                self.buffer = Some(replacement);
-                self.pool.canvas(self.buffer.as_ref().expect("replacement buffer")) 
-                    .ok_or("new SHM buffer unexpectedly busy")?
-            }
+                )?,
+            },
+            None => self.pool.create_buffer(
+                width as i32,
+                height as i32,
+                stride as i32,
+                wl_shm::Format::Argb8888,
+            )?,
         };
         for pixel in canvas.chunks_exact_mut(4) {
             let rgba: &mut [u8; 4] = pixel.try_into()?;
@@ -143,6 +136,7 @@ impl TerminalWindow {
         self.window.wl_surface().damage_buffer(0, 0, width as i32, height as i32);
         self.window.wl_surface().frame(qh, FrameCallbackData(self.window.wl_surface().clone()));
         buffer.attach_to(self.window.wl_surface())?;
+        self.buffer = Some(buffer);
         self.window.commit();
         self.redraw = false;
         Ok(())
