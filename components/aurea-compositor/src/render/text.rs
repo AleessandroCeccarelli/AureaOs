@@ -453,7 +453,7 @@ mod tests {
 /// Decoding and animation ownership stay outside this function: callers
 /// submit work to aurea-media's bounded worker, retain the returned
 /// AnimatedMedia, and schedule only the returned delay.
-pub(crate) fn draw_animated_media(
+fn draw_animated_media(
     emoji: &emoji::AnimatedMedia,
     pixels: &mut [u8],
     canvas_width: usize,
@@ -586,7 +586,4 @@ impl AnimatedMediaRenderer {
     }
 }
 
-/// Rasterizes one terminal snapshot into a transparent RGBA canvas.
-/// Source Code Pro supplies fixed-cell text; Noto Color Emoji remains on its
-/// dedicated FreeType color-glyph path.
-pub(crate) use terminal::draw_terminal_snapshot;
+
