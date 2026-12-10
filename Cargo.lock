@@ -235,6 +235,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "aurea-font-services"
+version = "0.1.0"
+
+[[package]]
 name = "aurea-human-interfaces"
 version = "0.1.0"
 dependencies = [
