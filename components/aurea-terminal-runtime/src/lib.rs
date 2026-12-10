@@ -25,6 +25,7 @@ use aurea_terminal_core::{
     encode_key, encode_paste, KeyCode, KeyModifiers, KeyboardMode, SessionError, SessionEvent,
     TerminalGeometry, TerminalSession, TerminalSize,
 };
+pub use aurea_terminal_screen::{SearchMatch, SearchPoint, SearchResults};
 use aurea_terminal_screen::{GridError, TerminalMetadata, TerminalRenderSnapshot, TerminalScreen};
 use aurea_terminal_vt::{VtInputError, VtParser};
 
@@ -341,6 +342,12 @@ impl TerminalRuntime {
         HistoryNavigator::new()
     }
 
+
+    /// Search visible output and retained scrollback without mutating the screen.
+    /// The returned coordinates use oldest-first history rows and terminal columns.
+    pub fn search_output(&self, query: &str, case_sensitive: bool) -> SearchResults {
+        self.screen.search(query, case_sensitive)
+    }
 
     pub fn snapshot(&self) -> TerminalRenderSnapshot { self.screen.render_snapshot() }
     /// Generation of the renderable screen; changes only after content or geometry updates.
