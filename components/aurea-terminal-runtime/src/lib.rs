@@ -8,6 +8,13 @@
 //! This crate is the application-facing session boundary. It deliberately
 //! knows nothing about Wayland surfaces, widgets, fonts or GPU resources.
 
+mod session_manager;
+
+pub use session_manager::{
+    MAX_TERMINAL_SESSIONS, TerminalSessionId, TerminalSessionManager,
+    TerminalSessionManagerError,
+};
+
 use std::path::Path;
 
 pub use aurea_terminal_completion::{
