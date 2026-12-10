@@ -56,7 +56,9 @@ jobs:
               components/aurea-compositor/src/server/selection.rs \
               components/aurea-compositor/src/compositor.rs \
               components/aurea-compositor/src/server/display_events.rs \
-              components/aurea-shell/src/runtime.rs
+              components/aurea-shell/src/runtime.rs \
+              components/aurea-font-services/src/lib.rs \
+              components/aurea-font-services/src/face_cache.rs
           fi
 
   rust-quality:
@@ -103,7 +105,7 @@ jobs:
           else
             # The compositor and desktop depend on the terminal-screen block,
             # which is intentionally deferred until Clipboard is complete.
-            cargo check --locked -p aurea-desktop-api -p aurea-clipboard -p aurea-shell --all-targets
+            cargo check --locked -p aurea-desktop-api -p aurea-clipboard -p aurea-shell -p aurea-font-services --all-targets
           fi
 
       - name: Preserve resolved Cargo lockfile for review
@@ -120,6 +122,7 @@ jobs:
           cargo test --locked -p aurea-desktop-api
           cargo test --locked -p aurea-clipboard
           cargo test --locked -p aurea-shell
+          cargo test --locked -p aurea-font-services
 
       - name: Run focused Text Services integration tests
         run: cargo test --locked -p aurea-text-services
