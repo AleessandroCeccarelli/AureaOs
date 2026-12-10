@@ -1,19 +1,21 @@
-# Diario di bordo AureaOS
+# Diario di bordo AureaOS — archivio storico
 
-Ultimo aggiornamento storico: 4 dicembre 2026  
-Branch di lavoro riportato nello snapshot: `main`  
+> **Documento storico, non stato operativo corrente.** Le note seguenti fotografano attività e verifiche fino al 4 dicembre 2026. Le istruzioni, le priorità e le dichiarazioni di mancato avvio riportate sotto sono superate dagli aggiornamenti successivi. Il desktop è stato osservato in esecuzione su hardware Lenovo il 7–8 dicembre 2026; questo non certifica una ISO corrente identificata da checksum né il completamento di tutte le funzioni. Per lo stato attuale consultare la [roadmap](ROADMAP.md), la [ISO Factory](ISO-FACTORY.md) e la [politica di manutenzione della documentazione](../development/DOCUMENTATION-MAINTENANCE.md).
+
+Ultimo aggiornamento del contenuto storico: 4 dicembre 2026  
+Branch riportato nello snapshot storico: `main`  
 Base di sistema: Fedora Linux 45, x86_64  
 Image factory: KIWI NG
 
-## Gate di rilascio immediato — 4 dicembre 2026
+## Gate di rilascio — checkpoint storico del 4 dicembre 2026 (superato)
 
-La priorità fino al 5 dicembre è produrre una Live ISO Fedora 45 da `main`, superare il validatore e avviarla sul Lenovo. Non aggiungere nuove funzioni Launcher/Dock prima di questo risultato. Il run CI `47326881718` ha superato tutti e quattro i job sul commit `888a42c58c87a70205a1c9d504b03b9f8634fb3f`; il run `47327314321` verifica la successiva correzione dei metadati KIWI. Nessuna ISO attuale è stata ancora costruita e avviata con successo. La precedente prova USB diretta si è bloccata dopo l'avvio del kernel; l'errore Ventoy nel Live-root è un caso distinto. Non attribuire una causa senza log della nuova prova.
+La priorità allora prevista, con scadenza 5 dicembre, era produrre una Live ISO Fedora 45 da `main`, superare il validatore e avviarla sul Lenovo. Questa scadenza è trascorsa e il piano è conservato solo come cronologia. Non aggiungere nuove funzioni Launcher/Dock prima di questo risultato. Il run CI `47326881718` ha superato tutti e quattro i job sul commit `888a42c58c87a70205a1c9d504b03b9f8634fb3f`; il run `47327314321` verifica la successiva correzione dei metadati KIWI. Nessuna ISO attuale è stata ancora costruita e avviata con successo. La precedente prova USB diretta si è bloccata dopo l'avvio del kernel; l'errore Ventoy nel Live-root è un caso distinto. Non attribuire una causa senza log della nuova prova.
 
 La catena di accettazione è: `main` pulito → KIWI `system prepare` → compilazione nativa in `config.sh` → KIWI `system create` → `validate-live-image.sh` → SHA-256 → scrittura USB diretta → avvio UEFI Lenovo → desktop visibile. Conservare workspace e log. Output ISO: `~/Documenti`.
 
-## Stato attuale
+## Stato tecnico registrato al 4 dicembre 2026 (storico)
 
-La sessione grafica è avviata da `aurea-desktop.service` su tty1. Il wrapper `aurea-live-session` attende fino a 20 secondi la comparsa di un dispositivo DRM e poi concede fino a 5 secondi a udev per completare l'inventario dei dispositivi. Se una delle due fasi fallisce, il wrapper interrompe l'avvio e registra il motivo su journald/tty1. Il servizio usa `Restart=no`: un compositor che fallisce non viene rilanciato in un ciclo automatico; la console indipendente tty2 resta disponibile per diagnosi.
+La sessione grafica era configurata per essere avviata da `aurea-desktop.service` su tty1. Il wrapper `aurea-live-session` attende fino a 20 secondi la comparsa di un dispositivo DRM e poi concede fino a 5 secondi a udev per completare l'inventario dei dispositivi. Se una delle due fasi fallisce, il wrapper interrompe l'avvio e registra il motivo su journald/tty1. Il servizio usa `Restart=no`: un compositor che fallisce non viene rilanciato in un ciclo automatico; la console indipendente tty2 resta disponibile per diagnosi.
 
 AureaOS è una distribuzione Linux con livello desktop proprietario. Il sistema base fornisce kernel, firmware, servizi e pacchetti; l'esperienza desktop e le applicazioni di sistema sono sviluppate dal progetto.
 
@@ -22,7 +24,7 @@ Vincoli tecnici:
 - Wayland esclusivo.
 - OpenGL ES tramite EGL come percorso grafico esclusivo.
 - Smithay come base del compositor.
-- Nessun server X11, XWayland, backend OpenGL, GNOME, KDE o Xfce.
+- Nessun server X11, XWayland o ambiente desktop GNOME, KDE o Xfce. Il rendering del compositor utilizza OpenGL ES 2 tramite EGL con Smithay.
 - Flatpak è incluso come infrastruttura Fedora; nell'immagine Live attuale non sono configurati Flathub né altri remoti di terze parti.
 - Architettura modulare e responsabilità separate.
 
