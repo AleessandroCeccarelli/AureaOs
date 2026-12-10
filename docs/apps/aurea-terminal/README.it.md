@@ -34,6 +34,7 @@ L'architettura è modulare: ogni componente ha una responsabilità precisa e non
 - Completamento locale di comandi e percorsi tramite provider.
 - Suggerimenti dalla cronologia della singola scheda; ogni scheda mantiene il proprio archivio in memoria.
 - Preferenze del completamento configurabili per sessione: suggerimenti in linea, completamento esplicito con Tab e cronologia attivabili separatamente. Il numero di candidati restituiti è limitato a un massimo di 64. È inoltre possibile cancellare la cronologia.
+- Snapshot delle schede per la UI: il backend espone in ordine di visualizzazione ID stabile, titolo, nome icona, directory di lavoro, stato di uscita e indicatore della scheda attiva. I dati testuali sono copie possedute, così la UI può conservarli senza trattenere un prestito del runtime.
 - Gestione backend delle schede: ogni scheda possiede un runtime indipendente (PTY, parser, schermo, cronologia e completamento), un identificatore stabile e uno stato attivo selezionabile.
 - Limite esplicito di 16 sessioni per finestra; la creazione oltre il limite viene rifiutata senza alterare le schede esistenti.
 - Chiusura controllata della scheda: se lo shutdown segnala un errore, la scheda resta gestita; chiudendo la scheda attiva viene selezionata quella successiva nella stessa posizione, oppure la precedente se era l'ultima.
