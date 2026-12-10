@@ -225,7 +225,10 @@ pub(super) fn panel_dimmer_snapshot() -> Result<ShmBufferSnapshot, String> {
         .map_err(|error| format!("AureaOS panel dimmer is invalid: {error}"))
 }
 
-pub(super) fn context_menu_labels_key(theme: DesktopTheme, locale: Locale) -> DesktopIconTextureKey {
+pub(super) fn context_menu_labels_key(
+    theme: DesktopTheme,
+    locale: Locale,
+) -> DesktopIconTextureKey {
     let locale_revision = locale.language_tag().bytes().fold(0_u64, |hash, byte| {
         hash.wrapping_mul(31).wrapping_add(u64::from(byte))
     });
