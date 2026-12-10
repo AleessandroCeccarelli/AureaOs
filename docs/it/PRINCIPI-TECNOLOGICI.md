@@ -8,7 +8,7 @@ AureaOS deve essere adatto a bambini, anziani, utenti alle prime armi, studenti,
 
 Il progetto adotta tre livelli di selezione tecnologica: fondamenta mature e compatibili con Fedora per i percorsi critici; infrastruttura Linux consolidata integrata tramite esperienza e API AureaOS; prototipi isolati per tecnologie nuove o immature. I componenti sperimentali non devono diventare silenziosamente dipendenze obbligatorie del rilascio.
 
-La mappa tecnologica dettagliata, i criteri di adozione, i confini multimediali, la strategia dei portali, gli obiettivi di accessibilità, i criteri di valutazione del toolkit UI e le priorità immediate sono descritti nella [Strategia del desktop universale e delle tecnologie](docs/architecture/UNIVERSAL-DESKTOP-TECHNOLOGY-STRATEGY.md).
+La mappa tecnologica dettagliata, i criteri di adozione, i confini multimediali, la strategia dei portali, gli obiettivi di accessibilità, i criteri di valutazione del toolkit UI e le priorità immediate sono descritti nella [Strategia del desktop universale e delle tecnologie](../architecture/UNIVERSAL-DESKTOP-TECHNOLOGY-STRATEGY.md).
 
 ## 1. Piattaforma e architettura del prodotto
 
@@ -22,7 +22,7 @@ AureaOS è una distribuzione Linux basata su Fedora, orientata all’interfaccia
 
 L’architettura è suddivisa in due livelli principali:
 
-- **Fondazione Fedora:** fornisce kernel Linux, driver, firmware, Mesa/OpenGL ES, servizi, gestione dispositivi, pacchetti e aggiornamenti.
+- **Fondazione Fedora:** fornisce kernel Linux, driver, firmware, Mesa/EGL/GLES, servizi, gestione dispositivi e pacchetti di base.
 - **Livello prodotto AureaOS:** fornisce ambiente desktop Rust, toolkit UI, controlli, funzioni, integrazione di sistema, esperienza utente e applicazioni sviluppate specificamente per AureaOS.
 
 L'immagine Live corrente usa soltanto i repository ufficiali Fedora 45 e updates. RPM Fusion, COPR e remoti Flathub/Flatpak di terze parti non sono abilitati. Qualsiasi fonte aggiuntiva richiede una decisione esplicita con verifica hardware, licenze e sicurezza. Vedi [Architettura della piattaforma desktop AureaOS](ARCHITETTURA-PIATTAFORMA-DESKTOP-AUREAOS.md).
@@ -84,7 +84,7 @@ L’implementazione attuale di `aurea-compositor` utilizza:
 - **libseat** per l’accesso alla sessione e ai dispositivi.
 - **DRM e Udev** per il rilevamento dei dispositivi grafici e le fondamenta del ciclo di vita delle uscite video.
 
-Il workspace Rust si trova in `components/`. I crate hanno responsabilità distinte e devono restare concentrati sul prodotto AureaOS, non sostituire infrastrutture già offerte da Fedora e Smithay.
+Il workspace Rust si trova in `components/`. I crate desktop principali comprendono `aurea-desktop`, `aurea-shell`, `aurea-desktop-api`, `aurea-compositor`, `aurea-capture`, `aurea-media`, `aurea-color`, `aurea-power-manager` e `aurea-human-interfaces`. Hanno responsabilità distinte e devono restare concentrati sul prodotto AureaOS, non sostituire infrastrutture già offerte da Fedora e Smithay.
 
 - `aurea-desktop`: punto di ingresso del desktop e radice di composizione.
 - `aurea-shell`: ciclo di vita della sessione e coordinamento degli eventi.
