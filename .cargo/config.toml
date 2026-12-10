@@ -1,6 +1,0 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
-#
-# Keep dependency resolution compatible with the workspace MSRV.
-
-[resolver]
-incompatible-rust-versions = "fallback"

@@ -6,7 +6,6 @@
 //! Desktop artwork snapshots and GLES render elements for Smithay outputs.
 
 mod dock;
-use dock::*;
 
 use std::path::PathBuf;
 

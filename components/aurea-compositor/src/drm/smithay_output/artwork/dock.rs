@@ -71,19 +71,18 @@ impl SmithayDrmOutput {
             ),
             pixel_size: texture_width.max(texture_height),
         };
-        if !self.desktop_artwork_snapshots.contains_key(&key) {
-            self.desktop_artwork_snapshots.insert(
-                key,
-                Some(dock_surface_snapshot(
-                    texture_width,
-                    texture_height,
-                    surface_rgb,
-                    border_rgb,
-                    surface_opacity,
-                    radius_x,
-                    radius_y,
-                )?),
-            );
+        if let std::collections::hash_map::Entry::Vacant(entry) =
+            self.desktop_artwork_snapshots.entry(key)
+        {
+            entry.insert(Some(dock_surface_snapshot(
+                texture_width,
+                texture_height,
+                surface_rgb,
+                border_rgb,
+                surface_opacity,
+                radius_x,
+                radius_y,
+            )?));
         }
         let snapshot = self
             .desktop_artwork_snapshots
@@ -101,19 +100,18 @@ impl SmithayDrmOutput {
             revision: 1,
             pixel_size: texture_width.max(texture_height),
         };
-        if !self.desktop_artwork_snapshots.contains_key(&shadow_key) {
-            self.desktop_artwork_snapshots.insert(
-                shadow_key,
-                Some(dock_surface_snapshot(
-                    texture_width,
-                    texture_height,
-                    [0, 0, 0],
-                    [0, 0, 0],
-                    0.18,
-                    radius_x,
-                    radius_y,
-                )?),
-            );
+        if let std::collections::hash_map::Entry::Vacant(entry) =
+            self.desktop_artwork_snapshots.entry(shadow_key)
+        {
+            entry.insert(Some(dock_surface_snapshot(
+                texture_width,
+                texture_height,
+                [0, 0, 0],
+                [0, 0, 0],
+                0.18,
+                radius_x,
+                radius_y,
+            )?));
         }
         let shadow = self
             .desktop_artwork_snapshots
