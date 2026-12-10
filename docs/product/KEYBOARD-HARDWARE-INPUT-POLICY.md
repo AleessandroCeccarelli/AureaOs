@@ -76,7 +76,7 @@ Brightness of the display and brightness of the keyboard are separate controls a
 
 ## Num Lock default
 
-<badge>Implemented in compositor source</badge>
+**Implementation status:** implemented in compositor source.
 
 The current compositor initializes Num Lock as enabled, restores the saved value after an XKB layout change, and persists physical-key toggles through `keyboard_num_lock_store.rs` to the per-user `keyboard-num-lock.conf` file. The store uses bounded, atomic same-directory replacement and restrictive file permissions. Three focused persistence tests are present in source; this documentation review did not execute them or verify the behavior on physical keyboards.
 
