@@ -124,13 +124,14 @@ jobs:
       - name: Apply canonical Rust formatting on main
         if: github.ref_name == 'main'
         run: |
+          cd "$GITHUB_WORKSPACE"
           cargo fmt --all
-          if ! git diff --quiet -- '*.rs'; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -- '*.rs'
-            git commit -m "style: format Rust workspace"
-            git push origin HEAD:main
+          if ! git -C "$GITHUB_WORKSPACE" diff --quiet -- '*.rs'; then
+            git -C "$GITHUB_WORKSPACE" config user.name "github-actions[bot]"
+            git -C "$GITHUB_WORKSPACE" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git -C "$GITHUB_WORKSPACE" add -- '*.rs'
+            git -C "$GITHUB_WORKSPACE" commit -m "style: format Rust workspace"
+            git -C "$GITHUB_WORKSPACE" push origin HEAD:main
           fi
           cargo fmt --all -- --check
 
