@@ -104,11 +104,11 @@ impl Default for TerminalShortcutMap {
             (C::Find, Ch("f".into()), ctrl_shift(true)),
             (C::ClearScrollback, Ch("k".into()), ctrl_shift(true)),
             (C::NextTab, KeyCode::Tab, ctrl()),
-            (C::PreviousTab, KeyCode::BackTab, ctrl()),
+            (C::PreviousTab, KeyCode::Tab, ctrl_shift(true)),
             (C::IncreaseFontSize, Ch("+".into()), ctrl()),
             (C::DecreaseFontSize, Ch("-".into()), ctrl()),
             (C::ResetFontSize, Ch("0".into()), ctrl()),
-            (C::ToggleFullscreen, Ch("F11".into()), KeyModifiers::default()),
+            (C::ToggleFullscreen, KeyCode::Function(11), KeyModifiers::default()),
         ].into_iter().map(|(command, key, modifiers)| TerminalShortcutBinding {
             command,
             chord: TerminalKeyChord { key, modifiers },
