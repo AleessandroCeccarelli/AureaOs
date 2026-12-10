@@ -66,7 +66,6 @@ pub(super) fn request_channel() -> (
 /// The first implementation deliberately supports mode changes on outputs
 /// that are already enabled and have a live Smithay presenter. Enable/disable
 /// and connector lifecycle changes remain on the hotplug lifecycle path.
-
 fn validate_output_enabled_state(
     output_id: crate::output::OutputId,
     current: &crate::output::DisplayOutput,
