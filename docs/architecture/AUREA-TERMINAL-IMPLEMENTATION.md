@@ -222,3 +222,8 @@ The first implementation should prioritize a robust native xdg-toplevel, clean c
 4. Bridge keyboard, pointer, scale and resize events into `aurea-terminal-app` without moving PTY or Clipboard work onto the event loop.
 5. Implement AureaOS window chrome, tab strip, terminal grid, menus, find and preferences as separate presentation modules.
 6. Refresh `Cargo.lock` with Cargo and run the agreed integrated test/build/hardware verification pass only after the current implementation block is complete.
+
+
+### Wayland presentation scaffold checkpoint
+
+The `aurea-terminal-wayland` workspace crate has now been created and registered. Its manifest pins `smithay-client-toolkit =0.21.1` and depends on `aurea-terminal-app`; the crate root establishes the presentation boundary and stable application/window defaults. This is intentionally a scaffold only: no Wayland connection, xdg-toplevel, input dispatch, SHM buffer, renderer or executable entry point is claimed implemented yet. The next coding block is the native window lifecycle based on the SCTK 0.21.1 APIs, followed by the AureaOS renderer adapter. `Cargo.lock` has not been hand-edited; Cargo must refresh it during the agreed verification pass.
