@@ -52,12 +52,12 @@ pub use render_plan::{RenderCell, RenderRow, RenderViewport, TerminalRenderPlan}
 /// Bounded CPU renderer and font-backend contract for terminal surfaces.
 pub mod software_renderer;
 
-pub use software_renderer::{GlyphBitmap, GlyphPixelFormat, GlyphRasterizer, RenderError, RenderMetrics, SoftwareFrame, SoftwareRenderer, MAX_RENDER_BYTES};
+pub use software_renderer::{GlyphBitmap, GlyphPixelFormat, GlyphRasterizer, RenderError, RenderMetrics, SoftwareFrame, SoftwareRenderer, MAX_RENDER_BYTES, MAX_GLYPH_BYTES};
 
 /// Aurea-owned row/run contract between terminal cells and font backends.
 pub mod text_layout;
 
-pub use text_layout::{build_text_runs, PositionedGlyph, ShapedTextRun, TextDirection, TextRun, TextRunCell, TextRunError, TextRunStyle, TextShaper, TextShaperError, MAX_SHAPED_GLYPHS, MAX_TEXT_RUN_BYTES, MAX_TEXT_RUN_CELLS};
+pub use text_layout::{build_text_runs, PositionedGlyph, ShapedTextRun, TextDirection, TextRun, TextRunCell, TextRunError, TextRunStyle, TextShaper, TextShaperError, MAX_SHAPED_GLYPHS, MAX_SHAPED_RUN_BYTES, MAX_TEXT_RUN_BYTES, MAX_TEXT_RUN_CELLS};
 
 /// Bounded SHM buffer layout, release tracking and frame scheduling.
 pub mod shm_buffer;
