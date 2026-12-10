@@ -105,9 +105,9 @@ Le applicazioni native Wayland sono il bersaglio di compatibilità desktop. Le a
 
 La presenza di un’applicazione su Flathub non garantisce che funzioni su AureaOS. Occorre valutare protocollo grafico, toolkit, runtime, dipendenze e API di rendering effettivamente richieste.
 
-### Acquisizione dello schermo e registrazione (architettura pianificata)
+### Acquisizione dello schermo e registrazione (fondazioni implementate parzialmente)
 
-AureaOS prevede una funzionalità di prima parte per screenshot e registrazione dello schermo. È una capacità di sistema, non una responsabilità applicativa del compositor.
+AureaOS sta sviluppando una funzionalità di prima parte per screenshot e registrazione dello schermo. È una capacità di sistema, non una responsabilità applicativa del compositor. Nel codice sono presenti contratti e sessioni di acquisizione limitati, inbox di frame legata alla sessione, controlli di autorizzazione tramite broker e un adapter screenshot GLES2/EGL offscreen con readback sincrono. Il loop di output attivo, la consegna alla sessione di acquisizione, i portali/UI, l'esportazione PNG, la registrazione e l'audio PipeWire non sono ancora completati.
 
 - La shell gestisce i punti di accesso, l'interfaccia di selezione della sorgente, le scorciatoie globali, l'indicatore persistente e il comando di arresto.
 - Il compositor mantiene lo stato attendibile di superfici e uscite Wayland e fornisce i fotogrammi finali autorizzati. Non deve gestire codifica video, mix audio o file di destinazione.
