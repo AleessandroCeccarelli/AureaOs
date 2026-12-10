@@ -28,19 +28,10 @@ impl Default for CursorAnimationConfig {
 }
 
 /// Deterministic animation driven by the monotonic system clock.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, Default)]
 pub struct CursorLocateAnimation {
     config: CursorAnimationConfig,
     started_at: Option<Instant>,
-}
-
-impl Default for CursorLocateAnimation {
-    fn default() -> Self {
-        Self {
-            config: CursorAnimationConfig::default(),
-            started_at: None,
-        }
-    }
 }
 
 impl CursorLocateAnimation {
