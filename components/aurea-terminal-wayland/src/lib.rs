@@ -1,0 +1,32 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Aurea Terminal Wayland Presentation
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Native Wayland presentation boundary for Aurea Terminal.
+//!
+//! This crate is the only Terminal layer allowed to depend on
+//! Smithay Client Toolkit. The application controller and terminal runtime
+//! must remain independent from Wayland client implementation details.
+//!
+//! The native window lifecycle, input adapters and renderer are deliberately
+//! split into modules as they are implemented. SCTK is used for client-side
+//! protocol/window integration; AureaOS owns the visual system and rendering.
+
+/// Stable desktop application identifier used by the native Wayland toplevel.
+pub const APPLICATION_ID: &str = "it.aureaos.Terminal";
+
+/// Initial logical window width in surface-independent UI units.
+pub const DEFAULT_WINDOW_WIDTH: u32 = 960;
+
+/// Initial logical window height in surface-independent UI units.
+pub const DEFAULT_WINDOW_HEIGHT: u32 = 640;
+
+/// Minimum logical window width accepted by the Terminal presentation.
+pub const MIN_WINDOW_WIDTH: u32 = 560;
+
+/// Minimum logical window height accepted by the Terminal presentation.
+pub const MIN_WINDOW_HEIGHT: u32 = 360;
+
+/// User-facing window title before a shell reports a more specific title.
+pub const DEFAULT_WINDOW_TITLE: &str = "Aurea Terminal";
