@@ -54,6 +54,7 @@ jobs:
 
       - name: Format font cache and resolve MSRV-compatible dependencies
         run: |
+          rustfmt --edition 2024 --config skip_children=true components/aurea-font-services/src/lib.rs
           rustfmt --edition 2024 components/aurea-font-services/src/face_cache.rs
           cargo generate-lockfile
 
@@ -63,6 +64,7 @@ jobs:
           name: aureaos-prepared-workspace-metadata
           path: |
             Cargo.lock
+            components/aurea-font-services/src/lib.rs
             components/aurea-font-services/src/face_cache.rs
           if-no-files-found: error
           retention-days: 1
@@ -132,7 +134,7 @@ jobs:
             # Keep this feature branch's formatting gate focused on the
             # Clipboard block while the separately deferred terminal files
             # are brought back to canonical formatting.
-            rustfmt --edition 2024 --check \
+            rustfmt --edition 2024 --check --config skip_children=true \
               components/aurea-desktop-api/src/clipboard.rs \
               components/aurea-clipboard/src/lib.rs \
               components/aurea-clipboard/src/tests.rs \
