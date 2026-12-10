@@ -28,7 +28,7 @@ L'architettura è modulare: ogni componente ha una responsabilità precisa e non
 - Incolla con supporto alla modalità bracketed-paste.
 - Parser VT incrementale, capace di ricevere sequenze divise tra più blocchi.
 - Colori e attributi del testo, modalità alternate screen e scrollback con limiti di memoria.
-- Ricerca, selezione ed esportazione del testo.
+- Ricerca nel testo prodotto dalla shell e nello scrollback, con risultati navigabili e coordinate indipendenti dal renderer; selezione ed esportazione del testo.
 - Metadati OSC per titolo, nome, directory di lavoro e collegamenti ipertestuali. I collegamenti non vengono aperti automaticamente.
 - Cronologia di sessione in memoria, limitata e con filtri prudenziali per evitare di conservare comandi che sembrano contenere segreti.
 - Completamento locale di comandi e percorsi tramite provider.
