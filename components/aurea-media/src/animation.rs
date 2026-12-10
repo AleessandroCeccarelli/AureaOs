@@ -8,7 +8,6 @@
 
 use std::{io::Cursor, num::NonZeroU32, time::Duration};
 
-use image::metadata::LoopCount;
 use image::{AnimationDecoder, Frame, ImageDecoder};
 
 use crate::{DecodeError, DecodeLimits};
@@ -133,10 +132,11 @@ fn collect_frames<'a, D>(decoder: D, limits: DecodeLimits) -> Result<DecodedAnim
 where
     D: AnimationDecoder<'a>,
 {
-    let total_plays = match decoder.loop_count() {
-        LoopCount::Infinite => None,
-        LoopCount::Finite(count) => Some(count),
-    };
+    // image 0.25.9 does not expose animation loop metadata on AnimationDecoder.
+    // Use the format-independent safe default (one complete playback) rather than
+    // inventing infinite playback. Loop metadata can be restored when the pinned
+    // codec API exposes it without raising AureaOS' Rust 1.85 MSRV.
+    let total_plays = Some(NonZeroU32::MIN);
 
     let mut frames = Vec::new();
     let mut total_bytes = 0usize;
