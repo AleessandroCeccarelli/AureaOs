@@ -43,3 +43,8 @@ pub use theme::{Color, MotionTokens, TerminalAppearance, TerminalPalette, Window
 pub mod layout;
 
 pub use layout::{ChromeMetrics, ContentAllocation, MenuGroup, WindowRegions};
+
+/// Immutable terminal-cell draw plan for the AureaOS renderer.
+pub mod render_plan;
+
+pub use render_plan::{RenderCell, RenderRow, RenderViewport, TerminalRenderPlan};
