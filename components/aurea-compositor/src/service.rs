@@ -130,12 +130,12 @@ impl CompositorFactory for WaylandCompositorFactory {
         if let Some(wallpapers) = self.initial_workspace_wallpapers.clone() {
             server.set_workspace_wallpapers(wallpapers);
         }
-        if let Some(layout) = self.keyboard_layout.as_ref() {
-            if let Err(error) = server.set_keyboard_layout(layout) {
-                eprintln!(
-                    "AureaOS: saved keyboard layout could not be applied; keeping the default XKB layout: {error}"
-                );
-            }
+        if let Some(layout) = self.keyboard_layout.as_ref()
+            && let Err(error) = server.set_keyboard_layout(layout)
+        {
+            eprintln!(
+                "AureaOS: saved keyboard layout could not be applied; keeping the default XKB layout: {error}"
+            );
         }
 
         Ok(Box::new(WaylandCompositorService { server }))
