@@ -308,13 +308,13 @@ impl TerminalRuntime {
             }
         }
 
-        if self.exit.is_none() {
-            if let Some(status) = self.session.try_wait()? {
-                self.session.finish_input();
-                let exit = TerminalExit::from(status);
-                self.exit = Some(exit);
-                update.exit = Some(exit);
-            }
+        if self.exit.is_none()
+            && let Some(status) = self.session.try_wait()?
+        {
+            self.session.finish_input();
+            let exit = TerminalExit::from(status);
+            self.exit = Some(exit);
+            update.exit = Some(exit);
         }
         update.screen_revision = self.screen_revision;
         Ok(update)
@@ -397,10 +397,10 @@ impl TerminalRuntime {
     /// Begin bounded child-process shutdown. Dropping the runtime does the same.
     pub fn close(&mut self) -> Result<(), TerminalRuntimeError> {
         self.session.close()?;
-        if self.exit.is_none() {
-            if let Some(status) = self.session.take_exit_status() {
-                self.exit = Some(TerminalExit::from(status));
-            }
+        if self.exit.is_none()
+            && let Some(status) = self.session.take_exit_status()
+        {
+            self.exit = Some(TerminalExit::from(status));
         }
         Ok(())
     }
