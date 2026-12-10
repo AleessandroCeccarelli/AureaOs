@@ -254,7 +254,7 @@ Le prime immagini storiche non sono artefatti Roma 1.0 accettati: un precedente 
 
 Non dichiarare il progetto consegnato finché non è stata osservata la schermata desktop sulla macchina reale. Non confondere CI verde, ISO creata, ISO strutturalmente valida e boot fisico: sono risultati distinti.
 
-Il dettaglio cronologico e i riferimenti Git sono nel [Diario di bordo](docs/it/DIARIO-DI-BORDO.md).
+Il dettaglio cronologico e i riferimenti Git sono nel [Diario di bordo](DIARIO-DI-BORDO.md).
 
 
 ## Stato Aurea Terminal — 10 dicembre 2026
