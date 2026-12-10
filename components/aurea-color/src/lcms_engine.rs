@@ -67,10 +67,7 @@ impl ColorTransformEngine for LittleCmsTransformEngine {
         )
         .map_err(|_| ColorTransformError::UnsupportedTransform)?;
 
-        let mut rgba_pixels: Vec<[f32; 4]> = pixels
-            .as_chunks::<4>()
-            .0
-            .to_vec();
+        let mut rgba_pixels: Vec<[f32; 4]> = pixels.as_chunks::<4>().0.to_vec();
 
         transform.transform_in_place(&mut rgba_pixels);
 
