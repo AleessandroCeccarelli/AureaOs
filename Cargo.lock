@@ -328,7 +328,6 @@ dependencies = [
 name = "aurea-terminal-wayland"
 version = "0.1.0"
 dependencies = [
- "aurea-terminal-app",
  "aurea-terminal-screen",
  "smithay-client-toolkit",
 ]
