@@ -8,6 +8,7 @@
 name = "aurea-desktop-api"
 version = "0.1.0"
 edition = "2024"
+rust-version.workspace = true
 description = "Shared contracts between AureaOS desktop components"
 license = "GPL-3.0-or-later"
 
