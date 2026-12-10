@@ -113,7 +113,7 @@ fn normalized_line(cells: &[Cell], case_sensitive: bool) -> (String, Vec<usize>)
             cell.text.chars().flat_map(char::to_lowercase).collect()
         };
         output.push_str(&transformed);
-        mapping.extend(std::iter::repeat(column).take(transformed.len()));
+        mapping.extend(std::iter::repeat_n(column, transformed.len()));
     }
     (output, mapping)
 }
