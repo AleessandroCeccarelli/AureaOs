@@ -21,5 +21,5 @@ pub use engine::{CompletionEngine, CompletionError, CompletionResult, ProviderDi
 pub use path_provider::FilesystemPathProvider;
 pub use provider::{CompletionProvider, ProviderId, ProviderKind, ShellKind};
 pub use request::{CompletionRequest, CursorPosition, ShellContext};
-pub use settings::CompletionSettings;
+pub use settings::{CompletionSettings, MAX_COMPLETION_CANDIDATES};
 pub use shell_provider::{ShellCompletionBackend, ShellCompletionProvider, MAX_SHELL_CANDIDATES, MAX_SHELL_FIELD_BYTES};
