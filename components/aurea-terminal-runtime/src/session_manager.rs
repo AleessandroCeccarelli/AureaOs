@@ -283,6 +283,24 @@ impl TerminalSessionManager {
         self.get_mut(id)
     }
 
+    /// Activate the next or previous tab in display order, wrapping at either end.
+    /// Returns the active identity unchanged when fewer than two tabs exist.
+    pub fn activate_relative(&mut self, forward: bool) -> Option<TerminalSessionId> {
+        if self.tabs.is_empty() {
+            self.active = None;
+            return None;
+        }
+        let current = self.tabs.iter().position(|tab| Some(tab.id) == self.active).unwrap_or(0);
+        let next = if forward {
+            (current + 1) % self.tabs.len()
+        } else {
+            (current + self.tabs.len() - 1) % self.tabs.len()
+        };
+        let id = self.tabs[next].id;
+        self.active = Some(id);
+        Some(id)
+    }
+
     /// Poll every tab with an independent event budget.
     ///
     /// Background tabs continue draining their PTYs, while one noisy process
