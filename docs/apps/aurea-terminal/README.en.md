@@ -124,3 +124,8 @@ The `shm_buffer.rs` module defines shared-buffer lifecycle policy: validated dim
 
 
 The `encode_frame` conversion maps renderer RGBA pixels to the little-endian Wayland SHM byte order: BGRA for ARGB8888 and BGRX for XRGB8888. It validates dimensions and byte length before copying. The next integration step will use `smithay-client-toolkit::shm::slot::SlotPool`, avoiding a parallel mmap/FD allocator.
+
+
+### First native Wayland window
+
+Added `src/main.rs` as the crate executable entry point: Wayland connection, SCTK compositor/xdg-shell/SHM binding, `xdg_toplevel` creation, Aurea Terminal app-id, initial configure, first SHM buffer and commit. The first surface is deliberately a dark opaque base with a blue accent, not the finished UI. It is not yet connected to the render plan or CPU renderer; input, fonts, menus, tabs, client-side Fluent chrome and production-ready buffer reuse remain outstanding. No build or runtime execution was performed in this step.
