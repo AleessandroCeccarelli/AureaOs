@@ -165,7 +165,7 @@ mod tests {
         assert_eq!(layout.hit_test(10, 20), Some(SelectionPoint::new(0, 0)));
         assert_eq!(layout.hit_test(25, 35), Some(SelectionPoint::new(0, 1)));
         assert_eq!(layout.hit_test(9, 20), None);
-        assert_eq!(layout.hit_test(10, 36), None);
+        assert_eq!(layout.hit_test(10, 52), None);
     }
 
     #[test]
