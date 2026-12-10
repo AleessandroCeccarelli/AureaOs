@@ -115,3 +115,6 @@ Window chrome structure is centralized in `layout.rs`: titlebar, menu row, tab s
 
 
 The `render_plan.rs` module bridges immutable screen snapshots to the AureaOS palette and produces a viewport-bounded draw plan: rows retain absolute coordinates, cells carry resolved colors and rendition attributes, wide/continuation cells are preserved, and the cursor is included only when visible. It does not rasterize glyphs or create Wayland buffers yet; shaping, emoji, pixel composition and presentation remain renderer responsibilities.
+
+
+The `software_renderer.rs` module composes a CPU RGBA frame with a 64 MiB allocation cap, clipping, cell backgrounds, glyph alpha coverage, decorations and an outline cursor. Character rasterization is supplied through the `GlyphRasterizer` contract: no fake font has been introduced and no typography engine has been selected yet. The next step must connect AureaOS text/font services or a compatible shaping and rasterization backend, including fallback fonts and color emoji. Wayland SHM buffers, window chrome, shadows, blur, selection and search overlays are not implemented yet.
