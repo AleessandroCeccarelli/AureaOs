@@ -17,7 +17,9 @@ mod manifest;
 
 pub use catalog::{FontCatalog, FontCatalogBuilder};
 pub use error::{FontServiceError, FontServiceResult};
-pub use face::{CatalogGeneration, FontFaceHandle, FontFaceId, FontFaceInfo, FontFaceStyle, FontWeight};
+pub use face::{
+    CatalogGeneration, FontFaceHandle, FontFaceId, FontFaceInfo, FontFaceStyle, FontWeight,
+};
 pub use face_cache::{FontFaceParser, ParsedFaceCache};
 pub use fallback::{
     CoverageStatus, FallbackRequest, FallbackResult, FontCoverageProvider, FontRequest,
