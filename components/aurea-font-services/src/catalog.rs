@@ -90,9 +90,8 @@ impl FontCatalog {
     /// Deterministic family/weight matching. An omitted family means the
     /// primary face's family, never an arbitrary cross-family weight match.
     pub fn match_face(&self, request: &FontRequest) -> Option<FontFaceHandle> {
-        let family = request.family.as_deref().or_else(|| {
-            self.primary_face().map(|face| face.info().family.as_str().to_owned()).as_deref()
-        });
+        let default_family = self.primary_face().map(|face| face.info().family.clone());
+        let family = request.family.as_deref().or(default_family.as_deref());
 
         let candidates = self.faces.values().filter(|face| {
             family.is_none_or(|family| face.info().family.eq_ignore_ascii_case(family))
