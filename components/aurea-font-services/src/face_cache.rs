@@ -5,8 +5,9 @@
 
 //! Bounded cache for immutable, parser-owned face objects.
 //!
-//! Parsing always happens outside the cache lock. The key includes the catalog
-//! generation so a refreshed font inventory cannot reuse stale parser state.
+//! Parsing always happens outside the cache lock. Cache identity includes the
+//! catalog generation and face ID so refreshed inventories cannot reuse stale
+//! parser state.
 
 use std::{
     collections::BTreeMap,
@@ -25,6 +26,10 @@ pub trait FontFaceParser: Send + Sync {
     type Parsed: Send + Sync + 'static;
 
     fn parse(&self, face: &FontFaceHandle) -> FontServiceResult<Self::Parsed>;
+
+    /// Returns a conservative estimate of all memory retained by this parsed
+    /// object, including heap allocations owned by the backend object.
+    fn retained_bytes(&self, parsed: &Self::Parsed) -> usize;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -33,27 +38,45 @@ struct FaceCacheKey {
     face_id: FontFaceId,
 }
 
+struct CachedFace<T> {
+    parsed: Arc<T>,
+    retained_bytes: usize,
+}
+
+#[derive(Default)]
+struct CacheState<T> {
+    entries: BTreeMap<FaceCacheKey, CachedFace<T>>,
+    retained_bytes: usize,
+}
+
 /// Bounded, thread-safe cache of parsed face objects.
 ///
 /// A cache instance belongs to one font-service backend adapter. It stores no
 /// renderer pixel data, shaped runs, mutable native faces or file handles.
+/// Both entry count and retained parser memory are explicitly bounded.
 pub struct ParsedFaceCache<P: FontFaceParser> {
     parser: P,
     max_entries: usize,
-    entries: Mutex<BTreeMap<FaceCacheKey, Arc<P::Parsed>>>,
+    max_bytes: usize,
+    state: Mutex<CacheState<P::Parsed>>,
 }
 
 impl<P: FontFaceParser> ParsedFaceCache<P> {
-    /// Creates a cache with an explicit entry ceiling.
-    pub fn new(parser: P, max_entries: usize) -> FontServiceResult<Self> {
-        if max_entries == 0 {
+    /// Creates a cache with explicit entry and retained-memory ceilings.
+    pub fn new(
+        parser: P,
+        max_entries: usize,
+        max_bytes: usize,
+    ) -> FontServiceResult<Self> {
+        if max_entries == 0 || max_bytes == 0 {
             return Err(FontServiceError::ResourceLimit);
         }
 
         Ok(Self {
             parser,
             max_entries,
-            entries: Mutex::new(BTreeMap::new()),
+            max_bytes,
+            state: Mutex::new(CacheState::default()),
         })
     }
 
@@ -61,8 +84,8 @@ impl<P: FontFaceParser> ParsedFaceCache<P> {
     /// immutable result. Face identity and generation come from one catalog
     /// snapshot, preventing callers from mixing identities across generations.
     ///
-    /// Parsing is performed without a lock. Concurrent misses may parse the
-    /// same face more than once; only one immutable result is published.
+    /// Parsing and memory estimation happen without a lock. Concurrent misses
+    /// may parse the same face more than once; only one result is published.
     pub fn get_or_parse(
         &self,
         catalog: &FontCatalog,
@@ -75,30 +98,47 @@ impl<P: FontFaceParser> ParsedFaceCache<P> {
         };
 
         if let Some(parsed) = self
-            .entries
+            .state
             .lock()
             .map_err(|_| FontServiceError::CacheUnavailable)?
+            .entries
             .get(&key)
-            .cloned()
+            .map(|entry| entry.parsed.clone())
         {
             return Ok(parsed);
         }
 
         let parsed = Arc::new(self.parser.parse(&face)?);
-        let mut entries = self
-            .entries
+        let retained_bytes = self.parser.retained_bytes(&parsed);
+        let mut state = self
+            .state
             .lock()
             .map_err(|_| FontServiceError::CacheUnavailable)?;
 
-        if let Some(existing) = entries.get(&key) {
-            return Ok(existing.clone());
+        if let Some(existing) = state.entries.get(&key) {
+            return Ok(existing.parsed.clone());
         }
 
-        if entries.len() >= self.max_entries {
+        if state.entries.len() >= self.max_entries {
             return Err(FontServiceError::ResourceLimit);
         }
 
-        entries.insert(key, parsed.clone());
+        let next_bytes = state
+            .retained_bytes
+            .checked_add(retained_bytes)
+            .ok_or(FontServiceError::ResourceLimit)?;
+        if next_bytes > self.max_bytes {
+            return Err(FontServiceError::ResourceLimit);
+        }
+
+        state.entries.insert(
+            key,
+            CachedFace {
+                parsed: parsed.clone(),
+                retained_bytes,
+            },
+        );
+        state.retained_bytes = next_bytes;
         Ok(parsed)
     }
 
@@ -108,31 +148,47 @@ impl<P: FontFaceParser> ParsedFaceCache<P> {
         &self,
         generation: CatalogGeneration,
     ) -> FontServiceResult<usize> {
-        let mut entries = self
-            .entries
+        let mut state = self
+            .state
             .lock()
             .map_err(|_| FontServiceError::CacheUnavailable)?;
-        let before = entries.len();
-        entries.retain(|key, _| key.generation == generation);
-        Ok(before - entries.len())
+        let before = state.entries.len();
+        state.entries.retain(|key, _| key.generation == generation);
+        state.retained_bytes = state
+            .entries
+            .values()
+            .map(|entry| entry.retained_bytes)
+            .sum();
+        Ok(before - state.entries.len())
     }
 
     pub fn len(&self) -> FontServiceResult<usize> {
-        self.entries
+        self.state
             .lock()
-            .map(|entries| entries.len())
+            .map(|state| state.entries.len())
             .map_err(|_| FontServiceError::CacheUnavailable)
     }
 
     pub fn is_empty(&self) -> FontServiceResult<bool> {
-        self.entries
+        self.state
             .lock()
-            .map(|entries| entries.is_empty())
+            .map(|state| state.entries.is_empty())
+            .map_err(|_| FontServiceError::CacheUnavailable)
+    }
+
+    pub fn retained_bytes(&self) -> FontServiceResult<usize> {
+        self.state
+            .lock()
+            .map(|state| state.retained_bytes)
             .map_err(|_| FontServiceError::CacheUnavailable)
     }
 
     pub fn max_entries(&self) -> usize {
         self.max_entries
+    }
+
+    pub fn max_bytes(&self) -> usize {
+        self.max_bytes
     }
 }
 
@@ -147,6 +203,7 @@ mod tests {
 
     struct CountingParser {
         calls: Arc<AtomicUsize>,
+        retained_bytes: usize,
     }
 
     impl FontFaceParser for CountingParser {
@@ -155,6 +212,14 @@ mod tests {
         fn parse(&self, _face: &FontFaceHandle) -> FontServiceResult<Self::Parsed> {
             Ok(self.calls.fetch_add(1, Ordering::SeqCst) + 1)
         }
+
+        fn retained_bytes(&self, _parsed: &Self::Parsed) -> usize {
+            self.retained_bytes
+        }
+    }
+
+    fn parser(calls: Arc<AtomicUsize>, retained_bytes: usize) -> CountingParser {
+        CountingParser { calls, retained_bytes }
     }
 
     fn catalog(id: u64, generation: u64) -> FontCatalog {
@@ -180,11 +245,8 @@ mod tests {
     #[test]
     fn parsed_face_is_reused_within_one_generation() {
         let calls = Arc::new(AtomicUsize::new(0));
-        let cache = ParsedFaceCache::new(
-            CountingParser { calls: calls.clone() },
-            4,
-        )
-        .expect("cache capacity should be valid");
+        let cache = ParsedFaceCache::new(parser(calls.clone(), 16), 4, 64)
+            .expect("cache limits should be valid");
         let catalog = catalog(1, 1);
 
         let first = cache
@@ -197,16 +259,14 @@ mod tests {
         assert!(Arc::ptr_eq(&first, &second));
         assert_eq!(calls.load(Ordering::SeqCst), 1);
         assert_eq!(cache.len().expect("cache lock should be healthy"), 1);
+        assert_eq!(cache.retained_bytes().expect("cache lock should be healthy"), 16);
     }
 
     #[test]
     fn new_generation_does_not_reuse_stale_parsed_face() {
         let calls = Arc::new(AtomicUsize::new(0));
-        let cache = ParsedFaceCache::new(
-            CountingParser { calls: calls.clone() },
-            4,
-        )
-        .expect("cache capacity should be valid");
+        let cache = ParsedFaceCache::new(parser(calls.clone(), 16), 4, 64)
+            .expect("cache limits should be valid");
 
         let first = cache
             .get_or_parse(&catalog(1, 1), FontFaceId(1))
@@ -222,11 +282,8 @@ mod tests {
     #[test]
     fn cache_enforces_entry_budget() {
         let calls = Arc::new(AtomicUsize::new(0));
-        let cache = ParsedFaceCache::new(
-            CountingParser { calls },
-            1,
-        )
-        .expect("cache capacity should be valid");
+        let cache = ParsedFaceCache::new(parser(calls, 16), 1, 64)
+            .expect("cache limits should be valid");
 
         cache
             .get_or_parse(&catalog(1, 1), FontFaceId(1))
@@ -240,13 +297,25 @@ mod tests {
     }
 
     #[test]
+    fn cache_enforces_retained_memory_budget() {
+        let calls = Arc::new(AtomicUsize::new(0));
+        let cache = ParsedFaceCache::new(parser(calls.clone(), 48), 4, 32)
+            .expect("cache limits should be valid");
+
+        assert!(matches!(
+            cache.get_or_parse(&catalog(1, 1), FontFaceId(1)),
+            Err(FontServiceError::ResourceLimit)
+        ));
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
+        assert_eq!(cache.len().expect("cache lock should be healthy"), 0);
+        assert_eq!(cache.retained_bytes().expect("cache lock should be healthy"), 0);
+    }
+
+    #[test]
     fn missing_face_is_reported_without_parsing() {
         let calls = Arc::new(AtomicUsize::new(0));
-        let cache = ParsedFaceCache::new(
-            CountingParser { calls: calls.clone() },
-            4,
-        )
-        .expect("cache capacity should be valid");
+        let cache = ParsedFaceCache::new(parser(calls.clone(), 16), 4, 64)
+            .expect("cache limits should be valid");
 
         assert!(matches!(
             cache.get_or_parse(&catalog(1, 1), FontFaceId(2)),
@@ -256,13 +325,10 @@ mod tests {
     }
 
     #[test]
-    fn retaining_generation_keeps_active_arcs_valid() {
+    fn retaining_generation_keeps_active_arcs_valid_and_releases_budget() {
         let calls = Arc::new(AtomicUsize::new(0));
-        let cache = ParsedFaceCache::new(
-            CountingParser { calls },
-            4,
-        )
-        .expect("cache capacity should be valid");
+        let cache = ParsedFaceCache::new(parser(calls, 16), 4, 64)
+            .expect("cache limits should be valid");
         let active = cache
             .get_or_parse(&catalog(1, 1), FontFaceId(1))
             .expect("face should parse");
@@ -274,6 +340,7 @@ mod tests {
             1
         );
         assert_eq!(cache.len().expect("cache lock should be healthy"), 0);
+        assert_eq!(cache.retained_bytes().expect("cache lock should be healthy"), 0);
         assert_eq!(*active, 1);
     }
 
@@ -281,7 +348,12 @@ mod tests {
     fn zero_capacity_is_rejected() {
         let calls = Arc::new(AtomicUsize::new(0));
         assert!(matches!(
-            ParsedFaceCache::new(CountingParser { calls }, 0),
+            ParsedFaceCache::new(parser(calls, 16), 0, 64),
+            Err(FontServiceError::ResourceLimit)
+        ));
+        let calls = Arc::new(AtomicUsize::new(0));
+        assert!(matches!(
+            ParsedFaceCache::new(parser(calls, 16), 4, 0),
             Err(FontServiceError::ResourceLimit)
         ));
     }
