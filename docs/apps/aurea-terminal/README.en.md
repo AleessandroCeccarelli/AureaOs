@@ -33,7 +33,7 @@ The architecture is modular: each component has a clear responsibility, and the 
 - Bounded in-memory session history with conservative filtering of commands that appear to contain secrets.
 - Local command and filesystem path completion providers.
 - Per-tab history suggestions; each terminal tab owns an independent in-memory history store.
-- Per-session completion preferences and an explicit history-clear operation.
+- Per-session completion preferences: inline suggestions, explicit Tab completion, and history suggestions can be enabled independently. Candidate output is capped at 64 results. The session history can also be cleared explicitly.
 - Up/Down history navigation: results are filtered by the initial input prefix, and the original draft is restored when moving past the newest entry. An empty prompt browses the full history.
 - Explicit search within the current tab's history, newest results first and capped at 200 entries per request.
 - Local completion uses scan limits and never executes suggestions. The engine is synchronous, so the graphical integration must call it from a worker rather than the compositor event loop.
