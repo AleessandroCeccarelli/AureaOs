@@ -82,6 +82,11 @@ impl TerminalScreen {
         Ok(())
     }
 
+    /// Discard retained scrollback without altering the visible grid or terminal modes.
+    pub fn clear_scrollback(&mut self) {
+        self.grid.scrollback.clear();
+    }
+
     pub fn reset(&mut self) {
         if self.alternate_active {
             if let Some(inactive) = &mut self.inactive_grid {
