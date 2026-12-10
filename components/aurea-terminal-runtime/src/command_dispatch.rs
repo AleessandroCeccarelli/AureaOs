@@ -8,11 +8,14 @@
 
 use std::fmt;
 
+use aurea_desktop_api::clipboard::{ClipboardError, ClipboardReadStream};
+use aurea_terminal_screen::TerminalSelection;
+
 use aurea_terminal_core::TerminalSize;
 
 use crate::{
     TerminalCommand, TerminalPreferences, TerminalSessionId, TerminalSessionManager,
-    TerminalSessionManagerError,
+    TerminalSessionManagerError, TerminalClipboard,
 };
 
 /// Operations that require the application frontend (selection, dialogs or window state).
@@ -62,6 +65,48 @@ impl std::error::Error for TerminalCommandDispatchError {}
 impl From<TerminalSessionManagerError> for TerminalCommandDispatchError {
     fn from(error: TerminalSessionManagerError) -> Self {
         Self::SessionManager(error)
+    }
+}
+
+/// Clipboard-specific command adapters. Clipboard reads are deliberately
+/// returned as streams: the caller must collect them on a worker, never on UI.
+impl TerminalCommandDispatcher {
+    /// Copy the active tab's selection through AureaOS's shared clipboard.
+    pub fn copy_selection(
+        sessions: &TerminalSessionManager,
+        clipboard: &TerminalClipboard,
+        selection: &TerminalSelection,
+        include_scrollback: bool,
+    ) -> Result<bool, ClipboardError> {
+        let Some(runtime) = sessions.active() else {
+            return Ok(false);
+        };
+        if include_scrollback {
+            clipboard.copy_history_selection(selection, runtime.screen())
+        } else {
+            clipboard.copy_selection(selection, runtime.screen())
+        }
+    }
+
+    /// Request clipboard text without blocking. Collect the returned stream on
+    /// a worker with TerminalClipboard::collect_text.
+    pub fn request_paste(
+        clipboard: &TerminalClipboard,
+    ) -> Result<ClipboardReadStream, ClipboardError> {
+        clipboard.request_text_paste()
+    }
+
+    /// Deliver text collected from the clipboard worker to the active PTY.
+    /// Runtime paste applies the child's current bracketed-paste mode.
+    pub fn paste_text(
+        sessions: &TerminalSessionManager,
+        text: &str,
+    ) -> Result<bool, crate::TerminalRuntimeError> {
+        let Some(runtime) = sessions.active() else {
+            return Ok(false);
+        };
+        runtime.paste(text)?;
+        Ok(true)
     }
 }
 
