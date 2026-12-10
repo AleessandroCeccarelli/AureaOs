@@ -237,3 +237,8 @@ The Wayland presentation crate now contains two independent foundations:
 - `geometry.rs`: logical window size, physical pixel conversion with scale-factor protection, and terminal cell-grid derivation. Transient zero scale/cell dimensions are clamped to safe non-zero values; dimensions are bounded to the PTY grid integer range.
 
 These are presentation contracts, not a rendered UI. Alpha values, corner radius, shadow and motion durations are inputs for the future renderer/compositor surface; no blur, shadow, animation or acrylic effect is claimed active until a renderer implements them. Motion tokens are intentionally short (open 160 ms, close 120 ms, hover 110 ms, tab switch 140 ms) and must never block Wayland dispatch or process lifecycle. The reference visual direction is Windows 11 continuity with AureaOS identity, not a pixel-for-pixel clone.
+
+
+### Window chrome layout checkpoint
+
+A separate `layout.rs` now defines logical window regions and chrome metrics: a 48 px titlebar, 44 px menu row, 48 px tab strip, 40 px tab body, 28 px app icon, 46 px window-control hit widths, 36 px new-tab control and 12 px window corner radius. The terminal content allocation is derived after subtracting chrome and uses saturating arithmetic, so small/transient sizes cannot underflow. Menu group order is File, Edit, View, Tabs, Help; command semantics remain owned by the runtime dispatcher. These are logical layout contracts only; hit testing, drawing, accessibility announcements and window decorations remain to be implemented by the presentation layer.
