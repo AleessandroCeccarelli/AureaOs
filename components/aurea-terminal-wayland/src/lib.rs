@@ -54,6 +54,11 @@ pub mod software_renderer;
 
 pub use software_renderer::{GlyphBitmap, GlyphPixelFormat, GlyphRasterizer, RenderError, RenderMetrics, SoftwareFrame, SoftwareRenderer, MAX_RENDER_BYTES};
 
+/// Aurea-owned row/run contract between terminal cells and font backends.
+pub mod text_layout;
+
+pub use text_layout::{PositionedGlyph, ShapedTextRun, TextDirection, TextRun, TextRunCell, TextRunError, TextRunStyle, MAX_TEXT_RUN_BYTES, MAX_TEXT_RUN_CELLS};
+
 /// Bounded SHM buffer layout, release tracking and frame scheduling.
 pub mod shm_buffer;
 
