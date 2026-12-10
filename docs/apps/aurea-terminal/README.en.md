@@ -54,6 +54,11 @@ The architecture is modular: each component has a clear responsibility, and the 
 - Shared preferences can be passed to the session manager when creating a tab: the scrollback budget is captured by the new session. Later changes apply to newly created tabs and do not silently resize the memory budget of already-running tabs.
 - This module defines the preference model and validation, not yet the graphical settings screen or persistent storage. Those will be connected as the application interface and menus are completed.
 
+- Semantic command catalog for File, Edit, View, and Search menus, using localization keys rather than hard-coded backend labels.
+- Configurable shortcut map: New Tab `Ctrl+Shift+T`, Close Tab `Ctrl+Shift+W`, Copy `Ctrl+Shift+C`, Paste `Ctrl+Shift+V`, Find `Ctrl+Shift+F`, Clear Scrollback `Ctrl+Shift+K`, Next Tab `Ctrl+Tab`, Previous Tab `Ctrl+Shift+Tab`, font size `Ctrl++` / `Ctrl+-` / `Ctrl+0`, and Fullscreen `F11`.
+- Chords resolve to semantic commands and do not execute UI operations directly. Conflicts are rejected without changing the previous map. Super remains reserved for the desktop, and `Ctrl+C` without Shift continues to reach the shell as an interrupt.
+- The catalog and map are backend components: graphical menus are not connected yet, and there is no shortcut customization screen yet.
+
 ## How to use it
 
 This section will be completed alongside the final application interface and menus. The user guide will provide verified steps and shortcuts for:
