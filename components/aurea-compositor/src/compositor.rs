@@ -721,8 +721,10 @@ impl AureaCompositor {
             return;
         };
         // Wayland wl_callback.done uses a wrapping 32-bit millisecond timestamp.
-        let timestamp = (self.frame_callback_epoch.elapsed().as_millis()
-            % (u128::from(u32::MAX) + 1)) as u32;
+        let timestamp = u32::try_from(
+            self.frame_callback_epoch.elapsed().as_millis() % (u128::from(u32::MAX) + 1),
+        )
+        .expect("Wayland frame callback timestamp is bounded to 32 bits");
 
         for (surface, callbacks) in captured {
             if !surface.alive() {
