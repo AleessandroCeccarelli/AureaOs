@@ -493,14 +493,16 @@ mod tests {
         let size = TerminalSize::new(8, 80, 800, 128).unwrap();
         let mut runtime = TerminalRuntime::spawn(Path::new("/bin/sh"), size, 64).unwrap();
         runtime
-            .send_input(b"head -c 1048576 /dev/zero | tr '\\000' 'x'; printf '\\nAUREA_BACKPRESSURE_OK\\n'\n")
+            .send_input(b"head -c 1048576 /dev/zero | tr '\\000' 'x'; printf '\\nAUREA_BACK''PRESSURE_OK\\n'\n")
             .unwrap();
 
         let mut received_bytes = 0usize;
         for _ in 0..20_000 {
             let update = runtime.poll(4).unwrap();
             received_bytes = received_bytes.saturating_add(update.output_bytes);
-            if runtime.screen().export_text().contains("AUREA_BACKPRESSURE_OK") {
+            if received_bytes >= OUTPUT_BYTES
+                && runtime.screen().export_text().contains("AUREA_BACKPRESSURE_OK")
+            {
                 break;
             }
             std::thread::sleep(std::time::Duration::from_millis(1));
