@@ -42,22 +42,37 @@ impl RenderMetrics {
 /// Maximum single-frame allocation (64 MiB).
 pub const MAX_RENDER_BYTES: usize = 64 * 1024 * 1024;
 
-/// Alpha coverage bitmap for one shaped grapheme cluster.
+/// Pixel encoding returned by a font backend.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GlyphPixelFormat {
+    /// One alpha-coverage byte per pixel; the terminal cell foreground is applied.
+    Alpha8,
+    /// Straight-alpha RGBA bytes; used for color glyphs such as emoji.
+    Rgba8,
+}
+
+/// Bounded glyph image with explicit pixel semantics and placement.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GlyphBitmap {
     pub width: u16,
     pub height: u16,
     pub bearing_x: i16,
     pub bearing_y: i16,
-    pub coverage: Vec<u8>,
+    pub format: GlyphPixelFormat,
+    pub pixels: Vec<u8>,
 }
 
 impl GlyphBitmap {
     pub fn validate(&self) -> Result<(), RenderError> {
+        let channels = match self.format {
+            GlyphPixelFormat::Alpha8 => 1usize,
+            GlyphPixelFormat::Rgba8 => 4usize,
+        };
         let expected = usize::from(self.width)
             .checked_mul(usize::from(self.height))
+            .and_then(|pixels| pixels.checked_mul(channels))
             .ok_or(RenderError::InvalidGlyph)?;
-        if expected != self.coverage.len() {
+        if expected != self.pixels.len() {
             return Err(RenderError::InvalidGlyph);
         }
         Ok(())
@@ -209,12 +224,37 @@ fn blend_glyph(frame: &mut SoftwareFrame, x: u32, y: u32, bitmap: &GlyphBitmap, 
             let px = x.saturating_add(gx);
             let py = y.saturating_add(gy);
             if px >= frame.width || py >= frame.height { continue; }
-            let coverage = bitmap.coverage[(gy * u32::from(bitmap.width) + gx) as usize];
-            if coverage == 0 { continue; }
+            let pixel_index = (gy * u32::from(bitmap.width) + gx) as usize;
             let index = ((py * frame.width + px) * 4) as usize;
-            blend_pixel(&mut frame.pixels[index..index + 4], color, coverage);
+            match bitmap.format {
+                GlyphPixelFormat::Alpha8 => {
+                    let coverage = bitmap.pixels[pixel_index];
+                    if coverage != 0 {
+                        blend_pixel(&mut frame.pixels[index..index + 4], color, coverage);
+                    }
+                }
+                GlyphPixelFormat::Rgba8 => {
+                    let source = pixel_index * 4;
+                    blend_rgba_pixel(
+                        &mut frame.pixels[index..index + 4],
+                        &bitmap.pixels[source..source + 4],
+                    );
+                }
+            }
         }
     }
+}
+
+/// Composite one straight-alpha RGBA glyph pixel over the terminal frame.
+fn blend_rgba_pixel(destination: &mut [u8], source: &[u8]) {
+    let alpha = u32::from(source[3]);
+    if alpha == 0 { return; }
+    let inverse = 255 - alpha;
+    for channel in 0..3 {
+        destination[channel] = ((u32::from(source[channel]) * alpha
+            + u32::from(destination[channel]) * inverse) / 255) as u8;
+    }
+    destination[3] = (alpha + u32::from(destination[3]) * inverse / 255) as u8;
 }
 
 fn blend_pixel(destination: &mut [u8], source: Color, coverage: u8) {
