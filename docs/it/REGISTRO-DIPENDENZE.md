@@ -71,7 +71,7 @@ Il decoder selezionato è `libheif`, tramite `libheif-rs 3.0.0`. Il profilo KIWI
 
 Fedora 45 distribuisce i moduli decoder libheif nel pacchetto runtime sotto `/usr/lib64/libheif/`; il profilo iniziale non richiede un pacchetto separato per ogni codec. Il pacchetto di sviluppo viene rimosso dopo la compilazione, mentre runtime e plugin restano.
 
-La decodifica deve rifiutare sequenze e contenitori multi-immagine, applicare limiti input/pixel/memoria, validare stride e dimensioni con aritmetica controllata e restituire RGBA8 posseduto. La feature è selezionata nel profilo ma non è ancora stata verificata con una build Fedora KIWI.
+La decodifica deve rifiutare sequenze e contenitori multi-immagine, applicare limiti input/pixel/memoria, validare stride e dimensioni con aritmetica controllata e restituire RGBA8 posseduto. La feature è selezionata nel profilo. Un'immagine Fedora KIWI Live è stata generata e il desktop è stato osservato sul Lenovo il 7–8 dicembre 2026, ma le informazioni disponibili non identificano checksum e commit dell'immagine né dimostrano la decodifica AVIF su quell'artefatto. La verifica runtime AVIF sull'immagine finale resta quindi aperta.
 
 ## Decisione TurboJPEG
 
