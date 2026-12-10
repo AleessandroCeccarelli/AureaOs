@@ -26,7 +26,7 @@ pub use preferences::{
 
 pub use shortcuts::{
     TerminalCommand, TerminalCommandDescriptor, TerminalKeyChord, TerminalMenuGroup,
-    TerminalShortcutBinding, TerminalShortcutConflict, TerminalShortcutMap,
+    TerminalShortcutBinding, TerminalShortcutConflict, TerminalShortcutError, TerminalShortcutMap,
     TERMINAL_COMMANDS,
 };
 
