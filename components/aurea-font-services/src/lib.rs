@@ -12,10 +12,12 @@ mod catalog;
 mod error;
 mod face;
 mod fallback;
+mod face_cache;
 mod manifest;
 
 pub use catalog::{FontCatalog, FontCatalogBuilder};
 pub use error::{FontServiceError, FontServiceResult};
 pub use face::{CatalogGeneration, FontFaceHandle, FontFaceId, FontFaceInfo, FontFaceStyle, FontWeight};
+pub use face_cache::{FontFaceParser, ParsedFaceCache};
 pub use fallback::{CoverageStatus, FallbackRequest, FallbackResult, FontCoverageProvider, FontRequest, MissingGlyphPolicy};
 pub use manifest::{AUREA_FONT_MANIFEST, FontManifestEntry};
