@@ -69,6 +69,18 @@ struct TerminalTab {
     runtime: TerminalRuntime,
 }
 
+/// Renderer-independent information needed to present one terminal tab.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TerminalTabSnapshot {
+    pub id: TerminalSessionId,
+    pub title: Option<String>,
+    pub icon_name: Option<String>,
+    pub working_directory: Option<String>,
+    pub exit_code: Option<i32>,
+    pub exit_signal: Option<i32>,
+    pub is_active: bool,
+}
+
 /// Owns the live terminal tabs in one Aurea Terminal window.
 ///
 /// The manager deliberately stores runtimes in display order. Closing the
@@ -172,6 +184,30 @@ impl TerminalSessionManager {
                 .map(|tab| tab.id);
         }
         Ok(())
+    }
+
+    /// Capture lightweight tab presentation data in display order.
+    ///
+    /// The snapshot owns its strings, so frontends can retain it after the
+    /// manager is mutably borrowed again. Shell-provided titles are already
+    /// bounded and sanitized by the terminal metadata parser.
+    pub fn tab_snapshots(&self) -> Vec<TerminalTabSnapshot> {
+        self.tabs
+            .iter()
+            .map(|tab| {
+                let metadata = tab.runtime.metadata();
+                let exit = tab.runtime.exit();
+                TerminalTabSnapshot {
+                    id: tab.id,
+                    title: metadata.title().map(str::to_owned),
+                    icon_name: metadata.icon_name().map(str::to_owned),
+                    working_directory: metadata.working_directory().map(str::to_owned),
+                    exit_code: exit.and_then(|status| status.code),
+                    exit_signal: exit.and_then(|status| status.signal),
+                    is_active: self.active == Some(tab.id),
+                }
+            })
+            .collect()
     }
 
     pub fn active_id(&self) -> Option<TerminalSessionId> {
