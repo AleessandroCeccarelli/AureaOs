@@ -7,7 +7,7 @@
 //! Rendering is intentionally a deterministic branded first-frame surface;
 //! terminal runtime attachment follows once window lifecycle is stable.
 
-use std::{convert::TryInto, time::Duration};
+use std::time::Duration;
 
 use smithay_client_toolkit::reexports::{
     calloop::EventLoop,
@@ -129,8 +129,7 @@ impl TerminalWindow {
             )?,
         };
         for pixel in canvas.as_chunks_mut::<4>().0 {
-            let rgba: &mut [u8; 4] = pixel.try_into()?;
-            *rgba = [18, 19, 21, 255];
+            *pixel = [18, 19, 21, 255];
         }
 
         // Branded first frame: subtle Aurea blue rule and a readable welcome
