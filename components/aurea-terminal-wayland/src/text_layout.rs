@@ -16,6 +16,8 @@ use crate::{Color, GlyphBitmap};
 pub const MAX_TEXT_RUN_CELLS: usize = 4096;
 /// Maximum UTF-8 bytes accepted in one shaping run (1 MiB).
 pub const MAX_TEXT_RUN_BYTES: usize = 1024 * 1024;
+/// Maximum glyph images returned for one shaping run.
+pub const MAX_SHAPED_GLYPHS: usize = 16_384;
 
 /// Text direction requested for a run. Auto delegates paragraph/run analysis
 /// to the backend; the terminal still owns the visual row and cell mapping.
@@ -87,7 +89,7 @@ impl TextRun<'_> {
     }
 
     pub fn byte_len(&self) -> usize {
-        self.cells.iter().map(|cell| cell.text.len()).sum()
+        self.cells.iter().fold(0usize, |total, cell| total.saturating_add(cell.text.len()))
     }
 
     pub fn end_column(&self) -> Option<usize> {
@@ -120,12 +122,53 @@ pub struct ShapedTextRun {
     pub advance_x_26_6: i32,
 }
 
+impl ShapedTextRun {
+    /// Validate backend output before any bitmap is composited.
+    pub fn validate(&self, input: &TextRun<'_>) -> Result<(), TextRunError> {
+        input.validate()?;
+        if self.glyphs.len() > MAX_SHAPED_GLYPHS {
+            return Err(TextRunError::TooManyGlyphs);
+        }
+        let text_len = input.byte_len();
+        for glyph in &self.glyphs {
+            if glyph.cluster_start >= glyph.cluster_end || glyph.cluster_end > text_len {
+                return Err(TextRunError::InvalidClusterRange);
+            }
+            glyph.image.validate().map_err(|_| TextRunError::InvalidGlyphImage)?;
+        }
+        Ok(())
+    }
+}
+
+/// Backend boundary implemented by a private AureaOS font adapter.
+pub trait TextShaper {
+    fn shape(
+        &mut self,
+        run: &TextRun<'_>,
+        cell_width: u16,
+        cell_height: u16,
+    ) -> Result<ShapedTextRun, TextShaperError>;
+}
+
+/// Typed failures crossing the font-backend boundary.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TextShaperError {
+    InvalidInput(TextRunError),
+    BackendUnavailable,
+    FontUnavailable,
+    RasterizationFailed,
+    ResourceLimit,
+}
+
 /// Failures detected before any font backend is invoked.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TextRunError {
     InvalidCellCount,
     InvalidCellMapping,
     TextTooLarge,
+    TooManyGlyphs,
+    InvalidClusterRange,
+    InvalidGlyphImage,
 }
 
 #[cfg(test)]
