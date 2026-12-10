@@ -59,6 +59,77 @@ pub struct TextRun<'a> {
     pub cells: Vec<TextRunCell<'a>>,
 }
 
+/// Build style-homogeneous shaping runs from one immutable render row.
+///
+/// Hidden and continuation cells are not sent to the font backend. A
+/// double-width leading cell remains present with a two-column span.
+pub fn build_text_runs(row: &crate::RenderRow, direction: TextDirection) -> Vec<TextRun<'_>> {
+    let mut runs = Vec::new();
+    let mut active_style: Option<TextRunStyle> = None;
+    let mut active_cells: Vec<TextRunCell<'_>> = Vec::new();
+    let mut active_start = 0usize;
+
+    for cell in &row.cells {
+        if cell.hidden || cell.width == aurea_terminal_screen::CellWidth::Continuation {
+            if let Some(style) = active_style.take() {
+                runs.push(TextRun {
+                    row: row.absolute_row,
+                    start_column: active_start,
+                    direction,
+                    style,
+                    cells: std::mem::take(&mut active_cells),
+                });
+            }
+            continue;
+        }
+
+        let style = TextRunStyle {
+            foreground: cell.foreground,
+            bold: cell.bold,
+            italic: cell.italic,
+            faint: cell.faint,
+        };
+        let span = if cell.width == aurea_terminal_screen::CellWidth::Double { 2 } else { 1 };
+        let expected_column = active_cells.last().map(|previous| {
+            previous.column + usize::from(previous.column_span)
+        });
+
+        if active_style != Some(style)
+            || expected_column.is_some_and(|column| column != cell.column)
+        {
+            if let Some(previous_style) = active_style.take() {
+                runs.push(TextRun {
+                    row: row.absolute_row,
+                    start_column: active_start,
+                    direction,
+                    style: previous_style,
+                    cells: std::mem::take(&mut active_cells),
+                });
+            }
+            active_start = cell.column;
+            active_style = Some(style);
+        }
+
+        active_cells.push(TextRunCell {
+            column: cell.column,
+            column_span: span,
+            text: &cell.text,
+        });
+    }
+
+    if let Some(style) = active_style {
+        runs.push(TextRun {
+            row: row.absolute_row,
+            start_column: active_start,
+            direction,
+            style,
+            cells: active_cells,
+        });
+    }
+
+    runs
+}
+
 impl TextRun<'_> {
     /// Validate bounded input, monotonic cell mapping and grapheme ownership.
     ///
