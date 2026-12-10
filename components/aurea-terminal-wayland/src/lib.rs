@@ -52,7 +52,7 @@ pub use render_plan::{RenderCell, RenderRow, RenderViewport, TerminalRenderPlan}
 /// Bounded CPU renderer and font-backend contract for terminal surfaces.
 pub mod software_renderer;
 
-pub use software_renderer::{GlyphBitmap, GlyphRasterizer, RenderError, RenderMetrics, SoftwareFrame, SoftwareRenderer, MAX_RENDER_BYTES};
+pub use software_renderer::{GlyphBitmap, GlyphPixelFormat, GlyphRasterizer, RenderError, RenderMetrics, SoftwareFrame, SoftwareRenderer, MAX_RENDER_BYTES};
 
 /// Bounded SHM buffer layout, release tracking and frame scheduling.
 pub mod shm_buffer;
