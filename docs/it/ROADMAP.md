@@ -39,14 +39,16 @@ La scadenza del 5 dicembre è superata e non costituisce più un obiettivo opera
 
 Le priorità correnti sono: (1) stabilità della catena boot/sessione e ripetibilità ISO; (2) completamento dell'esperienza desktop e input; (3) chiusura modulare di Aurea Terminal; (4) integrazione delle applicazioni e dei servizi condivisi. La prova desktop sul Lenovo non equivale alla validazione di tutte le funzioni né a una release pronta.
 
-### Priorità architetturali (dopo l'accettazione dell'avvio ISO)
+### Priorità architetturali correnti
 
-1. Completare l'audit e semplificare il codice GPU/DRM/GBM personalizzato riutilizzando Fedora e Smithay.
-2. Mantenere l'immagine iniziale sui soli repository ufficiali Fedora 45; non abilitare RPM Fusion, COPR o sorgenti applicative esterne senza una decisione esplicita.
-3. Realizzare le fondamenta del toolkit nativo Rust Aurea Human Interfaces.
-4. Ottenere il primo desktop visibile: sfondo, puntatore, input, dock e launcher.
-5. Completare il blocco puntatore/input prima di passare alla configurazione monitor e agli effetti opzionali.
-6. Completare e validare fisicamente la pipeline Smithay GLES2/EGL e DRM/KMS. Roma 1.0 non prevede renderer software alternativi; l'hardware privo di un percorso GLES2/EGL funzionante non rientra nei requisiti grafici supportati.
+1. Stabilizzare e completare la catena di avvio/sessione e rendere ripetibile la creazione della ISO.
+2. Mantenere l'immagine sui soli repository ufficiali Fedora 45; non abilitare RPM Fusion, COPR o sorgenti applicative esterne senza una decisione esplicita.
+3. Completare il comportamento di input, in particolare il tap singolo del touchpad e le azioni del menu contestuale.
+4. Rifinire Launcher e completare Dock, pannelli e notifiche.
+5. Completare gestione finestre, workspace e tiling con finestre reali.
+6. Integrare impostazioni e controlli desktop condivisi.
+7. Proseguire con le applicazioni e i servizi secondo le priorità del catalogo prodotto.
+8. Eseguire la verifica raggruppata di build, immagine, avvio e hardware prima della qualificazione di rilascio.
 
 Vedi [Architettura della piattaforma desktop](ARCHITETTURA-PIATTAFORMA-DESKTOP-AUREAOS.md) e [Requisiti hardware](../architecture/HARDWARE-REQUIREMENTS.md).
 
