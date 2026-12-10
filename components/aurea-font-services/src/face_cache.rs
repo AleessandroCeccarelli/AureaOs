@@ -397,7 +397,7 @@ mod tests {
 
     impl ParsedFontFace for ParsedCoverageFace {
         fn shape_cluster_coverage(&self, grapheme: &str) -> FontServiceResult<CoverageStatus> {
-            Ok(if grapheme == "👩‍💻" { CoverageStatus::Covered } else { CoverageStatus::Missing })
+            Ok(match grapheme { "👩‍💻" => CoverageStatus::Covered, "A" => CoverageStatus::Unverified, _ => CoverageStatus::Missing })
         }
     }
 
@@ -431,6 +431,51 @@ mod tests {
         assert_eq!(calls.load(Ordering::SeqCst), 1);
         assert_eq!(coverage.cached_faces().expect("cache lock should be healthy"), 1);
         assert_eq!(coverage.retained_bytes().expect("cache lock should be healthy"), 8);
+    }
+
+    #[test]
+    fn cached_coverage_preserves_unverified_backend_result() {
+        let calls = Arc::new(AtomicUsize::new(0));
+        let coverage = CachedFontCoverage::new(CoverageCountingParser(calls), 4, 64)
+            .expect("cache limits should be valid");
+        let catalog = catalog(1, 43);
+
+        let result = coverage.coverage(&catalog, FontFaceId(1), "A")
+            .expect("coverage query should succeed");
+
+        assert_eq!(result, CoverageStatus::Unverified);
+    }
+
+    struct FailingCoverageFace;
+
+    impl ParsedFontFace for FailingCoverageFace {
+        fn shape_cluster_coverage(&self, _grapheme: &str) -> FontServiceResult<CoverageStatus> {
+            Err(FontServiceError::MissingGlyphCoverage)
+        }
+    }
+
+    struct FailingCoverageParser;
+
+    impl FontFaceParser for FailingCoverageParser {
+        type Parsed = FailingCoverageFace;
+
+        fn parse(&self, _face: &FontFaceHandle) -> FontServiceResult<Self::Parsed> {
+            Ok(FailingCoverageFace)
+        }
+
+        fn retained_bytes(&self, _parsed: &Self::Parsed) -> usize { 1 }
+    }
+
+    #[test]
+    fn cached_coverage_propagates_backend_errors() {
+        let coverage = CachedFontCoverage::new(FailingCoverageParser, 4, 64)
+            .expect("cache limits should be valid");
+        let catalog = catalog(1, 44);
+
+        assert_eq!(
+            coverage.coverage(&catalog, FontFaceId(1), "👩‍💻").unwrap_err(),
+            FontServiceError::MissingGlyphCoverage,
+        );
     }
 
     #[test]
