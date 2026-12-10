@@ -20,9 +20,9 @@ pub use error::{FontServiceError, FontServiceResult};
 pub use face::{
     CatalogGeneration, FontFaceHandle, FontFaceId, FontFaceInfo, FontFaceStyle, FontWeight,
 };
-pub use face_cache::{FontFaceParser, ParsedFaceCache};
+pub use face_cache::{CachedFontCoverage, FontFaceParser, ParsedFaceCache};
 pub use fallback::{
-    CoverageStatus, FallbackRequest, FallbackResult, FontCoverageProvider, FontRequest,
+    CoverageStatus, FallbackRequest, FallbackResult, FontCoverageProvider, FontRequest, ParsedFontFace,
     MissingGlyphPolicy,
 };
 pub use manifest::{AUREA_FONT_MANIFEST, FontManifestEntry};
