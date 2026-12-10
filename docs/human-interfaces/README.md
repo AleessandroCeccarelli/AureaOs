@@ -106,5 +106,5 @@ The following work remains:
 - A rendered Personalization window connected to live compositor wallpaper updates and atomic preference persistence.
 - Complete integration of canonical design tokens and final system typography into first-party applications.
 
-The presence of design assets and token definitions should not be interpreted as evidence that a complete graphical desktop or shared application toolkit already exists.
+The AureaOS desktop has been observed running on physical Lenovo hardware, while the shared Human Interfaces toolkit and complete Settings experience remain under development. The presence of design assets and token definitions must not be interpreted as evidence that every shared control is rendered, interactive, accessible or integrated into all applications.
 
