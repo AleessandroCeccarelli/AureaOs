@@ -710,9 +710,7 @@ impl AureaCompositor {
                     attributes
                         .current()
                         .frame_callbacks
-                        .iter()
-                        .cloned()
-                        .collect::<Vec<_>>()
+                        .to_vec()
                 });
                 (!callbacks.is_empty()).then_some((surface, callbacks))
             })
@@ -725,7 +723,7 @@ impl AureaCompositor {
         let Some(captured) = self.pending_frame_callbacks.remove(&output_id) else {
             return;
         };
-        let timestamp = self.frame_callback_epoch.elapsed().as_millis() as u32;
+        let timestamp = self.frame_callback_epoch.elapsed().as_millis();
 
         for (surface, callbacks) in captured {
             if !surface.alive() {
@@ -905,7 +903,7 @@ impl AureaCompositor {
         // drops the device's pressed-button bookkeeping.
         let time = smithay::utils::Clock::<smithay::utils::Monotonic>::new()
             .now()
-            .as_millis() as u32;
+            .as_millis();
         self.release_pointer_buttons_for_device(device, time);
         #[cfg(feature = "drm")]
         self.clear_pointing_device_state(device, time);
