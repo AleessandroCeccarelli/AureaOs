@@ -1,0 +1,210 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Aurea Terminal Runtime
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Coordinates independent terminal runtimes as user-visible tabs.
+//!
+//! Each tab owns its own PTY, parser, screen, history and completion state.
+//! This manager contains no UI or renderer dependencies.
+
+use std::fmt;
+use std::path::Path;
+
+use aurea_terminal_core::TerminalSize;
+
+use crate::{TerminalRuntime, TerminalRuntimeError};
+
+/// Maximum number of live terminal tabs owned by one application window.
+pub const MAX_TERMINAL_SESSIONS: usize = 16;
+
+/// Stable identifier for one terminal tab during the manager's lifetime.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct TerminalSessionId(u64);
+
+impl TerminalSessionId {
+    /// Numeric value intended for stable frontend-side tab identity.
+    pub const fn get(self) -> u64 {
+        self.0
+    }
+}
+
+/// Errors produced while creating or managing terminal tabs.
+#[derive(Debug)]
+pub enum TerminalSessionManagerError {
+    Runtime(TerminalRuntimeError),
+    CapacityReached,
+    IdentifierExhausted,
+    UnknownSession(TerminalSessionId),
+}
+
+impl fmt::Display for TerminalSessionManagerError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Runtime(error) => write!(formatter, "terminal tab creation: {error}"),
+            Self::CapacityReached => write!(formatter, "maximum number of terminal tabs reached"),
+            Self::IdentifierExhausted => write!(formatter, "terminal tab identifiers exhausted"),
+            Self::UnknownSession(id) => write!(formatter, "unknown terminal tab {}", id.get()),
+        }
+    }
+}
+
+impl std::error::Error for TerminalSessionManagerError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Runtime(error) => Some(error),
+            _ => None,
+        }
+    }
+}
+
+impl From<TerminalRuntimeError> for TerminalSessionManagerError {
+    fn from(error: TerminalRuntimeError) -> Self {
+        Self::Runtime(error)
+    }
+}
+
+struct TerminalTab {
+    id: TerminalSessionId,
+    runtime: TerminalRuntime,
+}
+
+/// Owns the live terminal tabs in one Aurea Terminal window.
+///
+/// The manager deliberately stores runtimes in display order. Closing the
+/// active tab selects the tab now occupying its former position, or the
+/// previous final tab when the closed tab was last.
+pub struct TerminalSessionManager {
+    tabs: Vec<TerminalTab>,
+    active: Option<TerminalSessionId>,
+    next_id: u64,
+}
+
+impl Default for TerminalSessionManager {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl TerminalSessionManager {
+    pub const fn new() -> Self {
+        Self {
+            tabs: Vec::new(),
+            active: None,
+            next_id: 1,
+        }
+    }
+
+    /// Start a new tab using the user's configured login shell.
+    pub fn spawn_configured(
+        &mut self,
+        size: TerminalSize,
+        scrollback_lines: usize,
+    ) -> Result<TerminalSessionId, TerminalSessionManagerError> {
+        self.ensure_capacity()?;
+        let runtime = TerminalRuntime::spawn_configured(size, scrollback_lines)?;
+        self.insert(runtime)
+    }
+
+    /// Start a tab with an explicit executable.
+    pub fn spawn(
+        &mut self,
+        shell: &Path,
+        size: TerminalSize,
+        scrollback_lines: usize,
+    ) -> Result<TerminalSessionId, TerminalSessionManagerError> {
+        self.ensure_capacity()?;
+        let runtime = TerminalRuntime::spawn(shell, size, scrollback_lines)?;
+        self.insert(runtime)
+    }
+
+    fn ensure_capacity(&self) -> Result<(), TerminalSessionManagerError> {
+        if self.tabs.len() >= MAX_TERMINAL_SESSIONS {
+            return Err(TerminalSessionManagerError::CapacityReached);
+        }
+        Ok(())
+    }
+
+    fn insert(
+        &mut self,
+        runtime: TerminalRuntime,
+    ) -> Result<TerminalSessionId, TerminalSessionManagerError> {
+        let next = self.next_id.checked_add(1)
+            .ok_or(TerminalSessionManagerError::IdentifierExhausted)?;
+        let id = TerminalSessionId(self.next_id);
+        self.next_id = next;
+        self.tabs.push(TerminalTab { id, runtime });
+        self.active = Some(id);
+        Ok(id)
+    }
+
+    /// Change the selected tab. Returns an error instead of silently
+    /// selecting a different tab when the supplied identity is stale.
+    pub fn activate(
+        &mut self,
+        id: TerminalSessionId,
+    ) -> Result<(), TerminalSessionManagerError> {
+        if !self.tabs.iter().any(|tab| tab.id == id) {
+            return Err(TerminalSessionManagerError::UnknownSession(id));
+        }
+        self.active = Some(id);
+        Ok(())
+    }
+
+    /// Gracefully close a tab and update active-tab selection.
+    ///
+    /// The tab remains managed if runtime shutdown reports an error, allowing
+    /// the caller to surface the failure and retry rather than losing access.
+    pub fn close(
+        &mut self,
+        id: TerminalSessionId,
+    ) -> Result<(), TerminalSessionManagerError> {
+        let index = self.tabs.iter().position(|tab| tab.id == id)
+            .ok_or(TerminalSessionManagerError::UnknownSession(id))?;
+
+        self.tabs[index].runtime.close()?;
+        self.tabs.remove(index);
+
+        if self.active == Some(id) {
+            self.active = self.tabs
+                .get(index)
+                .or_else(|| index.checked_sub(1).and_then(|previous| self.tabs.get(previous)))
+                .map(|tab| tab.id);
+        }
+        Ok(())
+    }
+
+    pub fn active_id(&self) -> Option<TerminalSessionId> {
+        self.active
+    }
+
+    pub fn len(&self) -> usize {
+        self.tabs.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.tabs.is_empty()
+    }
+
+    /// Tab identities in their current display order.
+    pub fn session_ids(&self) -> impl ExactSizeIterator<Item = TerminalSessionId> + '_ {
+        self.tabs.iter().map(|tab| tab.id)
+    }
+
+    pub fn get(&self, id: TerminalSessionId) -> Option<&TerminalRuntime> {
+        self.tabs.iter().find(|tab| tab.id == id).map(|tab| &tab.runtime)
+    }
+
+    pub fn get_mut(&mut self, id: TerminalSessionId) -> Option<&mut TerminalRuntime> {
+        self.tabs.iter_mut().find(|tab| tab.id == id).map(|tab| &mut tab.runtime)
+    }
+
+    pub fn active(&self) -> Option<&TerminalRuntime> {
+        self.active.and_then(|id| self.get(id))
+    }
+
+    pub fn active_mut(&mut self) -> Option<&mut TerminalRuntime> {
+        let id = self.active?;
+        self.get_mut(id)
+    }
+}
