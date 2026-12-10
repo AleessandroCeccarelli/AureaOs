@@ -96,7 +96,7 @@ La configurazione delle funzionalità Btrfs — inclusi sottovolumi, compression
 ## File Intelligence e dati locali
 Aurea File Intelligence resta il catalogo locale condiviso per Fides, Quaero e client autorizzati. Deve rispettare i permessi, essere incrementale, limitato nelle risorse e ricostruibile.
 
-SQLite resta il candidato principale per il database embedded, ma non è ancora una dipendenza runtime approvata finché FTS5, binding Rust, MSRV, linking, packaging e recupero non saranno verificati su Fedora e Fedora. I metadati scritti dall'utente restano separati dai dati d'indice ricostruibili.
+SQLite resta il candidato principale per il database embedded, ma non è ancora una dipendenza runtime approvata finché FTS5, binding Rust, MSRV, linking, packaging e recupero non saranno verificati su Fedora Linux 45. I metadati scritti dall'utente restano separati dai dati d'indice ricostruibili.
 
 La ricerca iniziale privilegia nome, percorso, MIME, metadati economici e testo indicizzato esplicitamente. Ricerca semantica/vettoriale ed estrazione tramite modelli sono livelli opzionali successivi, non prerequisiti.
 
