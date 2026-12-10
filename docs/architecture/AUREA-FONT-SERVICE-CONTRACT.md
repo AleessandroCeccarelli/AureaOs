@@ -229,3 +229,12 @@ The exact normalized manifests declare `rust-version = "1.98.1"` for both select
 The project's current workflow installs the stable Rust toolchain, but no workspace `rust-version` or pinned toolchain file is present at the inspected paths. Therefore the dependency's declared MSRV is a real compatibility gate; do not add it until AureaOS intentionally sets and verifies its supported compiler baseline. The package is a very recent release, so upstream's published HarfBuzz and Unicode bidi comparisons remain upstream claims, not AureaOS acceptance results.
 
 The core documents Noto Color Emoji's CBDT bitmap support through PNG strikes and COLRv0/v1 paint callbacks, while also documenting unsupported SVG glyphs, monochrome EBDT bitmaps and non-PNG sbix images. The seven-font AureaOS prototype must validate the exact installed Noto Color Emoji file and preserve renderer alpha/color semantics before this backend can be approved.
+
+
+## Cached grapheme coverage adapter — implementation slice
+
+The catalog-aware coverage contract is now wired to the parsed-face cache. `FontCoverageProvider` receives the immutable `FontCatalog` snapshot and a `FontFaceId`; it no longer accepts a detached face handle that could be paired with the wrong catalog generation. `CachedFontCoverage<P>` resolves that identity through `ParsedFaceCache<P>`, then delegates the complete grapheme string to the backend-neutral `ParsedFontFace` capability.
+
+This keeps parser types private, derives cache generation and face bytes from one catalog snapshot, and avoids reparsing the same face for every fallback query. The adapter exposes generation retirement and bounded-cache accounting without exposing the parsed backend object. Parser errors and cache-budget failures propagate as typed service errors.
+
+The new integration test verifies that repeated ZWJ-cluster coverage requests parse the face once, pass the whole grapheme through the parsed-face capability and reuse the cached object. Existing catalog fallback tests were updated to the catalog-aware provider signature. Tests remain authored but unexecuted; no font parser dependency has been selected.
