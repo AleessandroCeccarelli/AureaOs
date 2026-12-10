@@ -45,6 +45,7 @@ Le versioni italiane sono pensate per facilitare la collaborazione e la revision
 ## Sviluppo e manutenzione
 
 - [ISO Factory](ISO-FACTORY.md) — procedura per generare e verificare la ISO Live con Fedora e KIWI NG.
+- [Politica di manutenzione della documentazione](../development/DOCUMENTATION-MAINTENANCE.md) — fonte di verità, terminologia dello stato, gestione delle note storiche e parità italiano/inglese.
 
 Le traduzioni devono conservare significato, vincoli, terminologia e stato effettivo dei documenti originali. Non devono introdurre nuove decisioni né trasformare funzionalità pianificate o sperimentali in funzionalità completate.
 
