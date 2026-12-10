@@ -10,8 +10,10 @@
 use std::{convert::TryInto, time::Duration};
 
 use smithay_client_toolkit::{
-    compositor::{CompositorHandler, CompositorState, FrameCallbackData},
-    delegate_registry,
+    compositor::{CompositorHandler, CompositorState},
+    delegate_compositor, delegate_output, delegate_registry, delegate_shm, delegate_xdg_shell,
+    delegate_xdg_window,
+    output::{OutputHandler, OutputState},
     registry::{ProvidesRegistryState, RegistryState},
     registry_handlers,
     shell::{
@@ -21,7 +23,10 @@ use smithay_client_toolkit::{
         },
         WaylandSurface,
     },
-    shm::{slot::{Buffer, SlotPool}, Shm, ShmHandler},
+    shm::{
+        slot::{Buffer, SlotPool},
+        Shm, ShmHandler,
+    },
 };
 use smithay_client_toolkit::reexports::{
     calloop::EventLoop,
@@ -33,7 +38,9 @@ use smithay_client_toolkit::reexports::{
     },
 };
 
-use aurea_terminal_wayland::{APPLICATION_ID, DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_TITLE, DEFAULT_WINDOW_WIDTH};
+use aurea_terminal_wayland::{
+    APPLICATION_ID, DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_TITLE, DEFAULT_WINDOW_WIDTH,
+};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let connection = Connection::connect_to_env()?;
@@ -46,6 +53,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let compositor = CompositorState::bind(&globals, &qh)?;
     let xdg_shell = XdgShell::bind(&globals, &qh)?;
     let shm = Shm::bind(&globals, &qh)?;
+    let output_state = OutputState::new(&globals, &qh);
 
     let surface = compositor.create_surface(&qh);
     let window = xdg_shell.create_window(surface, WindowDecorations::RequestServer, &qh);
@@ -60,6 +68,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let mut app = TerminalWindow {
         registry_state: RegistryState::new(&globals),
+        output_state,
         shm,
         pool,
         buffer: None,
@@ -79,6 +88,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 struct TerminalWindow {
     registry_state: RegistryState,
+    output_state: OutputState,
     shm: Shm,
     pool: SlotPool,
     buffer: Option<Buffer>,
@@ -134,7 +144,8 @@ impl TerminalWindow {
         }
 
         self.window.wl_surface().damage_buffer(0, 0, width as i32, height as i32);
-        self.window.wl_surface().frame(qh, FrameCallbackData(self.window.wl_surface().clone()));
+        // SCTK 0.20 uses the surface itself as frame-callback user data.
+        self.window.wl_surface().frame(qh, self.window.wl_surface().clone());
         buffer.attach_to(self.window.wl_surface())?;
         self.buffer = Some(buffer);
         self.window.commit();
@@ -162,6 +173,16 @@ impl CompositorHandler for TerminalWindow {
     fn surface_leave(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_surface::WlSurface, _: &wl_output::WlOutput) {}
 }
 
+impl OutputHandler for TerminalWindow {
+    fn output_state(&mut self) -> &mut OutputState {
+        &mut self.output_state
+    }
+
+    fn new_output(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_output::WlOutput) {}
+    fn update_output(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_output::WlOutput) {}
+    fn output_destroyed(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_output::WlOutput) {}
+}
+
 impl WindowHandler for TerminalWindow {
     fn request_close(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &Window) {
         self.exit = true;
@@ -182,11 +203,14 @@ impl ShmHandler for TerminalWindow {
     fn shm_state(&mut self) -> &mut Shm { &mut self.shm }
 }
 
+delegate_compositor!(TerminalWindow);
+delegate_output!(TerminalWindow);
+delegate_shm!(TerminalWindow);
+delegate_xdg_shell!(TerminalWindow);
+delegate_xdg_window!(TerminalWindow);
 delegate_registry!(TerminalWindow);
 
 impl ProvidesRegistryState for TerminalWindow {
     fn registry(&mut self) -> &mut RegistryState { &mut self.registry_state }
-    registry_handlers![];
+    registry_handlers![OutputState,];
 }
-
-smithay_client_toolkit::delegate_dispatch2!(TerminalWindow);
