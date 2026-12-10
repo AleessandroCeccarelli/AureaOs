@@ -60,7 +60,7 @@ impl AureaCompositor {
             })
         };
 
-        let time = Clock::<Monotonic>::new().now().as_millis() as u32;
+        let time = Clock::<Monotonic>::new().now().as_millis();
         pointer.motion(
             self,
             focus,
@@ -147,7 +147,7 @@ impl AureaCompositor {
             })
         };
 
-        let time = Clock::<Monotonic>::new().now().as_millis() as u32;
+        let time = Clock::<Monotonic>::new().now().as_millis();
         pointer.motion(
             self,
             focus,
