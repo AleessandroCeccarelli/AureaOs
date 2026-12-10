@@ -180,3 +180,30 @@ A cmap-only implementation may prove scalar membership, but it cannot prove that
 ### Shared system contract
 
 The catalog is a system-level AureaOS service, not a Terminal feature. The compositor, shell and applications request the same immutable catalog generation and matching/fallback policy. The compositor and Terminal may use different renderer adapters, but they must receive consistent face identity and coverage decisions. Text insertion/composition and emoji catalog/recents remain in `aurea-text-services`; font inventory, face data, matching and fallback remain in `aurea-font-services`. No application may independently rescan the system font directories or silently create a competing font stack.
+
+
+## Backend research correction — 10 December 2026, current registry snapshot
+
+A fresh check of the live docs.rs pages and the normalized published Cargo manifests supersedes the earlier version notes in this document. The current published pages now resolve to **0.5.0**, released 9 December 2026, for `otf-fonts-core`, `otf-fonts-shape` and the umbrella `otf-fonts`. The 0.1.0 release remains in their version histories; it is not the current page version.
+
+The exact normalized 0.5.0 manifests declare **Rust 1.98.1** for both `otf-fonts-core` and `otf-fonts-shape`; the umbrella crate also declares 1.98.1. The workspace does not yet declare its own `rust-version`, and the project's CI toolchain must be checked against this requirement before any adoption. Treat 1.98.1 as the candidate's declared MSRV, not as a requirement for AureaOS until the workspace toolchain policy is deliberately updated.
+
+The 0.5.0 dependency graph is materially clearer:
+
+- `otf-fonts-core`: `read-fonts =0.47.0`, `skrifa =0.50.0`.
+- `otf-fonts-shape`: `harfrust =0.16.2`, `icu_properties ~2.4`, `icu_segmenter =2.4.0`, `otf-fonts-core ^0.5.0`, `read-fonts =0.47.0`, `unicode-bidi =0.3.18`.
+- The umbrella `otf-fonts` enables shaping, paragraph layout, complex-script dictionary data, subsetting and WOFF decoding by default. AureaOS should not adopt the umbrella defaults if only core parsing and shaping are required; direct leaf dependencies with explicit features would be more controlled, subject to the MSRV gate.
+
+The 0.5.0 core documentation additionally describes COLRv0/COLRv1 paint callbacks and CPAL palettes, plus PNG bitmap access for sbix and CBDT/CBLC emoji strikes. It explicitly does not read SVG glyphs, monochrome EBDT bitmaps or non-PNG sbix images. This is relevant to the installed Noto Color Emoji font, but actual font-file compatibility and renderer mapping still require a local prototype.
+
+The shaping documentation describes whole-grapheme font fallback, mixed-script itemization, UAX #9 bidi, visual runs and explicit missing-text reporting. Its published page reports comparisons with HarfBuzz and Unicode 18 bidi tests; these are upstream test claims and must not be presented as AureaOS verification.
+
+**Decision remains: candidate only, not selected.** The 0.5.0 release is very recent and declares a high Rust MSRV. The next acceptance gates are: establish AureaOS workspace MSRV/toolchain; inspect the exact 0.5.0 source and feature surface; build a small isolated prototype against the seven installed font assets; compare Latin, Arabic/Hebrew, combining sequences, CJK and emoji; validate Noto Color Emoji CBDT output; and measure memory and malformed-font behavior. No dependency is added until those gates pass.
+
+## Parsed face cache — implementation slice
+
+The backend-neutral service now includes `ParsedFaceCache<P>` and the `FontFaceParser` adapter seam. Cache keys combine `CatalogGeneration` and `FontFaceId`; parsed objects are immutable `Arc` values and remain backend-private. The cache has an explicit entry ceiling, parses outside the mutex, publishes results only after successful parsing, exposes generation-retention cleanup and reports lock poisoning/resource exhaustion as typed errors.
+
+Sequential requests for the same face/generation reuse the parsed object. Concurrent misses may perform duplicate parsing before one immutable result is published; this is intentional to avoid holding a global lock during expensive parser work. Cache capacity is hard-bounded; the caller must retire older generations before loading a new generation when capacity is reached. Existing `Arc` handles remain valid after cache retirement.
+
+Focused tests have been authored for same-generation reuse, generation invalidation, entry-budget enforcement, active-handle lifetime and zero-capacity rejection. They have not yet been executed. The parser implementation and third-party dependency remain deliberately unselected.
