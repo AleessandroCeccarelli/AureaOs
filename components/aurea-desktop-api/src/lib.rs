@@ -88,23 +88,28 @@ pub trait CompositorService: 'static {
     fn run(&mut self, shutdown: &ShutdownSignal) -> io::Result<()>;
 }
 
+/// Owned dependencies transferred to the compositor during initialization.
+///
+/// Keeping the creation contract in one value makes additions explicit and
+/// prevents the factory boundary from becoming a positional argument list.
+pub struct CompositorCreateInfo {
+    pub display_color: DisplayColorController,
+    pub dock_presentation: DockPresentationController,
+    pub interactions: DesktopInteractionSender,
+    pub touchpad_settings: std::sync::mpsc::Receiver<input::TouchpadSettingsCommand>,
+    pub pointer_settings: std::sync::mpsc::Receiver<input::PointerSettingsCommand>,
+    pub desktop_pointer_behavior: std::sync::mpsc::Receiver<input::DesktopPointerBehaviorCommand>,
+    pub tiling_settings: tiling::TilingSettingsController,
+    pub text_insertion: text_services::TextInsertionReceiver,
+    pub clipboard: std::sync::Arc<dyn clipboard::ClipboardProvider>,
+}
+
 /// Creates a compositor service.
 ///
 /// The factory can be transferred to the compositor worker thread.
 /// The service itself is created inside that thread. The display controller
 /// is shared with the shell and remains valid for the service lifetime.
 pub trait CompositorFactory: Send + Sync + 'static {
-    /// Initializes a compositor service with its shared display policy channel.
-    fn create(
-        &self,
-        display_color: DisplayColorController,
-        dock_presentation: DockPresentationController,
-        interactions: DesktopInteractionSender,
-        touchpad_settings: std::sync::mpsc::Receiver<input::TouchpadSettingsCommand>,
-        pointer_settings: std::sync::mpsc::Receiver<input::PointerSettingsCommand>,
-        desktop_pointer_behavior: std::sync::mpsc::Receiver<input::DesktopPointerBehaviorCommand>,
-        tiling_settings: tiling::TilingSettingsController,
-        text_insertion: text_services::TextInsertionReceiver,
-        clipboard: std::sync::Arc<dyn clipboard::ClipboardProvider>,
-    ) -> io::Result<Box<dyn CompositorService>>;
+    /// Initializes a compositor service with its shared desktop dependencies.
+    fn create(&self, info: CompositorCreateInfo) -> io::Result<Box<dyn CompositorService>>;
 }
