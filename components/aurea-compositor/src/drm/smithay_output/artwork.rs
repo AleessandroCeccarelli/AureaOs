@@ -190,9 +190,10 @@ impl SmithayDrmOutput {
                     revision: 1,
                     pixel_size: 64,
                 };
-                if !self.desktop_artwork_snapshots.contains_key(&selection_key) {
-                    self.desktop_artwork_snapshots
-                        .insert(selection_key, Some(selection_outline_snapshot()?));
+                if let std::collections::hash_map::Entry::Vacant(entry) =
+                    self.desktop_artwork_snapshots.entry(selection_key)
+                {
+                    entry.insert(Some(selection_outline_snapshot()?));
                 }
                 if let Some(selection) = self
                     .desktop_artwork_snapshots
@@ -241,10 +242,11 @@ impl SmithayDrmOutput {
             revision: 1,
             pixel_size: 256,
         };
-        if !self.desktop_artwork_snapshots.contains_key(&dim_key) {
-            self.desktop_artwork_snapshots
-                .insert(dim_key, Some(panel_dimmer_snapshot()?));
-        }
+        if let std::collections::hash_map::Entry::Vacant(entry) =
+                    self.desktop_artwork_snapshots.entry(dim_key)
+                {
+                    entry.insert(Some(panel_dimmer_snapshot()?));
+                }
         let dim = self
             .desktop_artwork_snapshots
             .get(&dim_key)
@@ -326,10 +328,10 @@ impl SmithayDrmOutput {
             ),
             pixel_size: texture_width,
         };
-        if !self.desktop_artwork_snapshots.contains_key(&key) {
-            self.desktop_artwork_snapshots.insert(
-                key,
-                Some(dock_surface_snapshot(
+        if let std::collections::hash_map::Entry::Vacant(entry) =
+                    self.desktop_artwork_snapshots.entry(key)
+                {
+                    entry.insert(Some(dock_surface_snapshot(
                     texture_width,
                     texture_height,
                     surface_rgb,
@@ -337,9 +339,8 @@ impl SmithayDrmOutput {
                     surface_opacity,
                     radius_x,
                     radius_y,
-                )?),
-            );
-        }
+                )?));
+                }
         let snapshot = self
             .desktop_artwork_snapshots
             .get(&key)
@@ -356,10 +357,10 @@ impl SmithayDrmOutput {
             revision: 1,
             pixel_size: texture_width,
         };
-        if !self.desktop_artwork_snapshots.contains_key(&shadow_key) {
-            self.desktop_artwork_snapshots.insert(
-                shadow_key,
-                Some(dock_surface_snapshot(
+        if let std::collections::hash_map::Entry::Vacant(entry) =
+                    self.desktop_artwork_snapshots.entry(shadow_key)
+                {
+                    entry.insert(Some(dock_surface_snapshot(
                     texture_width,
                     texture_height,
                     [0, 0, 0],
@@ -367,9 +368,8 @@ impl SmithayDrmOutput {
                     0.16,
                     radius_x,
                     radius_y,
-                )?),
-            );
-        }
+                )?));
+                }
         let shadow = self
             .desktop_artwork_snapshots
             .get(&shadow_key)
@@ -459,15 +459,14 @@ impl SmithayDrmOutput {
                 },
             pixel_size: 256,
         };
-        if !self.desktop_artwork_snapshots.contains_key(&content_key) {
-            self.desktop_artwork_snapshots.insert(
-                content_key,
-                Some(launcher_content_snapshot(
+        if let std::collections::hash_map::Entry::Vacant(entry) =
+                    self.desktop_artwork_snapshots.entry(content_key)
+                {
+                    entry.insert(Some(launcher_content_snapshot(
                     scene.context_menu_theme(),
                     scene.locale(),
-                )?),
-            );
-        }
+                )?));
+                }
         let content_snapshot = self
             .desktop_artwork_snapshots
             .get(&content_key)
@@ -537,16 +536,15 @@ impl SmithayDrmOutput {
 
             let label_key =
                 launcher_power_label_key(action, scene.context_menu_theme(), scene.locale());
-            if !self.desktop_artwork_snapshots.contains_key(&label_key) {
-                self.desktop_artwork_snapshots.insert(
-                    label_key,
-                    Some(launcher_power_label_snapshot(
+            if let std::collections::hash_map::Entry::Vacant(entry) =
+                    self.desktop_artwork_snapshots.entry(label_key)
+                {
+                    entry.insert(Some(launcher_power_label_snapshot(
                         action,
                         scene.context_menu_theme(),
                         scene.locale(),
-                    )?),
-                );
-            }
+                    )?));
+                }
             let label_snapshot = self
                 .desktop_artwork_snapshots
                 .get(&label_key)
@@ -600,10 +598,11 @@ impl SmithayDrmOutput {
                 revision: 1,
                 pixel_size: 256,
             };
-            if !self.desktop_artwork_snapshots.contains_key(&dim_key) {
-                self.desktop_artwork_snapshots
-                    .insert(dim_key, Some(panel_dimmer_snapshot()?));
-            }
+            if let std::collections::hash_map::Entry::Vacant(entry) =
+                    self.desktop_artwork_snapshots.entry(dim_key)
+                {
+                    entry.insert(Some(panel_dimmer_snapshot()?));
+                }
             let dim_snapshot = self
                 .desktop_artwork_snapshots
                 .get(&dim_key)
@@ -717,10 +716,10 @@ impl SmithayDrmOutput {
             revision: panel_revision,
             pixel_size: 256,
         };
-        if !self.desktop_artwork_snapshots.contains_key(&panel_key) {
-            self.desktop_artwork_snapshots.insert(
-                panel_key,
-                Some(overview_panel_snapshot(
+        if let std::collections::hash_map::Entry::Vacant(entry) =
+                    self.desktop_artwork_snapshots.entry(panel_key)
+                {
+                    entry.insert(Some(overview_panel_snapshot(
                     panel,
                     power_confirmation,
                     scene.context_menu_theme(),
@@ -733,9 +732,8 @@ impl SmithayDrmOutput {
                     scene.emoji_picker_selected_index(),
                     scene.emoji_picker_selected_variant_index(),
                     input_availability,
-                )?),
-            );
-        }
+                )?));
+                }
         let panel_snapshot = self
             .desktop_artwork_snapshots
             .get(&panel_key)
@@ -870,10 +868,11 @@ impl SmithayDrmOutput {
             revision: u64::from(workspace),
             pixel_size: 256,
         };
-        if !self.desktop_artwork_snapshots.contains_key(&key) {
-            self.desktop_artwork_snapshots
-                .insert(key, Some(workspace_number_snapshot(workspace)?));
-        }
+        if let std::collections::hash_map::Entry::Vacant(entry) =
+                    self.desktop_artwork_snapshots.entry(key)
+                {
+                    entry.insert(Some(workspace_number_snapshot(workspace)?));
+                }
         let snapshot = self
             .desktop_artwork_snapshots
             .get(&key)
@@ -1006,10 +1005,11 @@ impl SmithayDrmOutput {
                 revision: title_revision(title, index),
                 pixel_size: 320,
             };
-            if !self.desktop_artwork_snapshots.contains_key(&key) {
-                self.desktop_artwork_snapshots
-                    .insert(key, Some(snap_assist_title_snapshot(title)?));
-            }
+            if let std::collections::hash_map::Entry::Vacant(entry) =
+                    self.desktop_artwork_snapshots.entry(key)
+                {
+                    entry.insert(Some(snap_assist_title_snapshot(title)?));
+                }
             let snapshot = self
                 .desktop_artwork_snapshots
                 .get(&key)
@@ -1211,15 +1211,14 @@ impl SmithayDrmOutput {
             }
 
             let label_key = context_menu_labels_key(scene.context_menu_theme(), scene.locale());
-            if !self.desktop_artwork_snapshots.contains_key(&label_key) {
-                self.desktop_artwork_snapshots.insert(
-                    label_key,
-                    Some(context_menu_labels_snapshot(
+            if let std::collections::hash_map::Entry::Vacant(entry) =
+                    self.desktop_artwork_snapshots.entry(label_key)
+                {
+                    entry.insert(Some(context_menu_labels_snapshot(
                         scene.context_menu_theme(),
                         scene.locale(),
-                    )?),
-                );
-            }
+                    )?));
+                }
             let labels = self
                 .desktop_artwork_snapshots
                 .get(&label_key)
@@ -1258,10 +1257,11 @@ impl SmithayDrmOutput {
             revision: 1,
             pixel_size: 256,
         };
-        if !self.desktop_artwork_snapshots.contains_key(&key) {
-            self.desktop_artwork_snapshots
-                .insert(key, Some(workspace_transition_snapshot()?));
-        }
+        if let std::collections::hash_map::Entry::Vacant(entry) =
+                    self.desktop_artwork_snapshots.entry(key)
+                {
+                    entry.insert(Some(workspace_transition_snapshot()?));
+                }
         let snapshot = self
             .desktop_artwork_snapshots
             .get(&key)
