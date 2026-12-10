@@ -30,9 +30,17 @@ pub enum MissingGlyphPolicy {
     UsePrimaryMissingGlyph,
 }
 
-/// A successful face choice or an explicit missing-coverage outcome.
+/// Result of checking a complete grapheme against a face's character map.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CoverageStatus {
+    Covered,
+    Missing,
+    Unverified,
+}
+
+/// Face choice and explicit coverage knowledge for the requested cluster.
 #[derive(Debug, Clone)]
 pub struct FallbackResult {
     pub face: Option<FontFaceHandle>,
-    pub covers_complete_cluster: bool,
+    pub coverage: CoverageStatus,
 }
