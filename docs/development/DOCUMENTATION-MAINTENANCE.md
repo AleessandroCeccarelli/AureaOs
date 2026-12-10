@@ -168,3 +168,8 @@ The Human Interfaces design specifications remain specifications, not proof of c
 At this checkpoint the feature branch head is `07d269fd87dd3f35b79591be0d16365a57767fd0`. The branch contains 187 Markdown files and 190 Markdown/reStructuredText/plain-text files in the current inventory. `main` remains at `cbfe2c4e0e629e3a0c623b08146ae8cb58a0e584`; no changes were made to it. GitHub reports zero check runs for the current feature-branch head. This pass was documentation/source inspection only: no Cargo build/tests, CI run, KIWI build, ISO validation, QEMU boot or physical test was run.
 
 The repository-wide review is still open. Remaining work includes systematic relative-link and SPDX/provenance validation across all 187 Markdown files, verification of all remaining source-to-document claims and any bilingual counterparts, and a final cross-document consistency pass after the next implementation block. Do not mark the documentation audit complete until these checks have been performed.
+
+
+### Relative-link spot check — 10 December 2026
+
+A repository-tree-based relative-link check was run over 40 of the documents modified during this review, including the root README/technology/partnership files, the edited architecture and product specifications, the Italian companions, Human Interfaces asset guides, and the maintenance record. No broken relative file targets were found in that reviewed subset. This is not a full-repository link audit and does not validate external URLs or heading-anchor correctness. The remaining Markdown files still require the same check before the audit can be closed.
