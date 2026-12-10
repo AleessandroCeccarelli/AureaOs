@@ -10,7 +10,7 @@ use std::sync::mpsc;
 use std::thread::{self, JoinHandle};
 
 use aurea_desktop_api::{
-    CompositorFactory, ShutdownSignal,
+    CompositorCreateInfo, CompositorFactory, ShutdownSignal,
     desktop::DockPresentationController,
     desktop_interaction::desktop_interaction_channel,
     display::DisplayColorController,
@@ -111,17 +111,17 @@ fn run_with_shutdown_handler(
 
     let compositor_thread = thread::spawn(move || {
         // Create the compositor inside its owning thread.
-        let mut compositor = compositor_factory.create(
+        let mut compositor = compositor_factory.create(CompositorCreateInfo {
             display_color,
             dock_presentation,
-            interaction_sender,
-            touchpad_receiver,
-            pointer_receiver,
-            desktop_pointer_behavior_receiver,
+            interactions: interaction_sender,
+            touchpad_settings: touchpad_receiver,
+            pointer_settings: pointer_receiver,
+            desktop_pointer_behavior: desktop_pointer_behavior_receiver,
             tiling_settings,
-            text_insertion_receiver,
-            clipboard_service,
-        )?;
+            text_insertion: text_insertion_receiver,
+            clipboard: clipboard_service,
+        })?;
 
         // Transfer the private input-method capability before reporting readiness.
         let trusted_connection = compositor.take_trusted_input_method_connection();
