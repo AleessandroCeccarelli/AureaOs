@@ -255,3 +255,19 @@ HarfRust 0.16.2 is a lower-level alternative. Its 26 November 2026 release track
 Current decision: do not add either dependency in this slice. Prototype the direct HarfRust adapter first only after establishing the actual AureaOS compiler baseline. Keep the high-level `otf-fonts-shape` implementation as a behavioral reference for fallback and itemization. The prototype acceptance gate must include the exact installed Noto Sans variable, Noto Sans Symbols 2, Noto Sans Math, Noto Color Emoji and Source Code Pro files; combining sequences; variation selectors; regional-indicator flags; keycaps; emoji modifiers and ZWJ sequences; Arabic/Hebrew mixed with Latin; CJK; malformed font input; bounded allocation; and stable glyph-cluster byte ranges. Color emoji painting is a separate capability and must not be inferred from successful monochrome shaping.
 
 No dependency, lockfile change, or production renderer migration is authorized by this assessment.
+
+## Workspace Rust minimum supported version — decision, 10 December 2026
+
+**Decision: AureaOS workspace MSRV is Rust 1.85.0.** All workspace packages inherit this value through `workspace.package.rust-version`.
+
+Rationale:
+
+1. Rust 1.85.0 is the first stable compiler for the Rust 2024 edition, which the workspace packages use. Choosing an earlier compiler would contradict the edition declared by the project.
+2. The direct HarfRust 0.16.2 candidate declares Rust 1.85 or later, so this floor preserves the option to prototype the lower-level shaping engine without raising the project's baseline.
+3. The higher-level `otf-fonts-shape 0.5.0` declares Rust 1.98.1. It is therefore intentionally excluded from the production dependency set: adopting it would raise the minimum by more than thirteen releases without enough AureaOS-specific evidence to justify that cost.
+4. A minimum version is a compatibility promise, not a recommendation to build with an old compiler. Development and release CI continue to use current stable Rust; a separate pinned 1.85.0 job checks the declared floor.
+5. The MSRV may be raised only through an explicit architecture decision, after checking every workspace crate and dependency, updating this document and CI together, and recording the concrete benefit.
+
+This is a deliberate compatibility floor, not a claim that every target/dependency combination has already passed on 1.85.0. The pinned MSRV CI job is the acceptance gate. If the current locked dependency graph cannot compile at this floor, fix or pin the incompatible dependency where practical; raise the MSRV only if there is no reasonable compatible alternative. Do not silently let a transitive dependency raise the workspace baseline.
+
+The workspace root defines `workspace.package.rust-version = "1.85"`; each package inherits it using `rust-version.workspace = true`. The current stable CI remains the primary build/test environment, while the MSRV job is a compatibility guard.
