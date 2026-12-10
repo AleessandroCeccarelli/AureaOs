@@ -6,7 +6,6 @@ on:
   push:
     branches:
       - main
-      - feature/aurea-terminal-development
     paths:
       - "**/*.rs"
       - "**/Cargo.toml"
@@ -172,13 +171,7 @@ jobs:
 
       - name: Resolve and compile the workspace
         run: |
-          if [[ "$GITHUB_REF_NAME" == "main" ]]; then
-            cargo check --workspace --all-targets
-          else
-            # The compositor and desktop depend on the terminal-screen block,
-            # which is intentionally deferred until Clipboard is complete.
-            cargo check --locked -p aurea-desktop-api -p aurea-clipboard -p aurea-shell -p aurea-font-services --all-targets
-          fi
+          cargo check --workspace --all-targets
 
       - name: Preserve resolved Cargo lockfile for review
         if: always()
@@ -191,15 +184,7 @@ jobs:
 
       - name: Run the complete workspace test suite
         run: |
-          if [[ "$GITHUB_REF_NAME" == "main" ]]; then
-            cargo test --workspace --all-targets
-          else
-            cargo test --locked -p aurea-desktop-api
-            cargo test --locked -p aurea-clipboard
-            cargo test --locked -p aurea-shell
-            cargo test --locked -p aurea-font-services
-            cargo test --locked -p aurea-text-services
-          fi
+          cargo test --workspace --all-targets
 
       - name: Run Clippy across the complete workspace
         if: github.ref_name == 'main'
@@ -207,10 +192,4 @@ jobs:
 
       - name: Compile the native DRM/GLES compositor backend
         run: |
-          if [[ "$GITHUB_REF_NAME" == "main" ]]; then
-            cargo check --locked -p aurea-compositor --features drm
-          else
-            # The compositor currently depends on the deferred terminal-screen
-            # block; its DRM build is re-enabled when that block is completed.
-            echo "Deferred on the Clipboard feature branch."
-          fi
+          cargo check --locked -p aurea-compositor --features drm
