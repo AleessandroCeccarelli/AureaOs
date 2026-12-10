@@ -205,7 +205,7 @@ impl ClipboardService {
     fn next_id(&self) -> Result<ClipboardOfferId, ClipboardError> {
         let value = self
             .next_offer
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |current| {
+            .try_update(Ordering::AcqRel, Ordering::Acquire, |current| {
                 current.checked_add(1)
             })
             .map(|previous| previous + 1)
@@ -289,7 +289,7 @@ impl ClipboardService {
         let (sender, stream) = clipboard_read_stream();
         let transfer_id = self
             .next_transfer
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |current| {
+            .try_update(Ordering::AcqRel, Ordering::Acquire, |current| {
                 current.checked_add(1)
             })
             .map(|previous| previous + 1)
@@ -406,7 +406,7 @@ impl ClipboardProvider for ClipboardService {
     fn register_client(&self) -> Result<ClipboardClientId, ClipboardError> {
         let client_value = self
             .next_client
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |current| {
+            .try_update(Ordering::AcqRel, Ordering::Acquire, |current| {
                 current.checked_add(1)
             })
             .map(|previous| previous + 1)
