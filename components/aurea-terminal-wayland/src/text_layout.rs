@@ -18,6 +18,8 @@ pub const MAX_TEXT_RUN_CELLS: usize = 4096;
 pub const MAX_TEXT_RUN_BYTES: usize = 1024 * 1024;
 /// Maximum glyph images returned for one shaping run.
 pub const MAX_SHAPED_GLYPHS: usize = 16_384;
+/// Maximum combined bitmap storage returned for one shaping run (16 MiB).
+pub const MAX_SHAPED_RUN_BYTES: usize = 16 * 1024 * 1024;
 
 /// Text direction requested for a run. Auto delegates paragraph/run analysis
 /// to the backend; the terminal still owns the visual row and cell mapping.
@@ -70,7 +72,10 @@ pub fn build_text_runs(row: &crate::RenderRow, direction: TextDirection) -> Vec<
     let mut active_start = 0usize;
 
     for cell in &row.cells {
-        if cell.hidden || cell.width == aurea_terminal_screen::CellWidth::Continuation {
+        if cell.width == aurea_terminal_screen::CellWidth::Continuation {
+            continue;
+        }
+        if cell.hidden {
             if let Some(style) = active_style.take() {
                 runs.push(TextRun {
                     row: row.absolute_row,
@@ -219,6 +224,7 @@ impl ShapedTextRun {
             return Err(TextRunError::TooManyGlyphs);
         }
         let text_len = input.byte_len();
+        let mut bitmap_bytes = 0usize;
         for glyph in &self.glyphs {
             if glyph.cluster_start >= glyph.cluster_end || glyph.cluster_end > text_len
                 || input.cell_range_for_cluster(glyph.cluster_start, glyph.cluster_end).is_none()
@@ -226,6 +232,11 @@ impl ShapedTextRun {
                 return Err(TextRunError::InvalidClusterRange);
             }
             glyph.image.validate().map_err(|_| TextRunError::InvalidGlyphImage)?;
+            bitmap_bytes = bitmap_bytes.checked_add(glyph.image.pixels.len())
+                .ok_or(TextRunError::TooManyGlyphs)?;
+            if bitmap_bytes > MAX_SHAPED_RUN_BYTES {
+                return Err(TextRunError::TooManyGlyphs);
+            }
         }
         Ok(())
     }
