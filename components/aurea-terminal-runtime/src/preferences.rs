@@ -80,6 +80,25 @@ impl TerminalPreferences {
         true
     }
 
+    /// Increase the font size by one point, clamped to the supported range.
+    pub fn increase_font_size(&mut self) -> bool {
+        let next = self.font_size_tenths.saturating_add(10)
+            .min(MAX_TERMINAL_FONT_SIZE_TENTHS);
+        self.set_font_size_tenths(next)
+    }
+
+    /// Decrease the font size by one point, clamped to the supported range.
+    pub fn decrease_font_size(&mut self) -> bool {
+        let next = self.font_size_tenths.saturating_sub(10)
+            .max(MIN_TERMINAL_FONT_SIZE_TENTHS);
+        self.set_font_size_tenths(next)
+    }
+
+    /// Restore the application default font size.
+    pub fn reset_font_size(&mut self) -> bool {
+        self.set_font_size_tenths(120)
+    }
+
     pub const fn scrollback_lines(&self) -> usize {
         self.scrollback_lines
     }
