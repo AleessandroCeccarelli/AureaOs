@@ -21,7 +21,7 @@ use smithay_client_toolkit::{
         },
         WaylandSurface,
     },
-    shm::{slot::SlotPool, Shm, ShmHandler},
+    shm::{slot::{Buffer, SlotPool}, Shm, ShmHandler},
 };
 use smithay_client_toolkit::reexports::{
     calloop::EventLoop,
@@ -62,6 +62,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         registry_state: RegistryState::new(&globals),
         shm,
         pool,
+        buffer: None,
         window,
         width: initial_width,
         height: initial_height,
@@ -80,6 +81,7 @@ struct TerminalWindow {
     registry_state: RegistryState,
     shm: Shm,
     pool: SlotPool,
+    buffer: Option<Buffer>,
     window: Window,
     width: u32,
     height: u32,
@@ -98,12 +100,31 @@ impl TerminalWindow {
             return Err("terminal surface exceeds 64 MiB".into());
         }
 
-        let (buffer, canvas) = self.pool.create_buffer(
-            width as i32,
-            height as i32,
-            stride as i32,
-            wl_shm::Format::Argb8888,
-        )?;
+        if self.buffer.is_none() {
+            let (buffer, _) = self.pool.create_buffer(
+                width as i32,
+                height as i32,
+                stride as i32,
+                wl_shm::Format::Argb8888,
+            )?;
+            self.buffer = Some(buffer);
+        }
+
+        let buffer = self.buffer.as_ref().expect("buffer initialized");
+        let canvas = match self.pool.canvas(buffer) {
+            Some(canvas) => canvas,
+            None => {
+                let (replacement, canvas) = self.pool.create_buffer(
+                    width as i32,
+                    height as i32,
+                    stride as i32,
+                    wl_shm::Format::Argb8888,
+                )?;
+                self.buffer = Some(replacement);
+                self.pool.canvas(self.buffer.as_ref().expect("replacement buffer")) 
+                    .ok_or("new SHM buffer unexpectedly busy")?
+            }
+        };
         for pixel in canvas.chunks_exact_mut(4) {
             let rgba: &mut [u8; 4] = pixel.try_into()?;
             *rgba = [18, 19, 21, 255];
