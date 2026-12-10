@@ -48,6 +48,7 @@ jobs:
 
       - name: Format font cache and resolve MSRV-compatible dependencies
         run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           cargo fmt --all
           cargo generate-lockfile
           git add -- '*.rs' Cargo.lock
