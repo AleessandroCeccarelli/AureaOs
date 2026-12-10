@@ -129,3 +129,6 @@ La conversione `encode_frame` trasforma i pixel RGBA del renderer nell'ordine by
 ### Prima finestra Wayland nativa
 
 È stato aggiunto `src/main.rs`, entry point eseguibile del crate: connessione Wayland, binding SCTK di compositor/xdg-shell/SHM, creazione di `xdg_toplevel`, app-id Aurea Terminal, configure iniziale, primo buffer SHM e commit. La prima superficie è intenzionalmente una base scura opaca con accento blu, non ancora la UI completa. Non è ancora collegata al render plan o al renderer CPU; mancano input, font, menu, schede, chrome Fluent client-side e riuso buffer production-ready. Nessuna build o esecuzione è stata effettuata in questo passaggio.
+
+
+Il nuovo `frame_pipeline.rs` collega snapshot, viewport, palette di sistema/chiara/scura, render plan, renderer CPU e conversione SHM in un'unica pipeline tipizzata. Il backend tipografico resta iniettato: non è stato introdotto un rasterizzatore fittizio. L'host Wayland conserva ora il buffer SCTK e verifica `SlotPool::canvas` prima di riscriverlo; se il compositor lo sta ancora usando, crea un nuovo slot invece di sovrascrivere memoria attiva. La pipeline non è ancora invocata da `main.rs`, che presenta ancora il frame statico iniziale: manca la scelta e l'integrazione del motore font, poi il collegamento al controller PTY.
