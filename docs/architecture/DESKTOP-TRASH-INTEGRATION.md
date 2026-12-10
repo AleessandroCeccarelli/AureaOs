@@ -45,4 +45,4 @@ The desktop composition root supplies the initial visual Trash state to the comp
 
 ## Verification boundary
 
-The source path and Fedora packaging hook are implemented, but this document does not claim that a newly built ISO has been booted or that the artwork has been observed on physical hardware. CI and image validation must confirm the generated payload is present in the final SquashFS; a physical boot remains the final visual acceptance test.
+The source path and Fedora packaging hook are implemented. The AureaOS desktop was observed running on the target Lenovo on 7–8 December 2026, but the available record does not identify the exact ISO checksum/source commit or separately confirm that the Trash artwork, all scale variants and live state transitions were visually accepted. CI and image validation must confirm the generated payload is present in the final SquashFS; physical asset review remains the final visual acceptance test.
