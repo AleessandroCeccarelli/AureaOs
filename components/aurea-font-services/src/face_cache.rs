@@ -237,7 +237,7 @@ where
         grapheme: &str,
     ) -> FontServiceResult<CoverageStatus> {
         let parsed = self.cache.get_or_parse(catalog, face_id)?;
-        parsed.coverage(grapheme)
+        parsed.shape_cluster_coverage(grapheme)
     }
 }
 
@@ -396,7 +396,7 @@ mod tests {
     struct ParsedCoverageFace;
 
     impl ParsedFontFace for ParsedCoverageFace {
-        fn coverage(&self, grapheme: &str) -> FontServiceResult<CoverageStatus> {
+        fn shape_cluster_coverage(&self, grapheme: &str) -> FontServiceResult<CoverageStatus> {
             Ok(if grapheme == "👩‍💻" { CoverageStatus::Covered } else { CoverageStatus::Missing })
         }
     }
