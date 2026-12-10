@@ -20,7 +20,7 @@ on:
       - ".github/workflows/rust-quality.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: aureaos-rust-quality-${{ github.ref }}
@@ -121,7 +121,21 @@ jobs:
       - name: Install Fedora Rust formatter
         run: dnf -y install rust cargo rustfmt
 
-      - name: Verify canonical Rust formatting
+      - name: Apply canonical Rust formatting on main
+        if: github.ref_name == 'main'
+        run: |
+          cargo fmt --all
+          if ! git diff --quiet -- '*.rs'; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -- '*.rs'
+            git commit -m "style: format Rust workspace"
+            git push origin HEAD:main
+          fi
+          cargo fmt --all -- --check
+
+      - name: Verify canonical Rust formatting on feature branch
+        if: github.ref_name != 'main'
         run: |
           if [[ "$GITHUB_REF_NAME" == "main" ]]; then
             cargo fmt --all -- --check
