@@ -112,3 +112,21 @@ Before publishing a documentation change, verify:
 The current documentation pass has updated the project overview, product experience, Vision, Philosophy, technology principles, English and Italian roadmaps, the Italian project diary, Fedora base/ISO status, rendering pipeline, desktop interaction observations, Human Interfaces status, application catalog, Terminal architecture and app documentation, API component inventory, and development workflow.
 
 This is a focused correction pass, not a certification of all 189 text files. Remaining review areas include the complete architecture and security specifications, keyboard/input policies, media and display documents, third-party compatibility, dependency/license registers, per-component READMEs, Human Interfaces asset provenance, diagnostics, and the remaining Italian/English parity. Each area must be checked against its actual source/configuration before status is changed.
+
+
+### Additional review checkpoint — 10 December 2026
+
+Reviewed the current feature-branch documentation against the repository tree and the corresponding source/API declarations. The branch contained 187 Markdown files at this checkpoint; the 189 figure above refers to the broader Markdown/reStructuredText/text inventory and is not the Markdown-only count.
+
+Corrections committed during this checkpoint:
+- Replaced the obsolete project-identity claim that AureaOS had no bootable/visible desktop with the bounded 7–8 December Lenovo observation and its evidence limits.
+- Marked the corresponding no-image/no-desktop statements inside the initial architecture snapshot as historical rather than current.
+- Aligned the text/accessibility and application-API architecture with the actual status of `aurea-desktop-api`: evolving internal contracts and initial application-facing foundations, not a released stable SDK or production IPC service.
+- Updated the application catalog for the Lenovo desktop milestone, current Aurea Terminal backend work, and the distinction between intended and integrated Aurea Intelligence behavior.
+- Expanded the Desktop API README inventory to include Clipboard, accessibility, emoji, text services, notes, calendar and the other exported modules present in `src/lib.rs`.
+- Corrected a malformed literal newline in the application developer guide and removed duplicate entries from the test-coverage matrix.
+- Compared the Italian and English Aurea Terminal guides for the Clipboard bridge, preference model, semantic command catalog and shortcut map; the corresponding workflow/status statements are aligned.
+
+The reviewed changes were documentation-only. No Rust build, tests, KIWI build, ISO validation or physical-hardware test was run as part of this checkpoint. The feature-branch head at the end of these corrections was `0e12930be4330f4e7055b9a03971acbc99f829ae`; GitHub reported no check runs for that commit. These corrections do not certify the remaining Markdown files.
+
+The systematic review is still open for the full architecture/security set, keyboard/input policies, media/display specifications, third-party compatibility, dependency/license records, remaining component READMEs, Human Interfaces asset provenance, diagnostics and the remaining language parity. Continue from the exact branch head and record each reviewed document family; do not mark the repository-wide documentation pass complete until the full checklist has been exercised.
