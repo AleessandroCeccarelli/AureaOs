@@ -45,13 +45,22 @@ impl PtyPair {
         let master = unsafe { File::from_raw_fd(master_fd) };
         // SAFETY: openpty returned a distinct newly-owned slave descriptor.
         let slave = unsafe { File::from_raw_fd(slave_fd) };
-        Ok(Self { master, slave: Some(slave) })
+        Ok(Self {
+            master,
+            slave: Some(slave),
+        })
     }
 
-    pub(crate) fn master(&self) -> &File { &self.master }
-    pub(crate) fn slave(&self) -> &File { self.slave.as_ref().expect("PTY slave is closed") }
+    pub(crate) fn master(&self) -> &File {
+        &self.master
+    }
+    pub(crate) fn slave(&self) -> &File {
+        self.slave.as_ref().expect("PTY slave is closed")
+    }
 
-    pub(crate) fn close_slave(&mut self) { self.slave.take(); }
+    pub(crate) fn close_slave(&mut self) {
+        self.slave.take();
+    }
 
     pub fn resize(&self, size: TerminalSize) -> io::Result<()> {
         let window = libc::winsize {
@@ -61,13 +70,17 @@ impl PtyPair {
             ws_ypixel: size.pixel_height(),
         };
         // SAFETY: TIOCSWINSZ reads the provided winsize and does not retain it.
-        let result = unsafe {
-            libc::ioctl(self.master.as_raw_fd(), libc::TIOCSWINSZ, &window)
-        };
-        if result == -1 { Err(io::Error::last_os_error()) } else { Ok(()) }
+        let result = unsafe { libc::ioctl(self.master.as_raw_fd(), libc::TIOCSWINSZ, &window) };
+        if result == -1 {
+            Err(io::Error::last_os_error())
+        } else {
+            Ok(())
+        }
     }
 }
 
 impl AsRawFd for PtyPair {
-    fn as_raw_fd(&self) -> std::os::fd::RawFd { self.master.as_raw_fd() }
+    fn as_raw_fd(&self) -> std::os::fd::RawFd {
+        self.master.as_raw_fd()
+    }
 }

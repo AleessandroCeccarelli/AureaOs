@@ -707,10 +707,7 @@ impl AureaCompositor {
             .filter_map(|surface| {
                 let callbacks = with_states(&surface, |states| {
                     let mut attributes = states.cached_state.get::<SurfaceAttributes>();
-                    attributes
-                        .current()
-                        .frame_callbacks
-                        .to_vec()
+                    attributes.current().frame_callbacks.to_vec()
                 });
                 (!callbacks.is_empty()).then_some((surface, callbacks))
             })

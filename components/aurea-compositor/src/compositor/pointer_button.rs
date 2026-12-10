@@ -941,7 +941,10 @@ impl AureaCompositor {
             (f64::from(output.width()) * output_scale).round().max(1.0) as u32;
         let panel_height_physical =
             (f64::from(output.height()) * output_scale).round().max(1.0) as u32;
-        let panel_width = panel_width_physical.saturating_mul(3).saturating_div(4).clamp(1, 960);
+        let panel_width = panel_width_physical
+            .saturating_mul(3)
+            .saturating_div(4)
+            .clamp(1, 960);
         let panel_height = panel_width
             .saturating_mul(5)
             .saturating_div(8)

@@ -18,7 +18,7 @@ fn compositor_initializes_wayland_shared_memory_state() {
         interactions,
         aurea_desktop_api::desktop::DockPresentationController::new(),
         aurea_desktop_api::tiling::TilingSettingsController::default(),
-            None,
+        None,
     );
 
     // Construction registers the mandatory ARGB8888 and XRGB8888 wl_shm
@@ -36,7 +36,7 @@ fn render_scene_captures_the_shared_desktop_selection() {
         interactions.clone(),
         aurea_desktop_api::desktop::DockPresentationController::new(),
         aurea_desktop_api::tiling::TilingSettingsController::default(),
-            None,
+        None,
     );
 
     interactions

@@ -13,16 +13,16 @@ mod attributes;
 mod cell;
 mod color;
 mod cursor;
-mod grid;
 mod grapheme;
-mod metadata;
-mod screen;
-mod search;
-mod scrollback;
-mod selection;
-mod render_snapshot;
-mod palette;
+mod grid;
 mod layout;
+mod metadata;
+mod palette;
+mod render_snapshot;
+mod screen;
+mod scrollback;
+mod search;
+mod selection;
 mod text;
 mod viewport;
 
@@ -32,12 +32,15 @@ pub use color::TerminalColor;
 pub use cursor::Cursor;
 pub(crate) use grid::Grid;
 pub use grid::{GridError, MAX_GRID_CELLS};
+pub use layout::{
+    TerminalCellMetrics, TerminalCellPlacement, TerminalLayoutError, TerminalPixelRect,
+    TerminalRenderLayout,
+};
 pub use metadata::{Hyperlink, TerminalMetadata};
-pub use screen::TerminalScreen;
-pub use search::{SearchMatch, SearchPoint, SearchResults};
-pub use scrollback::{DEFAULT_SCROLLBACK_BYTE_BUDGET, Scrollback};
-pub use selection::{SelectionPoint, TerminalSelection};
-pub use render_snapshot::{TerminalRenderRow, TerminalRenderSnapshot};
 pub use palette::{ResolvedCellStyle, TerminalPalette, TerminalRgba};
-pub use layout::{TerminalCellMetrics, TerminalCellPlacement, TerminalLayoutError, TerminalPixelRect, TerminalRenderLayout};
+pub use render_snapshot::{TerminalRenderRow, TerminalRenderSnapshot};
+pub use screen::TerminalScreen;
+pub use scrollback::{DEFAULT_SCROLLBACK_BYTE_BUDGET, Scrollback};
+pub use search::{SearchMatch, SearchPoint, SearchResults};
+pub use selection::{SelectionPoint, TerminalSelection};
 pub use viewport::TerminalViewport;

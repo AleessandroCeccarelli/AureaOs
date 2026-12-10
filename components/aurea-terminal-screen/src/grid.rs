@@ -7,8 +7,8 @@
 
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
-use crate::{Cell, CellAttributes, CellWidth, Cursor, Scrollback};
 use crate::grapheme::extends_previous_grapheme;
+use crate::{Cell, CellAttributes, CellWidth, Cursor, Scrollback};
 
 /// Hard upper bound to avoid pathological allocations from terminal resize.
 pub const MAX_GRID_CELLS: usize = 1_000_000;
@@ -22,8 +22,12 @@ pub enum GridError {
 impl std::fmt::Display for GridError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::EmptyDimensions => formatter.write_str("terminal grid dimensions must be non-zero"),
-            Self::GridTooLarge => formatter.write_str("terminal grid exceeds the configured cell limit"),
+            Self::EmptyDimensions => {
+                formatter.write_str("terminal grid dimensions must be non-zero")
+            }
+            Self::GridTooLarge => {
+                formatter.write_str("terminal grid exceeds the configured cell limit")
+            }
         }
     }
 }
@@ -47,9 +51,13 @@ pub(crate) struct Grid {
 
 impl Grid {
     pub fn new(rows: usize, columns: usize, scrollback_lines: usize) -> Result<Self, GridError> {
-        if rows == 0 || columns == 0 { return Err(GridError::EmptyDimensions); }
+        if rows == 0 || columns == 0 {
+            return Err(GridError::EmptyDimensions);
+        }
         let count = rows.checked_mul(columns).ok_or(GridError::GridTooLarge)?;
-        if count > MAX_GRID_CELLS { return Err(GridError::GridTooLarge); }
+        if count > MAX_GRID_CELLS {
+            return Err(GridError::GridTooLarge);
+        }
         Ok(Self {
             rows,
             columns,
@@ -65,11 +73,19 @@ impl Grid {
         })
     }
 
-    pub fn rows(&self) -> usize { self.rows }
-    pub fn columns(&self) -> usize { self.columns }
-    pub fn cells(&self) -> &[Cell] { &self.cells }
+    pub fn rows(&self) -> usize {
+        self.rows
+    }
+    pub fn columns(&self) -> usize {
+        self.columns
+    }
+    pub fn cells(&self) -> &[Cell] {
+        &self.cells
+    }
 
-    fn index(&self, row: usize, column: usize) -> usize { row * self.columns + column }
+    fn index(&self, row: usize, column: usize) -> usize {
+        row * self.columns + column
+    }
 
     pub fn cell(&self, row: usize, column: usize) -> Option<&Cell> {
         (row < self.rows && column < self.columns).then(|| &self.cells[self.index(row, column)])
@@ -77,7 +93,9 @@ impl Grid {
 
     pub fn write_char(&mut self, character: char) {
         let char_width = UnicodeWidthChar::width(character).unwrap_or(1);
-        if self.previous_cell_column().and_then(|column| self.cell(self.cursor.row, column))
+        if self
+            .previous_cell_column()
+            .and_then(|column| self.cell(self.cursor.row, column))
             .is_some_and(|cell| extends_previous_grapheme(&cell.text, character))
         {
             self.append_to_previous(character);
@@ -112,7 +130,11 @@ impl Grid {
         let index = self.index(self.cursor.row, self.cursor.column);
         self.cells[index] = Cell {
             text: character.to_string(),
-            width: if width == 2 { CellWidth::Double } else { CellWidth::Single },
+            width: if width == 2 {
+                CellWidth::Double
+            } else {
+                CellWidth::Single
+            },
             attributes: self.attributes,
         };
         if width == 2 {
@@ -143,12 +165,20 @@ impl Grid {
     }
 
     fn append_to_previous(&mut self, character: char) {
-        let Some(column) = self.previous_cell_column() else { return; };
+        let Some(column) = self.previous_cell_column() else {
+            return;
+        };
         let row = self.cursor.row;
         let index = self.index(row, column);
-        if self.cells[index].width == CellWidth::Continuation { return; }
+        if self.cells[index].width == CellWidth::Continuation {
+            return;
+        }
 
-        let old_width = if self.cells[index].width == CellWidth::Double { 2 } else { 1 };
+        let old_width = if self.cells[index].width == CellWidth::Double {
+            2
+        } else {
+            1
+        };
         self.cells[index].text.push(character);
         let measured = UnicodeWidthStr::width(self.cells[index].text.as_str()).clamp(1, 2);
         let new_width = if measured == 2 { 2 } else { 1 };
@@ -250,7 +280,11 @@ impl Grid {
 
     pub fn move_cursor(&mut self, row: usize, column: usize) {
         let base = if self.origin_mode { self.scroll_top } else { 0 };
-        self.cursor.row = (base + row).min(if self.origin_mode { self.scroll_bottom } else { self.rows - 1 });
+        self.cursor.row = (base + row).min(if self.origin_mode {
+            self.scroll_bottom
+        } else {
+            self.rows - 1
+        });
         self.cursor.column = column.min(self.columns - 1);
         self.cursor.wrap_pending = false;
     }
@@ -261,7 +295,9 @@ impl Grid {
         self.move_cursor(row, column);
     }
 
-    pub fn save_cursor(&mut self) { self.saved_cursor = self.cursor; }
+    pub fn save_cursor(&mut self) {
+        self.saved_cursor = self.cursor;
+    }
     pub fn restore_cursor(&mut self) {
         self.cursor = self.saved_cursor;
         self.cursor.row = self.cursor.row.min(self.rows - 1);
@@ -281,11 +317,15 @@ impl Grid {
         self.move_cursor(0, 0);
     }
 
-    pub fn set_cursor_visible(&mut self, visible: bool) { self.cursor.visible = visible; }
+    pub fn set_cursor_visible(&mut self, visible: bool) {
+        self.cursor.visible = visible;
+    }
 
     pub fn set_wraparound(&mut self, enabled: bool) {
         self.wraparound = enabled;
-        if !enabled { self.cursor.wrap_pending = false; }
+        if !enabled {
+            self.cursor.wrap_pending = false;
+        }
     }
 
     pub fn scroll_up(&mut self, count: usize) {
@@ -295,7 +335,8 @@ impl Grid {
             let end = (self.scroll_top + 1) * columns;
             let insertion = self.scroll_bottom * columns;
             let removed: Vec<Cell> = self.cells.drain(start..end).collect();
-            self.cells.splice(insertion..insertion, vec![Cell::default(); columns]);
+            self.cells
+                .splice(insertion..insertion, vec![Cell::default(); columns]);
             if self.scroll_top == 0 && self.scroll_bottom == self.rows - 1 {
                 self.scrollback.push(removed);
             }
@@ -307,7 +348,10 @@ impl Grid {
             let start = self.scroll_bottom * self.columns;
             let end = (self.scroll_bottom + 1) * self.columns;
             self.cells.drain(start..end);
-            self.cells.splice(self.scroll_top * self.columns..self.scroll_top * self.columns, vec![Cell::default(); self.columns]);
+            self.cells.splice(
+                self.scroll_top * self.columns..self.scroll_top * self.columns,
+                vec![Cell::default(); self.columns],
+            );
         }
     }
 
@@ -337,10 +381,18 @@ impl Grid {
     pub fn erase_display(&mut self, mode: u16) {
         let cursor = self.index(self.cursor.row, self.cursor.column);
         match mode {
-            1 => for index in 0..=cursor { self.cells[index] = Cell::blank(self.attributes); },
+            1 => {
+                for index in 0..=cursor {
+                    self.cells[index] = Cell::blank(self.attributes);
+                }
+            }
             2 => self.cells.fill(Cell::blank(self.attributes)),
             3 => self.scrollback.clear(),
-            _ => for index in cursor..self.cells.len() { self.cells[index] = Cell::blank(self.attributes); },
+            _ => {
+                for index in cursor..self.cells.len() {
+                    self.cells[index] = Cell::blank(self.attributes);
+                }
+            }
         }
     }
 
@@ -351,9 +403,13 @@ impl Grid {
     /// preserve the left side of each row; text reflow is deliberately left to
     /// a future logical-line model rather than guessed from physical cells.
     pub fn resize(&mut self, rows: usize, columns: usize) -> Result<(), GridError> {
-        if rows == 0 || columns == 0 { return Err(GridError::EmptyDimensions); }
+        if rows == 0 || columns == 0 {
+            return Err(GridError::EmptyDimensions);
+        }
         let count = rows.checked_mul(columns).ok_or(GridError::GridTooLarge)?;
-        if count > MAX_GRID_CELLS { return Err(GridError::GridTooLarge); }
+        if count > MAX_GRID_CELLS {
+            return Err(GridError::GridTooLarge);
+        }
 
         let removed_rows = self.rows.saturating_sub(rows);
         for row in 0..removed_rows {
@@ -392,7 +448,11 @@ impl Grid {
         self.cursor.row = self.cursor.row.saturating_sub(removed_rows).min(rows - 1);
         self.cursor.column = self.cursor.column.min(columns - 1);
         self.cursor.wrap_pending = false;
-        self.saved_cursor.row = self.saved_cursor.row.saturating_sub(removed_rows).min(rows - 1);
+        self.saved_cursor.row = self
+            .saved_cursor
+            .row
+            .saturating_sub(removed_rows)
+            .min(rows - 1);
         self.saved_cursor.column = self.saved_cursor.column.min(columns - 1);
         self.saved_cursor.wrap_pending = false;
         self.scroll_top = 0;
@@ -412,7 +472,6 @@ impl Grid {
         self.scroll_bottom = self.rows - 1;
     }
 }
-
 
 #[cfg(test)]
 mod resize_tests {

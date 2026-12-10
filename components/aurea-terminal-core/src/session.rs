@@ -10,9 +10,9 @@ use std::os::unix::process::CommandExt;
 use std::path::Path;
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::mpsc::{self, Receiver, SyncSender, TrySendError};
+use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
-use std::sync::{Arc, Mutex};
 
 use crate::{PtyPair, SessionError, SessionResult, TerminalGeometry, TerminalSize};
 
@@ -84,7 +84,8 @@ impl TerminalSession {
         let master_writer = pty.master().try_clone()?;
 
         let mut command = Command::new(shell);
-        command.arg("-l")
+        command
+            .arg("-l")
             .env("TERM", "xterm-256color")
             .env("COLORTERM", "truecolor")
             .env("AUREA_TERMINAL", "1")
@@ -121,20 +122,34 @@ impl TerminalSession {
             return Err(SessionError::Io(error));
         }
 
-        Ok(Self { child: Some(child), exit_status: None, pty, input: Some(input), output, output_tx, closed: false })
+        Ok(Self {
+            child: Some(child),
+            exit_status: None,
+            pty,
+            input: Some(input),
+            output,
+            output_tx,
+            closed: false,
+        })
     }
 
     /// Queue input without blocking the graphical event loop.
     pub fn send_input(&self, bytes: &[u8]) -> SessionResult<()> {
-        if self.closed { return Err(SessionError::SessionClosed); }
+        if self.closed {
+            return Err(SessionError::SessionClosed);
+        }
         if bytes.len() > MAX_INPUT_CHUNK_BYTES {
             return Err(SessionError::InputTooLarge {
                 actual: bytes.len(),
                 maximum: MAX_INPUT_CHUNK_BYTES,
             });
         }
-        if bytes.is_empty() { return Ok(()); }
-        let Some(input) = self.input.as_ref() else { return Err(SessionError::SessionClosed); };
+        if bytes.is_empty() {
+            return Ok(());
+        }
+        let Some(input) = self.input.as_ref() else {
+            return Err(SessionError::SessionClosed);
+        };
         match input.try_send(bytes.to_vec()) {
             Ok(()) => Ok(()),
             Err(TrySendError::Full(_)) => Err(SessionError::InputQueueFull),
@@ -149,7 +164,9 @@ impl TerminalSession {
 
     /// Propagate the new character-grid and pixel dimensions to the PTY.
     pub fn resize(&self, size: TerminalSize) -> SessionResult<()> {
-        if self.closed { return Err(SessionError::SessionClosed); }
+        if self.closed {
+            return Err(SessionError::SessionClosed);
+        }
         self.pty.resize(size)?;
         Ok(())
     }
@@ -193,7 +210,9 @@ impl TerminalSession {
     /// A dedicated reaper owns the child after this call and performs bounded
     /// SIGHUP → SIGTERM → SIGKILL escalation before reaping it.
     pub fn close(&mut self) -> SessionResult<()> {
-        if self.closed { return Ok(()); }
+        if self.closed {
+            return Ok(());
+        }
         self.closed = true;
         self.finish_input();
 
@@ -204,7 +223,7 @@ impl TerminalSession {
             Ok(Some(status)) => {
                 self.exit_status = Some(status);
                 return Ok(());
-            },
+            }
             Ok(None) => {}
             Err(error) => {
                 self.child = Some(child);
@@ -220,7 +239,8 @@ impl TerminalSession {
         let worker = thread::Builder::new()
             .name("aurea-terminal-reaper".into())
             .spawn(move || {
-                let Some(mut child) = worker_slot.lock().ok().and_then(|mut slot| slot.take()) else {
+                let Some(mut child) = worker_slot.lock().ok().and_then(|mut slot| slot.take())
+                else {
                     return;
                 };
                 reap_child(&mut child, &exit_tx);
@@ -300,7 +320,10 @@ fn spawn_output_worker(mut reader: File, output: SyncSender<SessionEvent>) -> io
                         break;
                     }
                     Ok(length) => {
-                        if output.send(SessionEvent::Output(buffer[..length].to_vec())).is_err() {
+                        if output
+                            .send(SessionEvent::Output(buffer[..length].to_vec()))
+                            .is_err()
+                        {
                             break;
                         }
                     }
@@ -330,7 +353,9 @@ fn spawn_input_worker(
         .spawn(move || {
             while let Ok(bytes) = input.recv() {
                 if let Err(error) = writer.write_all(&bytes) {
-                    if error.raw_os_error() == Some(libc::EIO) { break; }
+                    if error.raw_os_error() == Some(libc::EIO) {
+                        break;
+                    }
                     let _ = events.send(SessionEvent::InputError(error.to_string()));
                     break;
                 }

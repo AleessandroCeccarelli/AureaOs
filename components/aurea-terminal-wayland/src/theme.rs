@@ -21,11 +21,21 @@ pub struct Color {
 
 impl Color {
     pub const fn rgb(red: u8, green: u8, blue: u8) -> Self {
-        Self { red, green, blue, alpha: 255 }
+        Self {
+            red,
+            green,
+            blue,
+            alpha: 255,
+        }
     }
 
     pub const fn rgba(red: u8, green: u8, blue: u8, alpha: u8) -> Self {
-        Self { red, green, blue, alpha }
+        Self {
+            red,
+            green,
+            blue,
+            alpha,
+        }
     }
 }
 

@@ -22,10 +22,9 @@ use std::{
 };
 
 use aurea_desktop_api::clipboard::{
-    CLIPBOARD_TRANSFER_IDLE_TIMEOUT, ClipboardError, ClipboardMimeType,
-    ClipboardReadStream, ClipboardTransferEvent, ClipboardTransferSender, ClipboardWriteOffer,
-    ClipboardWriteSource, MAX_CLIPBOARD_CHUNK_BYTES, MAX_CLIPBOARD_MIME_TYPES,
-    MAX_CLIPBOARD_TRANSFER_BYTES,
+    CLIPBOARD_TRANSFER_IDLE_TIMEOUT, ClipboardError, ClipboardMimeType, ClipboardReadStream,
+    ClipboardTransferEvent, ClipboardTransferSender, ClipboardWriteOffer, ClipboardWriteSource,
+    MAX_CLIPBOARD_CHUNK_BYTES, MAX_CLIPBOARD_MIME_TYPES, MAX_CLIPBOARD_TRANSFER_BYTES,
 };
 use smithay::{
     delegate_data_device,

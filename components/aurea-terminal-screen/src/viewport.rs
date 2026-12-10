@@ -20,11 +20,17 @@ pub struct TerminalViewport {
 }
 
 impl TerminalViewport {
-    pub fn new() -> Self { Self::default() }
+    pub fn new() -> Self {
+        Self::default()
+    }
 
-    pub fn rows_from_bottom(&self) -> usize { self.rows_from_bottom }
+    pub fn rows_from_bottom(&self) -> usize {
+        self.rows_from_bottom
+    }
 
-    pub fn is_following_output(&self) -> bool { self.rows_from_bottom == 0 }
+    pub fn is_following_output(&self) -> bool {
+        self.rows_from_bottom == 0
+    }
 
     /// Scroll toward older output. The offset is clamped to available history.
     pub fn scroll_up(&mut self, count: usize, total_rows: usize, viewport_rows: usize) {
@@ -69,18 +75,15 @@ impl TerminalViewport {
 
     /// Reveal a search match using oldest-first combined history coordinates.
     /// The matched row is placed near the viewport bottom to preserve preceding context.
-    pub fn reveal_match(
-        &mut self,
-        found: &SearchMatch,
-        total_rows: usize,
-        viewport_rows: usize,
-    ) {
+    pub fn reveal_match(&mut self, found: &SearchMatch, total_rows: usize, viewport_rows: usize) {
         self.scroll_to_row(found.start.row, total_rows, viewport_rows);
     }
 
     /// Re-clamp after scrollback eviction, resize, or a clear operation.
     pub fn clamp(&mut self, total_rows: usize, viewport_rows: usize) {
-        self.rows_from_bottom = self.rows_from_bottom.min(total_rows.saturating_sub(viewport_rows));
+        self.rows_from_bottom = self
+            .rows_from_bottom
+            .min(total_rows.saturating_sub(viewport_rows));
     }
 }
 

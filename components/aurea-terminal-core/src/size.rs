@@ -28,22 +28,42 @@ impl TerminalSize {
         if rows == 0 || columns == 0 {
             return None;
         }
-        Some(Self { rows, columns, pixel_width, pixel_height })
+        Some(Self {
+            rows,
+            columns,
+            pixel_width,
+            pixel_height,
+        })
     }
 
     /// Creates the standard initial 80×24 terminal grid.
     pub const fn default_grid() -> Self {
-        Self { rows: DEFAULT_ROWS, columns: DEFAULT_COLUMNS, pixel_width: 0, pixel_height: 0 }
+        Self {
+            rows: DEFAULT_ROWS,
+            columns: DEFAULT_COLUMNS,
+            pixel_width: 0,
+            pixel_height: 0,
+        }
     }
 
-    pub const fn rows(self) -> u16 { self.rows }
-    pub const fn columns(self) -> u16 { self.columns }
-    pub const fn pixel_width(self) -> u16 { self.pixel_width }
-    pub const fn pixel_height(self) -> u16 { self.pixel_height }
+    pub const fn rows(self) -> u16 {
+        self.rows
+    }
+    pub const fn columns(self) -> u16 {
+        self.columns
+    }
+    pub const fn pixel_width(self) -> u16 {
+        self.pixel_width
+    }
+    pub const fn pixel_height(self) -> u16 {
+        self.pixel_height
+    }
 }
 
 impl Default for TerminalSize {
-    fn default() -> Self { Self::default_grid() }
+    fn default() -> Self {
+        Self::default_grid()
+    }
 }
 
 #[cfg(test)]

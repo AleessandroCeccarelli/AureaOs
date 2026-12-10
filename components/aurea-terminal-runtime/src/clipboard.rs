@@ -12,12 +12,12 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use aurea_terminal_screen::{TerminalScreen, TerminalSelection};
 use aurea_desktop_api::clipboard::{
     ClipboardError, ClipboardMimeType, ClipboardProvider, ClipboardReadStream,
-    ClipboardTransferEvent, ClipboardTransferSender, ClipboardWriteOffer,
-    ClipboardWriteSource, MAX_CLIPBOARD_CHUNK_BYTES,
+    ClipboardTransferEvent, ClipboardTransferSender, ClipboardWriteOffer, ClipboardWriteSource,
+    MAX_CLIPBOARD_CHUNK_BYTES,
 };
+use aurea_terminal_screen::{TerminalScreen, TerminalSelection};
 
 /// Maximum clipboard text Aurea Terminal will collect for one paste.
 pub const MAX_TERMINAL_CLIPBOARD_TEXT_BYTES: usize = 16 * 1024 * 1024;
@@ -139,15 +139,16 @@ impl TerminalClipboard {
         loop {
             match stream.recv_timeout(TERMINAL_CLIPBOARD_READ_TIMEOUT) {
                 Ok(ClipboardTransferEvent::Chunk(chunk)) => {
-                    let next_len = bytes.len().checked_add(chunk.len())
+                    let next_len = bytes
+                        .len()
+                        .checked_add(chunk.len())
                         .filter(|length| *length <= MAX_TERMINAL_CLIPBOARD_TEXT_BYTES)
                         .ok_or(ClipboardError::TransferTooLarge)?;
                     bytes.reserve(next_len.saturating_sub(bytes.len()));
                     bytes.extend_from_slice(&chunk);
                 }
                 Ok(ClipboardTransferEvent::Finished) => {
-                    return String::from_utf8(bytes)
-                        .map_err(|_| ClipboardError::TransportFailure);
+                    return String::from_utf8(bytes).map_err(|_| ClipboardError::TransportFailure);
                 }
                 Ok(ClipboardTransferEvent::Failed(error)) => return Err(error),
                 Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {

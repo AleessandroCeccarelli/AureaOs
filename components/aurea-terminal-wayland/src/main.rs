@@ -9,6 +9,15 @@
 
 use std::{convert::TryInto, time::Duration};
 
+use smithay_client_toolkit::reexports::{
+    calloop::EventLoop,
+    calloop_wayland_source::WaylandSource,
+    client::{
+        Connection, QueueHandle,
+        globals::registry_queue_init,
+        protocol::{wl_output, wl_shm, wl_surface},
+    },
+};
 use smithay_client_toolkit::{
     compositor::{CompositorHandler, CompositorState},
     delegate_compositor, delegate_output, delegate_registry, delegate_shm, delegate_xdg_shell,
@@ -17,24 +26,15 @@ use smithay_client_toolkit::{
     registry::{ProvidesRegistryState, RegistryState},
     registry_handlers,
     shell::{
-        xdg::{
-            window::{Window, WindowConfigure, WindowDecorations, WindowHandler},
-            XdgShell,
-        },
         WaylandSurface,
+        xdg::{
+            XdgShell,
+            window::{Window, WindowConfigure, WindowDecorations, WindowHandler},
+        },
     },
     shm::{
-        slot::{Buffer, SlotPool},
         Shm, ShmHandler,
-    },
-};
-use smithay_client_toolkit::reexports::{
-    calloop::EventLoop,
-    calloop_wayland_source::WaylandSource,
-    client::{
-        globals::registry_queue_init,
-        protocol::{wl_output, wl_shm, wl_surface},
-        Connection, QueueHandle,
+        slot::{Buffer, SlotPool},
     },
 };
 
@@ -143,9 +143,13 @@ impl TerminalWindow {
             }
         }
 
-        self.window.wl_surface().damage_buffer(0, 0, width as i32, height as i32);
+        self.window
+            .wl_surface()
+            .damage_buffer(0, 0, width as i32, height as i32);
         // SCTK 0.20 uses the surface itself as frame-callback user data.
-        self.window.wl_surface().frame(qh, self.window.wl_surface().clone());
+        self.window
+            .wl_surface()
+            .frame(qh, self.window.wl_surface().clone());
         buffer.attach_to(self.window.wl_surface())?;
         self.buffer = Some(buffer);
         self.window.commit();
@@ -155,11 +159,23 @@ impl TerminalWindow {
 }
 
 impl CompositorHandler for TerminalWindow {
-    fn scale_factor_changed(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_surface::WlSurface, _: i32) {
+    fn scale_factor_changed(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wl_surface::WlSurface,
+        _: i32,
+    ) {
         self.redraw = true;
     }
 
-    fn transform_changed(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_surface::WlSurface, _: wl_output::Transform) {
+    fn transform_changed(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wl_surface::WlSurface,
+        _: wl_output::Transform,
+    ) {
         self.redraw = true;
     }
 
@@ -169,8 +185,22 @@ impl CompositorHandler for TerminalWindow {
         }
     }
 
-    fn surface_enter(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_surface::WlSurface, _: &wl_output::WlOutput) {}
-    fn surface_leave(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_surface::WlSurface, _: &wl_output::WlOutput) {}
+    fn surface_enter(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wl_surface::WlSurface,
+        _: &wl_output::WlOutput,
+    ) {
+    }
+    fn surface_leave(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wl_surface::WlSurface,
+        _: &wl_output::WlOutput,
+    ) {
+    }
 }
 
 impl OutputHandler for TerminalWindow {
@@ -188,9 +218,26 @@ impl WindowHandler for TerminalWindow {
         self.exit = true;
     }
 
-    fn configure(&mut self, _: &Connection, qh: &QueueHandle<Self>, _: &Window, configure: WindowConfigure, _: u32) {
-        self.width = configure.new_size.0.map(|v| v.get()).unwrap_or(DEFAULT_WINDOW_WIDTH).max(560);
-        self.height = configure.new_size.1.map(|v| v.get()).unwrap_or(DEFAULT_WINDOW_HEIGHT).max(360);
+    fn configure(
+        &mut self,
+        _: &Connection,
+        qh: &QueueHandle<Self>,
+        _: &Window,
+        configure: WindowConfigure,
+        _: u32,
+    ) {
+        self.width = configure
+            .new_size
+            .0
+            .map(|v| v.get())
+            .unwrap_or(DEFAULT_WINDOW_WIDTH)
+            .max(560);
+        self.height = configure
+            .new_size
+            .1
+            .map(|v| v.get())
+            .unwrap_or(DEFAULT_WINDOW_HEIGHT)
+            .max(360);
         self.configured = true;
         self.redraw = true;
         if self.draw(qh).is_err() {
@@ -200,7 +247,9 @@ impl WindowHandler for TerminalWindow {
 }
 
 impl ShmHandler for TerminalWindow {
-    fn shm_state(&mut self) -> &mut Shm { &mut self.shm }
+    fn shm_state(&mut self) -> &mut Shm {
+        &mut self.shm
+    }
 }
 
 delegate_compositor!(TerminalWindow);
@@ -211,6 +260,8 @@ delegate_xdg_window!(TerminalWindow);
 delegate_registry!(TerminalWindow);
 
 impl ProvidesRegistryState for TerminalWindow {
-    fn registry(&mut self) -> &mut RegistryState { &mut self.registry_state }
+    fn registry(&mut self) -> &mut RegistryState {
+        &mut self.registry_state
+    }
     registry_handlers![OutputState,];
 }

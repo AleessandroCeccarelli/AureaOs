@@ -25,11 +25,19 @@ pub struct Cell {
 
 impl Cell {
     pub fn blank(attributes: CellAttributes) -> Self {
-        Self { text: String::from(" "), width: CellWidth::Single, attributes }
+        Self {
+            text: String::from(" "),
+            width: CellWidth::Single,
+            attributes,
+        }
     }
 
     pub fn continuation(attributes: CellAttributes) -> Self {
-        Self { text: String::new(), width: CellWidth::Continuation, attributes }
+        Self {
+            text: String::new(),
+            width: CellWidth::Continuation,
+            attributes,
+        }
     }
 }
 

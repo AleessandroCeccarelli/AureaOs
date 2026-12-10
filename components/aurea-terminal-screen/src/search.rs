@@ -33,26 +33,45 @@ pub struct SearchResults {
 }
 
 impl SearchResults {
-    pub fn query(&self) -> &str { &self.query }
-    pub fn matches(&self) -> &[SearchMatch] { &self.matches }
+    pub fn query(&self) -> &str {
+        &self.query
+    }
+    pub fn matches(&self) -> &[SearchMatch] {
+        &self.matches
+    }
     pub fn current(&self) -> Option<&SearchMatch> {
         self.current.and_then(|index| self.matches.get(index))
     }
-    pub fn current_index(&self) -> Option<usize> { self.current }
-    pub fn is_empty(&self) -> bool { self.matches.is_empty() }
+    pub fn current_index(&self) -> Option<usize> {
+        self.current
+    }
+    pub fn is_empty(&self) -> bool {
+        self.matches.is_empty()
+    }
 
     /// Advance to the next match, wrapping from the last to the first.
     pub fn next_match(&mut self) -> Option<&SearchMatch> {
-        if self.matches.is_empty() { return None; }
-        self.current = Some(self.current.map_or(0, |index| (index + 1) % self.matches.len()));
+        if self.matches.is_empty() {
+            return None;
+        }
+        self.current = Some(
+            self.current
+                .map_or(0, |index| (index + 1) % self.matches.len()),
+        );
         self.current()
     }
 
     /// Move to the previous match, wrapping from the first to the last.
     pub fn previous_match(&mut self) -> Option<&SearchMatch> {
-        if self.matches.is_empty() { return None; }
+        if self.matches.is_empty() {
+            return None;
+        }
         self.current = Some(self.current.map_or(self.matches.len() - 1, |index| {
-            if index == 0 { self.matches.len() - 1 } else { index - 1 }
+            if index == 0 {
+                self.matches.len() - 1
+            } else {
+                index - 1
+            }
         }));
         self.current()
     }
@@ -69,28 +88,49 @@ impl TerminalScreen {
             matches: Vec::new(),
             current: None,
         };
-        if query.is_empty() { return results; }
+        if query.is_empty() {
+            return results;
+        }
 
-        let needle = if case_sensitive { query.to_owned() } else { query.chars().flat_map(char::to_lowercase).collect() };
-        if needle.is_empty() { return results; }
+        let needle = if case_sensitive {
+            query.to_owned()
+        } else {
+            query.chars().flat_map(char::to_lowercase).collect()
+        };
+        if needle.is_empty() {
+            return results;
+        }
 
-        for (row, cells) in self.scrollback().iter()
+        for (row, cells) in self
+            .scrollback()
+            .iter()
             .chain(self.cells().chunks(self.columns()))
             .enumerate()
         {
             let (line, byte_to_column) = normalized_line(cells, case_sensitive);
-            if needle.len() > line.len() { continue; }
+            if needle.len() > line.len() {
+                continue;
+            }
 
             // Start at every UTF-8 character boundary so overlapping matches
             // (for example, `ana` in `banana`) are retained.
-            for (offset, _) in line.char_indices().filter(|(offset, _)| line[*offset..].starts_with(&needle)) {
+            for (offset, _) in line
+                .char_indices()
+                .filter(|(offset, _)| line[*offset..].starts_with(&needle))
+            {
                 let end_offset = offset + needle.len() - 1;
                 if let (Some(&start_column), Some(&end_column)) =
                     (byte_to_column.get(offset), byte_to_column.get(end_offset))
                 {
                     results.matches.push(SearchMatch {
-                        start: SearchPoint { row, column: start_column },
-                        end: SearchPoint { row, column: end_column },
+                        start: SearchPoint {
+                            row,
+                            column: start_column,
+                        },
+                        end: SearchPoint {
+                            row,
+                            column: end_column,
+                        },
                     });
                 }
             }
@@ -106,7 +146,9 @@ fn normalized_line(cells: &[Cell], case_sensitive: bool) -> (String, Vec<usize>)
     let mut output = String::new();
     let mut mapping = Vec::new();
     for (column, cell) in cells.iter().enumerate() {
-        if cell.width == CellWidth::Continuation { continue; }
+        if cell.width == CellWidth::Continuation {
+            continue;
+        }
         let transformed: String = if case_sensitive {
             cell.text.clone()
         } else {
@@ -141,8 +183,14 @@ mod tests {
         let screen = screen_with_text(2, 8, 4, "needle\nother\nneedle");
         let results = screen.search("needle", true);
         assert_eq!(results.matches().len(), 2);
-        assert_eq!(results.matches()[0].start, SearchPoint { row: 0, column: 0 });
-        assert_eq!(results.matches()[1].start, SearchPoint { row: 2, column: 0 });
+        assert_eq!(
+            results.matches()[0].start,
+            SearchPoint { row: 0, column: 0 }
+        );
+        assert_eq!(
+            results.matches()[1].start,
+            SearchPoint { row: 2, column: 0 }
+        );
     }
 
     #[test]

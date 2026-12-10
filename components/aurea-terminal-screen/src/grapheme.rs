@@ -25,14 +25,12 @@ mod tests {
 
     #[test]
     fn recognizes_unicode_grapheme_extensions() {
-        for (base, extension) in [
-            ("👍", '🏽'),
-            ("✈", '️'),
-            ("1", '⃣'),
-            ("🇮", '🇹'),
-            ("👨‍👩‍", '👧'),
-        ] {
-            assert!(extends_previous_grapheme(base, extension), "{base:?} + {extension:?}");
+        for (base, extension) in [("👍", '🏽'), ("✈", '️'), ("1", '⃣'), ("🇮", '🇹'), ("👨‍👩‍", '👧')]
+        {
+            assert!(
+                extends_previous_grapheme(base, extension),
+                "{base:?} + {extension:?}"
+            );
         }
     }
 

@@ -71,9 +71,7 @@ impl TerminalPreferences {
     /// Update font size. Returns false and preserves the previous value when
     /// the requested size is outside the supported 8–32 pt range.
     pub fn set_font_size_tenths(&mut self, value: u16) -> bool {
-        if !(MIN_TERMINAL_FONT_SIZE_TENTHS..=MAX_TERMINAL_FONT_SIZE_TENTHS)
-            .contains(&value)
-        {
+        if !(MIN_TERMINAL_FONT_SIZE_TENTHS..=MAX_TERMINAL_FONT_SIZE_TENTHS).contains(&value) {
             return false;
         }
         self.font_size_tenths = value;
@@ -82,14 +80,18 @@ impl TerminalPreferences {
 
     /// Increase the font size by one point, clamped to the supported range.
     pub fn increase_font_size(&mut self) -> bool {
-        let next = self.font_size_tenths.saturating_add(10)
+        let next = self
+            .font_size_tenths
+            .saturating_add(10)
             .min(MAX_TERMINAL_FONT_SIZE_TENTHS);
         self.set_font_size_tenths(next)
     }
 
     /// Decrease the font size by one point, clamped to the supported range.
     pub fn decrease_font_size(&mut self) -> bool {
-        let next = self.font_size_tenths.saturating_sub(10)
+        let next = self
+            .font_size_tenths
+            .saturating_sub(10)
             .max(MIN_TERMINAL_FONT_SIZE_TENTHS);
         self.set_font_size_tenths(next)
     }
@@ -153,7 +155,10 @@ mod tests {
     fn defaults_are_sensible_for_a_modern_terminal() {
         let preferences = TerminalPreferences::default();
         assert_eq!(preferences.font_size_tenths(), 120);
-        assert_eq!(preferences.scrollback_lines(), DEFAULT_TERMINAL_SCROLLBACK_LINES);
+        assert_eq!(
+            preferences.scrollback_lines(),
+            DEFAULT_TERMINAL_SCROLLBACK_LINES
+        );
         assert_eq!(preferences.cursor_style(), TerminalCursorStyle::Bar);
         assert!(preferences.cursor_blink());
         assert!(!preferences.copy_on_select());
@@ -174,7 +179,10 @@ mod tests {
     fn scrollback_rejects_excessive_retention_without_mutating_state() {
         let mut preferences = TerminalPreferences::default();
         assert!(!preferences.set_scrollback_lines(MAX_TERMINAL_SCROLLBACK_LINES + 1));
-        assert_eq!(preferences.scrollback_lines(), DEFAULT_TERMINAL_SCROLLBACK_LINES);
+        assert_eq!(
+            preferences.scrollback_lines(),
+            DEFAULT_TERMINAL_SCROLLBACK_LINES
+        );
         assert!(preferences.set_scrollback_lines(0));
         assert_eq!(preferences.scrollback_lines(), 0);
     }

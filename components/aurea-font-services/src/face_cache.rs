@@ -72,11 +72,7 @@ pub struct ParsedFaceCache<P: FontFaceParser> {
 
 impl<P: FontFaceParser> ParsedFaceCache<P> {
     /// Creates a cache with explicit entry and retained-memory ceilings.
-    pub fn new(
-        parser: P,
-        max_entries: usize,
-        max_bytes: usize,
-    ) -> FontServiceResult<Self> {
+    pub fn new(parser: P, max_entries: usize, max_bytes: usize) -> FontServiceResult<Self> {
         if max_entries == 0 || max_bytes == 0 {
             return Err(FontServiceError::ResourceLimit);
         }
@@ -100,7 +96,9 @@ impl<P: FontFaceParser> ParsedFaceCache<P> {
         catalog: &FontCatalog,
         face_id: FontFaceId,
     ) -> FontServiceResult<Arc<P::Parsed>> {
-        let face = catalog.face(face_id).ok_or(FontServiceError::FaceUnavailable)?;
+        let face = catalog
+            .face(face_id)
+            .ok_or(FontServiceError::FaceUnavailable)?;
         let key = FaceCacheKey {
             generation: catalog.generation(),
             face_id,
@@ -153,10 +151,7 @@ impl<P: FontFaceParser> ParsedFaceCache<P> {
 
     /// Drops entries from older catalog generations after a new catalog has
     /// been published. Existing Arc handles remain valid for active users.
-    pub fn retain_generation(
-        &self,
-        generation: CatalogGeneration,
-    ) -> FontServiceResult<usize> {
+    pub fn retain_generation(&self, generation: CatalogGeneration) -> FontServiceResult<usize> {
         let mut state = self
             .state
             .lock()
@@ -209,7 +204,9 @@ pub struct CachedFontCoverage<P: FontFaceParser> {
 
 impl<P: FontFaceParser> CachedFontCoverage<P> {
     pub fn new(parser: P, max_entries: usize, max_bytes: usize) -> FontServiceResult<Self> {
-        Ok(Self { cache: ParsedFaceCache::new(parser, max_entries, max_bytes)? })
+        Ok(Self {
+            cache: ParsedFaceCache::new(parser, max_entries, max_bytes)?,
+        })
     }
 
     pub fn retain_generation(&self, generation: CatalogGeneration) -> FontServiceResult<usize> {
@@ -245,8 +242,8 @@ where
 mod tests {
     use super::*;
     use crate::{
-        face::{FontFaceInfo, FontFaceStyle, FontWeight},
         FontCatalogBuilder,
+        face::{FontFaceInfo, FontFaceStyle, FontWeight},
     };
     use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -268,7 +265,10 @@ mod tests {
     }
 
     fn parser(calls: Arc<AtomicUsize>, retained_bytes: usize) -> CountingParser {
-        CountingParser { calls, retained_bytes }
+        CountingParser {
+            calls,
+            retained_bytes,
+        }
     }
 
     fn catalog(id: u64, generation: u64) -> FontCatalog {
@@ -308,7 +308,12 @@ mod tests {
         assert!(Arc::ptr_eq(&first, &second));
         assert_eq!(calls.load(Ordering::SeqCst), 1);
         assert_eq!(cache.len().expect("cache lock should be healthy"), 1);
-        assert_eq!(cache.retained_bytes().expect("cache lock should be healthy"), 16);
+        assert_eq!(
+            cache
+                .retained_bytes()
+                .expect("cache lock should be healthy"),
+            16
+        );
     }
 
     #[test]
@@ -331,8 +336,8 @@ mod tests {
     #[test]
     fn cache_enforces_entry_budget() {
         let calls = Arc::new(AtomicUsize::new(0));
-        let cache = ParsedFaceCache::new(parser(calls, 16), 1, 64)
-            .expect("cache limits should be valid");
+        let cache =
+            ParsedFaceCache::new(parser(calls, 16), 1, 64).expect("cache limits should be valid");
 
         cache
             .get_or_parse(&catalog(1, 1), FontFaceId(1))
@@ -357,7 +362,12 @@ mod tests {
         ));
         assert_eq!(calls.load(Ordering::SeqCst), 1);
         assert_eq!(cache.len().expect("cache lock should be healthy"), 0);
-        assert_eq!(cache.retained_bytes().expect("cache lock should be healthy"), 0);
+        assert_eq!(
+            cache
+                .retained_bytes()
+                .expect("cache lock should be healthy"),
+            0
+        );
     }
 
     #[test]
@@ -376,8 +386,8 @@ mod tests {
     #[test]
     fn retaining_generation_keeps_active_arcs_valid_and_releases_budget() {
         let calls = Arc::new(AtomicUsize::new(0));
-        let cache = ParsedFaceCache::new(parser(calls, 16), 4, 64)
-            .expect("cache limits should be valid");
+        let cache =
+            ParsedFaceCache::new(parser(calls, 16), 4, 64).expect("cache limits should be valid");
         let active = cache
             .get_or_parse(&catalog(1, 1), FontFaceId(1))
             .expect("face should parse");
@@ -389,7 +399,12 @@ mod tests {
             1
         );
         assert_eq!(cache.len().expect("cache lock should be healthy"), 0);
-        assert_eq!(cache.retained_bytes().expect("cache lock should be healthy"), 0);
+        assert_eq!(
+            cache
+                .retained_bytes()
+                .expect("cache lock should be healthy"),
+            0
+        );
         assert_eq!(*active, 1);
     }
 
@@ -397,7 +412,11 @@ mod tests {
 
     impl ParsedFontFace for ParsedCoverageFace {
         fn shape_cluster_coverage(&self, grapheme: &str) -> FontServiceResult<CoverageStatus> {
-            Ok(match grapheme { "👩‍💻" => CoverageStatus::Covered, "A" => CoverageStatus::Unverified, _ => CoverageStatus::Missing })
+            Ok(match grapheme {
+                "👩‍💻" => CoverageStatus::Covered,
+                "A" => CoverageStatus::Unverified,
+                _ => CoverageStatus::Missing,
+            })
         }
     }
 
@@ -411,7 +430,9 @@ mod tests {
             Ok(ParsedCoverageFace)
         }
 
-        fn retained_bytes(&self, _parsed: &Self::Parsed) -> usize { 8 }
+        fn retained_bytes(&self, _parsed: &Self::Parsed) -> usize {
+            8
+        }
     }
 
     #[test]
@@ -421,16 +442,28 @@ mod tests {
             .expect("cache limits should be valid");
         let catalog = catalog(1, 42);
 
-        let first = coverage.coverage(&catalog, FontFaceId(1), "👩‍💻")
+        let first = coverage
+            .coverage(&catalog, FontFaceId(1), "👩‍💻")
             .expect("first coverage check should succeed");
-        let second = coverage.coverage(&catalog, FontFaceId(1), "👩‍💻")
+        let second = coverage
+            .coverage(&catalog, FontFaceId(1), "👩‍💻")
             .expect("cached coverage check should succeed");
 
         assert_eq!(first, CoverageStatus::Covered);
         assert_eq!(second, CoverageStatus::Covered);
         assert_eq!(calls.load(Ordering::SeqCst), 1);
-        assert_eq!(coverage.cached_faces().expect("cache lock should be healthy"), 1);
-        assert_eq!(coverage.retained_bytes().expect("cache lock should be healthy"), 8);
+        assert_eq!(
+            coverage
+                .cached_faces()
+                .expect("cache lock should be healthy"),
+            1
+        );
+        assert_eq!(
+            coverage
+                .retained_bytes()
+                .expect("cache lock should be healthy"),
+            8
+        );
     }
 
     #[test]
@@ -440,7 +473,8 @@ mod tests {
             .expect("cache limits should be valid");
         let catalog = catalog(1, 43);
 
-        let result = coverage.coverage(&catalog, FontFaceId(1), "A")
+        let result = coverage
+            .coverage(&catalog, FontFaceId(1), "A")
             .expect("coverage query should succeed");
 
         assert_eq!(result, CoverageStatus::Unverified);
@@ -463,7 +497,9 @@ mod tests {
             Ok(FailingCoverageFace)
         }
 
-        fn retained_bytes(&self, _parsed: &Self::Parsed) -> usize { 1 }
+        fn retained_bytes(&self, _parsed: &Self::Parsed) -> usize {
+            1
+        }
     }
 
     #[test]
@@ -473,7 +509,9 @@ mod tests {
         let catalog = catalog(1, 44);
 
         assert_eq!(
-            coverage.coverage(&catalog, FontFaceId(1), "👩‍💻").unwrap_err(),
+            coverage
+                .coverage(&catalog, FontFaceId(1), "👩‍💻")
+                .unwrap_err(),
             FontServiceError::MissingGlyphCoverage,
         );
     }

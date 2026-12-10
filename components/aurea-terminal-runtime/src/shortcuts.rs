@@ -48,18 +48,78 @@ pub struct TerminalCommandDescriptor {
 
 /// Canonical command catalog. Labels are localization keys, not hard-coded UI.
 pub const TERMINAL_COMMANDS: [TerminalCommandDescriptor; 12] = [
-    TerminalCommandDescriptor { command: TerminalCommand::NewTab, group: TerminalMenuGroup::File, label_key: "terminal.command.new_tab", description_key: "terminal.command.new_tab.description" },
-    TerminalCommandDescriptor { command: TerminalCommand::CloseTab, group: TerminalMenuGroup::File, label_key: "terminal.command.close_tab", description_key: "terminal.command.close_tab.description" },
-    TerminalCommandDescriptor { command: TerminalCommand::NextTab, group: TerminalMenuGroup::File, label_key: "terminal.command.next_tab", description_key: "terminal.command.next_tab.description" },
-    TerminalCommandDescriptor { command: TerminalCommand::PreviousTab, group: TerminalMenuGroup::File, label_key: "terminal.command.previous_tab", description_key: "terminal.command.previous_tab.description" },
-    TerminalCommandDescriptor { command: TerminalCommand::Copy, group: TerminalMenuGroup::Edit, label_key: "terminal.command.copy", description_key: "terminal.command.copy.description" },
-    TerminalCommandDescriptor { command: TerminalCommand::Paste, group: TerminalMenuGroup::Edit, label_key: "terminal.command.paste", description_key: "terminal.command.paste.description" },
-    TerminalCommandDescriptor { command: TerminalCommand::Find, group: TerminalMenuGroup::Search, label_key: "terminal.command.find", description_key: "terminal.command.find.description" },
-    TerminalCommandDescriptor { command: TerminalCommand::ClearScrollback, group: TerminalMenuGroup::View, label_key: "terminal.command.clear_scrollback", description_key: "terminal.command.clear_scrollback.description" },
-    TerminalCommandDescriptor { command: TerminalCommand::IncreaseFontSize, group: TerminalMenuGroup::View, label_key: "terminal.command.increase_font_size", description_key: "terminal.command.increase_font_size.description" },
-    TerminalCommandDescriptor { command: TerminalCommand::DecreaseFontSize, group: TerminalMenuGroup::View, label_key: "terminal.command.decrease_font_size", description_key: "terminal.command.decrease_font_size.description" },
-    TerminalCommandDescriptor { command: TerminalCommand::ResetFontSize, group: TerminalMenuGroup::View, label_key: "terminal.command.reset_font_size", description_key: "terminal.command.reset_font_size.description" },
-    TerminalCommandDescriptor { command: TerminalCommand::ToggleFullscreen, group: TerminalMenuGroup::View, label_key: "terminal.command.toggle_fullscreen", description_key: "terminal.command.toggle_fullscreen.description" },
+    TerminalCommandDescriptor {
+        command: TerminalCommand::NewTab,
+        group: TerminalMenuGroup::File,
+        label_key: "terminal.command.new_tab",
+        description_key: "terminal.command.new_tab.description",
+    },
+    TerminalCommandDescriptor {
+        command: TerminalCommand::CloseTab,
+        group: TerminalMenuGroup::File,
+        label_key: "terminal.command.close_tab",
+        description_key: "terminal.command.close_tab.description",
+    },
+    TerminalCommandDescriptor {
+        command: TerminalCommand::NextTab,
+        group: TerminalMenuGroup::File,
+        label_key: "terminal.command.next_tab",
+        description_key: "terminal.command.next_tab.description",
+    },
+    TerminalCommandDescriptor {
+        command: TerminalCommand::PreviousTab,
+        group: TerminalMenuGroup::File,
+        label_key: "terminal.command.previous_tab",
+        description_key: "terminal.command.previous_tab.description",
+    },
+    TerminalCommandDescriptor {
+        command: TerminalCommand::Copy,
+        group: TerminalMenuGroup::Edit,
+        label_key: "terminal.command.copy",
+        description_key: "terminal.command.copy.description",
+    },
+    TerminalCommandDescriptor {
+        command: TerminalCommand::Paste,
+        group: TerminalMenuGroup::Edit,
+        label_key: "terminal.command.paste",
+        description_key: "terminal.command.paste.description",
+    },
+    TerminalCommandDescriptor {
+        command: TerminalCommand::Find,
+        group: TerminalMenuGroup::Search,
+        label_key: "terminal.command.find",
+        description_key: "terminal.command.find.description",
+    },
+    TerminalCommandDescriptor {
+        command: TerminalCommand::ClearScrollback,
+        group: TerminalMenuGroup::View,
+        label_key: "terminal.command.clear_scrollback",
+        description_key: "terminal.command.clear_scrollback.description",
+    },
+    TerminalCommandDescriptor {
+        command: TerminalCommand::IncreaseFontSize,
+        group: TerminalMenuGroup::View,
+        label_key: "terminal.command.increase_font_size",
+        description_key: "terminal.command.increase_font_size.description",
+    },
+    TerminalCommandDescriptor {
+        command: TerminalCommand::DecreaseFontSize,
+        group: TerminalMenuGroup::View,
+        label_key: "terminal.command.decrease_font_size",
+        description_key: "terminal.command.decrease_font_size.description",
+    },
+    TerminalCommandDescriptor {
+        command: TerminalCommand::ResetFontSize,
+        group: TerminalMenuGroup::View,
+        label_key: "terminal.command.reset_font_size",
+        description_key: "terminal.command.reset_font_size.description",
+    },
+    TerminalCommandDescriptor {
+        command: TerminalCommand::ToggleFullscreen,
+        group: TerminalMenuGroup::View,
+        label_key: "terminal.command.toggle_fullscreen",
+        description_key: "terminal.command.toggle_fullscreen.description",
+    },
 ];
 
 /// A logical key chord. Super is deliberately unsupported because it belongs
@@ -72,7 +132,9 @@ pub struct TerminalKeyChord {
 
 impl TerminalKeyChord {
     pub fn new(key: KeyCode, modifiers: KeyModifiers) -> Option<Self> {
-        if modifiers.super_key { return None; }
+        if modifiers.super_key {
+            return None;
+        }
         Some(Self { key, modifiers })
     }
 }
@@ -92,10 +154,17 @@ pub struct TerminalShortcutMap {
 
 impl Default for TerminalShortcutMap {
     fn default() -> Self {
-        use TerminalCommand as C;
         use KeyCode::Character as Ch;
-        let ctrl_shift = |shift| KeyModifiers { control: true, shift, ..KeyModifiers::default() };
-        let ctrl = || KeyModifiers { control: true, ..KeyModifiers::default() };
+        use TerminalCommand as C;
+        let ctrl_shift = |shift| KeyModifiers {
+            control: true,
+            shift,
+            ..KeyModifiers::default()
+        };
+        let ctrl = || KeyModifiers {
+            control: true,
+            ..KeyModifiers::default()
+        };
         let bindings = [
             (C::NewTab, Ch("t".into()), ctrl_shift(true)),
             (C::CloseTab, Ch("w".into()), ctrl_shift(true)),
@@ -108,11 +177,18 @@ impl Default for TerminalShortcutMap {
             (C::IncreaseFontSize, Ch("+".into()), ctrl()),
             (C::DecreaseFontSize, Ch("-".into()), ctrl()),
             (C::ResetFontSize, Ch("0".into()), ctrl()),
-            (C::ToggleFullscreen, KeyCode::Function(11), KeyModifiers::default()),
-        ].into_iter().map(|(command, key, modifiers)| TerminalShortcutBinding {
+            (
+                C::ToggleFullscreen,
+                KeyCode::Function(11),
+                KeyModifiers::default(),
+            ),
+        ]
+        .into_iter()
+        .map(|(command, key, modifiers)| TerminalShortcutBinding {
             command,
             chord: TerminalKeyChord { key, modifiers },
-        }).collect();
+        })
+        .collect();
         Self { bindings }
     }
 }
@@ -125,10 +201,15 @@ impl TerminalShortcutMap {
     /// Resolve a chord to a command. Character matching is ASCII
     /// case-insensitive; modifier matching is exact to avoid stealing input.
     pub fn resolve(&self, key: &KeyCode, modifiers: KeyModifiers) -> Option<TerminalCommand> {
-        if modifiers.super_key { return None; }
-        self.bindings.iter().find(|binding| {
-            binding.chord.modifiers == modifiers && keys_match(&binding.chord.key, key)
-        }).map(|binding| binding.command)
+        if modifiers.super_key {
+            return None;
+        }
+        self.bindings
+            .iter()
+            .find(|binding| {
+                binding.chord.modifiers == modifiers && keys_match(&binding.chord.key, key)
+            })
+            .map(|binding| binding.command)
     }
 
     /// Bind or replace a command shortcut. A chord already assigned to a
@@ -152,7 +233,8 @@ impl TerminalShortcutMap {
             }));
         }
         self.bindings.retain(|binding| binding.command != command);
-        self.bindings.push(TerminalShortcutBinding { command, chord });
+        self.bindings
+            .push(TerminalShortcutBinding { command, chord });
         Ok(())
     }
 
@@ -190,38 +272,74 @@ mod tests {
     use super::*;
 
     fn ctrl_shift() -> KeyModifiers {
-        KeyModifiers { control: true, shift: true, ..KeyModifiers::default() }
+        KeyModifiers {
+            control: true,
+            shift: true,
+            ..KeyModifiers::default()
+        }
     }
 
     #[test]
     fn default_shortcuts_cover_common_terminal_workflows() {
         let map = TerminalShortcutMap::default();
-        assert_eq!(map.resolve(&KeyCode::Character("t".into()), ctrl_shift()), Some(TerminalCommand::NewTab));
-        assert_eq!(map.resolve(&KeyCode::Character("c".into()), ctrl_shift()), Some(TerminalCommand::Copy));
-        assert_eq!(map.resolve(&KeyCode::Character("v".into()), ctrl_shift()), Some(TerminalCommand::Paste));
-        assert_eq!(map.resolve(&KeyCode::Character("f".into()), ctrl_shift()), Some(TerminalCommand::Find));
+        assert_eq!(
+            map.resolve(&KeyCode::Character("t".into()), ctrl_shift()),
+            Some(TerminalCommand::NewTab)
+        );
+        assert_eq!(
+            map.resolve(&KeyCode::Character("c".into()), ctrl_shift()),
+            Some(TerminalCommand::Copy)
+        );
+        assert_eq!(
+            map.resolve(&KeyCode::Character("v".into()), ctrl_shift()),
+            Some(TerminalCommand::Paste)
+        );
+        assert_eq!(
+            map.resolve(&KeyCode::Character("f".into()), ctrl_shift()),
+            Some(TerminalCommand::Find)
+        );
     }
 
     #[test]
     fn ordinary_control_c_remains_shell_interrupt_input() {
         let map = TerminalShortcutMap::default();
-        assert_eq!(map.resolve(
-            &KeyCode::Character("c".into()),
-            KeyModifiers { control: true, ..KeyModifiers::default() },
-        ), None);
+        assert_eq!(
+            map.resolve(
+                &KeyCode::Character("c".into()),
+                KeyModifiers {
+                    control: true,
+                    ..KeyModifiers::default()
+                },
+            ),
+            None
+        );
     }
 
     #[test]
     fn super_shortcuts_are_never_claimed_by_terminal() {
         let map = TerminalShortcutMap::default();
-        assert_eq!(map.resolve(
-            &KeyCode::Character("t".into()),
-            KeyModifiers { control: true, shift: true, super_key: true, alt: false },
-        ), None);
-        assert!(TerminalKeyChord::new(
-            KeyCode::Character("a".into()),
-            KeyModifiers { super_key: true, ..KeyModifiers::default() },
-        ).is_none());
+        assert_eq!(
+            map.resolve(
+                &KeyCode::Character("t".into()),
+                KeyModifiers {
+                    control: true,
+                    shift: true,
+                    super_key: true,
+                    alt: false
+                },
+            ),
+            None
+        );
+        assert!(
+            TerminalKeyChord::new(
+                KeyCode::Character("a".into()),
+                KeyModifiers {
+                    super_key: true,
+                    ..KeyModifiers::default()
+                },
+            )
+            .is_none()
+        );
     }
 
     #[test]
@@ -248,9 +366,16 @@ mod tests {
         map.bind(
             TerminalCommand::Find,
             TerminalKeyChord::new(KeyCode::Character("g".into()), ctrl_shift()).unwrap(),
-        ).unwrap();
-        assert_eq!(map.resolve(&KeyCode::Character("G".into()), ctrl_shift()), Some(TerminalCommand::Find));
-        assert_eq!(map.resolve(&KeyCode::Character("f".into()), ctrl_shift()), None);
+        )
+        .unwrap();
+        assert_eq!(
+            map.resolve(&KeyCode::Character("G".into()), ctrl_shift()),
+            Some(TerminalCommand::Find)
+        );
+        assert_eq!(
+            map.resolve(&KeyCode::Character("f".into()), ctrl_shift()),
+            None
+        );
     }
 
     #[test]
@@ -258,7 +383,10 @@ mod tests {
         let mut map = TerminalShortcutMap::default();
         let chord = TerminalKeyChord {
             key: KeyCode::Character("x".into()),
-            modifiers: KeyModifiers { super_key: true, ..KeyModifiers::default() },
+            modifiers: KeyModifiers {
+                super_key: true,
+                ..KeyModifiers::default()
+            },
         };
         assert_eq!(
             map.bind(TerminalCommand::Find, chord),

@@ -3,24 +3,33 @@
 use std::{collections::HashSet, fmt};
 
 use crate::{
-    CompletionCandidate, CompletionProvider, CompletionRequest, CompletionSettings,
-    ProviderId, ProviderKind,
+    CompletionCandidate, CompletionProvider, CompletionRequest, CompletionSettings, ProviderId,
+    ProviderKind,
 };
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum CompletionError {
     InvalidCursor,
     DuplicateProvider(ProviderId),
-    ProviderFailed { provider: ProviderId, message: String },
+    ProviderFailed {
+        provider: ProviderId,
+        message: String,
+    },
 }
 
 impl fmt::Display for CompletionError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::InvalidCursor => f.write_str("cursor is not a valid UTF-8 boundary"),
-            Self::DuplicateProvider(id) => write!(f, "duplicate completion provider: {}", id.as_str()),
+            Self::DuplicateProvider(id) => {
+                write!(f, "duplicate completion provider: {}", id.as_str())
+            }
             Self::ProviderFailed { provider, message } => {
-                write!(f, "completion provider {} failed: {message}", provider.as_str())
+                write!(
+                    f,
+                    "completion provider {} failed: {message}",
+                    provider.as_str()
+                )
             }
         }
     }
@@ -115,12 +124,16 @@ impl CompletionEngine {
 
         result.candidates.sort_by(|left, right| {
             right.score.cmp(&left.score).then_with(|| {
-                left.display.to_lowercase().cmp(&right.display.to_lowercase())
+                left.display
+                    .to_lowercase()
+                    .cmp(&right.display.to_lowercase())
             })
         });
-        result.candidates.truncate(settings.max_candidates.min(
-            crate::settings::MAX_COMPLETION_CANDIDATES,
-        ));
+        result.candidates.truncate(
+            settings
+                .max_candidates
+                .min(crate::settings::MAX_COMPLETION_CANDIDATES),
+        );
         Ok(result)
     }
 }
@@ -174,20 +187,26 @@ mod tests {
     #[test]
     fn provider_failure_does_not_discard_successful_candidates() {
         let mut engine = CompletionEngine::new();
-        engine.register(TestProvider {
-            id: "broken",
-            fails: true,
-            kind: ProviderKind::Local,
-            suggestion: "unused",
-        }).unwrap();
-        engine.register(TestProvider {
-            id: "healthy",
-            fails: false,
-            kind: ProviderKind::Shell,
-            suggestion: "echo",
-        }).unwrap();
+        engine
+            .register(TestProvider {
+                id: "broken",
+                fails: true,
+                kind: ProviderKind::Local,
+                suggestion: "unused",
+            })
+            .unwrap();
+        engine
+            .register(TestProvider {
+                id: "healthy",
+                fails: false,
+                kind: ProviderKind::Shell,
+                suggestion: "echo",
+            })
+            .unwrap();
 
-        let result = engine.complete(&request(), &CompletionSettings::default()).unwrap();
+        let result = engine
+            .complete(&request(), &CompletionSettings::default())
+            .unwrap();
         assert_eq!(result.candidates.len(), 1);
         assert_eq!(result.candidates[0].display, "echo");
         assert_eq!(result.providers_used.len(), 1);
@@ -198,14 +217,18 @@ mod tests {
     #[test]
     fn disabled_aurea_intelligence_provider_is_not_invoked() {
         let mut engine = CompletionEngine::new();
-        engine.register(TestProvider {
-            id: "aurea-ai",
-            fails: true,
-            kind: ProviderKind::AureaIntelligence,
-            suggestion: "unused",
-        }).unwrap();
+        engine
+            .register(TestProvider {
+                id: "aurea-ai",
+                fails: true,
+                kind: ProviderKind::AureaIntelligence,
+                suggestion: "unused",
+            })
+            .unwrap();
 
-        let result = engine.complete(&request(), &CompletionSettings::default()).unwrap();
+        let result = engine
+            .complete(&request(), &CompletionSettings::default())
+            .unwrap();
         assert!(result.diagnostics.is_empty());
         assert!(result.providers_used.is_empty());
     }

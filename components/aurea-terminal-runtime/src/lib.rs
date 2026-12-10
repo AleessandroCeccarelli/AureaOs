@@ -20,46 +20,45 @@ pub use command_dispatch::{
 };
 
 pub use clipboard::{
-    MAX_TERMINAL_CLIPBOARD_TEXT_BYTES, TERMINAL_CLIPBOARD_READ_TIMEOUT,
-    TerminalClipboard,
+    MAX_TERMINAL_CLIPBOARD_TEXT_BYTES, TERMINAL_CLIPBOARD_READ_TIMEOUT, TerminalClipboard,
 };
 
 pub use preferences::{
-    DEFAULT_TERMINAL_SCROLLBACK_LINES, MAX_TERMINAL_SCROLLBACK_LINES,
-    MAX_TERMINAL_FONT_SIZE_TENTHS, MIN_TERMINAL_FONT_SIZE_TENTHS,
-    TerminalCursorStyle, TerminalPreferences,
+    DEFAULT_TERMINAL_SCROLLBACK_LINES, MAX_TERMINAL_FONT_SIZE_TENTHS,
+    MAX_TERMINAL_SCROLLBACK_LINES, MIN_TERMINAL_FONT_SIZE_TENTHS, TerminalCursorStyle,
+    TerminalPreferences,
 };
 
 pub use shortcuts::{
-    TerminalCommand, TerminalCommandDescriptor, TerminalKeyChord, TerminalMenuGroup,
-    TerminalShortcutBinding, TerminalShortcutConflict, TerminalShortcutError, TerminalShortcutMap,
-    TERMINAL_COMMANDS,
+    TERMINAL_COMMANDS, TerminalCommand, TerminalCommandDescriptor, TerminalKeyChord,
+    TerminalMenuGroup, TerminalShortcutBinding, TerminalShortcutConflict, TerminalShortcutError,
+    TerminalShortcutMap,
 };
 
 pub use session_manager::{
-    MAX_TERMINAL_SESSIONS, TerminalSessionId, TerminalSessionManager,
-    TerminalSessionManagerError, TerminalTabSnapshot,
+    MAX_TERMINAL_SESSIONS, TerminalSessionId, TerminalSessionManager, TerminalSessionManagerError,
+    TerminalTabSnapshot,
 };
 
 use std::path::Path;
 
-pub use aurea_terminal_completion::{
-    CompletionError, CompletionRequest, CompletionResult, CompletionSettings,
-    HistoryEntry, HistoryNavigator, RecordOutcome,
-};
 use aurea_terminal_completion::{
-    CompletionEngine, FilesystemPathProvider, HistoryCompletionProvider,
-    PathCommandProvider, SessionHistory,
+    CompletionEngine, FilesystemPathProvider, HistoryCompletionProvider, PathCommandProvider,
+    SessionHistory,
 };
-use std::process::ExitStatus;
+pub use aurea_terminal_completion::{
+    CompletionError, CompletionRequest, CompletionResult, CompletionSettings, HistoryEntry,
+    HistoryNavigator, RecordOutcome,
+};
 use std::os::unix::process::ExitStatusExt;
+use std::process::ExitStatus;
 
 use aurea_terminal_core::{
-    encode_key, encode_paste, KeyCode, KeyModifiers, KeyboardMode, SessionError, SessionEvent,
-    TerminalGeometry, TerminalSession, TerminalSize,
+    KeyCode, KeyModifiers, KeyboardMode, SessionError, SessionEvent, TerminalGeometry,
+    TerminalSession, TerminalSize, encode_key, encode_paste,
 };
-pub use aurea_terminal_screen::{SearchMatch, SearchPoint, SearchResults};
 use aurea_terminal_screen::{GridError, TerminalMetadata, TerminalRenderSnapshot, TerminalScreen};
+pub use aurea_terminal_screen::{SearchMatch, SearchPoint, SearchResults};
 use aurea_terminal_vt::{VtInputError, VtParser};
 
 /// Maximum number of PTY events processed by one non-blocking poll.
@@ -76,7 +75,10 @@ pub struct TerminalExit {
 
 impl From<ExitStatus> for TerminalExit {
     fn from(status: ExitStatus) -> Self {
-        Self { code: status.code(), signal: status.signal() }
+        Self {
+            code: status.code(),
+            signal: status.signal(),
+        }
     }
 }
 
@@ -103,16 +105,24 @@ impl std::fmt::Display for TerminalRuntimeError {
 impl std::error::Error for TerminalRuntimeError {}
 
 impl From<SessionError> for TerminalRuntimeError {
-    fn from(error: SessionError) -> Self { Self::Session(error) }
+    fn from(error: SessionError) -> Self {
+        Self::Session(error)
+    }
 }
 impl From<GridError> for TerminalRuntimeError {
-    fn from(error: GridError) -> Self { Self::Grid(error) }
+    fn from(error: GridError) -> Self {
+        Self::Grid(error)
+    }
 }
 impl From<VtInputError> for TerminalRuntimeError {
-    fn from(error: VtInputError) -> Self { Self::Parser(error) }
+    fn from(error: VtInputError) -> Self {
+        Self::Parser(error)
+    }
 }
 impl From<aurea_terminal_core::GeometryError> for TerminalRuntimeError {
-    fn from(error: aurea_terminal_core::GeometryError) -> Self { Self::Geometry(error) }
+    fn from(error: aurea_terminal_core::GeometryError) -> Self {
+        Self::Geometry(error)
+    }
 }
 
 /// Result of one bounded, non-blocking runtime poll.
@@ -184,11 +194,14 @@ impl TerminalRuntime {
         };
         let history = SessionHistory::default();
         let mut completion = CompletionEngine::new();
-        completion.register(HistoryCompletionProvider::new(history.clone()))
+        completion
+            .register(HistoryCompletionProvider::new(history.clone()))
             .expect("one history provider per terminal runtime");
-        completion.register(PathCommandProvider::default())
+        completion
+            .register(PathCommandProvider::default())
             .expect("one PATH provider per terminal runtime");
-        completion.register(FilesystemPathProvider::default())
+        completion
+            .register(FilesystemPathProvider::default())
             .expect("one filesystem provider per terminal runtime");
 
         Ok(Self {
@@ -277,7 +290,9 @@ impl TerminalRuntime {
     pub fn poll(&mut self, event_budget: usize) -> Result<TerminalPoll, TerminalRuntimeError> {
         let mut update = TerminalPoll::default();
         for _ in 0..event_budget.min(MAX_POLL_EVENT_BUDGET) {
-            let Some(event) = self.session.try_recv() else { break; };
+            let Some(event) = self.session.try_recv() else {
+                break;
+            };
             update.events_processed += 1;
             match event {
                 SessionEvent::Output(bytes) => {
@@ -285,7 +300,9 @@ impl TerminalRuntime {
                     let actions = self.parser.advance(&bytes)?;
                     update.actions_applied += actions.len();
                     if !actions.is_empty() {
-                        for action in actions { self.screen.apply(&action); }
+                        for action in actions {
+                            self.screen.apply(&action);
+                        }
                         update.screen_changed = true;
                         self.screen_revision = self.screen_revision.wrapping_add(1);
                     }
@@ -294,7 +311,9 @@ impl TerminalRuntime {
                     self.output_closed = true;
                     update.output_closed = true;
                 }
-                SessionEvent::OutputError(error) => update.errors.push(format!("PTY output: {error}")),
+                SessionEvent::OutputError(error) => {
+                    update.errors.push(format!("PTY output: {error}"))
+                }
                 SessionEvent::InputError(error) => {
                     self.session.finish_input();
                     update.errors.push(format!("PTY input: {error}"));
@@ -326,8 +345,12 @@ impl TerminalRuntime {
         self.screen_revision = self.screen_revision.wrapping_add(1);
     }
 
-    pub fn screen(&self) -> &TerminalScreen { &self.screen }
-    pub fn screen_mut(&mut self) -> &mut TerminalScreen { &mut self.screen }
+    pub fn screen(&self) -> &TerminalScreen {
+        &self.screen
+    }
+    pub fn screen_mut(&mut self) -> &mut TerminalScreen {
+        &mut self.screen
+    }
 
     /// Metadata advertised by the running shell/application through safe OSC
     /// sequences. The frontend may use this for the tab/window title and
@@ -381,18 +404,25 @@ impl TerminalRuntime {
         HistoryNavigator::new()
     }
 
-
     /// Search visible output and retained scrollback without mutating the screen.
     /// The returned coordinates use oldest-first history rows and terminal columns.
     pub fn search_output(&self, query: &str, case_sensitive: bool) -> SearchResults {
         self.screen.search(query, case_sensitive)
     }
 
-    pub fn snapshot(&self) -> TerminalRenderSnapshot { self.screen.render_snapshot() }
+    pub fn snapshot(&self) -> TerminalRenderSnapshot {
+        self.screen.render_snapshot()
+    }
     /// Generation of the renderable screen; changes only after content or geometry updates.
-    pub fn screen_revision(&self) -> u64 { self.screen_revision }
-    pub fn output_closed(&self) -> bool { self.output_closed }
-    pub fn exit(&self) -> Option<TerminalExit> { self.exit }
+    pub fn screen_revision(&self) -> u64 {
+        self.screen_revision
+    }
+    pub fn output_closed(&self) -> bool {
+        self.output_closed
+    }
+    pub fn exit(&self) -> Option<TerminalExit> {
+        self.exit
+    }
 
     /// Begin bounded child-process shutdown. Dropping the runtime does the same.
     pub fn close(&mut self) -> Result<(), TerminalRuntimeError> {
@@ -413,7 +443,9 @@ mod tests {
     use aurea_terminal_vt::VtParser;
 
     fn apply_bytes(screen: &mut TerminalScreen, parser: &mut VtParser, bytes: &[u8]) {
-        for action in parser.advance(bytes).unwrap() { screen.apply(&action); }
+        for action in parser.advance(bytes).unwrap() {
+            screen.apply(&action);
+        }
     }
 
     #[test]
@@ -442,7 +474,10 @@ mod tests {
         apply_bytes(&mut screen, &mut parser, b"\x1b[31");
         apply_bytes(&mut screen, &mut parser, b"mR");
         assert_eq!(screen.cell(0, 0).unwrap().text, "R");
-        assert_eq!(screen.cell(0, 0).unwrap().attributes.foreground, aurea_terminal_screen::TerminalColor::Indexed(1));
+        assert_eq!(
+            screen.cell(0, 0).unwrap().attributes.foreground,
+            aurea_terminal_screen::TerminalColor::Indexed(1)
+        );
     }
 
     #[test]
@@ -454,16 +489,15 @@ mod tests {
             application_cursor: screen.application_cursor_mode(),
             bracketed_paste: screen.bracketed_paste_mode(),
         };
-        assert_eq!(encode_key(&KeyCode::Up, KeyModifiers::default(), mode), b"\x1bOA");
         assert_eq!(
-            encode_paste("dato", mode),
-            b"\x1b[200~dato\x1b[201~"
+            encode_key(&KeyCode::Up, KeyModifiers::default(), mode),
+            b"\x1bOA"
         );
+        assert_eq!(encode_paste("dato", mode), b"\x1b[200~dato\x1b[201~");
         apply_bytes(&mut screen, &mut parser, b"\x1b[?1l\x1b[?2004l");
         assert!(!screen.application_cursor_mode());
         assert!(!screen.bracketed_paste_mode());
     }
-
 
     #[test]
     fn real_pty_session_round_trips_child_output_and_exit_status() {
@@ -501,7 +535,10 @@ mod tests {
             let update = runtime.poll(4).unwrap();
             received_bytes = received_bytes.saturating_add(update.output_bytes);
             if received_bytes >= OUTPUT_BYTES
-                && runtime.screen().export_text().contains("AUREA_BACKPRESSURE_OK")
+                && runtime
+                    .screen()
+                    .export_text()
+                    .contains("AUREA_BACKPRESSURE_OK")
             {
                 break;
             }
@@ -509,7 +546,12 @@ mod tests {
         }
 
         assert!(received_bytes >= OUTPUT_BYTES);
-        assert!(runtime.screen().export_text().contains("AUREA_BACKPRESSURE_OK"));
+        assert!(
+            runtime
+                .screen()
+                .export_text()
+                .contains("AUREA_BACKPRESSURE_OK")
+        );
         runtime.close().unwrap();
     }
 
@@ -518,7 +560,9 @@ mod tests {
         let size = TerminalSize::new(24, 80, 800, 384).unwrap();
         let mut runtime = TerminalRuntime::spawn(Path::new("/bin/sh"), size, 32).unwrap();
         runtime.send_text("printf 'AUREA_TEXT_è🙂\\n'").unwrap();
-        runtime.send_key(&KeyCode::Enter, KeyModifiers::default()).unwrap();
+        runtime
+            .send_key(&KeyCode::Enter, KeyModifiers::default())
+            .unwrap();
 
         for _ in 0..200 {
             runtime.poll_pending().unwrap();

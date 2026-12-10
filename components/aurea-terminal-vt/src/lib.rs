@@ -13,4 +13,4 @@ mod action;
 mod parser;
 
 pub use action::VtAction;
-pub use parser::{VtInputError, VtParser, MAX_VT_BATCH_BYTES};
+pub use parser::{MAX_VT_BATCH_BYTES, VtInputError, VtParser};

@@ -4,8 +4,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::{
-    CompletionCandidate, CompletionError, CompletionKind, CompletionProvider,
-    CompletionRequest, InsertMode, ProviderId, ProviderKind,
+    CompletionCandidate, CompletionError, CompletionKind, CompletionProvider, CompletionRequest,
+    InsertMode, ProviderId, ProviderKind,
 };
 
 /// Completes filesystem paths from the request's explicit working directory.
@@ -61,12 +61,11 @@ impl CompletionProvider for FilesystemPathProvider {
 
         let (directory_part, name_prefix) = split_path_prefix(token.value);
         let directory = resolve_directory(Path::new(cwd), directory_part);
-        let entries = fs::read_dir(&directory).map_err(|error| {
-            CompletionError::ProviderFailed {
+        let entries =
+            fs::read_dir(&directory).map_err(|error| CompletionError::ProviderFailed {
                 provider: self.id(),
                 message: error.to_string(),
-            }
-        })?;
+            })?;
 
         let mut candidates = Vec::new();
         for (scanned, entry) in entries.enumerate() {
@@ -84,10 +83,12 @@ impl CompletionProvider for FilesystemPathProvider {
                 continue;
             }
 
-            let metadata = entry.metadata().map_err(|error| CompletionError::ProviderFailed {
-                provider: self.id(),
-                message: error.to_string(),
-            })?;
+            let metadata = entry
+                .metadata()
+                .map_err(|error| CompletionError::ProviderFailed {
+                    provider: self.id(),
+                    message: error.to_string(),
+                })?;
             let is_directory = metadata.is_dir();
             let kind = if is_directory {
                 CompletionKind::Directory
@@ -178,9 +179,14 @@ fn resolve_directory(working_directory: &Path, typed_directory: &str) -> PathBuf
 
 #[cfg(test)]
 mod tests {
-    use super::{current_unquoted_token, split_path_prefix, FilesystemPathProvider};
-    use crate::{CompletionProvider, CompletionRequest, CursorPosition, ShellContext, CompletionKind};
-    use std::{fs, time::{SystemTime, UNIX_EPOCH}};
+    use super::{FilesystemPathProvider, current_unquoted_token, split_path_prefix};
+    use crate::{
+        CompletionKind, CompletionProvider, CompletionRequest, CursorPosition, ShellContext,
+    };
+    use std::{
+        fs,
+        time::{SystemTime, UNIX_EPOCH},
+    };
 
     fn request(line: &str, cwd: &std::path::Path) -> CompletionRequest {
         CompletionRequest {
@@ -205,7 +211,12 @@ mod tests {
     fn quoted_and_escaped_tokens_are_left_to_shell_provider() {
         assert!(current_unquoted_token("cat 'some fi").is_none());
         assert!(current_unquoted_token(r"cat some\ fi").is_none());
-        assert_eq!(current_unquoted_token("echo 'quoted' src/ma").unwrap().value, "src/ma");
+        assert_eq!(
+            current_unquoted_token("echo 'quoted' src/ma")
+                .unwrap()
+                .value,
+            "src/ma"
+        );
     }
 
     #[test]
@@ -217,8 +228,12 @@ mod tests {
 
     #[test]
     fn result_limit_is_applied_after_deterministic_sorting() {
-        let id = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
-        let root = std::env::temp_dir().join(format!("aurea-path-order-{}-{id}", std::process::id()));
+        let id = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root =
+            std::env::temp_dir().join(format!("aurea-path-order-{}-{id}", std::process::id()));
         fs::create_dir_all(&root).unwrap();
         for name in ["zeta", "alpha", "beta"] {
             fs::write(root.join(name), "fixture").unwrap();
@@ -227,7 +242,10 @@ mod tests {
         let provider = FilesystemPathProvider::with_limits(2, 100);
         let found = provider.complete(&request("", &root)).unwrap();
         assert_eq!(
-            found.iter().map(|candidate| candidate.display.as_str()).collect::<Vec<_>>(),
+            found
+                .iter()
+                .map(|candidate| candidate.display.as_str())
+                .collect::<Vec<_>>(),
             vec!["alpha", "beta"]
         );
         assert_eq!(found[0].kind, CompletionKind::File);
@@ -236,8 +254,12 @@ mod tests {
 
     #[test]
     fn scan_budget_is_independent_from_result_limit() {
-        let id = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
-        let root = std::env::temp_dir().join(format!("aurea-path-budget-{}-{id}", std::process::id()));
+        let id = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root =
+            std::env::temp_dir().join(format!("aurea-path-budget-{}-{id}", std::process::id()));
         fs::create_dir_all(&root).unwrap();
         for name in ["first", "second", "third"] {
             fs::write(root.join(name), "fixture").unwrap();

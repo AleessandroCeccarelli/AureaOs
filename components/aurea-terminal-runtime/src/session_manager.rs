@@ -13,7 +13,9 @@ use std::path::Path;
 
 use aurea_terminal_core::TerminalSize;
 
-use crate::{RecordOutcome, TerminalPoll, TerminalPreferences, TerminalRuntime, TerminalRuntimeError};
+use crate::{
+    RecordOutcome, TerminalPoll, TerminalPreferences, TerminalRuntime, TerminalRuntimeError,
+};
 
 /// Maximum number of live terminal tabs owned by one application window.
 pub const MAX_TERMINAL_SESSIONS: usize = 16;
@@ -163,7 +165,9 @@ impl TerminalSessionManager {
         &mut self,
         runtime: TerminalRuntime,
     ) -> Result<TerminalSessionId, TerminalSessionManagerError> {
-        let next = self.next_id.checked_add(1)
+        let next = self
+            .next_id
+            .checked_add(1)
             .ok_or(TerminalSessionManagerError::IdentifierExhausted)?;
         let id = TerminalSessionId(self.next_id);
         self.next_id = next;
@@ -181,7 +185,10 @@ impl TerminalSessionManager {
         id: TerminalSessionId,
         destination: usize,
     ) -> Result<(), TerminalSessionManagerError> {
-        let source = self.tabs.iter().position(|tab| tab.id == id)
+        let source = self
+            .tabs
+            .iter()
+            .position(|tab| tab.id == id)
             .ok_or(TerminalSessionManagerError::UnknownSession(id))?;
         let tab = self.tabs.remove(source);
         let destination = destination.min(self.tabs.len());
@@ -191,10 +198,7 @@ impl TerminalSessionManager {
 
     /// Change the selected tab. Returns an error instead of silently
     /// selecting a different tab when the supplied identity is stale.
-    pub fn activate(
-        &mut self,
-        id: TerminalSessionId,
-    ) -> Result<(), TerminalSessionManagerError> {
+    pub fn activate(&mut self, id: TerminalSessionId) -> Result<(), TerminalSessionManagerError> {
         if !self.tabs.iter().any(|tab| tab.id == id) {
             return Err(TerminalSessionManagerError::UnknownSession(id));
         }
@@ -206,20 +210,25 @@ impl TerminalSessionManager {
     ///
     /// The tab remains managed if runtime shutdown reports an error, allowing
     /// the caller to surface the failure and retry rather than losing access.
-    pub fn close(
-        &mut self,
-        id: TerminalSessionId,
-    ) -> Result<(), TerminalSessionManagerError> {
-        let index = self.tabs.iter().position(|tab| tab.id == id)
+    pub fn close(&mut self, id: TerminalSessionId) -> Result<(), TerminalSessionManagerError> {
+        let index = self
+            .tabs
+            .iter()
+            .position(|tab| tab.id == id)
             .ok_or(TerminalSessionManagerError::UnknownSession(id))?;
 
         self.tabs[index].runtime.close()?;
         self.tabs.remove(index);
 
         if self.active == Some(id) {
-            self.active = self.tabs
+            self.active = self
+                .tabs
                 .get(index)
-                .or_else(|| index.checked_sub(1).and_then(|previous| self.tabs.get(previous)))
+                .or_else(|| {
+                    index
+                        .checked_sub(1)
+                        .and_then(|previous| self.tabs.get(previous))
+                })
                 .map(|tab| tab.id);
         }
         Ok(())
@@ -267,11 +276,17 @@ impl TerminalSessionManager {
     }
 
     pub fn get(&self, id: TerminalSessionId) -> Option<&TerminalRuntime> {
-        self.tabs.iter().find(|tab| tab.id == id).map(|tab| &tab.runtime)
+        self.tabs
+            .iter()
+            .find(|tab| tab.id == id)
+            .map(|tab| &tab.runtime)
     }
 
     pub fn get_mut(&mut self, id: TerminalSessionId) -> Option<&mut TerminalRuntime> {
-        self.tabs.iter_mut().find(|tab| tab.id == id).map(|tab| &mut tab.runtime)
+        self.tabs
+            .iter_mut()
+            .find(|tab| tab.id == id)
+            .map(|tab| &mut tab.runtime)
     }
 
     /// Record a submitted command in the history belonging to its originating tab.
@@ -283,7 +298,8 @@ impl TerminalSessionManager {
         id: TerminalSessionId,
         command: &str,
     ) -> Option<RecordOutcome> {
-        self.get(id).map(|runtime| runtime.record_submitted_command(command))
+        self.get(id)
+            .map(|runtime| runtime.record_submitted_command(command))
     }
 
     pub fn active(&self) -> Option<&TerminalRuntime> {
@@ -302,7 +318,11 @@ impl TerminalSessionManager {
             self.active = None;
             return None;
         }
-        let current = self.tabs.iter().position(|tab| Some(tab.id) == self.active).unwrap_or(0);
+        let current = self
+            .tabs
+            .iter()
+            .position(|tab| Some(tab.id) == self.active)
+            .unwrap_or(0);
         let next = if forward {
             (current + 1) % self.tabs.len()
         } else {
@@ -328,7 +348,10 @@ impl TerminalSessionManager {
     pub fn poll_all(
         &mut self,
         event_budget_per_session: usize,
-    ) -> Vec<(TerminalSessionId, Result<TerminalPoll, TerminalRuntimeError>)> {
+    ) -> Vec<(
+        TerminalSessionId,
+        Result<TerminalPoll, TerminalRuntimeError>,
+    )> {
         self.tabs
             .iter_mut()
             .map(|tab| (tab.id, tab.runtime.poll(event_budget_per_session)))

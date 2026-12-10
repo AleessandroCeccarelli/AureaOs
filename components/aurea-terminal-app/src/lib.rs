@@ -14,12 +14,14 @@ use std::thread;
 
 use aurea_desktop_api::clipboard::{ClipboardError, ClipboardProvider, ClipboardReadStream};
 use aurea_terminal_core::{KeyCode, KeyModifiers, TerminalSize};
-use aurea_terminal_screen::{SearchResults, TerminalRenderSnapshot, TerminalSelection, TerminalViewport};
 use aurea_terminal_runtime::{
-    TerminalClipboard, TerminalCommand, TerminalCommandDispatchError,
-    TerminalCommandDispatcher, TerminalCommandEffect, TerminalPreferences,
-    TerminalSessionId, TerminalSessionManager, TerminalSessionManagerError,
-    TerminalShortcutMap, TerminalTabSnapshot, TerminalPoll, TerminalRuntimeError, RecordOutcome,
+    RecordOutcome, TerminalClipboard, TerminalCommand, TerminalCommandDispatchError,
+    TerminalCommandDispatcher, TerminalCommandEffect, TerminalPoll, TerminalPreferences,
+    TerminalRuntimeError, TerminalSessionId, TerminalSessionManager, TerminalSessionManagerError,
+    TerminalShortcutMap, TerminalTabSnapshot,
+};
+use aurea_terminal_screen::{
+    SearchResults, TerminalRenderSnapshot, TerminalSelection, TerminalViewport,
 };
 
 /// Errors produced while creating or closing application tabs.
@@ -41,10 +43,14 @@ impl std::fmt::Display for TerminalApplicationError {
 impl std::error::Error for TerminalApplicationError {}
 
 impl From<TerminalSessionManagerError> for TerminalApplicationError {
-    fn from(error: TerminalSessionManagerError) -> Self { Self::Sessions(error) }
+    fn from(error: TerminalSessionManagerError) -> Self {
+        Self::Sessions(error)
+    }
 }
 impl From<TerminalCommandDispatchError> for TerminalApplicationError {
-    fn from(error: TerminalCommandDispatchError) -> Self { Self::Dispatch(error) }
+    fn from(error: TerminalCommandDispatchError) -> Self {
+        Self::Dispatch(error)
+    }
 }
 
 /// Per-tab presentation state; terminal process and screen remain in Runtime.
@@ -70,15 +76,18 @@ pub struct TerminalPastePayload {
 impl TerminalPasteRequest {
     /// Collect clipboard chunks on a dedicated worker and return a receiver
     /// that the UI can poll without blocking its event loop.
-    pub fn collect_on_worker(self)
-        -> std::io::Result<mpsc::Receiver<Result<TerminalPastePayload, ClipboardError>>>
-    {
+    pub fn collect_on_worker(
+        self,
+    ) -> std::io::Result<mpsc::Receiver<Result<TerminalPastePayload, ClipboardError>>> {
         let (sender, receiver) = mpsc::sync_channel(1);
         thread::Builder::new()
             .name("aurea-terminal-clipboard-paste".into())
             .spawn(move || {
-                let result = TerminalClipboard::collect_text(self.stream)
-                    .map(|text| TerminalPastePayload { target: self.target, text });
+                let result =
+                    TerminalClipboard::collect_text(self.stream).map(|text| TerminalPastePayload {
+                        target: self.target,
+                        text,
+                    });
                 let _ = sender.send(result);
             })?;
         Ok(receiver)
@@ -119,11 +128,16 @@ impl AureaTerminalApplication {
     }
 
     pub fn new_tab(&mut self) -> Result<TerminalSessionId, TerminalApplicationError> {
-        let id = self.sessions.spawn_configured_with_preferences(self.size, &self.preferences)?;
-        self.presentation.insert(id, TerminalTabPresentationState {
-            selection: None,
-            viewport: TerminalViewport::new(),
-        });
+        let id = self
+            .sessions
+            .spawn_configured_with_preferences(self.size, &self.preferences)?;
+        self.presentation.insert(
+            id,
+            TerminalTabPresentationState {
+                selection: None,
+                viewport: TerminalViewport::new(),
+            },
+        );
         Ok(id)
     }
 
@@ -155,12 +169,24 @@ impl AureaTerminalApplication {
         self.dispatch(command).map(Some)
     }
 
-    pub fn shortcuts(&self) -> &TerminalShortcutMap { &self.shortcuts }
-    pub fn shortcuts_mut(&mut self) -> &mut TerminalShortcutMap { &mut self.shortcuts }
-    pub fn preferences(&self) -> &TerminalPreferences { &self.preferences }
-    pub fn preferences_mut(&mut self) -> &mut TerminalPreferences { &mut self.preferences }
-    pub fn active_session_id(&self) -> Option<TerminalSessionId> { self.sessions.active_id() }
-    pub fn tab_snapshots(&self) -> Vec<TerminalTabSnapshot> { self.sessions.tab_snapshots() }
+    pub fn shortcuts(&self) -> &TerminalShortcutMap {
+        &self.shortcuts
+    }
+    pub fn shortcuts_mut(&mut self) -> &mut TerminalShortcutMap {
+        &mut self.shortcuts
+    }
+    pub fn preferences(&self) -> &TerminalPreferences {
+        &self.preferences
+    }
+    pub fn preferences_mut(&mut self) -> &mut TerminalPreferences {
+        &mut self.preferences
+    }
+    pub fn active_session_id(&self) -> Option<TerminalSessionId> {
+        self.sessions.active_id()
+    }
+    pub fn tab_snapshots(&self) -> Vec<TerminalTabSnapshot> {
+        self.sessions.tab_snapshots()
+    }
 
     /// Record a command after submission, against the tab that submitted it.
     ///
@@ -175,14 +201,19 @@ impl AureaTerminalApplication {
     }
 
     /// Select a tab by its stable identity.
-    pub fn activate_tab(&mut self, id: TerminalSessionId) -> Result<(), TerminalSessionManagerError> {
+    pub fn activate_tab(
+        &mut self,
+        id: TerminalSessionId,
+    ) -> Result<(), TerminalSessionManagerError> {
         self.sessions.activate(id)
     }
 
     /// Reorder a tab without restarting its PTY or losing its presentation state.
-    pub fn reorder_tab(&mut self, id: TerminalSessionId, destination: usize)
-        -> Result<(), TerminalSessionManagerError>
-    {
+    pub fn reorder_tab(
+        &mut self,
+        id: TerminalSessionId,
+        destination: usize,
+    ) -> Result<(), TerminalSessionManagerError> {
         self.sessions.reorder(id, destination)
     }
 
@@ -194,12 +225,20 @@ impl AureaTerminalApplication {
     /// Total rows in the combined scrollback and visible grid for viewport layout.
     pub fn active_total_rows(&self) -> Option<usize> {
         self.sessions.active().map(|runtime| {
-            runtime.screen().scrollback().len().saturating_add(runtime.screen().rows())
+            runtime
+                .screen()
+                .scrollback()
+                .len()
+                .saturating_add(runtime.screen().rows())
         })
     }
 
     /// Store selection for a specific tab, including background-tab state.
-    pub fn set_tab_selection(&mut self, id: TerminalSessionId, selection: Option<TerminalSelection>) {
+    pub fn set_tab_selection(
+        &mut self,
+        id: TerminalSessionId,
+        selection: Option<TerminalSelection>,
+    ) {
         if let Some(state) = self.presentation.get_mut(&id) {
             state.selection = selection;
         }
@@ -207,17 +246,31 @@ impl AureaTerminalApplication {
 
     /// Resize all live sessions using the latest window-derived PTY geometry.
     /// The caller supplies validated character and pixel dimensions.
-    pub fn resize(&mut self, size: TerminalSize) -> Vec<(TerminalSessionId, Result<(), TerminalRuntimeError>)> {
+    pub fn resize(
+        &mut self,
+        size: TerminalSize,
+    ) -> Vec<(TerminalSessionId, Result<(), TerminalRuntimeError>)> {
         self.size = size;
-        self.sessions.session_ids().collect::<Vec<_>>().into_iter().filter_map(|id| {
-            self.sessions.get_mut(id).map(|runtime| (id, runtime.resize(size)))
-        }).collect()
+        self.sessions
+            .session_ids()
+            .collect::<Vec<_>>()
+            .into_iter()
+            .filter_map(|id| {
+                self.sessions
+                    .get_mut(id)
+                    .map(|runtime| (id, runtime.resize(size)))
+            })
+            .collect()
     }
 
     /// Drain bounded PTY output for every tab. Each tab receives its own budget.
-    pub fn poll(&mut self, event_budget_per_tab: usize)
-        -> Vec<(TerminalSessionId, Result<TerminalPoll, TerminalRuntimeError>)>
-    {
+    pub fn poll(
+        &mut self,
+        event_budget_per_tab: usize,
+    ) -> Vec<(
+        TerminalSessionId,
+        Result<TerminalPoll, TerminalRuntimeError>,
+    )> {
         self.sessions.poll_all(event_budget_per_tab)
     }
 
@@ -237,10 +290,20 @@ impl AureaTerminalApplication {
         self.presentation.get(&id).map(|state| state.viewport)
     }
 
-    pub fn scroll_viewport(&mut self, id: TerminalSessionId, rows: isize, total_rows: usize, viewport_rows: usize) {
-        let Some(state) = self.presentation.get_mut(&id) else { return; };
+    pub fn scroll_viewport(
+        &mut self,
+        id: TerminalSessionId,
+        rows: isize,
+        total_rows: usize,
+        viewport_rows: usize,
+    ) {
+        let Some(state) = self.presentation.get_mut(&id) else {
+            return;
+        };
         if rows < 0 {
-            state.viewport.scroll_up(rows.unsigned_abs(), total_rows, viewport_rows);
+            state
+                .viewport
+                .scroll_up(rows.unsigned_abs(), total_rows, viewport_rows);
         } else {
             state.viewport.scroll_down(rows as usize);
         }
@@ -249,10 +312,19 @@ impl AureaTerminalApplication {
 
     /// Copy the active selection through the shared provider.
     pub fn copy_selection(&self, include_scrollback: bool) -> Result<bool, ClipboardError> {
-        let Some(id) = self.sessions.active_id() else { return Ok(false); };
-        let Some(selection) = self.selection(id) else { return Ok(false); };
-        let Some(clipboard) = &self.clipboard else { return Err(ClipboardError::ProviderUnavailable); };
-        let runtime = self.sessions.active().ok_or(ClipboardError::ProviderUnavailable)?;
+        let Some(id) = self.sessions.active_id() else {
+            return Ok(false);
+        };
+        let Some(selection) = self.selection(id) else {
+            return Ok(false);
+        };
+        let Some(clipboard) = &self.clipboard else {
+            return Err(ClipboardError::ProviderUnavailable);
+        };
+        let runtime = self
+            .sessions
+            .active()
+            .ok_or(ClipboardError::ProviderUnavailable)?;
         if include_scrollback {
             clipboard.copy_history_selection(&selection, runtime.screen())
         } else {
@@ -262,8 +334,13 @@ impl AureaTerminalApplication {
 
     /// Begin paste without blocking. Collect this stream on a worker.
     pub fn request_paste(&self) -> Result<TerminalPasteRequest, ClipboardError> {
-        let target = self.sessions.active_id().ok_or(ClipboardError::ProviderUnavailable)?;
-        let stream = self.clipboard.as_ref()
+        let target = self
+            .sessions
+            .active_id()
+            .ok_or(ClipboardError::ProviderUnavailable)?;
+        let stream = self
+            .clipboard
+            .as_ref()
             .ok_or(ClipboardError::ProviderUnavailable)?
             .request_text_paste()?;
         Ok(TerminalPasteRequest { target, stream })
@@ -271,16 +348,17 @@ impl AureaTerminalApplication {
 
     /// Deliver worker-collected text to the tab that originally requested it.
     /// If that tab has since closed, no other tab receives the clipboard data.
-    pub fn deliver_paste(&self, payload: TerminalPastePayload) -> Result<bool, TerminalRuntimeError> {
-        TerminalCommandDispatcher::paste_text(
-            &self.sessions,
-            payload.target,
-            &payload.text,
-        )
+    pub fn deliver_paste(
+        &self,
+        payload: TerminalPastePayload,
+    ) -> Result<bool, TerminalRuntimeError> {
+        TerminalCommandDispatcher::paste_text(&self.sessions, payload.target, &payload.text)
     }
 
     pub fn search_active_output(&self, query: &str, case_sensitive: bool) -> Option<SearchResults> {
-        self.sessions.active().map(|runtime| runtime.search_output(query, case_sensitive))
+        self.sessions
+            .active()
+            .map(|runtime| runtime.search_output(query, case_sensitive))
     }
 
     pub fn set_active_viewport_to_row(
@@ -304,7 +382,9 @@ impl AureaTerminalApplication {
     }
 
     /// Close all sessions before the native window is destroyed.
-    pub fn close_all(&mut self) -> Vec<(TerminalSessionId, Result<(), TerminalSessionManagerError>)> {
+    pub fn close_all(
+        &mut self,
+    ) -> Vec<(TerminalSessionId, Result<(), TerminalSessionManagerError>)> {
         let ids = self.sessions.session_ids().collect::<Vec<_>>();
         let mut results = Vec::with_capacity(ids.len());
         for id in ids {
@@ -318,12 +398,15 @@ impl AureaTerminalApplication {
     }
 
     fn reconcile_presentation_state(&mut self) {
-        self.presentation.retain(|id, _| self.sessions.get(*id).is_some());
+        self.presentation
+            .retain(|id, _| self.sessions.get(*id).is_some());
         for id in self.sessions.session_ids() {
-            self.presentation.entry(id).or_insert(TerminalTabPresentationState {
-                selection: None,
-                viewport: TerminalViewport::new(),
-            });
+            self.presentation
+                .entry(id)
+                .or_insert(TerminalTabPresentationState {
+                    selection: None,
+                    viewport: TerminalViewport::new(),
+                });
         }
     }
 }
@@ -343,20 +426,30 @@ mod tests {
     #[test]
     fn super_shortcuts_remain_owned_by_the_desktop() {
         let mut app = AureaTerminalApplication::new(TerminalSize::default());
-        let result = app.resolve_shortcut(
-            &KeyCode::Character("a".into()),
-            KeyModifiers { super_key: true, ..KeyModifiers::default() },
-        ).unwrap();
+        let result = app
+            .resolve_shortcut(
+                &KeyCode::Character("a".into()),
+                KeyModifiers {
+                    super_key: true,
+                    ..KeyModifiers::default()
+                },
+            )
+            .unwrap();
         assert!(result.is_none());
     }
 
     #[test]
     fn unmatched_control_c_is_left_for_the_shell_input_path() {
         let mut app = AureaTerminalApplication::new(TerminalSize::default());
-        let result = app.resolve_shortcut(
-            &KeyCode::Character("c".into()),
-            KeyModifiers { control: true, ..KeyModifiers::default() },
-        ).unwrap();
+        let result = app
+            .resolve_shortcut(
+                &KeyCode::Character("c".into()),
+                KeyModifiers {
+                    control: true,
+                    ..KeyModifiers::default()
+                },
+            )
+            .unwrap();
         assert!(result.is_none());
     }
 }

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use crate::{
-    CompletionCandidate, CompletionError, CompletionProvider, CompletionRequest,
-    ProviderId, ProviderKind, ShellKind,
+    CompletionCandidate, CompletionError, CompletionProvider, CompletionRequest, ProviderId,
+    ProviderKind, ShellKind,
 };
 
 /// Hard upper bound on the number of shell-native candidates accepted.
@@ -46,8 +46,7 @@ impl<B> ShellCompletionProvider<B> {
 
     fn validate_candidate(candidate: &CompletionCandidate, cursor: usize) -> bool {
         let valid_field = |value: &str| {
-            value.len() <= MAX_SHELL_FIELD_BYTES
-                && !value.chars().any(char::is_control)
+            value.len() <= MAX_SHELL_FIELD_BYTES && !value.chars().any(char::is_control)
         };
         valid_field(&candidate.display)
             && valid_field(&candidate.insert)
@@ -77,7 +76,8 @@ impl<B: ShellCompletionBackend> CompletionProvider for ShellCompletionProvider<B
         if !request.validate() {
             return Err(CompletionError::InvalidCursor);
         }
-        let candidates = self.backend
+        let candidates = self
+            .backend
             .complete(self.shell, request, self.max_candidates)
             .map_err(|message| CompletionError::ProviderFailed {
                 provider: self.id(),
@@ -141,7 +141,10 @@ mod tests {
         let found = provider.complete(&request()).unwrap();
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].insert, "checkout");
-        assert_eq!(*provider.backend.observed_shell.lock().unwrap(), Some(ShellKind::Zsh));
+        assert_eq!(
+            *provider.backend.observed_shell.lock().unwrap(),
+            Some(ShellKind::Zsh)
+        );
         assert_eq!(*provider.backend.observed_limit.lock().unwrap(), 1);
     }
 

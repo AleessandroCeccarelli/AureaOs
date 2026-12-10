@@ -96,10 +96,14 @@ pub fn build_text_runs(row: &crate::RenderRow, direction: TextDirection) -> Vec<
             italic: cell.italic,
             faint: cell.faint,
         };
-        let span = if cell.width == aurea_terminal_screen::CellWidth::Double { 2 } else { 1 };
-        let expected_column = active_cells.last().map(|previous| {
-            previous.column + usize::from(previous.column_span)
-        });
+        let span = if cell.width == aurea_terminal_screen::CellWidth::Double {
+            2
+        } else {
+            1
+        };
+        let expected_column = active_cells
+            .last()
+            .map(|previous| previous.column + usize::from(previous.column_span));
 
         let exceeds_run_limit = active_cells.len() >= MAX_TEXT_RUN_CELLS
             || active_bytes.saturating_add(cell.text.len()) > MAX_TEXT_RUN_BYTES;
@@ -155,44 +159,59 @@ impl TextRun<'_> {
         let mut expected_column = self.start_column;
         let mut total_bytes = 0usize;
         for cell in &self.cells {
-            if cell.text.is_empty() || !matches!(cell.column_span, 1 | 2)
+            if cell.text.is_empty()
+                || !matches!(cell.column_span, 1 | 2)
                 || cell.column != expected_column
             {
                 return Err(TextRunError::InvalidCellMapping);
             }
-            total_bytes = total_bytes.checked_add(cell.text.len())
+            total_bytes = total_bytes
+                .checked_add(cell.text.len())
                 .ok_or(TextRunError::TextTooLarge)?;
             if total_bytes > MAX_TEXT_RUN_BYTES {
                 return Err(TextRunError::TextTooLarge);
             }
-            expected_column = expected_column.checked_add(usize::from(cell.column_span))
+            expected_column = expected_column
+                .checked_add(usize::from(cell.column_span))
                 .ok_or(TextRunError::InvalidCellMapping)?;
         }
         Ok(())
     }
 
     pub fn byte_len(&self) -> usize {
-        self.cells.iter().fold(0usize, |total, cell| total.saturating_add(cell.text.len()))
+        self.cells
+            .iter()
+            .fold(0usize, |total, cell| total.saturating_add(cell.text.len()))
     }
 
     pub fn end_column(&self) -> Option<usize> {
-        self.cells.last().and_then(|cell| {
-            cell.column.checked_add(usize::from(cell.column_span))
-        })
+        self.cells
+            .last()
+            .and_then(|cell| cell.column.checked_add(usize::from(cell.column_span)))
     }
 
     /// Map a complete UTF-8 byte cluster back to the leading cell range.
     /// Returns cell indices, not terminal columns; use the cells' column and
     /// column_span fields to obtain the corresponding terminal geometry.
-    pub fn cell_range_for_cluster(&self, byte_start: usize, byte_end: usize) -> Option<std::ops::Range<usize>> {
-        if byte_start >= byte_end { return None; }
+    pub fn cell_range_for_cluster(
+        &self,
+        byte_start: usize,
+        byte_end: usize,
+    ) -> Option<std::ops::Range<usize>> {
+        if byte_start >= byte_end {
+            return None;
+        }
         let mut offset = 0usize;
         let mut start = None;
         let mut end = None;
         for (index, cell) in self.cells.iter().enumerate() {
             let next = offset.checked_add(cell.text.len())?;
-            if offset == byte_start { start = Some(index); }
-            if next == byte_end { end = Some(index + 1); }
+            if offset == byte_start {
+                start = Some(index);
+            }
+            if next == byte_end {
+                end = Some(index + 1);
+            }
             offset = next;
         }
         let range = start?..end?;
@@ -234,13 +253,20 @@ impl ShapedTextRun {
         let text_len = input.byte_len();
         let mut bitmap_bytes = 0usize;
         for glyph in &self.glyphs {
-            if glyph.cluster_start >= glyph.cluster_end || glyph.cluster_end > text_len
-                || input.cell_range_for_cluster(glyph.cluster_start, glyph.cluster_end).is_none()
+            if glyph.cluster_start >= glyph.cluster_end
+                || glyph.cluster_end > text_len
+                || input
+                    .cell_range_for_cluster(glyph.cluster_start, glyph.cluster_end)
+                    .is_none()
             {
                 return Err(TextRunError::InvalidClusterRange);
             }
-            glyph.image.validate().map_err(|_| TextRunError::InvalidGlyphImage)?;
-            bitmap_bytes = bitmap_bytes.checked_add(glyph.image.pixels.len())
+            glyph
+                .image
+                .validate()
+                .map_err(|_| TextRunError::InvalidGlyphImage)?;
+            bitmap_bytes = bitmap_bytes
+                .checked_add(glyph.image.pixels.len())
                 .ok_or(TextRunError::TooManyGlyphs)?;
             if bitmap_bytes > MAX_SHAPED_RUN_BYTES {
                 return Err(TextRunError::TooManyGlyphs);
@@ -286,7 +312,12 @@ mod tests {
     use super::*;
 
     fn style() -> TextRunStyle {
-        TextRunStyle { foreground: Color::rgb(240, 240, 240), bold: false, italic: false, faint: false }
+        TextRunStyle {
+            foreground: Color::rgb(240, 240, 240),
+            bold: false,
+            italic: false,
+            faint: false,
+        }
     }
 
     #[test]
@@ -300,10 +331,58 @@ mod tests {
             absolute_row: 7,
             is_history: false,
             cells: vec![
-                RenderCell { column: 0, text: "A".into(), width: CellWidth::Single, foreground: base, background: Color::rgb(0, 0, 0), bold: false, faint: false, italic: false, underline: UnderlineStyle::None, strike: false, hidden: false },
-                RenderCell { column: 1, text: "B".into(), width: CellWidth::Single, foreground: accent, background: Color::rgb(0, 0, 0), bold: false, faint: false, italic: false, underline: UnderlineStyle::None, strike: false, hidden: false },
-                RenderCell { column: 2, text: "界".into(), width: CellWidth::Double, foreground: accent, background: Color::rgb(0, 0, 0), bold: false, faint: false, italic: false, underline: UnderlineStyle::None, strike: false, hidden: false },
-                RenderCell { column: 3, text: "".into(), width: CellWidth::Continuation, foreground: accent, background: Color::rgb(0, 0, 0), bold: false, faint: false, italic: false, underline: UnderlineStyle::None, strike: false, hidden: false },
+                RenderCell {
+                    column: 0,
+                    text: "A".into(),
+                    width: CellWidth::Single,
+                    foreground: base,
+                    background: Color::rgb(0, 0, 0),
+                    bold: false,
+                    faint: false,
+                    italic: false,
+                    underline: UnderlineStyle::None,
+                    strike: false,
+                    hidden: false,
+                },
+                RenderCell {
+                    column: 1,
+                    text: "B".into(),
+                    width: CellWidth::Single,
+                    foreground: accent,
+                    background: Color::rgb(0, 0, 0),
+                    bold: false,
+                    faint: false,
+                    italic: false,
+                    underline: UnderlineStyle::None,
+                    strike: false,
+                    hidden: false,
+                },
+                RenderCell {
+                    column: 2,
+                    text: "界".into(),
+                    width: CellWidth::Double,
+                    foreground: accent,
+                    background: Color::rgb(0, 0, 0),
+                    bold: false,
+                    faint: false,
+                    italic: false,
+                    underline: UnderlineStyle::None,
+                    strike: false,
+                    hidden: false,
+                },
+                RenderCell {
+                    column: 3,
+                    text: "".into(),
+                    width: CellWidth::Continuation,
+                    foreground: accent,
+                    background: Color::rgb(0, 0, 0),
+                    bold: false,
+                    faint: false,
+                    italic: false,
+                    underline: UnderlineStyle::None,
+                    strike: false,
+                    hidden: false,
+                },
             ],
         };
 
@@ -325,9 +404,21 @@ mod tests {
             direction: TextDirection::Auto,
             style: style(),
             cells: vec![
-                TextRunCell { column: 2, column_span: 1, text: "A" },
-                TextRunCell { column: 3, column_span: 2, text: "界" },
-                TextRunCell { column: 5, column_span: 1, text: "B" },
+                TextRunCell {
+                    column: 2,
+                    column_span: 1,
+                    text: "A",
+                },
+                TextRunCell {
+                    column: 3,
+                    column_span: 2,
+                    text: "界",
+                },
+                TextRunCell {
+                    column: 5,
+                    column_span: 1,
+                    text: "B",
+                },
             ],
         };
         assert_eq!(run.validate(), Ok(()));
@@ -338,11 +429,43 @@ mod tests {
     #[test]
     fn rejects_gaps_overlaps_and_invalid_spans() {
         for cells in [
-            vec![TextRunCell { column: 1, column_span: 1, text: "A" }, TextRunCell { column: 3, column_span: 1, text: "B" }],
-            vec![TextRunCell { column: 1, column_span: 2, text: "界" }, TextRunCell { column: 2, column_span: 1, text: "B" }],
-            vec![TextRunCell { column: 1, column_span: 0, text: "A" }],
+            vec![
+                TextRunCell {
+                    column: 1,
+                    column_span: 1,
+                    text: "A",
+                },
+                TextRunCell {
+                    column: 3,
+                    column_span: 1,
+                    text: "B",
+                },
+            ],
+            vec![
+                TextRunCell {
+                    column: 1,
+                    column_span: 2,
+                    text: "界",
+                },
+                TextRunCell {
+                    column: 2,
+                    column_span: 1,
+                    text: "B",
+                },
+            ],
+            vec![TextRunCell {
+                column: 1,
+                column_span: 0,
+                text: "A",
+            }],
         ] {
-            let run = TextRun { row: 0, start_column: 1, direction: TextDirection::Auto, style: style(), cells };
+            let run = TextRun {
+                row: 0,
+                start_column: 1,
+                direction: TextDirection::Auto,
+                style: style(),
+                cells,
+            };
             assert_eq!(run.validate(), Err(TextRunError::InvalidCellMapping));
         }
     }
@@ -350,15 +473,29 @@ mod tests {
     #[test]
     fn rejects_empty_text_and_unbounded_runs() {
         let empty = TextRun {
-            row: 0, start_column: 0, direction: TextDirection::Auto, style: style(),
-            cells: vec![TextRunCell { column: 0, column_span: 1, text: "" }],
+            row: 0,
+            start_column: 0,
+            direction: TextDirection::Auto,
+            style: style(),
+            cells: vec![TextRunCell {
+                column: 0,
+                column_span: 1,
+                text: "",
+            }],
         };
         assert_eq!(empty.validate(), Err(TextRunError::InvalidCellMapping));
 
         let oversized_text = "x".repeat(MAX_TEXT_RUN_BYTES + 1);
         let oversized = TextRun {
-            row: 0, start_column: 0, direction: TextDirection::Auto, style: style(),
-            cells: vec![TextRunCell { column: 0, column_span: 1, text: &oversized_text }],
+            row: 0,
+            start_column: 0,
+            direction: TextDirection::Auto,
+            style: style(),
+            cells: vec![TextRunCell {
+                column: 0,
+                column_span: 1,
+                text: &oversized_text,
+            }],
         };
         assert_eq!(oversized.validate(), Err(TextRunError::TextTooLarge));
     }

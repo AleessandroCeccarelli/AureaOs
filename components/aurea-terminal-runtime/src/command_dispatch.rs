@@ -14,8 +14,8 @@ use aurea_terminal_screen::TerminalSelection;
 use aurea_terminal_core::TerminalSize;
 
 use crate::{
-    TerminalCommand, TerminalPreferences, TerminalSessionId, TerminalSessionManager,
-    TerminalSessionManagerError, TerminalClipboard, SearchResults,
+    SearchResults, TerminalClipboard, TerminalCommand, TerminalPreferences, TerminalSessionId,
+    TerminalSessionManager, TerminalSessionManagerError,
 };
 
 /// Operations that require the application frontend (selection, dialogs or window state).
@@ -92,7 +92,9 @@ impl TerminalCommandDispatcher {
         query: &str,
         case_sensitive: bool,
     ) -> Option<SearchResults> {
-        sessions.active().map(|runtime| runtime.search_output(query, case_sensitive))
+        sessions
+            .active()
+            .map(|runtime| runtime.search_output(query, case_sensitive))
     }
 
     /// Request clipboard text without blocking. Collect the returned stream on
@@ -150,16 +152,19 @@ impl TerminalCommandDispatcher {
                     None => TerminalCommandEffect::CloseWindow,
                 }
             }
-            C::NextTab => sessions.activate_relative(true)
+            C::NextTab => sessions
+                .activate_relative(true)
                 .map(TerminalCommandEffect::TabActivated)
                 .unwrap_or(TerminalCommandEffect::NoActiveTab),
-            C::PreviousTab => sessions.activate_relative(false)
+            C::PreviousTab => sessions
+                .activate_relative(false)
                 .map(TerminalCommandEffect::TabActivated)
                 .unwrap_or(TerminalCommandEffect::NoActiveTab),
             C::Copy => TerminalCommandEffect::Frontend(F::Copy),
             C::Paste => TerminalCommandEffect::Frontend(F::Paste),
             C::Find => TerminalCommandEffect::Frontend(F::Find),
-            C::ClearScrollback => sessions.clear_active_scrollback()
+            C::ClearScrollback => sessions
+                .clear_active_scrollback()
                 .map(TerminalCommandEffect::ScrollbackCleared)
                 .unwrap_or(TerminalCommandEffect::NoActiveTab),
             C::IncreaseFontSize => {

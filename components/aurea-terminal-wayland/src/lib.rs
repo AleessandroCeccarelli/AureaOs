@@ -52,19 +52,29 @@ pub use render_plan::{RenderCell, RenderRow, RenderViewport, TerminalRenderPlan}
 /// Bounded CPU renderer and font-backend contract for terminal surfaces.
 pub mod software_renderer;
 
-pub use software_renderer::{GlyphBitmap, GlyphPixelFormat, GlyphRasterizer, RenderError, RenderMetrics, SoftwareFrame, SoftwareRenderer, MAX_RENDER_BYTES, MAX_GLYPH_BYTES};
+pub use software_renderer::{
+    GlyphBitmap, GlyphPixelFormat, GlyphRasterizer, MAX_GLYPH_BYTES, MAX_RENDER_BYTES, RenderError,
+    RenderMetrics, SoftwareFrame, SoftwareRenderer,
+};
 
 /// Aurea-owned row/run contract between terminal cells and font backends.
 pub mod text_layout;
 
-pub use text_layout::{build_text_runs, PositionedGlyph, ShapedTextRun, TextDirection, TextRun, TextRunCell, TextRunError, TextRunStyle, TextShaper, TextShaperError, MAX_SHAPED_GLYPHS, MAX_SHAPED_RUN_BYTES, MAX_TEXT_RUN_BYTES, MAX_TEXT_RUN_CELLS};
+pub use text_layout::{
+    MAX_SHAPED_GLYPHS, MAX_SHAPED_RUN_BYTES, MAX_TEXT_RUN_BYTES, MAX_TEXT_RUN_CELLS,
+    PositionedGlyph, ShapedTextRun, TextDirection, TextRun, TextRunCell, TextRunError,
+    TextRunStyle, TextShaper, TextShaperError, build_text_runs,
+};
 
 /// Bounded SHM buffer layout, release tracking and frame scheduling.
 pub mod shm_buffer;
 
-pub use shm_buffer::{BufferError, BufferLease, FrameScheduler, ShmBufferLayout, ShmBufferPool, ShmPixelFormat, MAX_BUFFER_SLOTS};
+pub use shm_buffer::{
+    BufferError, BufferLease, FrameScheduler, MAX_BUFFER_SLOTS, ShmBufferLayout, ShmBufferPool,
+    ShmPixelFormat,
+};
 
 /// End-to-end snapshot-to-CPU-frame-to-SHM conversion pipeline.
 pub mod frame_pipeline;
 
-pub use frame_pipeline::{terminal_canvas_color, FramePipelineError, TerminalFramePipeline};
+pub use frame_pipeline::{FramePipelineError, TerminalFramePipeline, terminal_canvas_color};

@@ -9,9 +9,9 @@
 use aurea_terminal_screen::TerminalRenderSnapshot;
 
 use crate::{
-    Color, GlyphRasterizer, RenderError, RenderMetrics, RenderViewport, TextDirection, TextShaper,
-    ShmBufferLayout, ShmPixelFormat, SoftwareFrame, SoftwareRenderer,
-    TerminalAppearance, TerminalPalette, TerminalRenderPlan,
+    Color, GlyphRasterizer, RenderError, RenderMetrics, RenderViewport, ShmBufferLayout,
+    ShmPixelFormat, SoftwareFrame, SoftwareRenderer, TerminalAppearance, TerminalPalette,
+    TerminalRenderPlan, TextDirection, TextShaper,
 };
 
 #[derive(Debug)]
@@ -32,10 +32,14 @@ impl std::fmt::Display for FramePipelineError {
 impl std::error::Error for FramePipelineError {}
 
 impl From<RenderError> for FramePipelineError {
-    fn from(error: RenderError) -> Self { Self::Render(error) }
+    fn from(error: RenderError) -> Self {
+        Self::Render(error)
+    }
 }
 impl From<crate::BufferError> for FramePipelineError {
-    fn from(error: crate::BufferError) -> Self { Self::Buffer(error) }
+    fn from(error: crate::BufferError) -> Self {
+        Self::Buffer(error)
+    }
 }
 
 /// Owns the CPU renderer and resolves one consistent appearance per frame.
@@ -83,7 +87,6 @@ impl<R: GlyphRasterizer> TerminalFramePipeline<R> {
         Ok((frame, layout, bytes))
     }
 }
-
 
 /// Row/run shaping entry points for the production text backend.
 ///

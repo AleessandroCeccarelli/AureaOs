@@ -3,7 +3,10 @@
 // AureaOS — Shared Font Services
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-use crate::{catalog::FontCatalog, face::{FontFaceHandle, FontFaceId, FontWeight}};
+use crate::{
+    catalog::FontCatalog,
+    face::{FontFaceHandle, FontFaceId, FontWeight},
+};
 
 /// Preferred face characteristics. Matching order is owned by the catalog.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -44,7 +47,6 @@ pub struct FallbackResult {
     pub face: Option<FontFaceHandle>,
     pub coverage: CoverageStatus,
 }
-
 
 /// Aurea-owned seam for shaping-aware, whole-grapheme coverage.
 ///

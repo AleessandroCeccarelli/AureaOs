@@ -26,8 +26,16 @@ impl LogicalSize {
 
     pub const fn new(width: u32, height: u32) -> Self {
         Self {
-            width: if width < MIN_WINDOW_WIDTH { MIN_WINDOW_WIDTH } else { width },
-            height: if height < MIN_WINDOW_HEIGHT { MIN_WINDOW_HEIGHT } else { height },
+            width: if width < MIN_WINDOW_WIDTH {
+                MIN_WINDOW_WIDTH
+            } else {
+                width
+            },
+            height: if height < MIN_WINDOW_HEIGHT {
+                MIN_WINDOW_HEIGHT
+            } else {
+                height
+            },
         }
     }
 
@@ -41,7 +49,9 @@ impl LogicalSize {
 }
 
 impl Default for LogicalSize {
-    fn default() -> Self { Self::DEFAULT }
+    fn default() -> Self {
+        Self::DEFAULT
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -66,6 +76,11 @@ impl TerminalGridSize {
         let cell_height = cell_height.max(1);
         let columns = (size.width / u32::from(cell_width)).clamp(1, u32::from(u16::MAX)) as u16;
         let rows = (size.height / u32::from(cell_height)).clamp(1, u32::from(u16::MAX)) as u16;
-        Self { columns, rows, cell_width, cell_height }
+        Self {
+            columns,
+            rows,
+            cell_width,
+            cell_height,
+        }
     }
 }

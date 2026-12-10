@@ -26,13 +26,24 @@ pub struct TerminalMetadata {
 }
 
 impl TerminalMetadata {
-    pub fn title(&self) -> Option<&str> { self.title.as_deref() }
-    pub fn icon_name(&self) -> Option<&str> { self.icon_name.as_deref() }
-    pub fn working_directory(&self) -> Option<&str> { self.working_directory.as_deref() }
-    pub fn active_hyperlink(&self) -> Option<&Hyperlink> { self.active_hyperlink.as_ref() }
+    pub fn title(&self) -> Option<&str> {
+        self.title.as_deref()
+    }
+    pub fn icon_name(&self) -> Option<&str> {
+        self.icon_name.as_deref()
+    }
+    pub fn working_directory(&self) -> Option<&str> {
+        self.working_directory.as_deref()
+    }
+    pub fn active_hyperlink(&self) -> Option<&Hyperlink> {
+        self.active_hyperlink.as_ref()
+    }
 
     pub(crate) fn apply_osc(&mut self, params: &[Vec<u8>]) {
-        let Some(command) = params.first().and_then(|value| std::str::from_utf8(value).ok()) else {
+        let Some(command) = params
+            .first()
+            .and_then(|value| std::str::from_utf8(value).ok())
+        else {
             return;
         };
         match command {
@@ -69,7 +80,10 @@ impl TerminalMetadata {
     }
 
     fn set_hyperlink(&mut self, params: &[Vec<u8>]) {
-        let uri = params.get(2).map(|value| sanitize(value, MAX_HYPERLINK_BYTES)).unwrap_or_default();
+        let uri = params
+            .get(2)
+            .map(|value| sanitize(value, MAX_HYPERLINK_BYTES))
+            .unwrap_or_default();
         if uri.is_empty() {
             self.active_hyperlink = None;
             return;
@@ -79,7 +93,8 @@ impl TerminalMetadata {
             self.active_hyperlink = None;
             return;
         }
-        let id = params.get(1)
+        let id = params
+            .get(1)
             .and_then(|value| std::str::from_utf8(value).ok())
             .and_then(|value| value.strip_prefix("id="))
             .map(|value| sanitize(value.as_bytes(), 128));

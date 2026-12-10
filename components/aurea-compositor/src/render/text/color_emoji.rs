@@ -161,7 +161,6 @@ pub(super) fn draw_run(
     })
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::effective_pixel_size;

@@ -585,5 +585,3 @@ impl AnimatedMediaRenderer {
         self.cache.active_len()
     }
 }
-
-

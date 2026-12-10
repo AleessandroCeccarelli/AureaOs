@@ -40,8 +40,12 @@ impl TerminalSelection {
         Self::new(point, point)
     }
 
-    pub const fn anchor(&self) -> SelectionPoint { self.anchor }
-    pub const fn extent(&self) -> SelectionPoint { self.extent }
+    pub const fn anchor(&self) -> SelectionPoint {
+        self.anchor
+    }
+    pub const fn extent(&self) -> SelectionPoint {
+        self.extent
+    }
 
     pub fn set_extent(&mut self, extent: SelectionPoint) {
         self.extent = extent;
@@ -54,10 +58,14 @@ impl TerminalSelection {
     /// Extract selected text across retained scrollback and the visible grid.
     /// Coordinates use oldest-first combined history rows.
     pub fn selected_history_text(&self, screen: &TerminalScreen) -> String {
-        if screen.rows() == 0 || screen.columns() == 0 { return String::new(); }
+        if screen.rows() == 0 || screen.columns() == 0 {
+            return String::new();
+        }
         let history_rows = screen.scrollback().len();
         let total_rows = history_rows.saturating_add(screen.rows());
-        if total_rows == 0 { return String::new(); }
+        if total_rows == 0 {
+            return String::new();
+        }
 
         let normalize = |mut point: SelectionPoint| {
             point.row = point.row.min(total_rows - 1);
@@ -71,11 +79,19 @@ impl TerminalSelection {
         };
         let anchor = normalize(self.anchor);
         let extent = normalize(self.extent);
-        let (start, end) = if anchor <= extent { (anchor, extent) } else { (extent, anchor) };
+        let (start, end) = if anchor <= extent {
+            (anchor, extent)
+        } else {
+            (extent, anchor)
+        };
         let mut output = String::new();
         for row in start.row..=end.row {
             let first = if row == start.row { start.column } else { 0 };
-            let last = if row == end.row { end.column } else { screen.columns() - 1 };
+            let last = if row == end.row {
+                end.column
+            } else {
+                screen.columns() - 1
+            };
             let mut line = String::new();
             for column in first..=last {
                 if let Some(cell) = history_cell(screen, history_rows, row, column)
@@ -85,7 +101,9 @@ impl TerminalSelection {
                 }
             }
             output.push_str(line.trim_end_matches(' '));
-            if row != end.row { output.push('\n'); }
+            if row != end.row {
+                output.push('\n');
+            }
         }
         output
     }
@@ -106,7 +124,8 @@ impl TerminalSelection {
                 row: point.row.min(screen.rows() - 1),
                 column: point.column.min(screen.columns() - 1),
             };
-            if screen.cell(point.row, point.column)
+            if screen
+                .cell(point.row, point.column)
                 .is_some_and(|cell| cell.width == CellWidth::Continuation)
             {
                 point.column = point.column.saturating_sub(1);
@@ -126,11 +145,17 @@ impl TerminalSelection {
         let mut output = String::new();
         for row in start.row..=end.row {
             let first = if row == start.row { start.column } else { 0 };
-            let last = if row == end.row { end.column } else { screen.columns() - 1 };
+            let last = if row == end.row {
+                end.column
+            } else {
+                screen.columns() - 1
+            };
             let mut line = String::new();
 
             for column in first..=last {
-                let Some(cell) = screen.cell(row, column) else { continue; };
+                let Some(cell) = screen.cell(row, column) else {
+                    continue;
+                };
                 if cell.width != CellWidth::Continuation {
                     line.push_str(&cell.text);
                 }
@@ -189,14 +214,16 @@ mod tests {
     #[test]
     fn preserves_row_breaks_and_trims_trailing_blanks() {
         let screen = screen_with_text(2, 8, "one\ntwo");
-        let selection = TerminalSelection::new(SelectionPoint::new(0, 0), SelectionPoint::new(1, 7));
+        let selection =
+            TerminalSelection::new(SelectionPoint::new(0, 0), SelectionPoint::new(1, 7));
         assert_eq!(selection.selected_text(&screen), "one\ntwo");
     }
 
     #[test]
     fn keeps_wide_grapheme_once() {
         let screen = screen_with_text(1, 8, "界");
-        let selection = TerminalSelection::new(SelectionPoint::new(0, 0), SelectionPoint::new(0, 1));
+        let selection =
+            TerminalSelection::new(SelectionPoint::new(0, 0), SelectionPoint::new(0, 1));
         assert_eq!(selection.selected_text(&screen), "界");
     }
 
@@ -210,17 +237,16 @@ mod tests {
     #[test]
     fn selection_starting_on_continuation_keeps_wide_grapheme_and_following_text() {
         let screen = screen_with_text(1, 8, "👍🏽x");
-        let selection = TerminalSelection::new(SelectionPoint::new(0, 1), SelectionPoint::new(0, 2));
+        let selection =
+            TerminalSelection::new(SelectionPoint::new(0, 1), SelectionPoint::new(0, 2));
         assert_eq!(selection.selected_text(&screen), "👍🏽x");
     }
 
     #[test]
     fn selects_across_scrollback_and_visible_grid() {
         let screen = screen_with_text(2, 8, "one\ntwo\nthree");
-        let selection = TerminalSelection::new(
-            SelectionPoint::new(0, 1),
-            SelectionPoint::new(2, 2),
-        );
+        let selection =
+            TerminalSelection::new(SelectionPoint::new(0, 1), SelectionPoint::new(2, 2));
         assert_eq!(selection.selected_history_text(&screen), "ne\ntwo\nthr");
     }
 
@@ -234,7 +260,8 @@ mod tests {
     #[test]
     fn clamps_coordinates_after_resize() {
         let screen = screen_with_text(1, 4, "test");
-        let selection = TerminalSelection::new(SelectionPoint::new(99, 99), SelectionPoint::new(99, 99));
+        let selection =
+            TerminalSelection::new(SelectionPoint::new(99, 99), SelectionPoint::new(99, 99));
         assert_eq!(selection.selected_text(&screen), "t");
     }
 }

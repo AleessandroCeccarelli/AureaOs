@@ -96,11 +96,5 @@ pub enum MenuGroup {
 }
 
 impl MenuGroup {
-    pub const ORDERED: [Self; 5] = [
-        Self::File,
-        Self::Edit,
-        Self::View,
-        Self::Tabs,
-        Self::Help,
-    ];
+    pub const ORDERED: [Self; 5] = [Self::File, Self::Edit, Self::View, Self::Tabs, Self::Help];
 }

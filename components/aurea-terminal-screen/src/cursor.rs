@@ -16,10 +16,17 @@ pub struct Cursor {
 
 impl Cursor {
     pub const fn new() -> Self {
-        Self { row: 0, column: 0, visible: true, wrap_pending: false }
+        Self {
+            row: 0,
+            column: 0,
+            visible: true,
+            wrap_pending: false,
+        }
     }
 }
 
 impl Default for Cursor {
-    fn default() -> Self { Self::new() }
+    fn default() -> Self {
+        Self::new()
+    }
 }

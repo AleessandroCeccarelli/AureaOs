@@ -8,7 +8,10 @@ use std::{collections::BTreeMap, fs, io::Read, path::Path, sync::Arc};
 use crate::{
     error::{FontServiceError, FontServiceResult},
     face::{CatalogGeneration, FontFaceHandle, FontFaceId, FontFaceInfo},
-    fallback::{CoverageStatus, FallbackRequest, FallbackResult, FontCoverageProvider, FontRequest, MissingGlyphPolicy},
+    fallback::{
+        CoverageStatus, FallbackRequest, FallbackResult, FontCoverageProvider, FontRequest,
+        MissingGlyphPolicy,
+    },
     manifest::AUREA_FONT_MANIFEST,
 };
 
@@ -39,14 +42,20 @@ impl FontCatalog {
             };
             let size = metadata.len();
             if size == 0 {
-                if entry.primary { return Err(FontServiceError::EmptyFontData); }
+                if entry.primary {
+                    return Err(FontServiceError::EmptyFontData);
+                }
                 continue;
             }
             if size > MAX_FACE_BYTES {
-                if entry.primary { return Err(FontServiceError::FontFileTooLarge); }
+                if entry.primary {
+                    return Err(FontServiceError::FontFileTooLarge);
+                }
                 continue;
             }
-            total_bytes = total_bytes.checked_add(size).ok_or(FontServiceError::CatalogBudgetExceeded)?;
+            total_bytes = total_bytes
+                .checked_add(size)
+                .ok_or(FontServiceError::CatalogBudgetExceeded)?;
             if total_bytes > MAX_CATALOG_BYTES {
                 return Err(FontServiceError::CatalogBudgetExceeded);
             }
@@ -58,11 +67,15 @@ impl FontCatalog {
             let mut bounded = file.take(MAX_FACE_BYTES + 1);
             let mut data = Vec::with_capacity(size as usize);
             if bounded.read_to_end(&mut data).is_err() {
-                if entry.primary { return Err(FontServiceError::FontSourceUnavailable); }
+                if entry.primary {
+                    return Err(FontServiceError::FontSourceUnavailable);
+                }
                 continue;
             }
             if data.len() as u64 != size || data.len() as u64 > MAX_FACE_BYTES {
-                if entry.primary { return Err(FontServiceError::FontSourceUnavailable); }
+                if entry.primary {
+                    return Err(FontServiceError::FontSourceUnavailable);
+                }
                 continue;
             }
             let bytes = Arc::<[u8]>::from(data);
@@ -144,19 +157,31 @@ impl FontCatalog {
             }
         }
 
-        let status = if saw_unverified { CoverageStatus::Unverified } else { CoverageStatus::Missing };
+        let status = if saw_unverified {
+            CoverageStatus::Unverified
+        } else {
+            CoverageStatus::Missing
+        };
         let face = match policy {
             MissingGlyphPolicy::ReportMissing => None,
             MissingGlyphPolicy::UsePrimaryMissingGlyph => self.primary_face(),
         };
-        Ok(FallbackResult { face, coverage: status })
+        Ok(FallbackResult {
+            face,
+            coverage: status,
+        })
     }
 }
 
 struct UnverifiedCoverage;
 
 impl FontCoverageProvider for UnverifiedCoverage {
-    fn coverage(&self, _catalog: &FontCatalog, _face_id: FontFaceId, _grapheme: &str) -> FontServiceResult<CoverageStatus> {
+    fn coverage(
+        &self,
+        _catalog: &FontCatalog,
+        _face_id: FontFaceId,
+        _grapheme: &str,
+    ) -> FontServiceResult<CoverageStatus> {
         Ok(CoverageStatus::Unverified)
     }
 }
@@ -171,7 +196,10 @@ pub struct FontCatalogBuilder {
 
 impl FontCatalogBuilder {
     pub fn new(generation: CatalogGeneration) -> Self {
-        Self { generation: Some(generation), ..Self::default() }
+        Self {
+            generation: Some(generation),
+            ..Self::default()
+        }
     }
 
     pub fn add_face(
@@ -193,7 +221,13 @@ impl FontCatalogBuilder {
             return Err(FontServiceError::DuplicateFaceId);
         }
         let id = info.id;
-        self.faces.insert(id, FontFaceHandle { info: Arc::new(info), bytes });
+        self.faces.insert(
+            id,
+            FontFaceHandle {
+                info: Arc::new(info),
+                bytes,
+            },
+        );
         if primary {
             self.primary = Some(id);
         }
@@ -201,7 +235,9 @@ impl FontCatalogBuilder {
     }
 
     pub fn build(self) -> FontServiceResult<FontCatalog> {
-        let generation = self.generation.ok_or(FontServiceError::CatalogUnavailable)?;
+        let generation = self
+            .generation
+            .ok_or(FontServiceError::CatalogUnavailable)?;
         if self.faces.is_empty() || self.primary.is_none() {
             return Err(FontServiceError::CatalogUnavailable);
         }
@@ -212,7 +248,6 @@ impl FontCatalogBuilder {
         })
     }
 }
-
 
 #[cfg(test)]
 mod tests {
@@ -240,7 +275,9 @@ mod tests {
     #[test]
     fn catalog_rejects_duplicate_face_ids() {
         let mut builder = FontCatalogBuilder::new(CatalogGeneration(1));
-        builder.add_face(info(1, "Aurea Sans", 400), Arc::from([1_u8, 2]), true).unwrap();
+        builder
+            .add_face(info(1, "Aurea Sans", 400), Arc::from([1_u8, 2]), true)
+            .unwrap();
         let error = builder.add_face(info(1, "Aurea Serif", 400), Arc::from([3_u8]), false);
         assert_eq!(error.unwrap_err(), FontServiceError::DuplicateFaceId);
     }
@@ -248,16 +285,24 @@ mod tests {
     #[test]
     fn catalog_matches_family_and_nearest_weight_deterministically() {
         let mut builder = FontCatalogBuilder::new(CatalogGeneration(7));
-        builder.add_face(info(1, "Aurea Sans", 400), Arc::from([1_u8]), true).unwrap();
-        builder.add_face(info(2, "Aurea Sans", 700), Arc::from([2_u8]), false).unwrap();
-        builder.add_face(info(3, "Aurea Serif", 500), Arc::from([3_u8]), false).unwrap();
+        builder
+            .add_face(info(1, "Aurea Sans", 400), Arc::from([1_u8]), true)
+            .unwrap();
+        builder
+            .add_face(info(2, "Aurea Sans", 700), Arc::from([2_u8]), false)
+            .unwrap();
+        builder
+            .add_face(info(3, "Aurea Serif", 500), Arc::from([3_u8]), false)
+            .unwrap();
         let catalog = builder.build().unwrap();
 
-        let selected = catalog.match_face(&FontRequest {
-            family: Some("aurea sans".to_owned()),
-            weight: Some(FontWeight(650)),
-            ..FontRequest::default()
-        }).unwrap();
+        let selected = catalog
+            .match_face(&FontRequest {
+                family: Some("aurea sans".to_owned()),
+                weight: Some(FontWeight(650)),
+                ..FontRequest::default()
+            })
+            .unwrap();
 
         assert_eq!(selected.info().id, FontFaceId(2));
         assert_eq!(catalog.generation(), CatalogGeneration(7));
@@ -266,7 +311,9 @@ mod tests {
     #[test]
     fn fallback_never_claims_unverified_cluster_coverage() {
         let mut builder = FontCatalogBuilder::new(CatalogGeneration(1));
-        builder.add_face(info(1, "Aurea Sans", 400), Arc::from([1_u8]), true).unwrap();
+        builder
+            .add_face(info(1, "Aurea Sans", 400), Arc::from([1_u8]), true)
+            .unwrap();
         let catalog = builder.build().unwrap();
         let request = FallbackRequest {
             grapheme: "👩‍💻",
@@ -275,7 +322,9 @@ mod tests {
             emoji_presentation: true,
         };
 
-        let result = catalog.fallback_for_cluster(&request, MissingGlyphPolicy::UsePrimaryMissingGlyph).unwrap();
+        let result = catalog
+            .fallback_for_cluster(&request, MissingGlyphPolicy::UsePrimaryMissingGlyph)
+            .unwrap();
         assert_eq!(result.coverage, CoverageStatus::Unverified);
         assert_eq!(result.face.unwrap().info().id, FontFaceId(1));
     }
@@ -285,7 +334,12 @@ mod tests {
     }
 
     impl FontCoverageProvider for TestCoverage {
-        fn coverage(&self, _catalog: &FontCatalog, face_id: FontFaceId, grapheme: &str) -> FontServiceResult<CoverageStatus> {
+        fn coverage(
+            &self,
+            _catalog: &FontCatalog,
+            face_id: FontFaceId,
+            grapheme: &str,
+        ) -> FontServiceResult<CoverageStatus> {
             Ok(if grapheme == "👩‍💻" && face_id == self.covered_face {
                 CoverageStatus::Covered
             } else {
@@ -297,8 +351,12 @@ mod tests {
     #[test]
     fn fallback_checks_the_complete_grapheme_and_uses_verified_face() {
         let mut builder = FontCatalogBuilder::new(CatalogGeneration(2));
-        builder.add_face(info(1, "Aurea Sans", 400), Arc::from([1_u8]), true).unwrap();
-        builder.add_face(info(2, "Aurea Emoji", 400), Arc::from([2_u8]), false).unwrap();
+        builder
+            .add_face(info(1, "Aurea Sans", 400), Arc::from([1_u8]), true)
+            .unwrap();
+        builder
+            .add_face(info(2, "Aurea Emoji", 400), Arc::from([2_u8]), false)
+            .unwrap();
         let catalog = builder.build().unwrap();
         let request = FallbackRequest {
             grapheme: "👩‍💻",
@@ -307,11 +365,15 @@ mod tests {
             emoji_presentation: true,
         };
 
-        let result = catalog.fallback_for_cluster_with(
-            &request,
-            MissingGlyphPolicy::ReportMissing,
-            &TestCoverage { covered_face: FontFaceId(2) },
-        ).unwrap();
+        let result = catalog
+            .fallback_for_cluster_with(
+                &request,
+                MissingGlyphPolicy::ReportMissing,
+                &TestCoverage {
+                    covered_face: FontFaceId(2),
+                },
+            )
+            .unwrap();
 
         assert_eq!(result.coverage, CoverageStatus::Covered);
         assert_eq!(result.face.unwrap().info().id, FontFaceId(2));
@@ -320,7 +382,9 @@ mod tests {
     #[test]
     fn fallback_reports_missing_when_every_face_lacks_the_cluster() {
         let mut builder = FontCatalogBuilder::new(CatalogGeneration(2));
-        builder.add_face(info(1, "Aurea Sans", 400), Arc::from([1_u8]), true).unwrap();
+        builder
+            .add_face(info(1, "Aurea Sans", 400), Arc::from([1_u8]), true)
+            .unwrap();
         let catalog = builder.build().unwrap();
         let request = FallbackRequest {
             grapheme: "🫠",
@@ -329,11 +393,15 @@ mod tests {
             emoji_presentation: true,
         };
 
-        let result = catalog.fallback_for_cluster_with(
-            &request,
-            MissingGlyphPolicy::ReportMissing,
-            &TestCoverage { covered_face: FontFaceId(99) },
-        ).unwrap();
+        let result = catalog
+            .fallback_for_cluster_with(
+                &request,
+                MissingGlyphPolicy::ReportMissing,
+                &TestCoverage {
+                    covered_face: FontFaceId(99),
+                },
+            )
+            .unwrap();
 
         assert_eq!(result.coverage, CoverageStatus::Missing);
         assert!(result.face.is_none());
@@ -342,7 +410,9 @@ mod tests {
     #[test]
     fn fallback_rejects_empty_graphemes() {
         let mut builder = FontCatalogBuilder::new(CatalogGeneration(1));
-        builder.add_face(info(1, "Aurea Sans", 400), Arc::from([1_u8]), true).unwrap();
+        builder
+            .add_face(info(1, "Aurea Sans", 400), Arc::from([1_u8]), true)
+            .unwrap();
         let catalog = builder.build().unwrap();
         let request = FallbackRequest {
             grapheme: "",
@@ -352,20 +422,28 @@ mod tests {
         };
 
         assert_eq!(
-            catalog.fallback_for_cluster_with(
-                &request,
-                MissingGlyphPolicy::ReportMissing,
-                &TestCoverage { covered_face: FontFaceId(1) },
-            ).unwrap_err(),
+            catalog
+                .fallback_for_cluster_with(
+                    &request,
+                    MissingGlyphPolicy::ReportMissing,
+                    &TestCoverage {
+                        covered_face: FontFaceId(1)
+                    },
+                )
+                .unwrap_err(),
             FontServiceError::EmptyGrapheme,
         );
     }
 
-
     struct FailingCoverage;
 
     impl FontCoverageProvider for FailingCoverage {
-        fn coverage(&self, _catalog: &FontCatalog, _face_id: FontFaceId, _grapheme: &str) -> FontServiceResult<CoverageStatus> {
+        fn coverage(
+            &self,
+            _catalog: &FontCatalog,
+            _face_id: FontFaceId,
+            _grapheme: &str,
+        ) -> FontServiceResult<CoverageStatus> {
             Err(FontServiceError::ResourceLimit)
         }
     }
@@ -373,7 +451,9 @@ mod tests {
     #[test]
     fn fallback_propagates_provider_resource_errors() {
         let mut builder = FontCatalogBuilder::new(CatalogGeneration(1));
-        builder.add_face(info(1, "Aurea Sans", 400), Arc::from([1_u8]), true).unwrap();
+        builder
+            .add_face(info(1, "Aurea Sans", 400), Arc::from([1_u8]), true)
+            .unwrap();
         let catalog = builder.build().unwrap();
         let request = FallbackRequest {
             grapheme: "A",
@@ -383,30 +463,38 @@ mod tests {
         };
 
         assert_eq!(
-            catalog.fallback_for_cluster_with(
-                &request,
-                MissingGlyphPolicy::ReportMissing,
-                &FailingCoverage,
-            ).unwrap_err(),
+            catalog
+                .fallback_for_cluster_with(
+                    &request,
+                    MissingGlyphPolicy::ReportMissing,
+                    &FailingCoverage,
+                )
+                .unwrap_err(),
             FontServiceError::ResourceLimit,
         );
     }
 
-
     #[test]
     fn omitted_family_matches_weight_only_within_primary_family() {
         let mut builder = FontCatalogBuilder::new(CatalogGeneration(9));
-        builder.add_face(info(1, "Aurea Sans", 400), Arc::from([1_u8]), true).unwrap();
-        builder.add_face(info(2, "Aurea Sans", 700), Arc::from([2_u8]), false).unwrap();
-        builder.add_face(info(3, "Aurea Emoji", 650), Arc::from([3_u8]), false).unwrap();
+        builder
+            .add_face(info(1, "Aurea Sans", 400), Arc::from([1_u8]), true)
+            .unwrap();
+        builder
+            .add_face(info(2, "Aurea Sans", 700), Arc::from([2_u8]), false)
+            .unwrap();
+        builder
+            .add_face(info(3, "Aurea Emoji", 650), Arc::from([3_u8]), false)
+            .unwrap();
         let catalog = builder.build().unwrap();
 
-        let selected = catalog.match_face(&FontRequest {
-            weight: Some(FontWeight(650)),
-            ..FontRequest::default()
-        }).unwrap();
+        let selected = catalog
+            .match_face(&FontRequest {
+                weight: Some(FontWeight(650)),
+                ..FontRequest::default()
+            })
+            .unwrap();
 
         assert_eq!(selected.info().id, FontFaceId(2));
     }
-
 }

@@ -41,7 +41,11 @@ pub struct CompletionCandidate {
 }
 
 impl CompletionCandidate {
-    pub fn new(display: impl Into<String>, insert: impl Into<String>, kind: CompletionKind) -> Self {
+    pub fn new(
+        display: impl Into<String>,
+        insert: impl Into<String>,
+        kind: CompletionKind,
+    ) -> Self {
         Self {
             display: display.into(),
             insert: insert.into(),

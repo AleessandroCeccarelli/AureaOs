@@ -10,8 +10,7 @@
 //! a later renderer owns shaping, glyph atlas management and pixel output.
 
 use aurea_terminal_screen::{
-    CellWidth, TerminalPalette as ScreenPalette, TerminalRenderSnapshot,
-    TerminalRgba,
+    CellWidth, TerminalPalette as ScreenPalette, TerminalRenderSnapshot, TerminalRgba,
 };
 
 use crate::{Color, TerminalPalette};
@@ -85,27 +84,34 @@ impl TerminalRenderPlan {
     ) -> Self {
         let viewport = viewport.clamped(snapshot);
         let screen_palette = to_screen_palette(palette);
-        let end = viewport.first_row.saturating_add(viewport.visible_rows)
+        let end = viewport
+            .first_row
+            .saturating_add(viewport.visible_rows)
             .min(snapshot.total_rows());
         let rows = snapshot.rows()[viewport.first_row..end]
             .iter()
             .map(|row| {
-                let cells = row.cells().iter().enumerate().map(|(column, cell)| {
-                    let style = screen_palette.resolve_style(cell.attributes);
-                    RenderCell {
-                        column,
-                        text: cell.text.clone(),
-                        width: cell.width,
-                        foreground: from_screen_color(style.foreground),
-                        background: from_screen_color(style.background),
-                        bold: style.bold,
-                        faint: cell.attributes.faint,
-                        italic: style.italic,
-                        underline: style.underline,
-                        strike: style.strike,
-                        hidden: style.hidden,
-                    }
-                }).collect();
+                let cells = row
+                    .cells()
+                    .iter()
+                    .enumerate()
+                    .map(|(column, cell)| {
+                        let style = screen_palette.resolve_style(cell.attributes);
+                        RenderCell {
+                            column,
+                            text: cell.text.clone(),
+                            width: cell.width,
+                            foreground: from_screen_color(style.foreground),
+                            background: from_screen_color(style.background),
+                            bold: style.bold,
+                            faint: cell.attributes.faint,
+                            italic: style.italic,
+                            underline: style.underline,
+                            strike: style.strike,
+                            hidden: style.hidden,
+                        }
+                    })
+                    .collect();
                 RenderRow {
                     absolute_row: row.index(),
                     is_history: row.is_history(),
@@ -163,9 +169,19 @@ fn to_screen_palette(palette: TerminalPalette) -> ScreenPalette {
 }
 
 fn to_screen_color(color: Color) -> TerminalRgba {
-    TerminalRgba { red: color.red, green: color.green, blue: color.blue, alpha: color.alpha }
+    TerminalRgba {
+        red: color.red,
+        green: color.green,
+        blue: color.blue,
+        alpha: color.alpha,
+    }
 }
 
 fn from_screen_color(color: TerminalRgba) -> Color {
-    Color { red: color.red, green: color.green, blue: color.blue, alpha: color.alpha }
+    Color {
+        red: color.red,
+        green: color.green,
+        blue: color.blue,
+        alpha: color.alpha,
+    }
 }

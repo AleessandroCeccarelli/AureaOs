@@ -39,4 +39,3 @@ impl WorkspaceManager {
         self.active = (self.active + WORKSPACE_COUNT - 1) % WORKSPACE_COUNT;
     }
 }
-

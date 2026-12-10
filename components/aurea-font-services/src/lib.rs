@@ -22,7 +22,7 @@ pub use face::{
 };
 pub use face_cache::{CachedFontCoverage, FontFaceParser, ParsedFaceCache};
 pub use fallback::{
-    CoverageStatus, FallbackRequest, FallbackResult, FontCoverageProvider, FontRequest, ParsedFontFace,
-    MissingGlyphPolicy,
+    CoverageStatus, FallbackRequest, FallbackResult, FontCoverageProvider, FontRequest,
+    MissingGlyphPolicy, ParsedFontFace,
 };
 pub use manifest::{AUREA_FONT_MANIFEST, FontManifestEntry};

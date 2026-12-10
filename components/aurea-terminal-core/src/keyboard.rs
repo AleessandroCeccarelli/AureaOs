@@ -27,8 +27,22 @@ impl KeyModifiers {
 /// Logical terminal key, independent from physical keyboard scancodes.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum KeyCode {
-    Character(String), Enter, Tab, Backspace, Escape, BackTab,
-    Up, Down, Right, Left, Home, End, Insert, Delete, PageUp, PageDown,
+    Character(String),
+    Enter,
+    Tab,
+    Backspace,
+    Escape,
+    BackTab,
+    Up,
+    Down,
+    Right,
+    Left,
+    Home,
+    End,
+    Insert,
+    Delete,
+    PageUp,
+    PageDown,
     Function(u8),
 }
 
@@ -40,7 +54,12 @@ pub struct KeyboardMode {
 }
 
 impl KeyboardMode {
-    pub const fn new() -> Self { Self { application_cursor: false, bracketed_paste: false } }
+    pub const fn new() -> Self {
+        Self {
+            application_cursor: false,
+            bracketed_paste: false,
+        }
+    }
 }
 
 /// Encode one logical key into bytes suitable for the terminal PTY input queue.
@@ -54,8 +73,11 @@ pub fn encode_key(key: &KeyCode, modifiers: KeyModifiers, mode: KeyboardMode) ->
     let modifier = modifiers.xterm_parameter();
     let mut output = match key {
         KeyCode::Character(text) => {
-            if modifiers.control { control_character(text).unwrap_or_else(|| text.as_bytes().to_vec()) }
-            else { text.as_bytes().to_vec() }
+            if modifiers.control {
+                control_character(text).unwrap_or_else(|| text.as_bytes().to_vec())
+            } else {
+                text.as_bytes().to_vec()
+            }
         }
         KeyCode::Enter => b"\r".to_vec(),
         KeyCode::Tab if modifiers.shift => b"\x1b[Z".to_vec(),
@@ -75,81 +97,130 @@ pub fn encode_key(key: &KeyCode, modifiers: KeyModifiers, mode: KeyboardMode) ->
         KeyCode::PageDown => tilde_key(6, modifier),
         KeyCode::Function(number) => function_key(*number, modifier),
     };
-    if modifiers.alt && matches!(key, KeyCode::Character(_)) { output.insert(0, 0x1b); }
+    if modifiers.alt && matches!(key, KeyCode::Character(_)) {
+        output.insert(0, 0x1b);
+    }
     output
 }
 
 /// Wrap pasted text when DEC bracketed-paste mode is active.
 pub fn encode_paste(text: &str, mode: KeyboardMode) -> Vec<u8> {
     let mut output = Vec::with_capacity(text.len() + if mode.bracketed_paste { 12 } else { 0 });
-    if mode.bracketed_paste { output.extend_from_slice(b"\x1b[200~"); }
+    if mode.bracketed_paste {
+        output.extend_from_slice(b"\x1b[200~");
+    }
     output.extend_from_slice(text.as_bytes());
-    if mode.bracketed_paste { output.extend_from_slice(b"\x1b[201~"); }
+    if mode.bracketed_paste {
+        output.extend_from_slice(b"\x1b[201~");
+    }
     output
 }
 
 fn cursor_key(final_byte: u8, application: bool, modifier: u8) -> Vec<u8> {
-    if modifier != 1 { format!("\x1b[1;{}{}", modifier, final_byte as char).into_bytes() }
-    else if application { vec![0x1b, b'O', final_byte] }
-    else { vec![0x1b, b'[', final_byte] }
+    if modifier != 1 {
+        format!("\x1b[1;{}{}", modifier, final_byte as char).into_bytes()
+    } else if application {
+        vec![0x1b, b'O', final_byte]
+    } else {
+        vec![0x1b, b'[', final_byte]
+    }
 }
 
 fn tilde_key(number: u8, modifier: u8) -> Vec<u8> {
-    if modifier == 1 { format!("\x1b[{}~", number).into_bytes() }
-    else { format!("\x1b[{};{}~", number, modifier).into_bytes() }
+    if modifier == 1 {
+        format!("\x1b[{}~", number).into_bytes()
+    } else {
+        format!("\x1b[{};{}~", number, modifier).into_bytes()
+    }
 }
 
 fn function_key(number: u8, modifier: u8) -> Vec<u8> {
     let (final_byte, tilde) = match number {
-        1 => (Some(b'P'), None), 2 => (Some(b'Q'), None),
-        3 => (Some(b'R'), None), 4 => (Some(b'S'), None),
-        5 => (None, Some(15)), 6 => (None, Some(17)),
-        7 => (None, Some(18)), 8 => (None, Some(19)),
-        9 => (None, Some(20)), 10 => (None, Some(21)),
-        11 => (None, Some(23)), 12 => (None, Some(24)),
+        1 => (Some(b'P'), None),
+        2 => (Some(b'Q'), None),
+        3 => (Some(b'R'), None),
+        4 => (Some(b'S'), None),
+        5 => (None, Some(15)),
+        6 => (None, Some(17)),
+        7 => (None, Some(18)),
+        8 => (None, Some(19)),
+        9 => (None, Some(20)),
+        10 => (None, Some(21)),
+        11 => (None, Some(23)),
+        12 => (None, Some(24)),
         _ => return Vec::new(),
     };
-    if let Some(number) = tilde { tilde_key(number, modifier) }
-    else if modifier == 1 { vec![0x1b, b'O', final_byte.unwrap()] }
-    else { format!("\x1b[1;{}{}", modifier, final_byte.unwrap() as char).into_bytes() }
+    if let Some(number) = tilde {
+        tilde_key(number, modifier)
+    } else if modifier == 1 {
+        vec![0x1b, b'O', final_byte.unwrap()]
+    } else {
+        format!("\x1b[1;{}{}", modifier, final_byte.unwrap() as char).into_bytes()
+    }
 }
 
 fn control_character(text: &str) -> Option<Vec<u8>> {
     let mut chars = text.chars();
     let character = chars.next()?;
-    if chars.next().is_some() { return None; }
+    if chars.next().is_some() {
+        return None;
+    }
     let byte = match character {
         '@'..='_' => (character as u8) & 0x1f,
         'a'..='z' => character as u8 - b'a' + 1,
-        ' ' => 0, '?' => 0x7f, _ => return None,
+        ' ' => 0,
+        '?' => 0x7f,
+        _ => return None,
     };
     Some(vec![byte])
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{encode_key, encode_paste, KeyCode, KeyModifiers, KeyboardMode};
+    use super::{KeyCode, KeyModifiers, KeyboardMode, encode_key, encode_paste};
 
     #[test]
     fn unicode_text_is_forwarded_as_utf8() {
         assert_eq!(
-            encode_key(&KeyCode::Character("è🙂".into()), KeyModifiers::default(), KeyboardMode::new()),
+            encode_key(
+                &KeyCode::Character("è🙂".into()),
+                KeyModifiers::default(),
+                KeyboardMode::new()
+            ),
             "è🙂".as_bytes()
         );
     }
 
     #[test]
     fn super_shortcuts_are_not_sent_to_the_shell() {
-        let modifiers = KeyModifiers { super_key: true, ..KeyModifiers::default() };
-        assert!(encode_key(&KeyCode::Character("a".into()), modifiers, KeyboardMode::new()).is_empty());
+        let modifiers = KeyModifiers {
+            super_key: true,
+            ..KeyModifiers::default()
+        };
+        assert!(
+            encode_key(
+                &KeyCode::Character("a".into()),
+                modifiers,
+                KeyboardMode::new()
+            )
+            .is_empty()
+        );
         assert!(encode_key(&KeyCode::Up, modifiers, KeyboardMode::new()).is_empty());
     }
 
     #[test]
     fn control_and_alt_character_encoding_is_composable() {
-        let modifiers = KeyModifiers { control: true, alt: true, ..KeyModifiers::default() };
+        let modifiers = KeyModifiers {
+            control: true,
+            alt: true,
+            ..KeyModifiers::default()
+        };
         assert_eq!(
-            encode_key(&KeyCode::Character("c".into()), modifiers, KeyboardMode::new()),
+            encode_key(
+                &KeyCode::Character("c".into()),
+                modifiers,
+                KeyboardMode::new()
+            ),
             b"\x1b\x03"
         );
     }
@@ -157,13 +228,20 @@ mod tests {
     #[test]
     fn application_cursor_and_modifier_modes_are_respected() {
         assert_eq!(
-            encode_key(&KeyCode::Up, KeyModifiers::default(), KeyboardMode {
-                application_cursor: true,
-                bracketed_paste: false,
-            }),
+            encode_key(
+                &KeyCode::Up,
+                KeyModifiers::default(),
+                KeyboardMode {
+                    application_cursor: true,
+                    bracketed_paste: false,
+                }
+            ),
             b"\x1bOA"
         );
-        let shift = KeyModifiers { shift: true, ..KeyModifiers::default() };
+        let shift = KeyModifiers {
+            shift: true,
+            ..KeyModifiers::default()
+        };
         assert_eq!(
             encode_key(&KeyCode::Up, shift, KeyboardMode::new()),
             b"\x1b[1;2A"
@@ -174,8 +252,19 @@ mod tests {
     fn bracketed_paste_wraps_multiline_unicode_text() {
         let text = "prima\nseconda 🙂";
         assert_eq!(
-            encode_paste(text, KeyboardMode { application_cursor: false, bracketed_paste: true }),
-            [b"\x1b[200~".as_slice(), text.as_bytes(), b"\x1b[201~".as_slice()].concat()
+            encode_paste(
+                text,
+                KeyboardMode {
+                    application_cursor: false,
+                    bracketed_paste: true
+                }
+            ),
+            [
+                b"\x1b[200~".as_slice(),
+                text.as_bytes(),
+                b"\x1b[201~".as_slice()
+            ]
+            .concat()
         );
     }
 

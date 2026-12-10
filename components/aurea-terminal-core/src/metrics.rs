@@ -16,11 +16,19 @@ pub struct PixelSize {
 
 impl PixelSize {
     pub const fn new(width: u32, height: u32) -> Option<Self> {
-        if width == 0 || height == 0 { None } else { Some(Self { width, height }) }
+        if width == 0 || height == 0 {
+            None
+        } else {
+            Some(Self { width, height })
+        }
     }
 
-    pub const fn width(self) -> u32 { self.width }
-    pub const fn height(self) -> u32 { self.height }
+    pub const fn width(self) -> u32 {
+        self.width
+    }
+    pub const fn height(self) -> u32 {
+        self.height
+    }
 }
 
 /// Physical pixel dimensions of one terminal cell.
@@ -36,11 +44,19 @@ pub struct CellMetrics {
 
 impl CellMetrics {
     pub const fn new(width: u16, height: u16) -> Option<Self> {
-        if width == 0 || height == 0 { None } else { Some(Self { width, height }) }
+        if width == 0 || height == 0 {
+            None
+        } else {
+            Some(Self { width, height })
+        }
     }
 
-    pub const fn width(self) -> u16 { self.width }
-    pub const fn height(self) -> u16 { self.height }
+    pub const fn width(self) -> u16 {
+        self.width
+    }
+    pub const fn height(self) -> u16 {
+        self.height
+    }
 }
 
 /// Failure while deriving a PTY grid from rendered geometry.
@@ -54,9 +70,15 @@ pub enum GeometryError {
 impl std::fmt::Display for GeometryError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::GridTooSmall => formatter.write_str("terminal surface is smaller than one complete character cell"),
-            Self::PixelDimensionTooLarge => formatter.write_str("terminal pixel dimensions exceed PTY limits"),
-            Self::GridDimensionTooLarge => formatter.write_str("terminal character grid exceeds PTY limits"),
+            Self::GridTooSmall => {
+                formatter.write_str("terminal surface is smaller than one complete character cell")
+            }
+            Self::PixelDimensionTooLarge => {
+                formatter.write_str("terminal pixel dimensions exceed PTY limits")
+            }
+            Self::GridDimensionTooLarge => {
+                formatter.write_str("terminal character grid exceeds PTY limits")
+            }
         }
     }
 }
@@ -77,28 +99,33 @@ impl TerminalGeometry {
     /// Partial cells at the right and bottom edges remain unused. This avoids
     /// reporting a PTY grid larger than the drawable surface. Pixel values are
     /// the physical buffer dimensions after output scaling has been applied.
-    pub fn from_pixels(
-        pixels: PixelSize,
-        cells: CellMetrics,
-    ) -> Result<Self, GeometryError> {
-        let pixel_width = u16::try_from(pixels.width)
-            .map_err(|_| GeometryError::PixelDimensionTooLarge)?;
-        let pixel_height = u16::try_from(pixels.height)
-            .map_err(|_| GeometryError::PixelDimensionTooLarge)?;
+    pub fn from_pixels(pixels: PixelSize, cells: CellMetrics) -> Result<Self, GeometryError> {
+        let pixel_width =
+            u16::try_from(pixels.width).map_err(|_| GeometryError::PixelDimensionTooLarge)?;
+        let pixel_height =
+            u16::try_from(pixels.height).map_err(|_| GeometryError::PixelDimensionTooLarge)?;
         let columns = pixels.width / u32::from(cells.width);
         let rows = pixels.height / u32::from(cells.height);
-        let columns = u16::try_from(columns)
-            .map_err(|_| GeometryError::GridDimensionTooLarge)?;
-        let rows = u16::try_from(rows)
-            .map_err(|_| GeometryError::GridDimensionTooLarge)?;
+        let columns = u16::try_from(columns).map_err(|_| GeometryError::GridDimensionTooLarge)?;
+        let rows = u16::try_from(rows).map_err(|_| GeometryError::GridDimensionTooLarge)?;
         let size = TerminalSize::new(rows, columns, pixel_width, pixel_height)
             .ok_or(GeometryError::GridTooSmall)?;
-        Ok(Self { pixels, cells, size })
+        Ok(Self {
+            pixels,
+            cells,
+            size,
+        })
     }
 
-    pub const fn pixels(self) -> PixelSize { self.pixels }
-    pub const fn cell_metrics(self) -> CellMetrics { self.cells }
-    pub const fn terminal_size(self) -> TerminalSize { self.size }
+    pub const fn pixels(self) -> PixelSize {
+        self.pixels
+    }
+    pub const fn cell_metrics(self) -> CellMetrics {
+        self.cells
+    }
+    pub const fn terminal_size(self) -> TerminalSize {
+        self.size
+    }
 
     /// Physical pixel remainder not occupied by complete character cells.
     pub const fn unused_right_pixels(self) -> u32 {
@@ -119,7 +146,8 @@ mod tests {
         let geometry = TerminalGeometry::from_pixels(
             PixelSize::new(3840, 2160).unwrap(),
             CellMetrics::new(16, 32).unwrap(),
-        ).unwrap();
+        )
+        .unwrap();
         let size = geometry.terminal_size();
         assert_eq!((size.columns(), size.rows()), (240, 67));
         assert_eq!((size.pixel_width(), size.pixel_height()), (3840, 2160));
@@ -131,7 +159,8 @@ mod tests {
         let geometry = TerminalGeometry::from_pixels(
             PixelSize::new(1001, 701).unwrap(),
             CellMetrics::new(9, 17).unwrap(),
-        ).unwrap();
+        )
+        .unwrap();
         let size = geometry.terminal_size();
         assert_eq!((size.columns(), size.rows()), (111, 41));
         assert_eq!(geometry.unused_right_pixels(), 2);
@@ -152,7 +181,8 @@ mod tests {
             TerminalGeometry::from_pixels(
                 PixelSize::new(70_000, 700).unwrap(),
                 CellMetrics::new(8, 16).unwrap(),
-            ).unwrap_err(),
+            )
+            .unwrap_err(),
             GeometryError::PixelDimensionTooLarge,
         );
     }
@@ -163,7 +193,8 @@ mod tests {
             TerminalGeometry::from_pixels(
                 PixelSize::new(7, 15).unwrap(),
                 CellMetrics::new(8, 16).unwrap(),
-            ).unwrap_err(),
+            )
+            .unwrap_err(),
             GeometryError::GridTooSmall,
         );
     }

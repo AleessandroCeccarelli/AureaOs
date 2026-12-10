@@ -9,8 +9,7 @@ use std::io;
 
 use aurea_compositor::service::WaylandCompositorFactory;
 use aurea_desktop_api::{
-    CompositorCreateInfo, CompositorFactory, CompositorService,
-    keyboard::KeyboardLayoutId,
+    CompositorCreateInfo, CompositorFactory, CompositorService, keyboard::KeyboardLayoutId,
 };
 
 /// Creates the native compositor service for the AureaOS desktop session.

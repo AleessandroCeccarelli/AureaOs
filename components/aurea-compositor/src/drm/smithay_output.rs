@@ -212,8 +212,7 @@ impl SmithayDrmOutput {
             && let PrimaryPlaneElement::Swapchain(primary) = &frame.primary_element
             && let Err(error) = primary.sync.wait()
         {
-            let message =
-                format!("Smithay GLES primary-plane render fence wait failed: {error:?}");
+            let message = format!("Smithay GLES primary-plane render fence wait failed: {error:?}");
             return Err(self.rollback_error(message));
         }
 

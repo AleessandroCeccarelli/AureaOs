@@ -17,9 +17,15 @@ pub struct TerminalRenderRow {
 }
 
 impl TerminalRenderRow {
-    pub fn index(&self) -> usize { self.index }
-    pub fn cells(&self) -> &[Cell] { &self.cells }
-    pub fn is_history(&self) -> bool { self.history }
+    pub fn index(&self) -> usize {
+        self.index
+    }
+    pub fn cells(&self) -> &[Cell] {
+        &self.cells
+    }
+    pub fn is_history(&self) -> bool {
+        self.history
+    }
 }
 
 /// Detached terminal content prepared for one rendering pass.
@@ -36,7 +42,11 @@ impl TerminalRenderSnapshot {
         let history_rows = screen.scrollback().len();
         let mut rows = Vec::with_capacity(history_rows + screen.rows());
         for (index, cells) in screen.scrollback().iter().enumerate() {
-            rows.push(TerminalRenderRow { index, cells: cells.to_vec(), history: true });
+            rows.push(TerminalRenderRow {
+                index,
+                cells: cells.to_vec(),
+                history: true,
+            });
         }
         for row in 0..screen.rows() {
             let start = row * screen.columns();
@@ -47,16 +57,37 @@ impl TerminalRenderSnapshot {
                 history: false,
             });
         }
-        Self { columns: screen.columns(), history_rows, rows, cursor: screen.cursor() }
+        Self {
+            columns: screen.columns(),
+            history_rows,
+            rows,
+            cursor: screen.cursor(),
+        }
     }
-    pub fn columns(&self) -> usize { self.columns }
-    pub fn history_rows(&self) -> usize { self.history_rows }
-    pub fn visible_rows(&self) -> usize { self.rows.len() - self.history_rows }
-    pub fn total_rows(&self) -> usize { self.rows.len() }
-    pub fn rows(&self) -> &[TerminalRenderRow] { &self.rows }
-    pub fn row(&self, index: usize) -> Option<&TerminalRenderRow> { self.rows.get(index) }
-    pub fn cursor(&self) -> Cursor { self.cursor }
-    pub fn cursor_history_row(&self) -> usize { self.history_rows + self.cursor.row }
+    pub fn columns(&self) -> usize {
+        self.columns
+    }
+    pub fn history_rows(&self) -> usize {
+        self.history_rows
+    }
+    pub fn visible_rows(&self) -> usize {
+        self.rows.len() - self.history_rows
+    }
+    pub fn total_rows(&self) -> usize {
+        self.rows.len()
+    }
+    pub fn rows(&self) -> &[TerminalRenderRow] {
+        &self.rows
+    }
+    pub fn row(&self, index: usize) -> Option<&TerminalRenderRow> {
+        self.rows.get(index)
+    }
+    pub fn cursor(&self) -> Cursor {
+        self.cursor
+    }
+    pub fn cursor_history_row(&self) -> usize {
+        self.history_rows + self.cursor.row
+    }
 }
 
 #[cfg(test)]
@@ -64,7 +95,9 @@ mod tests {
     use crate::{CellWidth, TerminalScreen};
     use aurea_terminal_vt::VtAction;
     fn print(screen: &mut TerminalScreen, text: &str) {
-        for character in text.chars() { screen.apply(&VtAction::Print(character)); }
+        for character in text.chars() {
+            screen.apply(&VtAction::Print(character));
+        }
     }
     #[test]
     fn snapshot_orders_scrollback_before_visible_rows() {

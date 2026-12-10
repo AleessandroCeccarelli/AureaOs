@@ -9,8 +9,7 @@ use std::io;
 
 use aurea_desktop_api::{
     CompositorCreateInfo, CompositorFactory, CompositorService, ShutdownSignal,
-    desktop::DesktopTrashState,
-    keyboard::KeyboardLayoutId,
+    desktop::DesktopTrashState, keyboard::KeyboardLayoutId,
 };
 
 use crate::WaylandServer;

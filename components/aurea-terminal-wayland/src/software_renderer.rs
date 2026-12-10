@@ -9,7 +9,10 @@
 //! contracts so this crate does not select or bundle a font engine. The
 //! renderer remains responsible for pixel composition and terminal decoration.
 
-use crate::{build_text_runs, Color, ShapedTextRun, TextDirection, TextRunError, TextShaper, TerminalRenderPlan};
+use crate::{
+    Color, ShapedTextRun, TerminalRenderPlan, TextDirection, TextRunError, TextShaper,
+    build_text_runs,
+};
 use aurea_terminal_screen::UnderlineStyle;
 
 /// Pixel dimensions and cell metrics for one render target.
@@ -115,9 +118,15 @@ pub struct SoftwareFrame {
 }
 
 impl SoftwareFrame {
-    pub fn pixels(&self) -> &[u8] { &self.pixels }
-    pub fn pixels_mut(&mut self) -> &mut [u8] { &mut self.pixels }
-    pub fn stride(&self) -> u32 { self.width.saturating_mul(4) }
+    pub fn pixels(&self) -> &[u8] {
+        &self.pixels
+    }
+    pub fn pixels_mut(&mut self) -> &mut [u8] {
+        &mut self.pixels
+    }
+    pub fn stride(&self) -> u32 {
+        self.width.saturating_mul(4)
+    }
 }
 
 pub struct SoftwareRenderer<R> {
@@ -125,7 +134,9 @@ pub struct SoftwareRenderer<R> {
 }
 
 impl<R> SoftwareRenderer<R> {
-    pub fn new(rasterizer: R) -> Self { Self { rasterizer } }
+    pub fn new(rasterizer: R) -> Self {
+        Self { rasterizer }
+    }
 }
 
 impl<R: GlyphRasterizer> SoftwareRenderer<R> {
@@ -142,47 +153,94 @@ impl<R: GlyphRasterizer> SoftwareRenderer<R> {
             height: metrics.height,
             pixels: vec![0; byte_len],
         };
-        fill_rect(&mut frame, 0, 0, metrics.width, metrics.height, plan.background);
+        fill_rect(
+            &mut frame,
+            0,
+            0,
+            metrics.width,
+            metrics.height,
+            plan.background,
+        );
 
         for (row_index, row) in plan.rows.iter().enumerate() {
             let y = (row_index as u32).saturating_mul(u32::from(metrics.cell_height));
-            if y >= metrics.height { break; }
+            if y >= metrics.height {
+                break;
+            }
             for cell in &row.cells {
                 let x = (cell.column as u32).saturating_mul(u32::from(metrics.cell_width));
-                if x >= metrics.width { break; }
-                let span = if cell.width == aurea_terminal_screen::CellWidth::Double { 2 } else { 1 };
+                if x >= metrics.width {
+                    break;
+                }
+                let span = if cell.width == aurea_terminal_screen::CellWidth::Double {
+                    2
+                } else {
+                    1
+                };
                 let cell_pixels = u32::from(metrics.cell_width).saturating_mul(span);
-                fill_rect(&mut frame, x, y, cell_pixels, u32::from(metrics.cell_height), cell.background);
+                fill_rect(
+                    &mut frame,
+                    x,
+                    y,
+                    cell_pixels,
+                    u32::from(metrics.cell_height),
+                    cell.background,
+                );
 
-                if cell.hidden || cell.text.trim().is_empty() || cell.width == aurea_terminal_screen::CellWidth::Continuation {
+                if cell.hidden
+                    || cell.text.trim().is_empty()
+                    || cell.width == aurea_terminal_screen::CellWidth::Continuation
+                {
                     continue;
                 }
 
                 if let Some(bitmap) = self.rasterizer.rasterize(
-                    &cell.text, cell.bold, cell.italic,
+                    &cell.text,
+                    cell.bold,
+                    cell.italic,
                     (cell_pixels.min(u32::from(u16::MAX))) as u16,
                     metrics.cell_height,
                 )? {
                     bitmap.validate()?;
                     let glyph_x = x.saturating_add_signed(i32::from(bitmap.bearing_x));
-                    let glyph_y = y.saturating_add_signed(i32::from(metrics.baseline))
+                    let glyph_y = y
+                        .saturating_add_signed(i32::from(metrics.baseline))
                         .saturating_sub(u32::from(bitmap.bearing_y.max(0) as u16));
                     blend_glyph(&mut frame, glyph_x, glyph_y, &bitmap, cell.foreground);
                 }
 
-                let decoration_y = y.saturating_add(u32::from(metrics.baseline)).min(metrics.height.saturating_sub(1));
+                let decoration_y = y
+                    .saturating_add(u32::from(metrics.baseline))
+                    .min(metrics.height.saturating_sub(1));
                 match cell.underline {
                     UnderlineStyle::None => {}
-                    UnderlineStyle::Single | UnderlineStyle::Curly | UnderlineStyle::Dotted | UnderlineStyle::Dashed => {
+                    UnderlineStyle::Single
+                    | UnderlineStyle::Curly
+                    | UnderlineStyle::Dotted
+                    | UnderlineStyle::Dashed => {
                         fill_rect(&mut frame, x, decoration_y, cell_pixels, 1, cell.foreground);
                     }
                     UnderlineStyle::Double => {
-                        fill_rect(&mut frame, x, decoration_y.saturating_sub(2), cell_pixels, 1, cell.foreground);
+                        fill_rect(
+                            &mut frame,
+                            x,
+                            decoration_y.saturating_sub(2),
+                            cell_pixels,
+                            1,
+                            cell.foreground,
+                        );
                         fill_rect(&mut frame, x, decoration_y, cell_pixels, 1, cell.foreground);
                     }
                 }
                 if cell.strike {
-                    fill_rect(&mut frame, x, y.saturating_add(u32::from(metrics.cell_height) / 2), cell_pixels, 1, cell.foreground);
+                    fill_rect(
+                        &mut frame,
+                        x,
+                        y.saturating_add(u32::from(metrics.cell_height) / 2),
+                        cell_pixels,
+                        1,
+                        cell.foreground,
+                    );
                 }
             }
         }
@@ -192,8 +250,10 @@ impl<R: GlyphRasterizer> SoftwareRenderer<R> {
             let y = (cursor_row as u32).saturating_mul(u32::from(metrics.cell_height));
             if x < metrics.width && y < metrics.height {
                 let cursor_color = Color::rgba(
-                    plan.foreground.red, plan.foreground.green,
-                    plan.foreground.blue, 180,
+                    plan.foreground.red,
+                    plan.foreground.green,
+                    plan.foreground.blue,
+                    180,
                 );
                 let width = u32::from(metrics.cell_width).min(metrics.width - x);
                 let height = u32::from(metrics.cell_height).min(metrics.height - y);
@@ -205,7 +265,14 @@ impl<R: GlyphRasterizer> SoftwareRenderer<R> {
                 if height > 2 {
                     fill_rect(&mut frame, x, y + 1, 1, height - 2, cursor_color);
                     if width > 1 {
-                        fill_rect(&mut frame, x + width - 1, y + 1, 1, height - 2, cursor_color);
+                        fill_rect(
+                            &mut frame,
+                            x + width - 1,
+                            y + 1,
+                            1,
+                            height - 2,
+                            cursor_color,
+                        );
                     }
                 }
             }
@@ -214,7 +281,6 @@ impl<R: GlyphRasterizer> SoftwareRenderer<R> {
         Ok(frame)
     }
 }
-
 
 /// Row/run renderer path. Unlike the prototype grapheme renderer, this path
 /// shapes complete style-homogeneous runs and maps returned clusters back to
@@ -234,34 +300,76 @@ impl<S: TextShaper> SoftwareRenderer<S> {
             height: metrics.height,
             pixels: vec![0; byte_len],
         };
-        fill_rect(&mut frame, 0, 0, metrics.width, metrics.height, plan.background);
+        fill_rect(
+            &mut frame,
+            0,
+            0,
+            metrics.width,
+            metrics.height,
+            plan.background,
+        );
 
         for (row_index, row) in plan.rows.iter().enumerate() {
             let y = (row_index as u32).saturating_mul(u32::from(metrics.cell_height));
-            if y >= metrics.height { break; }
+            if y >= metrics.height {
+                break;
+            }
 
             // Cell backgrounds and terminal decorations remain owned by Aurea.
             for cell in &row.cells {
                 let x = (cell.column as u32).saturating_mul(u32::from(metrics.cell_width));
-                if x >= metrics.width { break; }
-                let span = if cell.width == aurea_terminal_screen::CellWidth::Double { 2 } else { 1 };
+                if x >= metrics.width {
+                    break;
+                }
+                let span = if cell.width == aurea_terminal_screen::CellWidth::Double {
+                    2
+                } else {
+                    1
+                };
                 let cell_pixels = u32::from(metrics.cell_width).saturating_mul(span);
-                fill_rect(&mut frame, x, y, cell_pixels, u32::from(metrics.cell_height), cell.background);
-                if cell.hidden || cell.width == aurea_terminal_screen::CellWidth::Continuation { continue; }
-                let decoration_y = y.saturating_add(u32::from(metrics.baseline))
+                fill_rect(
+                    &mut frame,
+                    x,
+                    y,
+                    cell_pixels,
+                    u32::from(metrics.cell_height),
+                    cell.background,
+                );
+                if cell.hidden || cell.width == aurea_terminal_screen::CellWidth::Continuation {
+                    continue;
+                }
+                let decoration_y = y
+                    .saturating_add(u32::from(metrics.baseline))
                     .min(metrics.height.saturating_sub(1));
                 match cell.underline {
                     UnderlineStyle::None => {}
-                    UnderlineStyle::Single | UnderlineStyle::Curly | UnderlineStyle::Dotted | UnderlineStyle::Dashed => {
+                    UnderlineStyle::Single
+                    | UnderlineStyle::Curly
+                    | UnderlineStyle::Dotted
+                    | UnderlineStyle::Dashed => {
                         fill_rect(&mut frame, x, decoration_y, cell_pixels, 1, cell.foreground);
                     }
                     UnderlineStyle::Double => {
-                        fill_rect(&mut frame, x, decoration_y.saturating_sub(2), cell_pixels, 1, cell.foreground);
+                        fill_rect(
+                            &mut frame,
+                            x,
+                            decoration_y.saturating_sub(2),
+                            cell_pixels,
+                            1,
+                            cell.foreground,
+                        );
                         fill_rect(&mut frame, x, decoration_y, cell_pixels, 1, cell.foreground);
                     }
                 }
                 if cell.strike {
-                    fill_rect(&mut frame, x, y.saturating_add(u32::from(metrics.cell_height) / 2), cell_pixels, 1, cell.foreground);
+                    fill_rect(
+                        &mut frame,
+                        x,
+                        y.saturating_add(u32::from(metrics.cell_height) / 2),
+                        cell_pixels,
+                        1,
+                        cell.foreground,
+                    );
                 }
             }
 
@@ -278,7 +386,9 @@ impl<S: TextShaper> SoftwareRenderer<S> {
                         .saturating_add(i64::from(metrics.baseline))
                         .saturating_sub(i64::from(glyph.image.bearing_y))
                         .saturating_add(i64::from(origin_y));
-                    if glyph_x < 0 || glyph_y < 0 { continue; }
+                    if glyph_x < 0 || glyph_y < 0 {
+                        continue;
+                    }
                     blend_glyph_with_opacity(
                         &mut frame,
                         glyph_x.min(i64::from(u32::MAX)) as u32,
@@ -295,14 +405,30 @@ impl<S: TextShaper> SoftwareRenderer<S> {
             let x = (cursor_column as u32).saturating_mul(u32::from(metrics.cell_width));
             let y = (cursor_row as u32).saturating_mul(u32::from(metrics.cell_height));
             if x < metrics.width && y < metrics.height {
-                let cursor_color = Color::rgba(plan.foreground.red, plan.foreground.green, plan.foreground.blue, 180);
+                let cursor_color = Color::rgba(
+                    plan.foreground.red,
+                    plan.foreground.green,
+                    plan.foreground.blue,
+                    180,
+                );
                 let width = u32::from(metrics.cell_width).min(metrics.width - x);
                 let height = u32::from(metrics.cell_height).min(metrics.height - y);
                 fill_rect(&mut frame, x, y, width, 1, cursor_color);
-                if height > 1 { fill_rect(&mut frame, x, y + height - 1, width, 1, cursor_color); }
+                if height > 1 {
+                    fill_rect(&mut frame, x, y + height - 1, width, 1, cursor_color);
+                }
                 if height > 2 {
                     fill_rect(&mut frame, x, y + 1, 1, height - 2, cursor_color);
-                    if width > 1 { fill_rect(&mut frame, x + width - 1, y + 1, 1, height - 2, cursor_color); }
+                    if width > 1 {
+                        fill_rect(
+                            &mut frame,
+                            x + width - 1,
+                            y + 1,
+                            1,
+                            height - 2,
+                            cursor_color,
+                        );
+                    }
                 }
             }
         }
@@ -315,7 +441,9 @@ impl<S: TextShaper> SoftwareRenderer<S> {
         cell_width: u16,
         cell_height: u16,
     ) -> Result<ShapedTextRun, RenderError> {
-        let shaped = self.rasterizer.shape(run, cell_width, cell_height)
+        let shaped = self
+            .rasterizer
+            .shape(run, cell_width, cell_height)
             .map_err(|_| RenderError::ShaperFailure)?;
         shaped.validate(run).map_err(|error| match error {
             TextRunError::InvalidGlyphImage => RenderError::InvalidGlyph,
@@ -348,12 +476,19 @@ fn blend_glyph_with_opacity(
     color: Color,
     opacity: u8,
 ) {
-    let color = Color::rgba(color.red, color.green, color.blue, (u16::from(color.alpha) * u16::from(opacity) / 255) as u8);
+    let color = Color::rgba(
+        color.red,
+        color.green,
+        color.blue,
+        (u16::from(color.alpha) * u16::from(opacity) / 255) as u8,
+    );
     for gy in 0..u32::from(bitmap.height) {
         for gx in 0..u32::from(bitmap.width) {
             let px = x.saturating_add(gx);
             let py = y.saturating_add(gy);
-            if px >= frame.width || py >= frame.height { continue; }
+            if px >= frame.width || py >= frame.height {
+                continue;
+            }
             let pixel_index = (gy * u32::from(bitmap.width) + gx) as usize;
             let index = ((py * frame.width + px) * 4) as usize;
             match bitmap.format {
@@ -379,11 +514,14 @@ fn blend_glyph_with_opacity(
 /// Composite one straight-alpha RGBA glyph pixel over the terminal frame.
 fn blend_rgba_pixel(destination: &mut [u8], source: &[u8], opacity: u8) {
     let alpha = u32::from(source[3]) * u32::from(opacity) / 255;
-    if alpha == 0 { return; }
+    if alpha == 0 {
+        return;
+    }
     let inverse = 255 - alpha;
     for channel in 0..3 {
         destination[channel] = ((u32::from(source[channel]) * alpha
-            + u32::from(destination[channel]) * inverse) / 255) as u8;
+            + u32::from(destination[channel]) * inverse)
+            / 255) as u8;
     }
     destination[3] = (alpha + u32::from(destination[3]) * inverse / 255) as u8;
 }
@@ -391,9 +529,12 @@ fn blend_rgba_pixel(destination: &mut [u8], source: &[u8], opacity: u8) {
 fn blend_pixel(destination: &mut [u8], source: Color, coverage: u8) {
     let alpha = (u16::from(source.alpha) * u16::from(coverage) / 255) as u32;
     let inverse = 255 - alpha;
-    for (channel, value) in [source.red, source.green, source.blue].into_iter().enumerate() {
-        destination[channel] = ((u32::from(value) * alpha
-            + u32::from(destination[channel]) * inverse) / 255) as u8;
+    for (channel, value) in [source.red, source.green, source.blue]
+        .into_iter()
+        .enumerate()
+    {
+        destination[channel] =
+            ((u32::from(value) * alpha + u32::from(destination[channel]) * inverse) / 255) as u8;
     }
     destination[3] = (alpha + u32::from(destination[3]) * inverse / 255) as u8;
 }

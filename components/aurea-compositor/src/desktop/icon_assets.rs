@@ -95,9 +95,10 @@ pub(crate) fn desktop_context_menu_asset(theme: DesktopTheme) -> DesktopIconAsse
     }
 }
 
-
 /// Resolves the 64-logical-pixel Aurea Terminal symbol at the output density.
-pub(crate) fn aurea_terminal_application_symbol_asset(output_scale: f64) -> DesktopIconAssetDescriptor {
+pub(crate) fn aurea_terminal_application_symbol_asset(
+    output_scale: f64,
+) -> DesktopIconAssetDescriptor {
     let pixel_size = DesktopIconRasterSize::for_scale(output_scale).pixels();
     DesktopIconAssetDescriptor {
         key: DesktopIconTextureKey {
@@ -105,7 +106,9 @@ pub(crate) fn aurea_terminal_application_symbol_asset(output_scale: f64) -> Desk
             revision: 3,
             pixel_size,
         },
-        relative_path: format!("icons/generated/applications/aurea-terminal-symbol-{pixel_size}.rgba"),
+        relative_path: format!(
+            "icons/generated/applications/aurea-terminal-symbol-{pixel_size}.rgba"
+        ),
     }
 }
 
@@ -327,7 +330,6 @@ mod tests {
         assert!(dark.relative_path.ends_with("context-menu-dark-256.rgba"));
     }
 
-
     #[test]
     fn terminal_symbol_uses_the_shared_64_logical_pixel_density_steps() {
         let cases = [
@@ -344,7 +346,11 @@ mod tests {
             assert_eq!(symbol.key.asset_id, "application:aurea-terminal:symbol");
             assert_eq!(symbol.key.revision, 3);
             assert_eq!(symbol.key.pixel_size, expected_size);
-            assert!(symbol.relative_path.ends_with(&format!("aurea-terminal-symbol-{expected_size}.rgba")));
+            assert!(
+                symbol
+                    .relative_path
+                    .ends_with(&format!("aurea-terminal-symbol-{expected_size}.rgba"))
+            );
         }
     }
 

@@ -52,7 +52,13 @@ impl ShmBufferLayout {
             return Err(BufferError::AllocationLimitExceeded);
         }
         let byte_len = usize::try_from(byte_len_u64).map_err(|_| BufferError::StrideOverflow)?;
-        Ok(Self { width, height, stride, byte_len, format })
+        Ok(Self {
+            width,
+            height,
+            stride,
+            byte_len,
+            format,
+        })
     }
 
     pub fn matches_frame(self, frame: &SoftwareFrame) -> bool {
@@ -84,30 +90,48 @@ impl ShmBufferPool {
         Self {
             layout,
             slots: [
-                BufferSlot { id: 0, state: SlotState::Available },
-                BufferSlot { id: 1, state: SlotState::Available },
-                BufferSlot { id: 2, state: SlotState::Available },
+                BufferSlot {
+                    id: 0,
+                    state: SlotState::Available,
+                },
+                BufferSlot {
+                    id: 1,
+                    state: SlotState::Available,
+                },
+                BufferSlot {
+                    id: 2,
+                    state: SlotState::Available,
+                },
             ],
             next_generation: 1,
         }
     }
 
-    pub fn layout(&self) -> ShmBufferLayout { self.layout }
+    pub fn layout(&self) -> ShmBufferLayout {
+        self.layout
+    }
 
     /// Reserve an available buffer for one frame submission.
     pub fn acquire(&mut self) -> Result<BufferLease, BufferError> {
-        let slot = self.slots.iter_mut()
+        let slot = self
+            .slots
+            .iter_mut()
             .find(|slot| slot.state == SlotState::Available)
             .ok_or(BufferError::PoolExhausted)?;
         let generation = self.next_generation;
         self.next_generation = self.next_generation.wrapping_add(1).max(1);
         slot.state = SlotState::Busy { generation };
-        Ok(BufferLease { id: slot.id, generation })
+        Ok(BufferLease {
+            id: slot.id,
+            generation,
+        })
     }
 
     /// A stale release callback can never free a later use of the same slot.
     pub fn release(&mut self, lease: BufferLease) -> Result<(), BufferError> {
-        let slot = self.slots.iter_mut()
+        let slot = self
+            .slots
+            .iter_mut()
             .find(|slot| slot.id == lease.id)
             .ok_or(BufferError::UnknownBuffer)?;
         match slot.state {
@@ -121,10 +145,15 @@ impl ShmBufferPool {
     }
 
     pub fn available_count(&self) -> usize {
-        self.slots.iter().filter(|slot| slot.state == SlotState::Available).count()
+        self.slots
+            .iter()
+            .filter(|slot| slot.state == SlotState::Available)
+            .count()
     }
 
-    pub fn busy_count(&self) -> usize { MAX_BUFFER_SLOTS - self.available_count() }
+    pub fn busy_count(&self) -> usize {
+        MAX_BUFFER_SLOTS - self.available_count()
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -144,7 +173,9 @@ impl FrameScheduler {
     /// Returns true only when the caller should schedule a new frame callback.
     pub fn request_redraw(&mut self) -> bool {
         self.redraw_pending = true;
-        if self.callback_pending { false } else {
+        if self.callback_pending {
+            false
+        } else {
             self.callback_pending = true;
             true
         }
@@ -156,9 +187,15 @@ impl FrameScheduler {
         std::mem::take(&mut self.redraw_pending)
     }
 
-    pub fn submitted(&mut self) { self.redraw_pending = false; }
-    pub fn callback_pending(&self) -> bool { self.callback_pending }
-    pub fn redraw_pending(&self) -> bool { self.redraw_pending }
+    pub fn submitted(&mut self) {
+        self.redraw_pending = false;
+    }
+    pub fn callback_pending(&self) -> bool {
+        self.callback_pending
+    }
+    pub fn redraw_pending(&self) -> bool {
+        self.redraw_pending
+    }
 }
 
 impl ShmBufferLayout {

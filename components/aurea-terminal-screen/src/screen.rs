@@ -25,25 +25,58 @@ pub struct TerminalScreen {
 
 impl TerminalScreen {
     pub fn new(rows: usize, columns: usize, scrollback_lines: usize) -> Result<Self, GridError> {
-        Ok(Self { grid: Grid::new(rows, columns, scrollback_lines)?, inactive_grid: None, alternate_active: false, application_cursor: false, bracketed_paste: false, metadata: TerminalMetadata::default() })
+        Ok(Self {
+            grid: Grid::new(rows, columns, scrollback_lines)?,
+            inactive_grid: None,
+            alternate_active: false,
+            application_cursor: false,
+            bracketed_paste: false,
+            metadata: TerminalMetadata::default(),
+        })
     }
 
-    pub fn rows(&self) -> usize { self.grid.rows() }
-    pub fn columns(&self) -> usize { self.grid.columns() }
-    pub fn cursor(&self) -> crate::Cursor { self.grid.cursor }
-    pub fn cell(&self, row: usize, column: usize) -> Option<&Cell> { self.grid.cell(row, column) }
-    pub fn cells(&self) -> &[Cell] { self.grid.cells() }
-    pub fn scrollback(&self) -> &crate::Scrollback { &self.grid.scrollback }
+    pub fn rows(&self) -> usize {
+        self.grid.rows()
+    }
+    pub fn columns(&self) -> usize {
+        self.grid.columns()
+    }
+    pub fn cursor(&self) -> crate::Cursor {
+        self.grid.cursor
+    }
+    pub fn cell(&self, row: usize, column: usize) -> Option<&Cell> {
+        self.grid.cell(row, column)
+    }
+    pub fn cells(&self) -> &[Cell] {
+        self.grid.cells()
+    }
+    pub fn scrollback(&self) -> &crate::Scrollback {
+        &self.grid.scrollback
+    }
     /// Approximate retained history allocation, excluding allocator overhead.
-    pub fn scrollback_retained_bytes(&self) -> usize { self.grid.scrollback.retained_bytes() }
+    pub fn scrollback_retained_bytes(&self) -> usize {
+        self.grid.scrollback.retained_bytes()
+    }
     /// Number of complete rows no longer available because of retention limits.
-    pub fn scrollback_evicted_lines(&self) -> u64 { self.grid.scrollback.evicted_lines() }
+    pub fn scrollback_evicted_lines(&self) -> u64 {
+        self.grid.scrollback.evicted_lines()
+    }
     /// Approximate text/cell bytes no longer retained.
-    pub fn scrollback_evicted_bytes(&self) -> u64 { self.grid.scrollback.evicted_bytes() }
-    pub fn is_alternate_screen_active(&self) -> bool { self.alternate_active }
-    pub fn application_cursor_mode(&self) -> bool { self.application_cursor }
-    pub fn bracketed_paste_mode(&self) -> bool { self.bracketed_paste }
-    pub fn metadata(&self) -> &TerminalMetadata { &self.metadata }
+    pub fn scrollback_evicted_bytes(&self) -> u64 {
+        self.grid.scrollback.evicted_bytes()
+    }
+    pub fn is_alternate_screen_active(&self) -> bool {
+        self.alternate_active
+    }
+    pub fn application_cursor_mode(&self) -> bool {
+        self.application_cursor
+    }
+    pub fn bracketed_paste_mode(&self) -> bool {
+        self.bracketed_paste
+    }
+    pub fn metadata(&self) -> &TerminalMetadata {
+        &self.metadata
+    }
 
     /// Capture an owned, renderer-neutral snapshot for a render pass.
     pub fn render_snapshot(&self) -> crate::TerminalRenderSnapshot {
@@ -52,7 +85,8 @@ impl TerminalScreen {
 
     /// Export the visible grid from top to bottom, preserving blank rows.
     pub fn visible_text(&self) -> String {
-        self.grid.cells()
+        self.grid
+            .cells()
             .chunks(self.columns())
             .map(cells_to_text)
             .collect::<Vec<_>>()
@@ -88,14 +122,18 @@ impl TerminalScreen {
     }
 
     pub fn reset(&mut self) {
-        if self.alternate_active && let Some(inactive) = &mut self.inactive_grid {
+        if self.alternate_active
+            && let Some(inactive) = &mut self.inactive_grid
+        {
             std::mem::swap(&mut self.grid, inactive);
         }
         self.alternate_active = false;
         self.application_cursor = false;
         self.bracketed_paste = false;
         self.grid.reset();
-        if let Some(inactive) = &mut self.inactive_grid { inactive.reset(); }
+        if let Some(inactive) = &mut self.inactive_grid {
+            inactive.reset();
+        }
         // RIS resets terminal presentation metadata as well as screen modes.
         self.metadata = TerminalMetadata::default();
     }
@@ -105,11 +143,24 @@ impl TerminalScreen {
         match action {
             VtAction::Print(character) => self.grid.write_char(*character),
             VtAction::Execute(byte) => self.execute(*byte),
-            VtAction::Csi { params, intermediates, ignore, action } => {
-                if !ignore { self.csi(params, intermediates, *action); }
+            VtAction::Csi {
+                params,
+                intermediates,
+                ignore,
+                action,
+            } => {
+                if !ignore {
+                    self.csi(params, intermediates, *action);
+                }
             }
-            VtAction::Escape { intermediates, ignore, byte } => {
-                if !ignore { self.escape(intermediates, *byte); }
+            VtAction::Escape {
+                intermediates,
+                ignore,
+                byte,
+            } => {
+                if !ignore {
+                    self.escape(intermediates, *byte);
+                }
             }
             VtAction::Osc { params, .. } => self.metadata.apply_osc(params),
             VtAction::DcsStart { .. } | VtAction::DcsPut(_) | VtAction::DcsEnd => {
@@ -135,12 +186,17 @@ impl TerminalScreen {
     }
 
     fn escape(&mut self, intermediates: &[u8], byte: u8) {
-        if !intermediates.is_empty() { return; }
+        if !intermediates.is_empty() {
+            return;
+        }
         match byte {
             b'7' => self.grid.save_cursor(),
             b'8' => self.grid.restore_cursor(),
             b'D' => self.grid.line_feed(),
-            b'E' => { self.grid.line_feed(); self.grid.carriage_return(); }
+            b'E' => {
+                self.grid.line_feed();
+                self.grid.carriage_return();
+            }
             b'M' => self.grid.reverse_index(),
             b'c' => self.grid.reset(),
             _ => {}
@@ -148,14 +204,19 @@ impl TerminalScreen {
     }
 
     fn csi(&mut self, params: &[Vec<u16>], intermediates: &[u8], action: char) {
-        let values: Vec<u16> = params.iter().map(|group| group.first().copied().unwrap_or(0)).collect();
+        let values: Vec<u16> = params
+            .iter()
+            .map(|group| group.first().copied().unwrap_or(0))
+            .collect();
         if intermediates.len() == 1 && intermediates[0] == b'?' {
             if action == 'h' || action == 'l' {
                 self.private_modes(&values, action == 'h');
             }
             return;
         }
-        if !intermediates.is_empty() { return; }
+        if !intermediates.is_empty() {
+            return;
+        }
         let first = values.first().copied().unwrap_or(0);
         let count = usize::from(if first == 0 { 1 } else { first }).min(1000);
         match action {
@@ -163,13 +224,23 @@ impl TerminalScreen {
             'B' => self.grid.move_relative(count as isize, 0),
             'C' => self.grid.move_relative(0, count as isize),
             'D' => self.grid.move_relative(0, -(count as isize)),
-            'E' => { self.grid.move_relative(count as isize, 0); self.grid.carriage_return(); }
-            'F' => { self.grid.move_relative(-(count as isize), 0); self.grid.carriage_return(); }
+            'E' => {
+                self.grid.move_relative(count as isize, 0);
+                self.grid.carriage_return();
+            }
+            'F' => {
+                self.grid.move_relative(-(count as isize), 0);
+                self.grid.carriage_return();
+            }
             'G' | '`' => {
                 let row = self.grid.cursor.row;
-                self.grid.move_cursor(row, usize::from(first.saturating_sub(1)));
+                self.grid
+                    .move_cursor(row, usize::from(first.saturating_sub(1)));
             }
-            'd' => self.grid.move_cursor(usize::from(first.saturating_sub(1)), self.grid.cursor.column),
+            'd' => self.grid.move_cursor(
+                usize::from(first.saturating_sub(1)),
+                self.grid.cursor.column,
+            ),
             'H' | 'f' => {
                 let row = usize::from(values.first().copied().unwrap_or(1).max(1) - 1);
                 let column = usize::from(values.get(1).copied().unwrap_or(1).max(1) - 1);
@@ -178,12 +249,16 @@ impl TerminalScreen {
             'J' => self.grid.erase_display(first),
             'K' => self.grid.erase_line(first),
             'm' => {
-                let sgr_values: Vec<u16> = params.iter().flat_map(|group| group.iter().copied()).collect();
+                let sgr_values: Vec<u16> = params
+                    .iter()
+                    .flat_map(|group| group.iter().copied())
+                    .collect();
                 self.sgr(&sgr_values);
-            },
+            }
             'r' => {
                 let top = usize::from(values.first().copied().unwrap_or(1).max(1) - 1);
-                let bottom = usize::from(values.get(1).copied().unwrap_or(self.rows() as u16).max(1) - 1);
+                let bottom =
+                    usize::from(values.get(1).copied().unwrap_or(self.rows() as u16).max(1) - 1);
                 self.grid.set_scroll_region(top, bottom);
             }
             's' => self.grid.save_cursor(),
@@ -193,24 +268,34 @@ impl TerminalScreen {
     }
 
     fn switch_alternate(&mut self, enabled: bool, clear: bool, save_primary_cursor: bool) {
-        if enabled == self.alternate_active { return; }
+        if enabled == self.alternate_active {
+            return;
+        }
         if enabled {
-            if save_primary_cursor { self.grid.save_cursor(); }
+            if save_primary_cursor {
+                self.grid.save_cursor();
+            }
             if self.inactive_grid.is_none() {
                 let rows = self.grid.rows();
                 let columns = self.grid.columns();
                 self.inactive_grid = Grid::new(rows, columns, 0).ok();
             }
             if let Some(inactive) = &mut self.inactive_grid {
-                if clear { inactive.reset(); }
+                if clear {
+                    inactive.reset();
+                }
                 std::mem::swap(&mut self.grid, inactive);
                 self.alternate_active = true;
             }
         } else if let Some(inactive) = &mut self.inactive_grid {
             std::mem::swap(&mut self.grid, inactive);
             self.alternate_active = false;
-            if save_primary_cursor { self.grid.restore_cursor(); }
-            if clear { inactive.reset(); }
+            if save_primary_cursor {
+                self.grid.restore_cursor();
+            }
+            if clear {
+                inactive.reset();
+            }
         }
     }
 
@@ -247,22 +332,40 @@ impl TerminalScreen {
                 8 => self.grid.attributes.hidden = true,
                 9 => self.grid.attributes.strike = true,
                 21 => self.grid.attributes.underline = UnderlineStyle::Double,
-                22 => { self.grid.attributes.bold = false; self.grid.attributes.faint = false; }
+                22 => {
+                    self.grid.attributes.bold = false;
+                    self.grid.attributes.faint = false;
+                }
                 23 => self.grid.attributes.italic = false,
                 24 => self.grid.attributes.underline = UnderlineStyle::None,
                 27 => self.grid.attributes.inverse = false,
                 28 => self.grid.attributes.hidden = false,
                 29 => self.grid.attributes.strike = false,
-                30..=37 => self.grid.attributes.foreground = TerminalColor::Indexed((values[index] - 30) as u8),
+                30..=37 => {
+                    self.grid.attributes.foreground =
+                        TerminalColor::Indexed((values[index] - 30) as u8)
+                }
                 39 => self.grid.attributes.foreground = TerminalColor::Default,
-                40..=47 => self.grid.attributes.background = TerminalColor::Indexed((values[index] - 40) as u8),
+                40..=47 => {
+                    self.grid.attributes.background =
+                        TerminalColor::Indexed((values[index] - 40) as u8)
+                }
                 49 => self.grid.attributes.background = TerminalColor::Default,
-                90..=97 => self.grid.attributes.foreground = TerminalColor::Indexed((values[index] - 90 + 8) as u8),
-                100..=107 => self.grid.attributes.background = TerminalColor::Indexed((values[index] - 100 + 8) as u8),
+                90..=97 => {
+                    self.grid.attributes.foreground =
+                        TerminalColor::Indexed((values[index] - 90 + 8) as u8)
+                }
+                100..=107 => {
+                    self.grid.attributes.background =
+                        TerminalColor::Indexed((values[index] - 100 + 8) as u8)
+                }
                 38 | 48 if values.get(index + 1) == Some(&5) && values.len() > index + 2 => {
                     let color = TerminalColor::Indexed(values[index + 2].min(255) as u8);
-                    if values[index] == 38 { self.grid.attributes.foreground = color; }
-                    else { self.grid.attributes.background = color; }
+                    if values[index] == 38 {
+                        self.grid.attributes.foreground = color;
+                    } else {
+                        self.grid.attributes.background = color;
+                    }
                     index += 2;
                 }
                 38 | 48 if values.get(index + 1) == Some(&2) && values.len() > index + 4 => {
@@ -271,8 +374,11 @@ impl TerminalScreen {
                         green: values[index + 3].min(255) as u8,
                         blue: values[index + 4].min(255) as u8,
                     };
-                    if values[index] == 38 { self.grid.attributes.foreground = color; }
-                    else { self.grid.attributes.background = color; }
+                    if values[index] == 38 {
+                        self.grid.attributes.foreground = color;
+                    } else {
+                        self.grid.attributes.background = color;
+                    }
                     index += 4;
                 }
                 _ => {}

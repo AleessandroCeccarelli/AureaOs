@@ -57,7 +57,9 @@ impl Scrollback {
         while self.lines.len() >= self.capacity
             || self.retained_bytes.saturating_add(bytes) > self.byte_budget
         {
-            let Some(oldest) = self.lines.pop_front() else { break; };
+            let Some(oldest) = self.lines.pop_front() else {
+                break;
+            };
             let old_bytes = line_storage_bytes(&oldest);
             self.retained_bytes = self.retained_bytes.saturating_sub(old_bytes);
             self.record_eviction(old_bytes);
@@ -76,16 +78,30 @@ impl Scrollback {
         self.retained_bytes = 0;
     }
 
-    pub fn len(&self) -> usize { self.lines.len() }
-    pub fn is_empty(&self) -> bool { self.lines.is_empty() }
-    pub fn capacity(&self) -> usize { self.capacity }
+    pub fn len(&self) -> usize {
+        self.lines.len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.lines.is_empty()
+    }
+    pub fn capacity(&self) -> usize {
+        self.capacity
+    }
     /// Approximate retained allocation: cell structs plus each grapheme's
     /// string capacity. Container allocator overhead is intentionally excluded.
-    pub fn retained_bytes(&self) -> usize { self.retained_bytes }
-    pub fn byte_budget(&self) -> usize { self.byte_budget }
+    pub fn retained_bytes(&self) -> usize {
+        self.retained_bytes
+    }
+    pub fn byte_budget(&self) -> usize {
+        self.byte_budget
+    }
     /// Number of complete rows evicted or rejected by either retention limit.
-    pub fn evicted_lines(&self) -> u64 { self.evicted_lines }
-    pub fn evicted_bytes(&self) -> u64 { self.evicted_bytes }
+    pub fn evicted_lines(&self) -> u64 {
+        self.evicted_lines
+    }
+    pub fn evicted_bytes(&self) -> u64 {
+        self.evicted_bytes
+    }
 
     /// Return one retained line by its oldest-first index.
     pub fn line(&self, index: usize) -> Option<&[Cell]> {
@@ -101,7 +117,9 @@ impl Scrollback {
     pub fn to_text(&self) -> String {
         let mut output = String::new();
         for (index, line) in self.iter().enumerate() {
-            if index > 0 { output.push('\n'); }
+            if index > 0 {
+                output.push('\n');
+            }
             output.push_str(&cells_to_text(line));
         }
         output
@@ -109,11 +127,11 @@ impl Scrollback {
 }
 
 fn line_storage_bytes(line: &[Cell]) -> usize {
-    size_of::<Vec<Cell>>()
-        .saturating_add(line.iter().fold(0usize, |total, cell| {
-            total.saturating_add(size_of::<Cell>())
-                .saturating_add(cell.text.capacity())
-        }))
+    size_of::<Vec<Cell>>().saturating_add(line.iter().fold(0usize, |total, cell| {
+        total
+            .saturating_add(size_of::<Cell>())
+            .saturating_add(cell.text.capacity())
+    }))
 }
 
 #[cfg(test)]
@@ -122,11 +140,14 @@ mod tests {
     use crate::{CellAttributes, CellWidth};
 
     fn line(value: &str) -> Vec<Cell> {
-        value.chars().map(|character| Cell {
-            text: character.to_string(),
-            width: CellWidth::Single,
-            attributes: CellAttributes::default(),
-        }).collect()
+        value
+            .chars()
+            .map(|character| Cell {
+                text: character.to_string(),
+                width: CellWidth::Single,
+                attributes: CellAttributes::default(),
+            })
+            .collect()
     }
 
     #[test]

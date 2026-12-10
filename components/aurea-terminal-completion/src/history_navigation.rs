@@ -20,11 +20,7 @@ impl HistoryNavigator {
 
     /// Move to the previous matching command. The first call snapshots the
     /// current line as the draft and captures a stable history result set.
-    pub fn previous(
-        &mut self,
-        history: &SessionHistory,
-        current_line: &str,
-    ) -> Option<String> {
+    pub fn previous(&mut self, history: &SessionHistory, current_line: &str) -> Option<String> {
         if self.index.is_none() {
             if self.active_prefix.is_none() {
                 self.draft = Some(current_line.to_owned());
@@ -84,9 +80,18 @@ mod tests {
         history.record_submitted("git switch main");
         let mut navigation = HistoryNavigator::new();
 
-        assert_eq!(navigation.previous(&history, "git s").as_deref(), Some("git switch main"));
-        assert_eq!(navigation.previous(&history, "git switch main").as_deref(), Some("git status"));
-        assert_eq!(navigation.previous(&history, "git status").as_deref(), Some("git status"));
+        assert_eq!(
+            navigation.previous(&history, "git s").as_deref(),
+            Some("git switch main")
+        );
+        assert_eq!(
+            navigation.previous(&history, "git switch main").as_deref(),
+            Some("git status")
+        );
+        assert_eq!(
+            navigation.previous(&history, "git status").as_deref(),
+            Some("git status")
+        );
         assert_eq!(navigation.newer().as_deref(), Some("git switch main"));
         assert_eq!(navigation.newer().as_deref(), Some("git s"));
         assert!(!navigation.is_active());
@@ -106,9 +111,15 @@ mod tests {
         let history = SessionHistory::default();
         history.record_submitted("echo old");
         let mut navigation = HistoryNavigator::new();
-        assert_eq!(navigation.previous(&history, "echo").as_deref(), Some("echo old"));
+        assert_eq!(
+            navigation.previous(&history, "echo").as_deref(),
+            Some("echo old")
+        );
         navigation.reset();
         history.record_submitted("echo new");
-        assert_eq!(navigation.previous(&history, "echo").as_deref(), Some("echo new"));
+        assert_eq!(
+            navigation.previous(&history, "echo").as_deref(),
+            Some("echo new")
+        );
     }
 }

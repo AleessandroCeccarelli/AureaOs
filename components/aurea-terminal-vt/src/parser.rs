@@ -22,7 +22,10 @@ impl std::fmt::Display for VtInputError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::BatchTooLarge { actual, maximum } => {
-                write!(formatter, "VT input batch is {actual} bytes; maximum is {maximum}")
+                write!(
+                    formatter,
+                    "VT input batch is {actual} bytes; maximum is {maximum}"
+                )
             }
         }
     }
@@ -82,13 +85,7 @@ impl Perform for ActionCollector {
         self.actions.push(VtAction::Execute(byte));
     }
 
-    fn csi_dispatch(
-        &mut self,
-        params: &Params,
-        intermediates: &[u8],
-        ignore: bool,
-        action: char,
-    ) {
+    fn csi_dispatch(&mut self, params: &Params, intermediates: &[u8], ignore: bool, action: char) {
         self.actions.push(VtAction::Csi {
             params: Self::collect_params(params),
             intermediates: intermediates.to_vec(),

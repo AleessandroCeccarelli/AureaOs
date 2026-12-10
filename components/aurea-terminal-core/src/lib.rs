@@ -21,4 +21,4 @@ pub use keyboard::{KeyCode, KeyModifiers, KeyboardMode, encode_key, encode_paste
 pub use metrics::{CellMetrics, GeometryError, PixelSize, TerminalGeometry};
 pub use pty::PtyPair;
 pub use session::{SessionEvent, TerminalSession};
-pub use size::{TerminalSize, DEFAULT_COLUMNS, DEFAULT_ROWS};
+pub use size::{DEFAULT_COLUMNS, DEFAULT_ROWS, TerminalSize};
