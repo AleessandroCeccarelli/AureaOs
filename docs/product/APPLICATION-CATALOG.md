@@ -10,11 +10,11 @@ It records product direction, technical foundations, and implementation status. 
 
 AureaOS Roma 1.0 targets Fedora Linux 45, `amd64` (x86-64).
 
-AureaOS is GUI-first and targets a Wayland-only desktop session, with no X11 or XWayland compatibility layer planned. The repository contains a Fedora 45 KIWI Live image profile, a native desktop build hook, package manifests, visual design resources, and a nine-crate Rust workspace under `components/`: `aurea-desktop`, `aurea-shell`, `aurea-desktop-api`, `aurea-compositor`, `aurea-capture`, `aurea-media`, `aurea-color`, `aurea-power-manager`, and `aurea-human-interfaces`. The image is not yet certified bootable on physical hardware.
+AureaOS is GUI-first and targets a Wayland-only desktop session, with no X11 or XWayland compatibility layer planned. The repository contains a Fedora 45 KIWI Live image profile, a native desktop build hook, package manifests, visual design resources, and a nine-crate Rust workspace under `components/`: `aurea-desktop`, `aurea-shell`, `aurea-desktop-api`, `aurea-compositor`, `aurea-capture`, `aurea-media`, `aurea-color`, `aurea-power-manager`, and `aurea-human-interfaces`. The AureaOS desktop was observed running on physical Lenovo hardware during the December 7–8 session. This is a verified user-observed desktop milestone, not a blanket certification of the current image, every commit, all hardware, or release readiness.
 
 AureaOS product requirements are universal: one desktop for children, older adults, first-time users, students, creative and office professionals, administrators and developers. Accessibility, multimedia and productivity are foundational requirements. See [Universal Desktop and Technology Strategy](../architecture/UNIVERSAL-DESKTOP-TECHNOLOGY-STRATEGY.md). This is product direction, not a statement that these capabilities are complete.
 
-The desktop foundation is an implemented but incomplete prototype, not yet a bootable, hardware-validated operating system. Current commit `a5c54d68c0e82b8638fbceae7dadb4297a9f6742` passed all four jobs in CI run `47314904682`, including Fedora 45 compilation, DRM/GLES checks, formatting, dependency audit and workspace tests. A current KIWI ISO and physical Lenovo boot remain pending. No first-party end-user application such as Quaero or Fides has been implemented; these remain planned product work.
+The desktop foundation is an implemented but incomplete prototype, and its visible session has been demonstrated on the Lenovo. The CI commit/run cited in this historical catalog entry predates the current feature-branch work and must not be presented as validation of later changes. Record KIWI build, structural validation, artifact checksum and hardware results separately for each exact image. Quaero and Fides remain planned applications. Aurea Terminal is now under active backend/runtime development; its user-facing application shell and full end-to-end integration are not yet established.
 
 ### Status Definitions
 
@@ -166,3 +166,8 @@ DRM/KMS and the graphics driver expose and apply hardware capabilities; AureaOS 
 
 No universal VRR range or minimum refresh rate is assumed.
 
+
+
+## Status update — 10 December 2026
+
+Aurea Terminal now has its own bilingual application documentation at `docs/apps/aurea-terminal/`. Its backend progress should be represented as implementation of runtime foundations, not as a completed graphical application. The current branch `feature/aurea-terminal-development` is separate from `main`; no merge is implied by these documentation updates.
