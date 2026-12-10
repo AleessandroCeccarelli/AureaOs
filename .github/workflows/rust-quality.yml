@@ -206,15 +206,21 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Run focused Clipboard and Shell integration tests
+      - name: Run the complete workspace test suite
         run: |
-          cargo test --locked -p aurea-desktop-api
-          cargo test --locked -p aurea-clipboard
-          cargo test --locked -p aurea-shell
-          cargo test --locked -p aurea-font-services
+          if [[ "$GITHUB_REF_NAME" == "main" ]]; then
+            cargo test --workspace --all-targets
+          else
+            cargo test --locked -p aurea-desktop-api
+            cargo test --locked -p aurea-clipboard
+            cargo test --locked -p aurea-shell
+            cargo test --locked -p aurea-font-services
+            cargo test --locked -p aurea-text-services
+          fi
 
-      - name: Run focused Text Services integration tests
-        run: cargo test --locked -p aurea-text-services
+      - name: Run Clippy across the complete workspace
+        if: github.ref_name == 'main'
+        run: cargo clippy --workspace --all-targets -- -D warnings
 
       - name: Compile the native DRM/GLES compositor backend
         run: |
