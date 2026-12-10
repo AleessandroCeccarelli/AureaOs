@@ -48,9 +48,15 @@ jobs:
 
       - name: Format font cache and resolve MSRV-compatible dependencies
         run: |
-          rustfmt --edition 2024 --config skip_children=true components/aurea-font-services/src/lib.rs
-          rustfmt --edition 2024 components/aurea-font-services/src/face_cache.rs
+          cargo fmt --all
           cargo generate-lockfile
+          git add -- '*.rs' Cargo.lock
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "style: format Rust workspace [skip ci]"
+            git push origin HEAD:main
+          fi
 
       - name: Upload prepared workspace metadata
         uses: actions/upload-artifact@v4
