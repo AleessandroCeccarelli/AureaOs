@@ -132,3 +132,145 @@ impl<P: FontFaceParser> ParsedFaceCache<P> {
         self.max_entries
     }
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        face::{FontFaceInfo, FontFaceStyle, FontWeight},
+        FontCatalogBuilder,
+    };
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    struct CountingParser {
+        calls: Arc<AtomicUsize>,
+    }
+
+    impl FontFaceParser for CountingParser {
+        type Parsed = usize;
+
+        fn parse(&self, _face: &FontFaceHandle) -> FontServiceResult<Self::Parsed> {
+            Ok(self.calls.fetch_add(1, Ordering::SeqCst) + 1)
+        }
+    }
+
+    fn face(id: u64) -> FontFaceHandle {
+        let mut builder = FontCatalogBuilder::new(CatalogGeneration(1));
+        builder
+            .add_face(
+                FontFaceInfo {
+                    id: FontFaceId(id),
+                    family: "Aurea Test".to_owned(),
+                    style_name: "Regular".to_owned(),
+                    style: FontFaceStyle::Normal,
+                    weight: FontWeight(400),
+                    source_id: format!("test-{id}"),
+                    face_index: 0,
+                },
+                Arc::<[u8]>::from([1_u8, 2, 3]),
+                true,
+            )
+            .expect("test face should be valid");
+        builder
+            .build()
+            .expect("test catalog should be valid")
+            .face(FontFaceId(id))
+            .expect("test face should exist")
+    }
+
+    #[test]
+    fn parsed_face_is_reused_within_one_generation() {
+        let calls = Arc::new(AtomicUsize::new(0));
+        let cache = ParsedFaceCache::new(
+            CountingParser { calls: calls.clone() },
+            4,
+        )
+        .expect("cache capacity should be valid");
+        let face = face(1);
+
+        let first = cache
+            .get_or_parse(CatalogGeneration(1), &face)
+            .expect("first parse should succeed");
+        let second = cache
+            .get_or_parse(CatalogGeneration(1), &face)
+            .expect("cached lookup should succeed");
+
+        assert!(Arc::ptr_eq(&first, &second));
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
+        assert_eq!(cache.len().expect("cache lock should be healthy"), 1);
+    }
+
+    #[test]
+    fn new_generation_does_not_reuse_stale_parsed_face() {
+        let calls = Arc::new(AtomicUsize::new(0));
+        let cache = ParsedFaceCache::new(
+            CountingParser { calls: calls.clone() },
+            4,
+        )
+        .expect("cache capacity should be valid");
+        let face = face(1);
+
+        let first = cache
+            .get_or_parse(CatalogGeneration(1), &face)
+            .expect("first generation should parse");
+        let second = cache
+            .get_or_parse(CatalogGeneration(2), &face)
+            .expect("second generation should parse");
+
+        assert!(!Arc::ptr_eq(&first, &second));
+        assert_eq!(calls.load(Ordering::SeqCst), 2);
+    }
+
+    #[test]
+    fn cache_enforces_entry_budget() {
+        let calls = Arc::new(AtomicUsize::new(0));
+        let cache = ParsedFaceCache::new(
+            CountingParser { calls: calls.clone() },
+            1,
+        )
+        .expect("cache capacity should be valid");
+
+        cache
+            .get_or_parse(CatalogGeneration(1), &face(1))
+            .expect("first face should fit");
+
+        assert_eq!(
+            cache.get_or_parse(CatalogGeneration(1), &face(2)),
+            Err(FontServiceError::ResourceLimit),
+        );
+        assert_eq!(cache.len().expect("cache lock should be healthy"), 1);
+    }
+
+    #[test]
+    fn retaining_generation_keeps_active_arcs_valid() {
+        let calls = Arc::new(AtomicUsize::new(0));
+        let cache = ParsedFaceCache::new(
+            CountingParser { calls },
+            4,
+        )
+        .expect("cache capacity should be valid");
+        let face = face(1);
+        let active = cache
+            .get_or_parse(CatalogGeneration(1), &face)
+            .expect("face should parse");
+
+        assert_eq!(
+            cache
+                .retain_generation(CatalogGeneration(2))
+                .expect("cache lock should be healthy"),
+            1
+        );
+        assert_eq!(cache.len().expect("cache lock should be healthy"), 0);
+        assert_eq!(*active, 1);
+    }
+
+    #[test]
+    fn zero_capacity_is_rejected() {
+        let calls = Arc::new(AtomicUsize::new(0));
+        assert!(matches!(
+            ParsedFaceCache::new(CountingParser { calls }, 0),
+            Err(FontServiceError::ResourceLimit)
+        ));
+    }
+}
