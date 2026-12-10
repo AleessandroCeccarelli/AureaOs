@@ -124,9 +124,11 @@ pub struct SoftwareRenderer<R> {
     rasterizer: R,
 }
 
-impl<R: GlyphRasterizer> SoftwareRenderer<R> {
+impl<R> SoftwareRenderer<R> {
     pub fn new(rasterizer: R) -> Self { Self { rasterizer } }
+}
 
+impl<R: GlyphRasterizer> SoftwareRenderer<R> {
     /// Render a complete terminal surface into a bounded RGBA frame.
     pub fn render(
         &mut self,
