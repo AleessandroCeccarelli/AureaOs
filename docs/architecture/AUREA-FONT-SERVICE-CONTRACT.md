@@ -238,3 +238,10 @@ The catalog-aware coverage contract is now wired to the parsed-face cache. `Font
 This keeps parser types private, derives cache generation and face bytes from one catalog snapshot, and avoids reparsing the same face for every fallback query. The adapter exposes generation retirement and bounded-cache accounting without exposing the parsed backend object. Parser errors and cache-budget failures propagate as typed service errors.
 
 The new integration test verifies that repeated ZWJ-cluster coverage requests parse the face once, pass the whole grapheme through the parsed-face capability and reuse the cached object. Existing catalog fallback tests were updated to the catalog-aware provider signature. Tests remain authored but unexecuted; no font parser dependency has been selected.
+
+
+## Shaping-aware coverage contract — implementation hardening
+
+The parsed-face capability is explicitly named `shape_cluster_coverage` and its contract now requires evidence from the shaped output for the complete extended grapheme. Scalar cmap membership alone is not sufficient for a `Covered` result. A backend that cannot verify cluster-level output must return `Unverified`; this prevents combining sequences, variation selectors, emoji modifiers, flags, keycaps and ZWJ sequences from being incorrectly accepted based on independent scalar lookups.
+
+The cache adapter preserves all three outcomes and propagates backend errors unchanged. Additional focused tests cover an `Unverified` result and a typed backend failure. No concrete shaper is wired in yet: the service contract is now ready for a shaping adapter, but actual coverage remains unverified until a backend is selected and exercised against AureaOS's installed font set.
