@@ -50,6 +50,10 @@ The architecture is modular: each component has a clear responsibility, and the 
 - Local completion uses scan limits and never executes suggestions. The engine is synchronous, so the graphical integration must call it from a worker rather than the compositor event loop.
 - Native Bash/Zsh/Fish completion is not implemented yet; quoted and escaped forms are reserved for a future isolated shell adapter.
 
+- Validated application preferences: font size (8–32 pt), scrollback (up to 100,000 rows), cursor shape and blink, copy-on-select, and confirmation before closing a session with running processes. Defaults are conservative and bounds are enforced before accepting changes.
+- Shared preferences can be passed to the session manager when creating a tab: the scrollback budget is captured by the new session. Later changes apply to newly created tabs and do not silently resize the memory budget of already-running tabs.
+- This module defines the preference model and validation, not yet the graphical settings screen or persistent storage. Those will be connected as the application interface and menus are completed.
+
 ## How to use it
 
 This section will be completed alongside the final application interface and menus. The user guide will provide verified steps and shortcuts for:
