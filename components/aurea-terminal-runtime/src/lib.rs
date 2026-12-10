@@ -11,6 +11,7 @@
 mod clipboard;
 mod preferences;
 mod session_manager;
+mod shortcuts;
 
 pub use clipboard::{
     MAX_TERMINAL_CLIPBOARD_TEXT_BYTES, TERMINAL_CLIPBOARD_READ_TIMEOUT,
@@ -21,6 +22,12 @@ pub use preferences::{
     DEFAULT_TERMINAL_SCROLLBACK_LINES, MAX_TERMINAL_SCROLLBACK_LINES,
     MAX_TERMINAL_FONT_SIZE_TENTHS, MIN_TERMINAL_FONT_SIZE_TENTHS,
     TerminalCursorStyle, TerminalPreferences,
+};
+
+pub use shortcuts::{
+    TerminalCommand, TerminalCommandDescriptor, TerminalKeyChord, TerminalMenuGroup,
+    TerminalShortcutBinding, TerminalShortcutConflict, TerminalShortcutMap,
+    TERMINAL_COMMANDS,
 };
 
 pub use session_manager::{
