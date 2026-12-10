@@ -105,7 +105,7 @@ impl FontCatalog {
         }
     }
 
-    /// Conservative fallback while no cmap provider is configured.
+    /// Conservative fallback while no shaping-aware provider is configured.
     /// Coverage remains explicitly unverified.
     pub fn fallback_for_cluster(
         &self,
