@@ -37,7 +37,7 @@ pub(crate) fn constrain_geometry(
     };
 
     let window_geometry = Window::new_wayland_window(toplevel.clone()).geometry();
-    let root_window_origin = Point::<i32, Logical>::from(toplevel_location) + window_geometry.loc;
+    let root_window_origin = toplevel_location + window_geometry.loc;
     let parent = match popup.get_parent_surface() {
         Some(parent) => parent,
         None => return fallback,
