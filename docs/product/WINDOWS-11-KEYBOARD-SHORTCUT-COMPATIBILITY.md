@@ -34,6 +34,7 @@ that every Windows feature or application shortcut is implemented.
 | Super + Ctrl + Alt + Left / Right | Decrease / increase tiling master ratio | AureaOS extension |
 | Super + Ctrl + Alt + Up | Toggle tiling split axis | AureaOS extension |
 | Super + Ctrl + Alt + Down | Reset tiling master ratio | AureaOS extension |
+| Super + . | Toggle the system Emoji Picker | AureaOS extension; source-level picker and trusted text-insertion path present, full accessibility polish remains open |
 | Escape | Dismiss active compositor panel | Common dialog dismissal |
 
 ## Compatibility targets not yet implemented
@@ -63,7 +64,7 @@ working until the corresponding AureaOS action and end-to-end behavior exist:
 | Super + P | Display projection settings | Display projection UI not implemented |
 | Super + K | Cast/connect to a wireless display | Wireless display workflow not implemented |
 | Super + Space | Switch input language/layout | Keyboard layout service exists; global cycling shortcut not bound |
-| Super + . | Emoji and symbols picker | Emoji picker not implemented |
+
 | Super + 0–9 | Activate Dock-pinned application by position | Dock app activation by numeric shortcut not implemented |
 | Super + T | Focus/cycle Dock applications | Dock keyboard focus/cycling not implemented |
 | Super + Shift + Up | Stretch active window vertically | Not implemented as a keyboard action |
