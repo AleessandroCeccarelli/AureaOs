@@ -279,4 +279,86 @@ mod tests {
         assert_eq!(result.coverage, CoverageStatus::Unverified);
         assert_eq!(result.face.unwrap().info().id, FontFaceId(1));
     }
+
+    struct TestCoverage {
+        covered_face: FontFaceId,
+    }
+
+    impl FontCoverageProvider for TestCoverage {
+        fn coverage(&self, face: &FontFaceHandle, grapheme: &str) -> CoverageStatus {
+            if grapheme == "👩‍💻" && face.info().id == self.covered_face {
+                CoverageStatus::Covered
+            } else {
+                CoverageStatus::Missing
+            }
+        }
+    }
+
+    #[test]
+    fn fallback_checks_the_complete_grapheme_and_uses_verified_face() {
+        let mut builder = FontCatalogBuilder::new(CatalogGeneration(2));
+        builder.add_face(info(1, "Aurea Sans", 400), Arc::from([1_u8]), true).unwrap();
+        builder.add_face(info(2, "Aurea Emoji", 400), Arc::from([2_u8]), false).unwrap();
+        let catalog = builder.build().unwrap();
+        let request = FallbackRequest {
+            grapheme: "👩‍💻",
+            language: Some("en"),
+            script: None,
+            emoji_presentation: true,
+        };
+
+        let result = catalog.fallback_for_cluster_with(
+            &request,
+            MissingGlyphPolicy::ReportMissing,
+            &TestCoverage { covered_face: FontFaceId(2) },
+        ).unwrap();
+
+        assert_eq!(result.coverage, CoverageStatus::Covered);
+        assert_eq!(result.face.unwrap().info().id, FontFaceId(2));
+    }
+
+    #[test]
+    fn fallback_reports_missing_when_every_face_lacks_the_cluster() {
+        let mut builder = FontCatalogBuilder::new(CatalogGeneration(2));
+        builder.add_face(info(1, "Aurea Sans", 400), Arc::from([1_u8]), true).unwrap();
+        let catalog = builder.build().unwrap();
+        let request = FallbackRequest {
+            grapheme: "🫠",
+            language: None,
+            script: None,
+            emoji_presentation: true,
+        };
+
+        let result = catalog.fallback_for_cluster_with(
+            &request,
+            MissingGlyphPolicy::ReportMissing,
+            &TestCoverage { covered_face: FontFaceId(99) },
+        ).unwrap();
+
+        assert_eq!(result.coverage, CoverageStatus::Missing);
+        assert!(result.face.is_none());
+    }
+
+    #[test]
+    fn fallback_rejects_empty_graphemes() {
+        let mut builder = FontCatalogBuilder::new(CatalogGeneration(1));
+        builder.add_face(info(1, "Aurea Sans", 400), Arc::from([1_u8]), true).unwrap();
+        let catalog = builder.build().unwrap();
+        let request = FallbackRequest {
+            grapheme: "",
+            language: None,
+            script: None,
+            emoji_presentation: false,
+        };
+
+        assert_eq!(
+            catalog.fallback_for_cluster_with(
+                &request,
+                MissingGlyphPolicy::ReportMissing,
+                &TestCoverage { covered_face: FontFaceId(1) },
+            ).unwrap_err(),
+            FontServiceError::EmptyGrapheme,
+        );
+    }
+
 }
