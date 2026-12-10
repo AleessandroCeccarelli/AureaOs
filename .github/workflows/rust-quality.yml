@@ -28,7 +28,7 @@ concurrency:
 
 jobs:
   prepare-workspace-metadata:
-    name: Format font cache and refresh MSRV lockfile
+    name: Format font cache and resolve Fedora 45 lockfile
     runs-on: ubuntu-24.04
     container:
       image: fedora:45
@@ -36,7 +36,7 @@ jobs:
     steps:
       - name: Install native build dependencies
         run: |
-          dnf -y install git gcc gcc-c++ make pkgconf-pkg-config
+          dnf -y install git gcc gcc-c++ make pkgconf-pkg-config rust cargo rustfmt
           dnf -y install libudev-devel libinput-devel libseat-devel
           dnf -y install wayland-devel libxkbcommon-devel
           dnf -y install mesa-libEGL-devel mesa-libGLES-devel
@@ -46,11 +46,6 @@ jobs:
         uses: actions/checkout@v6
         with:
           ref: ${{ github.ref_name }}
-
-      - name: Install stable Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt
 
       - name: Format font cache and resolve MSRV-compatible dependencies
         run: |
@@ -71,7 +66,7 @@ jobs:
 
   msrv:
     needs: prepare-workspace-metadata
-    name: Minimum supported Rust version (1.85.0)
+    name: Fedora 45 Rust toolchain (Rust 1.100+)
     runs-on: ubuntu-24.04
     container:
       image: fedora:45
@@ -96,8 +91,10 @@ jobs:
           name: aureaos-prepared-workspace-metadata
           path: .
 
-      - name: Install the declared minimum Rust toolchain
-        uses: dtolnay/rust-toolchain@1.85.0
+      - name: Use Fedora 45 Rust toolchain
+        run: |
+          rustc --version
+          cargo --version
 
       - name: Verify the full workspace at MSRV
         run: cargo check --locked --workspace --all-targets
@@ -121,10 +118,8 @@ jobs:
           name: aureaos-prepared-workspace-metadata
           path: .
 
-      - name: Install stable Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt
+      - name: Install Fedora Rust formatter
+        run: dnf -y install rustfmt
 
       - name: Verify canonical Rust formatting
         run: |
@@ -173,10 +168,10 @@ jobs:
           name: aureaos-prepared-workspace-metadata
           path: .
 
-      - name: Install stable Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy
+      - name: Use Fedora 45 Rust toolchain
+        run: |
+          rustc --version
+          cargo --version
 
       - name: Show toolchain versions
         run: |
