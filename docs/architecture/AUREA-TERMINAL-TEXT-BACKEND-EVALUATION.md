@@ -25,10 +25,12 @@ The current Aurea-owned contract in `components/aurea-terminal-wayland/src/text_
 ## Evidence and compatibility notes
 
 - The Rustybuzz upstream repository is archived and its README recommends HarfRust. The Aurea compositor currently pins Rustybuzz 0.14.1; that existing use is a separate migration concern and must not be changed as a side effect of Terminal work.
-- HarfRust is the HarfBuzz project's Rust port. Its current upstream README describes matching HarfBuzz 15.0.0 and using the `read-fonts` parsing stack.
+- HarfRust is the HarfBuzz project's Rust port. The current docs.rs release inspected during this review is 0.16.2 and reports HarfBuzz 15.2.0 compatibility with `read-fonts` 0.47.0. Its shaping metrics are in font units; Aurea must apply one consistent scale to advances, offsets and raster placement. It reports known conformance gaps and errors on malformed fonts rather than silently substituting a dummy shaper.
 - Parley 0.14.0 is backed by HarfRust and provides shared `FontContext` and `LayoutContext`. Its current docs state an MSRV of Rust 1.96. Parley Engine exposes analysis, itemization, shaping and shaped-cluster data without requiring the higher-level paragraph layout API.
+- Swash 0.2.10 documents scalable outline rendering plus Apple `sbix`, Google `CBLC/CBDT` and Microsoft `COLR/CPAL` color sources. Skrifa's documented color API separately exposes COLRv0/v1 paint traversal and raw embedded bitmap access. The exact COLRv1 coverage and color output semantics must be verified against the pinned Swash release; use Skrifa's paint callbacks for any COLRv1 paint graph Swash does not fully render.
+- Fontique 0.12.0 is the current release surfaced in this review; Fontique's 0.11.1 documentation reports MSRV 1.88 and enumerates fonts/fallback. Its read-fonts dependency version must be reconciled with HarfRust's before adopting both in one graph.
 - COSMIC Text's current docs describe HarfRust shaping, fontdb discovery, optional Swash rasterization and bidirectional layout. This makes it technically relevant as a comparison target, but does not make the COSMIC desktop or its visual system part of AureaOS.
-- The AureaOS compositor already has an independent text implementation and a dedicated FreeType color-emoji path. The Terminal backend must not silently duplicate compositor font loading or introduce incompatible font ownership. A later shared Aurea text service may consolidate these implementations, but that is a separate, explicitly scoped architecture block.
+- The AureaOS compositor already has an independent Rustybuzz/fontdue text implementation and a dedicated FreeType color-emoji path. The existing `aurea-text-services` crate currently owns text-domain orchestration and emoji services, not font loading or glyph rasterization. The Terminal backend must not silently duplicate compositor font loading or introduce incompatible font ownership. Before production adoption, define a shared Aurea font service boundary so the compositor and Terminal can converge on one font catalog, fallback policy and bounded cache without exposing backend crate types to product crates.
 
 ## Proposed prototype composition
 
@@ -38,7 +40,7 @@ Prototype the smallest low-level composition that can satisfy the existing `Text
 2. **Font parsing and metrics:** Skrifa/read-fonts, subject to version and license verification.
 3. **Glyph rasterization:** Swash for outlines and its documented color glyph sources (Apple sbix, Google CBLC/CBDT and Microsoft COLR/CPAL); validate exact COLR version behavior against the pinned release. Skrifa's color-glyph paint API is the candidate path for COLRv1 paint graphs that require gradient/transform traversal not emitted by Swash.
 4. **Font discovery and fallback:** evaluate Fontique against a small Aurea-owned font catalog/selector. Do not assume a system font scan is appropriate for the Live image.
-5. **Bidirectional analysis:** explicit paragraph/run analysis before shaping; the terminal's row boundaries and cell mapping remain authoritative.
+5. **Bidirectional analysis:** explicit paragraph/run analysis before shaping; the terminal's row boundaries and cell mapping remain authoritative. Do not feed isolated style runs into bidi analysis as if each run were a complete paragraph; resolve direction/order over the full logical row (or terminal-defined paragraph context), then split visual shaping runs.
 6. **Caching:** Aurea-owned bounded face, shape and raster caches. No per-cell font-system construction and no unbounded global cache.
 7. **Adapter:** map backend glyph IDs, cluster byte ranges, advances, offsets, bearings and pixel formats into `ShapedTextRun`; reject malformed or out-of-range results before composition.
 
@@ -64,6 +66,7 @@ Before selecting or wiring a production backend, demonstrate:
 - Do not replace the compositor's Rustybuzz dependency during this Terminal block.
 - Do not introduce GTK, Qt, another desktop toolkit, or another compositor's UI framework.
 - Keep third-party types private to the backend adapter; public Aurea APIs remain backend-neutral.
+- Keep font discovery/loading and immutable font bytes in a shared Aurea-owned font service, not in each renderer or per-label path. The service must expose bounded face handles and deterministic fallback while renderer adapters remain responsible for their own pixel targets.
 - Keep the existing grapheme renderer temporarily for migration only. The native application must switch to the shaped path only after the backend, frame lifecycle and failure handling are integrated.
 - Do not run repeated build/test cycles while this block is being assembled. Perform one deliberate integrated verification pass when the backend and native frame path are complete.
 
