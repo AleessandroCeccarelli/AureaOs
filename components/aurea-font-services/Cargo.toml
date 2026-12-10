@@ -7,6 +7,7 @@
 name = "aurea-font-services"
 version = "0.1.0"
 edition = "2024"
+rust-version.workspace = true
 description = "Shared, renderer-independent font catalog and fallback services for AureaOS"
 license = "GPL-3.0-or-later"
 
