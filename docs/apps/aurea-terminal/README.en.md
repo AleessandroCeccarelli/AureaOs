@@ -102,3 +102,5 @@ SCTK is aligned with the Wayland generation already used by the project: `waylan
 The first milestone is a native window with correct configure/close/teardown handling, HiDPI geometry and non-blocking dispatch. PTY, completion and Clipboard collection continue to use bounded work or background workers. The UI will then be composed as separate modules: window chrome, tab strip, terminal surface, menus/command palette, search and settings. None of these parts will be described as complete before real integration.
 
 For detailed boundaries, compatibility and implementation sequence, see `docs/architecture/AUREA-TERMINAL-IMPLEMENTATION.md`.
+
+The `aurea-terminal-wayland` crate has been created and registered in the workspace, with SCTK pinned to `=0.21.1` and a dependency on the `aurea-terminal-app` controller. It is currently an architectural scaffold: the Wayland connection, window, input and renderer are not implemented yet. Cargo will refresh the lockfile during integrated verification; it will not be edited manually.
