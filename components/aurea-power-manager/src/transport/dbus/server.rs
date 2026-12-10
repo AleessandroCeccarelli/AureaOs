@@ -75,7 +75,7 @@ pub fn start_in_process() -> Result<
                 Ok((handle, receiver, connection)) => {
                     let _connection = connection;
                     if ready_sender.send(Ok((handle, receiver))).is_ok() {
-                        let _ = zbus::block_on(std::future::pending::<()>());
+                        zbus::block_on(std::future::pending::<()>());
                     }
                 }
                 Err(error) => {
