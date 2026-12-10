@@ -5,7 +5,7 @@
 - Product target: AureaOS Roma 1.0.
 - Runtime target: Fedora Linux 45, x86_64, native Wayland session only.
 - Language: Rust.
-- Status: terminal core/runtime partially implemented; native Wayland application shell and window presentation are still pending.
+- Status (10 December 2026): terminal core, screen, completion and runtime crates are implemented in substantial modular blocks. Runtime capabilities now include PTY lifecycle, VT/screen model, scrollback, selection/export, output/history search, completion providers, per-tab session management, tab snapshots/reordering, validated preferences, shared Clipboard bridge, and semantic command/shortcut registry. The native application shell, window presentation, menu rendering, actual command dispatch, settings UI and persistent preference storage are not yet established by these backend components.
 
 ## Product commitment
 
@@ -35,7 +35,7 @@ The following crates are approved as implementation candidates, subject to Fedor
 - **vte 0.15.0 (Apache-2.0 OR MIT):** candidate for parsing the VT byte stream. It implements a parser state machine and delegates semantics to an Aurea-owned performer. It is not a terminal emulator, screen model, renderer or complete feature implementation.
 - **Smithay Client Toolkit 0.21.x (MIT):** candidate Wayland client plumbing on top of wayland-client, including globals, xdg toplevel windows, keyboard keymap integration and DPI-aware surfaces. It is not a complete widget toolkit and does not provide AureaOS visual components. Its maturity and compatibility must be assessed before adoption.
 
-These candidates are deliberately separated: PTY/process lifecycle, VT parsing and Wayland presentation are independent concerns. No toolkit or renderer is selected by this document. Do not introduce GTK, Qt, GNOME/KDE/Xfce UI frameworks, X11/XWayland, Vulkan or a second desktop stack.
+These candidates are deliberately separated: PTY/process lifecycle, VT parsing and Wayland presentation are independent concerns. The terminal runtime is intentionally renderer-independent. The native application shell and rendering integration remain a separate workstream. Do not introduce GTK, Qt, GNOME/KDE/Xfce UI frameworks, X11/XWayland, Vulkan or a second desktop stack.
 
 ## Terminal behavior requirements
 
@@ -171,3 +171,12 @@ The terminal screen stores one extended Unicode grapheme cluster per leading cel
 ## Immutable presentation snapshots
 
 The screen model exposes an owned, renderer-neutral snapshot of retained scrollback rows, visible rows, cell graphemes, cell attributes, wide-cell continuations and cursor coordinates. A compositor render pass can retain the snapshot without borrowing or synchronizing against the mutable emulator. This is a data boundary only; it does not claim that a terminal window, monospace font rasterizer or GPU draw path is integrated.
+
+
+## Current implementation checkpoint — 10 December 2026
+
+The active development branch is `feature/aurea-terminal-development`. Recent implementation work added a per-tab runtime/session manager, stable tab snapshots and reordering, validated terminal preferences, a shared AureaOS Clipboard bridge, and a semantic command catalog with configurable shortcut bindings. The command catalog is not the same as a functioning menu: frontend dispatch and visible menu integration remain pending. Clipboard collection is asynchronous and must run on a worker; permission-required/denied results must be surfaced through Shell consent rather than bypassed. Preference models are validated but are not yet evidence of a settings screen or persistent storage.
+
+The output-search and navigation implementation must continue to reuse the existing screen/search/viewport model rather than create a duplicate search engine. Export must state clearly that only currently retained scrollback can be exported; already-evicted output cannot be reconstructed. Search/completion and clipboard stream collection must never block the compositor event loop.
+
+The current implementation work is being completed before the integrated test and correction pass, as agreed. Do not mark the terminal release-ready until that pass and a real application-level usage check have been completed.
