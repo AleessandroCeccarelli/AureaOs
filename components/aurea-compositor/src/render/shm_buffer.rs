@@ -40,15 +40,13 @@ pub struct ShmBufferSnapshot {
 impl ShmBufferSnapshot {
     /// Copies a supported Wayland SHM buffer into compositor-owned memory.
     pub fn copy_from_wl_buffer(buffer: &WlBuffer) -> Result<Self, ShmBufferError> {
-        let snapshot = with_buffer_contents(buffer, |pool, pool_len, metadata| {
+        with_buffer_contents(buffer, |pool, pool_len, metadata| {
             Self::copy_from_pool(pool, pool_len, metadata)
         })
         .map_err(|error| match error {
             smithay::wayland::shm::BufferAccessError::NotManaged => ShmBufferError::NotSharedMemory,
             other => ShmBufferError::BufferAccess(format!("{other:?}")),
-        })?;
-
-        snapshot
+        })?
     }
 
     fn copy_from_pool(
@@ -249,7 +247,7 @@ impl ShmBufferSnapshot {
         }
 
         let has_alpha = self.format == ShmPixelFormat::Argb8888;
-        for pixel in self.pixels.chunks_exact_mut(4) {
+        for pixel in self.pixels.as_chunks_mut::<4>().0 {
             let value = u32::from_ne_bytes([pixel[0], pixel[1], pixel[2], pixel[3]]);
             pixel[0] = ((value >> 16) & 0xff) as u8;
             pixel[1] = ((value >> 8) & 0xff) as u8;
