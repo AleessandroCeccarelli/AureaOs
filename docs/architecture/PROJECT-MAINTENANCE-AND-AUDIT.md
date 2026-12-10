@@ -2,9 +2,9 @@
 
 # AureaOS — Libro di manutenzione, inventario e revisione tecnica
 
-**Edizione:** 0.1 — prima ricognizione strutturale  
+**Edizione:** 0.1 — snapshot storico della prima ricognizione strutturale  
 **Data:** 25 novembre 2026  
-**Ramo esaminato:** `main`  
+**Ramo esaminato nello snapshot:** `main`  
 **Commit esaminato:** `238db4d9b14b9b55e48219c6a44b896543d3f9c9`  
 **Scopo:** documento operativo per riprendere il progetto in sessioni future senza perdere decisioni, dipendenze, stato reale, problemi e procedure di verifica.
 
@@ -1219,3 +1219,12 @@ I glifi raster correnti sono segnaposto geometrici e **non sono ancora i file Fl
 La scena di rendering acquisisce ora il titolo XDG dalla struttura dati pubblica di Smithay `XdgToplevelSurfaceData`. Il modulo GLES rasterizza il titolo tramite l'helper tipografico Noto Sans già presente e conserva le texture per renderer. È stato aggiunto lo script host Fedora `tools/assets/render-window-chrome-symbols.sh`, che esporta i quattro simboli Fluent ufficiali Subtract, Maximize, Window (ripristino) e Dismiss in RGBA8 premoltiplicato per temi chiaro e scuro.
 
 Lo script e la documentazione sono su GitHub; gli asset RGBA non sono ancora stati generati né collegati alla cache runtime. I glifi mostrati restano quindi provvisori. Restano da completare limite rigido della cache dei titoli, stati hover/pressed, trascinamento dalla barra e negoziazione/inset delle decorazioni. Nessun test, rustfmt, build, cargo check, CI, ISO o verifica runtime è stato eseguito.
+
+
+## Aggiornamento di manutenzione — 10 dicembre 2026
+
+Questo libro è stato baselined il 25 novembre 2026 e contiene checkpoint operativi datati che non devono essere interpretati automaticamente come stato corrente. Le scadenze del 4–5 dicembre e le istruzioni che vietano l'uso di branch di feature sono superate: `main` resta la baseline di integrazione, mentre il lavoro Aurea Terminal è attualmente isolato su `feature/aurea-terminal-development` e non deve essere trasferito su `main` senza richiesta esplicita.
+
+Il desktop AureaOS è stato osservato in esecuzione su Lenovo nella sessione del 7–8 dicembre. Restano aperti i problemi di interazione del menu contestuale, tap singolo touchpad, Launcher, Dock e verifica tiling. Aurea Terminal ha completato più blocchi backend (sessioni, schede, preferenze, Clipboard condivisa, comandi e scorciatoie); l'interfaccia nativa e il dispatch UI non vanno considerati completati. La verifica integrata del blocco Terminal è stata rinviata a dopo il completamento dell'implementazione, secondo la decisione operativa corrente.
+
+Prima di usare una sezione storica per prendere decisioni, verificare data, branch e commit a cui si riferisce. Non sovrascrivere i fatti storici: aggiungere una nota datata e aggiornare la specifica autorevole quando una decisione o lo stato corrente cambiano.
