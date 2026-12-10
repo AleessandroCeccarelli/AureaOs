@@ -46,11 +46,15 @@ pub struct FallbackResult {
 }
 
 
-/// Aurea-owned seam for parser-backed cmap coverage.
+/// Aurea-owned seam for shaping-aware, whole-grapheme coverage.
 ///
-/// Implementations inspect one complete extended grapheme cluster. The
-/// concrete parser type remains private to the adapter; this trait is the
-/// stable service boundary used by the catalog and its tests.
+/// `Covered` is valid only when the backend can establish that the complete
+/// cluster is represented by the shaped output. A cmap hit for each scalar
+/// independently is insufficient for combining sequences, variation
+/// selectors, emoji modifiers, flags, keycaps or ZWJ sequences. Backends that
+/// cannot prove complete-cluster output must return `Unverified`.
+///
+/// The concrete parser and shaper types remain private to the adapter.
 pub trait FontCoverageProvider: Send + Sync {
     fn coverage(
         &self,
@@ -60,9 +64,10 @@ pub trait FontCoverageProvider: Send + Sync {
     ) -> crate::FontServiceResult<CoverageStatus>;
 }
 
-/// Parsed backend face capable of conservatively checking a complete grapheme.
-/// Implementations must not report `Covered` from scalar cmap membership alone
-/// when the cluster requires shaping, variation handling or emoji composition.
+/// Parsed backend face capable of verifying the shaped output for one complete
+/// extended grapheme cluster. Implementations must not report `Covered` from
+/// scalar cmap membership alone. `Unverified` is the safe result whenever the
+/// backend cannot establish complete-cluster output.
 pub trait ParsedFontFace: Send + Sync {
-    fn coverage(&self, grapheme: &str) -> crate::FontServiceResult<CoverageStatus>;
+    fn shape_cluster_coverage(&self, grapheme: &str) -> crate::FontServiceResult<CoverageStatus>;
 }
