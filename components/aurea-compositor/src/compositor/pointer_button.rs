@@ -92,7 +92,7 @@ impl AureaCompositor {
                         .flatten()?;
                     let origin = bounds.origin();
                     let size = bounds.size();
-                    let panel_width = (size.width as f32 * 0.58).min(720.0).max(1.0);
+                    let panel_width = (size.width as f32 * 0.58).clamp(1.0, 720.0);
                     let panel_height =
                         (panel_width * 54.0 / 58.0).min((size.height as f32 - 32.0).max(1.0));
                     let left = (size.width as f32 - panel_width) / 2.0;
@@ -136,12 +136,9 @@ impl AureaCompositor {
                         let cell_top = 98.0 + *row as f32 * 28.0;
                         (cell_top..cell_top + 23.0).contains(&artwork_y)
                     });
-                    let selected = if is_desktop_context_button(button)
-                        && grid_column.is_some()
-                        && grid_row.is_some()
+                    let selected = if let (true, Some(column), Some(row)) =
+                        (is_desktop_context_button(button), grid_column, grid_row)
                     {
-                        let column = grid_column.expect("checked above");
-                        let row = grid_row.expect("checked above");
                         let recents = self
                             .desktop_interactions
                             .emoji_picker_recents_controller()
@@ -200,8 +197,9 @@ impl AureaCompositor {
                         compose.reset();
                     }
                 }
-                if button == BTN_LEFT {
-                    if let Some(text) = selected_text {
+                if button == BTN_LEFT
+                    && let Some(text) = selected_text
+                {
                         let target = self.text_target_generation();
                         if self
                             .desktop_interactions
