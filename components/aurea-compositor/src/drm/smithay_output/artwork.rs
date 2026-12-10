@@ -1689,9 +1689,9 @@ fn panel_dimmer_snapshot() -> Result<ShmBufferSnapshot, String> {
     const SIZE: usize = 256;
     const ALPHA: u8 = 112;
     let mut pixels = vec![0_u8; SIZE * SIZE * 4];
-    let (pixels, remainder) = pixels.as_chunks_mut::<4>();
+    let (pixel_chunks, remainder) = pixels.as_chunks_mut::<4>();
     debug_assert!(remainder.is_empty());
-    for pixel in pixels {
+    for pixel in pixel_chunks {
         *pixel = [0, 0, 0, ALPHA];
     }
     ShmBufferSnapshot::from_rgba8(SIZE as u32, SIZE as u32, pixels)
@@ -1846,9 +1846,9 @@ fn overview_panel_snapshot(
         DesktopPanelKind::ContextMenu => [249, 249, 249, 248],
     };
     let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
-    let (pixels, remainder) = pixels.as_chunks_mut::<4>();
+    let (pixel_chunks, remainder) = pixels.as_chunks_mut::<4>();
     debug_assert!(remainder.is_empty());
-    for pixel in pixels {
+    for pixel in pixel_chunks {
         *pixel = background;
     }
     fill_panel_rect(&mut pixels, 12, 12, 244, 148, [220, 220, 220, 255]);
