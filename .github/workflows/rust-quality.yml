@@ -107,8 +107,8 @@ jobs:
       image: fedora:45
     timeout-minutes: 20
     steps:
-      - name: Install Fedora Rust formatter and Git
-        run: dnf -y install git rust cargo rustfmt
+      - name: Install Fedora Rust formatter
+        run: dnf -y install rust cargo rustfmt
 
       - name: Check out AureaOS branch
         uses: actions/checkout@v6
@@ -121,40 +121,8 @@ jobs:
           name: aureaos-prepared-workspace-metadata
           path: .
 
-      - name: Apply canonical Rust formatting on main
-        if: github.ref_name == 'main'
-        run: |
-          cd "$GITHUB_WORKSPACE"
-          cargo fmt --all
-          if ! git -C "$GITHUB_WORKSPACE" diff --quiet -- '*.rs'; then
-            git -C "$GITHUB_WORKSPACE" config user.name "github-actions[bot]"
-            git -C "$GITHUB_WORKSPACE" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git -C "$GITHUB_WORKSPACE" add -- '*.rs'
-            git -C "$GITHUB_WORKSPACE" commit -m "style: format Rust workspace"
-            git -C "$GITHUB_WORKSPACE" push origin HEAD:main
-          fi
-          cargo fmt --all -- --check
-
-      - name: Verify canonical Rust formatting on feature branch
-        if: github.ref_name != 'main'
-        run: |
-          if [[ "$GITHUB_REF_NAME" == "main" ]]; then
-            cargo fmt --all -- --check
-          else
-            # Keep this feature branch's formatting gate focused on the
-            # Clipboard block while the separately deferred terminal files
-            # are brought back to canonical formatting.
-            rustfmt --edition 2024 --check --config skip_children=true \
-              components/aurea-desktop-api/src/clipboard.rs \
-              components/aurea-clipboard/src/lib.rs \
-              components/aurea-clipboard/src/tests.rs \
-              components/aurea-compositor/src/server/selection.rs \
-              components/aurea-compositor/src/compositor.rs \
-              components/aurea-compositor/src/server/display_events.rs \
-              components/aurea-shell/src/runtime.rs \
-              components/aurea-font-services/src/lib.rs \
-              components/aurea-font-services/src/face_cache.rs
-          fi
+      - name: Verify canonical Rust formatting
+        run: cargo fmt --all -- --check
 
   rust-quality:
     needs: prepare-workspace-metadata
