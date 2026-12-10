@@ -10,6 +10,9 @@ pub type FontServiceResult<T> = Result<T, FontServiceError>;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FontServiceError {
     EmptyFontData,
+    FontSourceUnavailable,
+    FontFileTooLarge,
+    CatalogBudgetExceeded,
     DuplicateFaceId,
     InvalidFaceMetadata,
     CatalogUnavailable,
