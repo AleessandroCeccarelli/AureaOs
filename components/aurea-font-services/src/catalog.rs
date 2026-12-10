@@ -286,7 +286,6 @@ mod tests {
 
     impl FontCoverageProvider for TestCoverage {
         fn coverage(&self, _catalog: &FontCatalog, face_id: FontFaceId, grapheme: &str) -> FontServiceResult<CoverageStatus> {
-            let face_id = face_id;
             Ok(if grapheme == "👩‍💻" && face_id == self.covered_face {
                 CoverageStatus::Covered
             } else {
