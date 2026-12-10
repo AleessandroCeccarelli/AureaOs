@@ -132,3 +132,8 @@ Added `src/main.rs` as the crate executable entry point: Wayland connection, SCT
 
 
 The new `frame_pipeline.rs` connects snapshots, viewport, system/light/dark palette, render plan, CPU renderer and SHM conversion in one typed pipeline. The typography backend remains injected; no fake rasterizer was introduced. The Wayland host now retains its SCTK buffer and checks `SlotPool::canvas` before writing; if the compositor still owns it, a replacement slot is created rather than overwriting active memory. The pipeline is not yet called from `main.rs`, which still presents the static branded first frame: font-engine selection/integration and PTY-controller wiring remain next.
+
+
+### Text engine selection
+
+COSMIC Text 0.19.0 has been selected as the typography backend to integrate: advanced shaping, font fallback, bidirectional layout, and Swash rasterization with color emoji. The backend will be isolated in `font_backend.rs`. Before integration, the temporary single-glyph contract will be evolved into a row/run interface that preserves contextual shaping and full-color RGBA glyph images. The dependency has not yet been added, and the renderer is not connected to the engine. The decision and its constraints are documented in `docs/architecture/AUREA-TERMINAL-TEXT-RENDERING.md`.
