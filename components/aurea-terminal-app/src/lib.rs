@@ -13,7 +13,7 @@ use std::sync::Arc;
 
 use aurea_desktop_api::clipboard::{ClipboardError, ClipboardProvider, ClipboardReadStream};
 use aurea_terminal_core::{KeyCode, KeyModifiers, TerminalSize};
-use aurea_terminal_screen::{SearchResults, TerminalSelection, TerminalViewport};
+use aurea_terminal_screen::{SearchResults, TerminalRenderSnapshot, TerminalSelection, TerminalViewport};
 use aurea_terminal_runtime::{
     TerminalClipboard, TerminalCommand, TerminalCommandDispatchError,
     TerminalCommandDispatcher, TerminalCommandEffect, TerminalPreferences,
@@ -129,6 +129,37 @@ impl AureaTerminalApplication {
     pub fn preferences_mut(&mut self) -> &mut TerminalPreferences { &mut self.preferences }
     pub fn active_session_id(&self) -> Option<TerminalSessionId> { self.sessions.active_id() }
     pub fn tab_snapshots(&self) -> Vec<TerminalTabSnapshot> { self.sessions.tab_snapshots() }
+
+    /// Select a tab by its stable identity.
+    pub fn activate_tab(&mut self, id: TerminalSessionId) -> Result<(), TerminalSessionManagerError> {
+        self.sessions.activate(id)
+    }
+
+    /// Reorder a tab without restarting its PTY or losing its presentation state.
+    pub fn reorder_tab(&mut self, id: TerminalSessionId, destination: usize)
+        -> Result<(), TerminalSessionManagerError>
+    {
+        self.sessions.reorder(id, destination)
+    }
+
+    /// Renderer-neutral frame input for the active tab.
+    pub fn active_render_snapshot(&self) -> Option<TerminalRenderSnapshot> {
+        self.sessions.active().map(|runtime| runtime.snapshot())
+    }
+
+    /// Total rows in the combined scrollback and visible grid for viewport layout.
+    pub fn active_total_rows(&self) -> Option<usize> {
+        self.sessions.active().map(|runtime| {
+            runtime.screen().scrollback().len().saturating_add(runtime.screen().rows())
+        })
+    }
+
+    /// Store selection for a specific tab, including background-tab state.
+    pub fn set_tab_selection(&mut self, id: TerminalSessionId, selection: Option<TerminalSelection>) {
+        if let Some(state) = self.presentation.get_mut(&id) {
+            state.selection = selection;
+        }
+    }
 
     /// Resize all live sessions using the latest window-derived PTY geometry.
     /// The caller supplies validated character and pixel dimensions.
