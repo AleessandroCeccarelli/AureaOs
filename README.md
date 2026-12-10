@@ -42,16 +42,16 @@ The desktop platform layer is organized under `components/` and the nine crates 
 
 The shell, compositor, API, and composition root are separate components with explicit responsibilities. The desktop has been demonstrated on the target Lenovo, while complete interaction coverage, window management, settings, first-party application integration and release qualification remain in progress.
 
-The compositor contains the active Smithay GLES2/EGL graphics and output integration. Its platform boundaries remain subject to ongoing architecture review: Fedora/Linux, Mesa, libinput, udev, libseat and Smithay must own their respective platform responsibilities wherever supported APIs exist. AureaOS must retain only the compositor-specific integration, scene composition, desktop policy and presentation work. The presence of custom GPU/DRM modules is not a commitment to maintain a parallel hardware stack.
+The compositor uses the approved Smithay GLES2/EGL graphics and output path. Its platform boundaries remain subject to ongoing architecture review: Fedora/Linux, Mesa, libinput, udev, libseat and Smithay must own their respective platform responsibilities wherever supported APIs exist. AureaOS retains compositor-specific integration, scene composition, desktop policy and presentation work. The presence of an adapter does not authorize maintaining a parallel GPU/DRM hardware stack.
 
-AureaOS is an actively developing graphical desktop prototype; the desktop has been observed running on physical Lenovo hardware, while the full desktop experience and release readiness remain incomplete. Several essential capabilities remain under development:
+AureaOS is an actively developing graphical desktop. The desktop was observed running on physical Lenovo hardware during the December 7–8 session. This verifies a visible session on that machine, not every output mode, GPU, input device or release artifact. Remaining engineering work includes:
 
-- Physical DRM/KMS validation of the Smithay GLES2/EGL scene-composition and scanout path remains outstanding.
-- Complete DRM/KMS display configuration, robust output recovery, and full session validation.
-- Complete keyboard navigation/focus, pointer, touch, and gesture input handling.
-- Full window management and desktop interaction.
-- A finished graphical shell and integrated system applications.
-- A complete, bootable AureaOS installation image.
+- Broader DRM/KMS output lifecycle and recovery validation beyond the tested Lenovo session.
+- Correct touchpad single-tap behavior and complete keyboard, pointer, touch and gesture coverage.
+- Contextual-menu action dispatch and Launcher interaction/design completion.
+- Dock sections, visibility policy and full window-management/tiling interactions.
+- Complete Settings workflows, shared Human Interfaces controls and first-party application integration.
+- Repeatable KIWI image creation and structural validation tied to the exact source commit and tested ISO.
 
 The current engineering priorities are to stabilize the boot/session chain, finish the desktop interaction fundamentals, and complete Aurea Terminal as a first-party application. KIWI build/validation status must be recorded separately from physical desktop observations; do not treat CI success as proof of a bootable ISO.
 
