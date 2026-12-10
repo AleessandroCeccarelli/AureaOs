@@ -59,10 +59,10 @@ impl<M: Copy> StagedModeState<M> {
     }
 
     fn frame_queued(&mut self) {
-        if let Some(staged) = self.staged.as_mut() {
-            if staged.frame == StagedFrameProgress::NotSubmitted {
-                staged.frame = StagedFrameProgress::Submitted;
-            }
+        if let Some(staged) = self.staged.as_mut()
+            && staged.frame == StagedFrameProgress::NotSubmitted
+        {
+            staged.frame = StagedFrameProgress::Submitted;
         }
     }
 
