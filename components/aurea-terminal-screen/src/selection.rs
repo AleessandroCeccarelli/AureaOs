@@ -78,8 +78,10 @@ impl TerminalSelection {
             let last = if row == end.row { end.column } else { screen.columns() - 1 };
             let mut line = String::new();
             for column in first..=last {
-                if let Some(cell) = history_cell(screen, history_rows, row, column) {
-                    if cell.width != CellWidth::Continuation { line.push_str(&cell.text); }
+                if let Some(cell) = history_cell(screen, history_rows, row, column)
+                    && cell.width != CellWidth::Continuation
+                {
+                    line.push_str(&cell.text);
                 }
             }
             output.push_str(line.trim_end_matches(' '));
@@ -224,12 +226,12 @@ mod tests {
 }
 
 /// Resolve a cell in oldest-first combined history coordinates.
-fn history_cell<'a>(
-    screen: &'a TerminalScreen,
+fn history_cell(
+    screen: &TerminalScreen,
     history_rows: usize,
     row: usize,
     column: usize,
-) -> Option<&'a Cell> {
+) -> Option<&Cell> {
     if row < history_rows {
         screen.scrollback().line(row)?.get(column)
     } else {
