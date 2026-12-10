@@ -14,6 +14,7 @@ use std::{
 };
 
 use crate::{
+    catalog::FontCatalog,
     error::{FontServiceError, FontServiceResult},
     face::{CatalogGeneration, FontFaceHandle, FontFaceId},
 };
@@ -56,19 +57,21 @@ impl<P: FontFaceParser> ParsedFaceCache<P> {
         })
     }
 
-    /// Returns an existing parsed face or parses it once and publishes the
-    /// immutable result. Parsing is deliberately performed without a lock.
+    /// Returns an existing parsed face or parses it and publishes the
+    /// immutable result. Face identity and generation come from one catalog
+    /// snapshot, preventing callers from mixing identities across generations.
     ///
-    /// Concurrent misses may parse the same face more than once; only one
-    /// result is published. This avoids serializing expensive parser work.
+    /// Parsing is performed without a lock. Concurrent misses may parse the
+    /// same face more than once; only one immutable result is published.
     pub fn get_or_parse(
         &self,
-        generation: CatalogGeneration,
-        face: &FontFaceHandle,
+        catalog: &FontCatalog,
+        face_id: FontFaceId,
     ) -> FontServiceResult<Arc<P::Parsed>> {
+        let face = catalog.face(face_id).ok_or(FontServiceError::FaceUnavailable)?;
         let key = FaceCacheKey {
-            generation,
-            face_id: face.info().id,
+            generation: catalog.generation(),
+            face_id,
         };
 
         if let Some(parsed) = self
@@ -81,7 +84,7 @@ impl<P: FontFaceParser> ParsedFaceCache<P> {
             return Ok(parsed);
         }
 
-        let parsed = Arc::new(self.parser.parse(face)?);
+        let parsed = Arc::new(self.parser.parse(&face)?);
         let mut entries = self
             .entries
             .lock()
@@ -133,7 +136,6 @@ impl<P: FontFaceParser> ParsedFaceCache<P> {
     }
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -155,8 +157,8 @@ mod tests {
         }
     }
 
-    fn face(id: u64) -> FontFaceHandle {
-        let mut builder = FontCatalogBuilder::new(CatalogGeneration(1));
+    fn catalog(id: u64, generation: u64) -> FontCatalog {
+        let mut builder = FontCatalogBuilder::new(CatalogGeneration(generation));
         builder
             .add_face(
                 FontFaceInfo {
@@ -172,11 +174,7 @@ mod tests {
                 true,
             )
             .expect("test face should be valid");
-        builder
-            .build()
-            .expect("test catalog should be valid")
-            .face(FontFaceId(id))
-            .expect("test face should exist")
+        builder.build().expect("test catalog should be valid")
     }
 
     #[test]
@@ -187,13 +185,13 @@ mod tests {
             4,
         )
         .expect("cache capacity should be valid");
-        let face = face(1);
+        let catalog = catalog(1, 1);
 
         let first = cache
-            .get_or_parse(CatalogGeneration(1), &face)
+            .get_or_parse(&catalog, FontFaceId(1))
             .expect("first parse should succeed");
         let second = cache
-            .get_or_parse(CatalogGeneration(1), &face)
+            .get_or_parse(&catalog, FontFaceId(1))
             .expect("cached lookup should succeed");
 
         assert!(Arc::ptr_eq(&first, &second));
@@ -209,13 +207,12 @@ mod tests {
             4,
         )
         .expect("cache capacity should be valid");
-        let face = face(1);
 
         let first = cache
-            .get_or_parse(CatalogGeneration(1), &face)
+            .get_or_parse(&catalog(1, 1), FontFaceId(1))
             .expect("first generation should parse");
         let second = cache
-            .get_or_parse(CatalogGeneration(2), &face)
+            .get_or_parse(&catalog(1, 2), FontFaceId(1))
             .expect("second generation should parse");
 
         assert!(!Arc::ptr_eq(&first, &second));
@@ -226,20 +223,36 @@ mod tests {
     fn cache_enforces_entry_budget() {
         let calls = Arc::new(AtomicUsize::new(0));
         let cache = ParsedFaceCache::new(
-            CountingParser { calls: calls.clone() },
+            CountingParser { calls },
             1,
         )
         .expect("cache capacity should be valid");
 
         cache
-            .get_or_parse(CatalogGeneration(1), &face(1))
+            .get_or_parse(&catalog(1, 1), FontFaceId(1))
             .expect("first face should fit");
 
-        assert_eq!(
-            cache.get_or_parse(CatalogGeneration(1), &face(2)),
-            Err(FontServiceError::ResourceLimit),
-        );
+        assert!(matches!(
+            cache.get_or_parse(&catalog(2, 1), FontFaceId(2)),
+            Err(FontServiceError::ResourceLimit)
+        ));
         assert_eq!(cache.len().expect("cache lock should be healthy"), 1);
+    }
+
+    #[test]
+    fn missing_face_is_reported_without_parsing() {
+        let calls = Arc::new(AtomicUsize::new(0));
+        let cache = ParsedFaceCache::new(
+            CountingParser { calls: calls.clone() },
+            4,
+        )
+        .expect("cache capacity should be valid");
+
+        assert!(matches!(
+            cache.get_or_parse(&catalog(1, 1), FontFaceId(2)),
+            Err(FontServiceError::FaceUnavailable)
+        ));
+        assert_eq!(calls.load(Ordering::SeqCst), 0);
     }
 
     #[test]
@@ -250,9 +263,8 @@ mod tests {
             4,
         )
         .expect("cache capacity should be valid");
-        let face = face(1);
         let active = cache
-            .get_or_parse(CatalogGeneration(1), &face)
+            .get_or_parse(&catalog(1, 1), FontFaceId(1))
             .expect("face should parse");
 
         assert_eq!(
