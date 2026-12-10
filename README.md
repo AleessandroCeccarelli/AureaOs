@@ -22,9 +22,9 @@ AureaOS is an independently branded Fedora-derived distribution. It is not an of
 
 ## Project Status
 
-**Latest verified source CI (4 December 2026):** [Run 47328768897](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47328768897) passed all four jobs on commit `9c71839c4fd82d2fac84e8f2348053c8d2be449b`, including Rust formatting, dependency audit, Fedora 45 native media/desktop compatibility and Fedora 45 workspace/DRM+GLES checks. The enabled tty2 recovery getty and its target linkage are now explicitly checked by the ISO validator; that follow-up, including a ShellCheck quoting correction discovered in the first attempt, is under CI in [run 47344433370](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47344433370). The desktop service fails visibly without automatic compositor restart loops. This still does not prove a built or booted ISO. CI success does not prove KIWI ISO creation, structural validation, QEMU boot or Lenovo hardware operation.
+**Engineering status (10 December 2026):** [Run 47328768897](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47328768897) passed all four jobs on commit `9c71839c4fd82d2fac84e8f2348053c8d2be449b`, including Rust formatting, dependency audit, Fedora 45 native media/desktop compatibility and Fedora 45 workspace/DRM+GLES checks. The enabled tty2 recovery getty and its target linkage are now explicitly checked by the ISO validator; that follow-up, including a ShellCheck quoting correction discovered in the first attempt, is under CI in [run 47344433370](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47344433370). The desktop service fails visibly without automatic compositor restart loops. This still does not prove a built or booted ISO. CI success does not prove KIWI ISO creation, structural validation, QEMU boot or Lenovo hardware operation.
 
-AureaOS is in an early prototype stage. The repository includes a Fedora 45 KIWI Live image profile, a native desktop build hook, ISO validation scripts, design resources, and the Rust components for the desktop session. The earlier boot attempts did not produce an accepted bootable system: a direct Fedora Media Writer USB test stalled after kernel startup, while a separate Ventoy test stopped in dracut because the expected live script was missing. These are distinct failures and neither has a verified root cause or fix yet. A fresh KIWI build, structural validation and direct UEFI Lenovo boot remain release gates.
+The project has moved beyond the initial bootstrap. During the 7–8 December hardware work, the AureaOS desktop was reported running on the Lenovo: the screen was stable without visible flicker, the Launcher opened through its keyboard entry points, the Super key worked, and the contextual menu appeared. This is a meaningful physical-hardware milestone, but it is not evidence that every desktop interaction is complete. Remaining observations include non-functional contextual-menu actions, Launcher interaction/visual refinements, touchpad single-tap behavior, Dock completion, and further window/tiling validation. Treat the user's observed desktop session as a verified milestone; do not generalize it into a claim that the full desktop or release image is finished.
 
 The project has progressed beyond its initial bootstrap stage. Its first system components are being developed as independent, modular Rust projects.
 
@@ -44,7 +44,7 @@ The shell, compositor, API, and composition root are separate components with ex
 
 The current compositor contains early graphics and output integration. This code is subject to an architecture audit: Fedora/Linux, Mesa, libinput, udev, libseat and Smithay must own their respective platform responsibilities wherever supported APIs exist. AureaOS must retain only the compositor-specific integration, scene composition, desktop policy and presentation work. The presence of custom GPU/DRM modules is not a commitment to maintain a parallel hardware stack.
 
-AureaOS is not yet a usable graphical desktop. Several essential capabilities remain under development:
+AureaOS is an actively developing graphical desktop prototype; the desktop has been observed running on physical Lenovo hardware, while the full desktop experience and release readiness remain incomplete. Several essential capabilities remain under development:
 
 - Physical DRM/KMS validation of the Smithay GLES2/EGL scene-composition and scanout path remains outstanding.
 - Complete DRM/KMS display configuration, robust output recovery, and full session validation.
@@ -53,7 +53,7 @@ AureaOS is not yet a usable graphical desktop. Several essential capabilities re
 - A finished graphical shell and integrated system applications.
 - A complete, bootable AureaOS installation image.
 
-The immediate delivery priority is a clean Fedora 45 KIWI Live ISO that reaches the AureaOS desktop on the target Lenovo by 5 December 2026. KIWI prepare/create, structural validation and physical boot remain unverified; do not treat the green Rust CI as an ISO or boot result.
+The current engineering priorities are to stabilize the boot/session chain, finish the desktop interaction fundamentals, and complete Aurea Terminal as a first-party application. KIWI build/validation status must be recorded separately from physical desktop observations; do not treat CI success as proof of a bootable ISO.
 
 Visual tokens, themes, icons, illustrations, and wallpapers are present as design assets. Their presence does not mean a working desktop or shared application library exists.
 
@@ -233,7 +233,9 @@ AureaOS follows a strict single-responsibility source-file rule: **one file must
 This rule is an architectural constraint for new code and refactoring, not a formatting preference.
 
 
-## Desktop engineering checkpoint — 4 December 2026
+## Historical desktop engineering checkpoint — 4 December 2026
+
+The following checkpoint is retained as a historical record. Its statements about the desktop not yet being visible and the delivery deadline are superseded by the December 7–8 hardware observations and the current roadmap.
 
 The active desktop source includes the full-width floating Dock plate, Aurea launcher mark, Launcher panel attached to the mark and extending rightward, theme-aware materials, 12 logical-pixel shared corner radius, offset shadow and approved Colosseum PNG Launcher artwork. The Launcher search placeholder and section headings are now rendered from the active locale catalog, alongside localized Overview, App Exposé, Snap Layouts, context-menu and power surfaces. These remain visual scaffolding only: there is no search input handling, Quaero integration, app grid, favorites or real application discovery.
 
