@@ -181,7 +181,7 @@ mod tests {
     fn navigation_wraps_in_both_directions() {
         let screen = screen_with_text(1, 16, 0, "x x x");
         let mut found = screen.search("x", true);
-        assert_eq!(found.next_match().unwrap().start.column, 0);
+        assert_eq!(found.current().unwrap().start.column, 0);
         assert_eq!(found.next_match().unwrap().start.column, 2);
         assert_eq!(found.next_match().unwrap().start.column, 4);
         assert_eq!(found.next_match().unwrap().start.column, 0);
