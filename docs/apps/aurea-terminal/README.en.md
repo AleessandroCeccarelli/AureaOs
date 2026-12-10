@@ -112,3 +112,6 @@ The Wayland layer now centralizes visual tokens and window geometry in separate 
 
 
 Window chrome structure is centralized in `layout.rs`: titlebar, menu row, tab strip, control dimensions, corner radii and terminal content allocation. Menu order is File, Edit, View, Tabs, Help. These are logical renderer contracts, not active graphical controls yet.
+
+
+The `render_plan.rs` module bridges immutable screen snapshots to the AureaOS palette and produces a viewport-bounded draw plan: rows retain absolute coordinates, cells carry resolved colors and rendition attributes, wide/continuation cells are preserved, and the cursor is included only when visible. It does not rasterize glyphs or create Wayland buffers yet; shaping, emoji, pixel composition and presentation remain renderer responsibilities.
