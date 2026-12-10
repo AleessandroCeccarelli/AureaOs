@@ -63,6 +63,16 @@ Il backend dei portali è il confine d'integrazione previsto per le applicazioni
 
 Il flusso video ScreenCast non concede automaticamente accesso all'audio di sistema o al microfono. L'acquisizione audio deve seguire un percorso PipeWire separato, con autorizzazioni e instradamento dedicati.
 
+### Contratto Clipboard
+
+Il contratto Rust condiviso è definito in `aurea-desktop-api::clipboard`. Espone offerte MIME tipizzate, identificatori opachi di generazione, stati espliciti dei permessi di lettura/scrittura, errori tipizzati, stream incrementali limitati e cancellazione cooperativa. Snapshot e metadati diagnostici non contengono i byte del contenuto degli appunti.
+
+Il provider in-process `aurea-clipboard` possiede l'offerta attiva, il ciclo di vita della sorgente, i permessi per client e il registro dei trasferimenti. Il compositor associa ogni `ClientId` Wayland a un `ClipboardClientId` opaco rilasciato dal provider, autorizza ogni richiesta di ricezione e revoca il client alla disconnessione. Le sorgenti native vengono lette tramite stream Unix e worker limitati; il relay verso il descrittore del client avviene fuori dal loop grafico. La sostituzione o revoca di un'offerta invalida la relativa generazione e annulla i trasferimenti interessati.
+
+I trasferimenti usano blocchi massimi di 64 KiB, una coda limitata a otto blocchi, al massimo otto worker di lettura concorrenti, un limite complessivo di 256 MiB e un timeout di 30 secondi senza avanzamento. Il provider applica backpressure cancellabile e non conserva i byte del contenuto.
+
+**Integrazione di prodotto ancora aperta:** archiviazione e verifica dei permessi per client sono implementate; i client nativi ricevono i permessi predefiniti della sessione per mantenere la compatibilità. L'interfaccia Shell per consenso e impostazioni dei permessi non è ancora implementata. Per copia/incolla di base, il trasporto applicativo resta quello standard dei protocolli Wayland data-device e data-control: non serve un IPC Clipboard proprietario separato. Cronologia grafica e persistenza degli appunti sono attività distinte e non sono implementate.
+
 ## Familiarità tra sistemi operativi
 
 La continuità con Windows e macOS è un obiettivo di comportamento del prodotto, non una promessa di riprodurne API private o progettazione interna.
