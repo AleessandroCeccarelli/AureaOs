@@ -126,7 +126,7 @@ An integration is not complete merely because it compiles. It must demonstrate:
 - Correct lifecycle handling, including disconnect, restart and removal.
 - Tests for its public contract.
 - Clear user-facing behavior and documentation.
-- No hidden dependency on X11, XWayland, or another desktop environment.
+- No hidden dependency on X11, XWayland, legacy desktop OpenGL or another desktop environment. The compositor's approved Smithay GLES2/EGL renderer is an explicit platform dependency.
 
 ## References
 
