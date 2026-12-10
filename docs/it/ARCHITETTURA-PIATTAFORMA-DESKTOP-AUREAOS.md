@@ -96,7 +96,7 @@ Non espandere HDR, multi-GPU, interop GPU avanzata o effetti opzionali prima che
 
 ## Documenti collegati
 
-- [Base Fedora](FEDORA-BASE.md)
+- [Base Fedora](../architecture/FEDORA-BASE.md)
 - [Requisiti hardware](../architecture/HARDWARE-REQUIREMENTS.md)
 - [Roadmap](../../ROADMAP.md)
 - [Catalogo applicazioni e componenti](../product/APPLICATION-CATALOG.md)
