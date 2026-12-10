@@ -14,7 +14,7 @@ Accessibility is a platform requirement from the beginning, not a final visual p
 
 ## Ownership and boundaries
 
-- **aurea-desktop-api** owns stable, technology-independent public contracts, capability identifiers, typed requests/results, accessibility preferences and permission scopes. The public `accessibility` module is the canonical contract for session-wide assistive preferences and change subscriptions; visual theme preferences remain in `appearance`.
+- **aurea-desktop-api** is the canonical, technology-independent contract crate. Its versioned application and accessibility-related types are evolving internal foundations; they are not yet a released stable public SDK. Capability identifiers, typed requests/results and preference contracts belong here as they are implemented. Visual theme preferences remain in `appearance`.
 - **aurea-text-services** owns shared text-domain orchestration and providers: text insertion requests, composition helpers, emoji/symbol lookup, voice-session coordination, read-aloud coordination, text transformations and shared text preferences. It does not own UI, microphone hardware, Wayland seat objects, AI provider SDKs or media decoding.
 - **aurea-compositor** owns authoritative keyboard focus, active text-input identity, focus-generation validation and Wayland text-input delivery. It never performs speech recognition or model inference.
 - **aurea-shell** presents the shared picker, dictation state and user controls. It is not the final insertion authority and does not own duplicate catalog/history stores.
