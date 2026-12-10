@@ -17,17 +17,19 @@ use std::sync::{
 pub mod lumen;
 
 /// User's requested appearance policy.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ThemePreference {
     /// Follow the system's resolved appearance policy.
+    #[default]
     System,
     Light,
     Dark,
 }
 
 /// Resolved color scheme currently active for applications.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ColorScheme {
+    #[default]
     Light,
     Dark,
 }
@@ -273,18 +275,6 @@ impl AppearanceProvider for AppearanceController {
         }
         state.subscribers.push(sender);
         receiver
-    }
-}
-
-impl Default for ThemePreference {
-    fn default() -> Self {
-        Self::System
-    }
-}
-
-impl Default for ColorScheme {
-    fn default() -> Self {
-        Self::Light
     }
 }
 
