@@ -50,7 +50,7 @@ These are the preferred AureaOS system-wide defaults. The Windows logo key is re
 
 | Shortcut | Expected action | Runtime status |
 |---|---|---|
-| Super | Open the AureaOS launcher | Planned |
+| Super | Toggle the AureaOS Launcher on standalone key release | Implemented |
 | Alt + Tab | Switch between open applications/windows | Planned |
 | Shift + Alt + Tab | Switch backwards between applications/windows | Planned |
 | Alt + F4 | Close the active window | Planned |
@@ -59,7 +59,7 @@ These are the preferred AureaOS system-wide defaults. The Windows logo key is re
 | Super + I | Open AureaOS Settings | Planned |
 | Super + L | Lock the current session | Planned |
 | Super + S | Open Quaero search | Planned |
-| Super + Tab | Open the desktop/window overview | Planned |
+| Super + Tab | Open the desktop/window overview | Implemented foundation; full UI validation pending |
 | Super + Up | Maximize the active window | Planned |
 | Super + Down | Restore or minimize the active window | Planned |
 | Super + Left | Snap the active window to the left | Planned |
@@ -67,6 +67,7 @@ These are the preferred AureaOS system-wide defaults. The Windows logo key is re
 | Super + Z | Open Snap Layouts | Initial picker presentation |
 | Super + Ctrl + Left | Switch to the previous virtual desktop | Implemented |
 | Super + Ctrl + Right | Switch to the next virtual desktop | Implemented |
+| Super + . | Toggle the system Emoji Picker | Implemented foundation; complete accessibility and hardware validation pending |
 | Ctrl + Alt + T | Open the terminal, when installed and enabled | Planned |
 
 "Planned" means the shortcut is part of the compatibility target, but must not be advertised as working until its action is implemented and tested. "Implemented" means the compositor currently resolves the binding; end-to-end behavior must still be covered by the relevant integration tests.
