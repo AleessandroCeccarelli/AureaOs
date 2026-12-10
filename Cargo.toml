@@ -20,6 +20,7 @@ members = [
     "components/aurea-terminal-screen",
     "components/aurea-terminal-completion",
     "components/aurea-terminal-runtime",
+    "components/aurea-terminal-app",
     "components/aurea-power-manager",
     "components/aurea-human-interfaces",
 ]
