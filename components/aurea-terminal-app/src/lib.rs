@@ -19,7 +19,7 @@ use aurea_terminal_runtime::{
     TerminalClipboard, TerminalCommand, TerminalCommandDispatchError,
     TerminalCommandDispatcher, TerminalCommandEffect, TerminalPreferences,
     TerminalSessionId, TerminalSessionManager, TerminalSessionManagerError,
-    TerminalShortcutMap, TerminalTabSnapshot, TerminalPoll, TerminalRuntimeError,
+    TerminalShortcutMap, TerminalTabSnapshot, TerminalPoll, TerminalRuntimeError, RecordOutcome,
 };
 
 /// Errors produced while creating or closing application tabs.
@@ -161,6 +161,18 @@ impl AureaTerminalApplication {
     pub fn preferences_mut(&mut self) -> &mut TerminalPreferences { &mut self.preferences }
     pub fn active_session_id(&self) -> Option<TerminalSessionId> { self.sessions.active_id() }
     pub fn tab_snapshots(&self) -> Vec<TerminalTabSnapshot> { self.sessions.tab_snapshots() }
+
+    /// Record a command after submission, against the tab that submitted it.
+    ///
+    /// The caller captures the session ID when the input is submitted. This
+    /// keeps history isolated if the user switches tabs before delivery.
+    pub fn record_submitted_command(
+        &self,
+        session: TerminalSessionId,
+        command: &str,
+    ) -> Option<RecordOutcome> {
+        self.sessions.record_submitted_command(session, command)
+    }
 
     /// Select a tab by its stable identity.
     pub fn activate_tab(&mut self, id: TerminalSessionId) -> Result<(), TerminalSessionManagerError> {
