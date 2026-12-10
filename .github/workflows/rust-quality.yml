@@ -118,8 +118,8 @@ jobs:
           name: aureaos-prepared-workspace-metadata
           path: .
 
-      - name: Install Fedora Rust formatter
-        run: dnf -y install rust cargo rustfmt
+      - name: Install Fedora Rust formatter and Git
+        run: dnf -y install git rust cargo rustfmt
 
       - name: Apply canonical Rust formatting on main
         if: github.ref_name == 'main'
