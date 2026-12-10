@@ -355,9 +355,10 @@ mod tests {
         };
         assert_eq!(empty.validate(), Err(TextRunError::InvalidCellMapping));
 
+        let oversized_text = "x".repeat(MAX_TEXT_RUN_BYTES + 1);
         let oversized = TextRun {
             row: 0, start_column: 0, direction: TextDirection::Auto, style: style(),
-            cells: vec![TextRunCell { column: 0, column_span: 1, text: &"x".repeat(MAX_TEXT_RUN_BYTES + 1) }],
+            cells: vec![TextRunCell { column: 0, column_span: 1, text: &oversized_text }],
         };
         assert_eq!(oversized.validate(), Err(TextRunError::TextTooLarge));
     }
