@@ -143,7 +143,7 @@ See the Smithay 0.7.0 API documentation at https://smithay.github.io/smithay/smi
 
 The ordered GLES element preparation has been extracted to `drm/smithay_output/scene.rs`. `SmithayDrmOutput::render_wayland_surfaces` now calls this helper and then passes the returned list to the existing Smithay `DrmCompositor` presentation path. The extraction preserves the current ordering of application surfaces, desktop artwork, Launcher, Dock, context menu, panels, workspace effects, previews, tab strips, window captions, cursor, wallpaper and display-color overlay.
 
-The helper does not submit frames to KMS and returns the renderer-local elements plus wallpaper-presence metadata. This gives the future offscreen path one composition implementation to reuse. It does not yet render to a second target, and no capture frame is produced.
+The helper does not submit frames to KMS and returns the renderer-local elements plus wallpaper-presence metadata. The offscreen path reuses this single composition implementation: `GlesCaptureOutput::capture_frame` leases a bounded target, renders the ordered elements and returns an owned CPU `CaptureFrame` after synchronous readback. This is an explicit screenshot/correctness operation, not an automatic second presentation path or continuous recording pipeline.
 
 
 ## 11. Authorization-checked output screenshot adapter
