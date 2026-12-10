@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# AureaOS — Shared Font Services
+# Copyright (C) 2026 Alessandro Ceccarelli
+
+[package]
+name = "aurea-font-services"
+version = "0.1.0"
+edition = "2024"
+description = "Shared, renderer-independent font catalog and fallback services for AureaOS"
+license = "GPL-3.0-or-later"
+
+[dependencies]
