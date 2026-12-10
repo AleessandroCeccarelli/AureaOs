@@ -13,7 +13,7 @@ use std::path::Path;
 
 use aurea_terminal_core::TerminalSize;
 
-use crate::{TerminalRuntime, TerminalRuntimeError};
+use crate::{TerminalPoll, TerminalRuntime, TerminalRuntimeError};
 
 /// Maximum number of live terminal tabs owned by one application window.
 pub const MAX_TERMINAL_SESSIONS: usize = 16;
@@ -206,5 +206,20 @@ impl TerminalSessionManager {
     pub fn active_mut(&mut self) -> Option<&mut TerminalRuntime> {
         let id = self.active?;
         self.get_mut(id)
+    }
+
+    /// Poll every tab with an independent event budget.
+    ///
+    /// Background tabs continue draining their PTYs, while one noisy process
+    /// cannot consume another tab's budget. A failure in one tab is returned
+    /// alongside the other results and does not prevent their polling.
+    pub fn poll_all(
+        &mut self,
+        event_budget_per_session: usize,
+    ) -> Vec<(TerminalSessionId, Result<TerminalPoll, TerminalRuntimeError>)> {
+        self.tabs
+            .iter_mut()
+            .map(|tab| (tab.id, tab.runtime.poll(event_budget_per_session)))
+            .collect()
     }
 }
