@@ -34,9 +34,9 @@ The goal is to build a coherent operating system experience rather than simply r
 
 AureaOS will reuse mature Linux infrastructure and selected third-party software wherever this is technically and practically appropriate.
 
-The repository has progressed beyond the initial Fedora KIWI bootstrap. It includes early Rust implementations of `aurea-shell` and `aurea-compositor`, together with initial Wayland, DRM device, and display output management foundations.
+The repository has progressed beyond the initial Fedora KIWI bootstrap. It includes the Rust desktop stack, the Fedora 45 KIWI image workflow, shared desktop APIs, Human Interfaces foundations, and several first-party application components. The AureaOS desktop was observed running on physical Lenovo hardware during the December 7–8 development session. That milestone confirms a visible desktop session on the tested machine; it does not mean every interaction, application, hardware configuration, or release gate is complete.
 
-These components are an early technical foundation, not a complete graphical desktop. The desktop UI, complete GLES2/EGL rendering and presentation pipeline, installer, bootable system image, and first-party end-user applications remain under development or planned.
+The current work is focused on stabilizing the boot/session chain and completing the desktop experience: input and touchpad behavior, Launcher and Dock interactions, window management and tiling, settings, and first-party applications. Aurea Terminal is under active modular development, with its core/runtime capabilities being built separately from its eventual native application interface.
 
 See the [roadmap](ROADMAP.md) for current implementation status and next steps.
 
