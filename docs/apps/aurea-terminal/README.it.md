@@ -59,6 +59,11 @@ L'architettura è modulare: ogni componente ha una responsabilità precisa e non
 - Le combinazioni vengono risolte in comandi semantici, non eseguono direttamente operazioni UI. I conflitti vengono rifiutati senza modificare la mappa precedente. Super resta riservato al desktop e `Ctrl+C` senza Shift continua a essere inviato alla shell come interruzione.
 - Il catalogo e la mappa sono backend: non esistono ancora menu grafici collegati né una schermata per personalizzare le scorciatoie.
 
+- Dispatcher unico dei comandi: menu, scorciatoie e futura command palette possono usare lo stesso ingresso semantico. Il runtime esegue creazione/chiusura schede, navigazione ciclica, pulizia scrollback e variazioni della dimensione carattere; restituisce effetti tipizzati per le operazioni che appartengono alla finestra grafica.
+- Gli adattatori Clipboard del dispatcher copiano la selezione della scheda attiva (anche con coordinate nello scrollback), richiedono l'incolla come stream non bloccante e consegnano il testo raccolto alla PTY tramite bracketed-paste. La raccolta deve restare su worker e gli errori di autorizzazione vengono propagati.
+- La ricerca dell'output attivo è esposta al dispatcher tramite il modello Screen. Il pannello grafico dei risultati, l'evidenziazione e la navigazione dei match restano responsabilità della UI.
+- Le variazioni font aggiornano il modello delle preferenze con passi di 1 pt e limiti 8–32 pt. Il salvataggio persistente e l'applicazione grafica immediata sono ancora da collegare.
+
 ## Come si usa
 
 Questa sezione sarà completata insieme all'interfaccia e ai menu definitivi. La documentazione operativa descriverà, con passaggi e scorciatoie verificate:
