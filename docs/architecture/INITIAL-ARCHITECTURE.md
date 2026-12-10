@@ -104,7 +104,7 @@ The intended component relationship is:
 - `aurea-desktop-api` provides technology-neutral contracts shared between desktop components.
 - `aurea-compositor` implements the Wayland compositor and owns graphics and display responsibilities.
 
-The desktop composition architecture is an early implementation foundation. It does not yet provide a complete graphical desktop or finished user experience.
+At the time of this historical snapshot, the desktop composition architecture was an early implementation foundation. This sentence does not describe the current desktop milestone; consult the current Roadmap.
 
 ### 4.4 Desktop Session: Aurea Shell
 
@@ -120,7 +120,7 @@ Its responsibilities include:
 
 The shell and compositor are separate components. The shell owns session coordination; it does not own the compositor's rendering or display-device responsibilities.
 
-The current implementation is an early technical foundation. It is not yet a complete graphical desktop shell and does not provide the final user interface.
+At the time of this historical snapshot, the implementation was an early technical foundation and did not provide the final graphical shell. This status was superseded by the December 7–8, 2026 Lenovo desktop session.
 
 ### 4.5 Desktop API: Aurea Desktop API
 
@@ -167,7 +167,7 @@ The current prototype includes:
 - Logical output layout and output reconciliation.
 - Publication of registered outputs as Wayland output globals.
 
-The compositor is not yet a complete graphical desktop.
+At the time of this historical snapshot, the compositor was not yet a complete graphical desktop. This is a historical status statement, not the current project status.
 
 The following capabilities remain incomplete:
 
