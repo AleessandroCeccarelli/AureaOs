@@ -102,3 +102,5 @@ La versione SCTK è allineata alla generazione Wayland già usata dal progetto: 
 La prima milestone sarà la finestra nativa con configure/close/teardown corretti, geometria HiDPI e dispatch non bloccante. PTY, completamento e raccolta Clipboard continueranno a lavorare con budget limitati o su worker. La UI verrà poi composta separatamente: chrome della finestra, barra schede, superficie terminale, menu/command palette, ricerca e impostazioni. Nessuna di queste parti sarà dichiarata completata prima dell'integrazione reale.
 
 Per dettagli, confini, compatibilità e sequenza d'implementazione: `docs/architecture/AUREA-TERMINAL-IMPLEMENTATION.md`.
+
+Il crate `aurea-terminal-wayland` è stato creato e registrato nel workspace, con dipendenza SCTK fissata a `=0.21.1` e dipendenza dal controller `aurea-terminal-app`. Al momento è uno scheletro architetturale: connessione Wayland, finestra, input e renderer non sono ancora implementati. Il lockfile verrà aggiornato da Cargo nella verifica integrata, non modificato manualmente.
