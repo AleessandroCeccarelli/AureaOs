@@ -3,7 +3,7 @@
 // AureaOS — Shared Font Services
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-use std::{collections::BTreeMap, fs, path::Path, sync::Arc};
+use std::{collections::BTreeMap, fs, io::Read, path::Path, sync::Arc};
 
 use crate::{
     error::{FontServiceError, FontServiceResult},
@@ -50,12 +50,22 @@ impl FontCatalog {
             if total_bytes > MAX_CATALOG_BYTES {
                 return Err(FontServiceError::CatalogBudgetExceeded);
             }
-            let bytes = match fs::read(&path) {
-                Ok(bytes) if bytes.len() as u64 == size => Arc::<[u8]>::from(bytes),
-                Ok(_) => return Err(FontServiceError::FontSourceUnavailable),
+            let file = match fs::File::open(&path) {
+                Ok(file) => file,
                 Err(_) if !entry.primary => continue,
                 Err(_) => return Err(FontServiceError::FontSourceUnavailable),
             };
+            let mut bounded = file.take(MAX_FACE_BYTES + 1);
+            let mut data = Vec::with_capacity(size as usize);
+            if bounded.read_to_end(&mut data).is_err() {
+                if entry.primary { return Err(FontServiceError::FontSourceUnavailable); }
+                continue;
+            }
+            if data.len() as u64 != size || data.len() as u64 > MAX_FACE_BYTES {
+                if entry.primary { return Err(FontServiceError::FontSourceUnavailable); }
+                continue;
+            }
+            let bytes = Arc::<[u8]>::from(data);
             builder.add_face(entry.face_info(), bytes, entry.primary)?;
         }
         builder.build()
