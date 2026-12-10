@@ -137,7 +137,7 @@ pub(crate) fn decode_xcursor(bytes: &[u8]) -> Result<Vec<XcursorFrame>, XcursorF
         }
 
         let mut rgba8 = Vec::with_capacity(pixel_bytes);
-        for pixel in bytes[pixels_start..pixels_end].chunks_exact(4) {
+        for pixel in bytes[pixels_start..pixels_end].as_chunks::<4>().0 {
             // Xcursor stores each pixel as a CARDINAL ARGB value in file byte order.
             let argb = u32::from_le_bytes([pixel[0], pixel[1], pixel[2], pixel[3]]);
             rgba8.extend_from_slice(&[
