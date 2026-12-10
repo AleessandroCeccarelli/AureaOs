@@ -6,6 +6,7 @@ This directory contains focused engineering procedures and technical references.
 
 ## Documents
 
+- [Documentation maintenance and source-of-truth policy](DOCUMENTATION-MAINTENANCE.md) — status vocabulary, ownership, historical notes, bilingual rules and review checklist.
 - [Project maintenance and audit handbook](../architecture/PROJECT-MAINTENANCE-AND-AUDIT.md) — operational inventory, architecture links, current risks, and grouped maintenance procedures.
 
 ## Source-of-truth rules
