@@ -6,9 +6,9 @@ This document describes the product direction and planned user experience of Aur
 
 AureaOS targets Fedora Linux 45, `amd64` (x86-64), with a GUI-first, Wayland-first desktop.
 
-The repository includes initial Rust implementations of the desktop session coordinator and Wayland compositor, together with early DRM device and output management foundations.
+The repository includes the Rust desktop session coordinator, Smithay Wayland compositor, shared desktop APIs, Human Interfaces foundations and the Fedora 45 KIWI image workflow. The AureaOS desktop was observed running on physical Lenovo hardware during the December 7–8 development session, without visible flicker. This moves the project beyond a purely technical/headless prototype, but does not mean the complete desktop, every interaction, all hardware configurations or the release image are finished.
 
-These are technical prototypes, not a complete graphical desktop. The desktop UI, complete graphics pipeline, installer, bootable system image, and first-party end-user applications remain under development or planned.
+Current user-observed gaps include contextual-menu actions, touchpad single-tap behavior, Launcher visual/interaction polish, Dock completion and tiling validation with real windows. The installer, complete Settings workflows and several first-party applications remain under development or planned.
 
 Requirements below describe the intended product experience and do not imply that the corresponding features are already available.
 
