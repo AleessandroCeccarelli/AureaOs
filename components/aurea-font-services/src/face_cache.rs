@@ -393,6 +393,46 @@ mod tests {
         assert_eq!(*active, 1);
     }
 
+    struct ParsedCoverageFace;
+
+    impl ParsedFontFace for ParsedCoverageFace {
+        fn coverage(&self, grapheme: &str) -> FontServiceResult<CoverageStatus> {
+            Ok(if grapheme == "👩‍💻" { CoverageStatus::Covered } else { CoverageStatus::Missing })
+        }
+    }
+
+    struct CoverageCountingParser(Arc<AtomicUsize>);
+
+    impl FontFaceParser for CoverageCountingParser {
+        type Parsed = ParsedCoverageFace;
+
+        fn parse(&self, _face: &FontFaceHandle) -> FontServiceResult<Self::Parsed> {
+            self.0.fetch_add(1, Ordering::SeqCst);
+            Ok(ParsedCoverageFace)
+        }
+
+        fn retained_bytes(&self, _parsed: &Self::Parsed) -> usize { 8 }
+    }
+
+    #[test]
+    fn cached_coverage_reuses_parsed_face_and_preserves_complete_grapheme() {
+        let calls = Arc::new(AtomicUsize::new(0));
+        let coverage = CachedFontCoverage::new(CoverageCountingParser(calls.clone()), 4, 64)
+            .expect("cache limits should be valid");
+        let catalog = catalog(1, 42);
+
+        let first = coverage.coverage(&catalog, FontFaceId(1), "👩‍💻")
+            .expect("first coverage check should succeed");
+        let second = coverage.coverage(&catalog, FontFaceId(1), "👩‍💻")
+            .expect("cached coverage check should succeed");
+
+        assert_eq!(first, CoverageStatus::Covered);
+        assert_eq!(second, CoverageStatus::Covered);
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
+        assert_eq!(coverage.cached_faces().expect("cache lock should be healthy"), 1);
+        assert_eq!(coverage.retained_bytes().expect("cache lock should be healthy"), 8);
+    }
+
     #[test]
     fn zero_capacity_is_rejected() {
         let calls = Arc::new(AtomicUsize::new(0));
