@@ -53,7 +53,7 @@ pub(crate) fn constrain_geometry(
         };
         let parent_geometry = parent_popup.geometry();
         (
-            Point::<i32, Logical>::from(toplevel_location) + parent_offset - parent_geometry.loc,
+            toplevel_location + parent_offset - parent_geometry.loc,
             parent_geometry.size,
         )
     };
