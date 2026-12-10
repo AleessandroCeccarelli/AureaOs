@@ -64,6 +64,10 @@ The architecture is modular: each component has a clear responsibility, and the 
 - Active output search is exposed through the dispatcher and the Screen model. The graphical results panel, match highlighting and navigation remain frontend responsibilities.
 - Font commands update the shared preference model in 1 pt steps within the 8–32 pt bounds. Persistent storage and immediate graphical application are still to be connected.
 
+- New `aurea-terminal-app` crate: toolkit-independent controller for one Terminal window. It coordinates tabs, shortcuts, preferences, render snapshots, per-tab selection and viewport, search, and the shared Clipboard bridge. It does not own rendering or the Wayland lifecycle.
+- Paste requests are pinned to the tab that initiated them. Clipboard streams are collected on a worker and delivered only if the originating session still exists, preventing clipboard text from being pasted into a different tab after focus changes.
+- The controller exposes snapshots and state to the future graphical adapter. It is not yet a native window, rendered UI, or operational menu.
+
 ## How to use it
 
 This section will be completed alongside the final application interface and menus. The user guide will provide verified steps and shortcuts for:
