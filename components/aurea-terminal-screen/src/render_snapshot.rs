@@ -61,7 +61,6 @@ impl TerminalRenderSnapshot {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use crate::{CellWidth, TerminalScreen};
     use aurea_terminal_vt::VtAction;
     fn print(screen: &mut TerminalScreen, text: &str) {
