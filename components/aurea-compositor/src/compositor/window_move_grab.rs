@@ -179,11 +179,11 @@ impl WindowMoveGrab {
                                     && w2 > 0
                             }
                         };
-                        if divider {
-                            if let Some((output_id, current_area)) =
+                        if divider
+                            && let Some((output_id, current_area)) =
                                 Self::output_at_with_id(compositor, start_data.location)
-                                && current_area == area
-                            {
+                            && current_area == area
+                        {
                                 resize = Some(TilingResizeGrab {
                                     output_id,
                                     area,
@@ -340,7 +340,7 @@ impl WindowMoveGrab {
         self.snap_bar = self
             .snap_preview
             .filter(|preview| preview.target == SnapTarget::Top)
-            .and_then(|_| output)
+            .and(output)
             .and_then(|bounds| {
                 crate::tiling::snap_bar::SnapBarLayout::centered_at_top(bounds, 24, 12)
             });
