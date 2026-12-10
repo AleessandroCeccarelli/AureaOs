@@ -1,0 +1,114 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# Documentation Maintenance and Source-of-Truth Policy
+
+**Status:** active maintenance policy  
+**Reviewed:** 10 December 2026  
+**Repository:** `AleessandroCeccarelli/AureaOs`
+
+## Purpose
+
+AureaOS documentation is part of the engineering system. Product direction, architecture, implementation status, operational procedures and user guides must describe the same project without turning historical notes into current requirements.
+
+The repository currently contains documentation across the root, `docs/`, component directories, Human Interfaces assets, build tooling, diagnostics and licensing. A repository-tree inventory on 10 December 2026 found 189 Markdown, reStructuredText or text files. This is a file inventory, not a claim that every file has been fully reviewed or translated.
+
+## Source-of-truth hierarchy
+
+When two documents disagree, resolve the disagreement in this order:
+
+1. **Current source code and machine-readable configuration** define what is actually implemented and configured.
+2. **Focused architecture specifications** define approved technical boundaries, security requirements and ownership.
+3. **Product specifications** define intended user experience and distinguish requirements from implementation.
+4. **Roadmaps and application catalogs** summarize current status and priorities; they must link to the authoritative implementation/specification.
+5. **README files and introductory documents** summarize the project and must not invent a separate status.
+6. **Dated diaries, handoff notes and historical checkpoints** preserve what was true at a specific time. They do not override current specifications or later evidence.
+
+A source-code implementation does not automatically make a feature integrated, user-visible, tested or release-ready.
+
+## Required status vocabulary
+
+Use these terms consistently:
+
+- **Proposed:** an idea under consideration; no approved commitment.
+- **Planned:** approved product direction, not implemented.
+- **Specified:** behavior and boundaries are documented.
+- **Implemented:** code exists for the described responsibility.
+- **Integrated:** the real caller/provider/UI path is connected end to end.
+- **Verified:** the stated test or runtime scenario was actually executed and its result recorded.
+- **Release-ready:** required integration, security, accessibility, regression, image and hardware gates for the stated release scope have passed.
+
+For each important feature, state the level reached. Avoid ambiguous phrases such as “available”, “supported” or “complete” without saying whether they refer to source, integration or verified runtime behavior.
+
+## Current project facts to keep aligned
+
+- **Product:** AureaOS Roma 1.0, Fedora Linux 45, x86_64.
+- **Graphics:** Wayland-only; Smithay GLES2 through EGL with Fedora/Mesa, GBM and DRM/KMS. Do not reintroduce Vulkan, Pixman/software fallback, X11 or XWayland as current choices.
+- **System boundary:** Fedora provides kernel, firmware, drivers, Mesa and established system services. AureaOS owns its desktop experience, Shell, compositor policy, Human Interfaces, shared APIs and first-party applications.
+- **Desktop milestone:** the desktop was observed running on the Lenovo during the 7–8 December 2026 session without reported flicker. The Launcher opened from keyboard entry points and the Super key worked. Context-menu entries were visible but not operational; touchpad single-tap behavior, Launcher visual/interaction work, Dock completion and real-window tiling validation remain open. This observation does not certify every image revision, hardware configuration or release gate.
+- **Aurea Terminal:** backend/runtime development is active on `feature/aurea-terminal-development`. PTY/session, screen, scrollback, selection/export, search primitives, completion, tabs, preferences, shared Clipboard integration and semantic commands/shortcuts have implementation foundations. Native application UI, menu dispatch, settings UI, persistent preference storage and grouped integration verification must not be described as complete unless separately confirmed.
+- **Branch policy:** `main` is the integration/release baseline. Focused feature branches are allowed. Do not merge or move branch work to `main` without explicit approval.
+- **Validation:** CI, compilation, tests, KIWI image creation, structural ISO validation, QEMU boot and physical hardware operation are distinct evidence levels. Record exact commit and artifact identity where applicable.
+- **Testing cadence:** while an agreed implementation block is still being completed, avoid repeated partial test runs at every small code change. Run the planned grouped validation after the block is complete. Never claim tests were run when they were not.
+
+## Document ownership and update rules
+
+| Document family | Owns | Must not become |
+|---|---|---|
+| Root README, Vision, Philosophy, Product Experience | Project introduction, principles and high-level product promise | Detailed implementation logs |
+| `docs/architecture/` | Technical boundaries, lifecycle, APIs, security and system ownership | A speculative feature wish list |
+| `docs/product/` | User-facing behavior and product policy | Proof that code exists |
+| `docs/product/APPLICATION-CATALOG.md` | Inventory and implementation level of named apps/services | A second architecture specification |
+| `ROADMAP.md` and `docs/it/ROADMAP.md` | Current priorities and concise status | A copy of every commit message |
+| `docs/apps/<app>/` | App purpose, design, functions, usage and app-specific limitations | Backend-only documentation presented as a finished user manual |
+| Component `README.md` files | Module responsibility, API boundaries and usage by other components | Product-level claims beyond that crate |
+| `docs/development/` and `tools/` | Reproducible procedures and contributor workflows | Unverified claims that a procedure succeeded |
+| `docs/it/` | Italian counterparts of the maintained English documents | A translation that silently changes technical decisions |
+| Dated diaries and handoff notes | Historical observations, decisions and exact checkpoints | The current source of truth |
+
+When a feature changes, update the smallest authoritative document first, then its relevant catalog/roadmap summary and language counterpart. Root summaries should be changed only when their claims become inaccurate.
+
+## Historical records
+
+Do not erase useful failure reports or earlier decisions. Instead:
+
+1. Keep the original date and facts.
+2. Add a clear **Historical** or **Superseded** label when a later result changes the conclusion.
+3. Link to the current status/specification.
+4. State exactly what later evidence supersedes the old statement—and what it does not prove.
+
+A later desktop boot, for example, supersedes an earlier statement that no desktop had ever been displayed on the target machine. It does not prove that a new ISO was reproducibly built, structurally validated or tested on every supported device.
+
+## Bilingual maintenance
+
+For every first-party application, maintain Italian and English documentation together under `docs/apps/<app-name>/`. At minimum, both versions must explain:
+
+- Purpose and intended audience.
+- How the application was designed and its relationship to AureaOS.
+- Implemented functions, clearly separated from planned functions.
+- How to use the available workflows.
+- Keyboard shortcuts and accessibility behavior where applicable.
+- Permissions, privacy and security boundaries.
+- Known limitations and current validation status.
+
+When a user-facing workflow is not implemented yet, do not invent usage instructions. Mark it as planned or under development. Keep technical terms and API identifiers identical across languages.
+
+## Review checklist
+
+Before publishing a documentation change, verify:
+
+- [ ] The stated branch, commit, version, date and platform are correct.
+- [ ] Fedora 45 / Wayland / Smithay GLES2-EGL decisions are consistent.
+- [ ] No superseded Debian, Ubuntu, Vulkan, X11 or XWayland direction is presented as current.
+- [ ] Implemented, integrated, verified and planned capabilities are distinguished.
+- [ ] Hardware observations identify the device and what was actually observed.
+- [ ] CI/test/build/ISO claims include the exact evidence and do not overstate it.
+- [ ] Links and relative paths resolve in the repository.
+- [ ] English and Italian counterparts express the same technical decisions.
+- [ ] Historical entries are retained but visibly marked when superseded.
+- [ ] Component and app documentation does not duplicate another source of truth.
+
+## Maintenance work in progress — 10 December 2026
+
+The current documentation pass has updated the project overview, product experience, Vision, Philosophy, technology principles, English and Italian roadmaps, the Italian project diary, Fedora base/ISO status, rendering pipeline, desktop interaction observations, Human Interfaces status, application catalog, Terminal architecture and app documentation, API component inventory, and development workflow.
+
+This is a focused correction pass, not a certification of all 189 text files. Remaining review areas include the complete architecture and security specifications, keyboard/input policies, media and display documents, third-party compatibility, dependency/license registers, per-component READMEs, Human Interfaces asset provenance, diagnostics, and the remaining Italian/English parity. Each area must be checked against its actual source/configuration before status is changed.
