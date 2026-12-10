@@ -8,6 +8,12 @@ Fedora Linux 45 is the upstream system foundation selected for AureaOS Roma 1.0.
 
 The base distribution is the platform, not the desktop experience. AureaOS owns its desktop and first-party applications. The target must not depend on GNOME, KDE Plasma, Xfce or any other desktop environment, session, shell or framework.
 
+## Fedora-first dependency baseline
+
+The package and toolchain selection rules are defined in [Fedora Technology and Dependency Policy](FEDORA-TECHNOLOGY-AND-DEPENDENCY-POLICY.md). Prefer Fedora 45 RPM packages for native platform libraries, development headers, compilers and system services. Cargo remains the Rust workspace dependency manager; Fedora-packaged Rust crates may be used when their packaging and APIs fit the build. Do not maintain private copies of Fedora system libraries without a documented technical exception.
+
+The Rust workspace targets Edition 2024 and Cargo resolver 3, with Rust 1.100 as its declared minimum, matching the Rust 1.100.0 package currently shipped by Fedora 45 stable updates. CI uses Fedora's `rust`, `cargo` and `rustfmt` packages rather than an independently installed rustup compiler.
+
 ## Target
 
 - Distribution: Fedora Linux 45 Stable.
