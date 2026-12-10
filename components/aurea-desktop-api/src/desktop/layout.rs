@@ -76,12 +76,12 @@ impl DesktopRect {
 pub struct DesktopHitTest;
 
 impl DesktopHitTest {
-    pub fn item_at<'a>(
-        items: &'a [DesktopItem],
+    pub fn item_at(
+        items: &[DesktopItem],
         point: DesktopPoint,
         hit_width: u32,
         hit_height: u32,
-    ) -> Option<&'a DesktopItem> {
+    ) -> Option<&DesktopItem> {
         if hit_width == 0 || hit_height == 0 {
             return None;
         }
