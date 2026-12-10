@@ -104,3 +104,8 @@ The first milestone is a native window with correct configure/close/teardown han
 For detailed boundaries, compatibility and implementation sequence, see `docs/architecture/AUREA-TERMINAL-IMPLEMENTATION.md`.
 
 The `aurea-terminal-wayland` crate has been created and registered in the workspace, with SCTK pinned to `=0.21.1` and a dependency on the `aurea-terminal-app` controller. It is currently an architectural scaffold: the Wayland connection, window, input and renderer are not implemented yet. Cargo will refresh the lockfile during integrated verification; it will not be edited manually.
+
+
+### Visual foundation and geometry
+
+The Wayland layer now centralizes visual tokens and window geometry in separate modules. Light/dark palettes use cool neutral surfaces, a restrained blue accent and a high-contrast dark terminal canvas; semantic roles also include ANSI colors. Window materials and motion durations are shared tokens, not effects already rendered. Geometry distinguishes logical units from physical pixels, handles HiDPI scale and derives a never-zero PTY grid. The renderer must apply these contracts without blocking Wayland dispatch.
