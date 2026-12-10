@@ -140,9 +140,9 @@ where
 
     let mut frames = Vec::new();
     let mut total_bytes = 0usize;
-    let mut iterator = decoder.into_frames();
+    let iterator = decoder.into_frames();
 
-    while let Some(frame) = iterator.next() {
+    for frame in iterator {
         if frames.len() == MAX_ANIMATION_FRAMES {
             return Err(DecodeError::FrameLimitExceeded);
         }
