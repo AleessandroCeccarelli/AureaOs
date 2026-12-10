@@ -122,3 +122,71 @@ impl FontCatalogBuilder {
         })
     }
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::face::{FontFaceStyle, FontWeight};
+
+    fn info(id: u64, family: &str, weight: u16) -> FontFaceInfo {
+        FontFaceInfo {
+            id: FontFaceId(id),
+            family: family.to_owned(),
+            style_name: "Regular".to_owned(),
+            style: FontFaceStyle::Normal,
+            weight: FontWeight(weight),
+            source_id: format!("aurea-test-{id}"),
+            face_index: 0,
+        }
+    }
+
+    #[test]
+    fn catalog_requires_a_primary_face() {
+        let catalog = FontCatalogBuilder::new(CatalogGeneration(1)).build();
+        assert_eq!(catalog.unwrap_err(), FontServiceError::CatalogUnavailable);
+    }
+
+    #[test]
+    fn catalog_rejects_duplicate_face_ids() {
+        let mut builder = FontCatalogBuilder::new(CatalogGeneration(1));
+        builder.add_face(info(1, "Aurea Sans", 400), Arc::from([1_u8, 2]), true).unwrap();
+        let error = builder.add_face(info(1, "Aurea Serif", 400), Arc::from([3_u8]), false);
+        assert_eq!(error.unwrap_err(), FontServiceError::DuplicateFaceId);
+    }
+
+    #[test]
+    fn catalog_matches_family_and_nearest_weight_deterministically() {
+        let mut builder = FontCatalogBuilder::new(CatalogGeneration(7));
+        builder.add_face(info(1, "Aurea Sans", 400), Arc::from([1_u8]), true).unwrap();
+        builder.add_face(info(2, "Aurea Sans", 700), Arc::from([2_u8]), false).unwrap();
+        builder.add_face(info(3, "Aurea Serif", 500), Arc::from([3_u8]), false).unwrap();
+        let catalog = builder.build().unwrap();
+
+        let selected = catalog.match_face(&FontRequest {
+            family: Some("aurea sans".to_owned()),
+            weight: Some(FontWeight(650)),
+            ..FontRequest::default()
+        }).unwrap();
+
+        assert_eq!(selected.info().id, FontFaceId(2));
+        assert_eq!(catalog.generation(), CatalogGeneration(7));
+    }
+
+    #[test]
+    fn fallback_never_claims_unverified_cluster_coverage() {
+        let mut builder = FontCatalogBuilder::new(CatalogGeneration(1));
+        builder.add_face(info(1, "Aurea Sans", 400), Arc::from([1_u8]), true).unwrap();
+        let catalog = builder.build().unwrap();
+        let request = FallbackRequest {
+            grapheme: "👩‍💻",
+            language: Some("en"),
+            script: None,
+            emoji_presentation: true,
+        };
+
+        let result = catalog.fallback_for_cluster(&request, MissingGlyphPolicy::UsePrimaryMissingGlyph).unwrap();
+        assert!(!result.covers_complete_cluster);
+        assert_eq!(result.face.unwrap().info().id, FontFaceId(1));
+    }
+}
