@@ -720,7 +720,9 @@ impl AureaCompositor {
         let Some(captured) = self.pending_frame_callbacks.remove(&output_id) else {
             return;
         };
-        let timestamp = self.frame_callback_epoch.elapsed().as_millis();
+        // Wayland wl_callback.done uses a wrapping 32-bit millisecond timestamp.
+        let timestamp = (self.frame_callback_epoch.elapsed().as_millis()
+            % (u128::from(u32::MAX) + 1)) as u32;
 
         for (surface, callbacks) in captured {
             if !surface.alive() {
