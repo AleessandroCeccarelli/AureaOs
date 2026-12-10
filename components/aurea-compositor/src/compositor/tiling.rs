@@ -108,18 +108,14 @@ pub(crate) fn retile_active_workspace(compositor: &mut AureaCompositor) -> bool 
 
             // A point outside every output is assigned to the primary output
             // in the fallback pass below.
-            if contains {
-                output_windows.push(surface.clone());
-                output_indices.push(index);
-                assigned_to_output[index] = true;
-            } else if output_index == 0
+            let outside_all_outputs = output_index == 0
                 && !outputs.iter().any(|candidate| {
                     *x >= candidate.x
                         && *y >= candidate.y
                         && *x < candidate.x.saturating_add(candidate.width)
                         && *y < candidate.y.saturating_add(candidate.height)
-                })
-            {
+                });
+            if contains || outside_all_outputs {
                 output_windows.push(surface.clone());
                 output_indices.push(index);
                 assigned_to_output[index] = true;
