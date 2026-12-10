@@ -33,7 +33,7 @@ The desktop platform layer is organized under `components/` and the nine crates 
 - **`aurea-desktop`** — the desktop entry point and composition root. It wires the desktop components together to start the AureaOS session.
 - **`aurea-shell`** — coordinates session lifecycle, events, compositor startup, and shutdown.
 - **`aurea-desktop-api`** — provides shared contracts between desktop components.
-- **`aurea-capture`** — provides the technology-independent capture request and session-coordination core; media and compositor adapters are not implemented yet.
+- **`aurea-capture`** — provides the technology-independent capture request/session core, bounded frame worker and session inbox. A compositor-side GLES2/EGL offscreen screenshot adapter and synchronous readback prototype are present in source; active output-loop/session integration, portal/UI, PNG output, recording and PipeWire audio remain incomplete.
 - **`aurea-compositor`** — implements the early Smithay-based Wayland compositor and owns compositor, graphics-device, and output responsibilities.
 - **`aurea-media`** — owns bounded native media inspection and decoding adapters.
 - **`aurea-human-interfaces`** — contains the first-party Rust UI primitives and accessible control contracts; the complete native component library remains under development.
