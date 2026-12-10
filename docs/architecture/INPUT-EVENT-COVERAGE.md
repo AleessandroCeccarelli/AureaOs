@@ -4,7 +4,8 @@
 
 **Status:** source/API audit, not runtime validation  
 **Backend baseline:** Smithay 0.7.0 / Smithay-reexported input 0.9.1 / libinput 1.21 API minimum  
-**Last reviewed:** 4 December 2026
+**Source/API audit last reviewed:** 4 December 2026  
+**Hardware observation added:** 10 December 2026
 
 ## Purpose
 
@@ -450,3 +451,10 @@ The global Escape binding is now conditional at execution time: it dismisses a c
 ### Bounded thumbnail conversion — 2 December 2026
 
 Thumbnail generation now converts only the source pixels selected by the downsampling grid. It no longer clones and converts the entire client SHM allocation before producing a 256 × 256 preview, avoiding a potentially large transient allocation on each Overview refresh. Pixel-format conversion follows the same native-endian ARGB/XRGB interpretation as the existing full-buffer conversion path. Regression/build validation remains part of the grouped verification block.
+
+
+## Physical desktop observation — 7–8 December 2026
+
+The desktop was observed running on the Lenovo during this session. The user reported that the Super key and keyboard Launcher entry worked, while the touchpad required two taps in the tested Launcher path and a physical lower-right click worked reliably. This observation is not a full input-event audit and does not establish that all gesture, button, tap-to-click or device-removal paths work. See [Touchpad Compatibility](TOUCHPAD-COMPATIBILITY.md) for the specific single-tap requirement and investigation boundary.
+
+The event-family tables above remain source/API coverage assessments. A source route, semantic action or capability bit must not be marked as physically verified solely because the desktop was visible on one machine.
