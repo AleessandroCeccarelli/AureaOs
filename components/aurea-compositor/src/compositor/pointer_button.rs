@@ -882,8 +882,8 @@ impl AureaCompositor {
                 let size = bounds.size();
                 let rect = DesktopRect::new(
                     DesktopPoint::new(i32::try_from(origin.x).ok()?, i32::try_from(origin.y).ok()?),
-                    u32::try_from(size.width).ok()?,
-                    u32::try_from(size.height).ok()?,
+                    size.width,
+                    size.height,
                 )?;
                 rect.contains(DesktopPoint::new(
                     location.x.round() as i32,
@@ -926,8 +926,8 @@ impl AureaCompositor {
                         let size = bounds.size();
                         i32::try_from(origin.x).ok() == Some(output.origin().x)
                             && i32::try_from(origin.y).ok() == Some(output.origin().y)
-                            && u32::try_from(size.width).ok() == Some(output.width())
-                            && u32::try_from(size.height).ok() == Some(output.height())
+                            && size.width == output.width()
+                            && size.height == output.height()
                     })
             })
             .map(|candidate| {
