@@ -450,7 +450,7 @@ pub fn category_label(category_id: &str, language_tag: &str) -> &'static str {
 
 /// Builds the exact visible picker order: matching search results, or recent
 /// emoji followed by the remaining catalog when the query is empty.
-pub fn picker_entries<'a>(query: &str, recents: &'a [String]) -> Vec<&'static EmojiEntry> {
+pub fn picker_entries(query: &str, recents: &[String]) -> Vec<&'static EmojiEntry> {
     picker_entries_for_category(query, "all", recents)
 }
 
@@ -471,10 +471,10 @@ pub fn picker_entries_for_category(
     let mut entries: Vec<&'static EmojiEntry> = Vec::with_capacity(12);
     if category == "all" {
         for glyph in recents {
-            if let Some(entry) = EMOJI_CATALOG.iter().find(|entry| entry.glyph == glyph) {
-                if !entries.iter().any(|existing| existing.glyph == entry.glyph) {
-                    entries.push(entry);
-                }
+            if let Some(entry) = EMOJI_CATALOG.iter().find(|entry| entry.glyph == glyph)
+                && !entries.iter().any(|existing| existing.glyph == entry.glyph)
+            {
+                entries.push(entry);
             }
             if entries.len() == 12 {
                 return entries;
