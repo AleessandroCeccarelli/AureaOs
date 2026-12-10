@@ -32,7 +32,6 @@ use smithay_client_toolkit::reexports::{
         Connection, QueueHandle,
     },
 };
-use wayland_client::Proxy;
 
 use aurea_terminal_wayland::{APPLICATION_ID, DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_TITLE, DEFAULT_WINDOW_WIDTH};
 
@@ -139,8 +138,9 @@ impl CompositorHandler for TerminalWindow {
     }
 
     fn frame(&mut self, _: &Connection, qh: &QueueHandle<Self>, _: &wl_surface::WlSurface, _: u32) {
-        self.redraw = true;
-        let _ = self.draw(qh);
+        if self.redraw && self.draw(qh).is_err() {
+            self.exit = true;
+        }
     }
 
     fn surface_enter(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_surface::WlSurface, _: &wl_output::WlOutput) {}
@@ -157,7 +157,9 @@ impl WindowHandler for TerminalWindow {
         self.height = configure.new_size.1.map(|v| v.get()).unwrap_or(DEFAULT_WINDOW_HEIGHT).max(360);
         self.configured = true;
         self.redraw = true;
-        let _ = self.draw(qh);
+        if self.draw(qh).is_err() {
+            self.exit = true;
+        }
     }
 }
 
