@@ -44,7 +44,7 @@ SVG masters do not imply validated exports, packaging or runtime loading. Valida
 
 
 ## Desktop Trash RGBA8 export
-The six approved SVG masters remain canonical. `tools/assets/render-trash-icons.sh` uses the existing `rsvg-convert` host tool and `tools/assets/png_to_rgba.py` (Python standard library only) to generate tightly packed RGBA8 assets at 64, 96, 128 and 192 pixels. These correspond to 1x through 3x output scale for a 64-logical-pixel icon. The Fedora KIWI `config.sh` hook now runs this export during ISO construction and installs the 24 RGBA8 outputs under `/usr/share/aureaos/human-interfaces/icons/generated/trash/`. The compositor resolves these textures for the native Trash item. No runtime SVG or PNG decoder is introduced. Physical visual validation remains pending.
+The six approved SVG masters remain canonical. `tools/assets/render-trash-icons.sh` uses the existing `rsvg-convert` host tool and `tools/assets/png_to_rgba.py` (Python standard library only) to generate tightly packed RGBA8 assets at 64, 96, 128 and 192 pixels. These correspond to 1x through 3x output scale for a 64-logical-pixel icon. The Fedora KIWI `config.sh` hook now runs this export during ISO construction and installs the 24 RGBA8 outputs under `/usr/share/aureaos/human-interfaces/icons/generated/trash/`. The compositor resolves these textures for the native Trash item. No runtime SVG or PNG decoder is introduced. Physical visual validation of the Trash artwork itself, across themes and target display scales, remains pending; the December Lenovo desktop observation does not certify this individual asset.
 
 
 ## Desktop context-menu artwork
@@ -53,7 +53,7 @@ The six approved SVG masters remain canonical. `tools/assets/render-trash-icons.
 - The SVG masters contain only theme-aware surfaces, separators and symbols. Localized menu labels are rendered at runtime by the compositor from the shared Human Interfaces message catalog.
 - Export: bash tools/assets/render-context-menu.sh; generated outputs belong in generated/context-menu/.
 - The 256 × 256 premultiplied RGBA8 canvas contains a 248 × 160 visible menu panel at its top-left. The transparent remainder allows reuse of the existing bounded square artwork upload contract.
-- The compositor resolves these generated RGBA files from the Human Interfaces asset root, caches the selected theme texture and draws the menu after Wayland surfaces but before the pointer. It renders localized labels in a separate transparent overlay; changing locale invalidates the overlay without rebuilding the base artwork. The Fedora Live build generates and stages the assets; physical visual validation remains pending.
+- The compositor resolves these generated RGBA files from the Human Interfaces asset root, caches the selected theme texture and draws the menu after Wayland surfaces but before the pointer. It renders localized labels in a separate transparent overlay; changing locale invalidates the overlay without rebuilding the base artwork. The Fedora Live build generates and stages the assets. The contextual menu was visible during the 7–8 December Lenovo desktop session, but its entries were not operational and the user requested visual refinement. Full visual and interaction acceptance across themes, scales and hardware remains pending.
 
 
 ## Aurea Terminal runtime artwork export
