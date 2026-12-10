@@ -2,7 +2,7 @@
 
 # Aurea Terminal — text shaping and rasterization architecture
 
-**Status:** architecture evaluation in progress; no backend selected  
+**Status:** architecture evaluation in progress; Aurea-owned row/run contract drafted; no backend selected  
 **Date:** 10 December 2026  
 **Scope:** `components/aurea-terminal-wayland`
 
@@ -80,6 +80,19 @@ The production backend must:
 
 The CPU compositor remains responsible for cell backgrounds, selection, cursor, underline/strike decorations, clipping and final RGBA composition. The font backend owns font discovery, shaping, fallback and glyph image production. The Wayland layer owns surface/buffer lifecycle and frame scheduling.
 
+## Implemented architecture boundary
+
+The Wayland presentation crate now contains `text_layout.rs`, an Aurea-owned row/run contract:
+- bounded input runs (maximum 4,096 leading cells and 1 MiB UTF-8);
+- explicit row, starting column, direction and homogeneous text style;
+- single/double column spans without exposing continuation cells to the shaper;
+- glyph output with 26.6 fixed-point placement, advance and UTF-8 cluster ranges;
+- reverse mapping from complete output clusters to the originating leading-cell range;
+- bounded glyph count and validation of returned bitmap dimensions/byte format;
+- a private-backend-facing `TextShaper` trait with typed errors.
+
+This is a contract and validation layer only. It is not yet connected to `SoftwareRenderer`, and it does not select or implement a font engine. The current per-grapheme renderer path remains a prototype until the row/run renderer is integrated.
+
 ## Current implementation boundary
 
 The current `GlyphRasterizer::rasterize(grapheme, ...)` contract is a temporary monochrome-oriented prototype boundary. It is not a production text API: shaping each grapheme independently cannot correctly model contextual shaping across a row, bidirectional runs or fallback decisions over a sequence.
@@ -90,7 +103,7 @@ Before connecting any backend, replace the per-grapheme trait with an Aurea-owne
 
 ## Evaluation sequence
 
-1. Inspect the current renderer, render plan and cell model to define the exact row/run input and glyph placement output.
+1. ~~Inspect the current renderer, render plan and cell model to define the row/run boundary.~~ Done: the first Aurea-owned contract is in `text_layout.rs`; it still requires review during renderer integration.
 2. Build a small, isolated technical comparison of COSMIC Text versus a focused HarfRust/Swash/fontdb composition. Do not connect either to the app yet.
 3. Verify complex scripts, combining marks, CJK, bidi, emoji ZWJ sequences, color emoji formats, font fallback and malformed-font behavior.
 4. Compare dependency count, MSRV, licenses, cache controls, allocation bounds and integration complexity against the AureaOS toolchain.
