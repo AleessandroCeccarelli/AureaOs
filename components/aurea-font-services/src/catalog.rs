@@ -132,7 +132,7 @@ impl FontCatalog {
 
         let mut saw_unverified = false;
         for face in candidates {
-            match coverage.coverage(face, request.grapheme)? {
+            match coverage.coverage(self, face.info().id, request.grapheme)? {
                 CoverageStatus::Covered => {
                     return Ok(FallbackResult {
                         face: Some(face.clone()),
@@ -156,7 +156,7 @@ impl FontCatalog {
 struct UnverifiedCoverage;
 
 impl FontCoverageProvider for UnverifiedCoverage {
-    fn coverage(&self, _face: &FontFaceHandle, _grapheme: &str) -> FontServiceResult<CoverageStatus> {
+    fn coverage(&self, _catalog: &FontCatalog, _face_id: FontFaceId, _grapheme: &str) -> FontServiceResult<CoverageStatus> {
         Ok(CoverageStatus::Unverified)
     }
 }
@@ -285,8 +285,9 @@ mod tests {
     }
 
     impl FontCoverageProvider for TestCoverage {
-        fn coverage(&self, face: &FontFaceHandle, grapheme: &str) -> FontServiceResult<CoverageStatus> {
-            Ok(if grapheme == "👩‍💻" && face.info().id == self.covered_face {
+        fn coverage(&self, _catalog: &FontCatalog, face_id: FontFaceId, grapheme: &str) -> FontServiceResult<CoverageStatus> {
+            let face_id = face_id;
+            Ok(if grapheme == "👩‍💻" && face_id == self.covered_face {
                 CoverageStatus::Covered
             } else {
                 CoverageStatus::Missing
@@ -365,7 +366,7 @@ mod tests {
     struct FailingCoverage;
 
     impl FontCoverageProvider for FailingCoverage {
-        fn coverage(&self, _face: &FontFaceHandle, _grapheme: &str) -> FontServiceResult<CoverageStatus> {
+        fn coverage(&self, _catalog: &FontCatalog, _face_id: FontFaceId, _grapheme: &str) -> FontServiceResult<CoverageStatus> {
             Err(FontServiceError::ResourceLimit)
         }
     }
