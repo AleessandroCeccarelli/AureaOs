@@ -301,6 +301,13 @@ impl TerminalSessionManager {
         Some(id)
     }
 
+    /// Clear retained history for the active tab. Returns its identity when present.
+    pub fn clear_active_scrollback(&mut self) -> Option<TerminalSessionId> {
+        let id = self.active?;
+        self.get_mut(id)?.clear_scrollback();
+        Some(id)
+    }
+
     /// Poll every tab with an independent event budget.
     ///
     /// Background tabs continue draining their PTYs, while one noisy process
