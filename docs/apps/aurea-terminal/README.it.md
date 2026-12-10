@@ -121,3 +121,6 @@ Il modulo `software_renderer.rs` compone un frame RGBA CPU con limite di allocaz
 
 
 Il modulo `shm_buffer.rs` definisce il ciclo di vita dei buffer condivisi: dimensioni e stride verificati, limite di 64 MiB, tre slot massimi, lease con generazione e rilascio solo alla callback corrispondente del compositor. Le richieste di redraw vengono accorpate mentre è pendente un frame callback. I formati iniziali sono ARGB8888 e XRGB8888; l'adattatore dovrà convertire esplicitamente l'ordine dei byte RGBA del renderer. Non sono ancora implementati creazione wl_shm/mmap, oggetti wl_buffer, attach/commit o listener Wayland.
+
+
+La conversione `encode_frame` trasforma i pixel RGBA del renderer nell'ordine byte little-endian richiesto da Wayland SHM: BGRA per ARGB8888 e BGRX per XRGB8888. Verifica dimensioni e lunghezza prima di copiare. L'integrazione successiva userà `smithay-client-toolkit::shm::slot::SlotPool`, evitando un allocatore mmap/FD parallelo.
