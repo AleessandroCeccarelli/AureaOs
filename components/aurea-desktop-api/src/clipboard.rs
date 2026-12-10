@@ -79,9 +79,7 @@ impl ClipboardMimeType {
         let mut segments = value.split(';');
         let media_type = segments.next().unwrap_or_default();
         let valid_media_type = if let Some((kind, subtype)) = media_type.split_once('/') {
-            !subtype.contains('/')
-                && is_mime_token(kind)
-                && is_mime_token(subtype)
+            !subtype.contains('/') && is_mime_token(kind) && is_mime_token(subtype)
         } else {
             // Wayland also carries legacy selection atoms such as UTF8_STRING,
             // STRING and TEXT. Preserve them as opaque, validated identifiers.
