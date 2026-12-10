@@ -429,7 +429,7 @@ mod tests {
     fn osc_window_title_is_exposed_as_safe_runtime_metadata() {
         let mut parser = VtParser::new();
         let mut screen = TerminalScreen::new(1, 24, 0).unwrap();
-        apply_bytes(&mut screen, &mut parser, b"\\x1b]0;Aurea Terminal\\x07");
+        apply_bytes(&mut screen, &mut parser, b"\x1b]0;Aurea Terminal\x07");
 
         assert_eq!(screen.metadata().title(), Some("Aurea Terminal"));
         assert_eq!(screen.metadata().icon_name(), Some("Aurea Terminal"));
@@ -470,7 +470,7 @@ mod tests {
         let size = TerminalSize::new(24, 80, 800, 384).unwrap();
         let mut runtime = TerminalRuntime::spawn(Path::new("/bin/sh"), size, 128).unwrap();
         runtime
-            .send_input(b"printf 'AUREA_RUNTIME_OK\\n'; exit 7\\n")
+            .send_input(b"printf 'AUREA_RUNTIME_OK\\n'; exit 7\n")
             .unwrap();
 
         for _ in 0..200 {
@@ -534,7 +534,7 @@ mod tests {
     fn close_preserves_exit_status_when_child_exited_before_poll() {
         let size = TerminalSize::new(24, 80, 800, 384).unwrap();
         let mut runtime = TerminalRuntime::spawn(Path::new("/bin/sh"), size, 16).unwrap();
-        runtime.send_input(b"exit 9\\n").unwrap();
+        runtime.send_input(b"exit 9\n").unwrap();
 
         // Let the shell exit without polling the runtime first.
         std::thread::sleep(std::time::Duration::from_millis(50));
