@@ -15,7 +15,7 @@ use aurea_terminal_core::TerminalSize;
 
 use crate::{
     TerminalCommand, TerminalPreferences, TerminalSessionId, TerminalSessionManager,
-    TerminalSessionManagerError, TerminalClipboard,
+    TerminalSessionManagerError, TerminalClipboard, SearchResults,
 };
 
 /// Operations that require the application frontend (selection, dialogs or window state).
@@ -24,10 +24,6 @@ pub enum TerminalFrontendCommand {
     Copy,
     Paste,
     Find,
-    ClearScrollback,
-    IncreaseFontSize,
-    DecreaseFontSize,
-    ResetFontSize,
     ToggleFullscreen,
 }
 
@@ -88,6 +84,15 @@ impl TerminalCommandDispatcher {
         } else {
             clipboard.copy_selection(selection, runtime.screen())
         }
+    }
+
+    /// Search visible output and retained scrollback in the active tab.
+    pub fn find_output(
+        sessions: &TerminalSessionManager,
+        query: &str,
+        case_sensitive: bool,
+    ) -> Option<SearchResults> {
+        sessions.active().map(|runtime| runtime.search_output(query, case_sensitive))
     }
 
     /// Request clipboard text without blocking. Collect the returned stream on
