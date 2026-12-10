@@ -320,6 +320,12 @@ impl TerminalRuntime {
         Ok(update)
     }
 
+    /// Clear retained history while preserving the visible terminal contents.
+    pub fn clear_scrollback(&mut self) {
+        self.screen.clear_scrollback();
+        self.screen_revision = self.screen_revision.wrapping_add(1);
+    }
+
     pub fn screen(&self) -> &TerminalScreen { &self.screen }
     pub fn screen_mut(&mut self) -> &mut TerminalScreen { &mut self.screen }
 
