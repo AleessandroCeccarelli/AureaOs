@@ -187,7 +187,7 @@ Quick Settings should use shared interface components and remain consistent with
 
 ### 6.1 Screenshot and screen recording
 
-AureaOS provides a unified capture workflow with distinct screenshot and recording actions.
+The intended AureaOS capture workflow has distinct screenshot and recording actions. This is a product requirement, not evidence that the end-to-end capture workflow is implemented.
 
 **Screenshot sources**
 - Entire display, with an explicit display choice when multiple outputs are connected.
@@ -268,7 +268,7 @@ The system should provide a discoverable way to view and customize keyboard shor
 
 ## 10. Virtual Desktops
 
-AureaOS provides four virtual desktops by default. Users can switch between them with a three-finger horizontal touchpad gesture or the Super + Ctrl + Left / Right shortcuts. The overview opened with Super + Tab shows all four workspaces and their open windows.
+The design target is four virtual desktops by default. Users should be able to switch between them with a three-finger horizontal touchpad gesture or the Super + Ctrl + Left / Right shortcuts. The overview opened with Super + Tab is intended to show all four workspaces and their open windows. This section defines the intended experience; actual gesture and overview support must be tracked against the implementation.
 
 Touchpad gestures must be configurable and must not prevent equivalent keyboard navigation.
 
