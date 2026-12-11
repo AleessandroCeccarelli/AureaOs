@@ -122,3 +122,31 @@ fn invalid_contexts_are_rejected() {
         .is_err()
     );
 }
+
+#[test]
+fn scan_resource_budget_rejects_zero_required_limits() {
+    use super::ScanResourceBudget;
+
+    assert!(ScanResourceBudget::new(0, 1, 1, 1, 1, 0, 1).is_err());
+    assert!(ScanResourceBudget::new(1, 0, 1, 1, 1, 0, 1).is_err());
+    assert!(ScanResourceBudget::new(1, 1, 0, 1, 1, 0, 1).is_err());
+    assert!(ScanResourceBudget::new(1, 1, 1, 0, 1, 0, 1).is_err());
+    assert!(ScanResourceBudget::new(1, 1, 1, 1, 0, 0, 1).is_err());
+    assert!(ScanResourceBudget::new(1, 1, 1, 1, 1, 0, 0).is_err());
+}
+
+#[test]
+fn scan_resource_budget_preserves_policy_limits() {
+    use super::ScanResourceBudget;
+
+    let budget = ScanResourceBudget::new(250, 1_000, 8 * 1024 * 1024, 16 * 1024 * 1024, 4 * 1024 * 1024, 3, 1)
+        .expect("valid bounded scan budget");
+
+    assert_eq!(budget.cpu_time_limit_ms(), 250);
+    assert_eq!(budget.wall_time_limit_ms(), 1_000);
+    assert_eq!(budget.memory_limit_bytes(), 8 * 1024 * 1024);
+    assert_eq!(budget.io_limit_bytes(), 16 * 1024 * 1024);
+    assert_eq!(budget.file_size_limit_bytes(), 4 * 1024 * 1024);
+    assert_eq!(budget.archive_depth_limit(), 3);
+    assert_eq!(budget.concurrency_limit(), 1);
+}
