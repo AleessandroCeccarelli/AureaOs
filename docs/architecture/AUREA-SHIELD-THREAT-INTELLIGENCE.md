@@ -2,7 +2,7 @@
 
 # Aurea Shield — Threat Intelligence Store
 
-- Status: approved architectural direction; feed ingestion, local database and scanning are not yet implemented.
+- Status: approved architectural direction; initial source/generation metadata and scan-budget contracts exist. Feed ingestion, local database, indicator lookup and scanning are not yet implemented.
 - Date: 2026-12-11.
 - Platform: AureaOS Roma, Fedora Linux 45.
 - Implementation: Rust for AureaOS-owned components.
@@ -20,7 +20,7 @@ A known-threat database is one detection input, not proof that a file is safe. U
 
 Target boundaries, created only when needed:
 
-- `aurea-shield-intel-api`: Rust contracts for source identity, indicator metadata, database status and lookup results.
+- `aurea-shield-intel-api`: Rust contracts for source identity, indicator metadata, database status and lookup results. Initial `ThreatIntelSourceId` and `ThreatIntelGeneration` metadata contracts are implemented in `Aurea-APIs/aurea-desktop-api/src/security/threat_intelligence.rs`; they validate bounded source identifiers, non-zero versions and validity windows. They do not authenticate manifests or prove a generation is trusted.
 - `aurea-shield-intel-store`: local database lifecycle, atomic activation, retention, rollback protection and read-only query interface.
 - `aurea-shield-intel-update`: network retrieval, TUF verification, feed-native signature validation, rate limits and scheduling.
 - `aurea-shield-scanner`: bounded file-inspection orchestration and typed outcomes; no feed credentials or update policy.
@@ -103,7 +103,7 @@ The scanner returns structured findings, never shell commands or direct containm
 
 Every result includes database generation, source provenance, scan scope, limitations and event ID. Unsupported, incomplete, unknown or stale results are never silently converted to Clean.
 
-Scanning is asynchronous, resource-bounded and isolated from compositor/shell. Enforce file-size, recursion, archive-depth, decompression-ratio, CPU, memory and wall-clock limits. Never execute a file to inspect it. Do not follow symlinks or cross mount boundaries unless explicit policy permits it.
+Scanning is asynchronous, resource-bounded and isolated from compositor/shell. Initial `ScanTrigger`, `ScanWorkClass` and `ScanResourceBudget` contracts are implemented in `Aurea-APIs/aurea-desktop-api/src/security/scan.rs`. They describe policy-supplied ceilings but do not schedule jobs or enforce limits. Enforce file-size, recursion, archive-depth, decompression-ratio, CPU, memory and wall-clock limits. Never execute a file to inspect it. Do not follow symlinks or cross mount boundaries unless explicit policy permits it.
 
 
 ## 6A. Operating model — quiet, event-driven protection
