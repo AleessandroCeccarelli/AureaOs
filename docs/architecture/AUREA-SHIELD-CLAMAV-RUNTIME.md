@@ -118,14 +118,15 @@ ClamD's Unix socket is private to the Aurea Shield broker. It is not a public ap
 
 The broker:
 - authenticates the calling service/application using AureaOS identity and authorization;
-- accepts typed scan requests with explicit file handles or approved paths and bounded budgets;
-- validates file size/type and policy before submitting work;
+- accepts the technology-independent `ScanRequest` contract from `Aurea-APIs/aurea-desktop-api/src/security/scan.rs`;
+- resolves the opaque `ScanObjectHandle` only through its own authorized handle table; the handle is not a path, inode or bearer capability by itself;
+- validates file identity, file size/type and policy before submitting work;
 - translates ClamAV results into stable AureaOS scan outcomes;
 - records provenance, database version and scan limitations;
 - prevents applications from choosing arbitrary ClamAV command-line options;
 - controls quarantine and all remediation separately from the scanner process.
 
-The broker must not trust a pathname supplied by an untrusted client without resolving it under the platform's file-access policy. Prefer already-open file descriptors or a broker-owned staging mechanism where the platform interface supports it. Do not expose the raw ClamAV socket to third-party apps.
+The broker must not trust a pathname supplied by an untrusted client without resolving it under the platform's file-access policy. The preferred ClamD transport is `FILDES` over the private Unix socket, passing an already-open read-only file descriptor with `SCM_RIGHTS`. ClamAV documents that `FILDES` is supported only over Unix/local sockets and requires file-descriptor-passing support in the build. Do not silently fall back to path-based `SCAN`; if the target build lacks descriptor passing, fail the request as unsupported until a reviewed safe transport is implemented. See the [ClamD protocol](https://docs.clamav.net/manual/Usage/ClamdProtocol.html). Do not expose the raw ClamAV socket to third-party apps.
 
 ## 7. Service lifecycle and ordering
 
@@ -151,7 +152,9 @@ The unit definitions are an initial packaged baseline, not a production approval
 4. Complete ELF RUNPATH and shared-library-closure inspection.
 5. Verify the unit directives and sandbox compatibility on Fedora 45.
 6. Add SELinux policy/labels and connect unit activation to AureaOS lifecycle control.
-7. Add a narrow authenticated Rust broker adapter using descriptor-based scan requests and connect it to the existing scan contracts.
-8. Only then enable services in the KIWI image profile.
+7. Implement the ClamD protocol adapter using Unix `FILDES`, correlate replies to typed `ScanRequestId` values, and map results into `ScanVerdict`; no path-based fallback.
+8. Add broker-side handle resolution, caller authorization, cancellation/backpressure and audit integration.
+9. Only then enable services in the KIWI image profile.
+
 
 The service units are packaged but not enabled, no RPM has been installed on the host, and no production scanning/update path is claimed to exist.
