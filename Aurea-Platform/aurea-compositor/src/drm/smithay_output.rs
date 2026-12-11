@@ -12,8 +12,8 @@
 
 mod artwork;
 mod capture;
-mod modeset;
 mod lifecycle;
+mod modeset;
 mod scene;
 
 use std::{
