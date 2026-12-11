@@ -45,7 +45,10 @@ impl ApplicationIconVariants {
             variants.high_contrast_light.as_deref(),
             variants.high_contrast_dark.as_deref(),
         ];
-        keys.into_iter().flatten().all(valid_asset_key).then_some(variants)
+        keys.into_iter()
+            .flatten()
+            .all(valid_asset_key)
+            .then_some(variants)
     }
 
     fn select(&self, appearance: IconAppearance) -> Option<(IconAssetAppearance, &str)> {
@@ -185,5 +188,5 @@ fn valid_asset_key(key: &str) -> bool {
         && !key.contains("..")
         && key
             .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'/' | b'.' | b'-' | b'_' ))
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'/' | b'.' | b'-' | b'_'))
 }
