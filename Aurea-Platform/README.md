@@ -37,3 +37,17 @@ The directory name describes an ownership boundary, not a promise that every low
 `aurea-compositor/src/window_manager/` follows the same pattern: `mod.rs` owns the manager state and construction; `workspace.rs`, `tab_groups.rs`, `state.rs`, `tiling.rs`, `geometry.rs`, `lifecycle.rs` and `queries.rs` own focused operations. These remain modules of one manager, not independent services.
 
 Do not duplicate state across modules or introduce extra managers merely to shorten files. Keep one authoritative manager per domain and delegate narrowly scoped operations to its modules. Shared contracts stay in `Aurea-APIs/`; renderer and device integration stay behind their existing platform boundaries.
+
+### DRM presenter ownership manager
+
+`aurea-compositor/src/drm/output_registry/mod.rs` is the single `SmithayOutputRegistry` owner. Its implementation is divided into:
+
+| Module | Responsibility |
+|---|---|
+| `pending_frames.rs` | Pending KMS frame deadlines and cursor work queries. |
+| `mode_transaction.rs` | Multi-output modeset staging, commit and rollback. |
+| `crtc_routing.rs` | CRTC ownership lookup and VBlank routing. |
+| `invalidation.rs` | Marking and recovering mode batches invalidated by device/output changes. |
+| `lifecycle.rs` | Presenter removal, device teardown, disable and registry clearing. |
+
+The registry remains the sole owner of presenter instances and transaction state. The modules do not create independent registries or parallel KMS state.
