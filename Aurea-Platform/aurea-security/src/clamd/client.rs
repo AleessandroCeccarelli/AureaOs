@@ -12,7 +12,8 @@ use std::{
     io::{self, IoSlice, Read, Write},
     os::fd::{AsFd, AsRawFd, BorrowedFd, OwnedFd},
     os::unix::net::UnixStream,
-    time::Duration,
+    sync::atomic::{AtomicBool, Ordering},
+    time::{Duration, Instant},
 };
 
 use aurea_desktop_api::security::{
@@ -43,6 +44,8 @@ pub enum ClamdClientError {
     Protocol(ClamdProtocolError),
     DescriptorNotSent,
     WritableDescriptor,
+    Cancelled,
+    DeadlineExceeded,
 }
 
 impl std::fmt::Display for ClamdClientError {
@@ -55,6 +58,8 @@ impl std::fmt::Display for ClamdClientError {
             Self::Protocol(error) => write!(formatter, "ClamD protocol failure: {error:?}"),
             Self::DescriptorNotSent => formatter.write_str("ClamD did not accept the descriptor message"),
             Self::WritableDescriptor => formatter.write_str("scan object resolver returned a writable descriptor"),
+            Self::Cancelled => formatter.write_str("scan request was cancelled"),
+            Self::DeadlineExceeded => formatter.write_str("scan request exceeded its wall-clock budget"),
         }
     }
 }
@@ -118,16 +123,32 @@ impl ClamdClient {
         peer: ScanPeerIdentity,
         resolver: &dyn ScanObjectResolver,
     ) -> Result<ScanResult, ClamdClientError> {
+        self.scan_cancellable(request, peer, resolver, &AtomicBool::new(false))
+    }
+
+    pub fn scan_cancellable(
+        &self,
+        request: &ScanRequest,
+        peer: ScanPeerIdentity,
+        resolver: &dyn ScanObjectResolver,
+        cancelled: &AtomicBool,
+    ) -> Result<ScanResult, ClamdClientError> {
+        let deadline = Instant::now() + Duration::from_millis(request.budget().wall_time_limit_ms());
+        if cancelled.load(Ordering::Acquire) {
+            return Ok(incomplete_result(request, ScanIncompleteReason::Cancelled));
+        }
         let file = resolver
             .resolve_readonly(request.object(), peer)
             .map_err(ClamdClientError::Resolver)?;
-        self.scan_fd(request, file.as_fd())
+        self.scan_fd(request, file.as_fd(), cancelled, deadline)
     }
 
     fn scan_fd(
         &self,
         request: &ScanRequest,
         file: BorrowedFd<'_>,
+        cancelled: &AtomicBool,
+        deadline: Instant,
     ) -> Result<ScanResult, ClamdClientError> {
         let access_flags = fcntl(file.as_raw_fd(), FcntlArg::F_GETFL)
             .map_err(ClamdClientError::Metadata)?;
@@ -155,13 +176,17 @@ impl ClamdClient {
             ));
         }
 
-        let timeout = Duration::from_millis(request.budget().wall_time_limit_ms());
+        if cancelled.load(Ordering::Acquire) {
+            return Ok(incomplete_result(request, ScanIncompleteReason::Cancelled));
+        }
+        if Instant::now() >= deadline {
+            return Ok(incomplete_result(request, ScanIncompleteReason::BudgetExceeded));
+        }
         let mut stream = UnixStream::connect(CLAMD_SOCKET_PATH)?;
-        stream.set_read_timeout(Some(timeout))?;
-        stream.set_write_timeout(Some(timeout))?;
+        stream.set_write_timeout(Some(Duration::from_millis(100)))?;
 
         stream.write_all(VERSION_COMMANDS_COMMAND)?;
-        let capabilities = read_reply(&mut stream)?;
+        let capabilities = read_reply(&mut stream, cancelled, deadline)?;
         if !supports_fildes(&capabilities) {
             return Err(ClamdClientError::Protocol(ClamdProtocolError::UnexpectedReply));
         }
@@ -182,16 +207,14 @@ impl ClamdClient {
             return Err(ClamdClientError::DescriptorNotSent);
         }
 
-        let verdict = match read_reply(&mut stream) {
+        let verdict = match read_reply(&mut stream, cancelled, deadline) {
             Ok(reply) => parse_scan_reply(&reply).map_err(ClamdClientError::Protocol)?,
-            Err(ClamdClientError::Io(error))
-                if error.kind() == io::ErrorKind::TimedOut
-                    || error.kind() == io::ErrorKind::WouldBlock =>
-            {
-                ScanVerdict::Incomplete {
-                    reason: ScanIncompleteReason::BudgetExceeded,
-                }
-            }
+            Err(ClamdClientError::Cancelled) => ScanVerdict::Incomplete {
+                reason: ScanIncompleteReason::Cancelled,
+            },
+            Err(ClamdClientError::DeadlineExceeded) => ScanVerdict::Incomplete {
+                reason: ScanIncompleteReason::BudgetExceeded,
+            },
             Err(error) => return Err(error),
         };
 
@@ -199,11 +222,22 @@ impl ClamdClient {
     }
 }
 
-fn read_reply(stream: &mut UnixStream) -> Result<Vec<u8>, ClamdClientError> {
+fn read_reply(
+    stream: &mut UnixStream,
+    cancelled: &AtomicBool,
+    deadline: Instant,
+) -> Result<Vec<u8>, ClamdClientError> {
     let mut reply = Vec::with_capacity(128);
     let mut byte = [0_u8; 1];
 
     loop {
+        if cancelled.load(Ordering::Acquire) {
+            return Err(ClamdClientError::Cancelled);
+        }
+        let remaining = deadline.checked_duration_since(Instant::now())
+            .ok_or(ClamdClientError::DeadlineExceeded)?;
+        stream.set_read_timeout(Some(remaining.min(Duration::from_millis(100))))?;
+
         match stream.read(&mut byte) {
             Ok(0) => return Err(ClamdClientError::Protocol(ClamdProtocolError::MissingTerminator)),
             Ok(_) if byte[0] == 0 => return Ok(reply),
@@ -213,7 +247,12 @@ fn read_reply(stream: &mut UnixStream) -> Result<Vec<u8>, ClamdClientError> {
                 }
                 reply.push(byte[0]);
             }
+            Err(error) if error.kind() == io::ErrorKind::TimedOut || error.kind() == io::ErrorKind::WouldBlock => continue,
             Err(error) => return Err(ClamdClientError::Io(error)),
         }
     }
+}
+
+fn incomplete_result(request: &ScanRequest, reason: ScanIncompleteReason) -> ScanResult {
+    ScanResult::new(request.request_id(), ScanVerdict::Incomplete { reason })
 }
