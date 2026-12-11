@@ -15,6 +15,7 @@ pub mod geometry;
 pub mod icon_bundle_loader;
 pub mod layout;
 pub mod localization;
+pub mod menus;
 pub mod settings;
 pub mod symbols;
 pub mod theme;
@@ -29,6 +30,7 @@ pub use icon_bundle_loader::{
     load_system_application_icon_bundles,
 };
 pub use layout::{PersonalizationLayout, Viewport};
+pub use menus::{MenuCategoryPresentation, MenuCommandPresentation};
 pub use symbols::{SymbolName, SymbolSource, SymbolVariant};
 pub use theme::{
     ElevationRole, MaterialRole, MaterialStyle, MotionStyle, RadiusRole, RgbaColor, ShadowStyle,
