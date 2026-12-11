@@ -9,6 +9,8 @@ mod dock;
 mod desktop_overlays;
 mod launcher;
 mod panels;
+mod desktop_items;
+mod preload;
 
 use std::path::PathBuf;
 
@@ -44,187 +46,12 @@ impl SmithayDrmOutput {
     ///
     /// GLES texture creation remains in the render thread, but filesystem access
     /// and RGBA snapshot construction no longer delay the first desktop frame.
-    pub(super) fn preload_static_desktop_artwork(&mut self) {
-        let root = std::env::var_os("AUREA_HUMAN_INTERFACES_ROOT")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("/usr/share/aureaos/human-interfaces"));
-        let manager = aurea_desktop_api::desktop::DesktopManager::default();
-        let Some(trash) = manager.items().iter().find(|item| {
-            matches!(
-                item.kind(),
-                aurea_desktop_api::desktop::DesktopItemKind::Trash
-            )
-        }) else {
-            return;
-        };
 
-        for scale in [1.0, 1.5, 2.0, 3.0] {
-            let descriptor = aurea_launcher_mark_asset(scale);
-            self.preload_asset_snapshot(&root, &descriptor);
-        }
 
-        for theme in [DesktopTheme::Light, DesktopTheme::Dark] {
-            let relief = colosseum_launcher_relief_asset(theme);
-            self.preload_asset_snapshot(&root, &relief);
-            for state in [
-                DesktopTrashState::Empty,
-                DesktopTrashState::PartiallyFull,
-                DesktopTrashState::Full,
-            ] {
-                for scale in [1.0, 1.25, 1.75, 2.5] {
-                    if let Some(descriptor) = desktop_icon_asset(trash, theme, state, scale) {
-                        self.preload_asset_snapshot(&root, &descriptor);
-                    }
-                }
-            }
 
-            for scale in [1.0, 1.5, 2.0, 3.0] {
-                let descriptor = fluent_settings_symbol_asset(theme, scale);
-                self.preload_asset_snapshot(&root, &descriptor);
-            }
-
-            for action in [
-                PowerAction::Shutdown,
-                PowerAction::Restart,
-                PowerAction::Suspend,
-            ] {
-                for scale in [1.0, 1.5, 2.0, 3.0] {
-                    let descriptor = launcher_power_action_asset(action, theme, scale);
-                    self.preload_asset_snapshot(&root, &descriptor);
-                }
-            }
-
-            for action in [
-                PowerAction::Shutdown,
-                PowerAction::Restart,
-                PowerAction::Suspend,
-            ] {
-                let descriptor = power_confirmation_symbol_asset(action, theme);
-                self.preload_asset_snapshot(&root, &descriptor);
-            }
-
-            let descriptor = desktop_context_menu_asset(theme);
-            self.preload_asset_snapshot(&root, &descriptor);
-        }
-    }
-
-    fn preload_asset_snapshot(
-        &mut self,
-        root: &std::path::Path,
-        descriptor: &crate::desktop::DesktopIconAssetDescriptor,
-    ) {
-        let key = descriptor.key;
-        if self.desktop_artwork_snapshots.contains_key(&key) {
-            return;
-        }
-        let snapshot = match load_desktop_icon_snapshot(root, descriptor) {
-            Ok((_, snapshot)) => Some(snapshot),
-            Err(error) => {
-                eprintln!("AureaOS: desktop artwork unavailable: {error}");
-                None
-            }
-        };
-        self.desktop_artwork_snapshots.insert(key, snapshot);
-    }
 
     /// Loads and uploads the visible desktop artwork without filesystem I/O in the frame loop.
-    pub(super) fn prepare_desktop_artwork(
-        &mut self,
-        renderer: &mut GlesRenderer,
-        scene: &RenderScene<'_>,
-        target: &RenderTarget,
-        transition_offset: i32,
-        elements: &mut Vec<AureaGlesRenderElement>,
-    ) -> Result<(), String> {
-        let theme = scene.context_menu_theme();
-        let trash_state = scene.desktop_items().trash_state();
-        let geometries = desktop_item_geometries(scene.desktop_items(), target);
 
-        for geometry in geometries {
-            let Some(item) = scene
-                .desktop_items()
-                .items()
-                .iter()
-                .find(|item| item.id() == &geometry.item_id)
-            else {
-                continue;
-            };
-            let Some(descriptor) =
-                desktop_icon_asset(item, theme, trash_state, target.effective_scale())
-            else {
-                continue;
-            };
-            let key = descriptor.key;
-
-            let Some(snapshot) = self
-                .desktop_artwork_snapshots
-                .get(&key)
-                .and_then(Option::as_ref)
-            else {
-                continue;
-            };
-            self.desktop_artwork_cache
-                .prepare(renderer, key, snapshot.clone())
-                .map_err(|error| error.to_string())?;
-
-            let location = (
-                geometry.geometry.x() as f64 + f64::from(transition_offset),
-                geometry.geometry.y() as f64,
-            );
-            let size = (
-                i32::try_from(geometry.geometry.width())
-                    .map_err(|_| "Desktop icon width exceeds GLES bounds")?,
-                i32::try_from(geometry.geometry.height())
-                    .map_err(|_| "Desktop icon height exceeds GLES bounds")?,
-            );
-
-            if let Some(element) = self.desktop_artwork_cache.render_element(
-                &key,
-                location,
-                size,
-                target.effective_scale(),
-                smithay::backend::renderer::element::Kind::Unspecified,
-            ) {
-                elements.push(element.into());
-            }
-
-            // Keep the selection treatment in the same renderer-local artwork
-            // cache as the icon. It is appended after the icon so the icon is
-            // visually above the translucent outline, while both remain below
-            // mapped application surfaces and the context menu.
-            if geometry.is_selected {
-                let selection_key = DesktopIconTextureKey {
-                    asset_id: "system:desktop-selection",
-                    revision: 1,
-                    pixel_size: 64,
-                };
-                if let std::collections::hash_map::Entry::Vacant(entry) =
-                    self.desktop_artwork_snapshots.entry(selection_key)
-                {
-                    entry.insert(Some(selection_outline_snapshot()?));
-                }
-                if let Some(selection) = self
-                    .desktop_artwork_snapshots
-                    .get(&selection_key)
-                    .and_then(Option::as_ref)
-                {
-                    self.desktop_artwork_cache
-                        .prepare(renderer, selection_key, selection.clone())
-                        .map_err(|error| error.to_string())?;
-                    if let Some(element) = self.desktop_artwork_cache.render_element(
-                        &selection_key,
-                        location,
-                        size,
-                        target.effective_scale(),
-                        smithay::backend::renderer::element::Kind::Unspecified,
-                    ) {
-                        elements.push(element.into());
-                    }
-                }
-            }
-        }
-        Ok(())
-    }
 
     /// Presents the Launcher as a Dock-matched floating compositor-owned surface.
     ///
