@@ -1,0 +1,443 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Focused desktop presentation operations for Smithay outputs.
+
+use super::*;
+
+impl SmithayDrmOutput {
+    pub(super) fn prepare_workspace_osd(
+        &mut self,
+        renderer: &mut GlesRenderer,
+        scene: &RenderScene<'_>,
+        target: &RenderTarget,
+        elements: &mut Vec<AureaGlesRenderElement>,
+    ) -> Result<(), String> {
+        let Some(workspace) = scene.workspace_osd() else {
+            return Ok(());
+        };
+        let key = DesktopIconTextureKey {
+            asset_id: "system:workspace-number-osd",
+            revision: u64::from(workspace),
+            pixel_size: 256,
+        };
+        if let std::collections::hash_map::Entry::Vacant(entry) =
+            self.desktop_artwork_snapshots.entry(key)
+        {
+            entry.insert(Some(workspace_number_snapshot(workspace)?));
+        }
+        let snapshot = self
+            .desktop_artwork_snapshots
+            .get(&key)
+            .and_then(Option::as_ref)
+            .ok_or_else(|| "Workspace OSD snapshot is unavailable".to_owned())?;
+        self.desktop_artwork_cache
+            .prepare(renderer, key, snapshot.clone())
+            .map_err(|error| error.to_string())?;
+        let scale = target.effective_scale();
+        let location = (24.0 * scale, 24.0 * scale);
+        let size = (
+            (112.0 * scale).round() as i32,
+            (128.0 * scale).round() as i32,
+        );
+        if let Some(element) = self.desktop_artwork_cache.render_element(
+            &key,
+            location,
+            size,
+            scale,
+            smithay::backend::renderer::element::Kind::Unspecified,
+        ) {
+            elements.insert(0, element.into());
+        }
+        Ok(())
+    }
+
+    pub(super) fn prepare_snap_assist_artwork(
+        &mut self,
+        renderer: &mut GlesRenderer,
+        scene: &RenderScene<'_>,
+        target: &RenderTarget,
+        output_origin: (i32, i32),
+        elements: &mut Vec<AureaGlesRenderElement>,
+    ) -> Result<(), String> {
+        let Some(presentation) = scene.snap_assist() else {
+            self.desktop_artwork_cache
+                .retain_asset_keys("system:snap-assist-title", &[]);
+            self.desktop_artwork_cache
+                .retain_asset_keys("system:snap-assist-thumbnail", &[]);
+            self.desktop_artwork_snapshots.retain(|key, _| {
+                key.asset_id != "system:snap-assist-title"
+                    && key.asset_id != "system:snap-assist-thumbnail"
+            });
+            return Ok(());
+        };
+        if presentation.output.x != output_origin.0 || presentation.output.y != output_origin.1 {
+            return Ok(());
+        }
+        let scale = target.effective_scale();
+        if !scale.is_finite() || scale <= 0.0 {
+            return Ok(());
+        }
+        const THUMBNAIL_MAX_WIDTH: u32 = 160;
+        const THUMBNAIL_MAX_HEIGHT: u32 = 90;
+        let snapshots = scene.window_preview_snapshots(256, 256);
+        let mut retained_previews = Vec::new();
+        for ((candidate_id, revision, snapshot), bounds) in snapshots.iter().filter_map(|entry| {
+            presentation
+                .candidate_ids
+                .iter()
+                .position(|id| id == &entry.0)
+                .map(|index| (entry, presentation.candidate_bounds[index]))
+        }) {
+            // Reserve a title strip above the preview and keep artwork
+            // inside the candidate's actual on-screen bounds.
+            let preview_width = bounds.width.min(THUMBNAIL_MAX_WIDTH as i32);
+            let preview_height = bounds
+                .height
+                .saturating_sub(36)
+                .min(THUMBNAIL_MAX_HEIGHT as i32);
+            if preview_width <= 0 || preview_height <= 0 {
+                continue;
+            }
+            let Ok(thumbnail) = snapshot.thumbnail(preview_width as u32, preview_height as u32)
+            else {
+                continue;
+            };
+            let key = DesktopIconTextureKey {
+                asset_id: "system:snap-assist-thumbnail",
+                revision: snap_assist_preview_revision(candidate_id, *revision),
+                pixel_size: THUMBNAIL_MAX_WIDTH,
+            };
+            self.desktop_artwork_cache
+                .prepare(renderer, key, thumbnail.clone())
+                .map_err(|error| error.to_string())?;
+            retained_previews.push(key);
+            let width = i32::try_from(thumbnail.width()).unwrap_or(THUMBNAIL_MAX_WIDTH as i32);
+            let height = i32::try_from(thumbnail.height()).unwrap_or(THUMBNAIL_MAX_HEIGHT as i32);
+            let location = (
+                f64::from(bounds.x.saturating_sub(presentation.output.x)) * scale,
+                f64::from(
+                    bounds
+                        .y
+                        .saturating_add(36)
+                        .saturating_sub(presentation.output.y),
+                ) * scale,
+            );
+            if let Some(element) = self.desktop_artwork_cache.render_element(
+                &key,
+                location,
+                (
+                    (f64::from(width) * scale).round().max(1.0) as i32,
+                    (f64::from(height) * scale).round().max(1.0) as i32,
+                ),
+                scale,
+                smithay::backend::renderer::element::Kind::Unspecified,
+            ) {
+                elements.insert(0, element.into());
+            }
+        }
+        self.desktop_artwork_cache
+            .retain_asset_keys("system:snap-assist-thumbnail", &retained_previews);
+        self.desktop_artwork_snapshots.retain(|key, _| {
+            key.asset_id != "system:snap-assist-thumbnail" || retained_previews.contains(key)
+        });
+
+        let mut retained = Vec::new();
+        for (index, (bounds, title)) in presentation
+            .candidate_bounds
+            .iter()
+            .zip(presentation.candidate_titles.iter())
+            .enumerate()
+        {
+            if bounds.width <= 0 || bounds.height <= 0 {
+                continue;
+            }
+            let key = DesktopIconTextureKey {
+                asset_id: "system:snap-assist-title",
+                revision: title_revision(title, index),
+                pixel_size: 320,
+            };
+            if let std::collections::hash_map::Entry::Vacant(entry) =
+                self.desktop_artwork_snapshots.entry(key)
+            {
+                entry.insert(Some(snap_assist_title_snapshot(title)?));
+            }
+            let snapshot = self
+                .desktop_artwork_snapshots
+                .get(&key)
+                .and_then(Option::as_ref)
+                .ok_or_else(|| "Snap Assist title snapshot is unavailable".to_owned())?;
+            self.desktop_artwork_cache
+                .prepare(renderer, key, snapshot.clone())
+                .map_err(|error| error.to_string())?;
+            retained.push(key);
+
+            let width = bounds.width.min(320);
+            let height = bounds.height.min(36);
+            if let Some(element) = self.desktop_artwork_cache.render_element(
+                &key,
+                (
+                    f64::from(bounds.x.saturating_sub(presentation.output.x)) * scale,
+                    f64::from(bounds.y.saturating_sub(presentation.output.y)) * scale,
+                ),
+                (
+                    (f64::from(width) * scale).round().max(1.0) as i32,
+                    (f64::from(height) * scale).round().max(1.0) as i32,
+                ),
+                scale,
+                smithay::backend::renderer::element::Kind::Unspecified,
+            ) {
+                elements.insert(0, element.into());
+            }
+        }
+        self.desktop_artwork_cache
+            .retain_asset_keys("system:snap-assist-title", &retained);
+        self.desktop_artwork_snapshots
+            .retain(|key, _| key.asset_id != "system:snap-assist-title" || retained.contains(key));
+        Ok(())
+    }
+
+    pub(super) fn prepare_window_preview_artwork(
+        &mut self,
+        renderer: &mut GlesRenderer,
+        scene: &RenderScene<'_>,
+        target: &RenderTarget,
+        elements: &mut Vec<AureaGlesRenderElement>,
+    ) -> Result<(), String> {
+        const MAX_PREVIEWS: usize = 12;
+        const THUMBNAIL_MAX: u32 = 256;
+
+        let snapshots = scene
+            .window_preview_snapshots(THUMBNAIL_MAX, THUMBNAIL_MAX)
+            .into_iter()
+            .take(MAX_PREVIEWS)
+            .collect::<Vec<_>>();
+        if snapshots.is_empty() {
+            self.desktop_artwork_cache
+                .retain_asset_keys("system:window-preview", &[]);
+            return Ok(());
+        }
+
+        let scale = target.effective_scale();
+        if !scale.is_finite() || scale <= 0.0 {
+            return Ok(());
+        }
+        let logical_width = (f64::from(target.width()) / scale).floor() as u32;
+        let logical_height = (f64::from(target.height()) / scale).floor() as u32;
+        let panel_width_physical = target
+            .width()
+            .saturating_mul(3)
+            .saturating_div(4)
+            .clamp(1, 960);
+        let panel_height_physical = panel_width_physical
+            .saturating_mul(5)
+            .saturating_div(8)
+            .min(target.height().saturating_sub(32).max(1));
+        let panel_width = (f64::from(panel_width_physical) / scale).floor().max(1.0) as u32;
+        let panel_height = (f64::from(panel_height_physical) / scale).floor().max(1.0) as u32;
+        let panel_origin = DesktopPoint::new(
+            i32::try_from(logical_width.saturating_sub(panel_width) / 2)
+                .map_err(|_| "Overview panel X coordinate exceeds bounds")?,
+            i32::try_from(logical_height.saturating_sub(panel_height) / 2)
+                .map_err(|_| "Overview panel Y coordinate exceeds bounds")?,
+        );
+        let panel_bounds = DesktopRect::new(panel_origin, panel_width, panel_height)
+            .ok_or_else(|| "Overview panel geometry is empty".to_owned())?;
+
+        let inputs = snapshots
+            .iter()
+            .map(|(id, _, snapshot)| DesktopWindowPreviewInput {
+                id: id.clone(),
+                width: snapshot.width(),
+                height: snapshot.height(),
+            })
+            .collect::<Vec<_>>();
+        let columns = if inputs.len() <= 2 {
+            inputs.len() as u32
+        } else {
+            3
+        };
+        let previews = DesktopWindowPreviewLayout::grid(panel_bounds, &inputs, columns, 24, 16);
+
+        // Drop obsolete preview revisions before uploading this frame's
+        // thumbnails. Cleaning up afterwards can hit the fixed cache limit
+        // while stale revisions still occupy slots, preventing the new
+        // overview from being rendered at all.
+        let retained_preview_keys = snapshots
+            .iter()
+            .map(|(id, buffer_revision, snapshot)| {
+                use std::hash::{Hash, Hasher};
+                let mut identity = std::collections::hash_map::DefaultHasher::new();
+                id.hash(&mut identity);
+                DesktopIconTextureKey {
+                    asset_id: "system:window-preview",
+                    revision: identity.finish() ^ buffer_revision.rotate_left(17),
+                    pixel_size: snapshot.width().max(snapshot.height()),
+                }
+            })
+            .collect::<Vec<_>>();
+        self.desktop_artwork_cache
+            .retain_asset_keys("system:window-preview", &retained_preview_keys);
+
+        for preview in previews {
+            let Some((id, buffer_revision, snapshot)) =
+                snapshots.iter().find(|(id, _, _)| id == preview.id())
+            else {
+                continue;
+            };
+            use std::hash::{Hash, Hasher};
+            let mut identity = std::collections::hash_map::DefaultHasher::new();
+            id.hash(&mut identity);
+            let key = DesktopIconTextureKey {
+                asset_id: "system:window-preview",
+                revision: identity.finish() ^ buffer_revision.rotate_left(17),
+                pixel_size: snapshot.width().max(snapshot.height()),
+            };
+            self.desktop_artwork_cache
+                .prepare(renderer, key, snapshot.clone())
+                .map_err(|error| error.to_string())?;
+
+            let bounds = preview.bounds();
+            let origin = bounds.origin();
+            let location = (f64::from(origin.x) * scale, f64::from(origin.y) * scale);
+            let size = (
+                (f64::from(bounds.width()) * scale).round() as i32,
+                (f64::from(bounds.height()) * scale).round() as i32,
+            );
+            if let Some(element) = self.desktop_artwork_cache.render_element(
+                &key,
+                location,
+                size,
+                scale,
+                smithay::backend::renderer::element::Kind::Unspecified,
+            ) {
+                // Insert above the panel plate and below the cursor.
+                elements.insert(0, element.into());
+            }
+        }
+        Ok(())
+    }
+
+    pub(super) fn prepare_context_menu_artwork(
+        &mut self,
+        renderer: &mut GlesRenderer,
+        scene: &RenderScene<'_>,
+        target: &RenderTarget,
+        elements: &mut Vec<AureaGlesRenderElement>,
+    ) -> Result<(), String> {
+        let Some(menu) = scene.context_menu() else {
+            return Ok(());
+        };
+        let descriptor = desktop_context_menu_asset(scene.context_menu_theme());
+        let key = descriptor.key;
+
+        let Some(snapshot) = self
+            .desktop_artwork_snapshots
+            .get(&key)
+            .and_then(Option::as_ref)
+        else {
+            return Ok(());
+        };
+
+        self.desktop_artwork_cache
+            .prepare(renderer, key, snapshot.clone())
+            .map_err(|error| error.to_string())?;
+
+        if let Some((location, size)) = context_menu_geometry(menu, target) {
+            if let Some(element) = self.desktop_artwork_cache.render_element(
+                &key,
+                location,
+                size,
+                target.effective_scale(),
+                smithay::backend::renderer::element::Kind::Unspecified,
+            ) {
+                // Render elements are front-to-back: put the menu in front of
+                // mapped surfaces. The native pointer is inserted at index 0
+                // immediately afterwards and remains the topmost scene item.
+                elements.insert(0, element.into());
+            }
+
+            let label_key = context_menu_labels_key(scene.context_menu_theme(), scene.locale());
+            if let std::collections::hash_map::Entry::Vacant(entry) =
+                self.desktop_artwork_snapshots.entry(label_key)
+            {
+                entry.insert(Some(context_menu_labels_snapshot(
+                    scene.context_menu_theme(),
+                    scene.locale(),
+                )?));
+            }
+            let labels = self
+                .desktop_artwork_snapshots
+                .get(&label_key)
+                .and_then(Option::as_ref)
+                .ok_or_else(|| "Context menu localized labels are unavailable".to_owned())?;
+            self.desktop_artwork_cache
+                .prepare(renderer, label_key, labels.clone())
+                .map_err(|error| format!("Context menu localized label upload failed: {error}"))?;
+            if let Some(element) = self.desktop_artwork_cache.render_element(
+                &label_key,
+                location,
+                size,
+                target.effective_scale(),
+                smithay::backend::renderer::element::Kind::Unspecified,
+            ) {
+                elements.insert(0, element.into());
+            }
+        }
+
+        Ok(())
+    }
+
+    pub(super) fn prepare_workspace_transition(
+        &mut self,
+        renderer: &mut GlesRenderer,
+        scene: &RenderScene<'_>,
+        target: &RenderTarget,
+        elements: &mut Vec<AureaGlesRenderElement>,
+    ) -> Result<(), String> {
+        let Some((progress, direction)) = scene.workspace_transition() else {
+            return Ok(());
+        };
+        let key = DesktopIconTextureKey {
+            asset_id: "system:workspace-transition-sweep",
+            revision: 1,
+            pixel_size: 256,
+        };
+        if let std::collections::hash_map::Entry::Vacant(entry) =
+            self.desktop_artwork_snapshots.entry(key)
+        {
+            entry.insert(Some(workspace_transition_snapshot()?));
+        }
+        let snapshot = self
+            .desktop_artwork_snapshots
+            .get(&key)
+            .and_then(Option::as_ref)
+            .ok_or_else(|| "Workspace transition snapshot is unavailable".to_owned())?;
+        self.desktop_artwork_cache
+            .prepare(renderer, key, snapshot.clone())
+            .map_err(|error| error.to_string())?;
+
+        let output_width = target.width() as i32;
+        let output_height = target.height() as i32;
+        let band_width = (output_width / 7).clamp(120, 320);
+        let travel = output_width.saturating_add(band_width);
+        let x = if direction > 0 {
+            output_width - band_width - (progress * f64::from(travel)).round() as i32
+        } else {
+            -band_width + (progress * f64::from(travel)).round() as i32
+        };
+        let scale = target.effective_scale();
+        if let Some(element) = self.desktop_artwork_cache.render_element(
+            &key,
+            (f64::from(x), 0.0),
+            (band_width, output_height),
+            scale,
+            smithay::backend::renderer::element::Kind::Unspecified,
+        ) {
+            elements.insert(0, element.into());
+        }
+        Ok(())
+    }
+}
