@@ -2,7 +2,7 @@
 
 # Aurea Shield — Threat Intelligence Store
 
-- Status: approved architectural direction; initial source/generation metadata and scan-budget contracts exist. Feed ingestion, persistent generation manager, local database and scanning are not yet implemented.
+- Status: approved architectural direction; source/generation metadata and typed scan request/result contracts exist. Feed ingestion, persistent generation manager, local database and scanner runtime are not yet implemented.
 - Date: 2026-12-11.
 - Platform: AureaOS Roma, Fedora Linux 45.
 - Implementation: Rust for AureaOS-owned components.
@@ -23,7 +23,7 @@ Target boundaries, created only when needed:
 - `aurea-shield-intel-api`: Rust contracts for source identity, indicator metadata, database status and lookup results. Initial `ThreatIntelSourceId` and `ThreatIntelGeneration` metadata contracts are implemented in `Aurea-APIs/aurea-desktop-api/src/security/threat_intelligence.rs`; they validate bounded source identifiers, non-zero versions and validity windows. `threat_lookup.rs` adds exact SHA-256 lookup, bounded indicator identifiers, source provenance and distinct Match, NoMatch, Stale and Unavailable outcomes. These contracts do not authenticate manifests, verify file hashes, query a database or prove a generation is trusted. `threat_generation.rs` adds a per-source lifecycle state model: one active generation, one previous generation and one staged candidate; it enforces source consistency, currently-valid candidates, monotonic version promotion and expiry revalidation at activation. The model is in-memory only; durable atomic activation and crash recovery must be implemented by a manager using Aurea Storage transactions.
 - `aurea-shield-intel-store`: local database lifecycle, atomic activation, retention, rollback protection and read-only query interface.
 - `aurea-shield-intel-update`: network retrieval, TUF verification, feed-native signature validation, rate limits and scheduling.
-- `aurea-shield-scanner`: bounded file-inspection orchestration and typed outcomes; no feed credentials or update policy.
+- `aurea-shield-scanner`: bounded file-inspection orchestration and typed outcomes; no feed credentials or update policy. The shared API now defines `ScanRequestId`, broker-resolved `ScanObjectHandle`, `ScanRequest`, `ScanResourceBudget`, `ScanResult`, `ScanVerdict` and explicit incomplete reasons in `Aurea-APIs/aurea-desktop-api/src/security/scan.rs`. These are contracts only: there is no scanner worker, broker handle table, ClamD protocol client or runtime enforcement yet.
 - One adapter per approved feed and format.
 - Shell Security Center: source, version, last successful update, database age, coverage limits and administrative actions.
 
