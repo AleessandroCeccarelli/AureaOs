@@ -1,0 +1,86 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# AureaOS Clipboard and History Architecture
+
+## Status
+
+The shared clipboard provider and application-facing API contracts exist. The history metadata, sensitivity classification and application capability vocabulary are now defined. A durable storage backend, history capture pipeline, application IPC adapter and user interface are **not yet implemented**. This document distinguishes contracts from runtime behavior.
+
+## Ownership
+
+- **AureaOS Clipboard Service** is the single authority for the current selection, client permissions, transfer lifecycle and history policy.
+- **Aurea Shell** owns the session-scoped service lifecycle and trusted settings surface.
+- **Aurea Compositor** adapts native Wayland selections and authenticates native clients; it does not own history storage or duplicate clipboard state.
+- **Aurea Desktop API** defines technology-independent contracts shared by first-party and third-party applications.
+- **Applications** publish MIME-typed offers and consume authorized reads. They must not create private system-wide clipboard services.
+- **History storage adapter** persists eligible copied payloads and metadata. It is separate from the live selection provider.
+
+The data path is:
+
+`Application / Wayland client → Compositor adapter → Clipboard Service → History policy → Storage adapter`
+
+Reads travel back through the same service and authorization boundary. Apps never open the history database or storage files directly.
+
+## Application API and permissions
+
+The application-facing contract is `ApplicationClipboard`, distinct from the trusted in-process `ClipboardProvider`.
+
+Capabilities are independent:
+- `ClipboardWrite`: publish a selection.
+- `ClipboardRead`: read the current selection.
+- `ClipboardHistoryRead`: list and read retained history.
+- `ClipboardHistoryClear`: clear retained history.
+
+Declaring a capability does not grant it. The permission broker authenticates the application and authorizes each operation. History access is not implied by current-selection access. Reading history is more privacy-sensitive than writing, and clearing history is a separate operation. First-party applications use the same public contracts as third-party apps.
+
+The API exposes bounded metadata in history listings; payloads are read through bounded streams. It does not expose storage paths, database handles, native Wayland objects or service internals.
+
+## History and persistence policy
+
+History is opt-in through a user-visible policy. The policy controls whether history is enabled, whether it survives session/restart, maximum entry count, maximum item size and retention duration. The service clamps every value to platform limits.
+
+Only content classified as `General` is eligible. `Sensitive` and `Ephemeral` content must never enter persistent history. Applications can mark offers as sensitive or ephemeral, but this declaration is not trusted as the only protection: the service must also apply conservative MIME/type rules and platform-provided sensitive-source signals. Uncertain content is excluded (fail closed).
+
+History capture must not block the compositor or graphical event loop. Payload materialization, persistence, retention cleanup and decoding run on bounded workers. The live selection remains usable if history storage is disabled, full or unavailable.
+
+The service must not silently truncate content. Each retained item is bounded by the policy and the platform transfer ceiling. MIME representations are retained only when explicitly selected by the capture policy. Previews are optional, size-limited and derived locally.
+
+## Persistence technology decision
+
+No database dependency is approved by this contract. The platform foundations currently identify SQLite as a candidate, pending Fedora 45 validation of FTS5, Rust bindings, MSRV, system linking, packaging and recovery. The clipboard storage adapter must remain backend-neutral until that evaluation is complete.
+
+The durable backend must provide transactional item insertion, bounded pagination, deletion/clear, retention cleanup, crash-safe recovery and per-user/session isolation. Storage belongs under the user's private application data directory with restrictive permissions. Do not invent encryption or claim at-rest encryption until a supported key-management design is selected. Do not store clipboard payloads in logs, diagnostics, crash reports or telemetry.
+
+## Lifecycle
+
+1. An authenticated client submits a MIME offer and classification.
+2. The service validates the offer, caller grants, MIME set and size limits.
+3. The current selection is published independently of history.
+4. If history is enabled and policy permits, an isolated worker materializes eligible representations and submits them to the history store.
+5. The store applies retention, deduplication policy (if enabled), entry and byte limits.
+6. Authorized clients request history metadata or stream one retained representation.
+7. A clear request deletes retained items and associated payloads; it does not implicitly change the current selection.
+
+If persistence fails, clipboard copy/paste continues and history reports unavailable/degraded state. The service must not keep an unbounded in-memory fallback.
+
+## Privacy and security
+
+- Never retain credentials, password-manager data, passkeys, private keys, payment card details or content marked sensitive/ephemeral.
+- Do not infer that a clipboard read grant authorizes history access.
+- Do not let applications enumerate another app's private storage or history records.
+- Recheck permissions for every history listing and payload read; revocation cancels active streams.
+- Avoid previews for non-text data and sensitive/uncertain content.
+- History clearing must remove index metadata and stored payloads; backend-specific secure-erasure guarantees must be documented honestly.
+- No AI provider or Aurea Intelligence component receives clipboard history unless a separate user-authorized operation explicitly supplies selected content.
+
+## Implementation sequence
+
+1. Keep the current Wayland selection provider as the single live clipboard authority.
+2. Implement the history capture worker and backend-neutral store interface.
+3. Complete the storage technology evaluation and choose a durable adapter.
+4. Wire the application IPC/API adapter through the permission broker.
+5. Add Shell settings for enablement, retention, limits and a clear-history action.
+6. Integrate first-party applications through the same public API; publish third-party developer documentation.
+7. Validate persistence recovery, revocation, large transfers, multi-app interoperability and sensitive-content exclusion.
+
+The current API contracts are groundwork, not a claim that history persistence or third-party IPC is already available.
