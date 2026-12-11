@@ -14,7 +14,7 @@ pub(super) const MAX_REPLY_BYTES: usize = 4096;
 
 /// Failure while parsing a daemon reply.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum ProtocolError {
+pub enum ClamdProtocolError {
     EmptyReply,
     MissingTerminator,
     ReplyTooLarge,
@@ -31,9 +31,9 @@ pub(super) fn supports_fildes(reply: &[u8]) -> bool {
         .any(|command| command == FILDES_COMMAND_NAME)
 }
 
-pub(super) fn parse_scan_reply(reply: &[u8]) -> Result<ScanVerdict, ProtocolError> {
+pub(super) fn parse_scan_reply(reply: &[u8]) -> Result<ScanVerdict, ClamdProtocolError> {
     if reply.is_empty() {
-        return Err(ProtocolError::EmptyReply);
+        return Err(ClamdProtocolError::EmptyReply);
     }
     let text = std::str::from_utf8(reply).map_err(|_| ProtocolError::InvalidUtf8)?;
     let text = text.trim();
