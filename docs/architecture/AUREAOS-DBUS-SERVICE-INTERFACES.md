@@ -127,6 +127,61 @@ The public `org.aureaos.Intelligence1` interface is deliberately distinct from t
 
 The public application interface must not provide arbitrary shell execution, raw screen capture, ambient microphone access, Wallet/credential access, provider credentials or direct OS-control methods. System control remains a separate capability flow with its own broker authorization and user consent.
 
+## 8.1 Desktop context-menu request and reply
+
+Interface: `org.aureaos.Desktop1.ContextMenus1`.
+
+Bus name and object path: `org.aureaos.Desktop1` and
+`/org/aureaos/Desktop1`, respectively.
+
+This interface presents an application-owned context menu through the
+AureaOS shared menu presentation path. It is not a desktop-background menu
+request and must not cause the compositor to inspect application surfaces,
+text selections, file paths or private application state.
+
+| Method / signal | Input | Output | Capability / rule |
+|---|---|---|---|
+| `PresentContextMenu` | global logical anchor (signed x/y), ordered primary command IDs, ordered section records (section kind plus ordered command IDs and enabled flags) | opaque request token, accepted/rejected | authenticated caller; no additional capability grant for presentation |
+| `DismissContextMenu` | opaque request token | dismissed/not-found | owner of request |
+| `ContextMenuCommandSelected` unicast signal | opaque request token, selected command ID | none | sent only to the unique D-Bus sender that created the request |
+| `ContextMenuDismissed` unicast signal | opaque request token, dismissal reason | none | sent only to the unique D-Bus sender that created the request |
+
+The service derives the application identity from the incoming D-Bus message
+sender and trusted OS metadata. There is no caller-supplied application ID
+field. The service validates the model before presentation: the menu must
+contain 1–15 commands in total, command IDs must be unique, section kinds and
+command IDs must be recognized, coordinates must fit the supported logical
+coordinate range, and all strings/arrays must be bounded. A disabled command
+must never be emitted as selected.
+
+The service stores the request owner as the unique D-Bus sender plus the
+resolved application identity and active session. Request tokens are opaque,
+unpredictable, short-lived correlation identifiers; they are not authorization
+credentials. The service allows only one active context-menu request per
+application instance unless a future version explicitly defines concurrent
+menus. A new request replaces the previous request from that same owner.
+Disconnect, owner loss, session end or explicit dismissal invalidates the
+request and releases its presentation state.
+
+Command selection is delivered as a unicast signal addressed to the exact
+unique sender that submitted the request; it must not be broadcast to the
+session bus. Before delivery, the service verifies that the request remains
+active, the selected command belongs to its model and its state is Enabled.
+The receiving application must still revalidate its current selection,
+target identity, permissions and service availability before acting. Menu
+visibility and the enabled bit are presentation hints, never authorization.
+
+The wire representation is a versioned D-Bus mapping of the shared Rust
+`ContextMenuModel`, `MenuCommand` and `ContextMenuSectionKind`
+contracts. It must not serialize Rust memory layout or expose compositor
+internal structs. Unknown required command IDs or section kinds fail with
+`org.aureaos.Error.InvalidRequest`; incompatible major versions fail with
+`org.aureaos.Error.IncompatibleVersion`. The concrete D-Bus signature,
+request-token generator, service implementation, unique-sender unicast
+delivery, compositor presentation adapter and application SDK binding remain
+implementation work. This proposal does not claim that context menus are
+available over D-Bus today.
+
 ## 9. Error names
 
 The first implementation should provide stable errors:
