@@ -25,6 +25,7 @@ members = [
     "Aurea-Terminal/aurea-terminal-wayland",
     "Aurea-APIs/aurea-power-manager",
     "components/aurea-human-interfaces",
+    "components/aurea-intelligence-host",
 ]
 resolver = "3"
 
