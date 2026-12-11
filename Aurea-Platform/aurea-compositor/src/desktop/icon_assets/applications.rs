@@ -10,6 +10,7 @@ use super::{
 };
 
 /// Resolves the approved Aurea Terminal symbol variant for theme and output density.
+#[cfg(test)]
 pub(crate) fn aurea_terminal_application_symbol_asset(
     theme: DesktopTheme,
     output_scale: f64,
