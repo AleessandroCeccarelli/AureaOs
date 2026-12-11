@@ -32,7 +32,7 @@ done
 [[ -s "$SPEC" ]] || fail "RPM spec is missing: $SPEC"
 
 PACKAGING_DIR="$REPO_ROOT/packaging/aurea-shield-clamav"
-for source_file in clamd.conf freshclam.conf aurea-shield.sysusers.conf aurea-shield.tmpfiles.conf; do
+for source_file in clamd.conf freshclam.conf aurea-shield.sysusers.conf aurea-shield.tmpfiles.conf aurea-shield-clamd.service aurea-shield-freshclam.service aurea-shield-freshclam.timer; do
     [[ -s "$PACKAGING_DIR/$source_file" ]] || fail "RPM packaging source is missing: $PACKAGING_DIR/$source_file"
 done
 
@@ -89,6 +89,9 @@ install -m 0644 "$PACKAGING_DIR/clamd.conf" "$TOPDIR/SOURCES/clamd.conf"
 install -m 0644 "$PACKAGING_DIR/freshclam.conf" "$TOPDIR/SOURCES/freshclam.conf"
 install -m 0644 "$PACKAGING_DIR/aurea-shield.sysusers.conf" "$TOPDIR/SOURCES/aurea-shield.sysusers.conf"
 install -m 0644 "$PACKAGING_DIR/aurea-shield.tmpfiles.conf" "$TOPDIR/SOURCES/aurea-shield.tmpfiles.conf"
+install -m 0644 "$PACKAGING_DIR/aurea-shield-clamd.service" "$TOPDIR/SOURCES/aurea-shield-clamd.service"
+install -m 0644 "$PACKAGING_DIR/aurea-shield-freshclam.service" "$TOPDIR/SOURCES/aurea-shield-freshclam.service"
+install -m 0644 "$PACKAGING_DIR/aurea-shield-freshclam.timer" "$TOPDIR/SOURCES/aurea-shield-freshclam.timer"
 
 printf 'Authenticated source: ClamAV %s\n' "$VERSION"
 printf 'ClamAV SHA-256: %s\n' "$ACTUAL_SHA256"
