@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# AureaOS — trusted Aurea Intelligence host boundary
+# Copyright (C) 2026 Alessandro Ceccarelli
+
+[package]
+name = "aurea-intelligence-host"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "Trusted host identity and security boundary for Aurea Intelligence"
+license = "GPL-3.0-or-later"
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
