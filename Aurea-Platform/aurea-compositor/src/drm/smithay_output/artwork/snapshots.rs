@@ -389,50 +389,48 @@ pub(super) fn overview_panel_snapshot(
 ) -> Result<ShmBufferSnapshot, String> {
     const WIDTH: usize = 256;
     const HEIGHT: usize = 160;
-    let background = match panel {
-        DesktopPanelKind::Overview => [249, 249, 249, 248],
-        DesktopPanelKind::AppExpose => [243, 243, 243, 248],
-        DesktopPanelKind::SnapLayouts => match theme {
-            DesktopTheme::Light => [249, 249, 249, 224],
-            DesktopTheme::Dark => [38, 38, 38, 238],
-        },
-        DesktopPanelKind::SystemSettings => [243, 243, 243, 250],
-        DesktopPanelKind::PowerConfirmation => [250, 250, 250, 252],
-        DesktopPanelKind::EmojiPicker => match theme {
-            DesktopTheme::Light => [249, 249, 249, 248],
-            DesktopTheme::Dark => [38, 38, 38, 244],
-        },
-        DesktopPanelKind::ContextMenu => [249, 249, 249, 248],
+    let material = if panel == DesktopPanelKind::SnapLayouts {
+        MaterialRole::SnapBar
+    } else {
+        MaterialRole::FloatingAcrylic
     };
+    let background = material_rgba(theme, material);
+    let primary_text = semantic_rgb(theme, SemanticColorRole::PrimaryText);
+    let secondary_text = semantic_rgb(theme, SemanticColorRole::SecondaryText);
+    let subtle_border = semantic_rgba(theme, SemanticColorRole::SubtleBorder);
+    let panel_surface = semantic_rgba(theme, SemanticColorRole::PanelSurface);
+    let elevated_surface = semantic_rgba(theme, SemanticColorRole::ElevatedSurface);
+    let accent = semantic_rgba(theme, SemanticColorRole::PrimaryButtonFill);
+    let accent_text = semantic_rgb(theme, SemanticColorRole::TextOnAccent);
     let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
     let (pixel_chunks, remainder) = pixels.as_chunks_mut::<4>();
     debug_assert!(remainder.is_empty());
     for pixel in pixel_chunks {
         *pixel = background;
     }
-    fill_panel_rect(&mut pixels, 12, 12, 244, 148, [220, 220, 220, 255]);
+    fill_panel_rect(&mut pixels, 12, 12, 244, 148, subtle_border);
     fill_panel_rect(&mut pixels, 18, 18, 238, 142, background);
     if panel == DesktopPanelKind::PowerConfirmation {
         // Distinct visual regions align with the compositor-owned hit targets.
-        fill_panel_rect(&mut pixels, 38, 42, 218, 44, [0, 120, 212, 255]);
-        fill_panel_rect(&mut pixels, 48, 62, 208, 66, [190, 190, 190, 255]);
-        fill_panel_rect(&mut pixels, 48, 74, 190, 76, [210, 210, 210, 255]);
-        fill_panel_rect(&mut pixels, 48, 90, 208, 112, [232, 232, 232, 255]);
-        fill_panel_rect(&mut pixels, 48, 118, 144, 136, [0, 120, 212, 255]);
-        fill_panel_rect(&mut pixels, 152, 118, 208, 136, [218, 218, 218, 255]);
+        fill_panel_rect(&mut pixels, 38, 42, 218, 44, accent);
+        fill_panel_rect(&mut pixels, 48, 62, 208, 66, subtle_border);
+        fill_panel_rect(&mut pixels, 48, 74, 190, 76, elevated_surface);
+        fill_panel_rect(&mut pixels, 48, 90, 208, 112, panel_surface);
+        fill_panel_rect(&mut pixels, 48, 118, 144, 136, accent);
+        fill_panel_rect(&mut pixels, 152, 118, 208, 136, elevated_surface);
     }
     if panel == DesktopPanelKind::SystemSettings {
         // Neutral native-window scaffold. The panel title is rasterized
         // from the AureaOS-managed Noto Sans font above; Fluent symbols remain
         // separate Human Interfaces artwork assets.
-        fill_panel_rect(&mut pixels, 19, 19, 82, 141, [247, 247, 247, 255]);
-        fill_panel_rect(&mut pixels, 82, 19, 84, 141, [220, 220, 220, 255]);
-        fill_panel_rect(&mut pixels, 92, 34, 158, 38, [0, 120, 212, 255]);
+        fill_panel_rect(&mut pixels, 19, 19, 82, 141, panel_surface);
+        fill_panel_rect(&mut pixels, 82, 19, 84, 141, subtle_border);
+        fill_panel_rect(&mut pixels, 92, 34, 158, 38, accent);
         for top in [52, 70, 88, 106, 124] {
-            fill_panel_rect(&mut pixels, 92, top, 156, top + 2, [205, 205, 205, 255]);
+            fill_panel_rect(&mut pixels, 92, top, 156, top + 2, subtle_border);
         }
-        fill_panel_rect(&mut pixels, 174, 34, 224, 38, [190, 190, 190, 255]);
-        fill_panel_rect(&mut pixels, 174, 52, 226, 108, [250, 250, 250, 255]);
+        fill_panel_rect(&mut pixels, 174, 34, 224, 38, subtle_border);
+        fill_panel_rect(&mut pixels, 174, 52, 226, 108, elevated_surface);
     }
     match panel {
         DesktopPanelKind::Overview => {
@@ -444,14 +442,13 @@ pub(super) fn overview_panel_snapshot(
                 24,
                 38,
                 13.0,
-                [38, 48, 62],
+                primary_text,
             )?;
         }
         DesktopPanelKind::SnapLayouts => {
-            let (tile, text, frame) = match theme {
-                DesktopTheme::Light => ([205, 218, 231, 255], [38, 48, 62], [224, 228, 233, 255]),
-                DesktopTheme::Dark => ([69, 91, 110, 255], [245, 245, 245], [74, 74, 74, 255]),
-            };
+            let tile = semantic_rgba(theme, SemanticColorRole::SoftAccent);
+            let text = primary_text;
+            let frame = subtle_border;
             draw_ui_text(
                 &mut pixels,
                 WIDTH,
@@ -521,35 +518,32 @@ pub(super) fn overview_panel_snapshot(
                 24,
                 38,
                 13.0,
-                [38, 48, 62],
+                primary_text,
             )?;
         }
         DesktopPanelKind::SystemSettings => {
             let foreground = match theme {
-                DesktopTheme::Light => [38, 48, 62],
-                DesktopTheme::Dark => [245, 245, 245],
+                _ => primary_text,
             };
             let surface = match theme {
-                DesktopTheme::Light => [250, 250, 250, 255],
-                DesktopTheme::Dark => [48, 48, 48, 255],
+                _ => panel_surface,
             };
             let border = match theme {
-                DesktopTheme::Light => [205, 205, 205, 255],
-                DesktopTheme::Dark => [86, 86, 86, 255],
+                _ => subtle_border,
             };
             fill_panel_rect(&mut pixels, 92, 48, 230, 82, surface);
             fill_panel_rect(&mut pixels, 92, 88, 230, 122, surface);
             fill_panel_rect(&mut pixels, 168, 58, 230, 82, border);
             fill_panel_rect(&mut pixels, 168, 88, 230, 112, border);
             if window_management.snap_enabled {
-                fill_panel_rect(&mut pixels, 198, 62, 226, 78, [0, 120, 212, 255]);
-                fill_panel_rect(&mut pixels, 210, 64, 224, 76, [255, 255, 255, 255]);
+                fill_panel_rect(&mut pixels, 198, 62, 226, 78, accent);
+                fill_panel_rect(&mut pixels, 210, 64, 224, 76, [accent_text[0], accent_text[1], accent_text[2], 255]);
             } else {
                 fill_panel_rect(&mut pixels, 172, 62, 194, 78, surface);
             }
             if window_management.automatic_tiling_enabled[active_workspace] {
-                fill_panel_rect(&mut pixels, 198, 92, 226, 108, [0, 120, 212, 255]);
-                fill_panel_rect(&mut pixels, 210, 94, 224, 106, [255, 255, 255, 255]);
+                fill_panel_rect(&mut pixels, 198, 92, 226, 108, accent);
+                fill_panel_rect(&mut pixels, 210, 94, 224, 106, [accent_text[0], accent_text[1], accent_text[2], 255]);
             } else {
                 fill_panel_rect(&mut pixels, 172, 92, 194, 108, surface);
             }
@@ -611,22 +605,12 @@ pub(super) fn overview_panel_snapshot(
         }
         DesktopPanelKind::EmojiPicker => {
             let foreground = match theme {
-                DesktopTheme::Light => [38, 48, 62],
-                DesktopTheme::Dark => [245, 245, 245],
+                _ => primary_text,
             };
-            let secondary = match theme {
-                DesktopTheme::Light => [92, 99, 108],
-                DesktopTheme::Dark => [190, 195, 202],
-            };
+            let secondary = secondary_text;
             let secondary_rgba = [secondary[0], secondary[1], secondary[2], 255];
-            let border = match theme {
-                DesktopTheme::Light => [214, 219, 225, 255],
-                DesktopTheme::Dark => [78, 82, 88, 255],
-            };
-            let field = match theme {
-                DesktopTheme::Light => [232, 235, 239, 255],
-                DesktopTheme::Dark => [58, 61, 66, 255],
-            };
+            let border = subtle_border;
+            let field = elevated_surface;
             draw_ui_text(
                 &mut pixels,
                 WIDTH,
@@ -641,7 +625,7 @@ pub(super) fn overview_panel_snapshot(
             // The picker is a modal keyboard target while visible. A restrained
             // accent outline makes its search field's active focus explicit.
             let focus_accent = match theme {
-                DesktopTheme::Light => [0, 120, 212, 255],
+                DesktopTheme::Light => accent,
                 DesktopTheme::Dark => [96, 165, 250, 255],
             };
             fill_panel_rect(&mut pixels, 22, 44, 234, 45, focus_accent);
@@ -862,7 +846,7 @@ pub(super) fn overview_panel_snapshot(
                         // Keep the selected cell legible without placing a
                         // saturated accent slab behind the emoji artwork.
                         let (selection, accent) = match theme {
-                            DesktopTheme::Light => ([222, 237, 250, 255], [0, 120, 212, 255]),
+                            DesktopTheme::Light => ([222, 237, 250, 255], accent),
                             DesktopTheme::Dark => ([52, 72, 96, 255], [96, 165, 250, 255]),
                         };
                         fill_panel_rect(&mut pixels, x - 5, y - 18, x + 27, y + 5, selection);
@@ -959,7 +943,7 @@ pub(super) fn overview_panel_snapshot(
             if power_confirmation
                 .is_some_and(|request| request.state == PowerRequestState::AwaitingConfirmation)
             {
-                fill_panel_rect(&mut pixels, 24, 119, 124, 151, [0, 120, 212, 255]);
+                fill_panel_rect(&mut pixels, 24, 119, 124, 151, accent);
                 fill_panel_rect(&mut pixels, 132, 119, 232, 151, [220, 220, 220, 255]);
                 draw_ui_text(
                     &mut pixels,
