@@ -22,7 +22,7 @@ use aurea_desktop_api::security::{
 use nix::{
     fcntl::{FcntlArg, fcntl},
     sys::{
-        socket::{ControlMessage, MsgFlags, sendmsg},
+        socket::{ControlMessage, MsgFlags, getsockopt, sendmsg, sockopt::PeerCredentials},
         stat::{SFlag, fstat},
     },
 };
@@ -85,11 +85,15 @@ pub struct ScanPeerIdentity {
 }
 
 impl ScanPeerIdentity {
-    /// Constructed only by the trusted IPC adapter after reading kernel peer credentials.
-    /// Build from SO_PEERCRED obtained by the trusted Unix IPC server.
-    /// Never populate these values from application-supplied request fields.
-    pub const fn from_kernel_credentials(pid: i32, uid: u32, gid: u32) -> Self {
-        Self { pid, uid, gid }
+    /// Reads immutable peer credentials from the accepted Unix IPC connection.
+    pub fn from_unix_stream(stream: &UnixStream) -> io::Result<Self> {
+        let credentials = getsockopt(stream, PeerCredentials)
+            .map_err(|error| io::Error::from_raw_os_error(error as i32))?;
+        Ok(Self {
+            pid: credentials.pid(),
+            uid: credentials.uid(),
+            gid: credentials.gid(),
+        })
     }
 
     pub const fn pid(self) -> i32 { self.pid }
