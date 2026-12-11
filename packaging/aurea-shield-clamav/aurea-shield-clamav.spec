@@ -43,17 +43,17 @@ It does not enable a scanner daemon or an automatic database updater.
 tar -xzf %{SOURCE1} -C %{_builddir}
 
 %build
-%cmake -S %{_builddir}/json-c-%{jsonc_version} -B %{_builddir}/json-c-build \
+cmake -S %{_builddir}/json-c-%{jsonc_version} -B %{_builddir}/json-c-build \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX=%{jsonc_build_prefix} \
+    -DCMAKE_INSTALL_LIBDIR=lib64 \
     -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
     -DBUILD_SHARED_LIBS=OFF \
     -DBUILD_STATIC_LIBS=ON \
     -DBUILD_TESTING=OFF \
     -DBUILD_APPS=OFF
-
-%cmake_build -C %{_builddir}/json-c-build
-%cmake_install -C %{_builddir}/json-c-build
+cmake --build %{_builddir}/json-c-build --parallel %{?_smp_build_ncpus}
+cmake --install %{_builddir}/json-c-build
 
 %cmake \
     -DCMAKE_BUILD_TYPE=Release \
@@ -78,9 +78,12 @@ tar -xzf %{SOURCE1} -C %{_builddir}
 
 %install
 %cmake_install
+install -Dpm 0644 %{_builddir}/json-c-%{jsonc_version}/COPYING \
+    %{buildroot}%{_licensedir}/%{name}/json-c-COPYING
 
 %files
 %license COPYING
+%license %{_licensedir}/%{name}/json-c-COPYING
 %{clamav_prefix}/bin/
 %{clamav_prefix}/sbin/
 %{clamav_prefix}/lib64/
