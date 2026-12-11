@@ -162,3 +162,10 @@ No provider SDK, AI runtime or model dependency belongs in the domain API crate.
 - No AI-specific audio/video capture or playback stack.
 - No promise that a hardware control exists when the driver/backend does not expose it.
 - No current Aurea AI integration implied by this architecture document.
+
+
+## Privileged AI interface isolation
+
+The privileged IPC and capability-broker boundary is specified in [AureaOS AI Privileged Interface Security](AUREA-AI-PRIVILEGED-INTERFACE-SECURITY.md). Aurea Intelligence is an OS-attested client, not a string or identity supplied by the caller. Only the dedicated Aurea Intelligence Host service may connect to the AI capability broker. Provider adapters, ordinary applications, scripts and remote agents are untrusted and must never receive the privileged endpoint, descriptors, keys or direct domain-service access.
+
+The broker must authenticate the kernel-reported peer identity and SELinux domain, bind requests to the active user/session, evaluate narrow per-operation grants and revalidate authorization immediately before dispatch. Domain services must reject direct AI/provider requests outside this broker path. A static secret embedded in a binary is not an identity mechanism. If OS isolation or mandatory access control is unavailable, the privileged AI endpoint remains disabled. These are implementation requirements, not claims that the protections are already active.
