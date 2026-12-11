@@ -152,13 +152,13 @@ impl ClamdClient {
         cancelled: &AtomicBool,
         deadline: Instant,
     ) -> Result<ScanResult, ClamdClientError> {
-        let access_flags = fcntl(file.as_raw_fd(), FcntlArg::F_GETFL)
+        let access_flags = fcntl(file, FcntlArg::F_GETFL)
             .map_err(ClamdClientError::Metadata)?;
         if access_flags & 0b11 != 0 {
             return Err(ClamdClientError::WritableDescriptor);
         }
 
-        let metadata = fstat(file.as_raw_fd()).map_err(ClamdClientError::Metadata)?;
+        let metadata = fstat(file).map_err(ClamdClientError::Metadata)?;
         if !SFlag::from_bits_truncate(metadata.st_mode).contains(SFlag::S_IFREG) {
             return Ok(ScanResult::new(
                 request.request_id(),
