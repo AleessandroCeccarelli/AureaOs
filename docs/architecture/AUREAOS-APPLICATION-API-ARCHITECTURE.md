@@ -5,7 +5,7 @@
 - Status: approved architecture direction; public contract foundations are being implemented.
 - Platform: AureaOS Roma 1.0 on Fedora Linux 45, x86_64.
 - API source of truth: `Aurea-APIs/aurea-desktop-api`.
-- First-party desktop implementation: Rust.
+- First-party desktop implementation and AureaOS-owned production services: native Rust. The platform core must not embed another-language interpreters or foreign-language runtime bridges.
 - Application transport: D-Bus session bus selected as the desktop IPC transport; service implementations and identity binding remain unimplemented.
 - Permission broker: typed orchestration, deny-by-default policy, trusted identity-resolution contract and process-local development grant repository implemented; production D-Bus adapters, consent UI, policy loading and durable grant storage remain unimplemented.
 - Public SDK packaging and compatibility guarantees: not yet released.
@@ -16,7 +16,7 @@ AureaOS is one integrated desktop platform. The shell, first-party applications,
 
 An application should not create a competing notification center, appearance service, credential store, window policy or device-permission model when AureaOS provides the corresponding system capability.
 
-The platform API is the intended boundary between applications and desktop services. The current crate is an evolving internal contract foundation; it is not yet a released external SDK. It is not a requirement that every application use the same programming language or widget toolkit. Applications may use different implementation technologies, but integration with AureaOS-owned services must follow the published contracts and security policy.
+The platform API is the intended boundary between applications and desktop services. The current crate is an evolving internal contract foundation; it is not yet a released external SDK. AureaOS-owned production components and first-party applications are implemented natively in Rust; the platform does not embed interpreters or foreign-language bridges. Independent third-party applications may use their own implementation language, but integrate through documented, versioned service protocols and permission checks. They never access service storage directly.
 
 ## 2. Shared experience ownership
 
