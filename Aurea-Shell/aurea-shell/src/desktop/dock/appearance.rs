@@ -5,9 +5,9 @@
 
 //! Geometry and theme-aware material defaults for the floating dock.
 
-use aurea_desktop_api::appearance::ColorScheme;
+use aurea_desktop_api::appearance::{ColorScheme, SemanticColorRole};
 use aurea_human_interfaces::{
-    MaterialRole, RadiusRole, RgbaColor, SemanticColorRole, resolve_color, resolve_material,
+    MaterialRole, RadiusRole, RgbaColor, resolve_color, resolve_material,
     resolve_radius,
 };
 
