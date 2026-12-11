@@ -8,7 +8,9 @@
 - Trusted host boundary: `aurea-intelligence-host`.
 - Legal baseline reviewed: EU GDPR (Regulation (EU) 2016/679) and AI Act (Regulation (EU) 2024/1689), current as of 11 December 2026. This is an engineering design, not legal advice.
 
-## 1. Decision\n\nFor AureaOS Roma, OpenAI/ChatGPT is the only supported AI provider. Aurea Intelligence remains the system-owned capability and security layer, not a model. Its internal provider bridge is replaceable, but application APIs never expose provider selection. See [AureaOS Roma — ChatGPT Integration and Capability Bus](AUREAOS-ROMA-CHATGPT-INTEGRATION-AND-CAPABILITY-BUS.md).
+## 1. Decision
+
+For AureaOS Roma, OpenAI/ChatGPT is the only supported AI provider. Aurea Intelligence remains the system-owned capability and security layer, not a model. Its internal provider bridge is replaceable, but application APIs never expose provider selection. See [AureaOS Roma — ChatGPT Integration and Capability Bus](AUREAOS-ROMA-CHATGPT-INTEGRATION-AND-CAPABILITY-BUS.md).
 
 Aurea Intelligence is a system capability available to authorized first-party and third-party applications through documented, versioned AureaOS APIs.
 
