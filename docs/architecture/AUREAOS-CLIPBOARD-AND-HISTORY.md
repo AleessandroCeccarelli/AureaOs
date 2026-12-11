@@ -17,19 +17,19 @@ The shared clipboard provider and application-facing API contracts exist. The hi
 
 The data path is:
 
-`Application / Wayland client → Compositor adapter → Clipboard Service → History policy → Storage adapter`
+Application / Wayland client → Compositor adapter → Clipboard Service → History policy → Storage adapter
 
 Reads travel back through the same service and authorization boundary. Apps never open the history database or storage files directly.
 
 ## Application API and permissions
 
-The application-facing contract is `ApplicationClipboard`, distinct from the trusted in-process `ClipboardProvider`.
+The application-facing contract is ApplicationClipboard, distinct from the trusted in-process ClipboardProvider.
 
 Capabilities are independent:
-- `ClipboardWrite`: publish a selection.
-- `ClipboardRead`: read the current selection.
-- `ClipboardHistoryRead`: list and read retained history.
-- `ClipboardHistoryClear`: clear retained history.
+- ClipboardWrite: publish a selection.
+- ClipboardRead: read the current selection.
+- ClipboardHistoryRead: list and read retained history.
+- ClipboardHistoryClear: clear retained history.
 
 Declaring a capability does not grant it. The permission broker authenticates the application and authorizes each operation. History access is not implied by current-selection access. Reading history is more privacy-sensitive than writing, and clearing history is a separate operation. First-party applications use the same public contracts as third-party apps.
 
@@ -39,7 +39,7 @@ The API exposes bounded metadata in history listings; payloads are read through 
 
 History is opt-in through a user-visible policy. The policy controls whether history is enabled, whether it survives session/restart, maximum entry count, maximum item size and retention duration. The service clamps every value to platform limits.
 
-Only content classified as `General` is eligible. `Sensitive` and `Ephemeral` content must never enter persistent history. Applications can mark offers as sensitive or ephemeral, but this declaration is not trusted as the only protection: the service must also apply conservative MIME/type rules and platform-provided sensitive-source signals. Uncertain content is excluded (fail closed).
+Only content classified as General is eligible. Sensitive and Ephemeral content must never enter persistent history. Applications can mark offers as sensitive or ephemeral, but this declaration is not trusted as the only protection: the service must also apply conservative MIME/type rules and platform-provided sensitive-source signals. Uncertain content is excluded (fail closed).
 
 History capture must not block the compositor or graphical event loop. Payload materialization, persistence, retention cleanup and decoding run on bounded workers. The live selection remains usable if history storage is disabled, full or unavailable.
 
@@ -47,15 +47,19 @@ The service must not silently truncate content. Each retained item is bounded by
 
 ## History implementation boundaries
 
-The Clipboard Service now has a dedicated `history/` module. `policy.rs` converts user preferences into bounded effective limits and rejects disabled, sensitive, ephemeral or oversized capture candidates. `store.rs` defines the backend-neutral transactional persistence contract: recovery, atomic insertion, bounded metadata listing, bounded representation reads, retention deletion, count enforcement and clear. The live provider remains independent from the store.
+The Clipboard Service now has a dedicated history/ module. policy.rs converts user preferences into bounded effective limits and rejects disabled, sensitive, ephemeral or oversized capture candidates. store.rs defines the backend-neutral transactional persistence contract: recovery, atomic insertion, bounded metadata listing, bounded representation reads, retention deletion, count enforcement and clear. The live provider remains independent from the store.
 
-These are service-side foundations, not a running history engine: no capture worker currently materializes Wayland/application sources into stored representations, and no concrete store implements this interface yet. The next implementation step is the bounded capture pipeline, followed by selecting and implementing the durable backend.
+These are service-side foundations, not a running history engine: no capture worker currently materializes Wayland/application sources into stored representations, and no concrete store implements this interface yet.
 
 ## Persistence technology decision
 
-AureaOS has selected redb as the initial embedded storage engine through the platform-owned Aurea Storage infrastructure. redb is a pure-Rust transactional key-value database; SQLite is not selected because its engine is implemented in C. Clipboard History must consume Aurea Storage contracts and must not depend directly on redb types. See [AureaOS Storage Architecture](AUREAOS-STORAGE-ARCHITECTURE.md) for the approved decision and constraints.
+Clipboard History will consume the platform-owned Aurea Storage contracts. The selected target backend is redb, behind a private Rust adapter; Clipboard must never depend directly on redb types. This is an architectural selection, not a claim that durable history is already implemented.
+
+Production integration is currently gated: the published redb 5.0.1 release has not yet been approved for AureaOS because an upstream fix concerning validation of custom encoded key/value lengths must first appear in an official release and pass AureaOS review. Until then, no redb dependency is added and the Clipboard history store remains backend-neutral.
 
 The durable backend must provide transactional item insertion, bounded pagination, deletion/clear, retention cleanup, crash-safe recovery and per-user/session isolation. Storage belongs under the user's private application data directory with restrictive permissions. Do not invent encryption or claim at-rest encryption until a supported key-management design is selected. Do not store clipboard payloads in logs, diagnostics, crash reports or telemetry.
+
+See AureaOS Storage Architecture and ADR-0001 — Embedded storage backend for the selection rationale and release gate.
 
 ## Lifecycle
 
@@ -83,7 +87,7 @@ If persistence fails, clipboard copy/paste continues and history reports unavail
 
 1. Keep the current Wayland selection provider as the single live clipboard authority.
 2. Implement the history capture worker and backend-neutral store interface.
-3. Complete the storage technology evaluation and choose a durable adapter.
+3. Satisfy the Aurea Storage redb release gate and implement its private adapter.
 4. Wire the application IPC/API adapter through the permission broker.
 5. Add Shell settings for enablement, retention, limits and a clear-history action.
 6. Integrate first-party applications through the same public API; publish third-party developer documentation.
