@@ -5,7 +5,8 @@
 **Status:** technical evaluation; no production backend selected  
 **Date:** 10 December 2026  
 **Scope:** Aurea Terminal row/run shaping and glyph rasterization  
-**Branch:** `feature/aurea-terminal-development`
+**Historical evaluation branch (10 December 2026):** `feature/aurea-terminal-development`  
+**Current project policy:** all work is performed directly on `main`.
 
 ## Product and ownership boundary
 

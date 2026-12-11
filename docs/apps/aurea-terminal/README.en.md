@@ -84,7 +84,7 @@ Menu items and commands will not be described as available until they are implem
 
 ## Status and validation
 
-Development is taking place on the `feature/aurea-terminal-development` branch. The capabilities listed here describe code present in the project components; they do not represent final end-to-end validation. Integrated verification, tests, and any required fixes will be performed once the Terminal block is complete.
+Development takes place directly on `main`, in focused implementation blocks. The capabilities listed here describe code present in the project components; they do not represent final end-to-end validation. Integrated verification, tests, and any required fixes will be performed once the Terminal block is complete.
 
 ## Documentation layout
 

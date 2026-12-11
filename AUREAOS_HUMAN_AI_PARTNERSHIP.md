@@ -30,17 +30,17 @@ The division of work is direct and complementary:
 
 This is not a relationship in which one person does all the engineering and an AI simply offers suggestions. The engineering work is itself a central part of ChatGPT's contribution.
 
-## Repository workflow: main as integration baseline, approved Terminal branch exception
+## Repository workflow: main only
 
-The normal integration and release baseline is **`main`**. On 9 December 2026, Alessandro explicitly authorized ChatGPT to choose the workflow for completing Aurea Terminal; ChatGPT chose to keep the Terminal implementation on **`feature/aurea-terminal-development`** until the current implementation block and its directly related API/documentation work are complete. Alessandro accepted that workflow.
+AureaOS uses exactly one working branch: **`main`**. This is the only branch for implementation, documentation, fixes, integration and release preparation. No feature, temporary, development, release or hotfix branches are part of the project workflow.
 
-- Continue the currently authorized Aurea Terminal and directly related documentation/API work on `feature/aurea-terminal-development`.
-- Do not make unrelated feature work on this branch or start additional branches.
-- Do not update `main`, merge, or cherry-pick the unfinished block merely to make the branch policy appear consistent. First complete and review the coherent block; integrate it into `main` as one deliberate, verified change when the user authorizes that integration step.
-- Preserve unrelated or newer changes on both branches. Verify the exact source and destination refs before any integration operation.
-- If a future task is unrelated to the authorized Terminal block, use `main` as the default working branch unless Alessandro explicitly authorizes another workflow.
+The previously documented Terminal exception using `feature/aurea-terminal-development` is superseded by Alessandro's explicit instruction on 11 December 2026. It is historical context only and must not be treated as an active branch or workflow.
 
-This is a recorded, task-scoped exception to the normal main-first workflow, not a general approval for permanent parallel development.
+- Make all repository changes directly on `main`.
+- Before editing or committing, verify that the checked-out branch is `main` and inspect the worktree for unrelated changes.
+- If the repository is not on `main`, stop and report the condition. Do not create another branch, switch branches, merge or cherry-pick as a workaround.
+- Keep commits focused and coherent; group related implementation and documentation changes without creating parallel lines of development.
+- Do not run builds or tests unless they are part of the agreed validation phase. Record only validation that was actually performed.
 
 ## What this partnership makes possible
 

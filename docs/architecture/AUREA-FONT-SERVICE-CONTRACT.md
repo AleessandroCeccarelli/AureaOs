@@ -4,7 +4,8 @@
 
 **Status:** architecture contract for implementation  
 **Date:** 10 December 2026  
-**Branch:** `feature/aurea-terminal-development`
+**Historical authoring branch (10 December 2026):** `feature/aurea-terminal-development`  
+**Current project policy:** all work is performed directly on `main`.
 
 ## Purpose
 

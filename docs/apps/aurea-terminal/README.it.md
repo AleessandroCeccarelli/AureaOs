@@ -84,7 +84,7 @@ Non vengono documentati comandi o voci di menu come disponibili finché non sono
 
 ## Stato e verifiche
 
-Il codice è in sviluppo sul branch `feature/aurea-terminal-development`. Le funzionalità descritte rappresentano le capacità presenti nei componenti del progetto, non una certificazione di collaudo finale. La verifica integrata, i test e le eventuali correzioni saranno eseguiti al completamento del blocco Terminal.
+Lo sviluppo prosegue direttamente su `main`, in blocchi di implementazione coerenti. Le funzionalità descritte rappresentano le capacità presenti nei componenti del progetto, non una certificazione di collaudo finale. La verifica integrata, i test e le eventuali correzioni saranno eseguiti al completamento del blocco Terminal.
 
 ## Struttura della documentazione
 

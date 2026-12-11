@@ -23,24 +23,20 @@
 7. La build ISO è ora la priorità di consegna concordata. Non dichiarare una ISO valida senza completare build KIWI, validazione strutturale e boot reale sul Lenovo.
 8. Non dichiarare verificato hardware, DRM/KMS fisico, sessione grafica completa o boot solo perché una build CI è verde.
 9. Non copiare codice MAME. Il codice AureaOS deve rimanere originale e rispettare GPL-3.0-or-later e le licenze delle dipendenze.
-10. **`main` è il ramo principale e l'unica destinazione definitiva dello sviluppo.** Il lavoro può essere organizzato in branch temporanei quando servono a raggruppare più modifiche e ridurre il rumore dei commit, oppure a preparare un unico commit coerente. Questi branch sono strumenti temporanei di consolidamento, non linee di sviluppo parallele o destinazioni alternative.
-11. **Prima di ogni build ISO, tutte le modifiche devono essere trasferite su `main`.** Verificare che `main` contenga l'intero lavoro previsto e che la build parta dal commit esatto presente su `main`. Nessuna modifica rimasta soltanto su un branch temporaneo può entrare nella build.
-12. I branch temporanei devono rimanere circoscritti al blocco in lavorazione e non diventare rami permanenti. Dopo aver trasferito il lavoro su `main`, verificare che il contenuto sia identico o che il branch sia stato integrato senza perdere commit; il branch temporaneo può quindi essere eliminato quando non serve più. Evitare merge o riscritture forzate non necessari.
+10. **`main` è l'unico ramo di lavoro del progetto.** Non creare, usare o mantenere branch feature, temporanei, di sviluppo, release o hotfix. Tutte le modifiche al codice, alla documentazione e alla configurazione si eseguono direttamente su `main`.
+11. **Prima di iniziare qualsiasi modifica, verificare il ramo corrente.** Se non è `main`, interrompere il lavoro e segnalare la condizione; non cambiare ramo, non fare merge e non usare cherry-pick come scorciatoia.
+12. Mantenere i commit piccoli, coerenti e riferiti a un blocco funzionale riconoscibile. Prima di ogni build o validazione, identificare il commit esatto di `main` da cui si parte.
 
-## Procedura per branch temporanei di consolidamento
+## Procedura operativa su main
 
-I branch temporanei sono consentiti esclusivamente come strumento operativo per raccogliere modifiche correlate e pubblicarle su `main` con una storia Git ordinata (ad esempio un singolo commit per un blocco completo). Non autorizzano lo sviluppo permanente su una linea alternativa e non cambiano il fatto che `main` sia la fonte canonica del progetto.
+1. Verificare che il ramo corrente sia esattamente `main`.
+2. Ispezionare lo stato Git e identificare eventuali modifiche preesistenti; non sovrascrivere o scartare lavoro non correlato.
+3. Implementare direttamente su `main`, mantenendo moduli e responsabilità separati.
+4. Aggiornare insieme al codice i riferimenti e la documentazione interessati.
+5. Creare commit focalizzati e descrittivi, senza creare rami intermedi.
+6. Eseguire build, test e validazioni soltanto nella fase concordata e registrare il commit sorgente esatto.
 
-Procedura obbligatoria:
-1. Partire dal `main` aggiornato e annotare il commit di base.
-2. Se utile, creare un branch temporaneo con un nome che identifichi chiaramente il blocco.
-3. Implementare e consolidare lì le modifiche, mantenendo modularità e responsabilità dei file.
-4. Prima della build ISO, trasferire tutte le modifiche su `main` con un'operazione non distruttiva quando possibile (fast-forward se la storia lo consente; altrimenti integrazione esplicita e verificata).
-5. Confrontare `main` con il branch temporaneo e verificare che non restino modifiche o commit da trasferire.
-6. Eseguire build, validazione ISO e registrazione del commit sorgente esclusivamente da `main`.
-7. Eliminare il branch temporaneo quando l'integrazione è verificata e non è più necessario conservarlo.
-
-Non lasciare mai una modifica destinata alla ISO soltanto su un branch temporaneo. Prima della build, `main` deve contenere tutto il lavoro previsto ed essere il riferimento esatto della candidata ISO.
+Non trasferire lavoro tra branch: il progetto ha una sola linea di sviluppo, `main`.
 ## Stato corrente del blocco rendering — 4 dicembre 2026
 
 Il dispatcher attivo usa `SmithayDrmOutput` e il renderer GLES2/EGL per-device; il presenter Smithay possiede swapchain e submission KMS. Il completamento del frame è associato al VBlank del CRTC corretto. La scena GLES comprende wallpaper decodificato, superfici Wayland e puntatore nativo; la decodifica CPU di wallpaper e Xcursor è fuori dal render thread, mentre l'import delle texture Smithay avviene sul thread renderer.
@@ -1225,7 +1221,7 @@ Lo script e la documentazione sono su GitHub; gli asset RGBA non sono ancora sta
 
 ## Aggiornamento di manutenzione — 10 dicembre 2026
 
-Questo libro è stato baselined il 25 novembre 2026 e contiene checkpoint operativi datati che non devono essere interpretati automaticamente come stato corrente. Le scadenze del 4–5 dicembre e le istruzioni che vietano l'uso di branch di feature sono superate: `main` resta la baseline di integrazione, mentre il lavoro Aurea Terminal è attualmente isolato su `feature/aurea-terminal-development` e non deve essere trasferito su `main` senza richiesta esplicita.
+Questo libro è stato baselined il 25 novembre 2026 e contiene checkpoint operativi datati che non devono essere interpretati automaticamente come stato corrente. Le istruzioni sui branch temporanei e l'eccezione Aurea Terminal su `feature/aurea-terminal-development` riportate nei checkpoint del 10 dicembre sono state superate l'11 dicembre: `main` è l'unico ramo di lavoro e tutte le modifiche correnti vengono effettuate direttamente lì.
 
 Il desktop AureaOS è stato osservato in esecuzione su Lenovo nella sessione del 7–8 dicembre. Restano aperti i problemi di interazione del menu contestuale, tap singolo touchpad, Launcher, Dock e verifica tiling. Aurea Terminal ha completato più blocchi backend (sessioni, schede, preferenze, Clipboard condivisa, comandi e scorciatoie); l'interfaccia nativa e il dispatch UI non vanno considerati completati. La verifica integrata del blocco Terminal è stata rinviata a dopo il completamento dell'implementazione, secondo la decisione operativa corrente.
 
