@@ -9,9 +9,9 @@
 //! supplies the single Fluent semantic glyph mapping used by menu bars,
 //! context menus and window menus. It does not load or render SVG assets.
 
-use aurea_desktop_api::menus::{MenuCategory, MenuCommand};
-use crate::localization::{menu_command_label, Locale};
+use crate::localization::{Locale, menu_command_label};
 use crate::symbols::{SymbolName, SymbolVariant};
+use aurea_desktop_api::menus::{MenuCategory, MenuCommand};
 
 /// Icon and label metadata for one top-level menu category.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -106,7 +106,6 @@ impl MenuCommandPresentation {
     }
 }
 
-
 /// Shared spacing and sizing tokens for menu rows in logical UI units.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MenuMetrics {
@@ -170,15 +169,19 @@ impl MenuItemLayout {
         let trailing_padding = i32::try_from(metrics.trailing_padding).ok()?;
         let shortcut_gap = i32::try_from(metrics.shortcut_gap).ok()?;
         let icon_x = row.origin.x.checked_add(horizontal_padding)?;
-        let icon_y = row.origin.y.checked_add(
-            (i32::try_from(row.size.height).ok()? - icon_size) / 2,
-        )?;
+        let icon_y = row
+            .origin
+            .y
+            .checked_add((i32::try_from(row.size.height).ok()? - icon_size) / 2)?;
         let icon = Rect::new(icon_x, icon_y, metrics.icon_size, metrics.icon_size);
 
         let label_x = icon_x
             .checked_add(icon_column_width)?
             .checked_add(icon_label_gap)?;
-        let right_edge = row.origin.x.checked_add(i32::try_from(row.size.width).ok()?)?;
+        let right_edge = row
+            .origin
+            .x
+            .checked_add(i32::try_from(row.size.width).ok()?)?;
         let trailing = right_edge.checked_sub(trailing_padding)?;
         let shortcut = if let Some(width) = shortcut_width {
             let shortcut_x = trailing.checked_sub(i32::try_from(width).ok()?)?;
@@ -186,12 +189,7 @@ impl MenuItemLayout {
             if label_right < label_x || width == 0 {
                 return None;
             }
-            Some(Rect::new(
-                shortcut_x,
-                row.origin.y,
-                width,
-                row.size.height,
-            ))
+            Some(Rect::new(shortcut_x, row.origin.y, width, row.size.height))
         } else {
             None
         };

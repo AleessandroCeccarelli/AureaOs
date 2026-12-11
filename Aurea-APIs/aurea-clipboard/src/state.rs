@@ -34,4 +34,3 @@ pub(super) struct State {
     pub(super) write_permission: ClipboardPermission,
     pub(super) clients: HashMap<ClipboardClientId, ClientPermissions>,
 }
-

@@ -5,11 +5,11 @@
 
 //! Desktop artwork snapshots and GLES render elements for Smithay outputs.
 
-mod dock;
+mod desktop_items;
 mod desktop_overlays;
+mod dock;
 mod launcher;
 mod panels;
-mod desktop_items;
 mod preload;
 
 mod snapshots;

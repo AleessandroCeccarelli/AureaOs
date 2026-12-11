@@ -404,9 +404,8 @@ impl SmithayDrmOutput {
             let scale = target.effective_scale();
             let menu_origin = menu.placement().bounds().origin();
             for item in menu.items() {
-                let presentation = aurea_human_interfaces::MenuCommandPresentation::new(
-                    item.command(),
-                );
+                let presentation =
+                    aurea_human_interfaces::MenuCommandPresentation::new(item.command());
                 let descriptor = crate::desktop::fluent_symbol_asset(
                     presentation.symbol,
                     presentation.symbol_variant,
@@ -422,7 +421,9 @@ impl SmithayDrmOutput {
                 };
                 self.desktop_artwork_cache
                     .prepare(renderer, descriptor.key, snapshot.clone())
-                    .map_err(|error| format!("Context menu Fluent symbol upload failed: {error}"))?;
+                    .map_err(|error| {
+                        format!("Context menu Fluent symbol upload failed: {error}")
+                    })?;
 
                 let item_bounds = item.bounds();
                 let row_origin = item_bounds.origin();
@@ -436,7 +437,8 @@ impl SmithayDrmOutput {
                     _ => f64::from(row_origin.x - menu_origin.x + 12) * scale,
                 };
                 let icon_y = (f64::from(row_origin.y - menu_origin.y)
-                    + f64::from(item_bounds.height()) / 2.0) * scale
+                    + f64::from(item_bounds.height()) / 2.0)
+                    * scale
                     - f64::from(icon_size) / 2.0;
                 if let Some(element) = self.desktop_artwork_cache.render_element(
                     &descriptor.key,

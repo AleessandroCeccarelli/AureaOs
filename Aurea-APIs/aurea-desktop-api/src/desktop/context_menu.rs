@@ -6,7 +6,9 @@
 //! Technology-independent context-menu command models and hit geometry.
 
 use super::{DesktopPanelPlacement, DesktopPoint, DesktopRect};
-use crate::menus::{ContextMenuModel, ContextMenuSectionKind, MenuCommand, MenuCommandItem, MenuCommandState};
+use crate::menus::{
+    ContextMenuModel, ContextMenuSectionKind, MenuCommand, MenuCommandItem, MenuCommandState,
+};
 
 /// One actionable row in a desktop context menu.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -79,7 +81,11 @@ impl DesktopContextMenuLayout {
         model: &ContextMenuModel,
     ) -> Option<Self> {
         let total_items = model.primary_items().len()
-            + model.sections().iter().map(|section| section.items().len()).sum::<usize>();
+            + model
+                .sections()
+                .iter()
+                .map(|section| section.items().len())
+                .sum::<usize>();
         if total_items == 0 || total_items > Self::MAX_ITEMS {
             return None;
         }
@@ -88,11 +94,20 @@ impl DesktopContextMenuLayout {
         if !model.primary_items().is_empty() {
             height = height.checked_add(Self::PRIMARY_ROW_HEIGHT)?;
         }
-        let non_empty_sections = model.sections().iter().filter(|section| !section.items().is_empty()).count();
+        let non_empty_sections = model
+            .sections()
+            .iter()
+            .filter(|section| !section.items().is_empty())
+            .count();
         if non_empty_sections > 0 && !model.primary_items().is_empty() {
             height = height.checked_add(Self::SECTION_GAP)?;
         }
-        for (index, section) in model.sections().iter().filter(|section| !section.items().is_empty()).enumerate() {
+        for (index, section) in model
+            .sections()
+            .iter()
+            .filter(|section| !section.items().is_empty())
+            .enumerate()
+        {
             if index > 0 {
                 height = height.checked_add(Self::SECTION_GAP)?;
             }
@@ -116,11 +131,12 @@ impl DesktopContextMenuLayout {
                 } else {
                     cell_width
                 };
-                let bounds = DesktopRect::new(
-                    DesktopPoint::new(x, y), width, Self::PRIMARY_ROW_HEIGHT,
-                )?;
+                let bounds =
+                    DesktopRect::new(DesktopPoint::new(x, y), width, Self::PRIMARY_ROW_HEIGHT)?;
                 items.push(DesktopContextMenuItem {
-                    command, bounds, region: DesktopContextMenuRegion::Primary,
+                    command,
+                    bounds,
+                    region: DesktopContextMenuRegion::Primary,
                 });
                 x = x.checked_add(i32::try_from(width).ok()?)?;
             }
@@ -130,16 +146,25 @@ impl DesktopContextMenuLayout {
             }
         }
 
-        for (section_index, section) in model.sections().iter().filter(|section| !section.items().is_empty()).enumerate() {
+        for (section_index, section) in model
+            .sections()
+            .iter()
+            .filter(|section| !section.items().is_empty())
+            .enumerate()
+        {
             if section_index > 0 {
                 y = y.checked_add(Self::SECTION_GAP as i32)?;
             }
             for command in section.items().iter().copied() {
                 let bounds = DesktopRect::new(
-                    DesktopPoint::new(origin.x, y), Self::WIDTH, Self::ROW_HEIGHT,
+                    DesktopPoint::new(origin.x, y),
+                    Self::WIDTH,
+                    Self::ROW_HEIGHT,
                 )?;
                 items.push(DesktopContextMenuItem {
-                    command, bounds, region: DesktopContextMenuRegion::Section(section.kind()),
+                    command,
+                    bounds,
+                    region: DesktopContextMenuRegion::Section(section.kind()),
                 });
                 y = y.checked_add(Self::ROW_HEIGHT as i32)?;
             }
@@ -168,10 +193,16 @@ impl DesktopContextMenuLayout {
         let first_row_y = origin.y.checked_add(Self::VERTICAL_PADDING as i32)?;
         let mut items = Vec::with_capacity(commands.len());
         for (index, command) in commands.iter().copied().enumerate() {
-            let offset = i32::try_from(index).ok()?.checked_mul(Self::ROW_HEIGHT as i32)?;
+            let offset = i32::try_from(index)
+                .ok()?
+                .checked_mul(Self::ROW_HEIGHT as i32)?;
             let row_origin = DesktopPoint::new(origin.x, first_row_y.checked_add(offset)?);
             let bounds = DesktopRect::new(row_origin, Self::WIDTH, Self::ROW_HEIGHT)?;
-            items.push(DesktopContextMenuItem { command, bounds, region: DesktopContextMenuRegion::Legacy });
+            items.push(DesktopContextMenuItem {
+                command,
+                bounds,
+                region: DesktopContextMenuRegion::Legacy,
+            });
         }
         Some(Self { placement, items })
     }
@@ -268,19 +299,15 @@ mod tests {
 
     #[test]
     fn rejects_empty_oversized_and_unfittable_menus() {
-        assert!(DesktopContextMenuLayout::at_with_items(
-            DesktopPoint::new(10, 10),
-            output(),
-            &[]
-        )
-        .is_none());
+        assert!(
+            DesktopContextMenuLayout::at_with_items(DesktopPoint::new(10, 10), output(), &[])
+                .is_none()
+        );
         let too_many = [MenuCommandItem::new(MenuCommand::Copy, true); 16];
-        assert!(DesktopContextMenuLayout::at_with_items(
-            DesktopPoint::new(10, 10),
-            output(),
-            &too_many
-        )
-        .is_none());
+        assert!(
+            DesktopContextMenuLayout::at_with_items(DesktopPoint::new(10, 10), output(), &too_many)
+                .is_none()
+        );
         let small = DesktopRect::new(DesktopPoint::new(0, 0), 200, 500).unwrap();
         assert!(DesktopContextMenuLayout::at(DesktopPoint::new(10, 10), small).is_none());
     }

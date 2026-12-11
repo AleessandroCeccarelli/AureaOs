@@ -58,7 +58,6 @@ impl AuthenticatedAureaIntelligenceHost {
     }
 }
 
-
 /// Kernel- and bus-derived credentials for a unique local IPC peer.
 ///
 /// Implementations must obtain these values from the trusted bus daemon and

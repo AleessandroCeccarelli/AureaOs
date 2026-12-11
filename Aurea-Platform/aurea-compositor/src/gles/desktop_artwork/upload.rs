@@ -46,7 +46,8 @@ impl GlesDesktopArtworkCache {
             return Ok(false);
         }
 
-        if !self.textures.contains_key(&key) && self.textures.len() >= MAX_DESKTOP_ARTWORK_TEXTURES {
+        if !self.textures.contains_key(&key) && self.textures.len() >= MAX_DESKTOP_ARTWORK_TEXTURES
+        {
             return Err(GlesDesktopArtworkError::CacheCapacity);
         }
 
@@ -66,7 +67,13 @@ impl GlesDesktopArtworkCache {
         )
         .map_err(|error| GlesDesktopArtworkError::Upload(error.to_string()))?;
 
-        self.textures.insert(key, GlesDesktopArtwork { content_key, buffer });
+        self.textures.insert(
+            key,
+            GlesDesktopArtwork {
+                content_key,
+                buffer,
+            },
+        );
         Ok(true)
     }
 }

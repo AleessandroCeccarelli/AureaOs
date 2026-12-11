@@ -246,6 +246,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "aurea-intelligence-host"
+version = "0.1.0"
+
+[[package]]
 name = "aurea-media"
 version = "0.1.0"
 dependencies = [
@@ -275,6 +279,10 @@ dependencies = [
  "wayland-client",
  "wayland-protocols-misc",
 ]
+
+[[package]]
+name = "aurea-storage"
+version = "0.1.0"
 
 [[package]]
 name = "aurea-terminal-app"

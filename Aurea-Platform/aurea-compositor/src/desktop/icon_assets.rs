@@ -14,8 +14,7 @@ mod items;
 pub(crate) use applications::{aurea_launcher_mark_asset, aurea_terminal_application_symbol_asset};
 pub(crate) use controls::{
     colosseum_launcher_relief_asset, desktop_context_menu_asset, fluent_settings_symbol_asset,
-    fluent_symbol_asset,
-    launcher_power_action_asset, power_confirmation_symbol_asset,
+    fluent_symbol_asset, launcher_power_action_asset, power_confirmation_symbol_asset,
 };
 pub(crate) use items::desktop_icon_asset;
 
@@ -122,7 +121,10 @@ mod tests {
         ];
         for (scale, expected_size) in cases {
             let symbol = super::aurea_terminal_application_symbol_asset(DesktopTheme::Light, scale);
-            assert_eq!(symbol.key.asset_id, "application:aurea-terminal:symbol:light");
+            assert_eq!(
+                symbol.key.asset_id,
+                "application:aurea-terminal:symbol:light"
+            );
             assert_eq!(symbol.key.revision, 4);
             assert_eq!(symbol.key.pixel_size, expected_size);
             assert!(
@@ -295,4 +297,3 @@ mod tests {
         assert!(asset.snapshot(&[0; 4]).is_err());
     }
 }
-

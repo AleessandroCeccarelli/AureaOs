@@ -296,12 +296,14 @@ pub(super) fn context_menu_labels_snapshot(
     use aurea_desktop_api::desktop::DesktopContextMenuRegion;
 
     let bounds = menu.placement().bounds();
-    let width = usize::try_from(bounds.width())
-        .map_err(|_| "Context menu width is not representable")?;
-    let height = usize::try_from(bounds.height())
-        .map_err(|_| "Context menu height is not representable")?;
+    let width =
+        usize::try_from(bounds.width()).map_err(|_| "Context menu width is not representable")?;
+    let height =
+        usize::try_from(bounds.height()).map_err(|_| "Context menu height is not representable")?;
     if width == 0 || height == 0 || width > 2048 || height > 4096 {
-        return Err("Context menu label surface dimensions are outside the supported range".to_owned());
+        return Err(
+            "Context menu label surface dimensions are outside the supported range".to_owned(),
+        );
     }
 
     let foreground = semantic_rgb(theme, SemanticColorRole::PrimaryText);
@@ -313,8 +315,7 @@ pub(super) fn context_menu_labels_snapshot(
         if matches!(item.region(), DesktopContextMenuRegion::Primary) {
             continue;
         }
-        let presentation =
-            aurea_human_interfaces::MenuCommandPresentation::new(item.command());
+        let presentation = aurea_human_interfaces::MenuCommandPresentation::new(item.command());
         let label = presentation.label(locale);
         let row = item.bounds();
         let row_origin = row.origin();

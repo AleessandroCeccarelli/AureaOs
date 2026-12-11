@@ -16,7 +16,11 @@ pub(super) fn desktop_context_menu_asset(theme: DesktopTheme) -> DesktopIconAsse
         DesktopTheme::Dark => ("dark", "system:context-menu:dark"),
     };
     DesktopIconAssetDescriptor {
-        key: DesktopIconTextureKey { asset_id, revision: 1, pixel_size: 256 },
+        key: DesktopIconTextureKey {
+            asset_id,
+            revision: 1,
+            pixel_size: 256,
+        },
         relative_path: format!("icons/generated/context-menu/context-menu-{theme_name}-256.rgba"),
     }
 }
@@ -37,7 +41,11 @@ pub(super) fn fluent_settings_symbol_asset(
         _ => 72,
     };
     DesktopIconAssetDescriptor {
-        key: DesktopIconTextureKey { asset_id, revision: 1, pixel_size },
+        key: DesktopIconTextureKey {
+            asset_id,
+            revision: 1,
+            pixel_size,
+        },
         relative_path: format!(
             "symbols/generated/settings/settings-regular-{theme_name}-{pixel_size}.rgba"
         ),
@@ -107,7 +115,11 @@ pub(super) fn launcher_power_action_asset(
         _ => 288,
     };
     DesktopIconAssetDescriptor {
-        key: DesktopIconTextureKey { asset_id, revision: 1, pixel_size },
+        key: DesktopIconTextureKey {
+            asset_id,
+            revision: 1,
+            pixel_size,
+        },
         relative_path: format!(
             "symbols/generated/launcher-power-actions/launcher-power-{action_name}-{theme_name}-{pixel_size}.rgba"
         ),
@@ -125,15 +137,31 @@ pub(super) fn power_confirmation_symbol_asset(
     };
     let action_name = action_name(action);
     let asset_id = match (action, theme) {
-        (PowerAction::Shutdown, DesktopTheme::Light) => "system:power-confirmation-symbol:shutdown:light",
-        (PowerAction::Shutdown, DesktopTheme::Dark) => "system:power-confirmation-symbol:shutdown:dark",
-        (PowerAction::Restart, DesktopTheme::Light) => "system:power-confirmation-symbol:restart:light",
-        (PowerAction::Restart, DesktopTheme::Dark) => "system:power-confirmation-symbol:restart:dark",
-        (PowerAction::Suspend, DesktopTheme::Light) => "system:power-confirmation-symbol:suspend:light",
-        (PowerAction::Suspend, DesktopTheme::Dark) => "system:power-confirmation-symbol:suspend:dark",
+        (PowerAction::Shutdown, DesktopTheme::Light) => {
+            "system:power-confirmation-symbol:shutdown:light"
+        }
+        (PowerAction::Shutdown, DesktopTheme::Dark) => {
+            "system:power-confirmation-symbol:shutdown:dark"
+        }
+        (PowerAction::Restart, DesktopTheme::Light) => {
+            "system:power-confirmation-symbol:restart:light"
+        }
+        (PowerAction::Restart, DesktopTheme::Dark) => {
+            "system:power-confirmation-symbol:restart:dark"
+        }
+        (PowerAction::Suspend, DesktopTheme::Light) => {
+            "system:power-confirmation-symbol:suspend:light"
+        }
+        (PowerAction::Suspend, DesktopTheme::Dark) => {
+            "system:power-confirmation-symbol:suspend:dark"
+        }
     };
     DesktopIconAssetDescriptor {
-        key: DesktopIconTextureKey { asset_id, revision: 1, pixel_size: 192 },
+        key: DesktopIconTextureKey {
+            asset_id,
+            revision: 1,
+            pixel_size: 192,
+        },
         relative_path: format!(
             "symbols/generated/launcher-power-actions/confirmation-{action_name}-{theme_name}-192.rgba"
         ),
@@ -155,7 +183,11 @@ pub(super) fn colosseum_launcher_relief_asset(theme: DesktopTheme) -> DesktopIco
         DesktopTheme::Dark => ("dark", "system:colosseum-launcher-relief:dark"),
     };
     DesktopIconAssetDescriptor {
-        key: DesktopIconTextureKey { asset_id, revision: 1, pixel_size: 256 },
+        key: DesktopIconTextureKey {
+            asset_id,
+            revision: 1,
+            pixel_size: 256,
+        },
         relative_path: format!(
             "illustrations/generated/colosseum-launcher/colosseum-relief-{theme_name}-256.rgba"
         ),

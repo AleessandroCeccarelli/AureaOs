@@ -37,16 +37,25 @@ impl AiProviderId {
         Ok(Self(value))
     }
 
-    pub fn as_str(&self) -> &str { &self.0 }
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AiProviderIdError { InvalidFormat }
+pub enum AiProviderIdError {
+    InvalidFormat,
+}
 
 /// Connection state visible to authorized AureaOS clients.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum AiProviderConnectionState {
-    NotConfigured, Connecting, Connected, AuthenticationRequired, Unavailable, Error,
+    NotConfigured,
+    Connecting,
+    Connected,
+    AuthenticationRequired,
+    Unavailable,
+    Error,
 }
 
 /// Public metadata for a per-user provider profile. Contains no credential material.
@@ -67,8 +76,12 @@ pub struct AiConnectionStatus {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum AiProviderError {
-    UnknownProvider, AuthenticationRequired, ProviderUnavailable,
-    PermissionDenied, InvalidConfiguration, ServiceUnavailable,
+    UnknownProvider,
+    AuthenticationRequired,
+    ProviderUnavailable,
+    PermissionDenied,
+    InvalidConfiguration,
+    ServiceUnavailable,
 }
 
 /// Published task families available to application clients.
@@ -119,22 +132,40 @@ impl AiRequestId {
         }
         Ok(Self(value))
     }
-    pub fn as_str(&self) -> &str { &self.0 }
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
 }
 
 /// Explicit payload supplied by the calling app or a system-mediated selection.
 /// No ambient path, PID, file descriptor, screenshot or credential handle is accepted.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum AiInput {
-    Text { content: String },
-    SelectedText { content: String, source_label: String },
-    UserSelectedDocument { display_name: String, extracted_text: String, selection_id: String },
-    UserSelectedMedia { display_name: String, selection_id: String, kind: AiMediaKind },
+    Text {
+        content: String,
+    },
+    SelectedText {
+        content: String,
+        source_label: String,
+    },
+    UserSelectedDocument {
+        display_name: String,
+        extracted_text: String,
+        selection_id: String,
+    },
+    UserSelectedMedia {
+        display_name: String,
+        selection_id: String,
+        kind: AiMediaKind,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
-pub enum AiMediaKind { Audio, Image }
+pub enum AiMediaKind {
+    Audio,
+    Image,
+}
 
 impl AiInput {
     pub fn content_bytes(&self) -> usize {
@@ -155,32 +186,72 @@ pub const MAX_AI_OUTPUT_BYTES: u32 = 1_048_576;
 impl AiRequest {
     pub fn validate(&self) -> Result<(), AiContractError> {
         let purpose = self.purpose.trim();
-        if purpose.is_empty() { return Err(AiContractError::MissingPurpose); }
-        if purpose.len() > MAX_AI_PURPOSE_BYTES { return Err(AiContractError::PurposeTooLong); }
-        if purpose.chars().any(char::is_control) { return Err(AiContractError::InvalidPurpose); }
+        if purpose.is_empty() {
+            return Err(AiContractError::MissingPurpose);
+        }
+        if purpose.len() > MAX_AI_PURPOSE_BYTES {
+            return Err(AiContractError::PurposeTooLong);
+        }
+        if purpose.chars().any(char::is_control) {
+            return Err(AiContractError::InvalidPurpose);
+        }
         let media_selection = matches!(&self.input, AiInput::UserSelectedMedia { .. });
-        if self.input.content_bytes() == 0 && !media_selection { return Err(AiContractError::EmptyInput); }
-        if self.input.content_bytes() > MAX_AI_INPUT_BYTES { return Err(AiContractError::InputTooLarge); }
+        if self.input.content_bytes() == 0 && !media_selection {
+            return Err(AiContractError::EmptyInput);
+        }
+        if self.input.content_bytes() > MAX_AI_INPUT_BYTES {
+            return Err(AiContractError::InputTooLarge);
+        }
         match (&self.task, &self.input) {
-            (AiTask::Transcription, AiInput::UserSelectedMedia { kind: AiMediaKind::Audio, .. })
-            | (AiTask::ImageDescription, AiInput::UserSelectedMedia { kind: AiMediaKind::Image, .. }) => {}
-            (AiTask::Transcription | AiTask::ImageDescription, _) => return Err(AiContractError::InvalidInputForTask),
-            (_, AiInput::UserSelectedMedia { .. }) => return Err(AiContractError::InvalidInputForTask),
+            (
+                AiTask::Transcription,
+                AiInput::UserSelectedMedia {
+                    kind: AiMediaKind::Audio,
+                    ..
+                },
+            )
+            | (
+                AiTask::ImageDescription,
+                AiInput::UserSelectedMedia {
+                    kind: AiMediaKind::Image,
+                    ..
+                },
+            ) => {}
+            (AiTask::Transcription | AiTask::ImageDescription, _) => {
+                return Err(AiContractError::InvalidInputForTask);
+            }
+            (_, AiInput::UserSelectedMedia { .. }) => {
+                return Err(AiContractError::InvalidInputForTask);
+            }
             _ => {}
         }
         if self.max_output_bytes == 0 || self.max_output_bytes > MAX_AI_OUTPUT_BYTES {
             return Err(AiContractError::InvalidOutputLimit);
         }
-        if self.timeout_millis == 0 || self.timeout_millis > 120_000 { return Err(AiContractError::InvalidDeadline); }
+        if self.timeout_millis == 0 || self.timeout_millis > 120_000 {
+            return Err(AiContractError::InvalidDeadline);
+        }
         if let AiInput::SelectedText { source_label, .. } = &self.input {
             validate_label(source_label)?;
         }
-        if let AiInput::UserSelectedDocument { display_name, extracted_text, selection_id } = &self.input {
+        if let AiInput::UserSelectedDocument {
+            display_name,
+            extracted_text,
+            selection_id,
+        } = &self.input
+        {
             validate_label(display_name)?;
             validate_label(selection_id)?;
-            if extracted_text.is_empty() { return Err(AiContractError::EmptyInput); }
+            if extracted_text.is_empty() {
+                return Err(AiContractError::EmptyInput);
+            }
         }
-        if let AiInput::UserSelectedMedia { display_name, selection_id, .. } = &self.input {
+        if let AiInput::UserSelectedMedia {
+            display_name,
+            selection_id,
+            ..
+        } = &self.input
+        {
             validate_label(display_name)?;
             validate_label(selection_id)?;
         }
@@ -191,22 +262,38 @@ impl AiRequest {
 /// Typed events returned by the future asynchronous AI client transport.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum AiEvent {
-    Accepted { request_id: AiRequestId },
+    Accepted {
+        request_id: AiRequestId,
+    },
     ConsentRequired {
         request_id: AiRequestId,
         permission: AiPermission,
         disclosure: AiDisclosure,
     },
-    OutputChunk { request_id: AiRequestId, text: String },
-    Completed { request_id: AiRequestId, provider: Option<AiProviderId> },
-    Cancelled { request_id: AiRequestId },
-    Failed { request_id: AiRequestId, error: AiRequestError },
+    OutputChunk {
+        request_id: AiRequestId,
+        text: String,
+    },
+    Completed {
+        request_id: AiRequestId,
+        provider: Option<AiProviderId>,
+    },
+    Cancelled {
+        request_id: AiRequestId,
+    },
+    Failed {
+        request_id: AiRequestId,
+        error: AiRequestError,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum AiPermission {
-    Inference, RemoteProcessing, SelectedDocument, SelectedMedia,
+    Inference,
+    RemoteProcessing,
+    SelectedDocument,
+    SelectedMedia,
 }
 
 /// Provider and data-flow information shown before an operation requiring
@@ -226,7 +313,10 @@ pub struct AiDisclosure {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
-pub enum AiProcessingLocation { OnDevice, Remote }
+pub enum AiProcessingLocation {
+    OnDevice,
+    Remote,
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -248,20 +338,41 @@ pub enum AiTrainingDisclosure {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
-pub enum AiDataCategory { UserProvidedText, SelectedDocument, SelectedMedia }
+pub enum AiDataCategory {
+    UserProvidedText,
+    SelectedDocument,
+    SelectedMedia,
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum AiRequestError {
-    PermissionDenied, UserCancelled, ProviderUnavailable, AuthenticationRequired,
-    RateLimited, DeadlineExceeded, InputRejected, OutputLimitExceeded,
-    UnsupportedTask, ServiceUnavailable, InternalFailure,
+    PermissionDenied,
+    UserCancelled,
+    ProviderUnavailable,
+    AuthenticationRequired,
+    RateLimited,
+    DeadlineExceeded,
+    InputRejected,
+    OutputLimitExceeded,
+    UnsupportedTask,
+    ServiceUnavailable,
+    InternalFailure,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AiContractError {
-    InvalidIdentifier, MissingPurpose, PurposeTooLong, InvalidPurpose,
-    EmptyInput, InputTooLarge, InvalidOutputLimit, InvalidDeadline,
-    InvalidActionId, InvalidActionSchema, TooManyActions, DuplicateAction,
+    InvalidIdentifier,
+    MissingPurpose,
+    PurposeTooLong,
+    InvalidPurpose,
+    EmptyInput,
+    InputTooLarge,
+    InvalidOutputLimit,
+    InvalidDeadline,
+    InvalidActionId,
+    InvalidActionSchema,
+    TooManyActions,
+    DuplicateAction,
     InvalidTaskDeclaration,
     InvalidInputForTask,
     DuplicateTask,
@@ -272,7 +383,12 @@ pub enum AiContractError {
 /// Primitive argument types supported by the first version of the app-action schema.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
-pub enum AiActionValueType { Text, Integer, Number, Boolean }
+pub enum AiActionValueType {
+    Text,
+    Integer,
+    Number,
+    Boolean,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AiActionParameter {
@@ -320,20 +436,33 @@ impl AiActionDescriptor {
         validate_identifier(&self.id).map_err(|_| AiContractError::InvalidActionId)?;
         validate_label(&self.title).map_err(|_| AiContractError::InvalidActionSchema)?;
         validate_label(&self.description).map_err(|_| AiContractError::InvalidActionSchema)?;
-        if self.schema_version == 0 || self.parameters.len() > MAX_AI_ACTION_PARAMETERS || self.timeout_millis == 0
+        if self.schema_version == 0
+            || self.parameters.len() > MAX_AI_ACTION_PARAMETERS
+            || self.timeout_millis == 0
             || self.timeout_millis > 120_000
-            || (matches!(self.risk, AiActionRisk::ExternalSideEffect | AiActionRisk::SensitiveOrDestructive)
-                && !self.requires_confirmation)
-            || (self.risk == AiActionRisk::ReversibleChange && !self.is_reversible) {
+            || (matches!(
+                self.risk,
+                AiActionRisk::ExternalSideEffect | AiActionRisk::SensitiveOrDestructive
+            ) && !self.requires_confirmation)
+            || (self.risk == AiActionRisk::ReversibleChange && !self.is_reversible)
+        {
             return Err(AiContractError::InvalidActionSchema);
         }
         for (index, parameter) in self.parameters.iter().enumerate() {
-            validate_identifier(&parameter.name).map_err(|_| AiContractError::InvalidActionSchema)?;
-            validate_label(&parameter.description).map_err(|_| AiContractError::InvalidActionSchema)?;
-            if self.parameters[..index].iter().any(|item| item.name == parameter.name) {
+            validate_identifier(&parameter.name)
+                .map_err(|_| AiContractError::InvalidActionSchema)?;
+            validate_label(&parameter.description)
+                .map_err(|_| AiContractError::InvalidActionSchema)?;
+            if self.parameters[..index]
+                .iter()
+                .any(|item| item.name == parameter.name)
+            {
                 return Err(AiContractError::InvalidActionSchema);
             }
-            if parameter.max_length.is_some_and(|length| length == 0 || length > 16_384) {
+            if parameter
+                .max_length
+                .is_some_and(|length| length == 0 || length > 16_384)
+            {
                 return Err(AiContractError::InvalidActionSchema);
             }
         }
@@ -354,16 +483,24 @@ impl AiActionProposal {
     /// This is structural validation only; the app must still authorize intent,
     /// permissions and side effects before executing the action.
     pub fn validate_against(&self, descriptor: &AiActionDescriptor) -> Result<(), AiContractError> {
-        if self.action_id != descriptor.id || self.arguments.len() > descriptor.parameters.len()
-            || self.explanation.trim().is_empty() || self.explanation.len() > 512
-            || self.explanation.chars().any(char::is_control) {
+        if self.action_id != descriptor.id
+            || self.arguments.len() > descriptor.parameters.len()
+            || self.explanation.trim().is_empty()
+            || self.explanation.len() > 512
+            || self.explanation.chars().any(char::is_control)
+        {
             return Err(AiContractError::InvalidActionSchema);
         }
         for (index, argument) in self.arguments.iter().enumerate() {
-            if self.arguments[..index].iter().any(|item| item.name == argument.name) {
+            if self.arguments[..index]
+                .iter()
+                .any(|item| item.name == argument.name)
+            {
                 return Err(AiContractError::InvalidActionSchema);
             }
-            let parameter = descriptor.parameters.iter()
+            let parameter = descriptor
+                .parameters
+                .iter()
                 .find(|parameter| parameter.name == argument.name)
                 .ok_or(AiContractError::InvalidActionSchema)?;
             if !action_value_matches(&argument.value, parameter.value_type, parameter.max_length) {
@@ -371,7 +508,12 @@ impl AiActionProposal {
             }
         }
         for parameter in &descriptor.parameters {
-            if parameter.required && !self.arguments.iter().any(|item| item.name == parameter.name) {
+            if parameter.required
+                && !self
+                    .arguments
+                    .iter()
+                    .any(|item| item.name == parameter.name)
+            {
                 return Err(AiContractError::InvalidActionSchema);
             }
         }
@@ -387,15 +529,21 @@ pub struct AiActionArgument {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum AiActionValue {
-    Text(String), Integer(i64), Number(String), Boolean(bool),
+    Text(String),
+    Integer(i64),
+    Number(String),
+    Boolean(bool),
 }
 
 /// Validates bounded, ASCII identifiers used for action and parameter IDs.
 fn validate_identifier(value: &str) -> Result<(), AiContractError> {
-    if value.is_empty() || value.len() > 96
-        || !value.bytes().all(|byte| byte.is_ascii_lowercase()
-            || byte.is_ascii_digit() || byte == b'-' || byte == b'_')
-        || !value.as_bytes()[0].is_ascii_lowercase() {
+    if value.is_empty()
+        || value.len() > 96
+        || !value.bytes().all(|byte| {
+            byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-' || byte == b'_'
+        })
+        || !value.as_bytes()[0].is_ascii_lowercase()
+    {
         return Err(AiContractError::InvalidIdentifier);
     }
     Ok(())
@@ -412,8 +560,10 @@ fn validate_label(value: &str) -> Result<(), AiContractError> {
 pub fn validate_ai_declaration(
     declaration: &AiApplicationDeclaration,
 ) -> Result<(), AiContractError> {
-    if declaration.requested_tasks.is_empty() && declaration.actions.is_empty()
-        && declaration.context_providers.is_empty() {
+    if declaration.requested_tasks.is_empty()
+        && declaration.actions.is_empty()
+        && declaration.context_providers.is_empty()
+    {
         return Err(AiContractError::InvalidTaskDeclaration);
     }
     for (index, task) in declaration.requested_tasks.iter().enumerate() {
@@ -429,13 +579,19 @@ pub fn validate_ai_declaration(
     }
     for (index, provider) in declaration.context_providers.iter().enumerate() {
         provider.validate()?;
-        if declaration.context_providers[..index].iter().any(|item| item.id == provider.id) {
+        if declaration.context_providers[..index]
+            .iter()
+            .any(|item| item.id == provider.id)
+        {
             return Err(AiContractError::InvalidContextProvider);
         }
     }
     for (index, action) in declaration.actions.iter().enumerate() {
         action.validate()?;
-        if declaration.actions[..index].iter().any(|item| item.id == action.id) {
+        if declaration.actions[..index]
+            .iter()
+            .any(|item| item.id == action.id)
+        {
             return Err(AiContractError::DuplicateAction);
         }
     }
@@ -445,15 +601,20 @@ pub fn validate_ai_declaration(
 /// Explicit errors for provider-profile operations.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum AiProviderError {
-    UnknownProvider, AuthenticationRequired, ProviderUnavailable,
-    PermissionDenied, InvalidConfiguration, ServiceUnavailable,
+    UnknownProvider,
+    AuthenticationRequired,
+    ProviderUnavailable,
+    PermissionDenied,
+    InvalidConfiguration,
+    ServiceUnavailable,
 }
-
 
 /// Immediate outcome of submitting an inference request.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum AiRequestDisposition {
-    Accepted { request_id: AiRequestId },
+    Accepted {
+        request_id: AiRequestId,
+    },
     RequiresUserConsent {
         request_id: AiRequestId,
         permission: AiPermission,
@@ -532,7 +693,6 @@ pub trait AiActionProvider: Send + Sync {
     fn invoke(&self, invocation: AiActionInvocation) -> Result<AiActionResult, AiClientError>;
 }
 
-
 /// A field that an application may expose through a user-authorized context query.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AiEntityFieldDescriptor {
@@ -566,21 +726,35 @@ impl AiContextProviderDescriptor {
         validate_identifier(&self.id).map_err(|_| AiContractError::InvalidContextProvider)?;
         validate_label(&self.title).map_err(|_| AiContractError::InvalidContextProvider)?;
         validate_label(&self.description).map_err(|_| AiContractError::InvalidContextProvider)?;
-        if self.entities.is_empty() || self.entities.len() > MAX_AI_CONTEXT_ENTITIES
-            || self.max_results == 0 || self.max_results > 50 {
+        if self.entities.is_empty()
+            || self.entities.len() > MAX_AI_CONTEXT_ENTITIES
+            || self.max_results == 0
+            || self.max_results > 50
+        {
             return Err(AiContractError::InvalidContextProvider);
         }
         for (index, entity) in self.entities.iter().enumerate() {
-            validate_identifier(&entity.entity_type).map_err(|_| AiContractError::InvalidContextProvider)?;
-            validate_label(&entity.display_name).map_err(|_| AiContractError::InvalidContextProvider)?;
-            if entity.fields.is_empty() || entity.fields.len() > MAX_AI_CONTEXT_FIELDS
-                || self.entities[..index].iter().any(|item| item.entity_type == entity.entity_type) {
+            validate_identifier(&entity.entity_type)
+                .map_err(|_| AiContractError::InvalidContextProvider)?;
+            validate_label(&entity.display_name)
+                .map_err(|_| AiContractError::InvalidContextProvider)?;
+            if entity.fields.is_empty()
+                || entity.fields.len() > MAX_AI_CONTEXT_FIELDS
+                || self.entities[..index]
+                    .iter()
+                    .any(|item| item.entity_type == entity.entity_type)
+            {
                 return Err(AiContractError::InvalidContextProvider);
             }
             for (field_index, field) in entity.fields.iter().enumerate() {
-                validate_identifier(&field.name).map_err(|_| AiContractError::InvalidContextProvider)?;
-                validate_label(&field.description).map_err(|_| AiContractError::InvalidContextProvider)?;
-                if entity.fields[..field_index].iter().any(|item| item.name == field.name) {
+                validate_identifier(&field.name)
+                    .map_err(|_| AiContractError::InvalidContextProvider)?;
+                validate_label(&field.description)
+                    .map_err(|_| AiContractError::InvalidContextProvider)?;
+                if entity.fields[..field_index]
+                    .iter()
+                    .any(|item| item.name == field.name)
+                {
                     return Err(AiContractError::InvalidContextProvider);
                 }
             }
@@ -599,11 +773,20 @@ pub struct AiContextQuery {
 }
 
 impl AiContextQuery {
-    pub fn validate_against(&self, descriptor: &AiContextProviderDescriptor) -> Result<(), AiContractError> {
+    pub fn validate_against(
+        &self,
+        descriptor: &AiContextProviderDescriptor,
+    ) -> Result<(), AiContractError> {
         if self.provider_id != descriptor.id
-            || !descriptor.entities.iter().any(|entity| entity.entity_type == self.entity_type)
-            || self.query.len() > 512 || self.query.chars().any(char::is_control)
-            || self.max_results == 0 || self.max_results > descriptor.max_results {
+            || !descriptor
+                .entities
+                .iter()
+                .any(|entity| entity.entity_type == self.entity_type)
+            || self.query.len() > 512
+            || self.query.chars().any(char::is_control)
+            || self.max_results == 0
+            || self.max_results > descriptor.max_results
+        {
             return Err(AiContractError::InvalidContextProvider);
         }
         Ok(())
@@ -620,16 +803,25 @@ pub struct AiContextEntity {
 
 impl AiContextEntity {
     pub fn validate_against(&self, descriptor: &AiEntityDescriptor) -> Result<(), AiContractError> {
-        if self.entity_type != descriptor.entity_type || self.fields.len() > descriptor.fields.len()
-            || self.display_label.trim().is_empty() || self.display_label.len() > 512
-            || self.display_label.chars().any(char::is_control) {
+        if self.entity_type != descriptor.entity_type
+            || self.fields.len() > descriptor.fields.len()
+            || self.display_label.trim().is_empty()
+            || self.display_label.len() > 512
+            || self.display_label.chars().any(char::is_control)
+        {
             return Err(AiContractError::InvalidContextProvider);
         }
         for (index, field) in self.fields.iter().enumerate() {
-            if self.fields[..index].iter().any(|item| item.name == field.name) {
+            if self.fields[..index]
+                .iter()
+                .any(|item| item.name == field.name)
+            {
                 return Err(AiContractError::InvalidContextProvider);
             }
-            let expected = descriptor.fields.iter().find(|item| item.name == field.name)
+            let expected = descriptor
+                .fields
+                .iter()
+                .find(|item| item.name == field.name)
                 .ok_or(AiContractError::InvalidContextProvider)?;
             if !action_value_matches(&field.value, expected.value_type, None) {
                 return Err(AiContractError::InvalidContextProvider);
@@ -644,7 +836,6 @@ impl AiContextEntity {
 pub trait AiContextProvider: Send + Sync {
     fn query(&self, query: AiContextQuery) -> Result<Vec<AiContextEntity>, AiClientError>;
 }
-
 
 fn action_value_matches(
     value: &AiActionValue,

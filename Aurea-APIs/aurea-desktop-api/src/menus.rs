@@ -97,7 +97,12 @@ impl MenuCommand {
     pub const fn category(self) -> MenuCategory {
         match self {
             Self::New | Self::Open | Self::Save | Self::SaveAs | Self::Close => MenuCategory::File,
-            Self::Undo | Self::Redo | Self::Cut | Self::Copy | Self::Paste | Self::SelectAll
+            Self::Undo
+            | Self::Redo
+            | Self::Cut
+            | Self::Copy
+            | Self::Paste
+            | Self::SelectAll
             | Self::Find => MenuCategory::Edit,
             Self::Refresh | Self::ZoomIn | Self::ZoomOut | Self::ResetZoom => MenuCategory::View,
             Self::Back | Self::Forward | Self::Up => MenuCategory::Navigate,
@@ -276,12 +281,19 @@ impl ContextMenuSection {
         kind: ContextMenuSectionKind,
         items: impl IntoIterator<Item = MenuCommandItem>,
     ) -> Self {
-        Self { kind, items: items.into_iter().collect() }
+        Self {
+            kind,
+            items: items.into_iter().collect(),
+        }
     }
 
-    pub const fn kind(&self) -> ContextMenuSectionKind { self.kind }
+    pub const fn kind(&self) -> ContextMenuSectionKind {
+        self.kind
+    }
 
-    pub fn items(&self) -> &[MenuCommandItem] { &self.items }
+    pub fn items(&self) -> &[MenuCommandItem] {
+        &self.items
+    }
 }
 
 /// A context-specific menu plan with a distinct primary command strip.
@@ -302,12 +314,19 @@ impl ContextMenuModel {
         sections: impl IntoIterator<Item = ContextMenuSection>,
     ) -> Self {
         let primary_items: Vec<_> = primary_items.into_iter().collect();
-        let sections: Vec<_> = sections.into_iter().filter(|section| !section.items.is_empty()).collect();
+        let sections: Vec<_> = sections
+            .into_iter()
+            .filter(|section| !section.items.is_empty())
+            .collect();
         let mut items = primary_items.clone();
         for section in &sections {
             items.extend_from_slice(&section.items);
         }
-        Self { primary_items, sections, items }
+        Self {
+            primary_items,
+            sections,
+            items,
+        }
     }
 
     /// Desktop background actions owned by the shell surface. These preserve
@@ -316,12 +335,15 @@ impl ContextMenuModel {
     pub fn for_desktop_background() -> Self {
         Self::new(
             [],
-            [ContextMenuSection::new(ContextMenuSectionKind::SurfaceActions, [
-                MenuCommandItem::new(MenuCommand::CreateFolder, true),
-                MenuCommandItem::new(MenuCommand::SetAsWallpaper, true),
-                MenuCommandItem::new(MenuCommand::OpenDisplaySettings, true),
-                MenuCommandItem::new(MenuCommand::OpenPersonalization, true),
-            ])],
+            [ContextMenuSection::new(
+                ContextMenuSectionKind::SurfaceActions,
+                [
+                    MenuCommandItem::new(MenuCommand::CreateFolder, true),
+                    MenuCommandItem::new(MenuCommand::SetAsWallpaper, true),
+                    MenuCommandItem::new(MenuCommand::OpenDisplaySettings, true),
+                    MenuCommandItem::new(MenuCommand::OpenPersonalization, true),
+                ],
+            )],
         )
     }
 
@@ -332,11 +354,14 @@ impl ContextMenuModel {
                 MenuCommandItem::new(MenuCommand::Copy, context.can_copy),
                 MenuCommandItem::new(MenuCommand::Paste, context.can_paste),
             ],
-            [ContextMenuSection::new(ContextMenuSectionKind::TextEditing, [
-                MenuCommandItem::new(MenuCommand::Undo, context.can_undo),
-                MenuCommandItem::new(MenuCommand::Redo, context.can_redo),
-                MenuCommandItem::new(MenuCommand::SelectAll, context.can_select_all),
-            ])],
+            [ContextMenuSection::new(
+                ContextMenuSectionKind::TextEditing,
+                [
+                    MenuCommandItem::new(MenuCommand::Undo, context.can_undo),
+                    MenuCommandItem::new(MenuCommand::Redo, context.can_redo),
+                    MenuCommandItem::new(MenuCommand::SelectAll, context.can_select_all),
+                ],
+            )],
         )
     }
 
@@ -352,21 +377,40 @@ impl ContextMenuModel {
                 MenuCommandItem::new(MenuCommand::DeleteToTrash, context.can_delete),
             ],
             [
-                ContextMenuSection::new(ContextMenuSectionKind::Open, [
-                    MenuCommandItem::new(MenuCommand::Open, context.can_open),
-                    MenuCommandItem::new(MenuCommand::OpenWith, context.can_open_with),
-                ]),
-                ContextMenuSection::new(ContextMenuSectionKind::FileActions, [
-                    MenuCommandItem::new(MenuCommand::CopyPath, context.can_copy_path),
-                    MenuCommandItem::new(MenuCommand::PinToQuickAccess, context.can_pin_to_quick_access),
-                    MenuCommandItem::new(MenuCommand::CreateShortcut, context.can_create_shortcut),
-                    MenuCommandItem::new(MenuCommand::Print, context.can_print),
-                    MenuCommandItem::new(MenuCommand::OpenTerminalHere, context.can_open_terminal),
-                    MenuCommandItem::new(MenuCommand::CompressTo, context.can_compress),
-                ]),
-                ContextMenuSection::new(ContextMenuSectionKind::Properties, [
-                    MenuCommandItem::new(MenuCommand::Properties, context.can_show_properties),
-                ]),
+                ContextMenuSection::new(
+                    ContextMenuSectionKind::Open,
+                    [
+                        MenuCommandItem::new(MenuCommand::Open, context.can_open),
+                        MenuCommandItem::new(MenuCommand::OpenWith, context.can_open_with),
+                    ],
+                ),
+                ContextMenuSection::new(
+                    ContextMenuSectionKind::FileActions,
+                    [
+                        MenuCommandItem::new(MenuCommand::CopyPath, context.can_copy_path),
+                        MenuCommandItem::new(
+                            MenuCommand::PinToQuickAccess,
+                            context.can_pin_to_quick_access,
+                        ),
+                        MenuCommandItem::new(
+                            MenuCommand::CreateShortcut,
+                            context.can_create_shortcut,
+                        ),
+                        MenuCommandItem::new(MenuCommand::Print, context.can_print),
+                        MenuCommandItem::new(
+                            MenuCommand::OpenTerminalHere,
+                            context.can_open_terminal,
+                        ),
+                        MenuCommandItem::new(MenuCommand::CompressTo, context.can_compress),
+                    ],
+                ),
+                ContextMenuSection::new(
+                    ContextMenuSectionKind::Properties,
+                    [MenuCommandItem::new(
+                        MenuCommand::Properties,
+                        context.can_show_properties,
+                    )],
+                ),
             ],
         )
     }
@@ -383,18 +427,28 @@ impl ContextMenuModel {
                 MenuCommandItem::new(MenuCommand::DeleteToTrash, context.can_delete),
             ],
             [
-                ContextMenuSection::new(ContextMenuSectionKind::Open, [
-                    MenuCommandItem::new(MenuCommand::Open, context.can_open),
-                    MenuCommandItem::new(MenuCommand::OpenWith, context.can_open_with),
-                ]),
-                ContextMenuSection::new(ContextMenuSectionKind::ArchiveActions, [
-                    MenuCommandItem::new(MenuCommand::ExtractHere, context.can_extract),
-                    MenuCommandItem::new(MenuCommand::ExtractTo, context.can_extract),
-                    MenuCommandItem::new(MenuCommand::CopyPath, context.can_copy_path),
-                ]),
-                ContextMenuSection::new(ContextMenuSectionKind::Properties, [
-                    MenuCommandItem::new(MenuCommand::Properties, context.can_show_properties),
-                ]),
+                ContextMenuSection::new(
+                    ContextMenuSectionKind::Open,
+                    [
+                        MenuCommandItem::new(MenuCommand::Open, context.can_open),
+                        MenuCommandItem::new(MenuCommand::OpenWith, context.can_open_with),
+                    ],
+                ),
+                ContextMenuSection::new(
+                    ContextMenuSectionKind::ArchiveActions,
+                    [
+                        MenuCommandItem::new(MenuCommand::ExtractHere, context.can_extract),
+                        MenuCommandItem::new(MenuCommand::ExtractTo, context.can_extract),
+                        MenuCommandItem::new(MenuCommand::CopyPath, context.can_copy_path),
+                    ],
+                ),
+                ContextMenuSection::new(
+                    ContextMenuSectionKind::Properties,
+                    [MenuCommandItem::new(
+                        MenuCommand::Properties,
+                        context.can_show_properties,
+                    )],
+                ),
             ],
         )
     }
@@ -405,14 +459,21 @@ impl ContextMenuModel {
         Self::new(
             [MenuCommandItem::new(MenuCommand::Open, context.can_open)],
             [
-                ContextMenuSection::new(ContextMenuSectionKind::VolumeActions, [
-                    MenuCommandItem::new(MenuCommand::Share, context.can_share),
-                    MenuCommandItem::new(MenuCommand::EjectVolume, context.can_eject_volume),
-                    MenuCommandItem::new(MenuCommand::FormatVolume, context.can_format_volume),
-                ]),
-                ContextMenuSection::new(ContextMenuSectionKind::Properties, [
-                    MenuCommandItem::new(MenuCommand::Properties, context.can_show_properties),
-                ]),
+                ContextMenuSection::new(
+                    ContextMenuSectionKind::VolumeActions,
+                    [
+                        MenuCommandItem::new(MenuCommand::Share, context.can_share),
+                        MenuCommandItem::new(MenuCommand::EjectVolume, context.can_eject_volume),
+                        MenuCommandItem::new(MenuCommand::FormatVolume, context.can_format_volume),
+                    ],
+                ),
+                ContextMenuSection::new(
+                    ContextMenuSectionKind::Properties,
+                    [MenuCommandItem::new(
+                        MenuCommand::Properties,
+                        context.can_show_properties,
+                    )],
+                ),
             ],
         )
     }
@@ -421,24 +482,40 @@ impl ContextMenuModel {
         Self::new(
             [MenuCommandItem::new(MenuCommand::Paste, context.can_paste)],
             [
-                ContextMenuSection::new(ContextMenuSectionKind::SurfaceActions, [
-                    MenuCommandItem::new(MenuCommand::CreateFolder, true),
-                    MenuCommandItem::new(MenuCommand::OpenTerminalHere, context.can_open_terminal),
-                    MenuCommandItem::new(MenuCommand::Refresh, true),
-                ]),
-                ContextMenuSection::new(ContextMenuSectionKind::Properties, [
-                    MenuCommandItem::new(MenuCommand::Properties, context.can_show_properties),
-                ]),
+                ContextMenuSection::new(
+                    ContextMenuSectionKind::SurfaceActions,
+                    [
+                        MenuCommandItem::new(MenuCommand::CreateFolder, true),
+                        MenuCommandItem::new(
+                            MenuCommand::OpenTerminalHere,
+                            context.can_open_terminal,
+                        ),
+                        MenuCommandItem::new(MenuCommand::Refresh, true),
+                    ],
+                ),
+                ContextMenuSection::new(
+                    ContextMenuSectionKind::Properties,
+                    [MenuCommandItem::new(
+                        MenuCommand::Properties,
+                        context.can_show_properties,
+                    )],
+                ),
             ],
         )
     }
 
-    pub fn primary_items(&self) -> &[MenuCommandItem] { &self.primary_items }
+    pub fn primary_items(&self) -> &[MenuCommandItem] {
+        &self.primary_items
+    }
 
-    pub fn sections(&self) -> &[ContextMenuSection] { &self.sections }
+    pub fn sections(&self) -> &[ContextMenuSection] {
+        &self.sections
+    }
 
     /// Flattened compatibility view, preserving primary and section order.
-    pub fn items(&self) -> &[MenuCommandItem] { &self.items }
+    pub fn items(&self) -> &[MenuCommandItem] {
+        &self.items
+    }
 }
 
 /// Maximum number of commands accepted in one application context-menu request.
@@ -473,11 +550,18 @@ impl ApplicationContextMenuRequest {
             return Err(ApplicationContextMenuRequestError::TooManyCommands);
         }
         for (index, item) in items.iter().enumerate() {
-            if items[..index].iter().any(|previous| previous.command == item.command) {
+            if items[..index]
+                .iter()
+                .any(|previous| previous.command == item.command)
+            {
                 return Err(ApplicationContextMenuRequestError::DuplicateCommand);
             }
         }
-        Ok(Self { application, anchor, model })
+        Ok(Self {
+            application,
+            anchor,
+            model,
+        })
     }
 
     pub fn application(&self) -> &crate::application::ApplicationId {
@@ -512,10 +596,7 @@ pub struct ApplicationContextMenuInvocation {
 }
 
 impl ApplicationContextMenuInvocation {
-    pub fn new(
-        application: crate::application::ApplicationId,
-        command: MenuCommand,
-    ) -> Self {
+    pub fn new(application: crate::application::ApplicationId, command: MenuCommand) -> Self {
         Self {
             application,
             invocation: MenuCommandInvocation {

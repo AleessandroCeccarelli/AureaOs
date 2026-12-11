@@ -37,9 +37,7 @@ impl EffectiveHistoryPolicy {
             // accidentally activate storage during a later policy transition.
             persist_across_restarts: policy.enabled && policy.persist_across_restarts,
             maximum_entries: policy.maximum_entries.clamp(1, MAX_HISTORY_ENTRIES),
-            maximum_entry_bytes: policy
-                .maximum_entry_bytes
-                .clamp(1, MAX_HISTORY_ENTRY_BYTES),
+            maximum_entry_bytes: policy.maximum_entry_bytes.clamp(1, MAX_HISTORY_ENTRY_BYTES),
             retention_seconds: policy
                 .retention_seconds
                 .clamp(1, MAX_HISTORY_RETENTION_SECONDS),

@@ -10,8 +10,8 @@
 mod host_identity;
 
 pub use host_identity::{
-    AuthenticatedAureaIntelligenceHost, AureaIntelligenceHostVerifier,
-    AureaIntelligenceIdentityError, AureaIntelligencePeerCredentialProvider,
-    AureaIntelligencePeerCredentials, AuthenticatedAureaIntelligenceHostResolver,
+    AureaIntelligenceHostVerifier, AureaIntelligenceIdentityError,
+    AureaIntelligencePeerCredentialProvider, AureaIntelligencePeerCredentials,
+    AuthenticatedAureaIntelligenceHost, AuthenticatedAureaIntelligenceHostResolver,
     VerifiedAureaIntelligenceService,
 };

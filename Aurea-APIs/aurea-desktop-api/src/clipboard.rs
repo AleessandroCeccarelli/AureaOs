@@ -725,7 +725,10 @@ pub struct ClipboardWriteOffer {
 impl ClipboardWriteOffer {
     pub fn new(mime_types: Vec<ClipboardMimeType>) -> Result<Self, ClipboardError> {
         validate_mime_types(&mime_types)?;
-        Ok(Self { mime_types, classification: ClipboardContentClassification::General })
+        Ok(Self {
+            mime_types,
+            classification: ClipboardContentClassification::General,
+        })
     }
 
     /// Creates an offer with an explicit sensitivity classification.
@@ -734,7 +737,10 @@ impl ClipboardWriteOffer {
         classification: ClipboardContentClassification,
     ) -> Result<Self, ClipboardError> {
         validate_mime_types(&mime_types)?;
-        Ok(Self { mime_types, classification })
+        Ok(Self {
+            mime_types,
+            classification,
+        })
     }
 
     pub fn mime_types(&self) -> &[ClipboardMimeType] {

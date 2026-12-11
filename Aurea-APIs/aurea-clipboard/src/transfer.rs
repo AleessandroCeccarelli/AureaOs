@@ -31,4 +31,3 @@ impl Drop for ActiveTransferGuard {
             .remove(&self.id);
     }
 }
-
