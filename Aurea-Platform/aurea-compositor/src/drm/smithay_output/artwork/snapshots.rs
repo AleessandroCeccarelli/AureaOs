@@ -863,8 +863,8 @@ pub(super) fn overview_panel_snapshot(
         }
         DesktopPanelKind::PowerConfirmation => {
             use aurea_desktop_api::power::{PowerAction, PowerRequestState};
-            let foreground = [38, 48, 62];
-            let secondary = [82, 88, 98];
+            let foreground = primary_text;
+            let secondary = secondary_text;
             let (title, question, confirm_label) = match power_confirmation {
                 Some(request) => {
                     let (title, confirm_label) = match request.action {
@@ -929,7 +929,7 @@ pub(super) fn overview_panel_snapshot(
                 .is_some_and(|request| request.state == PowerRequestState::AwaitingConfirmation)
             {
                 fill_panel_rect(&mut pixels, 24, 119, 124, 151, accent);
-                fill_panel_rect(&mut pixels, 132, 119, 232, 151, [220, 220, 220, 255]);
+                fill_panel_rect(&mut pixels, 132, 119, 232, 151, elevated_surface);
                 draw_ui_text(
                     &mut pixels,
                     WIDTH,
@@ -938,7 +938,7 @@ pub(super) fn overview_panel_snapshot(
                     56,
                     139,
                     10.0,
-                    [255, 255, 255],
+                    accent_text,
                 )?;
                 draw_ui_text(
                     &mut pixels,
