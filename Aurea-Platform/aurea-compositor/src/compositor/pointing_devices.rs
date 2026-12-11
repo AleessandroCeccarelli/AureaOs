@@ -1,0 +1,137 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! pointing devices operations for AureaCompositor.
+
+use super::*;
+
+impl AureaCompositor {
+    pub fn pointing_devices(&self) -> &PointingDeviceService {
+        self.pointer_manager.devices()
+    }
+
+    /// Registers a discovered pointing device and reconciles its per-device preferences.
+    pub(crate) fn register_pointing_device(
+        &mut self,
+        descriptor: aurea_desktop_api::input::InputDeviceDescriptor,
+    ) -> bool {
+        let device_id = descriptor.id;
+        let is_tablet = descriptor.kind == aurea_desktop_api::input::InputDeviceKind::Tablet;
+        let persistent_id = descriptor.persistent_id.clone();
+
+        // libinput can re-announce a sysname after capability changes or
+        // physical replacement. A changed class or a conflicting stable
+        // hardware identity is a lifecycle boundary: release held state and
+        // discard the old device-scoped runtime preferences before reconnect.
+        let identity_changed = self
+            .pointer_manager
+            .devices()
+            .device(device_id)
+            .is_some_and(|current| {
+                current.kind != descriptor.kind
+                    || matches!(
+                        (&current.persistent_id, &descriptor.persistent_id),
+                        (Some(previous), Some(next)) if previous != next
+                    )
+                    || matches!(
+                        (current.vendor_id, descriptor.vendor_id),
+                        (Some(previous), Some(next)) if previous != next
+                    )
+                    || matches!(
+                        (current.product_id, descriptor.product_id),
+                        (Some(previous), Some(next)) if previous != next
+                    )
+            });
+        if identity_changed {
+            tracing::info!(
+                device_id = device_id.0,
+                new_kind = ?descriptor.kind,
+                "Pointing device identity or classification changed; resetting its runtime state"
+            );
+            self.disconnect_pointing_device(device_id);
+        }
+
+        if !self.pointer_manager.connect(descriptor) {
+            return false;
+        }
+        if is_tablet {
+            if let Some(identity) = persistent_id {
+                if let Some(profile) = self.tablet_profiles.get(&identity) {
+                    self.tablet_calibrations.set(device_id, profile);
+                }
+            }
+        }
+        true
+    }
+
+    /// Clears protocol state and unregisters a disconnected pointing device.
+    pub(crate) fn disconnect_pointing_device(
+        &mut self,
+        device: aurea_desktop_api::input::InputDeviceId,
+    ) -> bool {
+        // A physical unplug can happen while a mouse button or touchpad
+        // click is held. Deliver the seat-level release before the manager
+        // drops the device's pressed-button bookkeeping.
+        let time = smithay::utils::Clock::<smithay::utils::Monotonic>::new()
+            .now()
+            .as_millis();
+        self.release_pointer_buttons_for_device(device, time);
+        #[cfg(feature = "drm")]
+        self.clear_pointing_device_state(device, time);
+        #[cfg(not(feature = "drm"))]
+        self.remove_pointing_device_state(device);
+        self.pointer_manager.disconnect(device)
+    }
+
+    /// Assigns an absolute pointer-capable device to one enabled display.
+    pub fn assign_absolute_pointer_output(
+        &mut self,
+        device: aurea_desktop_api::input::InputDeviceId,
+        output: OutputId,
+    ) -> bool {
+        use aurea_desktop_api::input::{InputDeviceProvider, StandardInputCapability};
+        if !self
+            .pointer_manager
+            .devices()
+            .device(device)
+            .is_some_and(|descriptor| {
+                descriptor
+                    .capabilities
+                    .supports(StandardInputCapability::PointerMotion)
+            })
+            || !self
+                .output_manager
+                .registry()
+                .get(output)
+                .is_some_and(|display| display.is_enabled())
+        {
+            return false;
+        }
+        self.absolute_pointer_outputs.assign(device, output);
+        true
+    }
+
+    /// Removes an explicit absolute-pointer mapping; single-output fallback applies.
+    pub fn unassign_absolute_pointer_output(
+        &mut self,
+        device: aurea_desktop_api::input::InputDeviceId,
+    ) -> bool {
+        self.absolute_pointer_outputs.unassign(device)
+    }
+
+    /// Resolves the output without guessing on multi-monitor desktops.
+    pub fn absolute_pointer_output(
+        &self,
+        device: aurea_desktop_api::input::InputDeviceId,
+    ) -> Option<OutputId> {
+        let enabled = self
+            .output_manager
+            .registry()
+            .iter()
+            .filter(|output| output.is_enabled())
+            .map(|output| output.id());
+        self.absolute_pointer_outputs.resolve(device, enabled)
+    }
+}
