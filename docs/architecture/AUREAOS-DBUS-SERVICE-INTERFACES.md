@@ -203,8 +203,9 @@ Error messages must not disclose secrets, private credential metadata or another
 3. Implement the permission broker before exposing privileged service methods.
 4. Implement Notifications and Appearance read APIs.
 5. Connect Window Manager requests to compositor-owned window state.
-6. Implement browser-only passkey mediation after the browser trust channel and origin validation are defined.
-7. Implement the public Aurea Intelligence application API separately from its privileged host-to-system broker.
-8. Add service activation, lifecycle recovery, audit events and conformance tests.
+6. Implement the Desktop context-menu request/reply flow, including request ownership, unicast command delivery and compositor presentation.
+7. Implement browser-only passkey mediation after the browser trust channel and origin validation are defined.
+8. Implement the public Aurea Intelligence application API separately from its privileged host-to-system broker.
+9. Add service activation, lifecycle recovery, audit events and conformance tests.
 
 This document defines the first interface contract. It does not claim that any D-Bus name, object, method or service is currently available at runtime.
