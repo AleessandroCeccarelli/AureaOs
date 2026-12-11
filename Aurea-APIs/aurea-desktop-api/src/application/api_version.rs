@@ -4,7 +4,7 @@
 // Copyright (C) 2026 Alessandro Ceccarelli
 
 /// Current public application API contract version.
-pub const CURRENT_API_VERSION: ApiVersion = ApiVersion::new(1, 1);
+pub const CURRENT_API_VERSION: ApiVersion = ApiVersion::new(1, 2);
 
 /// Major/minor version declared by an application manifest.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
