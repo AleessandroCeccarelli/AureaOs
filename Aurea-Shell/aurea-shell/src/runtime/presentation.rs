@@ -1,0 +1,148 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Aurea Shell
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! presentation responsibilities for the Shell runtime.
+
+use super::*;
+
+    pub fn set_dock_presentation_style(&self, style: DockPresentationStyle) -> bool {
+        self.dock_presentation.set_style(style)
+    }
+
+    /// Changes the desktop theme and republishes the Dock's shared material.
+    pub fn set_desktop_theme(&mut self, theme: DesktopTheme) -> bool {
+        self.desktop.theme = theme;
+        self.publish_motion_policy();
+        self.publish_dock_style()
+    }
+
+    /// Applies the session accessibility preference to every Shell transition.
+    pub fn set_reduced_motion(&mut self, reduced: bool) -> bool {
+        if self.reduced_motion == reduced {
+            return false;
+        }
+        self.reduced_motion = reduced;
+        self.publish_motion_policy();
+        true
+    }
+
+    fn publish_motion_policy(&self) {
+        let scheme = match self.desktop.theme {
+            DesktopTheme::Light => ColorScheme::Light,
+            DesktopTheme::Dark => ColorScheme::Dark,
+        };
+        let entrance = resolve_motion(MotionRole::Entrance, scheme, self.reduced_motion)
+            .expect("canonical AureaOS entrance motion must resolve");
+        let exit = resolve_motion(MotionRole::Exit, scheme, self.reduced_motion)
+            .expect("canonical AureaOS exit motion must resolve");
+        let _ = self.dock_presentation.set_motion_policy(entrance, exit);
+    }
+
+    /// Changes the Dock visibility mode and republishes its presentation policy.
+    pub fn set_dock_mode(&mut self, mode: DockMode) -> bool {
+        self.desktop.dock.set_mode(mode);
+        if mode == DockMode::AutoHide {
+            self.dock_presentation.set_dock_visible(false);
+        } else {
+            self.dock_presentation.set_dock_visible(true);
+        }
+        self.publish_dock_style()
+    }
+
+    fn publish_dock_style(&self) -> bool {
+        let appearance = self.desktop.dock_appearance();
+        let mode = match self.desktop.dock.mode() {
+            DockMode::Intelligent => DockPresentationMode::Intelligent,
+            DockMode::AlwaysVisible => DockPresentationMode::AlwaysVisible,
+            DockMode::AutoHide => DockPresentationMode::AutoHide,
+        };
+        self.dock_presentation.set_style(DockPresentationStyle {
+            mode,
+            surface_rgb: appearance.surface_rgb,
+            surface_opacity: appearance.surface_opacity,
+            border_rgb: appearance.border_rgb,
+            text_rgb: appearance.text_rgb,
+            corner_radius: appearance.corner_radius,
+            surface_height: appearance.surface_height,
+            launcher_mark_size: appearance.launcher_mark_height,
+            launcher_mark_overhang: appearance.launcher_mark_overhang,
+            bottom_inset: appearance.bottom_inset,
+        })
+    }
+
+    /// Publishes the effective Night Light preference to the compositor.
+    ///
+    /// The scheduler supplies whether the selected schedule is currently
+    /// active. Manual mode ignores that value.
+    pub fn update_night_light(&mut self, schedule_active: bool) {
+        let adjustment = self.desktop.night_light.display_adjustment(schedule_active);
+        self.display_color.set_adjustment(adjustment);
+    }
+
+    /// Sets Night Light preferences and publishes the resulting display policy.
+    pub fn set_night_light(&mut self, state: NightLightState, schedule_active: bool) {
+        self.desktop.night_light = state;
+        self.update_night_light(schedule_active);
+    }
+
+    /// Requests a live profile update for one connected touchpad.
+    pub fn set_touchpad_settings(&self, device: InputDeviceId, settings: TouchpadSettings) -> bool {
+        self.touchpad_settings.set(device, settings).is_ok()
+    }
+
+    /// Requests a live profile update for one connected mouse.
+    pub fn set_pointer_settings(&self, device: InputDeviceId, settings: PointerSettings) -> bool {
+        self.pointer_settings.set(device, settings).is_ok()
+    }
+
+    /// Requests a live update to global desktop pointer behavior preferences.
+    pub fn set_desktop_pointer_behavior(&self, settings: DesktopPointerBehaviorSettings) -> bool {
+        self.desktop_pointer_behavior.set(settings).is_ok()
+    }
+
+    /// Publishes one workspace's tiling preferences to the compositor.
+    pub fn set_workspace_tiling_settings(
+        &self,
+        workspace: usize,
+        settings: WorkspaceTilingSettings,
+    ) -> bool {
+        self.tiling_settings.set_workspace(workspace, settings)
+    }
+
+    /// Returns the current tiling preferences for all workspaces.
+    pub fn workspace_tiling_settings(&self) -> [WorkspaceTilingSettings; 4] {
+        self.tiling_settings.snapshot()
+    }
+
+    /// Returns the independent Snap and per-workspace automatic-Tiling preferences.
+    pub fn window_management_preferences(
+        &self,
+    ) -> aurea_desktop_api::window_management::WindowManagementPreferences {
+        self.tiling_settings.window_management().snapshot()
+    }
+
+    /// Enables or disables explicit Snap placement helpers.
+    pub fn set_snap_enabled(&self, enabled: bool) {
+        self.tiling_settings
+            .window_management()
+            .set_snap_enabled(enabled);
+    }
+
+    /// Enables or disables automatic Tiling for one workspace without
+    /// changing its stored layout mode, axis, ratio or gap.
+    pub fn set_automatic_tiling_enabled(&self, workspace: usize, enabled: bool) -> bool {
+        self.tiling_settings
+            .window_management()
+            .set_automatic_tiling_enabled(workspace, enabled)
+    }
+
+    /// Returns the latest effective display adjustment.
+    pub fn display_color_adjustment(&self) -> DisplayColorAdjustment {
+        self.display_color.adjustment()
+    }
+
+    /// Starts the runtime and activates the desktop session.
+    ///
+    /// If session activation fails, the runtime lifecycle is rolled back.
