@@ -32,7 +32,7 @@ python3 -m venv "$WORK_ROOT/venv"
 "$WORK_ROOT/venv/bin/python" -m pip install -r "$APP_ROOT/requirements-build.txt"
 
 rm -rf "$APPDIR"
-mkdir -p "$APPDIR/usr/share/icons/hicolor/scalable/apps" "$DIST_ROOT"
+mkdir -p "$APPDIR/usr/share/icons/hicolor/scalable/apps" "$APPDIR/usr/share/applications" "$DIST_ROOT"
 
 (
   cd "$APP_ROOT"
