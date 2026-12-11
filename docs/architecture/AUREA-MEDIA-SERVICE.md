@@ -108,6 +108,12 @@ Do not silently remove useful codecs from a user's local system, but do not desc
 
 Applications must query the installed GStreamer registry and relevant system APIs rather than rely on a hard-coded promise that every codec is present. If a format cannot be decoded or encoded, the application should explain which capability is missing and offer a sensible fallback. Hardware acceleration is selected only when a compatible device/driver path is available; software decode remains the fallback where practical.
 
+## System control and future Aurea Intelligence integration
+
+Audio and video capabilities must remain available through their owning AureaOS services rather than through an AI-specific media path. Future Aurea Intelligence actions may request supported media-session controls or audio/video operations only through the typed, permission-controlled [AureaOS System Control Plane](AUREA-SYSTEM-CONTROL-PLANE.md). System volume/routing, playback-session control, microphone capture, video playback, camera capture and screen capture are distinct capabilities with separate authorization. PipeWire/WirePlumber remain the audio-routing foundation; GStreamer remains the selected media framework; Aurea Capture owns approved capture coordination. The compositor must not expose raw media devices or become an AI media-processing service.
+
+This is an architectural extension point only. Aurea Intelligence is not connected to media controls, and the media service does not currently provide the complete audio/video session API.
+
 ## Aurea Media crate boundary
 
 The existing `aurea-media` Rust crate currently provides bounded static-image decoding and owned RGBA8 output. It does not yet provide general video playback, audio decoding, editing, encoding, muxing or PipeWire integration.
