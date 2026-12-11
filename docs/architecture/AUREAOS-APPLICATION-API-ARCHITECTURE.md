@@ -169,6 +169,7 @@ The selected transport and method contracts are specified in [AureaOS D-Bus Serv
 
 Implemented:
 - application API version type and current version constant;
+- shared menu command identities, structured context-menu models, and bounded application context-menu request/invocation contracts bound to an authenticated application identity (type-level only);;
 - stable application ID validation;
 - capability and permission vocabulary;
 - serializable application manifest contract and validation;
