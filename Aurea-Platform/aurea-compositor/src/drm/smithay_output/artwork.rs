@@ -7,6 +7,14 @@
 
 use super::*;
 
+use std::path::PathBuf;
+
+use crate::desktop::{
+    desktop_icon_asset, desktop_item_geometries, fluent_settings_symbol_asset,
+    fluent_symbol_asset, launcher_power_action_asset, power_confirmation_symbol_asset,
+    DesktopTheme,
+};
+
 use aurea_desktop_api::{
     appearance::ColorScheme,
     desktop::{
