@@ -10,13 +10,13 @@ ClamAV library paths.
 ## Runtime layout
 
 - Engine and utilities: `/usr/libexec/aureaos/clamav/1.5.5/`
-- Configuration samples: `/etc/aurea-shield/clamav/`
+- Managed configuration: `/etc/aurea-shield/clamav/clamd.conf` and `freshclam.conf`
+- Service identities: `/usr/lib/sysusers.d/aurea-shield.conf`
+- Filesystem layout: `/usr/lib/tmpfiles.d/aurea-shield.conf`
 - Talos CVD trust anchor: `/usr/share/aurea-shield/clamav/certs/`
 - Intended database location: `/var/lib/aurea-shield/clamav/`
 
-The RPM does not create an updater service, scanner daemon, service account,
-or writable database directory yet. Those belong to the next integration
-step, after the runtime package has been built and inspected.
+The RPM provisions dedicated non-login service identities and the database/runtime directory ownership model. It still does not install or enable systemd service units; lifecycle, sandboxing, SELinux policy and the authenticated Rust broker remain AureaOS integration responsibilities.
 
 ## Source authentication and build dependencies
 
@@ -42,7 +42,8 @@ Talos fingerprint pin. The build script fails closed on a mismatch.
 ## Runtime package boundary
 
 The RPM intentionally contains only the private runtime executables,
-shared libraries, configuration samples and CVD trust material. Upstream
+shared libraries, managed ClamD/FreshClam configurations, sysusers/tmpfiles
+metadata and CVD trust material. Upstream
 systemd units are removed from the buildroot: Aurea Shield will define its
 own service identity, sandboxing, update policy and activation lifecycle.
 Development headers, static archives, manuals and HTML documentation are
@@ -63,7 +64,7 @@ on the host.
 
 ## Runtime integration design
 
-The approved service, identity, filesystem-permission, detached-signature and private-IPC boundaries are documented in [Aurea Shield — ClamAV Runtime Integration](../../docs/architecture/AUREA-SHIELD-CLAMAV-RUNTIME.md). The current RPM still contains upstream sample configurations only; they are not production service configurations. Do not start `clamd` or `freshclam` until AureaOS-owned root-managed configurations, dedicated service identities, database ownership, SELinux policy and systemd sandboxing are implemented and reviewed.
+The approved service, identity, filesystem-permission, detached-signature and private-IPC boundaries are documented in [Aurea Shield — ClamAV Runtime Integration](../../docs/architecture/AUREA-SHIELD-CLAMAV-RUNTIME.md). The RPM now replaces upstream sample files with explicit root-managed configurations and provisions dedicated service identities and directory ownership. Do not start `clamd` or `freshclam` until AureaOS-owned service units, FreshClam replacement-mode verification, SELinux policy, systemd sandboxing and the broker boundary are implemented and reviewed.
 
 ## Scope and next gate
 
