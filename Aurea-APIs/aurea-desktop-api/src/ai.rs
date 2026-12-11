@@ -200,6 +200,7 @@ pub enum AiContractError {
     EmptyInput, InputTooLarge, InvalidOutputLimit, InvalidDeadline,
     InvalidActionId, InvalidActionSchema, TooManyActions, DuplicateAction,
     InvalidTaskDeclaration,
+    DuplicateTask,
 }
 
 /// Primitive argument types supported by the first version of the app-action schema.
@@ -223,10 +224,23 @@ pub struct AiActionDescriptor {
     pub id: String,
     pub title: String,
     pub description: String,
+    pub schema_version: u16,
+    pub risk: AiActionRisk,
     pub parameters: Vec<AiActionParameter>,
     pub requires_confirmation: bool,
     pub is_reversible: bool,
     pub timeout_millis: u32,
+}
+
+/// Risk category used for presentation and policy selection. The broker may
+/// always impose stricter confirmation requirements than this declaration.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum AiActionRisk {
+    ReadOnly,
+    ReversibleChange,
+    ExternalSideEffect,
+    SensitiveOrDestructive,
 }
 
 pub const MAX_AI_ACTIONS_PER_APP: usize = 32;
@@ -237,7 +251,7 @@ impl AiActionDescriptor {
         validate_identifier(&self.id).map_err(|_| AiContractError::InvalidActionId)?;
         validate_label(&self.title).map_err(|_| AiContractError::InvalidActionSchema)?;
         validate_label(&self.description).map_err(|_| AiContractError::InvalidActionSchema)?;
-        if self.parameters.len() > MAX_AI_ACTION_PARAMETERS || self.timeout_millis == 0
+        if self.schema_version == 0 || self.parameters.len() > MAX_AI_ACTION_PARAMETERS || self.timeout_millis == 0
             || self.timeout_millis > 120_000 {
             return Err(AiContractError::InvalidActionSchema);
         }
@@ -296,8 +310,13 @@ fn validate_label(value: &str) -> Result<(), AiContractError> {
 pub fn validate_ai_declaration(
     declaration: &AiApplicationDeclaration,
 ) -> Result<(), AiContractError> {
-    if declaration.requested_tasks.is_empty() {
+    if declaration.requested_tasks.is_empty() && declaration.actions.is_empty() {
         return Err(AiContractError::InvalidTaskDeclaration);
+    }
+    for (index, task) in declaration.requested_tasks.iter().enumerate() {
+        if declaration.requested_tasks[..index].contains(task) {
+            return Err(AiContractError::DuplicateTask);
+        }
     }
     if declaration.actions.len() > MAX_AI_ACTIONS_PER_APP {
         return Err(AiContractError::TooManyActions);
@@ -331,7 +350,17 @@ pub enum AiRequestDisposition {
 /// cannot provide their own application identity or permission grants.
 pub trait AiClient: Send + Sync {
     fn submit(&self, request: AiRequest) -> Result<AiRequestDisposition, AiClientError>;
+    fn subscribe(&self, request_id: &AiRequestId) -> Result<Box<dyn AiEventStream>, AiClientError>;
     fn cancel(&self, request_id: &AiRequestId) -> Result<(), AiClientError>;
+}
+
+/// Per-request event stream. Implementations must enforce bounded queues and
+/// terminate the stream on completion, cancellation or connection loss.
+pub trait AiEventStream: Send {
+    fn next_event(
+        &mut self,
+        timeout: std::time::Duration,
+    ) -> Result<Option<AiEvent>, AiClientError>;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
