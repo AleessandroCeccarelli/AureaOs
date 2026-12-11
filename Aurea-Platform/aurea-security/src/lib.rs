@@ -11,8 +11,10 @@
 //! key material must be supplied by a separately reviewed platform adapter.
 
 mod aead;
+mod clamd;
 
 pub use aead::{KeyMaterialProvider, XChaCha20Poly1305Provider};
+pub use clamd::{ClamdClient, ClamdClientError};
 
 #[cfg(test)]
 mod tests;
