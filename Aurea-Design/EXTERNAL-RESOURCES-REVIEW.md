@@ -2,7 +2,11 @@
 
 # External Resources Review
 
-This document tracks third-party resources that may help AureaOS. It is a research register, not an approval to import assets. The directory `external-resources/` is intentionally kept empty until a concrete resource has passed review.
+This document tracks third-party resources that may help AureaOS. It is a research register, not an approval to import assets. The directory `external-resources/` is reserved for material awaiting review; it is not an approved runtime asset collection.
+
+## Existing unclassified material
+
+The current repository tree contains `external-resources/87126BA7-D698-4610-9AAC-00510AE16E32.png` (2,155,498 bytes). Its creator, source, license, purpose and modification history are not established by the available repository documentation. The earlier statement that this directory was empty is therefore obsolete. Keep this file out of runtime packaging until its provenance and redistribution rights are established. Do not delete or relabel it based only on its opaque filename. Track the resolution in [the Asset Register](ASSET-REGISTER.md).
 
 ## Selection principles
 
