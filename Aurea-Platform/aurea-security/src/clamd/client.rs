@@ -72,10 +72,6 @@ impl From<io::Error> for ClamdClientError {
     }
 }
 
-/// Trusted broker boundary that resolves an opaque handle to a read-only FD.
-///
-/// Implementations must enforce caller authorization and object access policy;
-/// the handle is not a bearer capability and must be scoped to the request.
 /// Kernel-authenticated identity of the peer on the trusted local IPC channel.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ScanPeerIdentity {
@@ -96,11 +92,23 @@ impl ScanPeerIdentity {
         })
     }
 
-    pub const fn pid(self) -> i32 { self.pid }
-    pub const fn uid(self) -> u32 { self.uid }
-    pub const fn gid(self) -> u32 { self.gid }
+    pub const fn pid(self) -> i32 {
+        self.pid
+    }
+
+    pub const fn uid(self) -> u32 {
+        self.uid
+    }
+
+    pub const fn gid(self) -> u32 {
+        self.gid
+    }
 }
 
+/// Trusted broker boundary that resolves an opaque handle to a read-only FD.
+///
+/// Implementations must enforce caller authorization and object access policy;
+/// handles are bound to the exact authenticated peer identity.
 pub trait ScanObjectResolver: Send + Sync {
     fn resolve_readonly(
         &self,
@@ -158,7 +166,10 @@ impl ClamdClient {
     ) -> Result<ScanResult, ClamdClientError> {
         let access_flags = fcntl(file, FcntlArg::F_GETFL)
             .map_err(ClamdClientError::Metadata)?;
-        if access_flags & 0b11 != 0 || OFlag::from_bits_truncate(access_flags).contains(OFlag::O_PATH) {
+        if access_flags & 0b11 != 0 {
+            return Err(ClamdClientError::WritableDescriptor);
+        }
+        if OFlag::from_bits_truncate(access_flags).contains(OFlag::O_PATH) {
             return Err(ClamdClientError::WritableDescriptor);
         }
 
