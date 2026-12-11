@@ -19,9 +19,12 @@ use std::{
 use aurea_desktop_api::security::{
     ScanIncompleteReason, ScanObjectHandle, ScanRequest, ScanResult, ScanVerdict,
 };
-use nix::sys::{
+use nix::{
+    fcntl::{FcntlArg, fcntl},
+    sys::{
     socket::{ControlMessage, MsgFlags, sendmsg},
     stat::{SFlag, fstat},
+    },
 };
 
 use super::protocol::{
@@ -38,6 +41,7 @@ pub enum ClamdClientError {
     Metadata(nix::errno::Errno),
     Protocol(ClamdProtocolError),
     DescriptorNotSent,
+    WritableDescriptor,
 }
 
 impl std::fmt::Display for ClamdClientError {
@@ -49,6 +53,7 @@ impl std::fmt::Display for ClamdClientError {
             Self::Metadata(error) => write!(formatter, "scan descriptor metadata unavailable: {error}"),
             Self::Protocol(error) => write!(formatter, "ClamD protocol failure: {error:?}"),
             Self::DescriptorNotSent => formatter.write_str("ClamD did not accept the descriptor message"),
+            Self::WritableDescriptor => formatter.write_str("scan object resolver returned a writable descriptor"),
         }
     }
 }
@@ -103,6 +108,12 @@ impl ClamdClient {
         request: &ScanRequest,
         file: BorrowedFd<'_>,
     ) -> Result<ScanResult, ClamdClientError> {
+        let access_flags = fcntl(file.as_raw_fd(), FcntlArg::F_GETFL)
+            .map_err(ClamdClientError::Metadata)?;
+        if access_flags & 0b11 != 0 {
+            return Err(ClamdClientError::WritableDescriptor);
+        }
+
         let metadata = fstat(file.as_raw_fd()).map_err(ClamdClientError::Metadata)?;
         if !SFlag::from_bits_truncate(metadata.st_mode).contains(SFlag::S_IFREG) {
             return Ok(ScanResult::new(
