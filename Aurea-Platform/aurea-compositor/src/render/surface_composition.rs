@@ -5,7 +5,19 @@
 
 //! Wayland surface-tree composition, hit testing and buffer snapshot ordering.
 
+use std::{collections::HashMap, sync::Arc};
+
 use super::*;
+use crate::render::shm_buffer::ShmBufferSnapshot;
+use super::surface_tree::{collect_surface_tree_ids, collect_surface_tree_snapshots};
+use smithay::{
+    backend::renderer::{
+        ImportAll, Renderer,
+        element::{Kind, surface::{WaylandSurfaceRenderElement, render_elements_from_surface_tree}},
+    },
+    desktop::{PopupManager, WindowSurfaceType, utils::under_from_surface_tree},
+    utils::Physical,
+};
 
 impl<'a> RenderScene<'a> {
     /// Builds bounded previews from committed SHM buffers in mapped
