@@ -10,14 +10,14 @@
 
 use std::{
     io::{self, IoSlice, Read, Write},
-    os::fd::{AsRawFd, BorrowedFd},
+    os::fd::{AsFd, AsRawFd, BorrowedFd, OwnedFd},
     os::unix::net::UnixStream,
     path::{Path, PathBuf},
     time::Duration,
 };
 
 use aurea_desktop_api::security::{
-    ScanIncompleteReason, ScanRequest, ScanResult, ScanVerdict,
+    ScanIncompleteReason, ScanObjectHandle, ScanRequest, ScanResult, ScanVerdict,
 };
 use nix::sys::{
     socket::{ControlMessage, MsgFlags, sendmsg},
@@ -33,6 +33,7 @@ use super::protocol::{
 #[derive(Debug)]
 pub enum ClamdClientError {
     Io(io::Error),
+    Resolver(io::Error),
     Ancillary(nix::errno::Errno),
     Metadata(nix::errno::Errno),
     Protocol(ProtocolError),
@@ -43,6 +44,7 @@ impl std::fmt::Display for ClamdClientError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Io(error) => write!(formatter, "ClamD I/O failure: {error}"),
+            Self::Resolver(error) => write!(formatter, "scan object resolution failed: {error}"),
             Self::Ancillary(error) => write!(formatter, "ClamD descriptor transfer failed: {error}"),
             Self::Metadata(error) => write!(formatter, "scan descriptor metadata unavailable: {error}"),
             Self::Protocol(error) => write!(formatter, "ClamD protocol failure: {error:?}"),
@@ -59,6 +61,14 @@ impl From<io::Error> for ClamdClientError {
     }
 }
 
+/// Trusted broker boundary that resolves an opaque handle to a read-only FD.
+///
+/// Implementations must enforce caller authorization and object access policy;
+/// the handle is not a bearer capability and must be scoped to the request.
+pub trait ScanObjectResolver: Send + Sync {
+    fn resolve_readonly(&self, object: ScanObjectHandle) -> io::Result<OwnedFd>;
+}
+
 /// ClamD client bound to one local Unix socket.
 #[derive(Debug, Clone)]
 pub struct ClamdClient {
@@ -72,12 +82,23 @@ impl ClamdClient {
         }
     }
 
-    /// Scans one already-open read-only file descriptor.
+    /// Resolves the request's opaque object handle and scans its read-only FD.
     ///
     /// FILDES is mandatory. The client probes VERSIONCOMMANDS on every
     /// connection and refuses path-based fallback if descriptor passing is
-    /// unavailable. The daemon response is correlated to request.id.
-    pub fn scan_fd(
+    /// unavailable. The daemon response is correlated to the request ID.
+    pub fn scan(
+        &self,
+        request: &ScanRequest,
+        resolver: &dyn ScanObjectResolver,
+    ) -> Result<ScanResult, ClamdClientError> {
+        let file = resolver
+            .resolve_readonly(request.object())
+            .map_err(ClamdClientError::Resolver)?;
+        self.scan_fd(request, file.as_fd())
+    }
+
+    fn scan_fd(
         &self,
         request: &ScanRequest,
         file: BorrowedFd<'_>,
