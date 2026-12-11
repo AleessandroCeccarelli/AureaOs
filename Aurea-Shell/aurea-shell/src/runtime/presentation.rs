@@ -7,6 +7,7 @@
 
 use super::*;
 
+impl ShellRuntime {
     pub fn set_dock_presentation_style(&self, style: DockPresentationStyle) -> bool {
         self.dock_presentation.set_style(style)
     }
@@ -142,7 +143,4 @@ use super::*;
     pub fn display_color_adjustment(&self) -> DisplayColorAdjustment {
         self.display_color.adjustment()
     }
-
-    /// Starts the runtime and activates the desktop session.
-    ///
-    /// If session activation fails, the runtime lifecycle is rolled back.
+}
