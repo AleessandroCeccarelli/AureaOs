@@ -44,6 +44,38 @@ pub(super) fn fluent_settings_symbol_asset(
     }
 }
 
+/// Resolves any retained Fluent semantic symbol to its generated RGBA8 runtime asset.
+pub(super) fn fluent_symbol_asset(
+    symbol: aurea_human_interfaces::SymbolName,
+    variant: aurea_human_interfaces::SymbolVariant,
+    theme: DesktopTheme,
+    output_scale: f64,
+) -> DesktopIconAssetDescriptor {
+    let source = symbol.source(variant);
+    let source_filename = source
+        .source_path
+        .rsplit('/')
+        .next()
+        .and_then(|filename| filename.strip_suffix(".svg"))
+        .unwrap_or("invalid-symbol");
+    let (theme_name, asset_id) = match theme {
+        DesktopTheme::Light => ("light", source.source_path),
+        DesktopTheme::Dark => ("dark", source.source_path),
+    };
+    let pixel_size = match output_scale {
+        scale if !scale.is_finite() || scale <= 1.0 => 24,
+        scale if scale <= 1.5 => 36,
+        scale if scale <= 2.0 => 48,
+        _ => 72,
+    };
+    DesktopIconAssetDescriptor {
+        key: DesktopIconTextureKey { asset_id, revision: 1, pixel_size },
+        relative_path: format!(
+            "symbols/generated/fluent-ui/{source_filename}-{theme_name}-{pixel_size}.rgba"
+        ),
+    }
+}
+
 /// Resolves one language-neutral Launcher power symbol for theme and output density.
 pub(super) fn launcher_power_action_asset(
     action: PowerAction,

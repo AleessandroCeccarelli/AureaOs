@@ -28,3 +28,20 @@ Keep the source subset curated by concrete shell and application requirements; d
 
 
 Window caption controls now include semantic mappings for `window-minimize` (Fluent Subtract), `window-maximize` (Fluent Maximize), `window-restore` (Fluent Window) and `window-close` (Fluent Dismiss). The missing Subtract Regular/Filled SVG sources were added from Microsoft's Fluent UI System Icons repository and retain their upstream filenames and MIT provenance.
+
+
+## Generated runtime assets
+
+The compositor consumes bounded, premultiplied RGBA8 snapshots; it does not parse SVG
+at runtime. `tools/assets/render-fluent-symbols.sh` converts the retained Fluent
+source subset into light/dark assets at 24, 36, 48 and 72 px. The conversion is a
+build/asset-authoring step using `rsvg-convert`; no SVG interpreter or foreign
+runtime bridge is added to AureaOS.
+
+The compositor's shared asset descriptor resolves a `SymbolName`, Regular/Filled
+variant, theme and output scale to the corresponding generated asset identity and
+relative path. Applications continue to request semantic names from Human Interfaces;
+they must not construct paths or depend on Fluent filenames. The generated files
+must be included by the system asset packaging step before this descriptor can load
+them. This is an asset pipeline foundation, not a claim that every menu renderer is
+already drawing these symbols.
