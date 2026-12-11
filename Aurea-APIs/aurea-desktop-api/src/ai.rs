@@ -287,6 +287,36 @@ pub struct AiActionProposal {
     pub explanation: String,
 }
 
+impl AiActionProposal {
+    /// Checks model-produced arguments against the installed app-owned schema.
+    /// This is structural validation only; the app must still authorize intent,
+    /// permissions and side effects before executing the action.
+    pub fn validate_against(&self, descriptor: &AiActionDescriptor) -> Result<(), AiContractError> {
+        if self.action_id != descriptor.id || self.arguments.len() > descriptor.parameters.len()
+            || self.explanation.trim().is_empty() || self.explanation.len() > 512
+            || self.explanation.chars().any(char::is_control) {
+            return Err(AiContractError::InvalidActionSchema);
+        }
+        for (index, argument) in self.arguments.iter().enumerate() {
+            if self.arguments[..index].iter().any(|item| item.name == argument.name) {
+                return Err(AiContractError::InvalidActionSchema);
+            }
+            let parameter = descriptor.parameters.iter()
+                .find(|parameter| parameter.name == argument.name)
+                .ok_or(AiContractError::InvalidActionSchema)?;
+            if !action_value_matches(&argument.value, parameter.value_type, parameter.max_length) {
+                return Err(AiContractError::InvalidActionSchema);
+            }
+        }
+        for parameter in &descriptor.parameters {
+            if parameter.required && !self.arguments.iter().any(|item| item.name == parameter.name) {
+                return Err(AiContractError::InvalidActionSchema);
+            }
+        }
+        Ok(())
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AiActionArgument {
     pub name: String,
@@ -501,6 +531,18 @@ pub struct AiContextQuery {
     pub max_results: u16,
 }
 
+impl AiContextQuery {
+    pub fn validate_against(&self, descriptor: &AiContextProviderDescriptor) -> Result<(), AiContractError> {
+        if self.provider_id != descriptor.id
+            || !descriptor.entities.iter().any(|entity| entity.entity_type == self.entity_type)
+            || self.query.len() > 512 || self.query.chars().any(char::is_control)
+            || self.max_results == 0 || self.max_results > descriptor.max_results {
+            return Err(AiContractError::InvalidContextProvider);
+        }
+        Ok(())
+    }
+}
+
 /// A structured entity returned by the owning application.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AiContextEntity {
@@ -509,8 +551,49 @@ pub struct AiContextEntity {
     pub fields: Vec<AiActionArgument>,
 }
 
+impl AiContextEntity {
+    pub fn validate_against(&self, descriptor: &AiEntityDescriptor) -> Result<(), AiContractError> {
+        if self.entity_type != descriptor.entity_type || self.fields.len() > descriptor.fields.len()
+            || self.display_label.trim().is_empty() || self.display_label.len() > 512
+            || self.display_label.chars().any(char::is_control) {
+            return Err(AiContractError::InvalidContextProvider);
+        }
+        for (index, field) in self.fields.iter().enumerate() {
+            if self.fields[..index].iter().any(|item| item.name == field.name) {
+                return Err(AiContractError::InvalidContextProvider);
+            }
+            let expected = descriptor.fields.iter().find(|item| item.name == field.name)
+                .ok_or(AiContractError::InvalidContextProvider)?;
+            if !action_value_matches(&field.value, expected.value_type, None) {
+                return Err(AiContractError::InvalidContextProvider);
+            }
+        }
+        Ok(())
+    }
+}
+
 /// Application-owned context query boundary. The app must enforce its own
 /// access controls and return only fields authorized for this exact query.
 pub trait AiContextProvider: Send + Sync {
     fn query(&self, query: AiContextQuery) -> Result<Vec<AiContextEntity>, AiClientError>;
+}
+
+
+fn action_value_matches(
+    value: &AiActionValue,
+    expected: AiActionValueType,
+    max_length: Option<u16>,
+) -> bool {
+    match (value, expected) {
+        (AiActionValue::Text(value), AiActionValueType::Text) => {
+            !value.chars().any(char::is_control)
+                && max_length.is_none_or(|limit| value.len() <= usize::from(limit))
+        }
+        (AiActionValue::Integer(_), AiActionValueType::Integer) => true,
+        (AiActionValue::Number(value), AiActionValueType::Number) => {
+            value.len() <= 64 && value.parse::<f64>().is_ok_and(f64::is_finite)
+        }
+        (AiActionValue::Boolean(_), AiActionValueType::Boolean) => true,
+        _ => false,
+    }
 }
