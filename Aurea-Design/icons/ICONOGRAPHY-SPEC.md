@@ -5,6 +5,8 @@
 
 Define one predictable icon system across the desktop, Launcher, Dock, panels, menus and applications. Application identity is expressed by the application's own recognizable symbol—never by a system-imposed geometric container. The visual discipline is clarity, optical balance, clean transparency and consistent sizing.
 
+This is a system priority, not an optional app-design preference. The authoritative runtime contract is [Icon Presentation Contract](../../docs/human-interfaces/ICON-PRESENTATION-CONTRACT.md), exposed by `aurea_desktop_api::icons` and owned at runtime by Human Interfaces.
+
 ## 1. Two distinct icon families
 
 ### Application identity marks
