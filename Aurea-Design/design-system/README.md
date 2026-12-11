@@ -6,6 +6,8 @@ The evolving design-system specification for AureaOS visual tokens, shared compo
 
 ## Authority and boundaries
 
+- [Visual Consistency and App Integration](../VISUAL-CONSISTENCY-AND-APP-INTEGRATION.md) defines the system-wide visual contract, runtime ownership, app compatibility tiers and the shared integration/refactoring sequence.
+
 - `tokens/index.css` is the sole source of CSS design values, including light and dark themes.
 - `../themes/` contains compatibility wrappers only; it must not define a competing palette.
 - [Desktop Experience](../DESKTOP-EXPERIENCE-SPEC.md) owns the overall desktop and shell experience.
