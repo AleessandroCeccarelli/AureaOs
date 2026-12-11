@@ -517,12 +517,8 @@ pub(super) fn overview_panel_snapshot(
         }
         DesktopPanelKind::SystemSettings => {
             let foreground = primary_text;
-            let surface = match theme {
-                _ => panel_surface,
-            };
-            let border = match theme {
-                _ => subtle_border,
-            };
+            let surface = panel_surface;
+            let border = subtle_border;
             fill_panel_rect(&mut pixels, 92, 48, 230, 82, surface);
             fill_panel_rect(&mut pixels, 92, 88, 230, 122, surface);
             fill_panel_rect(&mut pixels, 168, 58, 230, 82, border);
