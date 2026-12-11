@@ -6,6 +6,10 @@
 
 Approved product direction and implementation contract. This document defines integration boundaries; it does not claim that a provider, speech engine, OCR pipeline or graphical AI surface is implemented.
 
+## Third-party application integration
+
+Aurea Intelligence is intended to be available to authorized third-party applications through the public, provider-neutral AureaOS API. Applications may submit bounded, user-authorized inference requests and may optionally publish typed app-owned actions and context providers for system experiences. They never receive the trusted host identity, provider credentials or privileged system-control channel. The complete developer API, capability model, macOS/Windows research and EU privacy requirements are defined in [Aurea Intelligence — Third-Party Developer API and Permission Model](AUREA-INTELLIGENCE-THIRD-PARTY-DEVELOPER-API.md).
+
 ## Product direction
 
 **Aurea Intelligence is not itself an AI model. It is the intended stable system integration point (host/runtime contract) into which AI provider modules may be installed.** Its planned job is to connect the operating system and its applications to whichever AI module the user configures, while keeping the same system APIs, permissions, context rules and user experience. This describes the target architecture, not an implemented host/runtime.
