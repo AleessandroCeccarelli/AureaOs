@@ -194,6 +194,92 @@ pub struct ClipboardSnapshot {
     pub write_permission: ClipboardPermission,
 }
 
+/// Stable identity for one retained clipboard-history item.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct ClipboardHistoryEntryId(u64);
+
+impl ClipboardHistoryEntryId {
+    /// Creates an ID assigned by the trusted history service.
+    pub fn from_service(value: u64) -> Self {
+        Self(value)
+    }
+
+    pub fn value(self) -> u64 {
+        self.0
+    }
+}
+
+/// Content classification used to decide whether an offer may enter history.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ClipboardContentClassification {
+    /// Ordinary user content; still subject to size and MIME policy.
+    #[default]
+    General,
+    /// Sensitive content that must never be retained in history.
+    Sensitive,
+    /// One-time content that must be discarded after the current selection.
+    Ephemeral,
+}
+
+/// User-configurable history policy. The service must clamp values to its
+/// platform safety limits and must never persist Sensitive or Ephemeral items.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ClipboardHistoryPolicy {
+    pub enabled: bool,
+    pub persist_across_restarts: bool,
+    pub maximum_entries: u16,
+    pub maximum_entry_bytes: u64,
+    pub retention_seconds: u64,
+}
+
+/// Metadata returned to authorized history clients. Payload bytes and native
+/// source handles are deliberately excluded from list results.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ClipboardHistoryEntry {
+    pub id: ClipboardHistoryEntryId,
+    pub created_at_unix_millis: u64,
+    pub mime_types: Vec<ClipboardMimeType>,
+    pub content_bytes: u64,
+    pub text_preview: Option<String>,
+}
+
+/// Bounded pagination request for clipboard history.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ClipboardHistoryQuery {
+    pub before: Option<ClipboardHistoryEntryId>,
+    pub limit: u16,
+}
+
+/// Application-facing clipboard contract. Implementations must authorize each
+/// operation against the caller's application identity and declared capability.
+/// This interface is distinct from the trusted in-process ClipboardProvider.
+pub trait ApplicationClipboard: Send + Sync {
+    /// Returns metadata for the current selection without exposing payload bytes.
+    fn current(&self) -> Result<Option<ClipboardOffer>, ClipboardError>;
+
+    /// Reads one MIME representation of the current selection.
+    fn read_current(
+        &self,
+        mime_type: &ClipboardMimeType,
+    ) -> Result<ClipboardReadStream, ClipboardError>;
+
+    /// Lists bounded, non-sensitive history metadata.
+    fn history(
+        &self,
+        query: ClipboardHistoryQuery,
+    ) -> Result<Vec<ClipboardHistoryEntry>, ClipboardError>;
+
+    /// Reads one retained representation after rechecking history permission.
+    fn read_history(
+        &self,
+        entry: ClipboardHistoryEntryId,
+        mime_type: &ClipboardMimeType,
+    ) -> Result<ClipboardReadStream, ClipboardError>;
+
+    /// Clears retained history. Does not alter the current clipboard selection.
+    fn clear_history(&self) -> Result<(), ClipboardError>;
+}
+
 /// Typed failures shared by clipboard clients and providers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ClipboardError {
