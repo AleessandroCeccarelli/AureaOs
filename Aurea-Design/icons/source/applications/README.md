@@ -6,7 +6,7 @@ Original AureaOS application icon masters live here. Keep one focused source fil
 
 ## Variant contract
 
-Each approved first-party application has one canonical standalone identity mark: `<application>-symbol.svg`. New UI surfaces use this symbol, not a pre-composed tile. Existing `<application>-icon.svg` files are retained as legacy/source artwork until each app's assets are reviewed; they are not the default runtime choice. A symbol may contain its own intentional silhouette (such as Aurea Terminal's black circle), but no additional square tile or frame. Keep the mark's identity, proportions and color treatment consistent across surfaces. Do not substitute generic Fluent glyphs for application identities; Fluent UI System Icons remain the separate system/interface-glyph family.
+Each approved first-party application has one canonical symbol identity with theme-specific artwork variants. Light and Dark variants preserve the same symbol, silhouette, geometry and optical bounds while making only approved contrast adjustments. New UI surfaces use the standalone symbol, never a pre-composed tile. Existing `<application>-icon.svg` files are legacy artwork and are not selected by runtime surfaces. No enclosing circle, square, tile, plate or frame is permitted. Do not substitute generic Fluent glyphs for application identities; Fluent UI System Icons remain the separate system/interface-glyph family.
 
 ## Approved application inventory
 
@@ -43,10 +43,11 @@ Each approved first-party application has one canonical standalone identity mark
 
 ### Aurea Terminal
 
-- `aurea-terminal-icon.svg` — solid black circular tile with the classic white terminal prompt chevron and underscore, without an outer border or decorative frame.
-- `aurea-terminal-symbol.svg` — canonical black circular mark with a white prompt chevron and underscore, on a transparent canvas.
-- Both masters use a 1024 × 1024 viewBox and are self-contained SVGs without external image dependencies.
-- The monochrome black-and-white identity is intentionally distinct from the dimensional blue/cyan treatment used by the other application icons.
+- `aurea-terminal-icon.svg` — deprecated legacy circular artwork; never use it in the runtime.
+- `aurea-terminal-symbol.svg` — Light variant: black terminal prompt chevron and command cursor on a transparent canvas.
+- `aurea-terminal-symbol-dark.svg` — Dark variant: the same prompt geometry in white on a transparent canvas.
+- Both active symbol variants use a 1024 × 1024 viewBox and are self-contained SVGs without external image dependencies.
+- The mark contains only the prompt symbol; there is no enclosing circle or other backing shape.
 
 ## Retained but not an approved standalone application
 
@@ -54,7 +55,7 @@ Aurea Update is a system update function exposed through Settings, not a separat
 
 ## Shared artwork direction
 
-Application identity is symbol-first and surface-independent. Do not force all applications into one illustration style or add a shared tile: preserve each app's recognizable mark while enforcing common canvas, optical balance, alignment and density rules. New/revised marks must remain legible at their smallest intended size and use the shared contract in `../ICONOGRAPHY-SPEC.md`.
+Application identity is symbol-first and surface-independent. Do not force all applications into one illustration style or add a shared tile: preserve each app's recognizable mark while enforcing common canvas, optical balance, alignment and density rules. New/revised marks must remain legible at their smallest intended size and use the shared contract in `../ICONOGRAPHY-SPEC.md` and the [Aurea Adaptive Icon Bundle](../../../../docs/human-interfaces/AUREA-ICON-FORMAT.md).
 
 ## Source and runtime rules
 
