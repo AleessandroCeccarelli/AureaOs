@@ -120,9 +120,9 @@ mod tests {
             (3.0, 192),
         ];
         for (scale, expected_size) in cases {
-            let symbol = super::aurea_terminal_application_symbol_asset(scale);
-            assert_eq!(symbol.key.asset_id, "application:aurea-terminal:symbol");
-            assert_eq!(symbol.key.revision, 3);
+            let symbol = super::aurea_terminal_application_symbol_asset(DesktopTheme::Light, scale);
+            assert_eq!(symbol.key.asset_id, "application:aurea-terminal:symbol:light");
+            assert_eq!(symbol.key.revision, 4);
             assert_eq!(symbol.key.pixel_size, expected_size);
             assert!(
                 symbol
