@@ -185,7 +185,7 @@ fn worker_loop(
             ))
         } else {
             client
-                .scan(&job.request, job.peer, resolver.as_ref())
+                .scan_cancellable(&job.request, job.peer, resolver.as_ref(), &job.cancelled)
                 .map_err(ScanExecutionError::Engine)
         };
 
