@@ -11,11 +11,13 @@
 
 mod crypto;
 mod key;
+mod scan;
 
 pub use crypto::{
     AeadProvider, CryptoError, EncryptedPayload, EncryptionAlgorithm, EncryptionContext,
     MAX_ENCRYPTED_PAYLOAD_BYTES, MAX_ENCRYPTION_CONTEXT_FIELD_BYTES,
 };
+pub use scan::{ScanBudgetError, ScanResourceBudget, ScanTrigger, ScanWorkClass};
 pub use key::{
     KeyDescriptor, KeyHandle, KeyManagementError, KeyPurpose, KeyScope, KeyState, KeyStore,
 };
