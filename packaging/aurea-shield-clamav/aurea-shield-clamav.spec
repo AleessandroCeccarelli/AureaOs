@@ -7,32 +7,18 @@
 # ClamAV's private SONAMEs must not be advertised as system-wide providers.
 # Their intra-package runtime dependencies are resolved by the bundled RPATH.
 %global __provides_exclude_from ^%{clamav_prefix}/lib64/.*$
-%global __requires_exclude ^lib(clamav\.so\.12|clammspack\.so\.0|freshclam\.so\.4)(\(|$)
+# Use POSIX character classes instead of escaped dots/parentheses: RPM's
+# macro processing otherwise strips the escapes before the regex is compiled.
+%global __requires_exclude ^lib(clamav[.]so[.]12|clammspack[.]so[.]0|freshclam[.]so[.]4)
 
 Name:           aurea-shield-clamav
 Version:        %{clamav_version}
-Release:        4%{?dist}
+Release:        5%{?dist}
 Summary:        Isolated ClamAV engine for Aurea Shield
 License:        GPL-2.0-or-later AND MIT
 URL:            https://www.clamav.net/
 Source0:        https://www.clamav.net/downloads/production/clamav-%{version}.tar.gz
 Source1:        https://s3.amazonaws.com/json-c_releases/releases/json-c-%{jsonc_version}.tar.gz
-
-BuildRequires:  cmake
-BuildRequires:  cmake-rpm-macros
-BuildRequires:  gcc
-BuildRequires:  gcc-c++
-BuildRequires:  make
-BuildRequires:  rust
-BuildRequires:  cargo
-BuildRequires:  openssl-devel
-BuildRequires:  zlib-ng-compat-devel
-BuildRequires:  bzip2-devel
-BuildRequires:  libxml2-devel
-BuildRequires:  pcre2-devel
-BuildRequires:  libcurl-devel
-BuildRequires:  ncurses-devel
-BuildRequires:  pkgconf-pkg-config
 
 %description
 ClamAV 1.5.5 built as a private, versioned runtime for Aurea Shield.
@@ -120,6 +106,8 @@ install -Dpm 0644 %{_builddir}/json-c-%{jsonc_version}/COPYING \
 %{_datadir}/aurea-shield/clamav/certs/
 
 %changelog
+* Fri Dec 11 2026 AureaOS Project <security@aureaos.invalid> - 1.5.5-5
+- Fix RPM private SONAME dependency exclusion regex.
 * Fri Dec 11 2026 AureaOS Project <security@aureaos.invalid> - 1.5.5-4
 - Remove development helpers and suppress private ClamAV SONAME capabilities.
 * Fri Dec 11 2026 AureaOS Project <security@aureaos.invalid> - 1.5.5-3
