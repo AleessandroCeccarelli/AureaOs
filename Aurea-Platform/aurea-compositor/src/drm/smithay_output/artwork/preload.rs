@@ -79,9 +79,11 @@ impl SmithayDrmOutput {
                 SymbolName::Image,
                 SymbolName::PreferencesSystem,
             ] {
-                let descriptor =
-                    fluent_symbol_asset(symbol, SymbolVariant::Regular, theme, 1.0);
-                self.preload_asset_snapshot(&root, &descriptor);
+                for scale in [1.0, 1.5, 2.0, 3.0] {
+                    let descriptor =
+                        fluent_symbol_asset(symbol, SymbolVariant::Regular, theme, scale);
+                    self.preload_asset_snapshot(&root, &descriptor);
+                }
             }
         }
     }
