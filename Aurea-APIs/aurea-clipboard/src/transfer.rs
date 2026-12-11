@@ -12,15 +12,15 @@ use aurea_desktop_api::clipboard::{
     ClipboardClientId, ClipboardError, ClipboardOfferId, ClipboardTransferSender,
 };
 
-struct ActiveTransfer {
-    offer: ClipboardOfferId,
-    client: Option<ClipboardClientId>,
-    sender: ClipboardTransferSender,
+pub(super) struct ActiveTransfer {
+    pub(super) offer: ClipboardOfferId,
+    pub(super) client: Option<ClipboardClientId>,
+    pub(super) sender: ClipboardTransferSender,
 }
 
-struct ActiveTransferGuard {
-    transfers: Arc<Mutex<HashMap<u64, ActiveTransfer>>>,
-    id: u64,
+pub(super) struct ActiveTransferGuard {
+    pub(super) transfers: Arc<Mutex<HashMap<u64, ActiveTransfer>>>,
+    pub(super) id: u64,
 }
 
 impl Drop for ActiveTransferGuard {
