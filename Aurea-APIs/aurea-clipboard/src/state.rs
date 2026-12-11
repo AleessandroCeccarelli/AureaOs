@@ -9,8 +9,8 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use aurea_desktop_api::clipboard::{
-    ClipboardClientId, ClipboardOffer, ClipboardOfferId, ClipboardPermission,
-    ClipboardWriteSource,
+    ClipboardClientId, ClipboardContentClassification, ClipboardOffer, ClipboardOfferId,
+    ClipboardPermission, ClipboardWriteSource,
 };
 
 #[derive(Clone, Copy)]
@@ -23,6 +23,7 @@ pub(super) struct ActiveOffer {
     pub(super) id: ClipboardOfferId,
     pub(super) owner: Option<ClipboardClientId>,
     pub(super) metadata: ClipboardOffer,
+    pub(super) classification: ClipboardContentClassification,
     pub(super) source: Arc<dyn ClipboardWriteSource>,
 }
 
