@@ -1,0 +1,31 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<node name="/org/aureaos/Desktop1">
+  <interface name="org.aureaos.Desktop1.ContextMenus1">
+    <!--
+      Application identity is derived from the D-Bus message sender.
+      primary_items: array of (command_id, enabled).
+      sections: array of (section_kind, array of (command_id, enabled)).
+      The service must enforce request bounds and send selection/dismissal
+      signals as unicast signals to the exact requesting unique sender.
+    -->
+    <method name="PresentContextMenu">
+      <arg name="anchor_x" type="i" direction="in"/>
+      <arg name="anchor_y" type="i" direction="in"/>
+      <arg name="primary_items" type="a(sb)" direction="in"/>
+      <arg name="sections" type="a(sa(sb))" direction="in"/>
+      <arg name="request_token" type="s" direction="out"/>
+    </method>
+    <method name="DismissContextMenu">
+      <arg name="request_token" type="s" direction="in"/>
+      <arg name="dismissed" type="b" direction="out"/>
+    </method>
+    <signal name="ContextMenuCommandSelected">
+      <arg name="request_token" type="s"/>
+      <arg name="command_id" type="s"/>
+    </signal>
+    <signal name="ContextMenuDismissed">
+      <arg name="request_token" type="s"/>
+      <arg name="reason" type="s"/>
+    </signal>
+  </interface>
+</node>
