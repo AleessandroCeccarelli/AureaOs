@@ -105,6 +105,22 @@ The presenter owns the per-output CPU snapshot map; the GLES cache owns uploaded
 
 The CPU snapshot map remains owned by each `SmithayDrmOutput`; the GLES cache remains owned by that output's renderer context. The asset descriptor/loader layer, CPU snapshot ownership and GPU texture lifetime are separate boundaries. Cache capacity is explicit: no implicit eviction may invalidate in-flight presentation resources.
 
+## Smithay output artwork composition
+
+`Aurea-Platform/aurea-compositor/src/drm/smithay_output/artwork.rs` is now a narrow composition root. It declares the artwork presenters and the shared raster snapshot helpers; output-facing operations remain methods on the existing `SmithayDrmOutput` owner.
+
+| Module | Responsibility |
+|---|---|
+| `artwork/preload.rs` | Resolves the configured Human Interfaces asset root and preloads approved static snapshots before frame presentation. |
+| `artwork/desktop_items.rs` | Projects desktop-item artwork and selection treatments into the output render-element list. |
+| `artwork/launcher.rs` | Presents the Launcher surface, its material, Colosseum background and power controls. |
+| `artwork/dock.rs` | Presents the floating Dock plate, shadow and launcher mark. |
+| `artwork/panels.rs` | Presents active system panels and their modal backdrop. |
+| `artwork/desktop_overlays.rs` | Presents context menus, workspace transitions, OSD and Snap Assist overlays. |
+| `artwork/snapshots.rs` | Supplies deterministic CPU-side raster snapshot builders shared by presenters. |
+
+Preloading owns filesystem access; desktop item/panel/launcher modules own only presentation orchestration; snapshot helpers own CPU rasterization. All operations continue to use the one output-owned snapshot map and renderer-local GLES cache. The split does not create another presenter, renderer or asset manager.
+
 ## GPU inventory and selection
 
 `Aurea-Platform/aurea-compositor/src/gpu.rs` owns the single `GpuManager` inventory and device lifecycle state. Discovery metadata is collected separately; policy selection is implemented in `gpu/selection.rs`.
