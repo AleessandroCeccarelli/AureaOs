@@ -75,6 +75,8 @@ The detailed visual and command conformance rules live in [AureaOS Application D
  
 ## 5. Application manifest foundation
 
+Privileged Aurea Intelligence host identity is intentionally excluded from this public SDK and is owned by the separate `aurea-intelligence-host` crate. Ordinary applications must never receive or construct its authenticated host context.
+
 The Rust `aurea_desktop_api::application` module defines:
 
 - `ApplicationId`: validated stable identifier.
