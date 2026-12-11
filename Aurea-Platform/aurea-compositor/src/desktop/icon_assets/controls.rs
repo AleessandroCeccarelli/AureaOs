@@ -37,7 +37,11 @@ pub(super) fn fluent_settings_symbol_asset(
         _ => 72,
     };
     DesktopIconAssetDescriptor {
-        key: DesktopIconTextureKey { asset_id, revision: 1, pixel_size },
+        key: DesktopIconTextureKey {
+            asset_id: source.source_path,
+            revision,
+            pixel_size,
+        },
         relative_path: format!(
             "symbols/generated/settings/settings-regular-{theme_name}-{pixel_size}.rgba"
         ),
@@ -58,9 +62,9 @@ pub(super) fn fluent_symbol_asset(
         .next()
         .and_then(|filename| filename.strip_suffix(".svg"))
         .unwrap_or("invalid-symbol");
-    let (theme_name, asset_id) = match theme {
-        DesktopTheme::Light => ("light", source.source_path),
-        DesktopTheme::Dark => ("dark", source.source_path),
+    let (theme_name, revision) = match theme {
+        DesktopTheme::Light => ("light", 1),
+        DesktopTheme::Dark => ("dark", 2),
     };
     let pixel_size = match output_scale {
         scale if !scale.is_finite() || scale <= 1.0 => 24,
