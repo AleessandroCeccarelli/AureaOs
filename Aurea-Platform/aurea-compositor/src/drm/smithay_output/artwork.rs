@@ -14,6 +14,7 @@ use crate::desktop::{
     fluent_symbol_asset, launcher_power_action_asset, power_confirmation_symbol_asset,
 };
 
+use crate::render::text::draw_ui_text;
 use aurea_desktop_api::{
     appearance::ColorScheme,
     desktop::{
@@ -22,7 +23,6 @@ use aurea_desktop_api::{
     },
     desktop_interaction::PowerAction,
 };
-use crate::render::text::draw_ui_text;
 use aurea_human_interfaces::{
     ElevationRole, MaterialRole,
     localization::{Locale, SettingsText},
