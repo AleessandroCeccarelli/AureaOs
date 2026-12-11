@@ -498,6 +498,27 @@ impl DockPresentationController {
         }
         *self.motion.write().unwrap_or_else(std::sync::PoisonError::into_inner) =
             MotionPolicy { entrance, exit };
+
+        // Enabling reduced motion takes effect immediately, including for
+        // transitions already in flight; no surface is left half-presented.
+        if entrance.duration_ms == 0 && exit.duration_ms == 0 {
+            let now = std::time::Instant::now();
+            let mut dock = self
+                .dock
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            dock.from = dock.to;
+            dock.started = now;
+            dock.duration = std::time::Duration::ZERO;
+
+            let mut launcher = self
+                .launcher
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            launcher.from = launcher.to;
+            launcher.started = now;
+            launcher.duration = std::time::Duration::ZERO;
+        }
         true
     }
 
