@@ -71,7 +71,7 @@ When sources disagree, do not silently merge them. Follow the newest decision wi
 | [System Time and Time Zones](SYSTEM-TIME-AND-TIMEZONES.md) | Exploratory separation of wall clock, monotonic clock and civil-time responsibilities. |
 | [File Intelligence and Metadata](FILE-INTELLIGENCE-AND-METADATA.md) | Proposed file catalog, metadata, indexing and permission-aware query architecture. |
 | [Aurea Wallet](AUREA-WALLET.md) | Credential and wallet product architecture, threat boundaries and planned secure storage. |
-| [Aurea Intelligence](AUREA-INTELLIGENCE-AND-SYSTEM-AI.md) | System AI provider, context, consent, privacy and action authorization boundaries. |
+| [Aurea Intelligence](AUREA-INTELLIGENCE-AND-SYSTEM-AI.md) | System AI provider, context, consent, privacy and action authorization boundaries. |\n| [Aurea AI Privileged Interface Security](AUREA-AI-PRIVILEGED-INTERFACE-SECURITY.md) | OS-attested host identity, provider isolation, private IPC, SELinux enforcement and fail-closed authorization. |
 | [Quaero Unified Search and AI](QUAERO-UNIFIED-SEARCH-AND-AI.md) | Search/assistant interaction and query-routing product contract; Aurea Intelligence remains the AI orchestration owner. |
 
 ## Media and file formats
