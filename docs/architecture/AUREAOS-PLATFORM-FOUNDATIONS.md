@@ -46,8 +46,8 @@ It should understand natural-language requests involving authorized system capab
 
 ### Local-first provider model
 - Local search, application discovery, settings lookup and essential desktop operations work offline.
-- Aurea Intelligence owns orchestration, context policy, provider selection and capability boundaries.
-- ChatGPT can be an explicitly configured remote provider, never a hidden dependency for boot, login, basic search or desktop operation.
+- Aurea Intelligence owns orchestration, context policy, the ChatGPT connection and capability boundaries.
+- OpenAI/ChatGPT is the sole AI provider for AureaOS Roma; it is explicitly configured and never a hidden dependency for boot, login, basic search or desktop operation.
 - Remote requests disclose what context is sent and require appropriate authorization.
 - Private file contents, credentials, tokens and unrelated personal data are never silently uploaded.
 - Remote output is untrusted and cannot bypass authorization, filesystem permissions, confirmations or command policy.
