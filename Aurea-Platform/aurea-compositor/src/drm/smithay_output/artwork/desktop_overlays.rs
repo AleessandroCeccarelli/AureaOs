@@ -390,6 +390,13 @@ impl SmithayDrmOutput {
             ) {
                 elements.insert(0, element.into());
             }
+            // Only the active menu's text snapshot is needed. Context-specific
+            // command sequences otherwise create unbounded cache revisions.
+            self.desktop_artwork_cache
+                .retain_asset_keys("system:context-menu-localized-labels", &[label_key]);
+            self.desktop_artwork_snapshots.retain(|cached, _| {
+                cached.asset_id != "system:context-menu-localized-labels" || *cached == label_key
+            });
 
             // Semantic Fluent symbols are independent textures. This keeps
             // labels locale-specific while the same command glyph is reused
