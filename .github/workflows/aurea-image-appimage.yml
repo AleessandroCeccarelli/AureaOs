@@ -1,0 +1,50 @@
+name: Aurea Image AppImage
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "tools/aurea-image/**"
+      - ".github/workflows/aurea-image-appimage.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  appimage-x86_64:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libcairo2 wget
+
+      - name: Download and extract AppImageKit appimagetool
+        run: |
+          wget -q https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage -O appimagetool.AppImage
+          chmod +x appimagetool.AppImage
+          ./appimagetool.AppImage --appimage-extract
+          echo "APPIMAGETOOL=$PWD/squashfs-root/AppRun" >> "$GITHUB_ENV"
+
+      - name: Build standalone AppImage
+        run: tools/aurea-image/build-appimage.sh
+        env:
+          ARCH: x86_64
+
+      - name: Upload AppImage artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aurea-Image-x86_64-AppImage
+          path: tools/aurea-image/dist/Aurea-Image-x86_64.AppImage
+          if-no-files-found: error
+          retention-days: 30
