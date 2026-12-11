@@ -255,6 +255,7 @@ impl ContextMenuModel {
             MenuCommandItem::new(MenuCommand::DeleteToTrash, context.can_delete),
             MenuCommandItem::new(MenuCommand::Properties, context.can_show_properties),
             MenuCommandItem::new(MenuCommand::OpenTerminalHere, context.can_open_terminal),
+            MenuCommandItem::new(MenuCommand::CompressTo, context.can_compress),
         ])
     }
 
