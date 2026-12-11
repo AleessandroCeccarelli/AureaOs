@@ -67,6 +67,7 @@ impl ScanObjectRegistry {
             io::Error::new(io::ErrorKind::Other, "scan object registry is poisoned")
         })?;
 
+        let mut selected = None;
         for _ in 0..8 {
             let mut bytes = [0_u8; 16];
             getrandom::fill(&mut bytes).map_err(|_| {
@@ -75,19 +76,26 @@ impl ScanObjectRegistry {
             let handle = ScanObjectHandle::new(bytes).map_err(|_| {
                 io::Error::new(io::ErrorKind::Other, "invalid generated scan object handle")
             })?;
-            if let std::collections::hash_map::Entry::Vacant(entry) = objects.entry(handle) {
-                entry.insert(RegisteredObject {
-                    descriptor,
-                    owner_uid,
-                });
-                return Ok(handle);
+            if !objects.contains_key(&handle) {
+                selected = Some(handle);
+                break;
             }
         }
 
-        Err(io::Error::new(
-            io::ErrorKind::AlreadyExists,
-            "could not allocate a unique scan object handle",
-        ))
+        let handle = selected.ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::AlreadyExists,
+                "could not allocate a unique scan object handle",
+            )
+        })?;
+        objects.insert(
+            handle,
+            RegisteredObject {
+                descriptor,
+                owner_uid,
+            },
+        );
+        Ok(handle)
     }
 
     /// Revokes a handle and closes the registry's descriptor.
