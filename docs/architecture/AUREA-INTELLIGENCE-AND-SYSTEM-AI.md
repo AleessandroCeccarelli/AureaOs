@@ -28,6 +28,8 @@ The system-wide text, dictation, read-aloud and assistive-text architecture is d
 
 ## System capabilities
 
+Aurea Intelligence may eventually control supported AureaOS settings and services through the shared [AureaOS System Control Plane](AUREA-SYSTEM-CONTROL-PLANE.md). This is a future client integration, not an active connection. The control plane covers domain-owned capabilities such as appearance (including Light/Dark theme), audio volume and routing, display brightness, power, network, input, notifications, media sessions and authorized capture. Each operation has its own typed contract and permission scope; AI never receives direct hardware or backend access. Audio playback control, microphone capture, video playback, camera capture and screen capture are distinct capabilities.
+
 Expose independently permissioned capabilities:
 
 | Capability | Experience | Activation |
@@ -60,7 +62,7 @@ Keep implementation modular. Aurea Intelligence is intended to become the stable
 - speech: microphone session, audio framing, speech recognition and text insertion adapters.
 - screen: user-selected screen/window capture, OCR and structured visual context.
 - documents: bounded text extraction and summary input preparation, respecting file permissions.
-- actions: typed proposals, previews, confirmation and execution through existing Aurea system APIs.
+- actions: typed proposals, previews, confirmation and execution through existing Aurea system APIs and the shared System Control Plane. The action catalogue is derived from system-registered capabilities; providers cannot register privileged actions.
 - audit: minimal event metadata for request history and troubleshooting; never store raw content by default.
 
 Clients depend on aurea-desktop-api contracts, not provider SDKs. Provider-specific types must not leak into Shell, Compositor or application APIs.
@@ -145,8 +147,9 @@ AI surfaces follow Aurea Human Interfaces and the active locale; they must not b
 5. Dictation: microphone permission, capture adapter, transcription provider and safe focused-target insertion.
 6. Screen context/OCR: selected window/region only, bounded OCR/visual analysis and clear sharing preview.
 7. Reading and summaries: selected text/document reading aloud, document extraction and source-linked summaries.
-8. System actions: typed proposals and confirmation flows through existing service APIs.
-9. Local providers: evaluate local speech and language/vision models independently; never make them a boot-time requirement.
+8. System actions: typed proposals and confirmation flows through existing service APIs and the System Control Plane; begin with read-only state and reversible controls such as appearance, then add audio/display controls as their owners and permission contracts are ready.
+9. Audio/video controls and capture: add media-session, audio routing, microphone, camera and screen capabilities as separate scopes, reusing PipeWire, Aurea Media and Aurea Capture. Do not connect these to Aurea Intelligence until the domain APIs and consent UX are ready.
+11. Local providers: evaluate local speech and language/vision models independently; never make them a boot-time requirement.
 
 ## Acceptance criteria
 
