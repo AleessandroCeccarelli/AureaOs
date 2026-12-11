@@ -164,7 +164,7 @@ Quarantine is a separate access-controlled, non-executable area. Preserve eviden
 
 ## 9. Implementation sequence
 
-1. Define source, feed manifest, indicator, generation, update status and scan-result contracts in Rust.
+1. Define source, feed manifest, indicator, generation, update status and scan-result contracts in Rust. **Initial event-trigger and resource-budget contracts are now present** in `aurea-desktop-api/src/security/scan.rs`; feed/database/result contracts remain future work.
 2. Inventory existing AureaUpdate/TUF, security audit, authorization and storage interfaces; reuse them.
 3. Review ClamAV CVD format, verification, licensing and native-Rust compatibility; select a source only after review.
 4. Implement a read-only local store and deterministic test feed; no network updater yet.
