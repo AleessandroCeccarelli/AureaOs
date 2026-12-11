@@ -2,7 +2,7 @@
 
 # Aurea Shield — Active Defense and Incident Containment
 
-- Status: proposed architecture; no runtime detection or automatic containment is claimed as implemented.
+- Status: the first technology-independent event, incident and response-planning contracts are implemented in aurea-desktop-api; no runtime event collector, policy evaluator, notification path or automatic containment is claimed as implemented.
 - Threat intelligence: [Aurea Shield — Threat Intelligence Store](AUREA-SHIELD-THREAT-INTELLIGENCE.md) (approved direction; not yet implemented).
 - Date: 2026-12-11.
 - Platform target: AureaOS Roma, Fedora Linux 45.
@@ -123,6 +123,19 @@ For safety-critical workflows, avoid indiscriminate desktop shutdown or network 
 
 ## 8. Technical architecture
 
+Target modules and current boundaries:
+
+- `aurea-desktop-api/src/security/shield/`: implemented technology-independent contracts for normalized events, source categories, kernel-derived process identity, opaque evidence references, severity, confidence, incident lifecycle and deterministic response proposals. This is a contract layer only; it has no sensors, storage, policy authority or response executor.
+- `aurea-security`: cryptographic and key-provider adapters plus the isolated ClamAV scanner adapter; no detection policy or UI.
+- `aurea-shield-core`: future event correlation, bounded ingestion, severity/confidence evaluation and deterministic response planning built on the API contracts.
+- `aurea-shield-platform`: future Fedora/Linux adapters for audit, process identity, SELinux state, systemd and supported kernel security facilities.
+- `aurea-shield-policy`: future signed, versioned policy loading, validation and profile selection.
+- `aurea-shield-response`: future narrow, authenticated containment actions with authorization and rollback/recovery contracts.
+- Shell Security Center: trusted presentation and administrator workflows; UI never grants itself authority.
+
+Do not create all crates up front. Start with contracts and one real event source, then add a component only when its boundary and consumer are proven.
+
+<!-- Planned module list retained below for sequencing. -->
 Target modules, not yet implemented:
 
 - `aurea-security`: cryptographic and key-provider adapters; no detection policy or UI.
@@ -169,16 +182,17 @@ Recovery requires trusted policy and binaries, verification of the affected boun
 
 ## 11. Implementation roadmap
 
-1. Define event, incident, severity, confidence and response-plan contracts in Rust.
-2. Reuse existing application identity, permission broker and security audit foundations; do not create a second identity system.
-3. Implement read-only health/status collection for SELinux, systemd sandboxing and audit pipeline.
-4. Add one narrowly scoped, real Linux event source and test event provenance, malformed input, overload and loss.
-5. Implement policy evaluation in observe-only mode; compare detections with known benign workloads.
-6. Add a trusted notification contract and Security Center presentation.
-7. Implement one reversible containment action for a disposable test process, with operation-time authorization and audit.
-8. Add session/application isolation and recovery contracts.
-9. Add Lockdown only after threat modeling, administrator policy, anti-abuse testing and critical-workload safety review.
-10. Validate on physical hardware and supported Fedora kernels; document detection coverage and blind spots.
+1. [x] Define event, incident, severity, confidence and response-plan contracts in Rust. Implemented in the technology-independent security API; contracts are not yet wired to a runtime.
+2. Implement one narrowly scoped, real Linux event source and verify producer provenance, bounded ingestion and loss reporting.
+3. Reuse existing application identity, permission broker and security audit foundations; do not create a second identity system.
+4. Implement read-only health/status collection for SELinux, systemd sandboxing and audit pipeline.
+5. Add bounded event ingestion, malformed-input handling, overload and loss accounting.
+6. Implement policy evaluation in observe-only mode; compare detections with known benign workloads.
+7. Add a trusted notification contract and Security Center presentation.
+8. Implement one reversible containment action for a disposable test process, with operation-time authorization and audit.
+9. Add session/application isolation and recovery contracts.
+10. Add Lockdown only after threat modeling, administrator policy, anti-abuse testing and critical-workload safety review.
+11. Validate on physical hardware and supported Fedora kernels; document detection coverage and blind spots.
 
 ## 12. Verification gates and claims
 
