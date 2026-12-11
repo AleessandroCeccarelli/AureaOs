@@ -53,6 +53,8 @@ A manifest declaration does not grant access. Runtime authorization must bind th
 
 Sensitive permissions must be granted through AureaOS-owned UI and remain inspectable and revocable in system settings.
 
+Clipboard integration uses the shared `aurea_desktop_api::clipboard::ApplicationClipboard` contract. Declare only the required capabilities: `ClipboardWrite`, `ClipboardRead`, `ClipboardHistoryRead` and, only when offering a clear-history action, `ClipboardHistoryClear`. Current-selection access does not imply history access. Mark password, credential, payment and other sensitive or one-time offers with `ClipboardContentClassification::Sensitive` or `Ephemeral`; the system applies independent protection and may still exclude uncertain content. The API contracts are present, but application IPC, the durable history backend and the Shell history UI are not yet available. See [Clipboard and History Architecture](../architecture/AUREAOS-CLIPBOARD-AND-HISTORY.md).
+
 ## 5. Design and interaction
 
 Applications should look and behave as members of one desktop:
