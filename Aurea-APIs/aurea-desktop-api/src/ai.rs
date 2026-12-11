@@ -259,7 +259,10 @@ impl AiActionDescriptor {
         validate_label(&self.title).map_err(|_| AiContractError::InvalidActionSchema)?;
         validate_label(&self.description).map_err(|_| AiContractError::InvalidActionSchema)?;
         if self.schema_version == 0 || self.parameters.len() > MAX_AI_ACTION_PARAMETERS || self.timeout_millis == 0
-            || self.timeout_millis > 120_000 {
+            || self.timeout_millis > 120_000
+            || (matches!(self.risk, AiActionRisk::ExternalSideEffect | AiActionRisk::SensitiveOrDestructive)
+                && !self.requires_confirmation)
+            || (self.risk == AiActionRisk::ReversibleChange && !self.is_reversible) {
             return Err(AiContractError::InvalidActionSchema);
         }
         for (index, parameter) in self.parameters.iter().enumerate() {
