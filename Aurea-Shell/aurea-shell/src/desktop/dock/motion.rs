@@ -121,6 +121,11 @@ impl DockMotion {
         }
 
         let elapsed = now.saturating_duration_since(self.started_at);
+        // Completed transitions must land on the exact target. The Bézier
+        // inversion is iterative and can otherwise leave tiny endpoint residue.
+        if elapsed >= self.duration {
+            return self.target;
+        }
         let linear = (elapsed.as_secs_f32() / self.duration.as_secs_f32()).clamp(0.0, 1.0);
         let curve = if self.target > self.from {
             self.reveal_easing
