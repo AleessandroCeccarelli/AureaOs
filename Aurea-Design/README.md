@@ -6,15 +6,17 @@ The single design authority for AureaOS visual identity, desktop interaction, sh
 
 ## Product direction
 
-**Windows 11 continuity first; AureaOS identity throughout.**
+**Windows 11 aesthetics; macOS-level coherence; AureaOS identity throughout.**
 
-Windows 11 is the primary reference for both usability and visual language. AureaOS must preserve the recognizable Windows 11 design grammar across the desktop shell, system surfaces and first-party applications: neutral light/dark palettes, familiar blue accents, gradients, layered soft shadows, rounded geometry, subtle borders, translucent Mica/Acrylic-like materials, restrained blur and saturation, and short, polished state transitions. Hover, focus, selected, pressed, disabled, loading and error states must feel like parts of one coherent system.
+Windows 11 is the primary reference for AureaOS aesthetics: neutral light/dark palettes, familiar blue accents, gradients, layered soft shadows, rounded geometry, subtle borders, translucent Mica/Acrylic-like materials, restrained blur and saturation, Fluent-inspired controls and short polished transitions. These define how AureaOS looks.
 
-- **Windows 11** defines the primary visual and interaction direction: colors, tonal hierarchy, gradients, shadows, elevation, materials, window controls, navigation, file management, menus, keyboard behavior and everyday workflows.
-- **KDE Plasma** may inform selected functional choices such as the floating bottom dock, adaptable panel behavior and workspace flexibility; it does not define a competing visual style.
-- **macOS** may inform selected workflow refinements such as cross-application consistency and notification restraint; it does not override the Windows 11 visual language.
+macOS is the primary reference for system-wide coherence and integration. AureaOS must behave as one carefully composed product: shared components, consistent application chrome, common interaction states, predictable menus and commands, coordinated notifications, centralized preferences, deep system/application integration and consistent behavior across every first-party app. This defines how every part belongs together. Coherence is an architectural requirement, not merely a visual resemblance or a notification preference.
 
-AureaOS must not copy proprietary Windows/macOS artwork, logos, product names or exact branded assets. It must translate the Windows 11 visual grammar into original AureaOS components, symbols, typography and Italian identity. The canonical tokens in design-system/tokens/index.css govern the actual values.
+- **Windows 11** defines the aesthetic direction: colors, tonal hierarchy, gradients, shadows, elevation, materials, Fluent-inspired controls and visual effects.
+- **macOS** defines the coherence benchmark: one design system, shared capabilities, common components, consistent behavior and seamless application-to-system integration.
+- **KDE Plasma** may inform selected functional choices such as the floating bottom dock, adaptable panel behavior and workspace flexibility; it does not define a competing visual language.
+
+AureaOS must not copy proprietary Windows/macOS artwork, logos, product names or exact branded assets. It translates these principles into original AureaOS components, symbols, typography and Italian identity. The canonical tokens in design-system/tokens/index.css govern the actual values.
 
 ## Design authority
 
