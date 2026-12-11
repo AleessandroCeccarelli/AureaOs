@@ -4,9 +4,14 @@
 %global clamav_prefix %{_libexecdir}/aureaos/clamav/%{clamav_version}
 %global jsonc_build_prefix %{_builddir}/json-c-static
 
+# ClamAV's private SONAMEs must not be advertised as system-wide providers.
+# Their intra-package runtime dependencies are resolved by the bundled RPATH.
+%global __provides_exclude_from ^%{clamav_prefix}/lib64/.*$
+%global __requires_exclude ^lib(clamav\\.so\\.12|clammspack\\.so\\.0|freshclam\\.so\\.4)(\\(|$)
+
 Name:           aurea-shield-clamav
 Version:        %{clamav_version}
-Release:        3%{?dist}
+Release:        4%{?dist}
 Summary:        Isolated ClamAV engine for Aurea Shield
 License:        GPL-2.0-or-later AND MIT
 URL:            https://www.clamav.net/
@@ -84,6 +89,12 @@ cmake --install %{_builddir}/json-c-build
 # service identity, sandboxing, updater and activation policy separately.
 rm -rf %{buildroot}%{clamav_prefix}/include
 rm -rf %{buildroot}%{clamav_prefix}/share
+rm -f %{buildroot}%{clamav_prefix}/bin/clamav-config
+rm -f %{buildroot}%{clamav_prefix}/lib64/pkgconfig/libclamav.pc
+rm -rf %{buildroot}%{clamav_prefix}/lib64/pkgconfig
+rm -f %{buildroot}%{clamav_prefix}/lib64/libclamav.so
+rm -f %{buildroot}%{clamav_prefix}/lib64/libclammspack.so
+rm -f %{buildroot}%{clamav_prefix}/lib64/libfreshclam.so
 rm -f %{buildroot}%{_unitdir}/clamav-clamonacc.service
 rm -f %{buildroot}%{_unitdir}/clamav-daemon.service
 rm -f %{buildroot}%{_unitdir}/clamav-daemon.socket
@@ -109,6 +120,8 @@ install -Dpm 0644 %{_builddir}/json-c-%{jsonc_version}/COPYING \
 %{_datadir}/aurea-shield/clamav/certs/
 
 %changelog
+* Fri Dec 11 2026 AureaOS Project <security@aureaos.invalid> - 1.5.5-4
+- Remove development helpers and suppress private ClamAV SONAME capabilities.
 * Fri Dec 11 2026 AureaOS Project <security@aureaos.invalid> - 1.5.5-3
 - Restrict payload to runtime binaries, shared libraries, config and CVD trust.
 * Fri Dec 11 2026 AureaOS Project <security@aureaos.invalid> - 1.5.5-2
