@@ -13,9 +13,11 @@ The system-wide ownership and integration rules are defined in [Visual Consisten
 
 AureaOS applications must feel like parts of one operating system and remain immediately understandable to people familiar with Windows 11 desktop software.
 
-Windows 11 is the primary reference for both everyday interaction and visual continuity. First-party applications share its recognizable design grammar: neutral light/dark surfaces, familiar blue accent, restrained gradients, layered soft shadows, rounded geometry, subtle borders, selective translucent materials and short, polished transitions. This consistency applies to window chrome, menus, dialogs, panels, controls and every interaction state. The canonical semantic tokens—not application-local palettes—supply the values.
+Windows 11 is the primary aesthetic reference. First-party applications share its visual grammar: neutral light/dark surfaces, familiar blue accent, restrained gradients, layered soft shadows, rounded geometry, subtle borders, selective translucent materials and short polished transitions. The canonical semantic tokens—not application-local palettes—supply the values.
 
-KDE Plasma may inform selected functional choices such as dock behavior and desktop flexibility. macOS may inform selected workflow refinements such as cross-application consistency and notification restraint. Neither may introduce a competing visual style.
+macOS is the primary coherence and integration reference. First-party applications must feel and behave as parts of one system through shared components, consistent window chrome, common menus and commands, coordinated notifications, unified preferences, stable interaction states and deep access to shared OS capabilities. This is not limited to visual similarity: the same capability must have one authoritative provider and one public contract, rather than private app-specific copies.
+
+KDE Plasma may inform selected functional choices such as dock behavior and desktop flexibility, without introducing a competing visual language.
 
 These references guide design principles, not copying. AureaOS owns its artwork, branding, symbols, typography and implementation. Do not copy proprietary logos, artwork or exact branded assets, and do not move familiar controls or rename standard commands merely to appear different.
 
