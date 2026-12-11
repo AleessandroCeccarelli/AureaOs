@@ -441,6 +441,99 @@ impl ContextMenuModel {
     pub fn items(&self) -> &[MenuCommandItem] { &self.items }
 }
 
+/// Maximum number of commands accepted in one application context-menu request.
+pub const MAX_CONTEXT_MENU_COMMANDS: usize = 15;
+
+/// Application-owned context-menu content and its requested global anchor.
+///
+/// The application identity is supplied by the trusted desktop service after
+/// transport authentication; applications must never be allowed to assert
+/// another application's identity in an IPC payload. The model contains only
+/// semantic commands and capability state, never file paths, text selections,
+/// file descriptors or other private target data.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ApplicationContextMenuRequest {
+    application: crate::application::ApplicationId,
+    anchor: crate::desktop_interaction::DesktopPosition,
+    model: ContextMenuModel,
+}
+
+impl ApplicationContextMenuRequest {
+    /// Creates a bounded request for an already authenticated application.
+    pub fn new(
+        application: crate::application::ApplicationId,
+        anchor: crate::desktop_interaction::DesktopPosition,
+        model: ContextMenuModel,
+    ) -> Result<Self, ApplicationContextMenuRequestError> {
+        let items = model.items();
+        if items.is_empty() {
+            return Err(ApplicationContextMenuRequestError::Empty);
+        }
+        if items.len() > MAX_CONTEXT_MENU_COMMANDS {
+            return Err(ApplicationContextMenuRequestError::TooManyCommands);
+        }
+        for (index, item) in items.iter().enumerate() {
+            if items[..index].iter().any(|previous| previous.command == item.command) {
+                return Err(ApplicationContextMenuRequestError::DuplicateCommand);
+            }
+        }
+        Ok(Self { application, anchor, model })
+    }
+
+    pub fn application(&self) -> &crate::application::ApplicationId {
+        &self.application
+    }
+
+    pub const fn anchor(&self) -> crate::desktop_interaction::DesktopPosition {
+        self.anchor
+    }
+
+    pub fn model(&self) -> &ContextMenuModel {
+        &self.model
+    }
+}
+
+/// Validation failures for application context-menu requests.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ApplicationContextMenuRequestError {
+    Empty,
+    TooManyCommands,
+    DuplicateCommand,
+}
+
+/// Identifies an action selected from an application-owned context menu.
+///
+/// This is a routing hint, not an authorization grant. The application and
+/// owning service must revalidate the current target and permissions.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ApplicationContextMenuInvocation {
+    application: crate::application::ApplicationId,
+    invocation: MenuCommandInvocation,
+}
+
+impl ApplicationContextMenuInvocation {
+    pub fn new(
+        application: crate::application::ApplicationId,
+        command: MenuCommand,
+    ) -> Self {
+        Self {
+            application,
+            invocation: MenuCommandInvocation {
+                command,
+                source: MenuCommandSource::ContextMenu,
+            },
+        }
+    }
+
+    pub fn application(&self) -> &crate::application::ApplicationId {
+        &self.application
+    }
+
+    pub const fn invocation(&self) -> MenuCommandInvocation {
+        self.invocation
+    }
+}
+
 /// Identifies the origin of a menu command so the application can validate it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum MenuCommandSource {
