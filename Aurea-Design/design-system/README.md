@@ -26,7 +26,7 @@ Collection-specific READMEs own asset provenance, format, licensing and packagin
 ## Product principles
 
 1. Familiar desktop behavior takes priority over novelty.
-2. Windows 11 is the primary usability and visual-continuity reference; KDE Plasma and macOS inform selected desktop and refinement decisions.
+2. Windows 11 is the primary visual and interaction reference, including its neutral color hierarchy, blue accents, gradients, soft layered shadows, rounded geometry, translucent materials and polished state transitions. KDE Plasma and macOS inform selected functional/workflow decisions only; they do not define a competing visual language.
 3. AureaOS owns its visual identity and implementation; references are not templates to copy.
 4. Use semantic tokens, shared components and stable terminology.
 5. Keep the same command in the same menu and preserve familiar shortcut behavior.

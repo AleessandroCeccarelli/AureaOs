@@ -2,17 +2,15 @@
 
 # Human Interfaces — Status and Completion Roadmap
 
-**Baseline:** repository main, 15 November 2026. This roadmap separates approved design direction, retained source assets, pending production work and runtime integration. It does not claim that source assets or prototypes are installed or validated on hardware.
+**Baseline:** repository main, 11 December 2026. This roadmap separates approved design direction, retained source assets, pending production work and runtime integration. Dated progress notes below are historical snapshots unless explicitly refreshed. It does not claim that source assets or prototypes are installed or validated on hardware.
 
 ## Product direction
 
-AureaOS follows **familiarity first; refinement through integration**.
+AureaOS follows **Windows 11 visual continuity first; AureaOS identity throughout**.
 
-- Windows is the primary usability reference for desktop conventions and common workflows.
-- KDE Plasma informs the floating bottom dock, desktop flexibility and workspace organization.
-- macOS informs cross-application consistency, visual finish and notification refinement.
+Windows 11 is the primary visual and interaction reference. Preserve its recognizable design grammar across shell and first-party apps: neutral light/dark palettes, familiar blue accents, gradients, layered soft shadows, rounded geometry, subtle borders, translucent Mica/Acrylic-like materials, restrained blur/saturation and polished, short state transitions. Apply one coherent hierarchy to hover, focus, selected, pressed, disabled, loading and error states.
 
-These are usability references, not artwork or interface templates to copy. AureaOS owns its identity and implementation.
+KDE Plasma may inform functional choices such as the floating dock and workspace flexibility; macOS may inform selected workflow refinements such as cross-app consistency and restrained notifications. Neither may introduce a competing visual language. AureaOS owns its brand, symbols, typography and implementation. Reuse visual principles, not proprietary artwork, logos or exact branded assets. The canonical token file remains the single source for actual values.
 
 ## Canonical design authority
 
@@ -32,15 +30,15 @@ The hierarchy is documented in [Human Interfaces](README.md) and [Design System]
 |---|---|---|
 | Brand | Rome-inspired identity and presentation artwork | Canonical vector logo package and formal usage guidance |
 | Design system | Canonical light/dark CSS tokens, six component specifications, four interaction patterns and shortcut conventions | Review completeness, examples, previews and native implementation |
-| Application icons | Quaero, Fides, Aurea Wallet, Aurea Store and Aurea Time; complete-tile and transparent-symbol variants | Export pipeline, previews and runtime integration |
+| Application icons | Quaero, Fides, Aurea Wallet, Aurea Store, Aurea Time and Aurea Terminal; complete-tile and transparent-symbol variants. Aurea Update artwork is retained but not approved as a standalone app icon. | Export pipeline, previews and runtime integration |
 | Launcher/system artwork | Dedicated AureaOS launcher tile and transparent symbol; legacy system artwork preserved | Review legacy assets separately; define system icon usage |
 | Fides folders | v5 family with 14 semantic locations, light/dark variants, open/drop states and SVG sprite | Runtime loading and visual validation in Fides |
-| Symbols | Curated Fluent UI subset: 89 concepts and 178 SVG variants | Verify semantic mappings; define API, packaging, fallback and loader |
-| Cursors | Nine original SVG masters; generated AureaOS-Light and AureaOS-Dark Xcursor themes are built into the Fedora image; Smithay GLES presenter loads themed frames asynchronously and has a built-in arrow fallback | Validate pointer visibility, hotspot, scaling and animation on physical DRM/GLES hardware |
+| Symbols | 90 retained Fluent UI concepts and 180 SVG source files; native semantic mapping currently covers 89 concepts. | Verify remaining semantic mapping; define API, packaging, fallback and loader |
+| Cursors | 26 cursor roles across 52 original SVG masters; generated AureaOS-Light and AureaOS-Dark Xcursor themes are built into the Fedora image; Smithay GLES presenter loads themed frames asynchronously and has a built-in arrow fallback | Validate pointer visibility, hotspot, scaling and animation on physical DRM/GLES hardware |
 | Fonts | Noto Sans, Noto Color Emoji, Noto Sans Math, Noto Sans Symbols 2 and Source Code Pro with upstream notices; shared outline-font shaping and grapheme-safe fallback are implemented in the compositor | Complete the dedicated Noto Color Emoji color-glyph rasterization/compositing path; validate broad emoji sequences, fallback coverage, scaling and runtime packaging; proprietary Aurea Sans is deferred |
 | Sounds | 16 original procedural source effects plus review preview, manifest, usage guide and license | Runtime OGA conversion, event completion, listening review and shell integration |
-| Wallpapers | Nine wallpaper images | Validate dimensions, image quality, focal points and multi-display crops |
-| Illustrations | Three original SVG illustrations | Add only when a real product flow requires them |
+| Wallpapers | Eight wallpaper images | Validate dimensions, image quality, focal points and multi-display crops |
+| Illustrations | Four original SVG illustrations | Add only when a real product flow requires them |
 | Textures | Theme-aware CSS surface treatments | Contrast and reduced-transparency review |
 | Prototypes | Two desktop HTML prototypes and one concept image | Reconcile with the desktop specification; keep simulated actions clearly identified |
 | Previews | Reserved preview directories | Create useful review galleries from approved sources |
@@ -56,7 +54,7 @@ The hierarchy is documented in [Human Interfaces](README.md) and [Design System]
 - [x] Original application icon pairs and launcher icon pair retained.
 - [x] Fides folder artwork v5 retained with license.
 - [x] Curated Fluent UI source subset retained with upstream MIT license.
-- [x] Nine original cursor SVG masters retained.
+- [x] Twenty-six cursor roles with 52 original light/dark SVG masters retained.
 - [x] Wallpapers, illustrations, textures and original procedural sound sources retained.
 - [x] Temporary font families retained with upstream notices.
 - [x] Desktop prototypes retained separately from production sources.
@@ -70,7 +68,7 @@ The hierarchy is documented in [Human Interfaces](README.md) and [Design System]
 - [x] Human Interfaces overview and collection READMEs aligned to the current asset inventory.
 - [x] Aurea Update clarified as a Settings function, not a standalone launcher application; its existing icon files are retained pending a separate asset-use decision.
 - [x] Aurea Sans explicitly deferred from the current milestone.
-- [ ] Validate all relative Markdown links and source references.
+- [x] Validate the Human Interfaces index links and align its source inventories with the repository tree.
 - [ ] Audit SPDX headers and third-party notices across the full collection.
 - [ ] Review SVG source integrity and generated-output separation.
 

@@ -6,13 +6,15 @@ The single design authority for AureaOS visual identity, desktop interaction, sh
 
 ## Product direction
 
-**Familiarity first; refinement through integration.**
+**Windows 11 continuity first; AureaOS identity throughout.**
 
-- **Windows** is the primary usability reference for desktop conventions, navigation, file management, menus, window controls and keyboard behavior.
-- **KDE Plasma** informs the floating bottom dock, desktop flexibility and workspace organization.
-- **macOS** informs cross-application consistency, visual finish and notification refinement.
+Windows 11 is the primary reference for both usability and visual language. AureaOS must preserve the recognizable Windows 11 design grammar across the desktop shell, system surfaces and first-party applications: neutral light/dark palettes, familiar blue accents, gradients, layered soft shadows, rounded geometry, subtle borders, translucent Mica/Acrylic-like materials, restrained blur and saturation, and short, polished state transitions. Hover, focus, selected, pressed, disabled, loading and error states must feel like parts of one coherent system.
 
-These are usability references, not artwork or interfaces to copy. AureaOS owns its identity, visual language and implementation.
+- **Windows 11** defines the primary visual and interaction direction: colors, tonal hierarchy, gradients, shadows, elevation, materials, window controls, navigation, file management, menus, keyboard behavior and everyday workflows.
+- **KDE Plasma** may inform selected functional choices such as the floating bottom dock, adaptable panel behavior and workspace flexibility; it does not define a competing visual style.
+- **macOS** may inform selected workflow refinements such as cross-application consistency and notification restraint; it does not override the Windows 11 visual language.
+
+AureaOS must not copy proprietary Windows/macOS artwork, logos, product names or exact branded assets. It must translate the Windows 11 visual grammar into original AureaOS components, symbols, typography and Italian identity. The canonical tokens in design-system/tokens/index.css govern the actual values.
 
 ## Design authority
 
@@ -60,7 +62,7 @@ There is no parallel `assets/` directory: reusable assets have one canonical hom
 - **Fonts:** Noto families and Source Code Pro are retained as temporary development support. The proprietary Aurea Sans project is explicitly deferred and is not a current milestone.
 - **Cursors:** 26 cursor roles are retained with light and dark artwork (52 SVG source masters). The Fedora Live build generates and installs light/dark Xcursor themes; the compositor has a native named-cursor rendering path. Physical visual validation remains pending.
 - **Desktop Trash:** six canonical SVG states are retained in `icons/source/system/trash/`. The Fedora Live build generates and installs 24 scale/theme/state RGBA8 textures consumed by the compositor's desktop-artwork path. Other file/folder icon kinds are not yet rendered.
-- **Wallpapers and illustrations:** the current collection contains eight wallpapers and three original SVG illustrations.
+- **Wallpapers and illustrations:** the current collection contains eight wallpapers and four original SVG illustrations.
 - **Themes:** canonical light/dark CSS tokens and compatibility wrappers are present.
 
 These are repository source inventories, not claims that every asset is installed, packaged, rendered by the shell or validated on hardware.
