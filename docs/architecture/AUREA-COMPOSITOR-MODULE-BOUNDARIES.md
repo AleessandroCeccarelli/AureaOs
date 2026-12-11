@@ -93,6 +93,18 @@ The scene snapshot remains the single source of truth for a frame. The extractio
 
 The presenter owns the per-output CPU snapshot map; the GLES cache owns uploaded textures for exactly one renderer context. Asset resolution must remain deterministic and side-effect free. No filesystem reads, image decoding or texture uploads belong in the descriptor modules.
 
+## Renderer-local desktop artwork cache
+
+`Aurea-Platform/aurea-compositor/src/gles/desktop_artwork.rs` is the composition root for the bounded artwork texture cache owned by one Smithay GLES renderer/EGL context. It owns the cache map and the uploaded texture record; it does not decide which asset a desktop item represents or access the filesystem.
+
+| Module | Responsibility |
+|---|---|
+| `gles/desktop_artwork/upload.rs` | Validates snapshot dimensions, compares content fingerprints, enforces cache capacity and uploads RGBA8 textures. |
+| `gles/desktop_artwork/render.rs` | Converts an existing texture into an output-local logical render element with validated geometry and opacity. |
+| `gles/desktop_artwork/lifecycle.rs` | Retains dynamic asset revisions and explicitly clears/releases renderer-owned textures. |
+
+The CPU snapshot map remains owned by each `SmithayDrmOutput`; the GLES cache remains owned by that output's renderer context. The asset descriptor/loader layer, CPU snapshot ownership and GPU texture lifetime are separate boundaries. Cache capacity is explicit: no implicit eviction may invalidate in-flight presentation resources.
+
 ## GPU inventory and selection
 
 `Aurea-Platform/aurea-compositor/src/gpu.rs` owns the single `GpuManager` inventory and device lifecycle state. Discovery metadata is collected separately; policy selection is implemented in `gpu/selection.rs`.
