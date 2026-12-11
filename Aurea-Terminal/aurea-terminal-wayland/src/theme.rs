@@ -9,10 +9,10 @@
 //! AureaOS Human Interfaces contract. Only terminal-canvas and ANSI colors
 //! remain application-owned, because they are part of terminal functionality.
 
-use aurea_desktop_api::appearance::ColorScheme;
+use aurea_desktop_api::appearance::{AppearanceSnapshot, ColorScheme, MotionRole};
 use aurea_human_interfaces::{
     ElevationRole, MaterialRole, RadiusRole, RgbaColor, SemanticColorRole, resolve_color,
-    resolve_material, resolve_radius, resolve_shadow,
+    resolve_material, resolve_motion, resolve_radius, resolve_shadow,
 };
 
 /// RGBA color in sRGB byte channels.
@@ -252,13 +252,28 @@ pub struct MotionTokens {
     pub tab_switch_ms: u16,
 }
 
+impl MotionTokens {
+    /// Resolves every Terminal transition from the system appearance snapshot.
+    ///
+    /// The application may choose when to animate, but it does not own private
+    /// durations or easing curves. Reduced motion is honored centrally.
+    pub fn from_appearance(appearance: AppearanceSnapshot) -> Self {
+        let resolve = |role| {
+            resolve_motion(role, appearance.color_scheme, appearance.reduced_motion)
+                .expect("canonical AureaOS motion tokens must resolve")
+                .duration_ms
+        };
+        Self {
+            window_open_ms: resolve(MotionRole::Entrance),
+            window_close_ms: resolve(MotionRole::Exit),
+            hover_ms: resolve(MotionRole::Hover),
+            tab_switch_ms: resolve(MotionRole::Standard),
+        }
+    }
+}
+
 impl Default for MotionTokens {
     fn default() -> Self {
-        Self {
-            window_open_ms: 160,
-            window_close_ms: 120,
-            hover_ms: 110,
-            tab_switch_ms: 140,
-        }
+        Self::from_appearance(AppearanceSnapshot::default())
     }
 }
