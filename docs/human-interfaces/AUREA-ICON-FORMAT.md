@@ -84,6 +84,41 @@ pixel_sizes = [64, 96, 128, 192]
 
 The two high-contrast fields are optional and must be omitted when no approved artwork exists. Light and Dark are mandatory for a complete AAIB application bundle. Paths are relative to the bundle directory, must remain inside that directory, and must not be URLs or absolute paths. The loader must reject path traversal, unsupported versions, missing mandatory variants, malformed dimensions and invalid asset keys.
 
+
+## Source validation / Validazione delle sorgenti
+
+### English
+
+Before an AAIB source manifest is accepted for packaging, validate it from the repository root:
+
+```bash
+python3 tools/assets/validate_aurea_icons.py
+```
+
+To validate selected manifests only:
+
+```bash
+python3 tools/assets/validate_aurea_icons.py Aurea-Design/icons/source/applications/aurea-terminal.aurea-icon.toml
+```
+
+The validator uses Python 3.11+ standard-library modules only. It checks the AAIB format/version, Desktop Entry ID, mandatory transparent symbol-only artwork policy, Light/Dark SVG presence, source-path containment, SVG root and viewBox, forbidden active/external SVG content, export formats and raster-size declarations. It reports each manifest independently and exits non-zero if any manifest is invalid. It does not render artwork, prove visual quality, verify licensing, create packages or claim runtime integration.
+
+### Italiano
+
+Prima di accettare un manifesto AAIB per il confezionamento, eseguire la validazione dalla radice del repository:
+
+```bash
+python3 tools/assets/validate_aurea_icons.py
+```
+
+Per controllare soltanto alcuni manifesti:
+
+```bash
+python3 tools/assets/validate_aurea_icons.py Aurea-Design/icons/source/applications/aurea-terminal.aurea-icon.toml
+```
+
+Il validatore utilizza esclusivamente moduli della libreria standard di Python 3.11 o successivo. Controlla formato e versione AAIB, identificativo Desktop Entry, requisiti obbligatori di simbolo trasparente senza contenitore, presenza delle varianti SVG chiara/scura, confinamento dei percorsi, elemento radice e viewBox SVG, contenuti SVG attivi o riferimenti esterni vietati, formati di esportazione e dimensioni raster dichiarate. Analizza ogni manifesto separatamente e restituisce un codice di errore se almeno uno non è valido. Non esegue il rendering, non certifica la qualità visiva, non verifica le licenze, non crea pacchetti e non dimostra l'integrazione a runtime.
+
 ## Visual contract
 
 - The visible artwork is only the application's authentic symbol.
