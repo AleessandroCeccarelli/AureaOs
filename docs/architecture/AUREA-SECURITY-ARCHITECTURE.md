@@ -3,7 +3,7 @@
 # Aurea Security Architecture
 
 - Status: approved architectural direction; implementation is incremental.
-- Active defense direction: [Aurea Shield — Active Defense and Incident Containment](AUREA-SHIELD-ACTIVE-DEFENSE.md) (proposed; not yet implemented).
+- Active defense direction: [Aurea Shield — Active Defense and Incident Containment](AUREA-SHIELD-ACTIVE-DEFENSE.md) (initial API contracts and read-only Linux process identity adapter implemented; runtime event collection and response remain future work).
 - Threat intelligence: [Aurea Shield — Threat Intelligence Store](AUREA-SHIELD-THREAT-INTELLIGENCE.md) (approved direction; not yet implemented).
 - Platform: AureaOS Roma 1.0, Fedora Linux 45.
 - Primary implementation language: Rust.
@@ -60,7 +60,8 @@ The public API stays independent of Smithay, GUI toolkits and concrete IPC imple
 The following is the target ownership map, not a claim that these modules already exist:
 
 - `aurea-desktop-api/src/application/`: canonical application identity, capabilities, grants and broker contracts already present.
-- `aurea-desktop-api/src/security/`: first trusted service-to-service contracts are now present.
+- `aurea-desktop-api/src/security/`: trusted service-to-service contracts, including the initial Aurea Shield event/incident/response types, are present.
+  - `shield/`: normalized event metadata, severity, detection confidence, process subject identity, opaque evidence references, incident lifecycle and non-executable response proposals. No sensor, policy authority or response executor is implemented.
   - `mod.rs`: narrow module exports; the contracts are not an application-facing SDK.
   - `crypto.rs`: versioned encrypted payload envelope, structured encryption context, deterministic AAD encoding and AEAD provider boundary.
   - `key.rs`: opaque key handles, purpose separation, user/service scopes and key lifecycle provider boundary.
@@ -71,7 +72,7 @@ The following is the target ownership map, not a claim that these modules alread
   - `threat_generation.rs`: per-source active/previous/staged generation state, monotonic version promotion and validity rechecks; it is an in-memory lifecycle contract, not durable storage or crash recovery.
   - Identity and authorization continue to reuse the existing `application` module; audit contracts will be introduced when the audit event consumer is defined.
   - No concrete cryptographic implementation, key provider, TPM2 integration or persistent key store is claimed yet.
-- `Aurea-Platform/aurea-security/` (future service/adapters): OS-facing identity resolver, SELinux integration, D-Bus peer credential adapter, key provider integration and service lifecycle.
+- `Aurea-Platform/aurea-security/`: private security adapters, ClamAV integration and a read-only Linux procfs process-identity resolver. The procfs adapter bounds reads and checks process start time around UID/GID collection; it is not an authenticated event source. SELinux integration, D-Bus peer identity resolution, key provider integration and service lifecycle remain future work.
 - `Aurea-Shell`: consent and Settings UI, with no direct authority over key material.
 - Domain services such as Clipboard: enforce their own data classification and call shared security contracts; they do not implement private cryptography or store master keys.
 
