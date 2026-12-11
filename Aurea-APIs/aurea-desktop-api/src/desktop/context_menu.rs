@@ -64,16 +64,10 @@ impl DesktopContextMenuLayout {
     pub const SECTION_GAP: u32 = 8;
     pub const MAX_ITEMS: usize = 15;
 
-    /// Compatibility desktop-background menu. New callers should supply the
-    /// context-aware command model through `at_with_items`.
+    /// Desktop-background menu backed by the shared semantic model.
     pub fn at(anchor: DesktopPoint, output: DesktopRect) -> Option<Self> {
-        const DEFAULT: [MenuCommandItem; 4] = [
-            MenuCommandItem::new(MenuCommand::CreateFolder, true),
-            MenuCommandItem::new(MenuCommand::SetAsWallpaper, true),
-            MenuCommandItem::new(MenuCommand::OpenDisplaySettings, true),
-            MenuCommandItem::new(MenuCommand::OpenPersonalization, true),
-        ];
-        Self::at_with_items(anchor, output, &DEFAULT)
+        let model = ContextMenuModel::for_desktop_background();
+        Self::at_with_model(anchor, output, &model)
     }
 
     /// Creates structured geometry from the shared primary/section model.
