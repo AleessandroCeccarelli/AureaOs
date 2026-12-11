@@ -21,7 +21,7 @@ use aurea_desktop_api::text_services::{
     MAX_PENDING_TEXT_INSERTIONS, TextInsertionController, TextInsertionOutcome,
     TextInsertionRequest, TextInsertionResponse,
 };
-use aurea_human_interfaces::localization::Locale;
+use aurea_human_interfaces::{localization::Locale, resolve_motion};
 use aurea_text_services::TextServices;
 use std::sync::Arc;
 
@@ -43,6 +43,7 @@ use aurea_desktop_api::input::{
     desktop_pointer_behavior_channel, pointer_settings_channel, touchpad_settings_channel,
 };
 
+use aurea_desktop_api::appearance::{ColorScheme, MotionRole};
 use aurea_desktop_api::display::{DisplayColorAdjustment, DisplayColorController};
 use aurea_desktop_api::tiling::{TilingSettingsController, WorkspaceTilingSettings};
 
@@ -67,6 +68,7 @@ pub struct ShellRuntime {
     desktop_pointer_behavior: DesktopPointerBehaviorController,
     dock_presentation: DockPresentationController,
     tiling_settings: TilingSettingsController,
+    reduced_motion: bool,
     pending_desktop_interactions: VecDeque<DesktopInteraction>,
     desktop_selection: DesktopSelectionController,
     power_confirmation: PowerConfirmationController,
@@ -151,6 +153,11 @@ impl ShellRuntime {
         tiling_settings: TilingSettingsController,
     ) -> Self {
         let _ = dock_presentation.set_style(DockPresentationStyle::default());
+        let entrance = resolve_motion(MotionRole::Entrance, ColorScheme::Light, false)
+            .expect("canonical AureaOS entrance motion must resolve");
+        let exit = resolve_motion(MotionRole::Exit, ColorScheme::Light, false)
+            .expect("canonical AureaOS exit motion must resolve");
+        let _ = dock_presentation.set_motion_policy(entrance, exit);
         Self {
             lifecycle: ShellLifecycle::new(),
             session: DesktopSession::new(),
@@ -161,6 +168,7 @@ impl ShellRuntime {
             desktop_pointer_behavior,
             dock_presentation,
             tiling_settings,
+            reduced_motion: false,
             pending_desktop_interactions: VecDeque::new(),
             desktop_selection: DesktopSelectionController::default(),
             power_confirmation: PowerConfirmationController::default(),
@@ -307,7 +315,30 @@ impl ShellRuntime {
     /// Changes the desktop theme and republishes the Dock's shared material.
     pub fn set_desktop_theme(&mut self, theme: DesktopTheme) -> bool {
         self.desktop.theme = theme;
+        self.publish_motion_policy();
         self.publish_dock_style()
+    }
+
+    /// Applies the session accessibility preference to every Shell transition.
+    pub fn set_reduced_motion(&mut self, reduced: bool) -> bool {
+        if self.reduced_motion == reduced {
+            return false;
+        }
+        self.reduced_motion = reduced;
+        self.publish_motion_policy();
+        true
+    }
+
+    fn publish_motion_policy(&self) {
+        let scheme = match self.desktop.theme {
+            DesktopTheme::Light => ColorScheme::Light,
+            DesktopTheme::Dark => ColorScheme::Dark,
+        };
+        let entrance = resolve_motion(MotionRole::Entrance, scheme, self.reduced_motion)
+            .expect("canonical AureaOS entrance motion must resolve");
+        let exit = resolve_motion(MotionRole::Exit, scheme, self.reduced_motion)
+            .expect("canonical AureaOS exit motion must resolve");
+        let _ = self.dock_presentation.set_motion_policy(entrance, exit);
     }
 
     /// Changes the Dock visibility mode and republishes its presentation policy.
