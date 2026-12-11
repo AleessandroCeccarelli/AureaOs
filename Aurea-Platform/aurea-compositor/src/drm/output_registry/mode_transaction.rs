@@ -8,7 +8,7 @@
 use super::*;
 
 impl SmithayOutputRegistry {
-    ///
+    /// Validates and stages a complete set of native output modes.
     /// No presenter is changed until every requested output and native timing
     /// has been checked. If staging any mode fails, all earlier staged modes
     /// are rolled back before the error is returned.
