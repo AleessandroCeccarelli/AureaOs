@@ -88,3 +88,26 @@ The scene snapshot remains the single source of truth for a frame. The extractio
 | `gpu/selection.rs` | Primary GPU policy, explicit render preference and runtime-ready render-device candidate selection. |
 
 The GPU manager does not open DRM devices, create EGL contexts or own output presenters. A selected candidate is not considered render-capable until the caller confirms that its live GLES backend is initialized. Each output remains presented by its owning DRM device.
+
+
+## DRM device and session ownership
+
+`Aurea-Platform/aurea-compositor/src/drm/device.rs` owns one opened Smithay DRM device and its transferable Calloop notifier. It is the only layer that opens the DRM node through the active libseat session, exposes the canonical `DrmNode`, and performs the final descriptor close through the owning session.
+
+`drm/device_manager.rs` owns the collection of opened devices, keyed by canonical `DrmNode`. It does not discover devices, open descriptors, own session state or create renderers. `drm/session.rs` remains the sole owner of the native libseat session and its notifier.
+
+The teardown order is intentional: unregister notifier sources, disable and release presenters, drop surfaces and all GBM/EGL references, then close the DRM descriptor through libseat. A manager drain transfers ownership to the session coordinator; it is not permission to close a descriptor while dependent resources remain alive.
+
+## Smithay output presenter
+
+`Aurea-Platform/aurea-compositor/src/drm/smithay_output.rs` is the per-output Smithay GLES/GBM/KMS composition root. It owns the native `DrmCompositor`, per-output artwork caches and the state required to coordinate one queued frame. It must not create another DRM device, EGL display or GBM allocator independent of the GlesBackend.
+
+| Module | Responsibility |
+|---|---|
+| `drm/smithay_output/artwork.rs` and `artwork/*` | Desktop artwork preparation and renderer-local texture caches. |
+| `drm/smithay_output/scene.rs` | Assembly of ordered render elements for the current immutable scene. |
+| `drm/smithay_output/capture.rs` | Output capture/readback boundary. |
+| `drm/smithay_output/modeset.rs` | Staged KMS mode transition decisions and rollback state. |
+| `drm/smithay_output/lifecycle.rs` | Frame submission/VBlank completion, pending-frame diagnostics, disable and buffer reset. |
+
+The lifecycle module implements methods on the same `SmithayDrmOutput`; it does not own a second presenter state. A queued frame remains pending until Smithay confirms completion for its matching VBlank. A timeout is diagnostic only and must never release scanout ownership or trigger an unsafe rollback.
