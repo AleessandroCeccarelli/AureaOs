@@ -4,7 +4,7 @@
 
 ## Status
 
-The shared clipboard provider and application-facing API contracts exist. The history metadata, sensitivity classification and application capability vocabulary are now defined. A durable storage backend, history capture pipeline, application IPC adapter and user interface are **not yet implemented**. This document distinguishes contracts from runtime behavior.
+The shared clipboard provider and application-facing API contracts exist. The history metadata, sensitivity classification, policy clamping and backend-neutral storage interface are defined. The durable storage backend, history capture worker, recovery integration, application IPC adapter and user interface are **not yet implemented**. This document distinguishes contracts from runtime behavior.
 
 ## Ownership
 
@@ -44,6 +44,12 @@ Only content classified as `General` is eligible. `Sensitive` and `Ephemeral` co
 History capture must not block the compositor or graphical event loop. Payload materialization, persistence, retention cleanup and decoding run on bounded workers. The live selection remains usable if history storage is disabled, full or unavailable.
 
 The service must not silently truncate content. Each retained item is bounded by the policy and the platform transfer ceiling. MIME representations are retained only when explicitly selected by the capture policy. Previews are optional, size-limited and derived locally.
+
+## History implementation boundaries
+
+The Clipboard Service now has a dedicated `history/` module. `policy.rs` converts user preferences into bounded effective limits and rejects disabled, sensitive, ephemeral or oversized capture candidates. `store.rs` defines the backend-neutral transactional persistence contract: recovery, atomic insertion, bounded metadata listing, bounded representation reads, retention deletion, count enforcement and clear. The live provider remains independent from the store.
+
+These are service-side foundations, not a running history engine: no capture worker currently materializes Wayland/application sources into stored representations, and no concrete store implements this interface yet. The next implementation step is the bounded capture pipeline, followed by selecting and implementing the durable backend.
 
 ## Persistence technology decision
 
