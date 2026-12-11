@@ -87,7 +87,9 @@ The scene snapshot remains the single source of truth for a frame. The extractio
 | `desktop/icon_assets/applications.rs` | Application marks and original AureaOS launcher identity artwork. |
 | `desktop/icon_assets/controls.rs` | Theme-aware system symbols, Launcher power glyphs, context-menu and Colosseum artwork descriptors. |
 | `desktop/icon_assets/items.rs` | Desktop-item artwork selection based on semantic item state (currently approved Trash variants). |
-| `desktop/icon_asset_loader.rs` | Filesystem root policy, asset loading and byte validation before snapshots enter the presenter. |
+| `desktop/icon_asset_loader.rs` | Load orchestration and typed failures; performs no GLES work. |
+| `desktop/icon_asset_loader/path.rs` | Normalized relative-path checks, canonical root confinement, descriptor dimensions and exact expected byte length. |
+| `desktop/icon_asset_loader/bytes.rs` | Bounded exact-size RGBA8 reads, including detection of truncated or unexpectedly enlarged files. |
 
 The presenter owns the per-output CPU snapshot map; the GLES cache owns uploaded textures for exactly one renderer context. Asset resolution must remain deterministic and side-effect free. No filesystem reads, image decoding or texture uploads belong in the descriptor modules.
 
