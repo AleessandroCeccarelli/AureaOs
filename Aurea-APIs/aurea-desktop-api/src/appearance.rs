@@ -76,6 +76,31 @@ pub enum SemanticColorRole {
     GlassSurface,
 }
 
+/// Semantic motion intents shared by system surfaces and applications.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum MotionRole {
+    /// Short feedback for pointer and keyboard hover states.
+    Hover,
+    /// Ordinary transitions such as tab and selection changes.
+    Standard,
+    /// Window and panel entrance transitions.
+    Entrance,
+    /// Window and panel dismissal transitions.
+    Exit,
+}
+
+impl MotionRole {
+    /// Returns the canonical duration and easing token names.
+    pub const fn token_names(self) -> (&'static str, &'static str) {
+        match self {
+            Self::Hover => ("--aurea-motion-hover", "--aurea-motion-easing-standard"),
+            Self::Standard => ("--aurea-motion-standard", "--aurea-motion-easing-standard"),
+            Self::Entrance => ("--aurea-motion-entrance", "--aurea-motion-easing-entrance"),
+            Self::Exit => ("--aurea-motion-exit", "--aurea-motion-easing-exit"),
+        }
+    }
+}
+
 impl SemanticColorRole {
     /// Returns the canonical token name from the AureaOS Human Interfaces token file.
     pub const fn token_name(self) -> &'static str {
