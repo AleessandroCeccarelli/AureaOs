@@ -27,7 +27,7 @@ jobs:
       - name: Install native build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libcairo2 wget
+          sudo apt-get install -y libcairo2 libtk8.6 libtcl8.6 tk-dev tcl-dev xvfb wget
 
       - name: Download and extract AppImageKit appimagetool
         run: |
@@ -40,6 +40,17 @@ jobs:
         run: tools/aurea-image/build-appimage.sh
         env:
           ARCH: x86_64
+
+      - name: Smoke-test packaged GUI
+        run: |
+          set +e
+          timeout 12s xvfb-run -a tools/aurea-image/dist/Aurea-Image-x86_64.AppImage --appimage-extract-and-run
+          status=$?
+          set -e
+          if [ "$status" -ne 124 ]; then
+            echo "Expected the GUI to remain open until timeout; exit status was $status"
+            exit 1
+          fi
 
       - name: Upload AppImage artifact
         uses: actions/upload-artifact@v4
