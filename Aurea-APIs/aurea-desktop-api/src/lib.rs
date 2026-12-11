@@ -21,6 +21,7 @@ pub mod display;
 pub mod emoji;
 pub mod hardware_monitor;
 pub mod input;
+pub mod icons;
 pub mod keyboard;
 pub mod language;
 pub mod notes;
