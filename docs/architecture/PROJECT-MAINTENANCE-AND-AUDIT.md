@@ -121,7 +121,7 @@ Il workspace `Cargo.toml` contiene sette crate. Il README che parla di cinque cr
 ### 5.1 Avvio della sessione
 Percorso osservato:
 1. `components/aurea-desktop/src/main.rs` inizializza diagnostica, carica la preferenza layout tastiera e costruisce `DesktopCompositorFactory`.
-2. `components/aurea-shell/src/app.rs` crea `DisplayColorController`, il canale touchpad, `ShellRuntime`, event bus e canale interazioni.
+2. `Aurea-Shell/aurea-shell/src/app.rs` crea `DisplayColorController`, il canale touchpad, `ShellRuntime`, event bus e canale interazioni.
 3. Il thread compositor invoca `CompositorFactory::create` passando display policy, interazioni e ricevitore touchpad.
 4. `components/aurea-desktop/src/compositor_factory.rs` crea e restituisce direttamente il servizio del compositor nativo.
 5. `components/aurea-compositor/src/service.rs` costruisce il server Wayland e applica le preferenze iniziali supportate.
@@ -751,12 +751,12 @@ L'input non è più soltanto un puntatore dimostrativo: nel compositor esistono 
 
 - `components/aurea-desktop/src/main.rs`
 - `components/aurea-desktop/src/compositor_factory.rs`
-- `components/aurea-shell/src/app.rs`
-- `components/aurea-shell/src/runtime.rs`
-- `components/aurea-shell/src/desktop/mod.rs`
-- `components/aurea-shell/src/desktop/dock.rs`
-- `components/aurea-shell/src/desktop/launcher.rs`
-- `components/aurea-shell/src/desktop/panels.rs`
+- `Aurea-Shell/aurea-shell/src/app.rs`
+- `Aurea-Shell/aurea-shell/src/runtime.rs`
+- `Aurea-Shell/aurea-shell/src/desktop/mod.rs`
+- `Aurea-Shell/aurea-shell/src/desktop/dock/mod.rs`
+- `Aurea-Shell/aurea-shell/src/desktop/launcher/mod.rs`
+- `Aurea-Shell/aurea-shell/src/desktop/panels.rs`
 - `components/aurea-compositor/src/window_manager.rs`
 - `components/aurea-compositor/src/compositor/pointer_button.rs`
 - `components/aurea-compositor/src/xdg_shell.rs`
@@ -1053,9 +1053,9 @@ The pre-handoff `DrmSurfaceManager` no longer performs KMS disable operations an
 
 ### Codice presente su main
 
-- `components/aurea-shell/src/desktop/aurea_dock/`: modello Dock suddiviso in moduli per aspetto, movimento, layout, gestione, sezioni, quick launch, running apps, stato sistema, Quick Settings e anteprime. Il modello non equivale a una UI completa.
-- `Aurea-APIs/aurea-desktop-api/src/desktop/dock.rs`: contratto di presentazione Dock e controller condiviso Shell/compositor.
-- `components/aurea-shell/src/desktop/launcher.rs` e `runtime.rs`: stato open/close e aggiornamento del flag condiviso dopo le interazioni.
+- `Aurea-Shell/aurea-shell/src/desktop/dock/`: modello Dock suddiviso in moduli per aspetto, movimento, layout, gestione, sezioni, quick launch, running apps, stato sistema, Quick Settings e anteprime. Il modello non equivale a una UI completa.
+- `Aurea-APIs/aurea-desktop-api/src/desktop/dock/mod.rs`: contratto di presentazione Dock e controller condiviso Shell/compositor.
+- `Aurea-Shell/aurea-shell/src/desktop/launcher/mod.rs` e `runtime.rs`: stato open/close e aggiornamento del flag condiviso dopo le interazioni.
 - `components/aurea-compositor/src/render.rs`: snapshot scena con stato Launcher.
 - `components/aurea-compositor/src/drm/smithay_output/artwork.rs` e `smithay_output.rs`: artwork GLES per Dock, mark Aurea e pannello Launcher; il pannello è ancorato al mark e si estende verso destra.
 

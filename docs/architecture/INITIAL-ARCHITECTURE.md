@@ -93,7 +93,7 @@ The composition root must coordinate the components without taking ownership of 
 The Cargo workspace is defined at the repository root and its current members are located under `components/`:
 
 - `components/aurea-desktop` — desktop entry point and composition root.
-- `components/aurea-shell` — session lifecycle and event coordination.
+- `Aurea-Shell/aurea-shell` — session lifecycle and event coordination.
 - `Aurea-APIs/aurea-desktop-api` — shared contracts between desktop components.
 - `components/aurea-compositor` — Wayland compositor and graphics/display responsibilities.
 

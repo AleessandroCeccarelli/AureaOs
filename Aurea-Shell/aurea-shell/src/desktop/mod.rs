@@ -5,7 +5,7 @@
 
 //! Platform-independent desktop state shared by native shell surfaces.
 
-mod aurea_dock;
+mod dock;
 mod launcher;
 mod night_light;
 mod panels;
@@ -14,7 +14,7 @@ mod trash;
 mod trash_artwork;
 mod workspace;
 
-pub use aurea_dock::{
+pub use dock::{
     ConnectedDevice, DockAppearance, DockLayout, DockManager, DockMode, DockMotion,
     DockMotionFrame, DockRect, DockSection, DockState, DockWindowId, LauncherMark, NetworkStatus,
     QuickLaunch, QuickLaunchApp, QuickSetting, QuickSettings, RunningApp, RunningApps,

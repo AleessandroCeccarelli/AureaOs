@@ -22,7 +22,7 @@ The hook verifies that every expected file exists and has exactly `size × size 
 ## Runtime ownership and rendering
 
 - `Aurea-APIs/aurea-desktop-api/src/desktop/manager.rs` creates the non-removable `system:trash` item at logical position `(32, 32)`, which places it at the upper-left of the desktop by default.
-- `components/aurea-shell/src/desktop/trash_artwork.rs` embeds the six canonical SVG masters for shell-level semantic artwork selection.
+- `Aurea-Shell/aurea-shell/src/desktop/trash_artwork.rs` embeds the six canonical SVG masters for shell-level semantic artwork selection.
 - `components/aurea-compositor/src/desktop/icon_assets.rs` resolves the theme, Trash contents state and output-scale-specific generated RGBA8 path.
 - `components/aurea-compositor/src/desktop/item_geometry.rs` converts the item position to per-output geometry and clipping.
 - `components/aurea-compositor/src/drm/smithay_output/artwork.rs` loads the validated RGBA8 snapshot, uploads it through the bounded desktop-artwork GLES cache and appends the resulting render element to the native scene.

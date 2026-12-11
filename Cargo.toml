@@ -10,7 +10,7 @@ members = [
     "Aurea-APIs/aurea-color",
     "Aurea-APIs/aurea-desktop-api",
     "Aurea-APIs/aurea-clipboard",
-    "components/aurea-shell",
+    "Aurea-Shell/aurea-shell",
     "components/aurea-compositor",
     "components/aurea-desktop",
     "components/aurea-media",

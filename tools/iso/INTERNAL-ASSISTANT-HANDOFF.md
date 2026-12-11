@@ -1104,9 +1104,9 @@ The current release task is the Fedora 45 Live ISO boot and visible AureaOS desk
 
 ### Source state on main
 
-- Dock model: `components/aurea-shell/src/desktop/aurea_dock/` is split into appearance, motion, layout, manager, quick launch, running apps, sections, system status, Quick Settings and window previews. This is state/policy infrastructure, not a complete visible Dock.
-- Shared presentation contract: `Aurea-APIs/aurea-desktop-api/src/desktop/dock.rs` contains the Dock presentation geometry/style/controller used across Shell and compositor.
-- Launcher state: `components/aurea-shell/src/desktop/launcher.rs`; Shell publishes open/closed state through `DockPresentationController` in `components/aurea-shell/src/runtime.rs`.
+- Dock model: `Aurea-Shell/aurea-shell/src/desktop/dock/` is split into appearance, motion, layout, manager, quick launch, running apps, sections, system status, Quick Settings and window previews. This is state/policy infrastructure, not a complete visible Dock.
+- Shared presentation contract: `Aurea-APIs/aurea-desktop-api/src/desktop/dock/mod.rs` contains the Dock presentation geometry/style/controller used across Shell and compositor.
+- Launcher state: `Aurea-Shell/aurea-shell/src/desktop/launcher/mod.rs`; Shell publishes open/closed state through `DockPresentationController` in `Aurea-Shell/aurea-shell/src/runtime.rs`.
 - Frame scene: `components/aurea-compositor/src/render.rs` carries Launcher open state.
 - Artwork: `components/aurea-compositor/src/drm/smithay_output/artwork.rs` draws the Dock plate, Aurea mark, Launcher dimmer/panel and shadow; `smithay_output.rs` composes them in the Smithay GLES output path.
 - Dock geometry: one continuous horizontal bar spans the full output width. Its configured bottom inset lifts it from the display edge, so it floats above the desktop rather than sitting on the physical screen border. The Aurea mark is at the left side of this bar.

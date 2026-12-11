@@ -239,8 +239,8 @@ The first implementation is an in-process service core with explicit platform ad
 | `Aurea-APIs/aurea-text-services/src/animation/` | Future animation metadata and playback policy; decoding remains in `aurea-media`. |
 | `components/aurea-compositor/src/server/text_insertion.rs` | Calloop request source, bounded admission, focus-generation validation, active text-input lookup and Wayland delivery. |
 | `components/aurea-compositor/src/compositor/text_focus.rs` | Compositor-owned focus generation and focus snapshot; updated by Smithay's `SeatHandler::focus_changed`. |
-| `components/aurea-shell/src/runtime.rs` | Picker presentation and service-client orchestration; it does not own the canonical catalog or final insertion authority. |
-| `components/aurea-shell/src/emoji_recents_store.rs` | Retired after recents persistence has moved to the shared text-services provider. |
+| `Aurea-Shell/aurea-shell/src/runtime.rs` | Picker presentation and service-client orchestration; it does not own the canonical catalog or final insertion authority. |
+| `Aurea-Shell/aurea-shell/src/emoji_recents_store.rs` | Retired after recents persistence has moved to the shared text-services provider. |
 
 The service crate owns reusable search, selection and recent-use provider behavior so first-party applications cannot drift into separate implementations. During the migration, the generated Unicode/CLDR catalog and public emoji value types remain in `aurea-desktop-api` as the shared data contract; the service consumes that one catalog rather than maintaining a duplicate. A later catalog relocation must preserve the public API without introducing a dependency cycle. Service implementation details do not leak into the contract crate. The compositor may depend on the service crate for catalog queries needed by its native picker, but the service crate must never depend on the compositor.
 
