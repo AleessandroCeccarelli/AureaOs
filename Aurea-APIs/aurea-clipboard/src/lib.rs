@@ -17,6 +17,12 @@ use std::sync::{
 };
 use std::thread;
 
+mod state;
+mod transfer;
+
+use state::{ActiveOffer, ClientPermissions, State};
+use transfer::{ActiveTransfer, ActiveTransferGuard};
+
 use aurea_desktop_api::clipboard::{
     ClipboardClientEvent, ClipboardClientId, ClipboardError, ClipboardMimeType, ClipboardOffer,
     ClipboardOfferId, ClipboardPermission, ClipboardProvider, ClipboardReadStream,
@@ -26,47 +32,6 @@ use aurea_desktop_api::clipboard::{
 
 /// Maximum concurrent clipboard reads serviced by worker threads.
 pub const MAX_ACTIVE_CLIPBOARD_TRANSFERS: usize = 8;
-
-struct ActiveTransfer {
-    offer: ClipboardOfferId,
-    client: Option<ClipboardClientId>,
-    sender: ClipboardTransferSender,
-}
-
-#[derive(Clone, Copy)]
-struct ClientPermissions {
-    read: ClipboardPermission,
-    write: ClipboardPermission,
-}
-
-struct ActiveTransferGuard {
-    transfers: Arc<Mutex<HashMap<u64, ActiveTransfer>>>,
-    id: u64,
-}
-
-impl Drop for ActiveTransferGuard {
-    fn drop(&mut self) {
-        self.transfers
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .remove(&self.id);
-    }
-}
-
-struct ActiveOffer {
-    id: ClipboardOfferId,
-    owner: Option<ClipboardClientId>,
-    metadata: ClipboardOffer,
-    source: Arc<dyn ClipboardWriteSource>,
-}
-
-#[derive(Default)]
-struct State {
-    active: Option<ActiveOffer>,
-    read_permission: ClipboardPermission,
-    write_permission: ClipboardPermission,
-    clients: HashMap<ClipboardClientId, ClientPermissions>,
-}
 
 /// Authoritative in-process clipboard state for one logged-in desktop session.
 ///
