@@ -80,6 +80,9 @@ impl ScanCoordinatorConfig {
         if worker_count == 0 || queue_capacity == 0 {
             return Err(ScanCoordinatorConfigError::ZeroCapacity);
         }
+        if worker_count > 32 || queue_capacity > 4096 {
+            return Err(ScanCoordinatorConfigError::CapacityTooLarge);
+        }
         Ok(Self { worker_count, queue_capacity })
     }
 
@@ -90,6 +93,7 @@ impl ScanCoordinatorConfig {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ScanCoordinatorConfigError {
     ZeroCapacity,
+    CapacityTooLarge,
 }
 
 #[derive(Debug)]
