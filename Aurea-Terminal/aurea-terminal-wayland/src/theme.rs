@@ -9,9 +9,9 @@
 //! AureaOS Human Interfaces contract. Only terminal-canvas and ANSI colors
 //! remain application-owned, because they are part of terminal functionality.
 
-use aurea_desktop_api::appearance::{AppearanceSnapshot, ColorScheme, MotionRole};
+use aurea_desktop_api::appearance::{AppearanceSnapshot, ColorScheme, MotionRole, SemanticColorRole};
 use aurea_human_interfaces::{
-    ElevationRole, MaterialRole, RadiusRole, RgbaColor, SemanticColorRole, resolve_color,
+    ElevationRole, MaterialRole, RadiusRole, RgbaColor, resolve_color,
     resolve_material, resolve_motion, resolve_radius, resolve_shadow,
 };
 
