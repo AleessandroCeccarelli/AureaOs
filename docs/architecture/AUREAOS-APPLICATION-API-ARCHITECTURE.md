@@ -169,7 +169,8 @@ The selected transport and method contracts are specified in [AureaOS D-Bus Serv
 
 Implemented:
 - application API version type and current version constant;
-- shared menu command identities, structured context-menu models, and bounded application context-menu request/invocation contracts bound to an authenticated application identity (type-level only);;
+- shared menu command identities, structured context-menu models, and bounded application context-menu request/invocation contracts bound to an authenticated application identity (type-level only);
+- proposed D-Bus context-menu presentation, dismissal and unicast command-reply protocol with authenticated request ownership (specification only);;
 - stable application ID validation;
 - capability and permission vocabulary;
 - serializable application manifest contract and validation;
@@ -182,6 +183,7 @@ Not implemented:
 - shared dictionary/spellcheck service implementation, dictionary data packages, personal dictionary storage and app integrations;
 - on-disk manifest parser or installer integration;
 - D-Bus service implementation and authenticated application identity at runtime;
+- context-menu D-Bus service, opaque request-token generation, unique-sender unicast delivery, compositor presentation adapter and application SDK binding;
 - permission broker implementation, trusted runtime identity resolver, grant persistence or revocation UI;
 - administrator policy loading and policy migration; operation-time permission-check adapters for notifications, window management and capture exist; capture now has a revocation transition and source-shutdown hook, but concrete D-Bus integration and a runtime capture source controller remain outstanding;
 - wiring the session-end hook to the real logind/systemd user-session lifecycle;
