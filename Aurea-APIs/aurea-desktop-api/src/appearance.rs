@@ -89,6 +89,15 @@ pub enum MotionRole {
     Exit,
 }
 
+/// Renderer-independent transition duration and easing contract.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MotionStyle {
+    /// Transition duration in milliseconds. Zero means apply immediately.
+    pub duration_ms: u16,
+    /// CSS cubic-bezier control points [x1, y1, x2, y2].
+    pub easing: [f32; 4],
+}
+
 impl MotionRole {
     /// Returns the canonical duration and easing token names.
     pub const fn token_names(self) -> (&'static str, &'static str) {
