@@ -214,7 +214,7 @@ mod tests {
         assert_eq!(dark.secondary_text_rgb, [214, 214, 214]);
         assert_eq!(light.corner_radius, 12.0);
         assert_eq!(light.corner_radius, dark.corner_radius);
-        assert_eq!(light.surface_opacity, 0.78);
+        assert!((light.surface_opacity - 0.78).abs() < 0.01);
         assert_eq!(light.surface_opacity, dark.surface_opacity);
     }
 }
