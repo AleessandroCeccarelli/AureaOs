@@ -160,6 +160,4 @@ impl GpuManager {
                     .find(|device| renderer_ready(device))
             })
     }
-
-
 }
