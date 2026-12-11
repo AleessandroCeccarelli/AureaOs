@@ -47,6 +47,8 @@ pub enum IconRequest {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct IconAppearance {
     pub color_scheme: crate::appearance::ColorScheme,
+    /// User-selected system-wide icon treatment; never chosen by individual apps.
+    pub presentation_mode: IconPresentationMode,
     pub high_contrast: bool,
     /// Output scale in integer milli-units; 1000 means 1x, 1500 means 1.5x.
     pub scale_milli: u16,
@@ -56,13 +58,14 @@ impl Default for IconAppearance {
     fn default() -> Self {
         Self {
             color_scheme: crate::appearance::ColorScheme::Light,
+            presentation_mode: IconPresentationMode::System,
             high_contrast: false,
             scale_milli: 1000,
         }
     }
 }
 
-/// Appearance-specific artwork selected by the central Human Interfaces resolver.
+/// User-facing, system-wide application-icon appearance preference.\n///\n/// `System` follows the active Light/Dark scheme. Optional treatments are\n/// applied by Human Interfaces to the symbol itself, never to a backing tile.\n#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]\npub enum IconPresentationMode {\n    #[default]\n    System,\n    Original,\n    Tinted,\n    Clear,\n    Monochrome,\n}\n\n/// Appearance-specific artwork selected by the central Human Interfaces resolver.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum IconAssetAppearance {
     #[default]
@@ -106,6 +109,8 @@ pub struct IconDescriptor {
     pub variant: IconVariant,
     /// Selected theme/accessibility artwork file.
     pub appearance_variant: IconAssetAppearance,
+    /// System-wide appearance treatment to be applied to the symbol layers.
+    pub presentation_mode: IconPresentationMode,
     /// Requested logical edge length in density-independent pixels.
     pub logical_size: u16,
     /// Application marks retain their authentic transparent artwork.
