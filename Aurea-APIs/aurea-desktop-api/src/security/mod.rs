@@ -17,3 +17,6 @@ pub use crypto::{
     MAX_ENCRYPTED_PAYLOAD_BYTES, MAX_ENCRYPTION_CONTEXT_FIELD_BYTES,
 };
 pub use key::{KeyDescriptor, KeyHandle, KeyManagementError, KeyPurpose, KeyScope, KeyState, KeyStore};
+
+#[cfg(test)]
+mod tests;
