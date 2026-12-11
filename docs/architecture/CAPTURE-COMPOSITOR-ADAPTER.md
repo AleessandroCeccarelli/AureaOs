@@ -2,7 +2,7 @@
 
 # Capture–Compositor Adapter
 
-**Status:** CPU-frame delivery boundary implemented; native scene readback planned  
+**Status:** CPU-frame delivery boundary implemented; separate screenshot-only GLES2/EGL readback path implemented; session-to-publisher wiring and recording-grade acquisition remain incomplete.  
 **Scope:** Session-scoped handoff from the active Smithay GLES2/EGL compositor to `aurea-capture`
 
 ## 1. Responsibility boundary
@@ -17,36 +17,46 @@ The active code in `Aurea-Platform/aurea-compositor/src/capture.rs` provides `Co
 - propagates queue-full, closed, contention and unavailable outcomes;
 - can close the session inbox, while leaving draining and finalization to the capture worker.
 
-This is a delivery boundary, not a pixel acquisition implementation. It does not create GPU targets, read renderer memory, allocate staging buffers, or start a capture session.
+This remains a delivery boundary, not a capture-session or pixel-acquisition service. The compositor's separate screenshot adapter is documented in [Smithay GLES2/EGL Capture Target Design](SMITHAY-GLES-CAPTURE-DESIGN.md); it is not automatically connected to this publisher.
 
 ## 2. Active renderer constraints
 
 The production display path is Smithay GLES2/EGL with GBM/KMS presentation. `Aurea-Platform/aurea-compositor/src/compositor/rendering.rs` prepares the shared AureaOS `RenderScene` and delegates rendering to a `RenderBackend`. The native server path uses `SmithayGlesOutputBackend` and Smithay output presenters.
 
-The presenter owns the swapchain and KMS submission lifecycle. In-flight presentation buffers must remain under Smithay/KMS ownership until their page-flip lifecycle completes. The capture adapter must never retain, map, sample, or repurpose a scanout buffer after it has been submitted for presentation.
+The presenter owns the swapchain and KMS submission lifecycle. In-flight presentation buffers must remain under Smithay/KMS ownership until their page-flip lifecycle completes. Capture must never retain, map, sample, or repurpose a scanout buffer after it has been submitted for presentation.
 
-There is currently no active final-scene GPU readback path and no capture-owned render target in the Smithay GLES backend. The existing `render_output` callback completion indicates presentation progress; it does not provide CPU pixels and must not be treated as a captured frame.
+The compositor now has a separate capture-owned offscreen target pool, ordered-scene rendering and synchronous RGBA8 readback for an explicit one-shot screenshot operation. That path uses the existing Smithay GLES2/EGL renderer and does not read from the KMS swapchain. It is not a continuous recording path: readback can block, and it is not wired automatically into the active output loop, capture-session inbox or user-facing screenshot workflow.
 
-## 3. Required native acquisition design
+The normal `render_output` callback still indicates presentation progress only; it does not provide CPU pixels and must not be treated as a captured frame.
 
-The next renderer integration must provide a capture-owned target whose lifetime is independent of the KMS swapchain:
+## 3. Implemented acquisition boundary and remaining work
 
-1. Allocate a small, bounded pool of capture targets per output only while an authorized session requires them.
-2. Render the same final scene into the presentation target and the dedicated capture target, using the active Smithay GLES2/EGL renderer and a supported render path.
-3. Never add a second renderer or read back from a buffer currently owned by KMS.
-4. Use a bounded asynchronous readback/staging mechanism supported by the active GLES/EGL stack and driver. Do not insert a synchronous GPU wait or CPU mapping into the presentation-critical path.
-5. Keep each target leased until GPU work has completed and the pixels have been copied into owned CPU memory.
-6. Construct a validated `CaptureFrame` with explicit dimensions, stride, pixel format and monotonic timestamp.
-7. Call `CompositorCapturePublisher::try_publish`. Queue saturation or lock contention skips that capture frame; it must not delay presentation.
+The current source-level screenshot path provides:
 
-The exact target and readback APIs must be selected only after inspecting the Smithay 0.7 GLES renderer interfaces used by this repository. Do not infer support for a readback API from a different Smithay version or from another graphics backend.
+1. A bounded capture-owned offscreen target pool per output.
+2. Reuse of the same ordered scene preparation used by physical output presentation.
+3. Rendering through the active Smithay GLES2/EGL renderer, without reading or retaining a KMS-owned scanout buffer.
+4. Explicit one-shot synchronous RGBA8 readback with format, dimensions and byte-length validation.
+5. Conversion into an owned technology-independent `CaptureFrame`.
+
+The screenshot adapter checks an authenticated application context and current screen-capture grant before preparing the scene. It rejects recording, window and region requests. It is not invoked by the normal DRM frame loop.
+
+Remaining integration work is deliberately separate:
+
+- Map a requested `DisplayId` to the correct physical output.
+- Associate the result with the correct authorized capture session.
+- Publish completed CPU frames through `CompositorCapturePublisher::try_publish`.
+- Complete the user-facing screenshot and file-output workflow.
+- Design and validate genuinely non-blocking readback before continuous recording is considered.
+
+Do not insert synchronous GPU waits or CPU mapping into the presentation-critical path. Any future asynchronous staging mechanism must be verified against the pinned Smithay 0.7 GLES2/EGL implementation and target drivers; do not infer support from another Smithay version or graphics backend.
 
 ## 4. Ownership, backpressure and lifecycle
 
 Resource limits must independently bound:
 
 - capture targets and their total allocation per output;
-- pending GPU readbacks and staging memory;
+- any future pending GPU readbacks and staging memory;
 - completed CPU frames waiting in the capture inbox;
 - the number of sessions and outputs allowed to capture concurrently.
 
@@ -69,22 +79,25 @@ Output resize, scale change, transform change, hotplug, device loss, session sto
 | Technology-independent owned `CaptureFrame` | Implemented |
 | Bounded session-bound `CaptureFrameInbox` | Implemented |
 | Non-blocking compositor publisher | Implemented |
-| Smithay final-scene capture target | Not implemented |
-| GLES2/EGL asynchronous GPU readback | Not implemented |
-| Native compositor-to-publisher pixel delivery | Not wired |
-| Encoder and screenshot file output | Not implemented |
+| Capture-owned Smithay GLES2/EGL target pool | Implemented |
+| Ordered-scene offscreen rendering | Implemented |
+| Synchronous RGBA8 one-shot screenshot readback | Implemented; screenshot/correctness use only |
+| Non-blocking asynchronous readback for recording | Not implemented |
+| Native screenshot result wired to the capture-session inbox | Not wired |
+| Complete user-facing screenshot/file-output workflow | Not implemented |
+| Continuous recording, audio and encoding pipeline | Not implemented |
 
-The publisher deliberately accepts CPU frames rather than inventing a renderer callback that cannot currently supply pixels. The next implementation block is the Smithay GLES2/EGL capture-target/readback design, followed by wiring completed frames into this publisher.
+The detailed renderer implementation and its resource-lifetime constraints are maintained in [Smithay GLES2/EGL Capture Target Design](SMITHAY-GLES-CAPTURE-DESIGN.md). The end-to-end feature scope and service boundaries are maintained in [Screen Capture and Recording](SCREEN-CAPTURE-AND-RECORDING.md).
 
 ## 7. Validation sequence
 
-When native acquisition is implemented, validate in separate feature blocks:
+Before connecting the shell, portal, PNG writer or video encoder, validate in separate feature blocks:
 
-1. Smithay renderer capability and resource-lifetime review for the exact pinned version.
-2. Capture target pool bounds, output reconfiguration and device-loss retirement.
-3. Asynchronous readback ordering and safe target reuse.
-4. Frame format, stride, timestamp monotonicity and conversion.
-5. Backpressure, dropped-frame accounting and session revocation.
+1. Capture target pool bounds, output reconfiguration and device-loss retirement.
+2. Frame format, stride, timestamp monotonicity and conversion.
+3. Screenshot authorization, output selection, session association and publisher delivery.
+4. Backpressure, dropped-frame accounting and session revocation.
+5. A genuinely non-blocking readback design before any continuous recording integration.
 6. Real hardware capture under sustained presentation load.
 
-Do not connect the shell, portal, PNG writer or video encoder until this boundary and its GPU resource lifecycle are validated.
+Do not treat source-level screenshot primitives as proof of end-to-end screenshot or recording availability.
