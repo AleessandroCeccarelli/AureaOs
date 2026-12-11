@@ -465,6 +465,15 @@ impl Default for MotionPolicy {
 }
 
 fn sample_cubic_bezier(progress: f32, curve: [f32; 4]) -> f32 {
+    // Preserve exact endpoints: the iterative inversion below is approximate,
+    // but completed transitions must settle at precisely 0.0 or 1.0.
+    if progress <= 0.0 {
+        return 0.0;
+    }
+    if progress >= 1.0 {
+        return 1.0;
+    }
+
     let [x1, y1, x2, y2] = curve;
     let coordinate = |t: f32, first: f32, second: f32| {
         let inverse = 1.0 - t;
