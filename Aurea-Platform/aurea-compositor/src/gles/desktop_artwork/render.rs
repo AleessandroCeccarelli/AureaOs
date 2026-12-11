@@ -8,7 +8,7 @@
 use smithay::{
     backend::renderer::{
         element::{Kind, texture::TextureRenderElement},
-        gles::{GlesRenderer, GlesTexture},
+        gles::GlesTexture,
     },
     utils::Size,
 };
