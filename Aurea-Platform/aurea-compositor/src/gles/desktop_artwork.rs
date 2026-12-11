@@ -11,8 +11,13 @@ use smithay::backend::renderer::gles::GlesTexture;
 
 use crate::desktop::DesktopIconTextureKey;
 
+#[path = "desktop_artwork/lifecycle.rs"]
 mod lifecycle;
+
+#[path = "desktop_artwork/render.rs"]
 mod render;
+
+#[path = "desktop_artwork/upload.rs"]
 mod upload;
 
 /// Maximum number of distinct desktop artwork textures retained by one EGL context.
