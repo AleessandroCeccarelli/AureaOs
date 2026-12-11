@@ -92,4 +92,3 @@ impl WindowManager {
             .map(|toplevel| toplevel.surface.wl_surface().clone())
     }
 }
-}
