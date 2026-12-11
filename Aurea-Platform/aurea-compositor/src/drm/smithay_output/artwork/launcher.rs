@@ -8,7 +8,7 @@
 use super::*;
 
 impl SmithayDrmOutput {
-    pub(super) fn prepare_launcher_artwork(
+    pub(in crate::drm::smithay_output) fn prepare_launcher_artwork(
         &mut self,
         renderer: &mut GlesRenderer,
         scene: &RenderScene<'_>,
