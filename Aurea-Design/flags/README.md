@@ -1,3 +1,5 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
 # AureaOS locale flag artwork
 
 The 13 4:3 SVG source flags in this directory are vendored from
