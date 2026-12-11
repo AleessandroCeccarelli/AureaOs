@@ -13,10 +13,12 @@ ClamAV library paths.
 - Managed configuration: `/etc/aurea-shield/clamav/clamd.conf` and `freshclam.conf`
 - Service identities: `/usr/lib/sysusers.d/aurea-shield.conf`
 - Filesystem layout: `/usr/lib/tmpfiles.d/aurea-shield.conf`
+- Hardened services: `aurea-shield-clamd.service`, `aurea-shield-freshclam.service`
+- Update schedule: `aurea-shield-freshclam.timer`
 - Talos CVD trust anchor: `/usr/share/aurea-shield/clamav/certs/`
 - Intended database location: `/var/lib/aurea-shield/clamav/`
 
-The RPM provisions dedicated non-login service identities and the database/runtime directory ownership model. It still does not install or enable systemd service units; lifecycle, sandboxing, SELinux policy and the authenticated Rust broker remain AureaOS integration responsibilities.
+The RPM provisions dedicated non-login service identities, database/runtime directory ownership and hardened ClamD/FreshClam systemd units. The package does not enable these units. AureaOS still owns activation policy, SELinux policy, service health coordination and the authenticated Rust broker.
 
 ## Source authentication and build dependencies
 
@@ -43,9 +45,8 @@ Talos fingerprint pin. The build script fails closed on a mismatch.
 
 The RPM intentionally contains only the private runtime executables,
 shared libraries, managed ClamD/FreshClam configurations, sysusers/tmpfiles
-metadata and CVD trust material. Upstream
-systemd units are removed from the buildroot: Aurea Shield will define its
-own service identity, sandboxing, update policy and activation lifecycle.
+metadata, AureaOS-owned hardened systemd units and CVD trust material. Upstream
+ClamAV systemd units are removed from the buildroot.
 Development headers, static archives, manuals and HTML documentation are
 also excluded from this runtime package.
 
@@ -64,16 +65,16 @@ on the host.
 
 ## Runtime integration design
 
-The approved service, identity, filesystem-permission, detached-signature and private-IPC boundaries are documented in [Aurea Shield — ClamAV Runtime Integration](../../docs/architecture/AUREA-SHIELD-CLAMAV-RUNTIME.md). The RPM now replaces upstream sample files with explicit root-managed configurations and provisions dedicated service identities and directory ownership. Do not start `clamd` or `freshclam` until AureaOS-owned service units, FreshClam replacement-mode verification, SELinux policy, systemd sandboxing and the broker boundary are implemented and reviewed.
+The approved service, identity, filesystem-permission, detached-signature and private-IPC boundaries are documented in [Aurea Shield — ClamAV Runtime Integration](../../docs/architecture/AUREA-SHIELD-CLAMAV-RUNTIME.md). The RPM now replaces upstream sample files with explicit root-managed configurations and provisions dedicated service identities and directory ownership. The packaged units are not enabled automatically. Do not enable them in a production image until FreshClam replacement-mode permissions, SELinux labels, sandbox compatibility and the broker's descriptor-based IPC boundary have been verified.
 
 ## Scope and next gate
 
-This package provides the private engine and upstream command-line utilities.
-It does not yet constitute the Aurea Shield update pipeline or production
-scanner service. Before enabling either, the next integration must add a
-dedicated service identity, root-owned configuration and trust anchor,
-protected database ownership, a FreshClam updater with detached-signature
-enforcement, and a narrow local IPC/API boundary. The service must not expose
+This package provides the private engine, explicit configuration, dedicated
+identities, protected directory layout and hardened service-unit definitions.
+It does not yet constitute the complete Aurea Shield update pipeline or
+production scanner integration. The next integration must verify actual
+FreshClam atomic replacement permissions, SELinux policy, service sandbox
+compatibility and the authenticated broker IPC boundary. The service must not expose
 ClamAV commands to ordinary applications and must never silently accept
 unsigned CVD data.
 
