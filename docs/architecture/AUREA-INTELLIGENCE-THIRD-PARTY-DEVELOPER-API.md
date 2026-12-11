@@ -94,7 +94,7 @@ The public client surface should be conceptually equivalent to:
 - `AiEntityDescriptor` — describe app-owned entities without exposing private storage.
 - `AiContextProvider` — app callback/service contract for a bounded, user-authorized context query.
 
-These names describe the intended API design, not current exported Rust symbols. The existing `ai.rs` currently contains provider IDs, profile/status metadata and default-provider selection only. No public AI request transport or integrated host runtime is claimed.
+The current Rust `ai` module now defines `AiClient`, bounded `AiRequest`/`AiInput`, typed `AiEvent` and errors, `AiApplicationDeclaration`, `AiActionDescriptor`, `AiActionProposal` and the app-owned `AiActionProvider` contract. These are technology-independent contracts only; no public AI request transport or integrated host runtime is claimed. Context-provider transport and entity query contracts remain a later implementation block.
 
 The public SDK must not contain:
 - `AuthenticatedAureaIntelligenceHost` or any constructor/resolver for it;
