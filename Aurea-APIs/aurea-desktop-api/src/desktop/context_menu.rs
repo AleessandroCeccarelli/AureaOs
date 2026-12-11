@@ -39,7 +39,7 @@ impl DesktopContextMenuItem {
 }
 
 /// Visual group that owns an item inside a structured context menu.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum DesktopContextMenuRegion {
     Legacy,
     Primary,
