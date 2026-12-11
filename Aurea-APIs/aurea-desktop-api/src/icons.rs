@@ -1,0 +1,110 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Desktop API
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Shared application-icon and interface-symbol contracts.
+//!
+//! Human Interfaces is the single authority for icon assets, lookup, theme-aware
+//! presentation, scaling and fallbacks. Applications request semantic identities;
+//! they must not ship private copies of shared AureaOS symbols or build their own
+//! application-icon framing.
+
+/// Stable, implementation-independent identifier for an application's identity mark.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct ApplicationIconId(String);
+
+impl ApplicationIconId {
+    /// Creates an identifier from a desktop application ID or registered AureaOS key.
+    ///
+    /// The value is an identity key, not a filesystem path or arbitrary URL.
+    pub fn new(value: impl Into<String>) -> Option<Self> {
+        let value = value.into();
+        let valid = !value.is_empty()
+            && value.len() <= 255
+            && value
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'_'));
+        valid.then_some(Self(value))
+    }
+
+    /// Returns the stable application identity key.
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+/// Requested family of visual asset.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum IconRequest {
+    /// The authentic standalone mark belonging to an application.
+    Application(ApplicationIconId),
+    /// A shared functional interface symbol identified by a semantic name.
+    Symbol(String),
+}
+
+/// Appearance context supplied by the system when resolving presentation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct IconAppearance {
+    pub color_scheme: crate::appearance::ColorScheme,
+    pub high_contrast: bool,
+    /// Output scale in integer milli-units; 1000 means 1x, 1500 means 1.5x.
+    pub scale_milli: u16,
+}
+
+/// Variant selected by the central Human Interfaces resolver.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum IconVariant {
+    #[default]
+    Default,
+    Regular,
+    Filled,
+    HighContrast,
+}
+
+/// Application marks are always rendered as their original transparent artwork.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum ApplicationMarkTreatment {
+    /// Preserve the source symbol, colors, silhouette and alpha channel.
+    #[default]
+    OriginalTransparentArtwork,
+}
+
+/// Explicitly forbids system-imposed geometric containers and masks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum IconContainer {
+    #[default]
+    None,
+}
+
+/// Renderer-independent resolved icon description.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IconDescriptor {
+    /// Stable asset key owned and resolved by Human Interfaces.
+    pub asset_key: String,
+    /// Selected asset variant.
+    pub variant: IconVariant,
+    /// Requested logical edge length in density-independent pixels.
+    pub logical_size: u16,
+    /// Application marks retain their authentic transparent artwork.
+    pub application_treatment: ApplicationMarkTreatment,
+    /// Application marks never receive a system-created container.
+    pub container: IconContainer,
+    /// The renderer must preserve the source alpha channel.
+    pub preserve_alpha: bool,
+}
+
+/// Central icon and symbol lookup contract.
+///
+/// Implementations own asset registration, theme-aware variant selection,
+/// output-density selection, packaging, caching and deterministic fallbacks.
+/// Application clients receive descriptors, not private asset paths.
+pub trait IconProvider: Send + Sync {
+    /// Resolves an application identity mark or semantic interface symbol.
+    fn resolve(
+        &self,
+        request: &IconRequest,
+        appearance: IconAppearance,
+        logical_size: u16,
+    ) -> Option<IconDescriptor>;
+}
