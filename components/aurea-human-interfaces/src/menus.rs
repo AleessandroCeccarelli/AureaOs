@@ -10,6 +10,7 @@
 //! context menus and window menus. It does not load or render SVG assets.
 
 use aurea_desktop_api::menus::{MenuCategory, MenuCommand};
+use crate::localization::{menu_command_label, Locale};
 use crate::symbols::{SymbolName, SymbolVariant};
 
 /// Icon and label metadata for one top-level menu category.
@@ -44,6 +45,11 @@ pub struct MenuCommandPresentation {
 }
 
 impl MenuCommandPresentation {
+    /// Return the canonical localized label for this shared command.
+    pub const fn label(self, locale: Locale) -> &'static str {
+        menu_command_label(self.command, locale)
+    }
+
     /// Resolve the one canonical Fluent semantic glyph for a shared command.
     pub const fn new(command: MenuCommand) -> Self {
         let symbol = match command {
