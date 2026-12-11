@@ -172,7 +172,7 @@ mod tests {
 
         let initial = motion.frame(start);
         let halfway = motion.frame(start + Duration::from_millis(90));
-        let complete = motion.frame(start + DockMotion::REVEAL_DURATION);
+        let complete = motion.frame(start + motion.reveal_duration + Duration::from_millis(1));
 
         assert_eq!(initial.opacity, 0.0);
         assert_eq!(initial.offset_y, DockMotion::TRAVEL_DISTANCE);
