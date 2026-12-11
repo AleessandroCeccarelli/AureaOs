@@ -7,6 +7,8 @@
 
 use crate::render::shm_buffer::{ShmBufferError, ShmBufferSnapshot};
 
+use super::DesktopTheme;
+
 mod applications;
 mod controls;
 mod items;
