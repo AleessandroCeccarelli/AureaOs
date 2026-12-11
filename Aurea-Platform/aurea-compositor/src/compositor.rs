@@ -402,5 +402,6 @@ impl AureaCompositor {
     }
 }
 
+#[cfg(test)]
 #[path = "../tests/unit/shm_protocol.rs"]
 mod shm_protocol_tests;
