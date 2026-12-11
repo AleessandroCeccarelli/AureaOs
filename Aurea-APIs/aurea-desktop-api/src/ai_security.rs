@@ -121,15 +121,19 @@ pub trait AureaIntelligenceHostVerifier: Send + Sync {
 }
 
 /// Resolves a D-Bus message sender to the unique authenticated Aurea
-/// Intelligence Host identity. Construct this resolver only inside the
-/// trusted system broker process.
+/// Intelligence Host identity. Construction and invocation are crate-private:
+/// ordinary applications and external SDK consumers cannot supply a fake
+/// credential provider/verifier to mint an authenticated context. The trusted
+/// OS adapter must live in this crate's privileged runtime boundary; if it is
+/// split into another crate, the identity type and resolver must move with that
+/// trusted service rather than exposing a public constructor here.
 pub struct AuthenticatedAureaIntelligenceHostResolver {
     credentials: Box<dyn AureaIntelligencePeerCredentialProvider>,
     verifier: Box<dyn AureaIntelligenceHostVerifier>,
 }
 
 impl AuthenticatedAureaIntelligenceHostResolver {
-    pub fn new(
+    pub(crate) fn new(
         credentials: Box<dyn AureaIntelligencePeerCredentialProvider>,
         verifier: Box<dyn AureaIntelligenceHostVerifier>,
     ) -> Self {
@@ -142,7 +146,7 @@ impl AuthenticatedAureaIntelligenceHostResolver {
     /// Authenticates a peer using the unique sender extracted from the
     /// incoming D-Bus message. Never pass a sender supplied as a method
     /// parameter by the application itself.
-    pub fn resolve(
+    pub(crate) fn resolve(
         &self,
         message_sender: &str,
         expected_session_id: &str,
