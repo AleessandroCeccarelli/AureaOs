@@ -8,7 +8,7 @@
 //! The CSS token file remains the single source of truth. This module parses
 //! its flat color values for native renderers without duplicating palette data.
 
-use aurea_desktop_api::appearance::{ColorScheme, SemanticColorRole};
+use aurea_desktop_api::appearance::{ColorScheme, MotionRole, SemanticColorRole};
 
 const TOKENS: &str = include_str!("../../../Aurea-Design/design-system/tokens/index.css");
 
@@ -196,6 +196,64 @@ fn parse_alpha(value: &str) -> Option<u8> {
         return None;
     }
     Some((parsed * 255.0).round() as u8)
+}
+
+/// A renderer-independent motion recipe resolved from canonical design tokens.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MotionStyle {
+    /// Transition duration in milliseconds. Zero means apply immediately.
+    pub duration_ms: u16,
+    /// CSS cubic-bezier control points [x1, y1, x2, y2].
+    pub easing: [f32; 4],
+}
+
+/// Resolves a shared motion intent for the active scheme.
+///
+/// Reduced-motion preference is authoritative: transitions become immediate
+/// while the requested final state and interaction semantics remain unchanged.
+pub fn resolve_motion(
+    role: MotionRole,
+    scheme: ColorScheme,
+    reduced_motion: bool,
+) -> Option<MotionStyle> {
+    let (duration_token, easing_token) = role.token_names();
+    let duration = if reduced_motion {
+        0
+    } else {
+        parse_milliseconds(&token_value(duration_token, scheme)?)?
+    };
+    let easing = parse_cubic_bezier(&token_value(easing_token, scheme)?)?;
+    Some(MotionStyle {
+        duration_ms: duration,
+        easing,
+    })
+}
+
+fn parse_milliseconds(value: &str) -> Option<u16> {
+    let number = value.trim().strip_suffix("ms")?.trim().parse::<f32>().ok()?;
+    if !number.is_finite() || !(0.0..=u16::MAX as f32).contains(&number) {
+        return None;
+    }
+    Some(number.round() as u16)
+}
+
+fn parse_cubic_bezier(value: &str) -> Option<[f32; 4]> {
+    let inner = value
+        .trim()
+        .strip_prefix("cubic-bezier(")?
+        .strip_suffix(')')?;
+    let values: Vec<f32> = inner
+        .split(',')
+        .map(|part| part.trim().parse::<f32>().ok())
+        .collect::<Option<_>>()?;
+    let points: [f32; 4] = values.try_into().ok()?;
+    if points.iter().any(|point| !point.is_finite())
+        || !(0.0..=1.0).contains(&points[0])
+        || !(0.0..=1.0).contains(&points[2])
+    {
+        return None;
+    }
+    Some(points)
 }
 
 /// Semantic elevation levels shared by windows, panels and transient surfaces.
