@@ -188,3 +188,8 @@ Not implemented:
 - conformance test suite.
 
 Do not describe the application ecosystem as ready for third-party production applications until transport, authorization, service implementations and compatibility policy are complete.
+
+
+## Aurea Intelligence privileged host identity
+
+The shared API now defines an opaque `AuthenticatedAureaIntelligenceHost` context in `ai_security`. External applications cannot construct or deserialize it. A future trusted IPC adapter may create it only after verifying the dedicated service identity, kernel peer credentials, SELinux domain and active session. Its instance identifier is correlation metadata, never a bearer token. This is a type-level boundary only: it does not authenticate a process or replace the OS-backed transport resolver, SELinux policy, broker authorization or operation-time grant checks. See [Aurea AI Privileged Interface Security](AUREA-AI-PRIVILEGED-INTERFACE-SECURITY.md).
