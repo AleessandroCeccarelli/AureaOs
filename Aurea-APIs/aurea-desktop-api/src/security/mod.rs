@@ -28,9 +28,8 @@ pub use threat_intelligence::{
     ThreatIntelSourceId,
 };
 pub use threat_lookup::{
-    ThreatIntelFileHashSha256, ThreatIntelIndicatorId, ThreatIntelLookup,
-    MAX_THREAT_INTEL_INDICATOR_ID_BYTES, ThreatIntelLookupError, ThreatIntelLookupResult,
-    ThreatIntelMatch,
+    MAX_THREAT_INTEL_INDICATOR_ID_BYTES, ThreatIntelFileHashSha256, ThreatIntelIndicatorId,
+    ThreatIntelLookup, ThreatIntelLookupError, ThreatIntelLookupResult, ThreatIntelMatch,
 };
 
 #[cfg(test)]
