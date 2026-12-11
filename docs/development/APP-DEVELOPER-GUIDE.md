@@ -71,7 +71,11 @@ The application API uses major/minor versioning. A major change may break compat
 
 AureaOS will publish a stable external compatibility promise only after the IPC transport, authorization model, service contracts and SDK packaging have been implemented and reviewed.
 
-## 7. Current limitations
+## 7. Aurea Intelligence integration
+
+The planned third-party AI integration is documented in [Aurea Intelligence — Third-Party Developer API and Permission Model](../architecture/AUREA-INTELLIGENCE-THIRD-PARTY-DEVELOPER-API.md). Apps will be able to consume provider-neutral AI inference and optionally publish typed, app-owned actions/context providers. AI use, app data access and system capabilities are separate permission decisions. No stable AI request API or running host is available yet.
+
+## 8. Current limitations
 
 This guide describes the intended integration contract, not a finished developer platform. There is currently no public IPC transport, installer-consumed manifest format, runtime permission broker, external SDK distribution or third-party application certification process.
 
