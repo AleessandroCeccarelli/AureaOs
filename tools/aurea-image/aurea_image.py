@@ -3,7 +3,6 @@
 """Aurea Image — standalone AAIB icon authoring utility (Python 3.11+, Tk)."""
 from __future__ import annotations
 
-import io
 import json
 import re
 import shutil
