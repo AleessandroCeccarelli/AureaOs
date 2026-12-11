@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Aurea Image
+Name[it]=Aurea Image
+Comment=Create optional Aurea application icon bundles
+Comment[it]=Crea bundle icone Aurea facoltativi per le applicazioni
+Exec=python3 /usr/share/aurea-image/aurea_image.py
+Icon=applications-graphics
+Terminal=false
+Categories=Graphics;Utility;
