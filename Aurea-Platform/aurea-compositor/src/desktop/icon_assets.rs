@@ -85,6 +85,11 @@ impl DesktopIconAssetDescriptor {
 }
 
 #[cfg(test)]
+use aurea_desktop_api::desktop::DesktopTrashState;
+#[cfg(test)]
+use aurea_desktop_api::desktop_interaction::PowerAction;
+
+#[cfg(test)]
 mod tests {
     use super::{DesktopIconRasterSize, DesktopTrashState, PowerAction, desktop_icon_asset};
     use crate::desktop::DesktopTheme;
