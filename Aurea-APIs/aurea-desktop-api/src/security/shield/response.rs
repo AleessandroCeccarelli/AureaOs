@@ -3,7 +3,7 @@
 // AureaOS — Deterministic response planning
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-use super::{DetectionConfidence, SecurityEvent, SecuritySeverity};
+use super::{DetectionConfidence, SecurityEvent, SecuritySeverity, SecuritySubject};
 
 /// Narrowest subject scope to which a proposed response may apply.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -70,11 +70,13 @@ pub fn plan_response(event: &SecurityEvent) -> ResponsePlan {
         (Critical, Low | Moderate) => {
             ResponsePlan::new(DenyOperation, Operation, false)
         }
-        (HighSeverity, High | Confirmed) => {
-            ResponsePlan::new(RestrictSubject, Process, true)
-        }
-        (Critical, High | Confirmed) => {
-            ResponsePlan::new(ContainSubject, Process, false)
+        (HighSeverity, High | Confirmed) => match event.subject() {
+            SecuritySubject::Process(_) => ResponsePlan::new(RestrictSubject, Process, true),
+            _ => ResponsePlan::new(Warn, Operation, false),
+        },
+        (Critical, High | Confirmed) => match event.subject() {
+            SecuritySubject::Process(_) => ResponsePlan::new(ContainSubject, Process, false),
+            _ => ResponsePlan::new(DenyOperation, Operation, false),
         }
         (Medium, High | Confirmed) | (LowSeverity, Moderate | High | Confirmed) => {
             ResponsePlan::new(Warn, Operation, false)
