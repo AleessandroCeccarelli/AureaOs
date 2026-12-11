@@ -11,7 +11,7 @@ members = [
     "Aurea-APIs/aurea-desktop-api",
     "Aurea-APIs/aurea-clipboard",
     "Aurea-Shell/aurea-shell",
-    "components/aurea-compositor",
+    "Aurea-Platform/aurea-compositor",
     "components/aurea-desktop",
     "components/aurea-media",
     "Aurea-APIs/aurea-text-services",

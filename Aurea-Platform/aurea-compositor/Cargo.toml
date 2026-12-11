@@ -35,8 +35,8 @@ drm = [
 [dependencies]
 aurea-desktop-api = { path = "../../Aurea-APIs/aurea-desktop-api" }
 aurea-text-services = { path = "../../Aurea-APIs/aurea-text-services" }
-aurea-human-interfaces = { path = "../aurea-human-interfaces" }
-aurea-media = { path = "../aurea-media" }
+aurea-human-interfaces = { path = "../../components/aurea-human-interfaces" }
+aurea-media = { path = "../../components/aurea-media" }
 freetype-rs = "=0.38.0"
 fontdue = { version = "=0.9.3", default-features = false, features = ["std", "simd"] }
 rustybuzz = { version = "=0.14.1", default-features = false, features = ["std"] }
