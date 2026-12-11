@@ -29,6 +29,7 @@ pub mod menus;
 pub mod notes;
 pub mod notifications;
 pub mod power;
+pub mod security;
 pub mod text_services;
 pub mod tiling;
 pub mod time;
