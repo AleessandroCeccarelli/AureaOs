@@ -8,4 +8,4 @@
 mod client;
 mod protocol;
 
-pub use client::{ClamdClient, ClamdClientError};
+pub use client::{ClamdClient, ClamdClientError, ScanObjectResolver};
