@@ -82,6 +82,19 @@ impl ApplicationManifest {
         }
         if let Some(ai) = &self.ai {
             validate_ai_declaration(ai).map_err(|_| ManifestError::InvalidAiDeclaration)?;
+            let has_inference = !ai.requested_tasks.is_empty();
+            let publishes_ai_extensions = !ai.actions.is_empty() || !ai.context_providers.is_empty();
+            if has_inference && !self.capabilities.contains(&ApplicationCapability::AiInference) {
+                return Err(ManifestError::AiCapabilityMismatch);
+            }
+            if publishes_ai_extensions
+                && !self.capabilities.contains(&ApplicationCapability::AiActionProvider) {
+                return Err(ManifestError::AiCapabilityMismatch);
+            }
+        }
+        if self.capabilities.contains(&ApplicationCapability::AiRemoteProcessing)
+            && !self.capabilities.contains(&ApplicationCapability::AiInference) {
+            return Err(ManifestError::AiCapabilityMismatch);
         }
         if !self.api_version.is_compatible_with(CURRENT_API_VERSION) {
             return Err(ManifestError::IncompatibleApiVersion);
@@ -100,4 +113,5 @@ pub enum ManifestError {
     DuplicateCapability,
     IncompatibleApiVersion,
     InvalidAiDeclaration,
+    AiCapabilityMismatch,
 }
