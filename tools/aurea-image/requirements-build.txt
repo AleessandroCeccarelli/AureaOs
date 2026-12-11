@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Build-time only; these packages are bundled into the AppImage.
+pyinstaller>=6.0,<7
+CairoSVG>=2.7,<3
