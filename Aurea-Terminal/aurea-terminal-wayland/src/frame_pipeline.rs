@@ -134,6 +134,6 @@ impl<S: TextShaper> TerminalFramePipeline<S> {
 }
 
 /// A tiny utility for drawing a renderer-independent solid frame in diagnostics.
-pub const fn terminal_canvas_color() -> Color {
+pub fn terminal_canvas_color() -> Color {
     TerminalPalette::dark().terminal_background
 }
