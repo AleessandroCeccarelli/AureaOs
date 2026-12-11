@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! output membership operations for AureaCompositor.
+
+use super::*;
+
+impl AureaCompositor {
+    pub fn output_manager(&mut self) -> &mut OutputManager {
+        &mut self.output_manager
+    }
+
+    /// Updates a surface's Wayland output membership after its geometry changes.
+    ///
+    /// The caller supplies only enabled outputs whose logical bounds intersect
+    /// the surface's committed geometry.
+    pub fn update_surface_output_membership(
+        &mut self,
+        surface: &WlSurface,
+        intersecting_outputs: impl IntoIterator<Item = (OutputId, Output)>,
+    ) {
+        self.surface_output_tracker
+            .reconcile(surface, intersecting_outputs);
+    }
+
+    /// Sends leave events and forgets a surface that has been unmapped.
+    pub fn forget_surface_output_membership(&mut self, surface: &WlSurface) {
+        self.surface_output_tracker.remove_surface(surface);
+    }
+
+    /// Sends leave events for every surface in an unmapped surface tree.
+    pub(crate) fn forget_surface_tree_output_membership(&mut self, root: &WlSurface) {
+        for surface in crate::render::surface_tree::collect_surface_tree_surfaces(root) {
+            self.surface_output_tracker.remove_surface(&surface);
+        }
+    }
+
+    /// Sends leave events for an output that has been disabled or removed.
+    pub fn forget_output_membership(&mut self, output_id: OutputId) {
+        self.pending_frame_callbacks.remove(&output_id);
+        self.surface_output_tracker.remove_output(output_id);
+        self.touchscreen_outputs.remove_output(output_id);
+        self.absolute_pointer_outputs.remove_output(output_id);
+        self.tablet_outputs.remove_output(output_id);
+    }
+
+    /// Reconciles mapped surfaces against enabled outputs and updates client scale.
+    pub(crate) fn reconcile_surface_outputs(&mut self) {
+        surface_output_reconciliation::reconcile(self);
+    }
+
+    /// Clears gesture and touchscreen routing state for a disconnected device.
+    pub fn remove_pointing_device_state(
+        &mut self,
+        device: aurea_desktop_api::input::InputDeviceId,
+    ) {
+        let time = smithay::utils::Clock::<smithay::utils::Monotonic>::new()
+            .now()
+            .as_millis();
+        self.handle_touch_cancel(device, time);
+        self.release_pointer_buttons_for_device(device, time);
+        self.interaction_engine.remove_device(device);
+        self.pointer_shake.remove(device);
+        self.touchscreen_outputs.remove_device(device);
+        self.absolute_pointer_outputs.remove_device(device);
+        self.tablet_outputs.remove_device(device);
+        self.tablet_calibrations.remove_device(device);
+        self.touchscreen_calibrations.remove_device(device);
+        self.touchscreen_slots.remove_device(device);
+        self.pointer_manager.remove_device_state(device);
+    }
+
+    /// Releases tracker entries for destroyed Wayland surfaces.
+    pub fn prune_surface_output_membership(&mut self) {
+        self.surface_output_tracker.prune_dead_surfaces();
+    }
+}
+
+#[cfg(test)]
+}
