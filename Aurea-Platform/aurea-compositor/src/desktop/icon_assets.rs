@@ -132,7 +132,7 @@ mod tests {
             assert!(
                 symbol
                     .relative_path
-                    .ends_with(&format!("aurea-terminal-symbol-{expected_size}.rgba"))
+                    .ends_with(&format!("aurea-terminal-symbol-light-{expected_size}.rgba"))
             );
         }
     }
