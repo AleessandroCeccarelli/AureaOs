@@ -273,3 +273,148 @@ fn threat_intelligence_match_retains_source_and_indicator_provenance() {
     assert_eq!(matched.source(), &source);
     assert_eq!(matched.indicator_id(), &indicator);
 }
+#[test]
+fn threat_generation_staging_does_not_replace_active_generation() {
+    use super::{ThreatIntelGeneration, ThreatIntelGenerationSet, ThreatIntelSourceId};
+
+    let source = ThreatIntelSourceId::new("clamav.talos").expect("valid source");
+    let first =
+        ThreatIntelGeneration::new(source.clone(), 1, 100, 500, [1; 32], 10).expect("generation");
+    let second =
+        ThreatIntelGeneration::new(source.clone(), 2, 200, 600, [2; 32], 20).expect("generation");
+    let mut set = ThreatIntelGenerationSet::new(source);
+
+    set.stage(first.clone(), 150).expect("stage first generation");
+    set.activate_staged(150).expect("activate first generation");
+    set.stage(second.clone(), 250).expect("stage second generation");
+
+    assert_eq!(set.active(), Some(&first));
+    assert_eq!(set.previous(), None);
+    assert_eq!(set.staged(), Some(&second));
+
+    set.activate_staged(250).expect("activate second generation");
+    assert_eq!(set.active(), Some(&second));
+    assert_eq!(set.previous(), Some(&first));
+    assert_eq!(set.staged(), None);
+}
+
+#[test]
+fn threat_generation_rejects_source_mismatch_and_version_rollback() {
+    use super::{
+        ThreatIntelGeneration, ThreatIntelGenerationError, ThreatIntelGenerationSet,
+        ThreatIntelSourceId,
+    };
+
+    let source = ThreatIntelSourceId::new("clamav.talos").expect("valid source");
+    let other_source = ThreatIntelSourceId::new("other.feed").expect("valid source");
+    let mut set = ThreatIntelGenerationSet::new(source.clone());
+    let wrong_source =
+        ThreatIntelGeneration::new(other_source, 1, 100, 500, [1; 32], 10).expect("generation");
+    assert_eq!(
+        set.stage(wrong_source, 150).unwrap_err(),
+        ThreatIntelGenerationError::SourceMismatch
+    );
+
+    let first =
+        ThreatIntelGeneration::new(source.clone(), 2, 100, 500, [2; 32], 10).expect("generation");
+    set.stage(first, 150).expect("stage first generation");
+    set.activate_staged(150).expect("activate first generation");
+    let rollback =
+        ThreatIntelGeneration::new(source, 1, 100, 500, [1; 32], 10).expect("generation");
+    assert_eq!(
+        set.stage(rollback, 150).unwrap_err(),
+        ThreatIntelGenerationError::VersionNotNewer
+    );
+}
+
+#[test]
+fn threat_generation_rejects_expired_or_not_yet_valid_candidates() {
+    use super::{
+        ThreatIntelGeneration, ThreatIntelGenerationError, ThreatIntelGenerationSet,
+        ThreatIntelSourceId,
+    };
+
+    let source = ThreatIntelSourceId::new("clamav.talos").expect("valid source");
+    let mut set = ThreatIntelGenerationSet::new(source.clone());
+    let future =
+        ThreatIntelGeneration::new(source.clone(), 1, 200, 300, [1; 32], 10).expect("generation");
+    assert_eq!(
+        set.stage(future, 150).unwrap_err(),
+        ThreatIntelGenerationError::CandidateNotCurrentlyValid
+    );
+
+    let expired =
+        ThreatIntelGeneration::new(source, 1, 100, 200, [1; 32], 10).expect("generation");
+    assert_eq!(
+        set.stage(expired, 200).unwrap_err(),
+        ThreatIntelGenerationError::CandidateNotCurrentlyValid
+    );
+}
+
+#[test]
+fn threat_generation_rechecks_expiry_before_activation() {
+    use super::{
+        ThreatIntelGeneration, ThreatIntelGenerationError, ThreatIntelGenerationSet,
+        ThreatIntelSourceId,
+    };
+
+    let source = ThreatIntelSourceId::new("clamav.talos").expect("valid source");
+    let candidate =
+        ThreatIntelGeneration::new(source.clone(), 1, 100, 200, [1; 32], 10).expect("generation");
+    let mut set = ThreatIntelGenerationSet::new(source);
+    set.stage(candidate, 150).expect("stage valid generation");
+
+    assert_eq!(
+        set.activate_staged(200).unwrap_err(),
+        ThreatIntelGenerationError::StagedGenerationNoLongerValid
+    );
+    assert!(set.active().is_none());
+    assert!(set.staged().is_some());
+}
+
+#[test]
+fn threat_generation_rejects_replacement_until_staged_candidate_is_resolved() {
+    use super::{
+        ThreatIntelGeneration, ThreatIntelGenerationError, ThreatIntelGenerationSet,
+        ThreatIntelSourceId,
+    };
+
+    let source = ThreatIntelSourceId::new("clamav.talos").expect("valid source");
+    let first =
+        ThreatIntelGeneration::new(source.clone(), 1, 100, 500, [1; 32], 10).expect("generation");
+    let second =
+        ThreatIntelGeneration::new(source.clone(), 2, 100, 500, [2; 32], 10).expect("generation");
+    let mut set = ThreatIntelGenerationSet::new(source);
+    set.stage(first, 150).expect("stage first generation");
+
+    assert_eq!(
+        set.stage(second, 150).unwrap_err(),
+        ThreatIntelGenerationError::StagedGenerationAlreadyExists
+    );
+    set.discard_staged().expect("discard staged generation");
+    assert!(set.staged().is_none());
+    assert!(set.discard_staged().is_err());
+}
+
+#[test]
+fn threat_generation_freshness_reports_each_slot_independently() {
+    use super::{
+        ThreatIntelGeneration, ThreatIntelGenerationSet, ThreatIntelGenerationState,
+        ThreatIntelSourceId,
+    };
+
+    let source = ThreatIntelSourceId::new("clamav.talos").expect("valid source");
+    let first =
+        ThreatIntelGeneration::new(source.clone(), 1, 100, 200, [1; 32], 10).expect("generation");
+    let second =
+        ThreatIntelGeneration::new(source.clone(), 2, 150, 300, [2; 32], 10).expect("generation");
+    let mut set = ThreatIntelGenerationSet::new(source);
+    set.stage(first, 150).expect("stage first generation");
+    set.activate_staged(150).expect("activate first generation");
+    set.stage(second, 160).expect("stage second generation");
+
+    let freshness = set.freshness_at(200);
+    assert_eq!(freshness.active, ThreatIntelGenerationState::Expired);
+    assert_eq!(freshness.previous, ThreatIntelGenerationState::Absent);
+    assert_eq!(freshness.staged, ThreatIntelGenerationState::Current);
+}
