@@ -2,7 +2,7 @@
 
 # AureaOS Design System
 
-The evolving design-system specification for AureaOS visual tokens, shared component behavior, recurring interface patterns and keyboard conventions. The color direction follows Windows 11 continuity: neutral light/dark surfaces, graphite text and a familiar blue interactive accent. AureaOS retains its own brand, iconography and components; this is not a reproduction of Windows artwork or branding. **Aurea Form** remains the working name for shared geometry and surface language.
+The evolving design-system specification for AureaOS visual tokens, shared component behavior, recurring interface patterns and keyboard conventions. Windows 11 supplies the aesthetic direction: neutral light/dark surfaces, graphite text, familiar blue interactive accent, gradients, shadows, rounded geometry and restrained translucent materials. macOS supplies the coherence benchmark: shared components, consistent behavior and deep integration across the desktop and applications. AureaOS retains its own brand, iconography and implementation. **Aurea Form** remains the working name for shared geometry and surface language.
 
 ## Authority and boundaries
 
@@ -28,7 +28,7 @@ Collection-specific READMEs own asset provenance, format, licensing and packagin
 ## Product principles
 
 1. Familiar desktop behavior takes priority over novelty.
-2. Windows 11 is the primary visual and interaction reference, including its neutral color hierarchy, blue accents, gradients, soft layered shadows, rounded geometry, translucent materials and polished state transitions. KDE Plasma and macOS inform selected functional/workflow decisions only; they do not define a competing visual language.
+2. Windows 11 defines the aesthetic language: neutral color hierarchy, blue accents, gradients, soft layered shadows, rounded geometry, translucent materials and polished state transitions. macOS defines the system-wide coherence benchmark: shared components, consistent application behavior and deep system integration. KDE Plasma may inform selected functional choices such as dock and workspace flexibility.
 3. AureaOS owns its visual identity and implementation; references are not templates to copy.
 4. Use semantic tokens, shared components and stable terminology.
 5. Keep the same command in the same menu and preserve familiar shortcut behavior.
