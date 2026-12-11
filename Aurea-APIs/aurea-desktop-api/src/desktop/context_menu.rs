@@ -280,7 +280,7 @@ mod tests {
             &[]
         )
         .is_none());
-        let too_many = [MenuCommandItem::new(MenuCommand::Copy, true); 13];
+        let too_many = [MenuCommandItem::new(MenuCommand::Copy, true); 16];
         assert!(DesktopContextMenuLayout::at_with_items(
             DesktopPoint::new(10, 10),
             output(),

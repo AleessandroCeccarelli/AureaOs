@@ -87,12 +87,15 @@ Sections carry semantic kinds (Open, FileActions, ArchiveActions, VolumeActions,
 SurfaceActions, Properties, TextEditing), allowing the renderer to draw stable
 separators and the primary command strip without reinterpreting command names.
 
-`DesktopContextMenuLayout::at_with_items` remains the legacy flat geometry
-entry point. The structured primary/section model is now available in the
-shared API; passing its grouping through desktop geometry and rendering is the
-next integration step. The layout preserves each command's explicit
-Enabled/Disabled state. Disabled rows remain present for discoverability but
-cannot produce an activation from pointer hit testing.
+`DesktopContextMenuLayout::at_with_model` consumes the structured model and
+assigns one horizontal hit cell per primary action, followed by full-width
+secondary rows. It preserves section identity in each row's
+`DesktopContextMenuRegion`, inserts vertical spacing between groups, and
+retains explicit Enabled/Disabled state. The compatibility
+`at_with_items` entry point still produces a flat legacy layout. Disabled rows
+remain present for discoverability but cannot produce an activation from
+pointer hit testing. The compositor must switch to `at_with_model` before the
+new visual grouping appears on screen.
 
 The compositor-to-Shell interaction now carries the shared `MenuCommand`
 identity directly. It no longer translates through a desktop-only command enum.
