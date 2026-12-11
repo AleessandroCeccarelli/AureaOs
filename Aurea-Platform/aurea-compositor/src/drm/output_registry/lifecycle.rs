@@ -75,4 +75,3 @@ impl SmithayOutputRegistry {
         self.outputs.clear();
     }
 }
-}
