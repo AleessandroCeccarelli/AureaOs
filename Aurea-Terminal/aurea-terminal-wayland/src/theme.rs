@@ -244,12 +244,16 @@ impl Default for WindowMaterials {
 }
 
 /// Motion durations are deliberately short and must never block event dispatch.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MotionTokens {
     pub window_open_ms: u16,
+    pub window_open_easing: [f32; 4],
     pub window_close_ms: u16,
+    pub window_close_easing: [f32; 4],
     pub hover_ms: u16,
+    pub hover_easing: [f32; 4],
     pub tab_switch_ms: u16,
+    pub tab_switch_easing: [f32; 4],
 }
 
 impl MotionTokens {
@@ -261,13 +265,20 @@ impl MotionTokens {
         let resolve = |role| {
             resolve_motion(role, appearance.color_scheme, appearance.reduced_motion)
                 .expect("canonical AureaOS motion tokens must resolve")
-                .duration_ms
         };
+        let entrance = resolve(MotionRole::Entrance);
+        let exit = resolve(MotionRole::Exit);
+        let hover = resolve(MotionRole::Hover);
+        let standard = resolve(MotionRole::Standard);
         Self {
-            window_open_ms: resolve(MotionRole::Entrance),
-            window_close_ms: resolve(MotionRole::Exit),
-            hover_ms: resolve(MotionRole::Hover),
-            tab_switch_ms: resolve(MotionRole::Standard),
+            window_open_ms: entrance.duration_ms,
+            window_open_easing: entrance.easing,
+            window_close_ms: exit.duration_ms,
+            window_close_easing: exit.easing,
+            hover_ms: hover.duration_ms,
+            hover_easing: hover.easing,
+            tab_switch_ms: standard.duration_ms,
+            tab_switch_easing: standard.easing,
         }
     }
 }
