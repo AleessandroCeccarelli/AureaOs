@@ -9,13 +9,13 @@
 
 ## Priority
 
-Icon presentation is a first-class system and theme responsibility. It is not an application-local styling choice. AureaOS provides one shared icon resource and one authoritative resolution path; desktop surfaces and applications request icons through the shared contract.
+Icon presentation is a first-class system and theme responsibility for AureaOS-owned applications and for third-party applications that explicitly opt in. AureaOS provides one shared icon resource and one authoritative resolution path for those participants. Third-party applications that do not opt in retain their original icon assets and the behavior expected by their developers; the desktop must display their standard Linux icon without conversion, recoloring or replacement.
 
 The product rule is:
 
 **Show the application's own symbol, and nothing wrapped around it.**
 
-Application identity artwork is always transparent symbol-only artwork. No square, circle, rounded square, tile, badge-shaped backing, frame, plate, clipping mask, automatic background or other system-imposed container is permitted. Preserve the source symbol's silhouette, geometry and alpha channel. Each application supplies separately authored Light and Dark variants when needed for legibility; only approved artwork differences are allowed, never automatic inversion or global tint. Brand colors remain unchanged unless an approved theme-specific design explicitly adjusts them. This applies equally to third-party application marks and all AureaOS applications.
+Application identity artwork is always transparent symbol-only artwork. No square, circle, rounded square, tile, badge-shaped backing, frame, plate, clipping mask, automatic background or other system-imposed container is permitted. Preserve the source symbol's silhouette, geometry and alpha channel. Each application supplies separately authored Light and Dark variants when needed for legibility; only approved artwork differences are allowed, never automatic inversion or global tint. Brand colors remain unchanged unless an approved theme-specific design explicitly adjusts them. This rule is mandatory for all AureaOS first-party applications. It applies to third-party applications only when their developers or maintainers explicitly adopt the AureaOS icon contract or supply compatible AAIB assets.
 
 Examples: Firefox is its fox mark alone; Thunderbird is its bird mark alone. Quaero, Fides, Aurea Wallet, Aurea Store, Aurea Time, Aurea Terminal and every future AureaOS application follow exactly the same rule with their own authentic symbol.
 
@@ -25,7 +25,8 @@ Examples: Firefox is its fox mark alone; Thunderbird is its bird mark alone. Qua
 - **Human Interfaces** is the single authority for application-icon registration, semantic symbol lookup, asset variants, theme-aware presentation policy, scale selection, packaging, caching and fallbacks. The initial Rust registry is in-process; cross-process transport remains a desktop-service responsibility.
 - **Design assets** retain canonical editable SVG masters, provenance and licenses.
 - **Shell and compositor** render the descriptor they receive. They must not wrap, recolor, crop, mask or otherwise reinterpret application identity artwork.
-- **Applications** request a registered identity or semantic symbol. They must not copy shared assets into private resource directories or create parallel icon themes.
+- **AureaOS first-party applications and opt-in third-party applications** request a registered identity or semantic symbol. They must not copy shared assets into private resource directories or create parallel icon themes.
+- **Non-participating third-party applications** retain their upstream icon, desktop entry and standard Freedesktop/hicolor behavior. The shell/compositor uses the ordinary Linux icon lookup path for them and never rewrites their packages or assets.
 
 The API contract is in `aurea_desktop_api::icons`. Its `IconProvider` resolves an `IconRequest` against an `IconAppearance` and requested logical size, returning an `IconDescriptor` with an explicit Light, Dark or high-contrast appearance variant. `components/aurea-human-interfaces/src/application_icons.rs` provides the thread-safe in-process registry. The descriptor explicitly requires no container and alpha preservation for application identity marks. The versioned metadata and package layout are defined by [Aurea Adaptive Icon Bundle (AAIB)](AUREA-ICON-FORMAT.md).
 
@@ -83,3 +84,18 @@ The Desktop API now exposes the selected appearance variant, and Human Interface
 - [ ] Applications do not bundle private copies of shared AureaOS icons.
 - [ ] Renderer output preserves source alpha and does not tint identity artwork.
 - [ ] Runtime integration is verified separately from API and design documentation.
+
+
+## Third-party compatibility and opt-in / Compatibilità e adesione volontaria delle app esterne
+
+### English
+
+AAIB is an optional presentation contract, not a condition for installing or running software on AureaOS. No third-party package is modified, recolored, wrapped, masked or converted automatically. If an application does not provide AAIB assets and its maintainer has not opted in, AureaOS displays the icon referenced by its standard Desktop Entry using the normal Linux icon-theme lookup and Freedesktop fallback rules.
+
+A third-party developer may opt in by shipping an AAIB bundle, by using the shared icon API where integration is available, or by explicitly preparing compatible assets with the standalone Aurea Image utility. The utility creates a new output bundle; it never edits the original application package or upstream artwork. Users must have the rights to modify and redistribute any artwork they import.
+
+### Italiano
+
+AAIB è un contratto di presentazione facoltativo, non una condizione per installare o utilizzare software su AureaOS. Nessun pacchetto di terze parti viene modificato, ricolorato, incorniciato, mascherato o convertito automaticamente. Se un'applicazione non fornisce risorse AAIB e il suo manutentore non ha aderito, AureaOS mostra l'icona indicata dal Desktop Entry standard, utilizzando la normale ricerca delle icone Linux e le regole di fallback Freedesktop.
+
+Uno sviluppatore di terze parti può aderire distribuendo un bundle AAIB, utilizzando la shared icon API quando l'integrazione è disponibile oppure preparando esplicitamente risorse compatibili con l'applicazione autonoma Aurea Image. L'applicazione crea un nuovo bundle di output e non modifica mai il pacchetto originale né le opere upstream. L'utente deve possedere i diritti necessari per modificare e ridistribuire le immagini importate.
