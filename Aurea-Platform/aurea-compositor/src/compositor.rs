@@ -63,24 +63,19 @@ use crate::{
     window_manager::WindowManager,
 };
 
-mod desktop_click_tracker;
 mod cursor;
-mod desktop_services;
-mod interaction;
-mod output_membership;
-mod pointing_devices;
-mod protocol_resources;
-mod touchscreen_management;
-mod windows;
-mod workspace_transitions;
+mod desktop_click_tracker;
 mod desktop_selection;
+mod desktop_services;
 mod fractional_scale;
 mod frame_scheduling;
+mod interaction;
 mod keyboard;
 mod keyboard_compose;
 mod keyboard_num_lock_store;
 mod keyboard_shortcuts;
 mod output_configuration;
+mod output_membership;
 mod output_publication;
 mod output_reconciliation;
 mod pointer;
@@ -91,7 +86,9 @@ mod pointer_button;
 mod pointer_gestures;
 mod pointer_placement;
 mod pointer_settings;
+mod pointing_devices;
 pub(crate) mod popup_placement;
+mod protocol_resources;
 mod rendering;
 mod snap_assist;
 mod surface_output_reconciliation;
@@ -103,9 +100,12 @@ mod tablet_output_mapping;
 mod text_focus;
 pub(crate) mod tiling;
 mod touchscreen;
+mod touchscreen_management;
 mod window_move_grab;
 pub(crate) mod window_placement;
+mod windows;
 mod workspace;
+mod workspace_transitions;
 
 use desktop_click_tracker::DesktopClickTracker;
 use surface_output_tracking::SurfaceOutputTracker;
@@ -400,7 +400,6 @@ impl AureaCompositor {
         compositor.sync_tiling_settings();
         compositor
     }
-
 }
 
 #[path = "../tests/unit/shm_protocol.rs"]

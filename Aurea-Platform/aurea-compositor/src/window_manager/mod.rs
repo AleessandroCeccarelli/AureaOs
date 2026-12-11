@@ -71,7 +71,6 @@ struct ManagedToplevel {
     )>,
 }
 
-
 mod geometry;
 mod lifecycle;
 mod queries;
@@ -111,7 +110,6 @@ impl WindowManager {
             restore_geometry: None,
         });
     }
-
 }
 
 #[cfg(test)]

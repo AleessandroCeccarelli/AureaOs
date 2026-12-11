@@ -114,7 +114,6 @@ impl SmithayOutputRegistry {
         self.outputs.insert(output_id, presenter);
         Ok(())
     }
-
 }
 
 #[cfg(test)]

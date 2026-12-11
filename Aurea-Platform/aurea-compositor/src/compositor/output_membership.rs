@@ -77,4 +77,3 @@ impl AureaCompositor {
         self.surface_output_tracker.prune_dead_surfaces();
     }
 }
-
