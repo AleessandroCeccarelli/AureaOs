@@ -8,9 +8,9 @@ It must remain independent of Smithay, the compositor renderer, and any particul
 
 ## Current modules
 
-- `ai`: provider-neutral Aurea Intelligence provider identifiers, per-user provider profile/status metadata and default-provider selection contracts. Credential material is intentionally excluded.
+- `ai`: provider-neutral Aurea Intelligence provider profiles, bounded inference requests, explicit input payloads, typed events/errors, application action descriptors/proposals and client/action-provider traits. Credential material and privileged host identity are excluded.
 - `language`: shared writing-language catalog for the seven initial locales, spellcheck and dictionary request/result types, personal-dictionary change requests and typed service errors. These are API contracts, not an implemented dictionary engine or service.
-- `application`: application API version, application identity, declared capabilities, manifest validation, bounded capability requests, broker decisions, grant records, authenticated-caller contracts, deny-by-default policy evaluation, application-scoped grant repository contracts, a process-local development repository adapter, policy/consent/storage orchestration with per-operation grant verification, authenticated notification and window-management adapters, trusted D-Bus caller-identity resolution boundaries, and authenticated session-end grant cleanup.\n- `ai_security`: opaque Aurea Intelligence Host identity and fail-closed D-Bus peer-to-host resolver contracts. Concrete bus credential, process-instance, systemd service and SELinux verifiers remain OS integration work.
+- `application`: application API version, application identity, declared capabilities, manifest validation, bounded capability requests, broker decisions, grant records, authenticated-caller contracts, deny-by-default policy evaluation, application-scoped grant repository contracts, a process-local development repository adapter, policy/consent/storage orchestration with per-operation grant verification, authenticated notification and window-management adapters, trusted D-Bus caller-identity resolution boundaries, and authenticated session-end grant cleanup. AI host identity is kept in the separate `aurea-intelligence-host` crate.
 - `appearance`: shared appearance and accessibility preference contracts.
 - `notifications`: typed notification requests, notification-center policy and Do Not Disturb contracts.
 - `credentials`: mediated WebAuthn/passkey assertion request and result contracts; private key material is never exposed.
@@ -39,6 +39,7 @@ let manifest = ApplicationManifest {
     ),
     summary: Some("An example AureaOS application".to_owned()),
     capabilities: vec![ApplicationCapability::Notifications],
+    ai: None,
 };
 
 manifest.validate().expect("compatible application manifest");
@@ -48,6 +49,6 @@ A declared capability is only a request. It is not a permission grant and must n
 
 ## Stability status
 
-The crate is an evolving internal workspace contract and an initial public-API foundation. The `ai` and `language` modules currently define data contracts only; provider orchestration, credential storage, dictionary data/engines, personal dictionary persistence and D-Bus service implementations remain unimplemented. It is not yet a released external SDK. D-Bus session bus is the selected transport, but no production service implementation, concrete D-Bus credential provider, OS process/application resolver, consent UI, policy configuration loading, durable grant persistence, installer-consumed manifest format, language bindings or third-party certification process is available.
+The crate is an evolving internal workspace contract and an initial public-API foundation. The `ai` module defines provider-neutral request and app-action contracts only; provider orchestration, credential storage, AI D-Bus transport, app action discovery/dispatch, consent UI and production authorization remain unimplemented. The separate `aurea-intelligence-host` crate owns the future trusted host identity boundary. It is not yet a released external SDK. D-Bus session bus is the selected transport, but no production service implementation, concrete D-Bus credential provider, OS process/application resolver, consent UI, policy configuration loading, durable grant persistence, installer-consumed manifest format, language bindings or third-party certification process is available.
 
 The in-memory grant repository is a development adapter only: its records are process-local, are not durable and must not be used as the production permission store. The authoritative design and security model is documented in [AureaOS Application API Architecture](../../docs/architecture/AUREAOS-APPLICATION-API-ARCHITECTURE.md) and [D-Bus Service Interfaces](../../docs/architecture/AUREAOS-DBUS-SERVICE-INTERFACES.md). External developers should also read the [Application Developer Guide](../../docs/development/APP-DEVELOPER-GUIDE.md).
