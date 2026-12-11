@@ -12,13 +12,15 @@
 
 AureaOS must feel immediately familiar to people who use a modern Windows 11 desktop. Familiarity is a usability requirement, not a lack of originality.
 
-Windows 11 is the primary reference for both interaction and visual continuity. The desktop must carry its recognizable visual grammar: neutral light/dark color hierarchy, familiar blue accent, subtle gradients, soft layered shadows, rounded geometry, fine borders, translucent Mica/Acrylic-like surfaces, restrained blur and saturation, and brief polished transitions. The same visual language applies to dock, launcher, window chrome, menus, dialogs, notifications and quick settings. Hover, focus, selected, pressed, disabled and unavailable states must remain consistent.
+Windows 11 is the primary aesthetic reference. The desktop carries its recognizable visual grammar: neutral light/dark color hierarchy, familiar blue accent, subtle gradients, soft layered shadows, rounded geometry, fine borders, translucent Mica/Acrylic-like surfaces, restrained blur and saturation, Fluent-inspired controls and brief polished transitions. These define the appearance of the dock, launcher, window chrome, menus, dialogs, notifications and Quick Settings.
 
-- **Windows 11 defines the primary direction:** taskbar/launcher expectations, file-manager mental model, menus, window controls, keyboard shortcuts, context menus, colors, gradients, shadows, materials and interaction states.
+macOS is the primary reference for coherence and integration. The desktop, shell and applications must operate as one product: shared components, consistent interaction states, common commands, coordinated notifications, unified settings and system services that applications consume through stable APIs. A setting or capability must have one authoritative owner and update consistently wherever it appears. This is an architectural and behavioral requirement, not just a visual one.
+
+- **Windows 11 defines the aesthetic direction:** colors, gradients, shadows, materials, rounded geometry, Fluent-inspired controls and visual effects.
+- **macOS defines the coherence benchmark:** consistency across applications, shared capabilities, predictable behavior and seamless system/application integration.
 - **KDE Plasma may inform selected functional decisions:** floating bottom dock, adaptable panel behavior and practical workspace organization; it does not define a separate visual style.
-- **macOS may inform selected workflow refinements:** cross-application consistency and restrained notification behavior; it does not override the Windows 11 visual language.
 
-AureaOS must not reproduce proprietary branding, logos, artwork or exact branded assets. It translates familiar Windows 11 principles into original AureaOS identity, symbols, typography and implementation. The canonical token file defines actual values.
+AureaOS must not reproduce proprietary branding, logos, artwork or exact branded assets. It translates these principles into original AureaOS identity, symbols, typography and implementation. The canonical token file defines actual values.
 
 **First-login test:** a Windows user should be able to open the application launcher, find files, use the right-click menu, minimize/maximize/close a window, switch applications and use common shortcuts without having to learn a new desktop model.
 
