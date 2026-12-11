@@ -1,0 +1,290 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Focused desktop presentation operations for Smithay outputs.
+
+use super::*;
+
+impl SmithayDrmOutput {
+    pub(super) fn prepare_active_panel_artwork(
+        &mut self,
+        renderer: &mut GlesRenderer,
+        scene: &RenderScene<'_>,
+        target: &RenderTarget,
+        elements: &mut Vec<AureaGlesRenderElement>,
+    ) -> Result<(), String> {
+        let Some(panel) = scene.active_panel() else {
+            return Ok(());
+        };
+        if panel == DesktopPanelKind::ContextMenu {
+            return Ok(());
+        }
+
+        let output_size = (
+            i32::try_from(target.width()).map_err(|_| "Output width exceeds GLES bounds")?,
+            i32::try_from(target.height()).map_err(|_| "Output height exceeds GLES bounds")?,
+        );
+        // Snap Layouts is a lightweight placement aid, not a modal overview:
+        // keep the live desktop fully visible and do not dim application windows.
+        if panel != DesktopPanelKind::SnapLayouts {
+            let dim_key = DesktopIconTextureKey {
+                asset_id: "system:overview-dimmer",
+                revision: 1,
+                pixel_size: 256,
+            };
+            if let std::collections::hash_map::Entry::Vacant(entry) =
+                self.desktop_artwork_snapshots.entry(dim_key)
+            {
+                entry.insert(Some(panel_dimmer_snapshot()?));
+            }
+            let dim_snapshot = self
+                .desktop_artwork_snapshots
+                .get(&dim_key)
+                .and_then(Option::as_ref)
+                .ok_or_else(|| "Overview dimmer snapshot is unavailable".to_owned())?;
+            self.desktop_artwork_cache
+                .prepare(renderer, dim_key, dim_snapshot.clone())
+                .map_err(|error| error.to_string())?;
+            if let Some(dimmer) = self.desktop_artwork_cache.render_element(
+                &dim_key,
+                (0.0, 0.0),
+                output_size,
+                target.effective_scale(),
+                smithay::backend::renderer::element::Kind::Unspecified,
+            ) {
+                elements.insert(0, dimmer.into());
+            }
+        }
+
+        let power_confirmation = scene.power_confirmation();
+        let window_management_preferences = scene.window_management();
+        let active_workspace = scene.active_workspace();
+        let base_panel_revision = if panel == DesktopPanelKind::SystemSettings {
+            ((active_workspace as u64) << 2)
+                | (window_management_preferences.snap_enabled as u64)
+                | ((window_management_preferences.automatic_tiling_enabled[active_workspace]
+                    as u64)
+                    << 1)
+        } else if panel == DesktopPanelKind::PowerConfirmation {
+            power_confirmation.map_or(1, |request| {
+                let action = match request.action {
+                    PowerAction::Shutdown => 1_u64,
+                    PowerAction::Restart => 2,
+                    PowerAction::Suspend => 3,
+                };
+                let state = match request.state {
+                    aurea_desktop_api::power::PowerRequestState::AwaitingConfirmation => 1_u64,
+                    aurea_desktop_api::power::PowerRequestState::Processing => 2,
+                    aurea_desktop_api::power::PowerRequestState::Accepted => 3,
+                    aurea_desktop_api::power::PowerRequestState::Cancelled => 4,
+                    aurea_desktop_api::power::PowerRequestState::Denied => 5,
+                    aurea_desktop_api::power::PowerRequestState::Failed => 6,
+                    aurea_desktop_api::power::PowerRequestState::Expired => 7,
+                };
+                action * 16 + state
+            })
+        } else {
+            1
+        };
+        let locale_revision = scene
+            .locale()
+            .language_tag()
+            .bytes()
+            .fold(0_u64, |hash, byte| {
+                hash.wrapping_mul(31).wrapping_add(u64::from(byte))
+            });
+        let emoji_query_revision = scene
+            .emoji_picker_query()
+            .bytes()
+            .fold(0_u64, |hash, byte| {
+                hash.wrapping_mul(31).wrapping_add(u64::from(byte))
+            });
+        let category_revision = scene
+            .emoji_picker_category()
+            .bytes()
+            .fold(0_u64, |hash, byte| {
+                hash.wrapping_mul(37).wrapping_add(u64::from(byte))
+            });
+        let recents_revision = scene
+            .emoji_picker_recents()
+            .iter()
+            .flat_map(|glyph| glyph.bytes())
+            .fold(0_u64, |hash, byte| {
+                hash.wrapping_mul(31).wrapping_add(u64::from(byte))
+            });
+        let input_availability = scene.emoji_picker_input_availability();
+        let input_availability_revision = if panel == DesktopPanelKind::EmojiPicker {
+            match input_availability {
+                aurea_desktop_api::desktop_interaction::InputMethodAvailability::Unavailable => {
+                    0_u64
+                }
+                aurea_desktop_api::desktop_interaction::InputMethodAvailability::Inactive => 1_u64,
+                aurea_desktop_api::desktop_interaction::InputMethodAvailability::Active => 2_u64,
+            }
+        } else {
+            0
+        };
+        let selection_revision = if panel == DesktopPanelKind::EmojiPicker {
+            (scene.emoji_picker_selected_index() as u64).rotate_left(17)
+                ^ (scene.emoji_picker_selected_variant_index() as u64).rotate_left(29)
+        } else {
+            0
+        };
+        let panel_revision = base_panel_revision
+            ^ (locale_revision << 32)
+            ^ emoji_query_revision
+            ^ recents_revision
+            ^ category_revision
+            ^ selection_revision
+            ^ (input_availability_revision << 48);
+        let panel_key = DesktopIconTextureKey {
+            asset_id: match panel {
+                DesktopPanelKind::Overview => "system:overview-panel",
+                DesktopPanelKind::AppExpose => "system:app-expose-panel",
+                DesktopPanelKind::SnapLayouts => "system:snap-layouts-panel",
+                DesktopPanelKind::SystemSettings => "system:settings-panel",
+                DesktopPanelKind::PowerConfirmation => "system:power-confirmation-panel",
+                DesktopPanelKind::EmojiPicker => "system:emoji-picker-panel",
+                DesktopPanelKind::ContextMenu => unreachable!(),
+            },
+            revision: panel_revision,
+            pixel_size: 256,
+        };
+        if let std::collections::hash_map::Entry::Vacant(entry) =
+            self.desktop_artwork_snapshots.entry(panel_key)
+        {
+            entry.insert(Some(overview_panel_snapshot(
+                panel,
+                power_confirmation,
+                scene.context_menu_theme(),
+                window_management_preferences,
+                active_workspace,
+                scene.locale(),
+                scene.emoji_picker_query(),
+                scene.emoji_picker_category(),
+                scene.emoji_picker_recents(),
+                scene.emoji_picker_selected_index(),
+                scene.emoji_picker_selected_variant_index(),
+                input_availability,
+            )?));
+        }
+        let panel_snapshot = self
+            .desktop_artwork_snapshots
+            .get(&panel_key)
+            .and_then(Option::as_ref)
+            .ok_or_else(|| "Overview panel snapshot is unavailable".to_owned())?;
+        self.desktop_artwork_cache
+            .prepare(renderer, panel_key, panel_snapshot.clone())
+            .map_err(|error| error.to_string())?;
+
+        let (width_ratio, height_ratio, max_width) = match panel {
+            DesktopPanelKind::SystemSettings => (88_i32, 82_i32, 1280_i32),
+            DesktopPanelKind::EmojiPicker => (58_i32, 54_i32, 720_i32),
+            DesktopPanelKind::SnapLayouts => (66_i32, 14_i32, 1100_i32),
+            _ => (75_i32, 62_i32, 960_i32),
+        };
+        let panel_width = output_size
+            .0
+            .saturating_mul(width_ratio)
+            .saturating_div(100)
+            .min(max_width)
+            .max(1);
+        let panel_height = panel_width
+            .saturating_mul(height_ratio)
+            .saturating_div(width_ratio)
+            .min(output_size.1.saturating_sub(32).max(1));
+        let location = if panel == DesktopPanelKind::SnapLayouts {
+            (
+                f64::from((output_size.0 - panel_width) / 2),
+                f64::from(24_i32),
+            )
+        } else {
+            (
+                f64::from((output_size.0 - panel_width) / 2),
+                f64::from((output_size.1 - panel_height) / 2),
+            )
+        };
+        if let Some(panel_element) = self.desktop_artwork_cache.render_element(
+            &panel_key,
+            location,
+            (panel_width, panel_height),
+            target.effective_scale(),
+            smithay::backend::renderer::element::Kind::Unspecified,
+        ) {
+            elements.insert(0, panel_element.into());
+        }
+
+        if panel == DesktopPanelKind::PowerConfirmation {
+            if let Some(request) = power_confirmation {
+                let descriptor =
+                    power_confirmation_symbol_asset(request.action, scene.context_menu_theme());
+                let key = descriptor.key;
+                if let Some(snapshot) = self
+                    .desktop_artwork_snapshots
+                    .get(&key)
+                    .and_then(Option::as_ref)
+                {
+                    self.desktop_artwork_cache
+                        .prepare(renderer, key, snapshot.clone())
+                        .map_err(|error| {
+                            format!("Fluent power confirmation symbol upload failed: {error}")
+                        })?;
+                    let symbol_size = (
+                        (44.0 * target.effective_scale()).round() as i32,
+                        (44.0 * target.effective_scale()).round() as i32,
+                    );
+                    let symbol_location = (
+                        location.0 + f64::from(panel_width) * (106.0 / 256.0),
+                        location.1 + f64::from(panel_height) * (12.0 / 160.0),
+                    );
+                    if let Some(symbol) = self.desktop_artwork_cache.render_element(
+                        &key,
+                        symbol_location,
+                        symbol_size,
+                        target.effective_scale(),
+                        smithay::backend::renderer::element::Kind::Unspecified,
+                    ) {
+                        elements.insert(0, symbol.into());
+                    }
+                }
+            }
+        }
+
+        if panel == DesktopPanelKind::SystemSettings {
+            let descriptor =
+                fluent_settings_symbol_asset(scene.context_menu_theme(), target.effective_scale());
+            let key = descriptor.key;
+            if let Some(snapshot) = self
+                .desktop_artwork_snapshots
+                .get(&key)
+                .and_then(Option::as_ref)
+            {
+                self.desktop_artwork_cache
+                    .prepare(renderer, key, snapshot.clone())
+                    .map_err(|error| {
+                        format!("Fluent System Settings symbol upload failed: {error}")
+                    })?;
+                let scale = target.effective_scale();
+                let symbol_location = (
+                    location.0 + f64::from(panel_width) * (24.0 / 256.0),
+                    location.1 + f64::from(panel_height) * (22.0 / 160.0),
+                );
+                let symbol_size = ((24.0 * scale).round() as i32, (24.0 * scale).round() as i32);
+                if let Some(symbol) = self.desktop_artwork_cache.render_element(
+                    &key,
+                    symbol_location,
+                    symbol_size,
+                    scale,
+                    smithay::backend::renderer::element::Kind::Unspecified,
+                ) {
+                    elements.insert(0, symbol.into());
+                }
+            }
+        }
+
+        self.prepare_window_preview_artwork(renderer, scene, target, elements)?;
+        Ok(())
+    }
+}
