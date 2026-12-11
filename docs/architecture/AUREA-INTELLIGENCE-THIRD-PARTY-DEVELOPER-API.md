@@ -84,17 +84,18 @@ Keep `aurea-desktop-api` as the sole public contract crate. Extend its existing 
 
 The public client surface should be conceptually equivalent to:
 
-- `AiClient::capabilities()` — discover supported tasks and modalities.
+- `AiClient::submit(request)` — submit a bounded, typed inference request.
 - `AiClient::submit(request)` — submit a bounded, typed inference request.
 - `AiRequest` — request ID, task, user-visible purpose, input references, selected provider preference (optional), deadline and output constraints.
 - `AiInput` — explicit typed payload or scoped resource reference; never an ambient filesystem path or arbitrary process handle.
 - `AiEvent` — accepted, consent-required, streaming output, completed, cancelled or typed failure.
 - `AiClient::cancel(request_id)` — cancel pending work.
-- `AiActionManifest` / `AiActionDescriptor` — publish app-owned actions and schemas.
-- `AiEntityDescriptor` — describe app-owned entities without exposing private storage.
+- `AiApplicationDeclaration` — declare supported AI tasks, app-owned actions and context providers in the application manifest.
+- `AiActionDescriptor` — publish a versioned action schema, risk class and confirmation behavior.
+- `AiEntityDescriptor` and `AiContextProviderDescriptor` — describe bounded app-owned entities and context fields without exposing private storage.
 - `AiContextProvider` — app callback/service contract for a bounded, user-authorized context query.
 
-The current Rust `ai` module now defines `AiClient`, bounded `AiRequest`/`AiInput`, typed `AiEvent` and errors, `AiApplicationDeclaration`, `AiActionDescriptor`, `AiActionProposal` and the app-owned `AiActionProvider` contract. These are technology-independent contracts only; no public AI request transport or integrated host runtime is claimed. Context-provider transport and entity query contracts remain a later implementation block.
+The current Rust `ai` module now defines `AiClient` with request-scoped event streams and cancellation, bounded `AiRequest`/`AiInput`, typed `AiEvent` and errors, `AiApplicationDeclaration`, versioned `AiActionDescriptor` with risk classification, `AiActionProposal`, bounded entity/context-provider descriptors and the app-owned `AiActionProvider`/`AiContextProvider` contracts. These are technology-independent contracts only; no public AI request transport or integrated host runtime is claimed. Context-provider transport and entity query contracts remain a later implementation block.
 
 The public SDK must not contain:
 - `AuthenticatedAureaIntelligenceHost` or any constructor/resolver for it;
@@ -116,7 +117,7 @@ An app manifest may declare:
 - a concise, localized purpose string for each sensitive data flow;
 - the app's data categories and maximum payload sizes.
 
-The installer validates identifiers, schema versions, duplicate IDs, size limits and declared platform capabilities. The system shows users what an app requests and why. A manifest update that adds a sensitive capability or materially changes a purpose requires renewed review/consent.
+The manifest validator checks identifiers, schema versions, duplicate IDs, size limits and consistency between AI declarations and capability declarations. Installer-side package signature binding and approval workflows remain future work. The system shows users what an app requests and why. A manifest update that adds a sensitive capability or materially changes a purpose requires renewed review/consent.
 
 Package identity must be derived from trusted installation metadata and bound to the actual running process. A manifest is a declaration, not proof of process identity. For untrusted or unpackaged apps, use a clearly weaker, explicitly labelled trust class and do not silently grant capabilities that require verified package ownership.
 
