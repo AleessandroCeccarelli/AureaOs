@@ -19,6 +19,7 @@ It must remain independent of Smithay, the compositor renderer, and any particul
 - `calendar` and `notes`: application-facing event and notes data/provider contracts; no calendar or notes storage/synchronization service is implied.
 - `clipboard`: shared MIME-typed clipboard offers, bounded streaming transfers, provider lifecycle, application-facing `ApplicationClipboard` contract, history metadata/pagination, sensitivity classification and explicit history capabilities. The history storage backend, capture pipeline and third-party IPC adapter are not implemented yet; see [Clipboard and History Architecture](../../docs/architecture/AUREAOS-CLIPBOARD-AND-HISTORY.md).
 - `desktop`, `desktop_interaction`, `display`, `hardware_monitor`, `input`, `keyboard`, `power`, `tiling`, `time`, `window_management` and `windows`: shared desktop, display, hardware-monitoring, input, power, layout, time and window-management contracts.
+- `menus`: shared command identity, menu categories, capability-aware structured context-menu models, and bounded application context-menu request/invocation contracts. The proposed session-bus wire mapping is documented in `dbus/org.aureaos.Desktop1.ContextMenus1.xml`; the XML is an interface contract, not a running D-Bus service.
 - `emoji` and `text_services`: shared emoji catalog/selection and text-insertion contracts. The separate `aurea-text-services` crate owns the in-process text/emoji service core.
 
 ## Application contract example
