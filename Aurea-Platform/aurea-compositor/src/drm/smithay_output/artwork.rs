@@ -365,9 +365,18 @@ impl SmithayDrmOutput {
             shadow_style.color.blue,
         ];
         let shadow_opacity = f32::from(shadow_style.color.alpha) / 255.0;
+        let shadow_revision = dock_surface_revision(
+            shadow_rgb,
+            shadow_rgb,
+            shadow_opacity,
+            radius_x,
+            radius_y,
+            texture_width,
+            texture_height,
+        );
         let shadow_key = DesktopIconTextureKey {
             asset_id: "system:aurea-launcher-shadow",
-            revision: 1,
+            revision: shadow_revision,
             pixel_size: texture_width,
         };
         if let std::collections::hash_map::Entry::Vacant(entry) =
