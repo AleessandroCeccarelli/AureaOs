@@ -97,6 +97,16 @@ remain present for discoverability but cannot produce an activation from
 pointer hit testing. The compositor must switch to `at_with_model` before the
 new visual grouping appears on screen.
 
+The current DRM artwork presenter now understands the row region: primary
+action glyphs are centered inside their horizontal hit cells, while secondary
+glyphs retain the aligned leading icon column. The legacy four desktop labels
+are deliberately rendered only for legacy menu layouts, preventing unrelated
+desktop labels from appearing on structured file/text/archive/volume menus.
+Fluent assets for the current shared file-action catalog are preloaded for both
+themes and supported output scales. Command-specific localized text and the
+runtime producer that supplies structured models to the compositor remain
+open integration tasks.
+
 The compositor-to-Shell interaction now carries the shared `MenuCommand`
 identity directly. It no longer translates through a desktop-only command enum.
 The compatibility `at` constructor still provides the four existing desktop
