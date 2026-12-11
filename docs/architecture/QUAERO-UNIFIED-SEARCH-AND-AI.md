@@ -8,7 +8,7 @@ Approved product direction and architecture contract. Quaero's global search UI 
 
 ## Product principle
 
-Quaero is the single global entry point to AureaOS information, tools and assistance. It combines local system search with optional online capabilities in one coherent experience. Aurea Intelligence supplies AI conversations and AI-assisted operations through its provider-neutral API; it does not replace Quaero's search router or deterministic system tools.
+Quaero is the single global entry point to AureaOS information, tools and assistance. It combines local system search with optional online capabilities in one coherent experience. Aurea Intelligence supplies ChatGPT conversations and AI-assisted operations through AureaOS-owned contracts and the private ChatGPT bridge; it does not replace Quaero's search router or deterministic system tools.
 
 The user should not need to decide which backend to use. Quaero interprets the query, checks available sources and routes it to the appropriate local index, deterministic tool, web provider or Aurea Intelligence capability. Results are presented in one interface with clear provenance.
 
