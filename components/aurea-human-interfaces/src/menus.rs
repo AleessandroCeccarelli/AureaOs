@@ -177,10 +177,10 @@ impl MenuItemLayout {
         } else {
             None
         };
-        let label_right = shortcut
-            .map(|bounds| bounds.origin.x.checked_sub(shortcut_gap))
-            .transpose()?
-            .unwrap_or(trailing);
+        let label_right = match shortcut {
+            Some(bounds) => bounds.origin.x.checked_sub(shortcut_gap)?,
+            None => trailing,
+        };
         let available_label_width = u32::try_from(label_right.checked_sub(label_x)?).ok()?;
         let label_width = label_width.min(available_label_width);
         if label_width == 0 {
