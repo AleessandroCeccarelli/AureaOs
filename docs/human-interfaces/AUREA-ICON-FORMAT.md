@@ -1,0 +1,151 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# Aurea Adaptive Icon Bundle (AAIB)
+
+Version: 1
+
+## Purpose and design boundary
+
+AAIB is AureaOS's small, open, documented metadata format for application identity artwork. It is not a replacement for Linux image formats or Desktop Entry files. Artwork remains standard SVG; standard PNG exports may be supplied for desktop environments that do not consume SVG. AureaOS-specific metadata describes the approved Light/Dark artwork pair and the relationship between the assets.
+
+The format deliberately keeps Linux interoperability:
+
+- Application identity is a reverse-DNS Desktop Entry ID, for example `org.aureaos.Terminal`.
+- Applications continue to publish standard `.desktop` files and set `Icon=org.aureaos.Terminal`.
+- The generic fallback is installed in the Freedesktop `hicolor` icon theme using the same icon name.
+- Canonical artwork is SVG; it is not wrapped in a proprietary image container.
+- AAIB metadata is TOML, suitable for review, packaging and future parser implementations.
+- Generated runtime textures are implementation artifacts, not canonical artwork.
+
+AAIB is the AureaOS presentation extension layered on Linux conventions. It must not create a parallel application-launching, MIME, icon-theme or desktop-entry mechanism.
+
+## Package layout
+
+A registered application bundle has this logical layout:
+
+```text
+/usr/share/aureaos/human-interfaces/icons/applications/
+└── org.aureaos.Terminal/
+    ├── icon.toml
+    ├── light.svg
+    ├── dark.svg
+    ├── high-contrast-light.svg       # optional
+    ├── high-contrast-dark.svg        # optional
+    └── generated/
+        ├── light-64.rgba
+        ├── light-96.rgba
+        ├── light-128.rgba
+        ├── light-192.rgba
+        ├── dark-64.rgba
+        ├── dark-96.rgba
+        ├── dark-128.rgba
+        └── dark-192.rgba
+```
+
+Source bundles remain in `Aurea-Design/icons/source/applications/`; generated outputs remain in `Aurea-Design/icons/generated/applications/`. The installed path is owned by the Human Interfaces package. Do not write generated assets into the source directory.
+
+## Manifest: `icon.toml`
+
+The manifest uses UTF-8 TOML and this versioned schema:
+
+```toml
+format = "aurea-icon"
+version = 1
+desktop_id = "org.aureaos.Terminal"
+display_name = "Aurea Terminal"
+logical_size = 64
+view_box = "0 0 1024 1024"
+
+[artwork]
+kind = "application-symbol"
+symbol_only = true
+transparent_canvas = true
+preserve_alpha = true
+container = "none"
+preserve_brand_colors = true
+
+[variants]
+light = "light.svg"
+dark = "dark.svg"
+high_contrast_light = "high-contrast-light.svg"
+high_contrast_dark = "high-contrast-dark.svg"
+
+[export]
+source_format = "svg"
+runtime_format = "rgba8-premultiplied"
+pixel_sizes = [64, 96, 128, 192]
+```
+
+The two high-contrast fields are optional and must be omitted when no approved artwork exists. Light and Dark are mandatory for a complete AAIB application bundle. Paths are relative to the bundle directory, must remain inside that directory, and must not be URLs or absolute paths. The loader must reject path traversal, unsupported versions, missing mandatory variants, malformed dimensions and invalid asset keys.
+
+## Visual contract
+
+- The visible artwork is only the application's authentic symbol.
+- No square, rounded square, circle, badge, tile, backing plate, frame, clipping mask or system-created container is allowed.
+- The SVG canvas is transparent outside the symbol. Preserve alpha during export and rendering.
+- Light and Dark variants preserve the same symbol identity, silhouette, geometry, optical center and recognizable internal design.
+- The variants may use different approved foreground fills, outlines or carefully adjusted internal contrast so the mark remains legible on the corresponding AureaOS surfaces. These are authored artwork variants, not a global CSS tint or an automatic color inversion.
+- Do not change brand colors unless the brand owner approves the theme-specific artwork.
+- High-contrast variants are separately authored and opt-in. If the active high-contrast variant is absent, do not silently recolor the mark; use the approved regular variant for that scheme and let the surrounding accessible UI provide its own focus/selection indication.
+- Theme adaptation never changes the icon slot, logical size, hit target, label placement or layout.
+- Dock hover, running indicators, focus rings, badges and selection are separate UI elements outside the SVG artwork.
+
+## How to create an application icon
+
+1. **Confirm identity.** Start from the app's approved symbol, not a generic Fluent glyph, an app tile or a screenshot of a launcher.
+2. **Prepare the master.** Create a self-contained SVG with a `1024 × 1024` viewBox and transparent canvas. Remove all enclosing tile/background artwork. Keep only the actual application symbol.
+3. **Create the Light variant.** Check the symbol against the canonical Light desktop, Launcher and Dock surfaces. Adjust only the artwork needed for legibility while preserving the original identity.
+4. **Create the Dark variant.** Duplicate the approved geometry, then make deliberate, minimal contrast adjustments for Dark surfaces. Do not simply invert all colors and do not add a background shape.
+5. **Create optional high-contrast variants.** Only when a deliberate, recognizable, approved design is available. Do not synthesize them by indiscriminate recoloring.
+6. **Check optical consistency.** Compare both variants side by side. The silhouette, proportions, visible bounds, visual center and negative space must match.
+7. **Write `icon.toml`.** Use the exact Desktop Entry ID and relative variant filenames. Do not put filesystem paths into the application code.
+8. **Export.** Render each SVG at 64, 96, 128 and 192 pixels using the pinned host SVG renderer. Convert to the documented tightly packed premultiplied RGBA8 runtime representation. Preserve alpha; validate exact byte length and record renderer/version and source checksums in the export manifest.
+9. **Install.** Package canonical SVGs and metadata below the Human Interfaces icon root. Install the selected generic fallback as `/usr/share/icons/hicolor/scalable/apps/<desktop-id>.svg`; the app's Desktop Entry uses the same `Icon=<desktop-id>`.
+10. **Register and consume.** Register the Desktop Entry ID and variant asset keys with the central Human Interfaces provider. Applications request their identity by ID; they never select Light/Dark files themselves.
+11. **Review.** Inspect the symbol on actual Light and Dark desktop surfaces at 1x, 1.5x, 2x and 3x. Reject any variant that is clipped, enclosed, low-contrast or visually different in identity.
+
+## Runtime selection
+
+The system supplies the resolved `IconAppearance` from the shared appearance service:
+
+1. Read the active `ColorScheme` (Light or Dark), high-contrast preference and output scale.
+2. Human Interfaces selects the matching registered variant. For high contrast, use an explicitly authored variant when present; otherwise retain the approved regular variant for that scheme.
+3. Return an `IconDescriptor` containing a logical asset key, appearance variant, logical size, transparent-artwork treatment and `container = none`.
+4. The compositor resolves the key against the installed Human Interfaces asset root, selects the raster density, and uploads/caches the RGBA texture. The renderer does not recolor, mask or frame the mark.
+5. When appearance changes, invalidate only the affected cache entry and request the matching variant. Keep the same logical layout geometry.
+
+Human Interfaces is the sole registry, selector and packaging authority. The compositor is a consumer/renderer. Applications are clients of the Desktop API. No application may implement its own competing icon resolver.
+
+## Application integration
+
+A native AureaOS application publishes a normal Desktop Entry:
+
+```ini
+[Desktop Entry]
+Type=Application
+Name=Aurea Terminal
+Exec=aurea-terminal
+Icon=org.aureaos.Terminal
+Categories=System;TerminalEmulator;
+```
+
+Its UI asks the shared Desktop API for `ApplicationIconId("org.aureaos.Terminal")`. It does not open SVG/PNG/RGBA files directly, hard-code a theme branch or bundle another copy of the mark. The system appearance service supplies Light/Dark state; Human Interfaces resolves the variant centrally.
+
+The current `IconProvider` and `ApplicationIconRegistry` are in-process contracts. They do not yet constitute a cross-process D-Bus service. Cross-process transport must be added at the desktop-service boundary without changing AAIB, the Desktop Entry ID or the application-facing semantic request.
+
+## Linux compatibility and naming
+
+- Use reverse-DNS IDs for application identity and the exact same ID for the Desktop Entry filename, `Icon=` value and AAIB manifest.
+- Keep standard icon-theme fallback assets under the Freedesktop `hicolor` hierarchy.
+- Use SVG for scalable masters and PNG only where a target requires a raster fallback.
+- Use XDG data locations and package ownership; never rely on a repository-relative path at runtime.
+- Do not redefine `.desktop`, `index.theme`, MIME types, icon-theme lookup or standard Linux file naming.
+- AAIB is metadata plus theme-specific artwork, not a new binary image codec.
+
+## Current implementation boundary
+
+The Desktop API now exposes an explicit selected appearance variant. Human Interfaces now contains a thread-safe in-process application-icon registry that selects Light, Dark and optional high-contrast asset keys without touching artwork pixels. Existing Fluent glyph name mapping remains a separate symbol family.
+
+The compositor still contains legacy/local asset mapping in `Aurea-Platform/aurea-compositor/src/desktop/icon_assets.rs`; it must be migrated to consume resolved descriptors before the central provider is the only runtime path. Existing first-party SVG masters also need individual Dark variants and per-app manifests before their bundles can be considered complete. The Aurea Terminal Dark symbol is the first paired variant; the remaining app artwork must be reviewed and authored, not blindly recolored.
+
+This document specifies the format and integration contract. It does not claim the full compositor migration, manifest parser, packaging generator, D-Bus transport or all application variants are already complete.
