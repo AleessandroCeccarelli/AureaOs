@@ -26,7 +26,9 @@ use aurea_desktop_api::{
     desktop_interaction::{DesktopPanelKind, PowerAction},
 };
 use aurea_human_interfaces::{
-    ElevationRole, localization::{Locale, SettingsText}, resolve_shadow,
+    ElevationRole,
+    localization::{Locale, SettingsText},
+    resolve_shadow,
 };
 
 mod desktop_items;
