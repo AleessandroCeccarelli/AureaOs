@@ -3,7 +3,8 @@
 // AureaOS — Desktop API
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Public, provider-neutral contracts for applications using Aurea Intelligence.
+//! Public Aurea Intelligence contracts for applications. Roma routes them to ChatGPT;
+//! provider connection and switching remain private Host responsibilities.
 //!
 //! These are data contracts only. They do not authenticate callers, grant
 //! permissions, transport data, execute app actions or expose provider secrets.
@@ -17,8 +18,9 @@ use serde::{Deserialize, Serialize};
 pub struct AiProviderId(String);
 
 impl AiProviderId {
-    /// Creates a provider identifier using a conservative reverse-DNS-like
-    /// character set, for example `com.openai.chatgpt` or `it.aurea.local`.
+    /// Creates an opaque provider identifier using a conservative reverse-DNS-like
+    /// character set. In Roma, the Host uses `com.openai.chatgpt`; ordinary apps
+    /// cannot select or switch the active provider.
     pub fn new(value: impl Into<String>) -> Result<Self, AiProviderIdError> {
         let value = value.into();
         if value.is_empty()
@@ -58,12 +60,9 @@ pub struct AiProviderProfile {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct SetDefaultAiProvider { pub provider: AiProviderId }
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct AiAccountStatus {
-    pub providers: Vec<AiProviderProfile>,
-    pub default_provider: Option<AiProviderId>,
+pub struct AiConnectionStatus {
+    /// The one active provider connection exposed by the trusted Host.
+    pub connection: AiProviderProfile,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
