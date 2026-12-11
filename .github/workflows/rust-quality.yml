@@ -60,7 +60,7 @@ jobs:
           fi
 
       - name: Upload prepared workspace metadata
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: aureaos-prepared-workspace-metadata
           path: |
@@ -182,7 +182,7 @@ jobs:
 
       - name: Preserve resolved Cargo lockfile for review
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: aureaos-cargo-lockfile
           path: Cargo.lock
