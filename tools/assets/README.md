@@ -9,6 +9,7 @@ This directory contains build-time utilities for validating and generating selec
 - **Cursor pipeline:** `validate_cursors.py`, `build_cursor_theme.py` and the focused cursor parsing/rasterization modules validate the cursor manifest and produce Xcursor themes from the canonical SVG masters.
 - **Artwork renderers:** the `render-*.sh` scripts create selected runtime-ready assets for the Launcher, Terminal, context menus, locale flags, settings symbols, Trash and window chrome.
 - **Image conversion:** `png_to_rgba.py` converts supported source artwork into compact RGBA payloads used by the desktop.
+- **Application icon bundles:** `validate_aurea_icons.py` validates AAIB source manifests; `build_aurea_icon_bundles.py` creates normalized per-application SVG/metadata bundles.
 - **Shared cursor helpers:** `cursor_manifest.py`, `cursor_svg.py`, `cursor_rasterizer.py` and `xcursor_config.py` keep parsing, SVG inspection, rasterization and Xcursor configuration separate from the command-line entry points.
 
 ## Source and output ownership
