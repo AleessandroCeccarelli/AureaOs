@@ -44,12 +44,22 @@ pub enum IconRequest {
 }
 
 /// Appearance context supplied by the system when resolving presentation.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct IconAppearance {
     pub color_scheme: crate::appearance::ColorScheme,
     pub high_contrast: bool,
     /// Output scale in integer milli-units; 1000 means 1x, 1500 means 1.5x.
     pub scale_milli: u16,
+}
+
+impl Default for IconAppearance {
+    fn default() -> Self {
+        Self {
+            color_scheme: crate::appearance::ColorScheme::Light,
+            high_contrast: false,
+            scale_milli: 1000,
+        }
+    }
 }
 
 /// Variant selected by the central Human Interfaces resolver.
