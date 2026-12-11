@@ -6,7 +6,14 @@
 //! Private ClamD protocol implementation. Never expose this module to apps.
 
 mod client;
+mod coordinator;
 mod protocol;
+mod resolver;
 
-pub use client::{ClamdClient, ClamdClientError, ScanObjectResolver};
+pub use client::{ClamdClient, ClamdClientError, ScanObjectResolver, ScanPeerIdentity};
+pub use coordinator::{
+    ScanAuthorizer, ScanCoordinator, ScanCoordinatorConfig, ScanCoordinatorConfigError,
+    ScanExecutionError, ScanSubmissionError, ScanTicket,
+};
+pub use resolver::ScanObjectRegistry;
 pub use protocol::ClamdProtocolError;
