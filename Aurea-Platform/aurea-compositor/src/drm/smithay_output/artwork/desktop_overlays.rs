@@ -385,6 +385,47 @@ impl SmithayDrmOutput {
             ) {
                 elements.insert(0, element.into());
             }
+
+            // Semantic Fluent symbols are independent textures. This keeps
+            // labels locale-specific while the same command glyph is reused
+            // consistently across desktop and application menus.
+            let scale = target.effective_scale();
+            let menu_origin = menu.placement().bounds().origin();
+            for item in menu.items() {
+                let presentation = aurea_human_interfaces::MenuCommandPresentation::new(
+                    item.command().menu_command(),
+                );
+                let descriptor = crate::desktop::fluent_symbol_asset(
+                    presentation.symbol,
+                    presentation.symbol_variant,
+                    scene.context_menu_theme(),
+                    scale,
+                );
+                let Some(snapshot) = self
+                    .desktop_artwork_snapshots
+                    .get(&descriptor.key)
+                    .and_then(Option::as_ref)
+                else {
+                    continue;
+                };
+                self.desktop_artwork_cache
+                    .prepare(renderer, descriptor.key, snapshot.clone())
+                    .map_err(|error| format!("Context menu Fluent symbol upload failed: {error}"))?;
+
+                let row_origin = item.bounds().origin();
+                let icon_x = f64::from(row_origin.x - menu_origin.x + 12) * scale;
+                let icon_y = f64::from(row_origin.y - menu_origin.y + 8) * scale;
+                let icon_size = (20.0 * scale).round() as i32;
+                if let Some(element) = self.desktop_artwork_cache.render_element(
+                    &descriptor.key,
+                    (location.0 + icon_x, location.1 + icon_y),
+                    (icon_size, icon_size),
+                    scale,
+                    smithay::backend::renderer::element::Kind::Unspecified,
+                ) {
+                    elements.insert(0, element.into());
+                }
+            }
         }
 
         Ok(())

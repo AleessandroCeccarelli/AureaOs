@@ -6,6 +6,7 @@
 //! Preloading approved static desktop artwork before frame presentation.
 
 use super::*;
+use aurea_human_interfaces::{SymbolName, SymbolVariant};
 
 impl SmithayDrmOutput {
     pub(in crate::drm::smithay_output) fn preload_static_desktop_artwork(&mut self) {
@@ -69,6 +70,19 @@ impl SmithayDrmOutput {
 
             let descriptor = desktop_context_menu_asset(theme);
             self.preload_asset_snapshot(&root, &descriptor);
+
+            // Only preload symbols used by the desktop context menu. The full
+            // curated Fluent catalog is generated offline but never bulk-loaded
+            // into every output's GPU cache.
+            for symbol in [
+                SymbolName::FolderNew,
+                SymbolName::Image,
+                SymbolName::PreferencesSystem,
+            ] {
+                let descriptor =
+                    fluent_symbol_asset(symbol, SymbolVariant::Regular, theme, 1.0);
+                self.preload_asset_snapshot(&root, &descriptor);
+            }
         }
     }
 
