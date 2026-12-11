@@ -65,7 +65,21 @@ impl Default for IconAppearance {
     }
 }
 
-/// User-facing, system-wide application-icon appearance preference.\n///\n/// `System` follows the active Light/Dark scheme. Optional treatments are\n/// applied by Human Interfaces to the symbol itself, never to a backing tile.\n#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]\npub enum IconPresentationMode {\n    #[default]\n    System,\n    Original,\n    Tinted,\n    Clear,\n    Monochrome,\n}\n\n/// Appearance-specific artwork selected by the central Human Interfaces resolver.
+/// User-facing, system-wide application-icon appearance preference.
+///
+/// `System` follows the active Light/Dark scheme. Optional treatments are
+/// applied by Human Interfaces to the symbol itself, never to a backing tile.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum IconPresentationMode {
+    #[default]
+    System,
+    Original,
+    Tinted,
+    Clear,
+    Monochrome,
+}
+
+/// Appearance-specific artwork selected by the central Human Interfaces resolver.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum IconAssetAppearance {
     #[default]
