@@ -15,7 +15,7 @@ autobins = false
 
 [dependencies]
 ctrlc = "3"
-wayland-client = "=0.31.14"
+wayland-client = "=0.31.15"
 wayland-protocols-misc = { version = "=0.3.12", features = ["client"] }
 aurea-desktop-api = { path = "../../Aurea-APIs/aurea-desktop-api" }
 aurea-clipboard = { path = "../../Aurea-APIs/aurea-clipboard" }
