@@ -95,7 +95,7 @@ Before integrating a dependency or toolchain change into `main`:
 - Validate the complete workspace before release qualification.
 - Keep ISO creation, structural validation, virtual boot and physical hardware testing as separate evidence levels.
 
-A green partial feature-branch job is not a full-workspace or release qualification.
+A green partial CI job is not a full-workspace or release qualification.
 
 ## 8. Updates and installed-system policy
 
@@ -109,7 +109,7 @@ The existing installed-system update policy remains unchanged by this document: 
 - The image build installs Fedora's native compiler and development packages, then removes build-only packages from the final image.
 - The compositor uses the pinned Smithay fork and Fedora's native graphics/session stack.
 - The Cargo graph still contains exact version constraints. This policy does not silently declare all of them unnecessary: they must be audited by crate and relaxed only with compatibility evidence.
-- The current CI feature branch intentionally scopes its main compile/test gate to selected crates while other blocks are deferred. The full-workspace MSRV job was removed as a separate Rust 1.85 test and replaced with the Fedora toolchain baseline; full-workspace validation remains a distinct requirement before integration/release.
+- The current CI workflow intentionally scopes its compile/test gate to selected crates while other blocks are deferred. The full-workspace MSRV job was removed as a separate Rust 1.85 test and replaced with the Fedora toolchain baseline; full-workspace validation remains a distinct requirement before integration/release.
 
 ## References
 

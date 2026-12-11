@@ -123,4 +123,4 @@ Historical note: this statement described the earlier repository snapshot and is
 
 ## Status correction — 10 December 2026
 
-The desktop has been reported running on physical Lenovo hardware during the December 7–8 session. This updates the older statement above that no boot test had succeeded. It does not automatically validate every image revision or the current feature branch: image creation, structural validation, exact artifact identity, repeatability and hardware behavior must be tied to the specific commit and ISO tested. Fedora remains the system foundation; AureaOS owns its desktop experience and first-party applications.
+The desktop has been reported running on physical Lenovo hardware during the December 7–8 session. This updates the older statement above that no boot test had succeeded. It does not automatically validate every image revision or the current `main` source and image: image creation, structural validation, exact artifact identity, repeatability and hardware behavior must be tied to the specific commit and ISO tested. Fedora remains the system foundation; AureaOS owns its desktop experience and first-party applications.

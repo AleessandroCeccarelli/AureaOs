@@ -150,7 +150,7 @@ The planned desktop-services architecture is **local-first**: native services an
 
 ### 2. Display Intelligence
 
-- Extend the initial compositor-owned Display Manager provider: its shared `aurea-desktop-api` contract, live output identity mapping, snapshots/events, and Calloop KMS request bridge are implemented on the active development branch.
+- Extend the initial compositor-owned Display Manager provider: its shared `aurea-desktop-api` contract, live output identity mapping, snapshots/events, and Calloop KMS request bridge are implemented directly on `main`.
 - Complete native CRTC enable/disable transactions with atomic rollback; the current service deliberately rejects these requests rather than publishing a false logical state.
 - Complete fixed-refresh policy integration using live presentation cadence and power context; the initial mode-selection and physical fixed-mode request path exists, but adaptive policy is incomplete.
 - Detect and expose VRR only after the complete GPU/driver/connector/presentation path can verify its effective range; VRR is not currently enabled or claimed.

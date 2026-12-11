@@ -3,7 +3,7 @@
 # Documentation Maintenance and Source-of-Truth Policy
 
 **Status:** active maintenance policy  
-**Reviewed:** 10 December 2026  
+**Reviewed:** 11 December 2026  
 **Repository:** `AleessandroCeccarelli/AureaOs`
 
 ## Purpose
@@ -173,3 +173,10 @@ The repository-wide review is still open. Remaining work includes systematic rel
 ### Relative-link spot check — 10 December 2026
 
 A repository-tree-based relative-link check was run over 40 of the documents modified during this review, including the root README/technology/partnership files, the edited architecture and product specifications, the Italian companions, Human Interfaces asset guides, and the maintenance record. No broken relative file targets were found in that reviewed subset. This is not a full-repository link audit and does not validate external URLs or heading-anchor correctness. The remaining Markdown files still require the same check before the audit can be closed.
+
+
+### Main-only repository alignment — 11 December 2026
+
+The project owner has explicitly established `main` as the sole working branch. Current policy, contributor guidance, ISO build procedures, product status summaries and the human–AI workflow must all describe direct work on `main`; no internal feature, temporary, development, release or hotfix branches are permitted. Older dated records that mention `feature/aurea-terminal-development` or other branch workflows remain only as historical evidence and must be clearly labelled superseded. They must never be copied into current status, instructions or build procedures.
+
+The repository layout was also consolidated: Human Interfaces design specifications, visual source assets and generated resources now live under `Aurea-Design/`; native Rust primitives remain under `components/aurea-human-interfaces/`. The two locations have distinct responsibilities and must not be rejoined or duplicated.

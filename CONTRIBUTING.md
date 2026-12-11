@@ -35,6 +35,12 @@ Before working on a substantial change, open a discussion or issue so we can agr
 
 Security vulnerabilities must be reported privately using the process in [SECURITY.md](SECURITY.md), not through a public issue.
 
+## Repository workflow: main only
+
+AureaOS uses exactly one working branch: **`main`**. All project-owned implementation, documentation, fixes, integration and release preparation happen directly on `main`. Do not create or use feature, temporary, development, release or hotfix branches. Before editing or committing, verify that the checked-out branch is `main` and inspect the worktree for unrelated changes. If the checkout is on another branch, stop and report it; do not switch branches, merge or cherry-pick as a workaround.
+
+External contributions may be proposed through GitHub discussions or pull requests from a contributor's fork, but they do not change the project's one-branch internal development policy.
+
 ## Architecture and Modularity
 
 AureaOS is designed as a modular system.

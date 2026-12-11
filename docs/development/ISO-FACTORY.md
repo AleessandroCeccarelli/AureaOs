@@ -5,7 +5,7 @@
 **Status (10 December 2026):** Fedora 45 + KIWI NG remains the selected image factory. The December 7–8 session subsequently observed the AureaOS desktop running on physical Lenovo hardware; this supersedes the older blanket statement that no physical desktop boot had succeeded. However, the available record does not identify a fresh KIWI image build, checksum and exact source commit for that observed session. Do not infer current ISO reproducibility or structural validation from the desktop observation. Record KIWI prepare/create, validator output, artifact checksum, QEMU result and physical boot separately for each exact candidate.  
 **Last reviewed:** 2026-12-10  
 **Repository:** `AleessandroCeccarelli/AureaOs`  
-**Integration baseline:** `main`; feature work may remain isolated until explicitly approved for integration.  
+**Only working branch:** `main`. All implementation, documentation, fixes, integration and release preparation happen directly on `main`; no alternate development branches are used.  
 **Target platform:** Fedora Linux 45, x86_64
 
 This document is the operating procedure for turning a clean, committed AureaOS source snapshot into a Live ISO. The machine-readable source of truth is `tools/iso/fedora/config.xml`; the architecture and package policy are documented in [Fedora Base](../architecture/FEDORA-BASE.md).
@@ -37,11 +37,11 @@ The builder also needs sufficient free disk space for the Fedora root tree, Carg
 
 ## 3. Build the ISO
 
-Start from a clean, committed checkout of the exact approved integration commit. Production images must be built from `main`; feature branches are not release inputs unless explicitly authorized:
+Start from a clean, committed checkout of the exact approved commit on `main`. `main` is the only working branch; if the checkout is elsewhere, stop rather than switching branches or merging work:
 
 ```bash
+test "$(git branch --show-current)" = "main" || { echo "AureaOS builds must run from main" >&2; exit 1; }
 git status --short --branch
-git switch main
 git pull --ff-only origin main
 git status --short --branch
 git rev-parse HEAD

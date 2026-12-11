@@ -14,7 +14,7 @@ AureaOS is GUI-first and targets a Wayland-only desktop session, with no X11 or 
 
 AureaOS product requirements are universal: one desktop for children, older adults, first-time users, students, creative and office professionals, administrators and developers. Accessibility, multimedia and productivity are foundational requirements. See [Universal Desktop and Technology Strategy](../architecture/UNIVERSAL-DESKTOP-TECHNOLOGY-STRATEGY.md). This is product direction, not a statement that these capabilities are complete.
 
-The desktop foundation is an implemented but incomplete prototype, and its visible session has been demonstrated on the Lenovo. The CI commit/run cited in this historical catalog entry predates the current feature-branch work and must not be presented as validation of later changes. Record KIWI build, structural validation, artifact checksum and hardware results separately for each exact image. Quaero and Fides remain planned applications. Aurea Terminal is now under active backend/runtime development; its user-facing application shell and full end-to-end integration are not yet established.
+The desktop foundation is an implemented but incomplete prototype, and its visible session has been demonstrated on the Lenovo. The CI commit/run cited in this historical catalog entry predates the current `main` work and must not be presented as validation of later changes. Record KIWI build, structural validation, artifact checksum and hardware results separately for each exact image. Quaero and Fides remain planned applications. Aurea Terminal is now under active backend/runtime development; its user-facing application shell and full end-to-end integration are not yet established.
 
 ### Status Definitions
 
