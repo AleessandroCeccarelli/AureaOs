@@ -79,6 +79,15 @@
   --aurea-control-radius: 6px;
   --aurea-notification-radius: 8px;
 
+  /* Shared motion grammar: brief, calm and consistent across the desktop. */
+  --aurea-motion-hover: 110ms;
+  --aurea-motion-standard: 160ms;
+  --aurea-motion-entrance: 220ms;
+  --aurea-motion-exit: 120ms;
+  --aurea-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --aurea-motion-easing-entrance: cubic-bezier(0.1, 0.9, 0.2, 1);
+  --aurea-motion-easing-exit: cubic-bezier(0.7, 0, 1, 0.5);
+
   --aurea-space-1: 4px;
   --aurea-space-2: 8px;
   --aurea-space-3: 12px;
@@ -131,6 +140,15 @@
   --aurea-control-pressed-overlay: rgba(255, 255, 255, 0.12);
   --aurea-control-border: rgba(255, 255, 255, 0.10);
   --aurea-control-border-hover: rgba(96, 205, 255, 0.34);
+
+  /* Shared motion grammar: brief, calm and consistent across the desktop. */
+  --aurea-motion-hover: 110ms;
+  --aurea-motion-standard: 160ms;
+  --aurea-motion-entrance: 220ms;
+  --aurea-motion-exit: 120ms;
+  --aurea-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --aurea-motion-easing-entrance: cubic-bezier(0.1, 0.9, 0.2, 1);
+  --aurea-motion-easing-exit: cubic-bezier(0.7, 0, 1, 0.5);
 
   --aurea-button-primary-fill: #60cdff;
   --aurea-button-primary-hover: #7ad7ff;
