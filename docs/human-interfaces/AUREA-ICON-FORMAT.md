@@ -235,6 +235,35 @@ The system supplies the resolved `IconAppearance` from the shared appearance ser
 
 Human Interfaces is the sole registry, selector and packaging authority. The compositor is a consumer/renderer. Applications are clients of the Desktop API. No application may implement its own competing icon resolver.
 
+
+## Human Interfaces bundle loading / Caricamento bundle in Human Interfaces
+
+### English
+
+The Rust runtime loader lives in `components/aurea-human-interfaces/src/icon_bundle_loader.rs`. It reads normalized package bundles and registers their Light/Dark asset keys in the shared `ApplicationIconRegistry`.
+
+- Use `load_application_icon_bundles(path)` when the desktop composition root supplies an explicit bundle root.
+- Use `load_system_application_icon_bundles()` for the standard installed root: `/usr/share/aureaos/human-interfaces/icons/applications`.
+- The loader accepts only direct child bundle directories with a matching Desktop Entry ID, AAIB version 1 metadata, symbol-only transparent artwork, and regular local `light.svg` / `dark.svg` files.
+- Symlinked bundle directories are ignored. Variant files must be regular files; path traversal and non-normalized filenames are rejected.
+- A malformed bundle or duplicate application ID fails the load with a typed error. It is not silently replaced by a fallback or partially registered.
+- The registry returns logical keys such as `org.aureaos.Terminal/light.svg`; it does not expose filesystem paths or decode SVG.
+
+This is now a real in-process bundle-to-registry path. It does not yet make the compositor consume the provider, provide D-Bus transport, decode SVG, create GPU textures, or implement Tinted/Clear/Monochrome rendering. Those remain separate integration tasks.
+
+### Italiano
+
+Il caricatore Rust a runtime si trova in `components/aurea-human-interfaces/src/icon_bundle_loader.rs`. Legge i bundle normalizzati e registra le chiavi delle varianti chiare e scure nel registro condiviso `ApplicationIconRegistry`.
+
+- Usare `load_application_icon_bundles(path)` quando il composition root del desktop fornisce esplicitamente la directory dei bundle.
+- Usare `load_system_application_icon_bundles()` per la directory standard installata: `/usr/share/aureaos/human-interfaces/icons/applications`.
+- Il caricatore accetta soltanto directory bundle figlie dirette, con Desktop Entry ID corrispondente, metadati AAIB versione 1, simbolo trasparente senza contenitore e file locali regolari `light.svg` / `dark.svg`.
+- Le directory bundle che sono collegamenti simbolici vengono ignorate. Le varianti devono essere file regolari; attraversamenti di percorso e nomi non normalizzati vengono rifiutati.
+- Un bundle non valido o un ID applicazione duplicato interrompe il caricamento con un errore tipizzato. Non viene sostituito silenziosamente da un fallback e non viene registrato parzialmente.
+- Il registro restituisce chiavi logiche come `org.aureaos.Terminal/light.svg`: non espone percorsi del filesystem e non decodifica SVG.
+
+Ora esiste un vero percorso in-process dal bundle al registro. Questo non significa ancora che il compositor utilizzi il provider, che esista il trasporto D-Bus, che gli SVG vengano decodificati, che siano create texture GPU o che siano implementati i rendering Tinted/Clear/Monochrome. Queste attività restano integrazioni distinte.
+
 ## Application integration
 
 A native AureaOS application publishes a normal Desktop Entry:
