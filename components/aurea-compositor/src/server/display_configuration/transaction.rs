@@ -104,10 +104,6 @@ impl PendingDisplayConfiguration {
         self.invalidated
     }
 
-    pub(in crate::server) fn awaiting_vblank(&self) -> impl Iterator<Item = OutputId> + '_ {
-        self.awaiting_vblank.iter().copied()
-    }
-
     pub(in crate::server) fn changed_outputs(&self) -> &[OutputId] {
         &self.changed_outputs
     }
