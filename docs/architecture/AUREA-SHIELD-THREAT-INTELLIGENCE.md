@@ -357,3 +357,28 @@ Quarantine is a separate access-controlled, non-executable area. Preserve eviden
 - ClamAV end-of-life and signature database access policy: https://docs.clamav.net/faq/faq-eol.html
 - The Update Framework: https://theupdateframework.github.io/specification/latest/
 - Google Safe Browsing API terms: https://developers.google.com/safe-browsing/reference/rest
+
+
+### Local ClamAV 1.5.5 detached-signature verification — successful (2026-12-11)
+
+A local, isolated ClamAV 1.5.5 build was compiled and installed under the operator's analysis directory; it did not replace Fedora's installed ClamAV 1.4.7 packages or system binaries. The build used the upstream `CVD_CERTS_DIRECTORY` setting pointing to a dedicated directory containing the upstream `clamav.crt` trust anchor.
+
+FreshClam 1.5.5 was configured with a separate database directory and `FIPSCryptoHashLimits yes`. It downloaded the three official CVD databases and their version-matched detached signature files:
+
+| Database | CVD version | Detached signature | FreshClam database load |
+|---|---:|---|---|
+| daily | 28208 | `daily-28208.cvd.sign` | Passed |
+| main | 63 | `main-63.cvd.sign` | Passed |
+| bytecode | 339 | `bytecode-339.cvd.sign` | Passed |
+
+Each artifact was then independently passed to the ClamAV 1.5.5 `sigtool --verify FILE --cvdcertsdir DIRECTORY` command, explicitly using the dedicated Talos certificate directory. All three invocations returned exit status 0 and reported:
+
+- `daily.cvd`: successfully verified with `daily-28208.cvd.sign`.
+- `main.cvd`: successfully verified with `main-63.cvd.sign`.
+- `bytecode.cvd`: successfully verified with `bytecode-339.cvd.sign`.
+
+All three signatures identified the signer as `ClamAV_datafiles_release`.
+
+This is direct verification evidence for these exact downloaded artifacts against the configured ClamAV trust store. It does not yet establish the detailed PKCS#7 signer/intermediate certificate chain, the content-signature digest algorithm, Talos's root-rotation/revocation procedure, or long-term production update behavior. Those remain explicit investigation and implementation gates.
+
+The local installation is an engineering validation only. It is not yet an AureaOS RPM, KIWI package, system service, or production update pipeline. Fedora's host packages remain at `1.4.7-1.fc45`; no host package was replaced.
