@@ -461,7 +461,8 @@ pub enum AiRequestDisposition {
     },
 }
 
-/// Provider-neutral client boundary. A concrete client must authenticate to the
+/// Aurea Intelligence client boundary. Roma routes requests to ChatGPT. A concrete
+/// client must authenticate to the
 /// OS service using the installed application's transport identity; callers
 /// cannot provide their own application identity or permission grants.
 pub trait AiClient: Send + Sync {
