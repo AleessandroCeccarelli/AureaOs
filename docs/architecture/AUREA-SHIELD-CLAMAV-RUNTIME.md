@@ -2,7 +2,7 @@
 
 # Aurea Shield — ClamAV runtime integration
 
-- Status: Release 5 runtime built and inspected; Release 9 with managed services is committed but not yet built/inspected. Typed scan request/result contracts are implemented; the ClamD adapter and broker are not.
+- Status: Release 5 runtime built and inspected; Release 9 with managed services is committed but not yet built/inspected. Typed scan request/result contracts and an initial synchronous Unix FILDES client are implemented; the broker's OS-backed handle resolver, authorization and lifecycle integration are not.
 - Date: 2026-12-11.
 - Platform target: AureaOS Roma, Fedora Linux 45.
 - Engine: upstream ClamAV 1.5.5, isolated under a versioned libexec prefix.
@@ -116,17 +116,17 @@ Failure behavior:
 
 ClamD's Unix socket is private to the Aurea Shield broker. It is not a public application API.
 
-The broker:
-- authenticates the calling service/application using AureaOS identity and authorization;
+The broker boundary:
+- must authenticate the calling service/application using AureaOS identity and authorization;
 - accepts the technology-independent `ScanRequest` contract from `Aurea-APIs/aurea-desktop-api/src/security/scan.rs`;
-- resolves the opaque `ScanObjectHandle` only through its own authorized handle table; the handle is not a path, inode or bearer capability by itself;
+- resolves the opaque `ScanObjectHandle` only through its authorized handle table via `ScanObjectResolver`; the handle is not a path, inode or bearer capability by itself;
 - validates file identity, file size/type and policy before submitting work;
 - translates ClamAV results into stable AureaOS scan outcomes;
 - records provenance, database version and scan limitations;
 - prevents applications from choosing arbitrary ClamAV command-line options;
 - controls quarantine and all remediation separately from the scanner process.
 
-The broker must not trust a pathname supplied by an untrusted client without resolving it under the platform's file-access policy. The preferred ClamD transport is `FILDES` over the private Unix socket, passing an already-open read-only file descriptor with `SCM_RIGHTS`. ClamAV documents that `FILDES` is supported only over Unix/local sockets and requires file-descriptor-passing support in the build. Do not silently fall back to path-based `SCAN`; if the target build lacks descriptor passing, fail the request as unsupported until a reviewed safe transport is implemented. See the [ClamD protocol](https://docs.clamav.net/manual/Usage/ClamdProtocol.html). Do not expose the raw ClamAV socket to third-party apps.
+The broker must not trust a pathname supplied by an untrusted client without resolving it under the platform's file-access policy. The implemented initial client is `Aurea-Platform/aurea-security/src/clamd/`. It resolves the request's opaque handle through a trusted `ScanObjectResolver`, rejects non-regular or over-budget files, probes `VERSIONCOMMANDS`, requires `FILDES`, transfers one read-only descriptor using `SCM_RIGHTS`, bounds reply size, applies the request wall-clock timeout and maps daemon replies into `ScanVerdict`. ClamAV documents that `FILDES` is supported only over Unix/local sockets and requires descriptor-passing support in the build. The RPM build script now fails unless the generated `clamav-config.h` contains `HAVE_FD_PASSING 1`. There is no path-based fallback. See the [ClamD protocol](https://docs.clamav.net/manual/Usage/ClamdProtocol.html). Do not expose the raw ClamAV socket to third-party apps.
 
 ## 7. Service lifecycle and ordering
 
