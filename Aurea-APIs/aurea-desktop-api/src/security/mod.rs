@@ -23,7 +23,11 @@ pub use crypto::{
 pub use key::{
     KeyDescriptor, KeyHandle, KeyManagementError, KeyPurpose, KeyScope, KeyState, KeyStore,
 };
-pub use scan::{ScanBudgetError, ScanResourceBudget, ScanTrigger, ScanWorkClass};
+pub use scan::{
+    MAX_SCAN_SIGNATURE_ID_BYTES, ScanBudgetError, ScanContractError, ScanIncompleteReason,
+    ScanObjectHandle, ScanRequest, ScanRequestId, ScanResourceBudget, ScanResult,
+    ScanSignatureId, ScanTrigger, ScanVerdict, ScanWorkClass,
+};
 pub use threat_generation::{
     THREAT_INTEL_RETAINED_GENERATIONS_PER_SOURCE, ThreatIntelGenerationError,
     ThreatIntelGenerationFreshness, ThreatIntelGenerationSet, ThreatIntelGenerationState,
