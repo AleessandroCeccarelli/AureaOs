@@ -32,16 +32,6 @@ impl DesktopCompositorFactory {
         Self { compositor }
     }
 
-    /// Creates the session with the user's selected wallpaper and fit policy.
-    pub fn with_wallpaper(
-        mut self,
-        asset: aurea_compositor::desktop::WallpaperAsset,
-        fit_mode: aurea_compositor::desktop::WallpaperFitMode,
-    ) -> Self {
-        self.compositor = self.compositor.with_wallpaper(asset, fit_mode);
-        self
-    }
-
     /// Starts each virtual workspace with its own persisted wallpaper.
     pub fn with_workspace_wallpapers(
         mut self,
