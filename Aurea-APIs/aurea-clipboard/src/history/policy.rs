@@ -79,10 +79,7 @@ mod tests {
 
         assert!(!effective.enabled);
         assert!(!effective.persist_across_restarts);
-        assert!(!effective.permits_capture(
-            ClipboardContentClassification::General,
-            1
-        ));
+        assert!(!effective.permits_capture(ClipboardContentClassification::General, 1));
     }
 
     #[test]
