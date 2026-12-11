@@ -199,7 +199,7 @@ AAIB therefore distinguishes the **system appearance** from the **artwork treatm
 
 Default and Dark are mandatory for applications whose original mark does not remain legible in both schemes. Tinted, Clear and Monochrome are optional presentation modes, not mandatory duplicate SVGs: Human Interfaces may derive them from a validated foreground/layer representation. A per-application authored variant takes precedence over a derived treatment.
 
-**Dark does not mean white.** Dark variants should be based on the canonical artwork, use complementary colors from the application's identity, and avoid excessive brightness. A black symbol that disappears on a dark surface must retain its original black fill and receive only the minimum approved contour or edge treatment needed for legibility. For Aurea Terminal, the Dark variant remains black and uses a restrained white outline around the prompt chevron and command cursor; the white is an edge, never a replacement fill. Do not recolor the symbol blue/cyan, invert it, or add a backing shape. Apply the same identity-first principle to every first-party and third-party icon.
+**Dark does not mean white.** Dark variants should be based on the canonical artwork, use complementary colors from the application's identity, and avoid excessive brightness. A black symbol that disappears on a dark surface must retain its original black fill and receive only the minimum approved contour or edge treatment needed for legibility. For Aurea Terminal, the Dark variant remains black and uses a restrained white outline around the prompt chevron and command cursor; the white is an edge, never a replacement fill. Do not recolor the symbol blue/cyan, invert it, or add a backing shape. Apply this identity-first principle to every AureaOS first-party icon and to third-party icons only after explicit adoption of AAIB.
 
 ### Layered source artwork
 
@@ -280,6 +280,21 @@ Categories=System;TerminalEmulator;
 Its UI asks the shared Desktop API for `ApplicationIconId("org.aureaos.Terminal")`. It does not open SVG/PNG/RGBA files directly, hard-code a theme branch or bundle another copy of the mark. The system appearance service supplies Light/Dark state; Human Interfaces resolves the variant centrally.
 
 The current `IconProvider` and `ApplicationIconRegistry` are in-process contracts. They do not yet constitute a cross-process D-Bus service. Cross-process transport must be added at the desktop-service boundary without changing AAIB, the Desktop Entry ID or the application-facing semantic request.
+
+
+## Optional authoring utility / Strumento facoltativo di creazione
+
+### English
+
+`tools/aurea-image/` contains Aurea Image, a standalone Linux desktop utility for preparing AAIB bundles. It is intentionally outside the Cargo workspace and is not installed in the base ISO. It imports developer-prepared Light and Dark SVG masters, validates their basic structure and creates a new normalized AAIB bundle. It never edits installed applications or upstream artwork.
+
+Aurea Image is an initial bundle-authoring utility, not yet a full raster/vector graphics editor: it does not remove backgrounds, draw or trace symbols, invent a Dark variant, or perform automatic brand recoloring. Those capabilities may be considered as separate, explicit editing operations in future versions.
+
+### Italiano
+
+`tools/aurea-image/` contiene Aurea Image, un'applicazione Linux autonoma per preparare bundle AAIB. È intenzionalmente fuori dal workspace Cargo e non viene installata nella ISO base. Importa master SVG chiaro e scuro preparati dallo sviluppatore, ne verifica la struttura essenziale e crea un nuovo bundle AAIB normalizzato. Non modifica mai applicazioni installate né opere upstream.
+
+Aurea Image è inizialmente uno strumento per creare bundle, non ancora un editor grafico raster/vettoriale completo: non rimuove sfondi, non disegna o vettorializza simboli, non inventa la variante scura e non ricolora automaticamente i marchi. Queste funzioni potranno essere valutate in futuro come operazioni di modifica separate ed esplicite.
 
 ## Linux compatibility and naming
 
