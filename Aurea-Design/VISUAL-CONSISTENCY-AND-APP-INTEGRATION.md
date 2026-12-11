@@ -29,7 +29,7 @@ This is a product requirement, not merely a recommendation for new screens.
 | Application conventions and command placement | `Aurea-Design/APP-DESIGN-GUIDELINES.md` | App-specific menu systems for shared commands |
 | Runtime appearance and accessibility contract | `Aurea-APIs/aurea-desktop-api/src/appearance.rs` | App-local interpretations of system preference |
 | Native semantic resolution and reusable controls | `components/aurea-human-interfaces/` | Independent renderer-specific semantic definitions |
-| Asset source, provenance and license | Each owning collection under `Aurea-Design/` | Duplicated or undocumented asset copies |
+| Icon request and resolved presentation contract | `Aurea-APIs/aurea-desktop-api/src/icons.rs` | App-local icon lookup and presentation rules |\n| Icon registry, asset mapping, variants, scale, packaging and fallback | `components/aurea-human-interfaces/` | Shell/compositor-owned icon catalogs or app-private assets |\n| Asset source, provenance and license | Each owning collection under `Aurea-Design/` | Duplicated or undocumented asset copies |
 | Window composition, focus, input and output | Compositor | Applications drawing fake system decorations |
 | Dock, launcher, Quick Settings and notification presentation | Shell | Compositor-owned product policy or app-owned replicas |
 | User preference, persistence and publication | Appearance/settings service | Per-process theme preferences masquerading as system state |
