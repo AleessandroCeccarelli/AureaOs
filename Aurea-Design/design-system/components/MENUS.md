@@ -79,10 +79,18 @@ The menu model is independent of drawing and input toolkit. The shared UI implem
 
 ## Runtime context-menu geometry
 
-`DesktopContextMenuLayout::at_with_items` accepts an ordered slice of shared
-`MenuCommandItem` values and creates one logical hit rectangle per item. The
-layout is bounded to twelve rows, rejects empty/oversized menus and outputs that
-cannot contain the requested surface, and preserves each command's explicit
+`ContextMenuModel` now separates `primary_items` from named secondary
+`sections`. Primary commands are explicit model data and must never be inferred
+from their position in a flattened list. The compatibility `items()` view
+preserves the combined order for consumers that still need a linear sequence.
+Sections carry semantic kinds (Open, FileActions, ArchiveActions, VolumeActions,
+SurfaceActions, Properties, TextEditing), allowing the renderer to draw stable
+separators and the primary command strip without reinterpreting command names.
+
+`DesktopContextMenuLayout::at_with_items` remains the legacy flat geometry
+entry point. The structured primary/section model is now available in the
+shared API; passing its grouping through desktop geometry and rendering is the
+next integration step. The layout preserves each command's explicit
 Enabled/Disabled state. Disabled rows remain present for discoverability but
 cannot produce an activation from pointer hit testing.
 
@@ -132,11 +140,11 @@ in the menu. Context menus must stay concise, and third-party extensions must
 not interrupt built-in command groups.
 
 For AureaOS file selections, the shared model order is:
-1. Cut, Copy, Rename, Share, Delete.
-2. Open and Open with.
-3. Copy path, Create shortcut, Print (where supported), Open Terminal here,
-   and Compress to… (where supported).
-4. Properties.
+- **Primary strip:** Cut, Copy, Rename, Share, Delete.
+- **Open section:** Open and Open with.
+- **File actions section:** Copy path, Pin to Quick Access, Create shortcut,
+  Print (where supported), Open Terminal here, and Compress to… (where supported).
+- **Properties section:** Properties.
 
 Archive selections preserve the same primary actions, then offer Open/Open
 with, Extract here, Extract to…, Copy path and Properties. Volume menus expose
