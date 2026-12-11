@@ -12,7 +12,7 @@ mod resolver;
 
 pub use client::{ClamdClient, ClamdClientError, ScanObjectResolver, ScanPeerIdentity};
 pub use coordinator::{
-    ScanAuthorizer, ScanCoordinator, ScanCoordinatorConfig, ScanCoordinatorConfigError,
+    ScanAuthorizer, ScanCoordinator, ScanCoordinatorConfig, ScanCoordinatorConfigError, ScanUidAllowList,
     ScanExecutionError, ScanSubmissionError, ScanTicket,
 };
 pub use resolver::ScanObjectRegistry;
