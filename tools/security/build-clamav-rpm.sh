@@ -31,6 +31,11 @@ for tool in curl sha256sum gpg rpmbuild rpm; do
 done
 [[ -s "$SPEC" ]] || fail "RPM spec is missing: $SPEC"
 
+PACKAGING_DIR="$REPO_ROOT/packaging/aurea-shield-clamav"
+for source_file in clamd.conf freshclam.conf aurea-shield.sysusers.conf aurea-shield.tmpfiles.conf; do
+    [[ -s "$PACKAGING_DIR/$source_file" ]] || fail "RPM packaging source is missing: $PACKAGING_DIR/$source_file"
+done
+
 CURRENT_BRANCH="$(git -C "$REPO_ROOT" branch --show-current)"
 [[ "$CURRENT_BRANCH" == "main" ]] || fail "builds must run from main; current branch is: ${CURRENT_BRANCH:-detached HEAD}"
 [[ -z "$(git -C "$REPO_ROOT" status --porcelain --untracked-files=all)" ]] || \
@@ -80,6 +85,10 @@ VALIDATED_PRIMARY_FINGERPRINT="$(
 install -m 0644 "$ARCHIVE" "$TOPDIR/SOURCES/clamav-$VERSION.tar.gz"
 install -m 0644 "$JSONC_ARCHIVE" "$TOPDIR/SOURCES/json-c-$JSONC_VERSION.tar.gz"
 install -m 0644 "$SPEC" "$TOPDIR/SPECS/aurea-shield-clamav.spec"
+install -m 0644 "$PACKAGING_DIR/clamd.conf" "$TOPDIR/SOURCES/clamd.conf"
+install -m 0644 "$PACKAGING_DIR/freshclam.conf" "$TOPDIR/SOURCES/freshclam.conf"
+install -m 0644 "$PACKAGING_DIR/aurea-shield.sysusers.conf" "$TOPDIR/SOURCES/aurea-shield.sysusers.conf"
+install -m 0644 "$PACKAGING_DIR/aurea-shield.tmpfiles.conf" "$TOPDIR/SOURCES/aurea-shield.tmpfiles.conf"
 
 printf 'Authenticated source: ClamAV %s\n' "$VERSION"
 printf 'ClamAV SHA-256: %s\n' "$ACTUAL_SHA256"
