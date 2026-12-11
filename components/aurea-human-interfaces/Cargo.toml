@@ -13,3 +13,4 @@ license = "GPL-3.0-or-later"
 
 [dependencies]
 aurea-desktop-api = { path = "../../Aurea-APIs/aurea-desktop-api" }
+toml = "1.2"
