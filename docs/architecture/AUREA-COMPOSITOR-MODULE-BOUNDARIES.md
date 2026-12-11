@@ -1,0 +1,48 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# AureaOS Compositor — Module Boundaries
+
+## Architectural rule
+
+`AureaCompositor` is the single authoritative compositor state owner. Its source modules divide responsibilities; they do not create competing state owners, extra event loops or additional services.
+
+## Compositor composition root
+
+`Aurea-Platform/aurea-compositor/src/compositor.rs` owns the `AureaCompositor` state aggregate, construction and Smithay protocol trait wiring. New session behavior belongs in the narrowest module under `src/compositor/`.
+
+| Module | Owns | Must not own |
+|---|---|---|
+| `compositor/protocol_resources.rs` | Trusted input-method authorization, clipboard client registration, SHM and DMA-BUF lifecycle access. | Clipboard storage or GPU allocation policy. |
+| `compositor/desktop_services.rs` | Desktop manager projections, Trash state publication and animated-media lifecycle. | Shell session policy or application implementations. |
+| `compositor/workspace_transitions.rs` | Workspace OSD and transition progression. | Workspace window membership or tiling algorithms. |
+| `compositor/windows.rs` | Window/popup manager access and frame callback coordination. | Window manager's internal data model. |
+| `compositor/cursor.rs` | Cursor warmup, locate scaling and animation state. | Pointer device discovery or cursor-theme file parsing. |
+| `compositor/pointing_devices.rs` | Pointing device registration, removal and absolute-pointer output mapping. | Touchscreen calibration. |
+| `compositor/touchscreen_management.rs` | Touchscreen capability synchronization, output mapping and calibration. | Generic pointer policy. |
+| `compositor/interaction.rs` | Gesture profile and interaction engine access. | Input protocol dispatch. |
+| `compositor/output_membership.rs` | Surface/output membership reconciliation and cleanup. | DRM connector discovery or output configuration. |
+
+## Window manager
+
+`Aurea-Platform/aurea-compositor/src/window_manager/mod.rs` owns one `WindowManager` state aggregate, its stable constants and construction. Its focused implementation modules are:
+
+| Module | Owns |
+|---|---|
+| `workspace.rs` | Active workspace and moving windows between workspaces. | Workspace layout policy. |
+| `tab_groups.rs` | Tab-group membership, activation and hit-testing of tab/caption targets. | Global stacking policy. |
+| `state.rs` | Floating, minimized, maximized, restore and stacking state transitions. | Geometry calculations. |
+| `tiling.rs` | Tiling order and mapped/active tile projections. | Tiling geometry algorithms (owned by the tiling domain). |
+| `geometry.rs` | Window location, size, resize and buffer geometry updates. | Workspace membership. |
+| `lifecycle.rs` | Removal of dead toplevels and tab membership pruning. | Session shutdown. |
+| `queries.rs` | Read-only window and workspace projections. | State mutation. |
+
+## Dependency and ownership constraints
+
+1. Keep one `AureaCompositor` and one `WindowManager` as authoritative state owners.
+2. A module may implement methods on its parent manager; it must not shadow or mirror manager state.
+3. Use narrow `pub(super)` visibility for cross-module helpers and `pub(crate)` only for crate-internal contracts.
+4. Keep DRM/KMS, GBM, EGL/GLES, libinput, Udev and libseat integration in their existing platform adapter modules.
+5. Keep shared technology-neutral contracts in `Aurea-APIs/aurea-desktop-api`.
+6. Keep window policy separate from Smithay protocol plumbing and rendering.
+7. Preserve behavior and public method signatures during structural moves.
+8. Do not run builds or tests during the current structural pass; run one grouped verification after the refactor is complete and requested.
