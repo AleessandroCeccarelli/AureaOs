@@ -62,6 +62,16 @@ impl Default for IconAppearance {
     }
 }
 
+/// Appearance-specific artwork selected by the central Human Interfaces resolver.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum IconAssetAppearance {
+    #[default]
+    Light,
+    Dark,
+    HighContrastLight,
+    HighContrastDark,
+}
+
 /// Variant selected by the central Human Interfaces resolver.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum IconVariant {
@@ -92,8 +102,10 @@ pub enum IconContainer {
 pub struct IconDescriptor {
     /// Stable asset key owned and resolved by Human Interfaces.
     pub asset_key: String,
-    /// Selected asset variant.
+    /// Selected semantic glyph style (Regular/Filled); application marks use Default.
     pub variant: IconVariant,
+    /// Selected theme/accessibility artwork file.
+    pub appearance_variant: IconAssetAppearance,
     /// Requested logical edge length in density-independent pixels.
     pub logical_size: u16,
     /// Application marks retain their authentic transparent artwork.
