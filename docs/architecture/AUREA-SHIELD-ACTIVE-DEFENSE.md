@@ -3,6 +3,7 @@
 # Aurea Shield — Active Defense and Incident Containment
 
 - Status: proposed architecture; no runtime detection or automatic containment is claimed as implemented.
+- Threat intelligence: [Aurea Shield — Threat Intelligence Store](AUREA-SHIELD-THREAT-INTELLIGENCE.md) (approved direction; not yet implemented).
 - Date: 2026-12-11.
 - Platform target: AureaOS Roma, Fedora Linux 45.
 - Implementation language: Rust for AureaOS-owned components.
