@@ -11,6 +11,9 @@
 
 use super::{ThreatIntelGeneration, ThreatIntelSourceId};
 
+/// Maximum UTF-8 byte length of a threat-intelligence indicator identifier.
+pub const MAX_THREAT_INTEL_INDICATOR_ID_BYTES: usize = 128;
+
 /// Exact SHA-256 digest of a file's bytes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct ThreatIntelFileHashSha256([u8; 32]);
@@ -34,7 +37,7 @@ impl ThreatIntelIndicatorId {
         let value = value.into();
         let bytes = value.as_bytes();
         let valid = !bytes.is_empty()
-            && bytes.len() <= super::MAX_THREAT_INTEL_INDICATOR_ID_BYTES
+            && bytes.len() <= MAX_THREAT_INTEL_INDICATOR_ID_BYTES
             && bytes[0].is_ascii_alphanumeric()
             && bytes.iter().all(|byte| {
                 byte.is_ascii_alphanumeric() || matches!(*byte, b'-' | b'_' | b'.' | b':')
