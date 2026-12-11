@@ -31,9 +31,9 @@ The API contract is in `aurea_desktop_api::icons`. Its `IconProvider` resolves a
 
 ## Theme integration
 
-The shared theme governs icon presentation consistently with AureaOS's visual language:
+The shared theme governs icon presentation consistently with AureaOS's visual language. The system-wide `IconPresentationMode` is carried in the Desktop API descriptor; applications cannot select a private mode:
 
-- Application marks use the approved Light or Dark SVG variant selected centrally from the system appearance. Both variants preserve the same authentic symbol, silhouette, geometry, optical bounds and transparency. Theme adaptation must never invent a backing shape, automatically invert artwork or apply a global tint.
+- Application marks use the approved Light or Dark SVG variant selected centrally from the system appearance. Both variants preserve the same authentic symbol, silhouette, geometry, optical bounds and transparency. Dark artwork uses complementary brand colors and restrained contrast adjustments; it is not automatically converted to white. Theme adaptation must never invent a backing shape or automatically invert artwork.
 - Functional interface symbols use the shared semantic symbol catalog and centrally selected Regular/Filled/High Contrast variants.
 - Logical size and raster density are resolved centrally from the target surface and output scale. Density must not alter layout size.
 - High-contrast preferences select separately approved accessible artwork when present. If absent, the regular variant for the active scheme remains in use; the system must not silently distort application identity.
