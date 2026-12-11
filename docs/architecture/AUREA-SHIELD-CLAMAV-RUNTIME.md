@@ -129,29 +129,29 @@ The broker must not trust a pathname supplied by an untrusted client without res
 
 ## 7. Service lifecycle and ordering
 
-The RPM now ships service account definitions, directory metadata and managed ClamD/FreshClam configuration, but no service units. No daemon is enabled or started.
+The RPM now ships service account definitions, directory metadata, managed ClamD/FreshClam configuration, and AureaOS-owned ClamD/FreshClam service units plus an update timer. The units are packaged but are not enabled automatically; no daemon has been started.
 
-The future AureaOS-owned units must:
-- use `User=` and `Group=` for the dedicated identities;
+The packaged AureaOS-owned units currently:
+- use `User=` and `Group=` for the dedicated identities, with only the required supplementary groups;
 - set `NoNewPrivileges=yes`, a restrictive `UMask`, private temporary storage and filesystem protections;
-- use systemd resource controls for CPU, memory, tasks and I/O where supported by the target Fedora 45 baseline;
+- use starting systemd resource ceilings for CPU, memory, tasks and I/O; these are provisional pending real workload measurements;
 - expose only the required database, trust, configuration, socket and runtime paths;
-- start the scanner only after the database directory and trust anchor are available;
+- order ClamD after the initial FreshClam oneshot and tmpfiles setup, while allowing ClamD to attempt startup if an update fails and a previous database is present;
 - start the updater independently, without granting it access to scanner IPC;
-- coordinate reload/activation only after a successful verified update;
+- leave post-update scanner reload/activation to the AureaOS broker/lifecycle layer;
 - stop cleanly and preserve the last known-good database on shutdown or failure.
 
-Do not write service units until the account/group model, actual FreshClam file modes, SELinux labels and socket permissions have been verified.
+The unit definitions are an initial packaged baseline, not a production approval. Before enabling them, verify account/group semantics, actual FreshClam atomic-replacement file modes, SELinux labels, ClamD socket permissions, supported systemd directives and sandbox compatibility on Fedora 45.
 
 ## 8. Implementation gates
 
-1. Build and inspect RPM Release 6 with the new sysusers/tmpfiles and managed configuration payload.
+1. Build and inspect RPM Release 7 with the service units included.
 2. Validate actual FreshClam file creation and atomic replacement permissions under the intended UMask; adjust with a safe post-update ownership/permission strategy if necessary.
 3. Verify ClamD local socket ownership and access from the broker identity only.
 4. Complete ELF RUNPATH and shared-library-closure inspection.
-5. Add SELinux policy/labels and systemd sandboxing.
-6. Add the updater and scanner units under AureaOS lifecycle control.
-7. Add a narrow authenticated Rust broker adapter and connect it to the existing scan contracts.
-8. Only then add the RPM to the KIWI image profile.
+5. Verify the unit directives and sandbox compatibility on Fedora 45.
+6. Add SELinux policy/labels and connect unit activation to AureaOS lifecycle control.
+7. Add a narrow authenticated Rust broker adapter using descriptor-based scan requests and connect it to the existing scan contracts.
+8. Only then enable services in the KIWI image profile.
 
-No service is enabled, no RPM has been installed on the host, and no production scanning/update path is claimed to exist.
+The service units are packaged but not enabled, no RPM has been installed on the host, and no production scanning/update path is claimed to exist.
