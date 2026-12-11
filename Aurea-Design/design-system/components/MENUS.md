@@ -44,7 +44,7 @@ Use the same semantic icon for the same command everywhere. Initial mappings fro
 - Delete → `EditDelete` (Fluent Delete).
 - Settings → `PreferencesSystem` (Fluent Settings).
 
-These are interface glyphs, not application identity marks. Resolve them through Human Interfaces semantic names; never hard-code upstream SVG paths in an app. Prefer the Regular variant for ordinary rows and Filled for selected/active emphasis where the component's state design calls for it. Keep a fixed icon column, consistent optical size and baseline; labels begin at the same x-position. Optional shortcuts align in a trailing column, and submenu/state indicators occupy their own trailing slots.
+These are interface glyphs, not application identity marks. Resolve them through Human Interfaces semantic names; never hard-code upstream SVG paths in an app. The canonical command-to-glyph and category-to-glyph mappings live in `components/aurea-human-interfaces/src/menus.rs` as `MenuCommandPresentation` and `MenuCategoryPresentation`. This mapping is the single source for first-party menu bars, contextual menus and window menus. Prefer the Regular variant for ordinary rows and Filled for selected/active emphasis where the component's state design calls for it. Keep a fixed icon column, consistent optical size and baseline; labels begin at the same x-position. Optional shortcuts align in a trailing column, and submenu/state indicators occupy their own trailing slots.
 
 An item may also contain an optional shortcut, submenu indicator and checked/state indicator. Group related commands and avoid unnecessary separators.
 
