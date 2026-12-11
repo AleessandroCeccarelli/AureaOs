@@ -19,7 +19,10 @@ use std::{
 use aurea_desktop_api::security::{
     ScanIncompleteReason, ScanRequest, ScanResult, ScanVerdict,
 };
-use nix::sys::socket::{ControlMessage, MsgFlags, sendmsg};
+use nix::sys::{
+    socket::{ControlMessage, MsgFlags, sendmsg},
+    stat::{SFlag, fstat},
+};
 
 use super::protocol::{
     FILDES_COMMAND, MAX_REPLY_BYTES, ProtocolError, VERSION_COMMANDS_COMMAND,
@@ -31,6 +34,7 @@ use super::protocol::{
 pub enum ClamdClientError {
     Io(io::Error),
     Ancillary(nix::errno::Errno),
+    Metadata(nix::errno::Errno),
     Protocol(ProtocolError),
     DescriptorNotSent,
 }
@@ -40,6 +44,7 @@ impl std::fmt::Display for ClamdClientError {
         match self {
             Self::Io(error) => write!(formatter, "ClamD I/O failure: {error}"),
             Self::Ancillary(error) => write!(formatter, "ClamD descriptor transfer failed: {error}"),
+            Self::Metadata(error) => write!(formatter, "scan descriptor metadata unavailable: {error}"),
             Self::Protocol(error) => write!(formatter, "ClamD protocol failure: {error:?}"),
             Self::DescriptorNotSent => formatter.write_str("ClamD did not accept the descriptor message"),
         }
@@ -77,6 +82,26 @@ impl ClamdClient {
         request: &ScanRequest,
         file: BorrowedFd<'_>,
     ) -> Result<ScanResult, ClamdClientError> {
+        let metadata = fstat(file.as_raw_fd()).map_err(ClamdClientError::Metadata)?;
+        if !SFlag::from_bits_truncate(metadata.st_mode).contains(SFlag::S_IFREG) {
+            return Ok(ScanResult::new(
+                request.request_id(),
+                ScanVerdict::Incomplete {
+                    reason: ScanIncompleteReason::UnsupportedFormat,
+                },
+            ));
+        }
+        if metadata.st_size < 0
+            || metadata.st_size as u64 > request.budget().file_size_limit_bytes()
+        {
+            return Ok(ScanResult::new(
+                request.request_id(),
+                ScanVerdict::Incomplete {
+                    reason: ScanIncompleteReason::FileTooLarge,
+                },
+            ));
+        }
+
         let timeout = Duration::from_millis(request.budget().wall_time_limit_ms());
         let mut stream = UnixStream::connect(&self.socket_path)?;
         stream.set_read_timeout(Some(timeout))?;
