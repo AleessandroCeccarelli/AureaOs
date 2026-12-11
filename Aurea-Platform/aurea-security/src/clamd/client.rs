@@ -131,7 +131,7 @@ impl ClamdClient {
         stream.write_all(VERSION_COMMANDS_COMMAND)?;
         let capabilities = read_reply(&mut stream)?;
         if !supports_fildes(&capabilities) {
-            return Err(ClamdClientError::Protocol(ClamdProtocolError::UnexpectedReply));
+            return Err(ClamdClientError::Protocol(ClamdClamdProtocolError::UnexpectedReply));
         }
 
         stream.write_all(FILDES_COMMAND)?;
@@ -173,11 +173,11 @@ fn read_reply(stream: &mut UnixStream) -> Result<Vec<u8>, ClamdClientError> {
 
     loop {
         match stream.read(&mut byte) {
-            Ok(0) => return Err(ClamdClientError::Protocol(ProtocolError::MissingTerminator)),
+            Ok(0) => return Err(ClamdClientError::Protocol(ClamdProtocolError::MissingTerminator)),
             Ok(_) if byte[0] == 0 => return Ok(reply),
             Ok(_) => {
                 if reply.len() >= MAX_REPLY_BYTES {
-                    return Err(ClamdClientError::Protocol(ProtocolError::ReplyTooLarge));
+                    return Err(ClamdClientError::Protocol(ClamdProtocolError::ReplyTooLarge));
                 }
                 reply.push(byte[0]);
             }
