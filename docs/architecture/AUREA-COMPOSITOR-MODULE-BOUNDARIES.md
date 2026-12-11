@@ -78,6 +78,19 @@ Do not duplicate the presenter map or staged-transaction flags in another manage
 
 The scene snapshot remains the single source of truth for a frame. The extraction module may read it, but must not create another scene owner or reorder SHM and DMA-BUF surfaces independently.
 
+## Desktop artwork asset resolution
+
+`Aurea-Platform/aurea-compositor/src/desktop/icon_assets.rs` is the composition root for approved pre-rasterized desktop artwork descriptors. It owns the stable texture key, raster-density policy and validated RGBA snapshot conversion. It does not read files or upload GPU textures.
+
+| Module | Responsibility |
+|---|---|
+| `desktop/icon_assets/applications.rs` | Application marks and original AureaOS launcher identity artwork. |
+| `desktop/icon_assets/controls.rs` | Theme-aware system symbols, Launcher power glyphs, context-menu and Colosseum artwork descriptors. |
+| `desktop/icon_assets/items.rs` | Desktop-item artwork selection based on semantic item state (currently approved Trash variants). |
+| `desktop/icon_asset_loader.rs` | Filesystem root policy, asset loading and byte validation before snapshots enter the presenter. |
+
+The presenter owns the per-output CPU snapshot map; the GLES cache owns uploaded textures for exactly one renderer context. Asset resolution must remain deterministic and side-effect free. No filesystem reads, image decoding or texture uploads belong in the descriptor modules.
+
 ## GPU inventory and selection
 
 `Aurea-Platform/aurea-compositor/src/gpu.rs` owns the single `GpuManager` inventory and device lifecycle state. Discovery metadata is collected separately; policy selection is implemented in `gpu/selection.rs`.
