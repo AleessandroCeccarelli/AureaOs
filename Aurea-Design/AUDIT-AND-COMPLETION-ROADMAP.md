@@ -12,6 +12,10 @@ Windows 11 is the primary visual and interaction reference. Preserve its recogni
 
 KDE Plasma may inform functional choices such as the floating dock and workspace flexibility; macOS may inform selected workflow refinements such as cross-app consistency and restrained notifications. Neither may introduce a competing visual language. AureaOS owns its brand, symbols, typography and implementation. Reuse visual principles, not proprietary artwork, logos or exact branded assets. The canonical token file remains the single source for actual values.
 
+## System-wide visual consistency
+
+The binding cross-system contract is [Visual Consistency and App Integration](VISUAL-CONSISTENCY-AND-APP-INTEGRATION.md). It records the current source-level palette duplication in Aurea Terminal, the compositor desktop theme and the Shell Dock, and defines the staged consolidation path. Source refactoring is not complete merely because the canonical CSS tokens and appearance API exist.
+
 ## Canonical design authority
 
 The hierarchy is documented in [Human Interfaces](README.md) and [Design System](design-system/README.md):
