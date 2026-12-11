@@ -7,6 +7,7 @@
 
 use super::*;
 
+impl ShellRuntime {
     pub fn handle_desktop_interaction(&mut self, interaction: DesktopInteraction) {
         match interaction {
             DesktopInteraction::WorkspaceChanged { index } => {
@@ -172,5 +173,4 @@ use super::*;
     pub fn take_desktop_interaction(&mut self) -> Option<DesktopInteraction> {
         self.pending_desktop_interactions.pop_front()
     }
-
-    /// Dispatches an event and executes the resulting runtime command.
+}
