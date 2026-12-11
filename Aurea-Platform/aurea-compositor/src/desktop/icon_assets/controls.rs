@@ -37,11 +37,7 @@ pub(super) fn fluent_settings_symbol_asset(
         _ => 72,
     };
     DesktopIconAssetDescriptor {
-        key: DesktopIconTextureKey {
-            asset_id: source.source_path,
-            revision,
-            pixel_size,
-        },
+        key: DesktopIconTextureKey { asset_id, revision: 1, pixel_size },
         relative_path: format!(
             "symbols/generated/settings/settings-regular-{theme_name}-{pixel_size}.rgba"
         ),
@@ -73,7 +69,11 @@ pub(super) fn fluent_symbol_asset(
         _ => 72,
     };
     DesktopIconAssetDescriptor {
-        key: DesktopIconTextureKey { asset_id, revision: 1, pixel_size },
+        key: DesktopIconTextureKey {
+            asset_id: source.source_path,
+            revision,
+            pixel_size,
+        },
         relative_path: format!(
             "symbols/generated/fluent-ui/{source_filename}-{theme_name}-{pixel_size}.rgba"
         ),
