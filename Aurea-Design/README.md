@@ -60,8 +60,9 @@ There is no parallel `assets/` directory: reusable assets have one canonical hom
 
 ## Current asset inventory
 
-- **Application icons:** coordinated complete-tile and transparent-symbol SVG variants exist for Quaero, Fides, Aurea Wallet, Aurea Store, Aurea Time and Aurea Terminal.
-- **Launcher identity:** dedicated complete-tile and transparent-symbol SVG variants exist under `icons/source/system/`.
+- **Application icons:** canonical transparent-symbol SVG masters exist for Quaero, Fides, Aurea Wallet, Aurea Store, Aurea Time and Aurea Terminal. Legacy complete-tile variants are deprecated and excluded from new UI/runtime use.
+- **Launcher identity:** the approved launcher identity is a standalone transparent symbol under `icons/source/system/`; any legacy tile variant is deprecated.
+- **Iconography rule:** every application icon is only the application's own symbol. No square, circle, rounded-square, tile, frame, plate, mask or decorative background is permitted.
 - **Folder artwork:** Fides folder family v5 provides 14 semantic locations, light/dark variants and open/drop states.
 - **System symbols:** the retained Fluent UI subset contains 90 concepts and 180 SVG source files; the native semantic mapping currently covers 89 concepts.
 - **Sounds:** 16 original procedural source effects and a review preview are retained; runtime event files are a separate pending integration step.
@@ -93,6 +94,7 @@ These are repository source inventories, not claims that every asset is installe
 - [Keyboard and command conventions](design-system/KEYBOARD-AND-COMMAND-CONVENTIONS.md)
 - [Icons](icons/README.md) · [Symbols](symbols/README.md) · [Cursors](cursors/README.md)
 - [Fonts](fonts/README.md) · [Resources](resources/README.md)
+- [Iconography specification](icons/ICONOGRAPHY-SPEC.md)
 - [Licensing and provenance](LICENSING-AND-PROVENANCE.md)
 - [Status and completion roadmap](AUDIT-AND-COMPLETION-ROADMAP.md)
 
