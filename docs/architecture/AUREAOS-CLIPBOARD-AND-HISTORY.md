@@ -53,7 +53,7 @@ These are service-side foundations, not a running history engine: no capture wor
 
 ## Persistence technology decision
 
-No database dependency is approved by this contract. The platform foundations currently identify SQLite as a candidate, pending Fedora 45 validation of FTS5, Rust bindings, MSRV, system linking, packaging and recovery. The clipboard storage adapter must remain backend-neutral until that evaluation is complete.
+AureaOS has selected redb as the initial embedded storage engine through the platform-owned Aurea Storage infrastructure. redb is a pure-Rust transactional key-value database; SQLite is not selected because its engine is implemented in C. Clipboard History must consume Aurea Storage contracts and must not depend directly on redb types. See [AureaOS Storage Architecture](AUREAOS-STORAGE-ARCHITECTURE.md) for the approved decision and constraints.
 
 The durable backend must provide transactional item insertion, bounded pagination, deletion/clear, retention cleanup, crash-safe recovery and per-user/session isolation. Storage belongs under the user's private application data directory with restrictive permissions. Do not invent encryption or claim at-rest encryption until a supported key-management design is selected. Do not store clipboard payloads in logs, diagnostics, crash reports or telemetry.
 
