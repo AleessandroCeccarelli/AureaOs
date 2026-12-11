@@ -241,7 +241,7 @@ Use randomized scheduling/backoff and bandwidth limits. An unauthenticated feed 
 
 - Official signature source: Cisco Talos / ClamAV CVD.
 - Distribution format: signed CVD, with CDIFF incremental updates where supported.
-- Upstream updater: FreshClam is the official ClamAV updater. It is documented for ClamAV agents; AureaOS does not commit to shipping FreshClam as a runtime dependency.
+- Upstream updater: FreshClam is the official ClamAV updater and is included in the isolated `aurea-shield-clamav` runtime package. AureaOS will own its service lifecycle, scheduling, permissions and failure policy; FreshClam will not be exposed as a user-facing system command.
 - AureaOS integration: a dedicated native-Rust feed adapter will retrieve bounded artifacts, verify the CVD signature and metadata, and stage the verified content through Aurea Shield's update pipeline.
 - Engine decision: **ClamAV 1.5.5 is selected as the first isolated file-scanning backend for Aurea Shield**, packaged as `aurea-shield-clamav` under a private versioned libexec prefix. This is an explicit choice to use the upstream native ClamAV engine; it is not represented as a Rust-native implementation and does not replace AureaOS-owned policy, authorization, IPC, audit or user experience. The runtime package has been built and inspected, but the scanner/updater services and application-facing broker are not yet integrated. See [Aurea Shield — ClamAV Runtime Integration](AUREA-SHIELD-CLAMAV-RUNTIME.md).
 - Format support: do not assume every CVD member is safe or supported to parse. Start with explicitly reviewed static signature formats. Exclude executable bytecode signatures unless a separate threat model, signature policy and strong sandboxing review approves them. ClamAV documentation warns that bytecode signatures are executable plugins and have a weaker sandboxing model than ordinary signatures.
@@ -249,7 +249,7 @@ Use randomized scheduling/backoff and bandwidth limits. An unauthenticated feed 
 
 Before enabling this source in production, review the CVD header/signature algorithm and trust-key rotation, parser bounds, CDIFF application and rollback behavior, upstream version support and access policy, licensing/redistribution, false-positive correction process, and compatibility with the Rust 1.100 MSRV and Fedora 45. Build conformance fixtures from benign test data and verify signature rejection, malformed-container rejection, downgrade/replay rejection and crash-safe staging.
 
-No CVD downloader, signature verifier, parser, FreshClam service or ClamAV engine is currently integrated. The selection identifies the first source to implement; it is not a claim that Aurea Shield already consumes or detects ClamAV signatures.
+The isolated ClamAV 1.5.5 runtime package has been built and its payload and ELF dependency closure inspected. However, no production CVD update pipeline, managed FreshClam service, managed ClamD service, authenticated broker or application-facing scanner integration is active. The package is an engine artifact, not a claim that Aurea Shield already provides production malware detection.
 
 ### URL and domain reputation
 
