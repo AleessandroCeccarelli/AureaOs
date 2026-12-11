@@ -9,6 +9,7 @@
 //! interaction contracts. Rendering backends consume immutable widget trees;
 //! they do not define control behavior or accessibility meaning.
 
+pub mod application_icons;
 pub mod controls;
 pub mod geometry;
 pub mod layout;
@@ -17,6 +18,9 @@ pub mod settings;
 pub mod symbols;
 pub mod theme;
 
+pub use application_icons::{
+    ApplicationIconRegistrationError, ApplicationIconRegistry, ApplicationIconVariants,
+};
 pub use controls::{ControlId, ControlRole, ControlState, FocusOrder, Widget};
 pub use geometry::{Insets, Point, Rect, Size};
 pub use layout::{PersonalizationLayout, Viewport};
