@@ -62,7 +62,7 @@ impl ScanObjectRegistry {
         owner_uid: u32,
         descriptor: OwnedFd,
     ) -> io::Result<ScanObjectHandle> {
-        let flags = fcntl(descriptor.as_raw_fd(), FcntlArg::F_GETFL)
+        let flags = fcntl(&descriptor, FcntlArg::F_GETFL)
             .map_err(errno_to_io)?;
         if flags & 0b11 != 0 {
             return Err(io::Error::new(
@@ -71,7 +71,7 @@ impl ScanObjectRegistry {
             ));
         }
 
-        let metadata = fstat(descriptor.as_raw_fd()).map_err(errno_to_io)?;
+        let metadata = fstat(&descriptor).map_err(errno_to_io)?;
         if !SFlag::from_bits_truncate(metadata.st_mode).contains(SFlag::S_IFREG) {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
