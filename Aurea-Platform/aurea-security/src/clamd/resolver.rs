@@ -67,7 +67,7 @@ impl ScanObjectRegistry {
         if flags & 0b11 != 0 || OFlag::from_bits_truncate(flags).contains(OFlag::O_PATH) {
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
-                "scan object descriptor must be read-only",
+                "scan object descriptor must be readable and opened without write access",
             ));
         }
 
