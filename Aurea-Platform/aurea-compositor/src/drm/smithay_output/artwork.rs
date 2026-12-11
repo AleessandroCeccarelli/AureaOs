@@ -6,6 +6,9 @@
 //! Desktop artwork snapshots and GLES render elements for Smithay outputs.
 
 mod dock;
+mod desktop_overlays;
+mod launcher;
+mod panels;
 
 use std::path::PathBuf;
 
@@ -386,8 +389,4 @@ mod dock_launcher_material_tests {
         assert_eq!(radius_x, dock_corner_radius * texture_width / panel_width);
         assert_eq!(radius_y, dock_corner_radius * texture_height / panel_height);
     }
-mod launcher;
-mod panels;
-mod desktop_overlays;
-
 }
