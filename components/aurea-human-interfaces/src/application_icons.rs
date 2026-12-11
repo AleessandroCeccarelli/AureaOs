@@ -45,10 +45,9 @@ impl ApplicationIconVariants {
             variants.high_contrast_light.as_deref(),
             variants.high_contrast_dark.as_deref(),
         ];
-        keys.into_iter()
-            .flatten()
-            .all(valid_asset_key)
-            .then_some(variants)
+        let is_valid = keys.into_iter().flatten().all(valid_asset_key);
+
+        if is_valid { Some(variants) } else { None }
     }
 
     fn select(&self, appearance: IconAppearance) -> Option<(IconAssetAppearance, &str)> {

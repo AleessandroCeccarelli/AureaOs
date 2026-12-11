@@ -598,17 +598,6 @@ pub fn validate_ai_declaration(
     Ok(())
 }
 
-/// Explicit errors for provider-profile operations.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum AiProviderError {
-    UnknownProvider,
-    AuthenticationRequired,
-    ProviderUnavailable,
-    PermissionDenied,
-    InvalidConfiguration,
-    ServiceUnavailable,
-}
-
 /// Immediate outcome of submitting an inference request.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum AiRequestDisposition {

@@ -27,8 +27,7 @@ use transfer::{ActiveTransfer, ActiveTransferGuard};
 use aurea_desktop_api::clipboard::{
     ClipboardClientEvent, ClipboardClientId, ClipboardError, ClipboardMimeType, ClipboardOffer,
     ClipboardOfferId, ClipboardPermission, ClipboardProvider, ClipboardReadStream,
-    ClipboardSnapshot, ClipboardTransferSender, ClipboardWriteOffer, ClipboardWriteSource,
-    clipboard_read_stream,
+    ClipboardSnapshot, ClipboardWriteOffer, ClipboardWriteSource, clipboard_read_stream,
 };
 
 /// Maximum concurrent clipboard reads serviced by worker threads.

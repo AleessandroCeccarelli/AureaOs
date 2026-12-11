@@ -8,9 +8,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use aurea_desktop_api::clipboard::{
-    ClipboardClientId, ClipboardError, ClipboardOfferId, ClipboardTransferSender,
-};
+use aurea_desktop_api::clipboard::{ClipboardClientId, ClipboardOfferId, ClipboardTransferSender};
 
 pub(super) struct ActiveTransfer {
     pub(super) offer: ClipboardOfferId,

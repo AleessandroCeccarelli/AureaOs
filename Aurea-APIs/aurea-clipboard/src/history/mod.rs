@@ -12,8 +12,3 @@
 
 mod policy;
 mod store;
-
-pub(super) use policy::EffectiveHistoryPolicy;
-pub(super) use store::{
-    ClipboardHistoryStore, HistoryRecovery, HistoryRepresentation, NewHistoryEntry,
-};
