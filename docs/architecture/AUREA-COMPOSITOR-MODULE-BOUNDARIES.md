@@ -111,3 +111,19 @@ The teardown order is intentional: unregister notifier sources, disable and rele
 | `drm/smithay_output/lifecycle.rs` | Frame submission/VBlank completion, pending-frame diagnostics, disable and buffer reset. |
 
 The lifecycle module implements methods on the same `SmithayDrmOutput`; it does not own a second presenter state. A queued frame remains pending until Smithay confirms completion for its matching VBlank. A timeout is diagnostic only and must never release scanout ownership or trigger an unsafe rollback.
+
+
+### Desktop artwork decomposition
+
+The artwork subsystem is split by visible desktop responsibility while retaining the same `SmithayDrmOutput` caches and immutable snapshot map:
+
+| Module | Responsibility |
+|---|---|
+| `drm/smithay_output/artwork.rs` | Composition root, approved asset preload and static desktop icon presentation. |
+| `drm/smithay_output/artwork/launcher.rs` | Launcher panel, material, backdrop, Colosseum artwork and power controls. |
+| `drm/smithay_output/artwork/panels.rs` | Overview, App Exposé, system settings and power-confirmation panel presentation. |
+| `drm/smithay_output/artwork/desktop_overlays.rs` | Workspace OSD/transitions, Snap Assist thumbnails/titles, window previews and context-menu artwork. |
+| `drm/smithay_output/artwork/snapshots.rs` | CPU-side snapshot generation and stable artwork cache revisions. |
+| `drm/smithay_output/artwork/dock.rs` | Dock material and surface snapshot generation. |
+
+These modules implement methods on the existing output presenter. They do not own independent renderer caches, asset registries or scene state. The render thread remains the only place that uploads textures to GLES.
