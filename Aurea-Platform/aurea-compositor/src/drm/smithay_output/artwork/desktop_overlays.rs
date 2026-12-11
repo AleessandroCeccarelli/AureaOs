@@ -359,33 +359,6 @@ impl SmithayDrmOutput {
                 elements.insert(0, element.into());
             }
 
-            let label_key = context_menu_labels_key(scene.context_menu_theme(), scene.locale());
-            if let std::collections::hash_map::Entry::Vacant(entry) =
-                self.desktop_artwork_snapshots.entry(label_key)
-            {
-                entry.insert(Some(context_menu_labels_snapshot(
-                    scene.context_menu_theme(),
-                    scene.locale(),
-                )?));
-            }
-            let labels = self
-                .desktop_artwork_snapshots
-                .get(&label_key)
-                .and_then(Option::as_ref)
-                .ok_or_else(|| "Context menu localized labels are unavailable".to_owned())?;
-            self.desktop_artwork_cache
-                .prepare(renderer, label_key, labels.clone())
-                .map_err(|error| format!("Context menu localized label upload failed: {error}"))?;
-            if let Some(element) = self.desktop_artwork_cache.render_element(
-                &label_key,
-                location,
-                size,
-                target.effective_scale(),
-                smithay::backend::renderer::element::Kind::Unspecified,
-            ) {
-                elements.insert(0, element.into());
-            }
-
             // Semantic Fluent symbols are independent textures. This keeps
             // labels locale-specific while the same command glyph is reused
             // consistently across desktop and application menus.
@@ -412,10 +385,20 @@ impl SmithayDrmOutput {
                     .prepare(renderer, descriptor.key, snapshot.clone())
                     .map_err(|error| format!("Context menu Fluent symbol upload failed: {error}"))?;
 
-                let row_origin = item.bounds().origin();
-                let icon_x = f64::from(row_origin.x - menu_origin.x + 12) * scale;
-                let icon_y = f64::from(row_origin.y - menu_origin.y + 8) * scale;
+                let item_bounds = item.bounds();
+                let row_origin = item_bounds.origin();
                 let icon_size = (20.0 * scale).round() as i32;
+                let icon_x = match item.region() {
+                    aurea_desktop_api::desktop::DesktopContextMenuRegion::Primary => {
+                        let cell_center = f64::from(row_origin.x - menu_origin.x)
+                            + f64::from(item_bounds.width()) / 2.0;
+                        (cell_center * scale) - f64::from(icon_size) / 2.0
+                    }
+                    _ => f64::from(row_origin.x - menu_origin.x + 12) * scale,
+                };
+                let icon_y = (f64::from(row_origin.y - menu_origin.y)
+                    + f64::from(item_bounds.height()) / 2.0) * scale
+                    - f64::from(icon_size) / 2.0;
                 if let Some(element) = self.desktop_artwork_cache.render_element(
                     &descriptor.key,
                     (location.0 + icon_x, location.1 + icon_y),
