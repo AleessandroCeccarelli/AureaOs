@@ -16,6 +16,7 @@ Brand identity is distinct from interface behavior. The design system owns inter
 ## Current material
 
 - `identity/aureaos-roma-al-tramonto.png` — existing AureaOS Roma presentation artwork.
+- `identity/aureaos-icon.png` — AureaOS mark used by retained desktop concept prototypes.
 - `presentation/aureaos-social-preview.jpg` — existing social preview image.
 
 These are retained assets, not proof of a complete logo package or trademark policy.
