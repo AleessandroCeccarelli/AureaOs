@@ -2,10 +2,10 @@
 
 # Aurea Shield — ClamAV runtime package
 
-This directory defines the first packaging boundary for the isolated ClamAV
-1.5.5 engine. The package is named `aurea-shield-clamav`; it deliberately
-does not own Fedora's `/usr/bin/clamscan`, `/usr/bin/freshclam`,
-`/usr/sbin/clamd`, or Fedora's ClamAV library paths.
+This directory defines the isolated ClamAV 1.5.5 engine package. The package
+is named `aurea-shield-clamav`; it deliberately does not own Fedora's
+`/usr/bin/clamscan`, `/usr/bin/freshclam`, `/usr/sbin/clamd`, or Fedora's
+ClamAV library paths.
 
 ## Runtime layout
 
@@ -18,18 +18,26 @@ The RPM does not create an updater service, scanner daemon, service account,
 or writable database directory yet. Those belong to the next integration
 step, after the runtime package has been built and inspected.
 
-## Source authentication
+## Source authentication and build dependencies
 
 `tools/security/build-clamav-rpm.sh` downloads the official ClamAV 1.5.5
-source archive, its detached GPG signature, and the Talos public key. Before
-building, it verifies:
+source archive, its detached GPG signature, the Talos public key, and the
+json-c 0.18 source archive. Before building, it verifies:
 
-1. The source archive SHA-256 against the reviewed release digest.
-2. The imported Talos primary-key fingerprint against the pinned fingerprint.
-3. The detached source signature against that imported key.
+1. ClamAV source SHA-256 against the reviewed release digest.
+2. Talos primary-key fingerprint against the pinned fingerprint.
+3. ClamAV detached source signature against that imported key.
+4. json-c source SHA-256 against the upstream published checksum.
+
+Fedora 45's `json-c-devel` package provides the shared library but not the
+static archive required by ClamAV's recommended `ENABLE_JSON_SHARED=OFF`
+configuration. To preserve symbol isolation, the RPM builds json-c 0.18 as a
+private position-independent static library and links it into libclamav.
+The static dependency is a build-time input; it is not installed as a second
+runtime library.
 
 The GPG web-of-trust status is not used as a substitute for the explicit
-fingerprint pin. The build script fails closed on a mismatch.
+Talos fingerprint pin. The build script fails closed on a mismatch.
 
 ## Build
 
