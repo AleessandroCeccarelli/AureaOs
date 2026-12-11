@@ -71,6 +71,12 @@ pub(crate) struct SmithayOutputRegistry {
     invalidated_mode_batch: bool,
 }
 
+mod crtc_routing;
+mod invalidation;
+mod lifecycle;
+mod mode_transaction;
+mod pending_frames;
+
 impl SmithayOutputRegistry {
     pub(crate) fn new() -> Self {
         Self::default()
@@ -87,14 +93,6 @@ impl SmithayOutputRegistry {
     pub(crate) fn iter(&self) -> impl Iterator<Item = (&OutputId, &SmithayDrmOutput)> {
         self.outputs.iter()
     }
-
-    /// Lists presenters whose queued KMS frame exceeded the supplied deadline.
-
-mod crtc_routing;
-mod invalidation;
-mod lifecycle;
-mod mode_transaction;
-mod pending_frames;
 
     pub(crate) fn insert(
         &mut self,
@@ -117,11 +115,6 @@ mod pending_frames;
         Ok(())
     }
 
-    /// Validates and stages a complete set of native output modes.
-    ///
-    /// No presenter is changed until every requested output and native timing
-    /// has been checked. If staging any mode fails, all earlier staged modes
-    /// are rolled back before the error is returned.
 }
 
 #[cfg(test)]
