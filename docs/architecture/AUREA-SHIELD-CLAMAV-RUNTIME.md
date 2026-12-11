@@ -2,7 +2,7 @@
 
 # Aurea Shield — ClamAV runtime integration
 
-- Status: Release 5 runtime built and inspected; Release 8 with managed services is committed but not yet built/inspected; services are not enabled.
+- Status: Release 5 runtime built and inspected; Release 9 with managed services is committed but not yet built/inspected. Typed scan request/result contracts are implemented; the ClamD adapter and broker are not.
 - Date: 2026-12-11.
 - Platform target: AureaOS Roma, Fedora Linux 45.
 - Engine: upstream ClamAV 1.5.5, isolated under a versioned libexec prefix.
@@ -36,7 +36,7 @@ The RPM is named `aurea-shield-clamav`, versioned independently and installs the
 - CVD trust anchor: `/usr/share/aurea-shield/clamav/certs/`.
 - Database: `/var/lib/aurea-shield/clamav/`.
 
-Release 5 was built successfully and inspected without installing it on the development host. Release 6 added managed configurations, sysusers and tmpfiles metadata. Release 8 adds hardened service units and a periodic updater timer; its RPM build and payload inspection are pending. The previously inspected Release 5 payload contained the private binaries, versioned shared libraries, upstream sample configurations and `clamav.crt`. It does not install upstream systemd units, global command names, development headers, static archives or pkg-config metadata. Private ClamAV SONAMEs are not advertised as system-wide RPM capabilities.
+Release 5 was built successfully and inspected without installing it on the development host. Release 6 added managed configurations, sysusers and tmpfiles metadata. Release 9 adds hardened service units and a periodic updater timer; its RPM build and payload inspection are pending. The previously inspected Release 5 payload contained the private binaries, versioned shared libraries, upstream sample configurations and `clamav.crt`. It does not install upstream systemd units, global command names, development headers, static archives or pkg-config metadata. Private ClamAV SONAMEs are not advertised as system-wide RPM capabilities.
 
 The extracted Release 5 runtime was exercised without installation: `clamscan`, `sigtool` and `clamconf` reported version 1.5.5. `freshclam` and `clamd` were not started because managed configuration and service lifecycle were not yet provisioned. A complete `readelf`/RUNPATH and shared-library-closure inspection remains a release gate; do not infer it from version output alone.
 
@@ -130,7 +130,7 @@ The broker must not trust a pathname supplied by an untrusted client without res
 
 ## 7. Service lifecycle and ordering
 
-The RPM now ships service account definitions, directory metadata, managed ClamD/FreshClam configuration, and AureaOS-owned ClamD/FreshClam service units plus an update timer. The units are packaged but are not enabled automatically; no daemon has been started.
+The RPM now ships service account definitions, directory metadata, managed ClamD/FreshClam configuration, and AureaOS-owned ClamD/FreshClam service units plus an update timer. The units are packaged but are not enabled automatically; no daemon has been started. The technology-independent `ScanRequest`, `ScanResult` and `ScanVerdict` contracts are implemented in `aurea-desktop-api`; they do not yet have a runtime consumer.
 
 The packaged AureaOS-owned units currently:
 - use `User=` and `Group=` for the dedicated identities, with only the required supplementary groups;
@@ -146,15 +146,15 @@ The unit definitions are an initial packaged baseline, not a production approval
 
 ## 8. Implementation gates
 
-1. Build and inspect RPM Release 7 with the service units included.
+1. Build and inspect RPM Release 9 with the service units included.
 2. Validate actual FreshClam file creation and atomic replacement permissions under the intended UMask; adjust with a safe post-update ownership/permission strategy if necessary.
 3. Verify ClamD local socket ownership and access from the broker identity only.
 4. Complete ELF RUNPATH and shared-library-closure inspection.
 5. Verify the unit directives and sandbox compatibility on Fedora 45.
 6. Add SELinux policy/labels and connect unit activation to AureaOS lifecycle control.
-7. Implement the ClamD protocol adapter using Unix `FILDES`, correlate replies to typed `ScanRequestId` values, and map results into `ScanVerdict`; no path-based fallback.
+7. Implement the ClamD protocol adapter using Unix `FILDES`, correlate replies to typed `ScanRequestId` values, and map results into `ScanVerdict`; no path-based fallback. Confirm the packaged ClamAV build actually enables descriptor passing before enabling the adapter.
 8. Add broker-side handle resolution, caller authorization, cancellation/backpressure and audit integration.
-9. Only then enable services in the KIWI image profile.
+10. Only then enable services in the KIWI image profile.
 
 
 The service units are packaged but not enabled, no RPM has been installed on the host, and no production scanning/update path is claimed to exist.
