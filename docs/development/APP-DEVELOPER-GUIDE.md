@@ -73,7 +73,7 @@ AureaOS will publish a stable external compatibility promise only after the IPC 
 
 ## 7. Aurea Intelligence integration
 
-The planned third-party AI integration is documented in [Aurea Intelligence — Third-Party Developer API and Permission Model](../architecture/AUREA-INTELLIGENCE-THIRD-PARTY-DEVELOPER-API.md). Apps will be able to consume provider-neutral AI inference and optionally publish typed, app-owned actions/context providers. AI use, app data access and system capabilities are separate permission decisions. No stable AI request API or running host is available yet.
+The third-party AI integration is documented in [Aurea Intelligence — Third-Party Developer API and Permission Model](../architecture/AUREA-INTELLIGENCE-THIRD-PARTY-DEVELOPER-API.md). The current Rust contracts provide bounded provider-neutral inference requests, explicit text/selected-document input variants, typed request events, application AI declarations, action descriptors/proposals and client/action-provider traits. Apps must declare `ApplicationCapability::AiInference`; remote provider processing is a separate `AiRemoteProcessing` capability. These are contracts only: no stable external SDK, D-Bus transport, consent UI or running host is available yet.
 
 ## 8. Current limitations
 
