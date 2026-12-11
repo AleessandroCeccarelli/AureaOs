@@ -70,7 +70,7 @@ A multi-transaction stage is intentionally allowed because feed generations may 
 
 ### CVD authenticity profile and trust-anchor lifecycle
 
-Aurea Shield's production acceptance profile requires the **detached CVD signature** (\`.sign\`) and a certificate chain validated against a locally provisioned ClamAV trust anchor. ClamAV's upstream release notes document detached \`.sign\` files, a dedicated certificates directory, and a FIPS-like mode that disables MD5/SHA-1 for cryptographic verification and requires \`.sign\` files. The legacy signature embedded in the CVD header is not an acceptable production-only trust path for AureaOS.
+Aurea Shield's production acceptance profile requires the **detached CVD signature** (`.sign`) and a certificate chain validated against a locally provisioned ClamAV trust anchor. ClamAV's upstream release notes document detached `.sign` files, a dedicated certificates directory, and a FIPS-like mode that disables MD5/SHA-1 for cryptographic verification and requires `.sign` files. The legacy signature embedded in the CVD header is not an acceptable production-only trust path for AureaOS.
 
 - Download the CVD and its detached signature as untrusted bytes. TLS protects transport but does not establish publisher authenticity.
 - Verify the detached signature before unpacking or parsing the archive. Reject missing signatures, unknown signers, invalid chains, unsupported algorithms, expired/not-yet-valid certificates, invalid key usage or any verification error.
@@ -81,7 +81,7 @@ Aurea Shield's production acceptance profile requires the **detached CVD signatu
 - After signature verification, independently validate bounded CVD structure, archive integrity and content digest. The CVD header's MD5 field is legacy format metadata/checksum and is never AureaOS's content-address or integrity primitive; compute SHA-256 over the exact accepted content and bind it to the staged generation.
 - Never execute CVD bytecode or other executable content as part of parsing or verification. Initially accept only explicitly reviewed static signature formats; unsupported members make the feed incomplete or rejected according to the signed format policy.
 
-The exact Talos signing certificate chain, current root bundle, signature algorithm, key-rotation process and distribution terms must be inspected from the official release artifacts before implementation. This document deliberately does not invent certificate fingerprints, public keys, algorithm identifiers or rotation dates. The verifier must have fixture tests for valid signatures, modified CVD bytes, modified detached signatures, wrong/untrusted signer, expired and not-yet-valid certificates, unsupported algorithms, missing \`.sign\`, root rotation, revocation and legacy-only packages.
+The exact Talos signing certificate chain, current root bundle, signature algorithm, key-rotation process and distribution terms must be inspected from the official release artifacts before implementation. This document deliberately does not invent certificate fingerprints, public keys, algorithm identifiers or rotation dates. The verifier must have fixture tests for valid signatures, modified CVD bytes, modified detached signatures, wrong/untrusted signer, expired and not-yet-valid certificates, unsupported algorithms, missing `.sign`, root rotation, revocation and legacy-only packages.
 
 ### Persistence and trust gates
 
@@ -226,6 +226,8 @@ Quarantine is a separate access-controlled, non-executable area. Preserve eviden
 10. Add URL reputation only after provider terms and privacy review.
 
 ## 10. References
+- ClamAV release notes for detached CVD signatures, certificate directory and FIPS-like verification mode: https://github.com/Cisco-Talos/clamav/blob/main/NEWS.md
+- ClamAV command-line documentation for detached CVD signature verification and root CA certificates: https://github.com/Cisco-Talos/clamav/blob/main/docs/man/clamscan.1.in
 
 - ClamAV signatures and CVD format: https://docs.clamav.net/manual/Signatures.html
 - ClamAV CVD verification and update FAQ: https://docs.clamav.net/faq/faq-cvd.html
