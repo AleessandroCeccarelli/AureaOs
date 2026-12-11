@@ -59,7 +59,7 @@ impl ScanObjectRegistry {
     /// Registers an already-open read-only regular file and returns its opaque handle.
     pub fn register_readonly(
         &self,
-        owner_uid: u32,
+        owner: ScanPeerIdentity,
         descriptor: OwnedFd,
     ) -> io::Result<ScanObjectHandle> {
         let flags = fcntl(&descriptor, FcntlArg::F_GETFL)
@@ -115,7 +115,7 @@ impl ScanObjectRegistry {
             handle,
             RegisteredObject {
                 descriptor,
-                owner_uid,
+                owner_uid: owner.uid(),
             },
         );
         Ok(handle)
