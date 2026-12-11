@@ -81,7 +81,6 @@ mod tiling;
 mod workspace;
 
 impl WindowManager {
-impl WindowManager {
     /// Number of virtual workspaces provided by the initial desktop model.
     pub const WORKSPACE_COUNT: usize = 4;
     pub const MIN_WINDOW_WIDTH: i32 = 320;
@@ -113,7 +112,6 @@ impl WindowManager {
         });
     }
 
-    /// Returns the zero-based index of the active workspace.
 }
 
 #[cfg(test)]
