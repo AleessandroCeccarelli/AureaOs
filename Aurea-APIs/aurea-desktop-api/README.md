@@ -8,7 +8,7 @@ It must remain independent of Smithay, the compositor renderer, and any particul
 
 ## Current modules
 
-- `ai`: provider-neutral Aurea Intelligence provider profiles, bounded inference requests, explicit input payloads, typed events/errors, application action descriptors/proposals and client/action-provider traits. Credential material and privileged host identity are excluded.
+- `ai`: provider-neutral Aurea Intelligence provider profiles, bounded inference requests, explicit input payloads, typed events/errors, application action and context-provider descriptors, structured proposals and client/action/context-provider traits. Credential material and privileged host identity are excluded.
 - `language`: shared writing-language catalog for the seven initial locales, spellcheck and dictionary request/result types, personal-dictionary change requests and typed service errors. These are API contracts, not an implemented dictionary engine or service.
 - `application`: application API version, application identity, declared capabilities, manifest validation, bounded capability requests, broker decisions, grant records, authenticated-caller contracts, deny-by-default policy evaluation, application-scoped grant repository contracts, a process-local development repository adapter, policy/consent/storage orchestration with per-operation grant verification, authenticated notification and window-management adapters, trusted D-Bus caller-identity resolution boundaries, and authenticated session-end grant cleanup. AI host identity is kept in the separate `aurea-intelligence-host` crate.
 - `appearance`: shared appearance and accessibility preference contracts.
@@ -39,7 +39,7 @@ let manifest = ApplicationManifest {
     ),
     summary: Some("An example AureaOS application".to_owned()),
     capabilities: vec![ApplicationCapability::Notifications],
-    ai: None,
+    ai: None, // Add AiApplicationDeclaration when publishing AI tasks or app actions.
 };
 
 manifest.validate().expect("compatible application manifest");
