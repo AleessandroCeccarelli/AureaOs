@@ -719,16 +719,30 @@ pub trait ClipboardWriteSource: Send + Sync {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ClipboardWriteOffer {
     mime_types: Vec<ClipboardMimeType>,
+    classification: ClipboardContentClassification,
 }
 
 impl ClipboardWriteOffer {
     pub fn new(mime_types: Vec<ClipboardMimeType>) -> Result<Self, ClipboardError> {
         validate_mime_types(&mime_types)?;
-        Ok(Self { mime_types })
+        Ok(Self { mime_types, classification: ClipboardContentClassification::General })
+    }
+
+    /// Creates an offer with an explicit sensitivity classification.
+    pub fn new_classified(
+        mime_types: Vec<ClipboardMimeType>,
+        classification: ClipboardContentClassification,
+    ) -> Result<Self, ClipboardError> {
+        validate_mime_types(&mime_types)?;
+        Ok(Self { mime_types, classification })
     }
 
     pub fn mime_types(&self) -> &[ClipboardMimeType] {
         &self.mime_types
+    }
+
+    pub fn classification(&self) -> ClipboardContentClassification {
+        self.classification
     }
 }
 
