@@ -81,10 +81,10 @@ FIPSCryptoHashLimits yes
 
 These settings are required in both configurations. Upstream ClamAV 1.5.5 documents that FIPS-like limits require detached `.sign` files for CVD authenticity and disable MD5/SHA-1 for cryptographic trust decisions. This is not a claim that every MD5/SHA-1 calculation is removed from every internal format.
 
-FreshClam policy, expressed in the packaged configuration:
+FreshClam policy, expressed in the packaged configuration and timer:
 - use the official `database.clamav.net` mirror;
 - run in foreground under the dedicated updater identity;
-- check for updates 12 times per day (`Checks 12`); systemd scheduling and resource limits remain controlled by AureaOS;
+- run as a one-shot update operation; the AureaOS systemd timer schedules checks every two hours with a randomized delay;
 - do not configure arbitrary update hooks or shell commands;
 - do not enable daemon self-management outside the AureaOS service lifecycle;
 - preserve the active database when verification or update fails.
