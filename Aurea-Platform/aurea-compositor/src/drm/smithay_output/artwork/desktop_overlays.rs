@@ -359,43 +359,36 @@ impl SmithayDrmOutput {
                 elements.insert(0, element.into());
             }
 
-            // Preserve the localized labels for the legacy desktop menu.
-            // Structured menus receive command-specific text in the next
-            // localization integration; never show four unrelated labels for
-            // a file, archive, text-selection or volume menu.
-            let is_legacy_menu = menu.items().iter().all(|item| {
-                matches!(
-                    item.region(),
-                    aurea_desktop_api::desktop::DesktopContextMenuRegion::Legacy
-                )
-            });
-            if is_legacy_menu {
-                let label_key = context_menu_labels_key(scene.context_menu_theme(), scene.locale());
-                if let std::collections::hash_map::Entry::Vacant(entry) =
-                    self.desktop_artwork_snapshots.entry(label_key)
-                {
-                    entry.insert(Some(context_menu_labels_snapshot(
-                        scene.context_menu_theme(),
-                        scene.locale(),
-                    )?));
-                }
-                let labels = self
-                    .desktop_artwork_snapshots
-                    .get(&label_key)
-                    .and_then(Option::as_ref)
-                    .ok_or_else(|| "Context menu localized labels are unavailable".to_owned())?;
-                self.desktop_artwork_cache
-                    .prepare(renderer, label_key, labels.clone())
-                    .map_err(|error| format!("Context menu localized label upload failed: {error}"))?;
-                if let Some(element) = self.desktop_artwork_cache.render_element(
-                    &label_key,
-                    location,
-                    size,
-                    target.effective_scale(),
-                    smithay::backend::renderer::element::Kind::Unspecified,
-                ) {
-                    elements.insert(0, element.into());
-                }
+            // Every menu row resolves its text through the shared Human
+            // Interfaces catalog. Primary actions remain icon-led; secondary
+            // rows pair the Fluent glyph with the canonical localized label.
+            let label_key =
+                context_menu_labels_key(menu, scene.context_menu_theme(), scene.locale());
+            if let std::collections::hash_map::Entry::Vacant(entry) =
+                self.desktop_artwork_snapshots.entry(label_key)
+            {
+                entry.insert(Some(context_menu_labels_snapshot(
+                    menu,
+                    scene.context_menu_theme(),
+                    scene.locale(),
+                )?));
+            }
+            let labels = self
+                .desktop_artwork_snapshots
+                .get(&label_key)
+                .and_then(Option::as_ref)
+                .ok_or_else(|| "Context menu localized labels are unavailable".to_owned())?;
+            self.desktop_artwork_cache
+                .prepare(renderer, label_key, labels.clone())
+                .map_err(|error| format!("Context menu localized label upload failed: {error}"))?;
+            if let Some(element) = self.desktop_artwork_cache.render_element(
+                &label_key,
+                location,
+                size,
+                target.effective_scale(),
+                smithay::backend::renderer::element::Kind::Unspecified,
+            ) {
+                elements.insert(0, element.into());
             }
 
             // Semantic Fluent symbols are independent textures. This keeps
