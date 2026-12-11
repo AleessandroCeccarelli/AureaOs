@@ -57,3 +57,143 @@ impl AuthenticatedAureaIntelligenceHost {
         &self.service_instance_id
     }
 }
+
+
+/// Kernel- and bus-derived credentials for a unique local IPC peer.
+///
+/// Implementations must obtain these values from the trusted bus daemon and
+/// operating system, never from method arguments or provider payloads.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AureaIntelligencePeerCredentials {
+    pub user_id: u32,
+    pub process_id: u32,
+    pub process_start_time_ticks: u64,
+    pub session_id: String,
+    pub security_context: String,
+}
+
+/// OS-verified identity of the dedicated Aurea Intelligence system service.
+///
+/// This value may be produced only by the trusted host verifier after checking
+/// the process instance, service-manager unit/cgroup, SELinux domain and
+/// active session. It is not a client-provided assertion.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VerifiedAureaIntelligenceService {
+    pub session_id: String,
+    pub service_instance_id: [u8; 16],
+}
+
+/// Fail-closed errors during Aurea Intelligence host authentication.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AureaIntelligenceIdentityError {
+    InvalidBusSender,
+    PeerUnavailable,
+    CredentialsUnavailable,
+    ProcessExited,
+    ProcessInstanceChanged,
+    WrongServiceIdentity,
+    WrongSecurityDomain,
+    SessionUnavailable,
+    SessionMismatch,
+}
+
+/// Reads peer credentials for the unique sender taken from a received
+/// D-Bus message. The implementation must query the bus daemon, not trust
+/// values supplied by the remote peer.
+pub trait AureaIntelligencePeerCredentialProvider: Send + Sync {
+    fn credentials_for_sender(
+        &self,
+        unique_sender: &str,
+    ) -> Result<AureaIntelligencePeerCredentials, AureaIntelligenceIdentityError>;
+}
+
+/// Verifies that credentials identify the OS-managed Aurea Intelligence Host.
+///
+/// A production implementation must verify PID lifetime (pidfd/start time),
+/// the dedicated systemd service instance and cgroup, the expected SELinux
+/// security domain, UID/session ownership and service-manager state. UID/PID
+/// or SELinux context alone is not a sufficient identity.
+pub trait AureaIntelligenceHostVerifier: Send + Sync {
+    fn verify_host(
+        &self,
+        credentials: &AureaIntelligencePeerCredentials,
+    ) -> Result<VerifiedAureaIntelligenceService, AureaIntelligenceIdentityError>;
+}
+
+/// Resolves a D-Bus message sender to the unique authenticated Aurea
+/// Intelligence Host identity. Construct this resolver only inside the
+/// trusted system broker process.
+pub struct AuthenticatedAureaIntelligenceHostResolver {
+    credentials: Box<dyn AureaIntelligencePeerCredentialProvider>,
+    verifier: Box<dyn AureaIntelligenceHostVerifier>,
+}
+
+impl AuthenticatedAureaIntelligenceHostResolver {
+    pub fn new(
+        credentials: Box<dyn AureaIntelligencePeerCredentialProvider>,
+        verifier: Box<dyn AureaIntelligenceHostVerifier>,
+    ) -> Self {
+        Self {
+            credentials,
+            verifier,
+        }
+    }
+
+    /// Authenticates a peer using the unique sender extracted from the
+    /// incoming D-Bus message. Never pass a sender supplied as a method
+    /// parameter by the application itself.
+    pub fn resolve(
+        &self,
+        message_sender: &str,
+        expected_session_id: &str,
+    ) -> Result<AuthenticatedAureaIntelligenceHost, AureaIntelligenceIdentityError> {
+        if !is_valid_unique_sender(message_sender) {
+            return Err(AureaIntelligenceIdentityError::InvalidBusSender);
+        }
+        if expected_session_id.trim().is_empty()
+            || expected_session_id.len() > 128
+            || expected_session_id.chars().any(char::is_control)
+        {
+            return Err(AureaIntelligenceIdentityError::SessionUnavailable);
+        }
+
+        let credentials = self.credentials.credentials_for_sender(message_sender)?;
+        if credentials.user_id == 0
+            || credentials.process_id == 0
+            || credentials.process_start_time_ticks == 0
+        {
+            return Err(AureaIntelligenceIdentityError::ProcessExited);
+        }
+        if credentials.session_id != expected_session_id {
+            return Err(AureaIntelligenceIdentityError::SessionMismatch);
+        }
+        if credentials.security_context.trim().is_empty() {
+            return Err(AureaIntelligenceIdentityError::WrongSecurityDomain);
+        }
+
+        let verified = self.verifier.verify_host(&credentials)?;
+        if verified.session_id != expected_session_id {
+            return Err(AureaIntelligenceIdentityError::SessionMismatch);
+        }
+
+        AuthenticatedAureaIntelligenceHost::from_verified_transport(
+            verified.session_id,
+            verified.service_instance_id,
+        )
+        .ok_or(AureaIntelligenceIdentityError::WrongServiceIdentity)
+    }
+}
+
+/// Validates the D-Bus unique-name syntax without treating the name as proof
+/// of identity. Actual identity always comes from trusted peer credentials.
+fn is_valid_unique_sender(sender: &str) -> bool {
+    sender.len() <= 255
+        && sender.starts_with(':')
+        && sender.len() > 1
+        && sender[1..].split('.').all(|part| {
+            !part.is_empty()
+                && part
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
+        })
+}
