@@ -127,11 +127,19 @@ For each cryptographic or security-critical dependency:
 
 No dependency is added merely to make the architecture diagram look complete.
 
+### Initial AEAD adapter dependency review (2026-12-11)
+
+- `chacha20poly1305` 0.11.0: selected for the XChaCha20-Poly1305 implementation. Upstream documents a pure-Rust implementation, extended 192-bit nonce support and one NCC Group audit with no significant findings. The upstream notes that constant-time behavior on the portable path depends on processor multiplication behavior; target CPU coverage must be included in the platform review. This is evidence, not a guarantee.
+- `getrandom` 0.4.4: used directly so nonce generation is fallible and entropy-source errors can be propagated. No panic-based nonce generation or fallback to a predictable source is allowed.
+- `zeroize` 1.9.2: currently used only by the test fixture to ensure test key storage is cleared on drop. It is not yet a production key-memory implementation.
+- The adapter intentionally does not generate or store master keys. The injected provider owns identity checks, key lifecycle and protected-memory policy. No real platform provider is wired yet.
+- The dependency lockfile must be regenerated and reviewed by the project build before this implementation is considered verified.
+
 ## 8. First implementation sequence
 
-1. Add the technology-independent security contracts and typed errors to the existing API boundary; do not duplicate application identity or grants.
-2. Implement a private Rust AEAD adapter using the selected XChaCha20-Poly1305 crate, with key handles supplied by an injected provider. The adapter must not create, persist or derive master keys itself.
-3. Add deterministic known-answer and tamper-detection tests, plus envelope version/AAD tests. Keep test keys strictly test-only.
+1. Add the technology-independent security contracts and typed errors to the existing API boundary; do not duplicate application identity or grants. **Implemented on main.**
+2. Implement a private Rust AEAD adapter using the selected XChaCha20-Poly1305 crate, with key handles supplied by an injected provider. The adapter must not create, persist or derive master keys itself. **Initial adapter implemented on main** in `Aurea-Platform/aurea-security` using `chacha20poly1305` 0.11.0 and `getrandom` 0.4.4. Nonces are 24 bytes and filled through the operating system random source; entropy failure is returned as an error. The crate is private implementation code, not an application SDK.
+3. Add deterministic known-answer and tamper-detection tests, plus envelope version/AAD tests. Keep test keys strictly test-only. **Initial failure-path and tamper tests implemented:** round-trip, fresh random nonce, ciphertext tampering, nonce tampering, record-context substitution, key-scope rejection, malformed envelope/version and unknown key handle. The fixture uses `zeroize` 1.9.2 as a dev-dependency only. A dedicated published known-answer vector and cross-implementation interoperability test remain outstanding.
 4. Define the key-provider contract and a separate TPM2/systemd credential integration design. Do not pretend the provider exists before it is wired to a real OS trust source.
 5. Integrate encrypted records with Aurea Storage, starting with Clipboard History only after policy and source-lifecycle work is complete.
 6. Implement OS identity and SELinux/systemd confinement adapters.
