@@ -91,6 +91,8 @@ pub struct AiApplicationDeclaration {
     pub requested_tasks: Vec<AiTask>,
     #[serde(default)]
     pub actions: Vec<AiActionDescriptor>,
+    #[serde(default)]
+    pub context_providers: Vec<AiContextProviderDescriptor>,
 }
 
 /// User-visible purpose and task for one bounded inference request.
@@ -201,6 +203,8 @@ pub enum AiContractError {
     InvalidActionId, InvalidActionSchema, TooManyActions, DuplicateAction,
     InvalidTaskDeclaration,
     DuplicateTask,
+    TooManyContextProviders,
+    InvalidContextProvider,
 }
 
 /// Primitive argument types supported by the first version of the app-action schema.
@@ -245,6 +249,9 @@ pub enum AiActionRisk {
 
 pub const MAX_AI_ACTIONS_PER_APP: usize = 32;
 pub const MAX_AI_ACTION_PARAMETERS: usize = 16;
+pub const MAX_AI_CONTEXT_PROVIDERS: usize = 16;
+pub const MAX_AI_CONTEXT_ENTITIES: usize = 16;
+pub const MAX_AI_CONTEXT_FIELDS: usize = 32;
 
 impl AiActionDescriptor {
     pub fn validate(&self) -> Result<(), AiContractError> {
@@ -310,7 +317,8 @@ fn validate_label(value: &str) -> Result<(), AiContractError> {
 pub fn validate_ai_declaration(
     declaration: &AiApplicationDeclaration,
 ) -> Result<(), AiContractError> {
-    if declaration.requested_tasks.is_empty() && declaration.actions.is_empty() {
+    if declaration.requested_tasks.is_empty() && declaration.actions.is_empty()
+        && declaration.context_providers.is_empty() {
         return Err(AiContractError::InvalidTaskDeclaration);
     }
     for (index, task) in declaration.requested_tasks.iter().enumerate() {
@@ -320,6 +328,15 @@ pub fn validate_ai_declaration(
     }
     if declaration.actions.len() > MAX_AI_ACTIONS_PER_APP {
         return Err(AiContractError::TooManyActions);
+    }
+    if declaration.context_providers.len() > MAX_AI_CONTEXT_PROVIDERS {
+        return Err(AiContractError::TooManyContextProviders);
+    }
+    for (index, provider) in declaration.context_providers.iter().enumerate() {
+        provider.validate()?;
+        if declaration.context_providers[..index].iter().any(|item| item.id == provider.id) {
+            return Err(AiContractError::InvalidContextProvider);
+        }
     }
     for (index, action) in declaration.actions.iter().enumerate() {
         action.validate()?;
@@ -413,4 +430,84 @@ pub enum AiActionRejection {
 /// caller/user intent and permissions; this trait is not an OS privilege grant.
 pub trait AiActionProvider: Send + Sync {
     fn invoke(&self, invocation: AiActionInvocation) -> Result<AiActionResult, AiClientError>;
+}
+
+
+/// A field that an application may expose through a user-authorized context query.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AiEntityFieldDescriptor {
+    pub name: String,
+    pub value_type: AiActionValueType,
+    pub description: String,
+}
+
+/// A typed app-owned entity schema; it does not expose the app's backing database.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AiEntityDescriptor {
+    pub entity_type: String,
+    pub display_name: String,
+    pub fields: Vec<AiEntityFieldDescriptor>,
+}
+
+/// Optional app-owned context provider. Queries are bounded and still require
+/// a user-authorized scope; declaration does not authorize access to app data.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AiContextProviderDescriptor {
+    pub id: String,
+    pub title: String,
+    pub description: String,
+    pub entities: Vec<AiEntityDescriptor>,
+    pub max_results: u16,
+    pub requires_user_selection: bool,
+}
+
+impl AiContextProviderDescriptor {
+    fn validate(&self) -> Result<(), AiContractError> {
+        validate_identifier(&self.id).map_err(|_| AiContractError::InvalidContextProvider)?;
+        validate_label(&self.title).map_err(|_| AiContractError::InvalidContextProvider)?;
+        validate_label(&self.description).map_err(|_| AiContractError::InvalidContextProvider)?;
+        if self.entities.is_empty() || self.entities.len() > MAX_AI_CONTEXT_ENTITIES
+            || self.max_results == 0 || self.max_results > 50 {
+            return Err(AiContractError::InvalidContextProvider);
+        }
+        for (index, entity) in self.entities.iter().enumerate() {
+            validate_identifier(&entity.entity_type).map_err(|_| AiContractError::InvalidContextProvider)?;
+            validate_label(&entity.display_name).map_err(|_| AiContractError::InvalidContextProvider)?;
+            if entity.fields.is_empty() || entity.fields.len() > MAX_AI_CONTEXT_FIELDS
+                || self.entities[..index].iter().any(|item| item.entity_type == entity.entity_type) {
+                return Err(AiContractError::InvalidContextProvider);
+            }
+            for (field_index, field) in entity.fields.iter().enumerate() {
+                validate_identifier(&field.name).map_err(|_| AiContractError::InvalidContextProvider)?;
+                validate_label(&field.description).map_err(|_| AiContractError::InvalidContextProvider)?;
+                if entity.fields[..field_index].iter().any(|item| item.name == field.name) {
+                    return Err(AiContractError::InvalidContextProvider);
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+/// A bounded query delivered to an app-owned context provider after authorization.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AiContextQuery {
+    pub provider_id: String,
+    pub entity_type: String,
+    pub query: String,
+    pub max_results: u16,
+}
+
+/// A structured entity returned by the owning application.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AiContextEntity {
+    pub entity_type: String,
+    pub display_label: String,
+    pub fields: Vec<AiActionArgument>,
+}
+
+/// Application-owned context query boundary. The app must enforce its own
+/// access controls and return only fields authorized for this exact query.
+pub trait AiContextProvider: Send + Sync {
+    fn query(&self, query: AiContextQuery) -> Result<Vec<AiContextEntity>, AiClientError>;
 }
