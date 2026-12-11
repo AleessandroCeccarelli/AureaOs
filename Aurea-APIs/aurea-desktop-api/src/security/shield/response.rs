@@ -77,7 +77,7 @@ pub fn plan_response(event: &SecurityEvent) -> ResponsePlan {
         (Critical, High | Confirmed) => match event.subject() {
             SecuritySubject::Process(_) => ResponsePlan::new(ContainSubject, Process, false),
             _ => ResponsePlan::new(DenyOperation, Operation, false),
-        }
+        },
         (Medium, High | Confirmed) | (LowSeverity, Moderate | High | Confirmed) => {
             ResponsePlan::new(Warn, Operation, false)
         }
