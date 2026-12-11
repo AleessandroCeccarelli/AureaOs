@@ -26,6 +26,9 @@ pub enum ApplicationCapability {
     ScreenCapture,
     CredentialBroker,
     DeviceInformation,
+    /// Submit bounded inference requests to the system Aurea Intelligence service.
+    /// Does not grant access to screen, microphone, files or system controls.
+    AiInference,
 }
 
 /// Lifetime requested for a user-approved permission grant.
