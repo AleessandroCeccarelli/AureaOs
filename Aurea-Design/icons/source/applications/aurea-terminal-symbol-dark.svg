@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"
+     role="img" aria-labelledby="title desc">
+  <title id="title">Aurea Terminal symbol — dark appearance</title>
+  <desc id="desc">A standalone white terminal prompt chevron and command cursor on a transparent canvas.</desc>
+  <path d="M180 260 L480 390 L480 490 L180 620 L180 540 L380 440 L180 340 Z"
+        fill="#FFFFFF"/>
+  <rect x="480" y="650" width="270" height="65" fill="#FFFFFF"/>
+</svg>
