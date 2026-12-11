@@ -75,3 +75,21 @@ The context model is capability-driven:
 The application computes the context from its actual focused control, selection and permissions. A menu item being visible does not grant permission to execute it. The owning application revalidates the target and capability at activation time.
 
 The menu model is independent of drawing and input toolkit. The shared UI implementation must provide hover, keyboard focus, pressed and disabled states, keyboard navigation, Escape dismissal, focus restoration, output-bound placement and both system themes.
+
+
+## Runtime context-menu geometry
+
+`DesktopContextMenuLayout::at_with_items` accepts an ordered slice of shared
+`MenuCommandItem` values and creates one logical hit rectangle per item. The
+layout is bounded to twelve rows, rejects empty/oversized menus and outputs that
+cannot contain the requested surface, and preserves each command's explicit
+Enabled/Disabled state. Disabled rows remain present for discoverability but
+cannot produce an activation from pointer hit testing.
+
+The compositor-to-Shell interaction now carries the shared `MenuCommand`
+identity directly. It no longer translates through a desktop-only command enum.
+The compatibility `at` constructor still provides the four existing desktop
+background actions; selection-aware menu composition and localized dynamic row
+rendering remain separate integration work. The Shell closes the transient menu
+and forwards commands to their owning service; this handoff alone does not
+execute filesystem operations or imply that a service is connected.
