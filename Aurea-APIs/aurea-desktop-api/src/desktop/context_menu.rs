@@ -6,6 +6,7 @@
 //! Technology-independent desktop context-menu commands and hit geometry.
 
 use super::{DesktopPanelPlacement, DesktopPoint, DesktopRect};
+use crate::menus::MenuCommand;
 
 /// A command requested by selecting an item in the desktop context menu.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -17,6 +18,19 @@ pub enum DesktopContextMenuCommand {
 }
 
 impl DesktopContextMenuCommand {
+    /// Maps the legacy desktop action to the shared semantic menu command.
+    ///
+    /// The compositor and shell can now use the same icon, label and command
+    /// identity as application menus without inventing a parallel command.
+    pub const fn menu_command(self) -> MenuCommand {
+        match self {
+            Self::CreateFolder => MenuCommand::CreateFolder,
+            Self::UseAsWallpaper => MenuCommand::SetAsWallpaper,
+            Self::OpenDisplaySettings => MenuCommand::OpenDisplaySettings,
+            Self::OpenPersonalization => MenuCommand::OpenPersonalization,
+        }
+    }
+
     /// Returns the legacy Italian fallback label. The compositor resolves visible text through Human Interfaces catalogs.
     pub const fn label(self) -> &'static str {
         match self {
