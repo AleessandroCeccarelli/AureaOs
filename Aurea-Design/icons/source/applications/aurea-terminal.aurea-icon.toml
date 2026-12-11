@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Aurea Adaptive Icon Bundle source manifest — version 1.
+# Paths are relative to this source directory and are copied into the package bundle.
+
+format = "aurea-icon"
+version = 1
+desktop_id = "org.aureaos.Terminal"
+display_name = "Aurea Terminal"
+logical_size = 64
+view_box = "0 0 1024 1024"
+
+[artwork]
+kind = "application-symbol"
+symbol_only = true
+transparent_canvas = true
+preserve_alpha = true
+container = "none"
+preserve_brand_colors = true
+
+[variants]
+light = "aurea-terminal-symbol.svg"
+dark = "aurea-terminal-symbol-dark.svg"
+
+[export]
+source_format = "svg"
+runtime_format = "rgba8-premultiplied"
+pixel_sizes = [64, 96, 128, 192]
