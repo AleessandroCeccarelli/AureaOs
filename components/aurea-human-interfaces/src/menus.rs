@@ -73,6 +73,12 @@ impl MenuCommandPresentation {
             MenuCommand::DeleteToTrash => SymbolName::EditDelete,
             MenuCommand::Properties => SymbolName::Info,
             MenuCommand::CreateFolder => SymbolName::FolderNew,
+            MenuCommand::Share => SymbolName::Share,
+            MenuCommand::OpenWith => SymbolName::Apps,
+            MenuCommand::CopyPath => SymbolName::InsertLink,
+            MenuCommand::PinToQuickAccess => SymbolName::Starred,
+            MenuCommand::CreateShortcut => SymbolName::InsertLink,
+            MenuCommand::Print => SymbolName::Printer,
             MenuCommand::OpenTerminalHere => SymbolName::Code,
             MenuCommand::ExtractHere | MenuCommand::ExtractTo | MenuCommand::CompressTo => {
                 SymbolName::Archive

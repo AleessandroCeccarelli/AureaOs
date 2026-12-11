@@ -119,3 +119,39 @@ mounted filesystems.
 These are shared command and presentation contracts; they do not claim that
 terminal launching, archive operations or volume management are already
 connected to their owning services.
+
+
+## Windows 11 command ordering baseline
+
+AureaOS adopts Windows 11's command hierarchy rather than copying every
+application's menu verbatim. The current File Explorer guidance places the
+everyday file actions (Cut, Copy, Paste, Rename, Share and Delete) in the
+primary area. Object-specific actions follow, with related Open/Open with
+commands grouped together. Less frequent actions and Properties remain lower
+in the menu. Context menus must stay concise, and third-party extensions must
+not interrupt built-in command groups.
+
+For AureaOS file selections, the shared model order is:
+1. Cut, Copy, Rename, Share, Delete.
+2. Open and Open with.
+3. Copy path, Create shortcut, Print (where supported), Open Terminal here,
+   and Compress to… (where supported).
+4. Properties.
+
+Archive selections preserve the same primary actions, then offer Open/Open
+with, Extract here, Extract to…, Copy path and Properties. Volume menus expose
+Open, Share when supported, Eject, Format and Properties; Format remains a
+privileged destructive action with a confirmation flow.
+
+The primary actions are intended to be presented in the compact top command
+strip, with the remaining actions in ordered menu sections. The current
+semantic model establishes their sequence; the compositor's separate visual
+primary-strip and separator rendering is still to be implemented.
+
+For application menu bars, AureaOS keeps stable shared categories (File, Edit,
+View, Navigate, Window, Help), but command contents and optional categories
+remain application-specific. This follows Microsoft's guidance to choose a
+menu bar when an application has enough categories, use contextual surfaces
+for object-specific secondary commands, and expose frequent commands more
+directly when practical. There is no single universal Windows app-menu command
+sequence that should be imposed on every application.

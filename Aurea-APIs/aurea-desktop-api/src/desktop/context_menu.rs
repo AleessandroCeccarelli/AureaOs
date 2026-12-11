@@ -47,7 +47,7 @@ impl DesktopContextMenuLayout {
     pub const WIDTH: u32 = 248;
     pub const ROW_HEIGHT: u32 = 36;
     pub const VERTICAL_PADDING: u32 = 8;
-    pub const MAX_ITEMS: usize = 12;
+    pub const MAX_ITEMS: usize = 15;
 
     /// Compatibility desktop-background menu. New callers should supply the
     /// context-aware command model through `at_with_items`.
