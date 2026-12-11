@@ -9,6 +9,7 @@
 //! its flat color values for native renderers without duplicating palette data.
 
 use aurea_desktop_api::appearance::{ColorScheme, MotionRole, SemanticColorRole};
+pub use aurea_desktop_api::appearance::MotionStyle;
 
 const TOKENS: &str = include_str!("../../../Aurea-Design/design-system/tokens/index.css");
 
@@ -196,15 +197,6 @@ fn parse_alpha(value: &str) -> Option<u8> {
         return None;
     }
     Some((parsed * 255.0).round() as u8)
-}
-
-/// A renderer-independent motion recipe resolved from canonical design tokens.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct MotionStyle {
-    /// Transition duration in milliseconds. Zero means apply immediately.
-    pub duration_ms: u16,
-    /// CSS cubic-bezier control points [x1, y1, x2, y2].
-    pub easing: [f32; 4],
 }
 
 /// Resolves a shared motion intent for the active scheme.
