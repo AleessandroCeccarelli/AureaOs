@@ -180,6 +180,8 @@ Its concrete method signature is:
 - `ContextMenuCommandSelected(s request_token, s command_id)` signal.
 - `ContextMenuDismissed(s request_token, s reason)` signal.
 
+The canonical exhaustive Rust mapping is exposed by `aurea_desktop_api::menu_wire` through `menu_command_wire_id`, `menu_command_from_wire_id`, `context_menu_section_wire_id` and `context_menu_section_from_wire_id`. D-Bus adapters must use these functions rather than maintaining a second mapping table.
+
 Each command tuple contains a stable wire command ID and an enabled boolean.
 Each section tuple contains a stable section-kind ID and an ordered array of
 command tuples. Wire IDs are lowercase snake_case derived from the semantic
