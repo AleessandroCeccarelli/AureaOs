@@ -62,6 +62,7 @@ When sources disagree, do not silently merge them. Follow the newest decision wi
 | Document | Authority and exclusive scope |
 |---|---|
 | [AureaOS Application API Architecture](AUREAOS-APPLICATION-API-ARCHITECTURE.md) | Shared application-facing contract, metadata, permissions and compatibility model. |
+| [AureaOS Clipboard and History](AUREAOS-CLIPBOARD-AND-HISTORY.md) / [Italiano](AUREAOS-CLIPBOARD-AND-HISTORY.it.md) | Shared system clipboard, application API permissions, history policy and persistence boundary. Runtime persistence and IPC remain pending. |
 | [AureaOS D-Bus Service Interfaces](AUREAOS-DBUS-SERVICE-INTERFACES.md) | Proposed session-bus names, methods, signals and error conventions; proposals are not evidence that services ship. |
 | [Application System Services](APPLICATION-SYSTEM-SERVICES.md) | Cross-application service ownership and access principles. |
 | [Aurea Appearance and Lumen](AUREA-APPEARANCE-AND-LUMEN.md) | System appearance preference contract and the separate planned environmental display adaptation service. |
