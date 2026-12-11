@@ -46,3 +46,17 @@
 6. Keep window policy separate from Smithay protocol plumbing and rendering.
 7. Preserve behavior and public method signatures during structural moves.
 8. Do not run builds or tests during the current structural pass; run one grouped verification after the refactor is complete and requested.
+
+## DRM presenter registry
+
+`Aurea-Platform/aurea-compositor/src/drm/output_registry/mod.rs` owns the one authoritative `SmithayOutputRegistry`, including presenter instances and the staged modeset transaction state. Its focused implementation modules are:
+
+| Module | Responsibility |
+|---|---|
+| `drm/output_registry/pending_frames.rs` | Pending frame deadline and cursor-work queries. |
+| `drm/output_registry/mode_transaction.rs` | Atomic multi-output modeset staging, finalization and rollback. |
+| `drm/output_registry/crtc_routing.rs` | CRTC ownership and VBlank-to-output routing. |
+| `drm/output_registry/invalidation.rs` | Transaction invalidation and recovery when a device/output disappears or changes. |
+| `drm/output_registry/lifecycle.rs` | Presenter removal, device teardown, disable and clear. |
+
+Do not duplicate the presenter map or staged-transaction flags in another manager. The registry modules are implementation facets of one owner.
