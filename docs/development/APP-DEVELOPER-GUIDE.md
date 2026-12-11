@@ -20,7 +20,8 @@ Applications remain free to choose a suitable implementation language or UI tool
 - Declare the AureaOS API version targeted by the application.
 - Request only the capabilities actually needed.
 - Treat capability declarations as requests, never as grants.
-- Treat `RequiresUserConsent` as pending user action, not approval.\n- Never cache a local grant record as authorization; the system broker must authorize each protected operation.
+- Treat `RequiresUserConsent` as pending user action, not approval.
+- Never cache a local grant record as authorization; the system broker must authorize each protected operation.
 - Use AureaOS Human Interfaces semantic tokens and accessible interaction patterns.
 - Submit notifications through the system notification service.
 - Use mediated credential/passkey flows; never store or export private keys.
@@ -73,7 +74,7 @@ AureaOS will publish a stable external compatibility promise only after the IPC 
 
 ## 7. Aurea Intelligence integration
 
-The third-party AI integration is documented in [Aurea Intelligence — Third-Party Developer API and Permission Model](../architecture/AUREA-INTELLIGENCE-THIRD-PARTY-DEVELOPER-API.md). The current Rust contracts provide bounded provider-neutral inference requests, explicit text/selected-document input variants, typed request events, application AI declarations, action descriptors/proposals and client/action-provider traits. Apps must declare `ApplicationCapability::AiInference`; remote provider processing is a separate `AiRemoteProcessing` capability. These are contracts only: no stable external SDK, D-Bus transport, consent UI or running host is available yet.
+The third-party AI integration is documented in [Aurea Intelligence — Third-Party Developer API and Permission Model](../architecture/AUREA-INTELLIGENCE-THIRD-PARTY-DEVELOPER-API.md). The current Rust contracts provide bounded provider-neutral inference requests, explicit text/selected-document input variants, typed request events, application AI declarations, action and context-provider descriptors/proposals, and client/action/context-provider traits. Apps declaring AI tasks must declare `ApplicationCapability::AiInference`; publishing app actions or context providers requires `AiActionProvider`; remote processing is separately declared through `AiRemoteProcessing`. These are contracts only: no stable external SDK, D-Bus transport, consent UI or running host is available yet. A selected-document reference is never trusted by itself; the system service must validate it against a user-authorized selection.
 
 ## 8. Current limitations
 
