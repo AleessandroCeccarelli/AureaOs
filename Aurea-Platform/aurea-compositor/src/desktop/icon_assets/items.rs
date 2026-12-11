@@ -15,7 +15,7 @@ use super::{
 ///
 /// Other item kinds deliberately return no asset until their canonical artwork
 /// has been approved and added to the generated asset pipeline.
-pub(super) fn desktop_icon_asset(
+pub(crate) fn desktop_icon_asset(
     item: &DesktopItem,
     theme: DesktopTheme,
     trash_contents: DesktopTrashState,
