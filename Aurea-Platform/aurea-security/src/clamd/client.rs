@@ -86,7 +86,9 @@ pub struct ScanPeerIdentity {
 
 impl ScanPeerIdentity {
     /// Constructed only by the trusted IPC adapter after reading kernel peer credentials.
-    pub(crate) const fn from_kernel_credentials(pid: i32, uid: u32, gid: u32) -> Self {
+    /// Build from SO_PEERCRED obtained by the trusted Unix IPC server.
+    /// Never populate these values from application-supplied request fields.
+    pub const fn from_kernel_credentials(pid: i32, uid: u32, gid: u32) -> Self {
         Self { pid, uid, gid }
     }
 
@@ -186,7 +188,16 @@ impl ClamdClient {
         stream.set_write_timeout(Some(Duration::from_millis(100)))?;
 
         stream.write_all(VERSION_COMMANDS_COMMAND)?;
-        let capabilities = read_reply(&mut stream, cancelled, deadline)?;
+        let capabilities = match read_reply(&mut stream, cancelled, deadline) {
+            Ok(reply) => reply,
+            Err(ClamdClientError::Cancelled) => {
+                return Ok(incomplete_result(request, ScanIncompleteReason::Cancelled));
+            }
+            Err(ClamdClientError::DeadlineExceeded) => {
+                return Ok(incomplete_result(request, ScanIncompleteReason::BudgetExceeded));
+            }
+            Err(error) => return Err(error),
+        };
         if !supports_fildes(&capabilities) {
             return Err(ClamdClientError::Protocol(ClamdProtocolError::UnexpectedReply));
         }
