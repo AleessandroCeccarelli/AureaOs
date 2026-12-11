@@ -2,7 +2,7 @@
 
 # Aurea Shield — ClamAV runtime integration
 
-- Status: Release 5 runtime built and inspected; Release 9 with managed services is committed but not yet built/inspected. Typed scan request/result contracts and an initial synchronous Unix FILDES client are implemented; the broker's OS-backed handle resolver, authorization and lifecycle integration are not.
+- Status: Release 5 runtime built and inspected; Release 9 with managed services is committed but not yet built/inspected. Typed scan request/result contracts, an initial Unix FILDES client, a bounded in-memory object registry and a fixed-size scan worker pool are implemented. The trusted IPC server, end-to-end SO_PEERCRED admission, capability-based authorization, lifecycle integration and packaged-daemon verification remain outstanding.
 - Date: 2026-12-11.
 - Platform target: AureaOS Roma, Fedora Linux 45.
 - Engine: upstream ClamAV 1.5.5, isolated under a versioned libexec prefix.
@@ -126,7 +126,7 @@ The broker boundary:
 - prevents applications from choosing arbitrary ClamAV command-line options;
 - controls quarantine and all remediation separately from the scanner process.
 
-The broker must not trust a pathname supplied by an untrusted client without resolving it under the platform's file-access policy. The implemented initial client is `Aurea-Platform/aurea-security/src/clamd/`. It resolves the request's opaque handle through a trusted `ScanObjectResolver`, rejects writable descriptors, non-regular files and files above the request size budget, probes `VERSIONCOMMANDS`, requires `FILDES`, connects only to `/run/aurea-shield/clamd.sock`, transfers one read-only descriptor using `SCM_RIGHTS`, bounds reply size, applies the request wall-clock timeout to socket reads/writes and maps daemon replies into `ScanVerdict`. Connection establishment is currently blocking and is a remaining timeout-hardening item. ClamAV documents that `FILDES` is supported only over Unix/local sockets and requires descriptor-passing support in the build. The RPM build script now fails unless the generated `clamav-config.h` contains `HAVE_FD_PASSING 1`. There is no path-based fallback. See the [ClamD protocol](https://docs.clamav.net/manual/Usage/ClamdProtocol.html). Do not expose the raw ClamAV socket to third-party apps.
+The broker must not trust a pathname supplied by an untrusted client without resolving it under the platform's file-access policy. The initial private client lives in `Aurea-Platform/aurea-security/src/clamd/`. `ScanObjectRegistry` stores only already-open read-only regular-file descriptors, assigns random opaque handles, binds them to the registering peer UID, supports revocation and caps its table at 4096 entries by default. It never accepts a path. `ScanPeerIdentity::from_unix_stream` reads Linux `SO_PEERCRED`; the trusted IPC server must use it on the accepted client socket and must never trust UID/PID fields from a request payload. `ScanUidAllowList` provides a minimal UID admission policy; production integration must replace or wrap it with AureaOS capability, application identity and consent policy. `ScanCoordinator` uses a fixed worker pool and bounded queue, rejects overload immediately, and provides cooperative cancellation while waiting for ClamD replies. The ClamD client rejects writable and `O_PATH` descriptors, non-regular files and files above the request size budget, probes `VERSIONCOMMANDS`, requires `FILDES`, connects only to `/run/aurea-shield/clamd.sock`, transfers one read-only descriptor using `SCM_RIGHTS`, bounds reply size and maps daemon replies into `ScanVerdict`. Connection establishment remains blocking; CPU, memory and I/O ceilings are not yet enforced per individual request and remain global daemon/systemd controls. ClamAV documents that `FILDES` is supported only over Unix/local sockets and requires descriptor-passing support in the build. The RPM build script now fails unless the generated `clamav-config.h` contains `HAVE_FD_PASSING 1`. There is no path-based fallback. See the [ClamD protocol](https://docs.clamav.net/manual/Usage/ClamdProtocol.html). Do not expose the raw ClamAV socket to third-party apps.
 
 ## 7. Service lifecycle and ordering
 
@@ -152,10 +152,11 @@ The unit definitions are an initial packaged baseline, not a production approval
 4. Complete ELF RUNPATH and shared-library-closure inspection.
 5. Verify the unit directives and sandbox compatibility on Fedora 45.
 6. Add SELinux policy/labels and connect unit activation to AureaOS lifecycle control.
-7. Implement the OS-backed `ScanObjectResolver`, caller authorization and descriptor access-mode validation.
-8. Add asynchronous worker scheduling, cancellation/backpressure, global concurrency/resource enforcement and audit integration.
-9. Build Release 9 and verify `HAVE_FD_PASSING 1`; exercise FILDES against the packaged daemon.
-10. Only then enable services in the KIWI image profile.
+7. Implement the trusted Unix IPC server and construct peer identities exclusively from kernel `SO_PEERCRED`; integrate AureaOS application identity, capabilities and consent into `ScanAuthorizer`.
+8. Add request-priority scheduling, fair per-principal quotas, audit records and lifecycle ownership for registered handles.
+9. Harden connection establishment with a deadline and detect object mutation during the scan.
+10. Build Release 9 and verify `HAVE_FD_PASSING 1`; exercise FILDES against the packaged daemon, then validate cancellation and backpressure under load.
+11. Only then enable services in the KIWI image profile.
 
 
 The service units are packaged but not enabled, no RPM has been installed on the host, and no production scanning/update path is claimed to exist.
