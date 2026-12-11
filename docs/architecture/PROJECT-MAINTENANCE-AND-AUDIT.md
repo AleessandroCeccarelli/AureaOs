@@ -124,14 +124,14 @@ Percorso osservato:
 2. `Aurea-Shell/aurea-shell/src/app.rs` crea `DisplayColorController`, il canale touchpad, `ShellRuntime`, event bus e canale interazioni.
 3. Il thread compositor invoca `CompositorFactory::create` passando display policy, interazioni e ricevitore touchpad.
 4. `components/aurea-desktop/src/compositor_factory.rs` crea e restituisce direttamente il servizio del compositor nativo.
-5. `components/aurea-compositor/src/service.rs` costruisce il server Wayland e applica le preferenze iniziali supportate.
+5. `Aurea-Platform/aurea-compositor/src/service.rs` costruisce il server Wayland e applica le preferenze iniziali supportate.
 6. Il runtime shell riceve eventi e interazioni compositor.
 
 **Limite storico (superato):** la factory avviava un client dimostrativo Welcome. Quel client artificiale è stato eliminato; la factory ora avvia esclusivamente il compositor nativo. Questo non dimostra ancora che Dock, Launcher, Settings o tutte le superfici del desktop siano completati.
 
 ### 5.2 Tastiera e shortcut
-- `components/aurea-compositor/src/compositor/keyboard.rs` inizializza XKB, inoltra gli eventi e filtra shortcut globali.
-- `components/aurea-compositor/src/input/shortcuts/` risolve gli shortcut registrati.
+- `Aurea-Platform/aurea-compositor/src/compositor/keyboard.rs` inizializza XKB, inoltra gli eventi e filtra shortcut globali.
+- `Aurea-Platform/aurea-compositor/src/input/shortcuts/` risolve gli shortcut registrati.
 - Il registry globale risolve `Super + Ctrl + Left/Right` per i workspace, `Super + Ctrl + Up` per Overview e `Super + Ctrl + Down` per App Exposé.
 - Le quattro combinazioni sono filtrate dal compositor prima dell'inoltro al client Wayland; press, repeat e release della combinazione riconosciuta vengono consumati dal filtro tastiera.
 - I cambi workspace usano l'operazione compositor che aggiorna anche il focus; Overview e App Exposé passano dal canale semantico compositor-shell e attivano i rispettivi stati pannello.

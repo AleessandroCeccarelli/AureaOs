@@ -237,8 +237,8 @@ The first implementation is an in-process service core with explicit platform ad
 | `Aurea-APIs/aurea-text-services/src/emoji/` | Canonical catalog data, localized search/ranking, categories, variants and shared recents provider/store. |
 | `Aurea-APIs/aurea-text-services/src/stickers/` | Future sticker catalog, metadata, licensing and selection contracts; implemented only when the catalog is ready. |
 | `Aurea-APIs/aurea-text-services/src/animation/` | Future animation metadata and playback policy; decoding remains in `aurea-media`. |
-| `components/aurea-compositor/src/server/text_insertion.rs` | Calloop request source, bounded admission, focus-generation validation, active text-input lookup and Wayland delivery. |
-| `components/aurea-compositor/src/compositor/text_focus.rs` | Compositor-owned focus generation and focus snapshot; updated by Smithay's `SeatHandler::focus_changed`. |
+| `Aurea-Platform/aurea-compositor/src/server/text_insertion.rs` | Calloop request source, bounded admission, focus-generation validation, active text-input lookup and Wayland delivery. |
+| `Aurea-Platform/aurea-compositor/src/compositor/text_focus.rs` | Compositor-owned focus generation and focus snapshot; updated by Smithay's `SeatHandler::focus_changed`. |
 | `Aurea-Shell/aurea-shell/src/runtime.rs` | Picker presentation and service-client orchestration; it does not own the canonical catalog or final insertion authority. |
 | `Aurea-Shell/aurea-shell/src/emoji_recents_store.rs` | Retired after recents persistence has moved to the shared text-services provider. |
 

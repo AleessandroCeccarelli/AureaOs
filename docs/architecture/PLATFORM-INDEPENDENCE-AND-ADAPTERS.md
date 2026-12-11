@@ -103,7 +103,7 @@ Un fork completo di Smithay o un compositor Wayland interamente proprietario non
 
 **EN**
 
-The compositor uses the AureaOS Smithay compatibility fork, based on Smithay 0.7.0 and pinned to immutable revision `a0dac56eee7ff361dd707c64f987fd7feb24b210`. The exact revision is declared in `components/aurea-compositor/Cargo.toml` and recorded in `Cargo.lock`.
+The compositor uses the AureaOS Smithay compatibility fork, based on Smithay 0.7.0 and pinned to immutable revision `a0dac56eee7ff361dd707c64f987fd7feb24b210`. The exact revision is declared in `Aurea-Platform/aurea-compositor/Cargo.toml` and recorded in `Cargo.lock`.
 
 The fork adds the narrow `TextInputActivation` lifecycle hook to the 0.7 dispatch model. It emits callbacks after committed activation/deactivation and uses an idempotence guard so repeated requests do not create duplicate lifecycle notifications. The exact implementation and maintenance details are in [Smithay 0.7 — Text Input Lifecycle Hook](SMITHAY-TEXT-INPUT-LIFECYCLE-PATCH.md).
 
@@ -111,7 +111,7 @@ Maintain this compatibility seam narrowly. Periodically check official Smithay r
 
 **IT**
 
-Il workspace blocca attualmente Smithay alla versione esatta `=0.7.0` in `components/aurea-compositor/Cargo.toml`. Questo conserva una base nota. Non passare silenziosamente a un ramo di sviluppo non rilasciato e non presumere che le API presenti soltanto in master vengano retroportate in 0.7.
+Il workspace blocca attualmente Smithay alla versione esatta `=0.7.0` in `Aurea-Platform/aurea-compositor/Cargo.toml`. Questo conserva una base nota. Non passare silenziosamente a un ramo di sviluppo non rilasciato e non presumere che le API presenti soltanto in master vengano retroportate in 0.7.
 
 Per una correzione upstream necessaria, seguire questo ciclo:
 - riprodurre il comportamento mancante sulla versione fissata;
@@ -164,7 +164,7 @@ La retroportazione esatta dell'hook lifecycle per Smithay 0.7, la semantica dei 
 Observed in the current repository snapshot / Osservato nello snapshot corrente del repository:
 
 - `smithay = "=0.7.0"` is declared in the compositor manifest; no other workspace manifest was identified as a direct Smithay dependency in the initial manifest review. / `smithay = "=0.7.0"` è dichiarato nel manifest del compositor; nella prima revisione dei manifest non è stato identificato un altro crate del workspace con dipendenza Smithay diretta.
-- Smithay imports and protocol delegation are concentrated in `components/aurea-compositor`, but are spread across compositor, server, DRM, GLES, input and rendering modules. / Gli import Smithay e la delega dei protocolli sono concentrati in `components/aurea-compositor`, ma distribuiti tra moduli compositor, server, DRM, GLES, input e rendering.
+- Smithay imports and protocol delegation are concentrated in `Aurea-Platform/aurea-compositor`, but are spread across compositor, server, DRM, GLES, input and rendering modules. / Gli import Smithay e la delega dei protocolli sono concentrati in `Aurea-Platform/aurea-compositor`, ma distribuiti tra moduli compositor, server, DRM, GLES, input e rendering.
 - `aurea-desktop-api` and `aurea-text-services` are already intended to be technology-independent; this must remain enforced. / `aurea-desktop-api` e `aurea-text-services` sono già concepiti come indipendenti dalla tecnologia; questa proprietà va preservata.
 - The current text-focus tracker explicitly documents the same-resource lifecycle gap. / Il tracker del focus testuale documenta esplicitamente il limite relativo al ciclo di vita della stessa risorsa.
 

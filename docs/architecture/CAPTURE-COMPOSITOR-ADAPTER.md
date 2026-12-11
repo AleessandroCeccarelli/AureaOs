@@ -9,7 +9,7 @@
 
 The compositor is authoritative for the final desktop scene and output geometry. The capture core owns session coordination, bounded frame queues and downstream processing. This adapter connects the two only after a renderer/backend has produced an owned CPU frame.
 
-The active code in `components/aurea-compositor/src/capture.rs` provides `CompositorCapturePublisher`:
+The active code in `Aurea-Platform/aurea-compositor/src/capture.rs` provides `CompositorCapturePublisher`:
 
 - binds to the `CaptureSessionId` carried by one `CaptureFrameInbox`;
 - accepts only already-owned `CaptureFrame` values;
@@ -21,7 +21,7 @@ This is a delivery boundary, not a pixel acquisition implementation. It does not
 
 ## 2. Active renderer constraints
 
-The production display path is Smithay GLES2/EGL with GBM/KMS presentation. `components/aurea-compositor/src/compositor/rendering.rs` prepares the shared AureaOS `RenderScene` and delegates rendering to a `RenderBackend`. The native server path uses `SmithayGlesOutputBackend` and Smithay output presenters.
+The production display path is Smithay GLES2/EGL with GBM/KMS presentation. `Aurea-Platform/aurea-compositor/src/compositor/rendering.rs` prepares the shared AureaOS `RenderScene` and delegates rendering to a `RenderBackend`. The native server path uses `SmithayGlesOutputBackend` and Smithay output presenters.
 
 The presenter owns the swapchain and KMS submission lifecycle. In-flight presentation buffers must remain under Smithay/KMS ownership until their page-flip lifecycle completes. The capture adapter must never retain, map, sample, or repurpose a scanout buffer after it has been submitted for presentation.
 
