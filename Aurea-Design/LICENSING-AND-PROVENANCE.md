@@ -26,6 +26,10 @@ The repository GPL license does not override or relicense third-party material.
 - Cursor artwork: `cursors/LICENSE.md`.
 - Original sound library: `resources/sounds/source/approved-library/LICENSE.md`.
 
+## Asset inventory
+
+The collection-level [Asset Register](ASSET-REGISTER.md) records canonical locations, known origins and licenses, provenance gaps, generation status and release-review requirements. The register is an index, not a substitute for the original upstream notices or a per-file license determination.
+
 ## File headers
 
 New AureaOS-authored Markdown and text documentation should begin with:
