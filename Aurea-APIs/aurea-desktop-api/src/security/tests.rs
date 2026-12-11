@@ -215,9 +215,12 @@ fn threat_intelligence_generation_validates_version_and_expiry() {
     assert!(generation.is_valid_at(199));
     assert!(!generation.is_valid_at(200));
 }
+
 #[test]
 fn threat_intelligence_indicator_ids_are_bounded_and_canonical() {
-    use super::{ThreatIntelIndicatorId, ThreatIntelLookupError, MAX_THREAT_INTEL_INDICATOR_ID_BYTES};
+    use super::{
+        ThreatIntelIndicatorId, ThreatIntelLookupError, MAX_THREAT_INTEL_INDICATOR_ID_BYTES,
+    };
 
     assert_eq!(
         ThreatIntelIndicatorId::new("clamav:sha256:1234")
@@ -242,9 +245,7 @@ fn threat_intelligence_indicator_ids_are_bounded_and_canonical() {
 
 #[test]
 fn threat_intelligence_lookup_states_keep_no_match_distinct_from_unavailable() {
-    use super::{
-        ThreatIntelGeneration, ThreatIntelLookupResult, ThreatIntelSourceId,
-    };
+    use super::{ThreatIntelGeneration, ThreatIntelLookupResult, ThreatIntelSourceId};
 
     let source = ThreatIntelSourceId::new("clamav.talos").expect("valid source");
     let generation =
