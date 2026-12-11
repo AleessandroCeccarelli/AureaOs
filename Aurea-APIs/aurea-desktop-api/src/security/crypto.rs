@@ -93,9 +93,7 @@ impl EncryptionContext {
     /// The encryption adapter must authenticate these exact bytes and must
     /// reject a key whose registered scope/purpose differs from this context.
     pub fn associated_data(&self) -> Vec<u8> {
-        let mut output = Vec::with_capacity(
-            self.service_id.len() + self.record_id.len() + 32,
-        );
+        let mut output = Vec::with_capacity(self.service_id.len() + self.record_id.len() + 32);
         output.extend_from_slice(b"AUREA-AEAD\0");
         output.extend_from_slice(&1_u16.to_be_bytes());
         push_field(&mut output, self.service_id.as_bytes());

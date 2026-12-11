@@ -79,8 +79,14 @@ fn associated_data_binds_key_purpose_and_schema_version() {
     )
     .expect("valid context");
 
-    assert_ne!(context().associated_data(), changed_purpose.associated_data());
-    assert_ne!(context().associated_data(), changed_version.associated_data());
+    assert_ne!(
+        context().associated_data(),
+        changed_purpose.associated_data()
+    );
+    assert_ne!(
+        context().associated_data(),
+        changed_version.associated_data()
+    );
 }
 
 #[test]
