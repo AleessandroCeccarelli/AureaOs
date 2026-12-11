@@ -89,7 +89,45 @@ Interface: `org.aureaos.PermissionBroker1`.
 
 The permission broker is the only authority for grant creation and revocation. An authenticated notification adapter now demonstrates the intended enforcement pattern: it receives the opaque verified caller context, checks the current `notifications` grant at operation time, and only then delegates to the notification backend. The backend must still enforce notification ownership, producer scoping and rate limits. The same pattern is now represented for window management: the adapter checks the current `window-management` grant before delegation, while the compositor remains responsible for window ownership and focus policy. The shared Rust API now defines `CapabilityRequest`, `PermissionDecision`, `PermissionGrantRecord` and the `PermissionBroker` provider boundary, including an operation-time active-grant check that re-evaluates policy and authoritative storage. The caller context is represented by `AuthenticatedApplication`, whose constructor is restricted to the API crate so ordinary application code cannot manufacture an authenticated identity. This is a type-level boundary only: the OS-backed bus credential provider, process metadata resolver and D-Bus adapter have not yet been implemented. A caller cannot create a grant by constructing a `PermissionGrant` value locally or by editing its manifest. Persistent grants are bound to an application identity and user profile; session grants expire at logout. The broker contract now exposes an authenticated session-end cleanup operation that removes only the calling application's grants for its verified session; persistent grants are preserved. The real logind/systemd session lifecycle signal is not yet connected. Grant records carry creation, optional expiry and revocation timestamps. Session-scoped records are bound to their originating session; persistent records have no session binding. The shared API defines an application-scoped `GrantRepository` boundary for listing, finding, storing, revoking and checking grants, but no concrete durable store, clock/ID generator, user consent surface, D-Bus adapter or operation-time authorization hook is implemented. The orchestration service is not instantiated by a running system daemon. Sensitive grants require an AureaOS-owned consent surface.
 
-## 8. Error names
+
+
+## 8. Aurea Intelligence application API
+
+Public application interface: `org.aureaos.Intelligence1`.
+
+Bus name: `org.aureaos.Intelligence1`.
+
+Object path: `/org/aureaos/Intelligence1`.
+
+This is an ordinary application-to-service session-bus interface. It is not the privileged host-to-system broker and must not expose system-control methods.
+
+| Method / signal | Input | Output | Capability |
+|---|---|---|---|
+| `GetCapabilities` | none | supported task IDs, limits and provider availability metadata | authenticated app identity |
+| `SubmitRequest` | request ID, task, purpose, typed input, optional provider preference, timeout and output limit | accepted, consent-required or typed error | `ai-inference` |
+| `CancelRequest` | request ID | cancelled/not-found | owner of request |
+| `RequestEvent` signal | request ID, event kind, bounded text chunk or typed error | none | owner of request |
+
+The service derives the application identity from the D-Bus message sender and trusted OS installation/process metadata. It ignores any application ID supplied inside the payload for authorization. Every request is checked against the installed manifest, current `ai-inference` grant, user/session binding, policy, rate limits and payload bounds. Remote-provider processing is a separate authorization decision; a local provider must remain usable without a remote-processing grant. User-visible disclosure must identify the provider and remote destination before personal data is transmitted.
+
+### App-owned action and context interface
+
+An application that declares `AiActionProvider` exposes `org.aureaos.AI.Application1` on its own authenticated application bus connection at the documented AI object path. The system resolves that app endpoint from the verified installed application identity; it never trusts a bus name or object path supplied by another application.
+
+| Method | Input | Output | Capability / rule |
+|---|---|---|---|
+| `InvokeAction` | invocation ID, action ID, typed bounded arguments | completed, interaction-required or rejected | app-owned action; app revalidates user intent and its own permissions |
+| `QueryContext` | provider ID, entity type, bounded query, result limit | typed entity records | app-owned context provider; exact user-authorized scope required |
+
+The AI host validates all method arguments against the manifest schema before dispatch. The application validates them again before execution. High-impact actions require confirmation in the owning app/system flow; model output is never a confirmation. The app cannot register new capabilities or alter its installed manifest at runtime. Descriptor changes require a validated manifest update and renewed permission review where the data flow or risk changes.
+
+### Privileged host-to-system boundary
+
+The public `org.aureaos.Intelligence1` interface is deliberately distinct from the host's privileged system-control channel. The host-to-broker interface must use a separately protected local endpoint with dedicated service identity, kernel peer authentication and SELinux allow-listing as defined in [Aurea AI Privileged Interface Security](AUREA-AI-PRIVILEGED-INTERFACE-SECURITY.md). Do not expose the privileged broker on the ordinary application session bus and do not reuse `org.aureaos.Desktop1` as a privileged shortcut.
+
+The public application interface must not provide arbitrary shell execution, raw screen capture, ambient microphone access, Wallet/credential access, provider credentials or direct OS-control methods. System control remains a separate capability flow with its own broker authorization and user consent.
+
+## 9. Error names
 
 The first implementation should provide stable errors:
 
@@ -103,7 +141,7 @@ The first implementation should provide stable errors:
 
 Error messages must not disclose secrets, private credential metadata or another application's identity.
 
-## 9. Implementation sequence
+## 10. Implementation sequence
 
 1. Implement a shared D-Bus service bootstrap and interface registration.
 2. Implement trusted caller identity resolution from bus credentials and OS application metadata.
@@ -111,6 +149,7 @@ Error messages must not disclose secrets, private credential metadata or another
 4. Implement Notifications and Appearance read APIs.
 5. Connect Window Manager requests to compositor-owned window state.
 6. Implement browser-only passkey mediation after the browser trust channel and origin validation are defined.
-7. Add service activation, lifecycle recovery, audit events and conformance tests.
+7. Implement the public Aurea Intelligence application API separately from its privileged host-to-system broker.
+8. Add service activation, lifecycle recovery, audit events and conformance tests.
 
 This document defines the first interface contract. It does not claim that any D-Bus name, object, method or service is currently available at runtime.
