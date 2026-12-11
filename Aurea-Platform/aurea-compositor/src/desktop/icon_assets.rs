@@ -5,12 +5,18 @@
 
 //! Maps desktop model entries to approved, pre-rasterized icon assets.
 
-use aurea_desktop_api::desktop::{DesktopItem, DesktopItemKind, DesktopTrashState};
-use aurea_desktop_api::desktop_interaction::PowerAction;
-
 use crate::render::shm_buffer::{ShmBufferError, ShmBufferSnapshot};
 
-use super::DesktopTheme;
+mod applications;
+mod controls;
+mod items;
+
+pub(crate) use applications::{aurea_launcher_mark_asset, aurea_terminal_application_symbol_asset};
+pub(crate) use controls::{
+    colosseum_launcher_relief_asset, desktop_context_menu_asset, fluent_settings_symbol_asset,
+    launcher_power_action_asset, power_confirmation_symbol_asset,
+};
+pub(crate) use items::desktop_icon_asset;
 
 /// Stable identity for one rasterized desktop artwork variant.
 ///
@@ -76,244 +82,6 @@ impl DesktopIconAssetDescriptor {
         )?;
         Ok((self.key, snapshot))
     }
-}
-
-/// Resolves the pre-rasterized desktop context-menu artwork for the active theme.
-pub(crate) fn desktop_context_menu_asset(theme: DesktopTheme) -> DesktopIconAssetDescriptor {
-    let (theme_name, asset_id) = match theme {
-        DesktopTheme::Light => ("light", "system:context-menu:light"),
-        DesktopTheme::Dark => ("dark", "system:context-menu:dark"),
-    };
-
-    DesktopIconAssetDescriptor {
-        key: DesktopIconTextureKey {
-            asset_id,
-            revision: 1,
-            pixel_size: 256,
-        },
-        relative_path: format!("icons/generated/context-menu/context-menu-{theme_name}-256.rgba"),
-    }
-}
-
-/// Resolves the approved Aurea Terminal symbol variant for theme and output density.
-pub(crate) fn aurea_terminal_application_symbol_asset(
-    theme: DesktopTheme,
-    output_scale: f64,
-) -> DesktopIconAssetDescriptor {
-    let pixel_size = DesktopIconRasterSize::for_scale(output_scale).pixels();
-    let (theme_name, asset_id) = match theme {
-        DesktopTheme::Light => ("light", "application:aurea-terminal:symbol:light"),
-        DesktopTheme::Dark => ("dark", "application:aurea-terminal:symbol:dark"),
-    };
-    DesktopIconAssetDescriptor {
-        key: DesktopIconTextureKey {
-            asset_id,
-            revision: 4,
-            pixel_size,
-        },
-        relative_path: format!(
-            "icons/generated/applications/aurea-terminal-symbol-{theme_name}-{pixel_size}.rgba"
-        ),
-    }
-}
-
-/// Resolves the original AureaOS launcher mark at the density required by an output.
-pub(crate) fn aurea_launcher_mark_asset(output_scale: f64) -> DesktopIconAssetDescriptor {
-    let pixel_size = match output_scale {
-        scale if !scale.is_finite() || scale <= 1.0 => 96,
-        scale if scale <= 1.5 => 128,
-        scale if scale <= 2.0 => 192,
-        _ => 256,
-    };
-    DesktopIconAssetDescriptor {
-        key: DesktopIconTextureKey {
-            asset_id: "system:aureaos-launcher-mark",
-            revision: 1,
-            pixel_size,
-        },
-        relative_path: format!(
-            "icons/generated/launcher/aureaos-launcher-symbol-{pixel_size}.rgba"
-        ),
-    }
-}
-
-/// Resolves the Fluent System Settings symbol at the density required by an output.
-pub(crate) fn fluent_settings_symbol_asset(
-    theme: DesktopTheme,
-    output_scale: f64,
-) -> DesktopIconAssetDescriptor {
-    let (theme_name, asset_id) = match theme {
-        DesktopTheme::Light => ("light", "system:settings-symbol:light"),
-        DesktopTheme::Dark => ("dark", "system:settings-symbol:dark"),
-    };
-    let pixel_size = match output_scale {
-        scale if !scale.is_finite() || scale <= 1.0 => 24,
-        scale if scale <= 1.5 => 36,
-        scale if scale <= 2.0 => 48,
-        _ => 72,
-    };
-    DesktopIconAssetDescriptor {
-        key: DesktopIconTextureKey {
-            asset_id,
-            revision: 1,
-            pixel_size,
-        },
-        relative_path: format!(
-            "symbols/generated/settings/settings-regular-{theme_name}-{pixel_size}.rgba"
-        ),
-    }
-}
-
-/// Resolves one language-neutral Launcher power symbol for theme and output density.
-pub(crate) fn launcher_power_action_asset(
-    action: PowerAction,
-    theme: DesktopTheme,
-    output_scale: f64,
-) -> DesktopIconAssetDescriptor {
-    let (theme_name, asset_theme) = match theme {
-        DesktopTheme::Light => ("light", "light"),
-        DesktopTheme::Dark => ("dark", "dark"),
-    };
-    let action_name = action_name(action);
-    let asset_id = match (action, asset_theme) {
-        (PowerAction::Shutdown, "light") => "system:launcher-power:shutdown:light",
-        (PowerAction::Shutdown, "dark") => "system:launcher-power:shutdown:dark",
-        (PowerAction::Restart, "light") => "system:launcher-power:restart:light",
-        (PowerAction::Restart, "dark") => "system:launcher-power:restart:dark",
-        (PowerAction::Suspend, "light") => "system:launcher-power:suspend:light",
-        (PowerAction::Suspend, "dark") => "system:launcher-power:suspend:dark",
-        _ => unreachable!("theme mapping is exhaustive"),
-    };
-    let pixel_size = match output_scale {
-        scale if !scale.is_finite() || scale <= 1.0 => 96,
-        scale if scale <= 1.5 => 144,
-        scale if scale <= 2.0 => 192,
-        _ => 288,
-    };
-    DesktopIconAssetDescriptor {
-        key: DesktopIconTextureKey {
-            asset_id,
-            revision: 1,
-            pixel_size,
-        },
-        relative_path: format!(
-            "symbols/generated/launcher-power-actions/launcher-power-{action_name}-{theme_name}-{pixel_size}.rgba"
-        ),
-    }
-}
-
-/// Resolves the large, unlabeled Fluent glyph used by the power confirmation surface.
-pub(crate) fn power_confirmation_symbol_asset(
-    action: PowerAction,
-    theme: DesktopTheme,
-) -> DesktopIconAssetDescriptor {
-    let theme_name = match theme {
-        DesktopTheme::Light => "light",
-        DesktopTheme::Dark => "dark",
-    };
-    let action_name = action_name(action);
-    let asset_id = match (action, theme) {
-        (PowerAction::Shutdown, DesktopTheme::Light) => {
-            "system:power-confirmation-symbol:shutdown:light"
-        }
-        (PowerAction::Shutdown, DesktopTheme::Dark) => {
-            "system:power-confirmation-symbol:shutdown:dark"
-        }
-        (PowerAction::Restart, DesktopTheme::Light) => {
-            "system:power-confirmation-symbol:restart:light"
-        }
-        (PowerAction::Restart, DesktopTheme::Dark) => {
-            "system:power-confirmation-symbol:restart:dark"
-        }
-        (PowerAction::Suspend, DesktopTheme::Light) => {
-            "system:power-confirmation-symbol:suspend:light"
-        }
-        (PowerAction::Suspend, DesktopTheme::Dark) => {
-            "system:power-confirmation-symbol:suspend:dark"
-        }
-    };
-    DesktopIconAssetDescriptor {
-        key: DesktopIconTextureKey {
-            asset_id,
-            revision: 1,
-            pixel_size: 192,
-        },
-        relative_path: format!(
-            "symbols/generated/launcher-power-actions/confirmation-{action_name}-{theme_name}-192.rgba"
-        ),
-    }
-}
-
-const fn action_name(action: PowerAction) -> &'static str {
-    match action {
-        PowerAction::Shutdown => "shutdown",
-        PowerAction::Restart => "restart",
-        PowerAction::Suspend => "suspend",
-    }
-}
-
-/// Resolves the low-relief Colosseum artwork for the Launcher surface.
-pub(crate) fn colosseum_launcher_relief_asset(theme: DesktopTheme) -> DesktopIconAssetDescriptor {
-    let (theme_name, asset_id) = match theme {
-        DesktopTheme::Light => ("light", "system:colosseum-launcher-relief:light"),
-        DesktopTheme::Dark => ("dark", "system:colosseum-launcher-relief:dark"),
-    };
-    DesktopIconAssetDescriptor {
-        key: DesktopIconTextureKey {
-            asset_id,
-            revision: 1,
-            pixel_size: 256,
-        },
-        relative_path: format!(
-            "illustrations/generated/colosseum-launcher/colosseum-relief-{theme_name}-256.rgba"
-        ),
-    }
-}
-
-/// Resolves the approved Trash artwork for the current appearance and contents.
-///
-/// Other item kinds deliberately return no asset until their canonical artwork
-/// has been approved and added to the generated asset pipeline.
-pub(crate) fn desktop_icon_asset(
-    item: &DesktopItem,
-    theme: DesktopTheme,
-    trash_contents: DesktopTrashState,
-    output_scale: f64,
-) -> Option<DesktopIconAssetDescriptor> {
-    if !matches!(item.kind(), DesktopItemKind::Trash) {
-        return None;
-    }
-
-    let (theme_name, state_name, asset_id) = match (theme, trash_contents) {
-        (DesktopTheme::Light, DesktopTrashState::Empty) => {
-            ("light", "empty", "system:trash:light:empty")
-        }
-        (DesktopTheme::Light, DesktopTrashState::PartiallyFull) => {
-            ("light", "half", "system:trash:light:half")
-        }
-        (DesktopTheme::Light, DesktopTrashState::Full) => {
-            ("light", "full", "system:trash:light:full")
-        }
-        (DesktopTheme::Dark, DesktopTrashState::Empty) => {
-            ("dark", "empty", "system:trash:dark:empty")
-        }
-        (DesktopTheme::Dark, DesktopTrashState::PartiallyFull) => {
-            ("dark", "half", "system:trash:dark:half")
-        }
-        (DesktopTheme::Dark, DesktopTrashState::Full) => ("dark", "full", "system:trash:dark:full"),
-    };
-
-    let pixel_size = DesktopIconRasterSize::for_scale(output_scale).pixels();
-    Some(DesktopIconAssetDescriptor {
-        key: DesktopIconTextureKey {
-            asset_id,
-            revision: 1,
-            pixel_size,
-        },
-        relative_path: format!(
-            "icons/generated/trash/trash-{theme_name}-{state_name}-{pixel_size}.rgba"
-        ),
-    })
 }
 
 #[cfg(test)]
@@ -521,3 +289,4 @@ mod tests {
         assert!(asset.snapshot(&[0; 4]).is_err());
     }
 }
+
