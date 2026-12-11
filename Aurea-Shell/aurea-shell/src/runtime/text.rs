@@ -7,6 +7,7 @@
 
 use super::*;
 
+impl ShellRuntime {
     pub(crate) fn attach_text_services(&mut self, services: TextServices) {
         self.text_services = services;
         if let Some(controller) = &self.emoji_recents_controller {
@@ -101,8 +102,4 @@ use super::*;
         }
         self.pending_text_insertions = pending;
     }
-
-    /// Applies shell-owned state changes and retains presentation actions.
-    ///
-    /// Workspace changes arrive with the compositor's authoritative index,
-    /// regardless of whether a gesture or keyboard shortcut initiated them.
+}
