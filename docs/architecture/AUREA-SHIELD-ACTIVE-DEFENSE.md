@@ -1,0 +1,183 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# Aurea Shield — Active Defense and Incident Containment
+
+- Status: proposed architecture; no runtime detection or automatic containment is claimed as implemented.
+- Date: 2026-12-11.
+- Platform target: AureaOS Roma, Fedora Linux 45.
+- Implementation language: Rust for AureaOS-owned components.
+- Parent: [Aurea Security Architecture](AUREA-SECURITY-ARCHITECTURE.md).
+
+## 1. Purpose
+
+Aurea Shield is the proposed system-wide defensive capability for detecting suspicious activity, reducing exposure, containing confirmed threats and informing the authorized user or administrator.
+
+The goal is not to promise that AureaOS is unbreakable. The goal is to make compromise harder, limit the blast radius, preserve evidence and support safe recovery.
+
+"Stealth" must not mean hiding activity from the device owner, administrator or legitimate security tooling. The user-facing product concept is transparent active protection. Emergency containment is called **Lockdown**.
+
+## 2. Non-negotiable safety properties
+
+- Never terminate the whole desktop or power off the machine merely because one heuristic fires.
+- Never let an untrusted process trigger arbitrary system-wide shutdown, data destruction or permanent denial of service.
+- Prefer the narrowest effective containment target: operation, capability, process, application, user session, service, then host.
+- Keep emergency controls and the notification path outside the trust domain of the process being contained.
+- Do not destroy evidence. Preserve bounded, access-controlled incident records and relevant audit events.
+- Do not expose secrets, document contents, clipboard payloads, credentials or private keys in alerts or telemetry.
+- Do not silently downgrade SELinux, sandboxing, encryption or authorization when a control is unavailable.
+- Critical-use profiles must define which operations can be interrupted and which require operator confirmation.
+- Every automatic response must be attributable, time-bounded where possible, reversible where safe, and recorded.
+- The security engine itself must have a small attack surface, strict resource limits and a separately reviewed privilege boundary.
+
+## 3. Threat signals
+
+Detection combines independent evidence. A single weak signal should normally increase observation rather than trigger host-wide Lockdown.
+
+Potential signal classes:
+
+1. **Identity and authorization:** repeated denied privileged requests, spoofed caller identity, invalid service credentials, unexpected grant changes or attempts to bypass the permission broker.
+2. **Privilege and process behavior:** unexpected privilege transitions, execution from untrusted writable locations, suspicious child-process trees, unauthorized debugging/injection attempts and unexpected capability use.
+3. **Protected data access:** unusual bulk reads, access to credential/key interfaces outside policy, attempts to read another user's protected data, or unexpected access to sensitive stores.
+4. **Persistence and integrity:** unauthorized changes to protected executables, service units, security policy, boot configuration, update metadata or trusted application manifests.
+5. **Network behavior:** unexpected listeners, unusual outbound destinations or volumes, policy violations and attempts to disable security telemetry.
+6. **Security-control health:** SELinux enforcement disabled, audit pipeline unavailable, security service tampering, clock anomalies affecting trust decisions, or failed integrity verification.
+
+Signals must carry source, timestamp, subject identity, confidence, severity and evidence references. They must be bounded and validated as untrusted input. Avoid relying on process names or user-supplied application IDs as identity proof.
+
+## 4. Response levels
+
+| Level | Meaning | Default response |
+|---|---|---|
+| Observe | Weak or isolated anomaly | Record minimal event, correlate and continue |
+| Warn | Credible suspicious activity without confirmed compromise | Persistent warning; offer safe next steps |
+| Restrict | High-confidence policy violation or repeated suspicious behavior | Deny the requested operation, revoke affected capability and constrain the process |
+| Contain | Confirmed or strongly evidenced compromise of an application/session | Freeze or terminate the affected process when safe, revoke session grants, isolate its data access and block new sensitive operations |
+| Lockdown | Host security boundary or privileged security service is compromised | Enter restricted recovery state, stop sensitive services, protect key operations and apply pre-approved network isolation policy |
+
+The policy engine must distinguish confidence from impact. A low-confidence event with high potential impact can require immediate denial of that specific operation while additional evidence is collected; it does not automatically justify taking down the host.
+
+## 5. Lockdown behavior
+
+Lockdown is a controlled state transition, not a panic routine.
+
+Possible actions, selected by a signed and locally enforced policy:
+- deny new sensitive operations;
+- revoke or suspend affected application and session grants;
+- suspend key release and credential-vault operations if their trust boundary is uncertain;
+- isolate the affected process or session using OS-enforced controls;
+- stop or restart compromised non-critical services from verified binaries;
+- restrict network egress or disconnect selected interfaces when the incident policy and operational context permit;
+- preserve audit records and collect a bounded forensic snapshot;
+- display a trusted, persistent security banner with incident reference, affected scope, time, actions taken and recovery instructions.
+
+Lockdown must not erase files, rotate or destroy keys blindly, wipe the machine, or close all applications as a generic reaction. If the integrity of the notification compositor is uncertain, provide an independent trusted notification path or require an administrator-visible recovery console. Never trust a banner rendered by the suspected compromised application.
+
+## 6. User and operator experience
+
+The notification must distinguish:
+- suspicious activity detected;
+- an operation blocked;
+- an application isolated;
+- a session restricted;
+- system Lockdown activated.
+
+Never state "someone is stealing your data" unless evidence supports that conclusion. Prefer precise language such as "Aurea Shield blocked an unauthorized attempt to access the credential vault."
+
+The banner must not reveal sensitive paths, usernames, document names, security rules or forensic details to an attacker who may be watching the screen. Detailed incident information belongs in an authenticated Security Center for authorized users and administrators.
+
+Provide an incident identifier, current protection state, timestamp, containment scope and next safe action. A user must not be asked to approve a suspicious operation merely to dismiss the warning.
+
+## 7. Critical environments and policy profiles
+
+AureaOS must support centrally managed policy profiles for education, healthcare, transport and financial environments, without hard-coding assumptions about those sectors.
+
+Profiles must define:
+- protected data classes and services;
+- permitted applications and capabilities;
+- response thresholds and automatic actions;
+- network isolation rules;
+- operator approval and break-glass procedures;
+- audit retention, export and privacy constraints;
+- recovery and continuity requirements.
+
+For safety-critical workflows, avoid indiscriminate desktop shutdown or network disconnection. A containment action must consider operational safety and be designed with the organization's security and safety owners. A break-glass path must be strongly authenticated, narrowly scoped, time-limited and audited; it must not become a general bypass.
+
+## 8. Technical architecture
+
+Target modules, not yet implemented:
+
+- `aurea-security`: cryptographic and key-provider adapters; no detection policy or UI.
+- `aurea-shield-core`: normalized security events, correlation, severity/confidence model and deterministic response planning.
+- `aurea-shield-platform`: Fedora/Linux adapters for audit, process identity, SELinux state, systemd and supported kernel security facilities.
+- `aurea-shield-policy`: signed, versioned policy loading, validation and profile selection.
+- `aurea-shield-response`: narrow, authenticated containment actions with authorization and rollback/recovery contracts.
+- Shell Security Center: trusted presentation and administrator workflows; UI never grants itself authority.
+
+Do not create all crates up front. Start with contracts and one real event source, then add a component only when its boundary and consumer are proven.
+
+### Linux enforcement layers
+
+- SELinux enforcing remains the mandatory MAC baseline.
+- systemd service sandboxing applies the strongest compatible restrictions per unit, including privilege, filesystem, device, syscall and resource controls.
+- seccomp reduces reachable syscall surface for services and applications.
+- Landlock adds per-process self-restriction where the running kernel supports the required ABI.
+- Linux Audit records security-relevant events; access to audit and tracing data is restricted.
+- Kernel tracepoints/eBPF may be an optional, version-gated telemetry source, not a mandatory dependency for boot or basic protection. BTF/internal kernel structure dependence must not become a stable policy interface.
+- Secure Boot, measured boot, firmware trust, kernel integrity and update authenticity remain separate platform assurance workstreams.
+
+A missing optional sensor reduces visibility and must be reported. A missing mandatory enforcement control must fail closed for the protected service rather than silently pretending protection is active.
+
+## 9. Anti-abuse and resilience
+
+An attacker may deliberately generate alerts to cause denial of service. Therefore:
+- apply per-source rate limits, deduplication and bounded queues;
+- separate event ingestion from response execution;
+- require corroboration for broad containment;
+- use fixed, reviewed response policies rather than executing commands supplied by events;
+- authenticate every privileged response request;
+- prevent ordinary applications from forging events or clearing incident records;
+- protect policy and audit storage from the processes being monitored;
+- define safe behavior when the detector, audit pipeline, policy store or notification service is unavailable;
+- test CPU, memory, disk and event-flood exhaustion.
+
+The detector must not be able to arbitrarily kill unrelated processes. The response service accepts typed actions and validates scope, policy and caller identity.
+
+## 10. Incident lifecycle
+
+Follow a complete lifecycle: prepare and protect; detect and analyze; contain; eradicate; recover; and learn. Automated containment complements, rather than replaces, authorized incident handlers. This aligns with NIST SP 800-61 Rev. 3 incident-response guidance.
+
+Recovery requires trusted policy and binaries, verification of the affected boundary, credential/key rotation when exposure is plausible, and explicit reauthorization. Do not automatically return to normal merely because the suspicious process exited.
+
+## 11. Implementation roadmap
+
+1. Define event, incident, severity, confidence and response-plan contracts in Rust.
+2. Reuse existing application identity, permission broker and security audit foundations; do not create a second identity system.
+3. Implement read-only health/status collection for SELinux, systemd sandboxing and audit pipeline.
+4. Add one narrowly scoped, real Linux event source and test event provenance, malformed input, overload and loss.
+5. Implement policy evaluation in observe-only mode; compare detections with known benign workloads.
+6. Add a trusted notification contract and Security Center presentation.
+7. Implement one reversible containment action for a disposable test process, with operation-time authorization and audit.
+8. Add session/application isolation and recovery contracts.
+9. Add Lockdown only after threat modeling, administrator policy, anti-abuse testing and critical-workload safety review.
+10. Validate on physical hardware and supported Fedora kernels; document detection coverage and blind spots.
+
+## 12. Verification gates and claims
+
+Aurea Shield is not production-ready until it has:
+- threat-model and abuse-case review;
+- tests for false positives, event floods, detector failure and forged events;
+- authorization and revocation tests for every response action;
+- proof that alerts and audit records do not leak secrets;
+- containment and recovery tests on real processes and sessions;
+- compatibility tests across supported kernels and hardware;
+- documented detection coverage, blind spots, response latency and operational limits;
+- independent security review and incident-response exercises.
+
+No claim of antivirus/EDR equivalence, complete malware detection, attack attribution, or guaranteed prevention may be made without evidence.
+
+## 13. References
+
+- Linux kernel Landlock documentation: https://docs.kernel.org/userspace-api/landlock.html
+- Linux kernel Landlock audit and tracing: https://docs.kernel.org/admin-guide/LSM/landlock.html
+- systemd execution and sandboxing controls: https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html
+- NIST SP 800-61 Rev. 3, Incident Response Recommendations and Considerations for Cybersecurity Risk Management: https://csrc.nist.gov/pubs/sp/800/61/r3/final
