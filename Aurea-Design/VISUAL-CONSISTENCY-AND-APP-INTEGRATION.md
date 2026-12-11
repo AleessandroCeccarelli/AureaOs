@@ -23,7 +23,7 @@ This is a product requirement, not merely a recommendation for new screens.
 
 | Responsibility | Canonical owner | Must not be duplicated by |
 |---|---|---|
-| Visual values, semantic colors, CSS typography/spacing/radii/material tokens | `Aurea-Design/design-system/tokens/index.css` | Applications, shell or compositor private palettes |
+| Visual values, semantic colors, typography/spacing/radii/materials, motion durations and easing tokens | `Aurea-Design/design-system/tokens/index.css` | Applications, shell or compositor private palettes |
 | Component anatomy, state behavior and accessibility | `Aurea-Design/design-system/components/` and `patterns/` | Per-app copies of common controls |
 | Desktop composition and system-surface behavior | `Aurea-Design/DESKTOP-EXPERIENCE-SPEC.md` | Application-owned imitations of launcher, dock, notifications or system chrome |
 | Application conventions and command placement | `Aurea-Design/APP-DESIGN-GUIDELINES.md` | App-specific menu systems for shared commands |
@@ -95,14 +95,14 @@ Compatibility must be honest and progressive. Missing a shared native component 
 
 The repository already has a strong foundation: a canonical CSS token file, a renderer-independent appearance API, semantic color/form roles, a native Human Interfaces resolver, application appearance documentation and reusable component specifications.
 
-The source review also found concrete divergence that must be resolved before claiming one visual source of truth:
+The source review identified initial duplication; the first code-refactoring pass has now routed the desktop surface, Dock, Launcher/panel artwork, Aurea Terminal chrome and Dock/Launcher transitions through shared semantic contracts. Remaining renderer artwork and full runtime appearance publication are still open:
 
 | Area | Observed source state | Required direction |
 |---|---|---|
-| Aurea Terminal | `Aurea-Terminal/aurea-terminal-wayland/src/theme.rs` defines a separate Light/Dark palette with hard-coded window, titlebar, toolbar, tab, border, text and accent values; its own `WindowMaterials` includes a private radius. | Keep terminal-content colors (terminal canvas, ANSI colors, cursor/selection) as a deliberate app-specific content palette, but derive window chrome, controls, typography, geometry, elevation and theme/accessibility behavior from shared Human Interfaces roles. |
-| Compositor desktop | `Aurea-Platform/aurea-compositor/src/desktop/theme.rs` hard-codes desktop RGB values already represented by `--aurea-surface-desktop`. | Resolve the canonical semantic role or a shared native token adapter; remove duplicate literals. |
-| Shell Dock | `Aurea-Shell/aurea-shell/src/desktop/dock/appearance.rs` defines its own surface, text, border, radius and opacity values while the canonical token file already defines dock surface roles. | Keep only Dock-specific layout geometry here. Resolve shared color/material/shape values from the central appearance contract and retain contrast adaptation as behavior, not a second palette. |
-| Native token resolver | `components/aurea-human-interfaces/src/theme.rs` parses the canonical CSS file for native color roles. | Preserve as a central adapter; extend only with explicit semantic roles and robust material/geometry resolution where needed. |
+| Aurea Terminal | Window chrome, controls, tab surfaces, text/accent roles and `WindowMaterials` now resolve from Human Interfaces. Terminal canvas, cursor/selection and ANSI colors remain intentionally application-owned. | Preserve the domain-specific terminal canvas palette; consume shared system roles for all window chrome, controls, materials and motion. |
+| Compositor desktop | Desktop Light/Dark surface now resolves `DesktopSurface` through the native Human Interfaces adapter. Launcher and Dock shadows resolve shared elevation roles; panel and Launcher artwork now uses semantic surface, text, accent, focus and status roles. | Continue replacing remaining renderer-local artwork literals and implement actual blur/material rendering from the shared recipes. |
+| Shell Dock | Surface, text, border, opacity and radius now resolve from the shared Dock material and semantic roles. Contrast adaptation remains a behavior applied over wallpaper samples. | Keep only Dock-specific geometry and behavior in Shell; consume shared material/elevation roles for all visual values. |
+| Native token resolver | `components/aurea-human-interfaces/src/theme.rs` resolves canonical colors, materials, shadows, radii and motion durations/easing from CSS tokens. | Keep all native renderers on this adapter; extend it only with explicit semantic roles and robust parsing. |
 | Desktop API | `Aurea-APIs/aurea-desktop-api/src/appearance.rs` exposes theme, palette, form and accessibility roles. | Treat it as the stable renderer-independent contract; evolve it centrally rather than adding app-private appearance contracts. |
 
 These are source-level findings, not claims that the current desktop has failed visually. They identify parallel definitions that can drift as the product evolves.
@@ -113,7 +113,7 @@ These are source-level findings, not claims that the current desktop has failed 
 2. **Complete semantic contract:** compare CSS tokens with Desktop API roles and native material/geometry resolvers. Add missing roles centrally; do not expose raw CSS parsing to applications.
 3. **Unify shell and compositor:** remove duplicated desktop/Dock/window/panel palette values and route them through the shared semantic contract.
 4. **Unify first-party apps:** start with Aurea Terminal, then Settings, Fides, Quaero, Wallet, Store and Time. Preserve domain-specific content palettes only where they are intentional and documented.
-5. **Unify behavior:** shared components, menus, keyboard shortcuts, focus, hover/pressed/disabled/loading/error states, motion and accessibility.
+5. **Unify behavior:** shared components, menus, keyboard shortcuts, focus, hover/pressed/disabled/loading/error states, motion and accessibility. Motion roles and cubic-bezier curves are resolved centrally; reduced motion removes transition time without changing the resulting state.
 6. **Define app conformance:** provide a concise integration guide and reference examples for new first-party and compatible third-party applications.
 7. **Review visual output:** create comparable Light/Dark reference surfaces and only later validate on real hardware. Source refactoring and visual acceptance are separate completion gates.
 
