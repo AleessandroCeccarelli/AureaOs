@@ -47,7 +47,7 @@ Use `SemanticColorRole::token_name()` to identify the canonical Human Interfaces
 | Subtle selection / hover | `SoftAccent` |
 | Keyboard focus | `Focus` |
 | Success, warning and critical state | `Success`, `Warning`, `Critical` |
-| Controls and primary buttons | `ControlFill*`, `ControlBorder*`, `PrimaryButton*` |
+| Controls and primary buttons | `ControlFill*`, `ControlHoverOverlay`, `ControlPressedOverlay`, `ControlBorder*`, `PrimaryButton*` |
 | Shared shell surfaces | `DockSurface*`, `PanelSurfaceStrong`, `NotificationSurface`, `GlassSurface` |
 
 ### Colored text
@@ -61,6 +61,21 @@ AureaOS is not a monochrome interface. Color is available for meaningful hierarc
 - Do not use status colors as decorative brand colors.
 - Text placed on a filled control must use that control's paired foreground role, not an assumed black or white value.
 - Disabled content must remain perceivable and must not be represented only by lowering opacity until it becomes unreadable.
+
+## Motion behavior
+
+Motion is a shared system contract, not an application preference that each app tunes independently.
+
+| Intent | API role | Token family |
+| --- | --- | --- |
+| Hover and short feedback | `MotionRole::Hover` | `--aurea-motion-hover`, standard easing |
+| Tab/selection and ordinary changes | `MotionRole::Standard` | `--aurea-motion-standard`, standard easing |
+| Window, panel and Dock entrance | `MotionRole::Entrance` | `--aurea-motion-entrance`, entrance easing |
+| Window, panel and Dock dismissal | `MotionRole::Exit` | `--aurea-motion-exit`, exit easing |
+
+Human Interfaces resolves these tokens into the Desktop API's renderer-independent `MotionStyle` (duration plus cubic-bezier control points). A zero duration applies the final state immediately. The resolved `reduced_motion` preference must be passed to the resolver; do not replace the transition with a different behavior or leave the surface in an intermediate state.
+
+The Shell publishes the resolved entrance/exit policy to the shared Dock/Launcher presentation controller. First-party applications consume the same roles for their own transitions. Keep motion short, purposeful, interruptible and non-blocking.
 
 ## Theme behavior
 
@@ -107,9 +122,9 @@ Brand artwork may use its approved identity colors. Brand colors do not become g
 
 ## Current implementation boundary
 
-The Rust API defines `AppearanceSnapshot`, `AppearanceProvider`, `AppearanceController`, `SemanticColorRole`, token-name mapping and form-role mapping. `AppearanceController::new` requires an initial resolved snapshot; `subscribe` immediately delivers that snapshot and then future changes; `publish` broadcasts only changed snapshots and prunes disconnected receivers. Human Interfaces owns the canonical CSS token file.
+The Rust API defines `AppearanceSnapshot`, `AppearanceProvider`, `AppearanceController`, `SemanticColorRole`, `MotionRole`, `MotionStyle`, token-name mapping and form-role mapping. `AppearanceController::new` requires an initial resolved snapshot; `subscribe` immediately delivers that snapshot and then future changes; `publish` broadcasts only changed snapshots and prunes disconnected receivers. Human Interfaces owns the canonical CSS token file.
 
-The in-process publisher is implemented. Human Interfaces exposes native style resolvers that read the canonical CSS token file at compile time without duplicating palette values. `resolve_color` / `resolve_color_token` resolve flat colors; `resolve_shadow` resolves semantic elevation shadows; `resolve_radius` resolves shared corner radii; and `resolve_material` returns the shared fill, border, highlight, shadow, radius, blur/saturation hints and opaque fallback for Mica-/Acrylic-like surfaces. Gradient fills and actual backdrop rendering remain renderer responsibilities. This avoids copying palette values into Rust. The concrete system policy owner, persistence and delivery to separate application processes remain separate integration tasks. A token identifier is not itself an RGBA value. Until that runtime bridge is connected, do not claim that every native application automatically receives live theme updates. Applications using the shared CSS token file can consume the semantic CSS variables directly.
+The in-process publisher is implemented. Human Interfaces exposes native style resolvers that read the canonical CSS token file at compile time without duplicating palette values. `resolve_color` / `resolve_color_token` resolve flat colors; `resolve_shadow` resolves semantic elevation shadows; `resolve_radius` resolves shared corner radii; `resolve_material` returns shared fill, border, highlight, shadow, radius, blur/saturation hints and opaque fallback for Mica-/Acrylic-like surfaces; and `resolve_motion` resolves shared duration/easing pairs while honoring reduced motion. Gradient fills and actual backdrop rendering remain renderer responsibilities. This avoids copying palette values into Rust. The concrete system policy owner, persistence and delivery to separate application processes remain separate integration tasks. A token identifier is not itself an RGBA value. Until that runtime bridge is connected, do not claim that every native application automatically receives live theme updates. Applications using the shared CSS token file can consume the semantic CSS variables directly.
 
 ## Non-negotiable rule
 
