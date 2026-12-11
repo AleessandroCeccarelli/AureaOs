@@ -10,6 +10,7 @@ This directory contains maintained scripts, generators, validators and build-tim
 - **`assets/`** — source-asset validators and deterministic artwork/theme generators. Editable masters remain in `Aurea-Design/`.
 - **`build/`** — build orchestration and developer build helpers.
 - **`dependencies/`** — focused dependency probes, metadata and compatibility checks.
+- **`diagnostics/`** — opt-in collectors for native hardware-test reports and previous-boot diagnostics.
 - **`emoji/`** — emoji catalogue and asset preparation utilities.
 - **`installer/`** — installation and system-provisioning helpers.
 - **`iso/`** — Fedora 45 KIWI image construction, configuration and Live-image validation.

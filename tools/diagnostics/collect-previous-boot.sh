@@ -6,7 +6,7 @@
 
 set -Eeuo pipefail
 
-ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 RUNS_DIR="$ROOT_DIR/diagnostics/runs"
 RUN_ID="${1:-}"
 BOOT_SCOPE="${2:---previous-boot}"
