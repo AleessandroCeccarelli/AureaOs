@@ -199,7 +199,6 @@ dependencies = [
  "aurea-desktop-api",
  "aurea-human-interfaces",
  "aurea-media",
- "aurea-terminal-screen",
  "aurea-text-services",
  "fontdue",
  "freetype-rs",
