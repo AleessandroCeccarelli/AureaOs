@@ -149,6 +149,21 @@ Di conseguenza, la precedente affermazione secondo cui la firma distaccata `.sig
 
 L'artefatto ufficiale di produzione attualmente distribuito non è ancora stato scaricato e analizzato in questa sessione. Il comportamento relativo al nome versionato e al fallback è verificato nel codice sorgente; catena signer/intermediate, algoritmo PKCS#7 dell'artefatto corrente e procedura di rotazione/revoca restano da verificare.
 
+
+### Official artifact inspection procedure — reproducible operator workflow (2026-12-11)
+
+#### English
+
+The upstream `sigtool` manual confirms that detached CVD signatures are named `<database>-<version>.cvd.sign`, must be placed beside the target CVD, and are checked with `sigtool --verify <file.cvd> --cvdcertsdir <directory>`. The version is taken from the CVD header; do not guess or hard-code it.
+
+For a controlled inspection on a Fedora development host, use a temporary directory and download the official CVD from `https://database.clamav.net`. Read the version from the first 512 bytes, construct the versioned signature filename, download it from the same host, then verify using the official ClamAV tool and the isolated upstream certificate directory. Do not copy these certificates into AureaOS's system trust store. Preserve the exact downloaded artifacts, their SHA-256 hashes, download timestamp, tool version, verification output and certificate inventory as inspection evidence. The inspection is not complete until the actual signer chain and PKCS#7 algorithms have been extracted from the downloaded `.sign` file.
+
+#### Italiano
+
+Il manuale upstream di `sigtool` conferma che le firme CVD distaccate si chiamano `<database>-<versione>.cvd.sign`, devono trovarsi accanto al CVD e vengono verificate con `sigtool --verify <file.cvd> --cvdcertsdir <directory>`. La versione deve essere letta dall'header CVD: non va indovinata né fissata nel codice.
+
+Per un'analisi controllata su Fedora, usare una directory temporanea e scaricare il CVD ufficiale da `https://database.clamav.net`. Leggere la versione dai primi 512 byte, costruire il nome versionato della firma, scaricarla dallo stesso host e verificare con lo strumento ufficiale ClamAV e con la directory isolata dei certificati upstream. Non copiare questi certificati nello store di fiducia del sistema AureaOS. Conservare gli artefatti esatti, gli hash SHA-256, l'ora del download, la versione dello strumento, l'output della verifica e l'inventario dei certificati come evidenza dell'analisi. L'ispezione non è completa finché non sono stati estratti dalla firma `.sign` reale la catena del firmatario e gli algoritmi PKCS#7.
+
 #### Additional primary upstream evidence
 
 - FreshClam versioned signature download and legacy fallback: https://github.com/Cisco-Talos/clamav/blob/main/libfreshclam/libfreshclam_internal.c
