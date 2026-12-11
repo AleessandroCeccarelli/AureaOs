@@ -237,7 +237,6 @@ impl AnimatedMedia {
     pub(super) fn next_frame_delay(&self, elapsed: Duration) -> Option<Duration> {
         self.timeline.next_frame_delay(elapsed)
     }
-
 }
 
 /// Draws a FreeType color-glyph bitmap using its baseline-relative bearings.
