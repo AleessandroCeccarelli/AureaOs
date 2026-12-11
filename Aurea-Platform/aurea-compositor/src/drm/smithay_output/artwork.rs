@@ -5,6 +5,22 @@
 
 //! Desktop artwork snapshots and GLES render elements for Smithay outputs.
 
+use super::*;
+
+use aurea_desktop_api::{
+    appearance::ColorScheme,
+    desktop::{
+        DesktopPanelKind, DesktopPoint, DesktopRect, DesktopTrashState,
+        DesktopWindowPreviewInput, DesktopWindowPreviewLayout,
+    },
+    desktop_interaction::PowerAction,
+};
+use aurea_human_interfaces::{
+    ElevationRole, MaterialRole, resolve_color, resolve_material, resolve_shadow,
+    localization::{Locale, SettingsText},
+};
+use crate::render::text::draw_ui_text;
+
 mod desktop_items;
 mod desktop_overlays;
 mod dock;
