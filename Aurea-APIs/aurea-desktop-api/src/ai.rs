@@ -103,7 +103,8 @@ pub struct AiRequest {
     /// Optional user preference; the host may reject it if unavailable or disallowed.
     #[serde(default)]
     pub preferred_provider: Option<AiProviderId>,
-    pub deadline_unix_millis: u64,
+    /// Relative request budget; the host converts this to a monotonic deadline.
+    pub timeout_millis: u32,
     pub max_output_bytes: u32,
 }
 
@@ -157,7 +158,7 @@ impl AiRequest {
         if self.max_output_bytes == 0 || self.max_output_bytes > MAX_AI_OUTPUT_BYTES {
             return Err(AiContractError::InvalidOutputLimit);
         }
-        if self.deadline_unix_millis == 0 { return Err(AiContractError::InvalidDeadline); }
+        if self.timeout_millis == 0 || self.timeout_millis > 120_000 { return Err(AiContractError::InvalidDeadline); }
         if let AiInput::SelectedText { source_label, .. } = &self.input {
             validate_label(source_label)?;
         }
@@ -315,4 +316,72 @@ pub fn validate_ai_declaration(
 pub enum AiProviderError {
     UnknownProvider, AuthenticationRequired, ProviderUnavailable,
     PermissionDenied, InvalidConfiguration, ServiceUnavailable,
+}
+
+
+/// Immediate outcome of submitting an inference request.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum AiRequestDisposition {
+    Accepted { request_id: AiRequestId },
+    RequiresUserConsent { request_id: AiRequestId, permission: AiPermission },
+}
+
+/// Provider-neutral client boundary. A concrete client must authenticate to the
+/// OS service using the installed application's transport identity; callers
+/// cannot provide their own application identity or permission grants.
+pub trait AiClient: Send + Sync {
+    fn submit(&self, request: AiRequest) -> Result<AiRequestDisposition, AiClientError>;
+    fn cancel(&self, request_id: &AiRequestId) -> Result<(), AiClientError>;
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AiClientError {
+    InvalidRequest,
+    PermissionDenied,
+    UserCancelled,
+    ProviderUnavailable,
+    AuthenticationRequired,
+    RateLimited,
+    DeadlineExceeded,
+    UnsupportedTask,
+    ServiceUnavailable,
+}
+
+/// Invocation delivered to the owning application after system-side discovery.
+/// Arguments are untrusted and must be checked against the installed descriptor.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AiActionInvocation {
+    pub invocation_id: String,
+    pub action_id: String,
+    pub arguments: Vec<AiActionArgument>,
+}
+
+/// Result returned by the owning application after it validates and executes
+/// an action under its own permissions.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AiActionResult {
+    pub invocation_id: String,
+    pub outcome: AiActionOutcome,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum AiActionOutcome {
+    Completed { summary: String },
+    RequiresUserInteraction { explanation: String },
+    Rejected { reason: AiActionRejection },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum AiActionRejection {
+    InvalidArguments,
+    PermissionDenied,
+    UserCancelled,
+    AppUnavailable,
+    Unsupported,
+}
+
+/// Application-owned action execution boundary. Implementations must re-check
+/// caller/user intent and permissions; this trait is not an OS privilege grant.
+pub trait AiActionProvider: Send + Sync {
+    fn invoke(&self, invocation: AiActionInvocation) -> Result<AiActionResult, AiClientError>;
 }
