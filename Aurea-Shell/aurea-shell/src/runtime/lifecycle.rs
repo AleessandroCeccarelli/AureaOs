@@ -7,6 +7,7 @@
 
 use super::*;
 
+impl ShellRuntime {
     pub fn start(&mut self) -> Result<(), ShellError> {
         self.lifecycle.start()?;
 
@@ -90,8 +91,4 @@ use super::*;
         self.pending_text_insertions.clear();
         self.lifecycle.stop()
     }
-
-    /// Updates the desktop Trash artwork state from the system Trash service.
-    ///
-    /// The caller owns filesystem monitoring and maps its service snapshot to
-    /// the shell's semantic Empty/PartiallyFull/Full state.
+}
