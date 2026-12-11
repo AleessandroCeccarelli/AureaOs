@@ -77,3 +77,14 @@ Do not duplicate the presenter map or staged-transaction flags in another manage
 | `render/text.rs` | Render-time text shaping and raster preparation. |
 
 The scene snapshot remains the single source of truth for a frame. The extraction module may read it, but must not create another scene owner or reorder SHM and DMA-BUF surfaces independently.
+
+## GPU inventory and selection
+
+`Aurea-Platform/aurea-compositor/src/gpu.rs` owns the single `GpuManager` inventory and device lifecycle state. Discovery metadata is collected separately; policy selection is implemented in `gpu/selection.rs`.
+
+| Module | Responsibility |
+|---|---|
+| `gpu/discovery.rs` | Read-only GPU discovery and selection metadata collection. |
+| `gpu/selection.rs` | Primary GPU policy, explicit render preference and runtime-ready render-device candidate selection. |
+
+The GPU manager does not open DRM devices, create EGL contexts or own output presenters. A selected candidate is not considered render-capable until the caller confirms that its live GLES backend is initialized. Each output remains presented by its owning DRM device.
