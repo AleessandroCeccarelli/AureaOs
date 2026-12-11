@@ -55,7 +55,7 @@ There is no parallel `assets/` directory: reusable assets have one canonical hom
 - **Application icons:** coordinated complete-tile and transparent-symbol SVG variants exist for Quaero, Fides, Aurea Wallet, Aurea Store, Aurea Time and Aurea Terminal.
 - **Launcher identity:** dedicated complete-tile and transparent-symbol SVG variants exist under `icons/source/system/`.
 - **Folder artwork:** Fides folder family v5 provides 14 semantic locations, light/dark variants and open/drop states.
-- **System symbols:** a curated Fluent UI subset contains 89 concepts and 178 SVG variants.
+- **System symbols:** the retained Fluent UI subset contains 90 concepts and 180 SVG source files; the native semantic mapping currently covers 89 concepts.
 - **Sounds:** 16 original procedural source effects and a review preview are retained; runtime event files are a separate pending integration step.
 - **Fonts:** Noto families and Source Code Pro are retained as temporary development support. The proprietary Aurea Sans project is explicitly deferred and is not a current milestone.
 - **Cursors:** 26 cursor roles are retained with light and dark artwork (52 SVG source masters). The Fedora Live build generates and installs light/dark Xcursor themes; the compositor has a native named-cursor rendering path. Physical visual validation remains pending.

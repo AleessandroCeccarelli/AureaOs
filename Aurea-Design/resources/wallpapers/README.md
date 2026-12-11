@@ -4,7 +4,7 @@
 
 Canonical source location for the current AureaOS desktop wallpaper collection.
 
-Eight original AI-assisted wallpaper concepts are retained: three abstract color compositions and six Rome-inspired scenes.
+Eight original AI-assisted wallpaper concepts are retained: two abstract color compositions and six Rome-inspired scenes.
 
 - Format: JPEG.
 - Intended aspect ratio: 16:9.
