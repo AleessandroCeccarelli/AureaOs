@@ -11,19 +11,21 @@ URL:            https://www.clamav.net/
 Source0:        https://www.clamav.net/downloads/production/clamav-%{version}.tar.gz
 
 BuildRequires:  cmake
+BuildRequires:  cmake-rpm-macros
 BuildRequires:  gcc
 BuildRequires:  gcc-c++
 BuildRequires:  make
 BuildRequires:  rust
 BuildRequires:  cargo
 BuildRequires:  openssl-devel
-BuildRequires:  zlib-devel
+BuildRequires:  zlib-ng-compat-devel
 BuildRequires:  bzip2-devel
 BuildRequires:  libxml2-devel
 BuildRequires:  pcre2-devel
 BuildRequires:  json-c-devel
 BuildRequires:  libcurl-devel
 BuildRequires:  ncurses-devel
+BuildRequires:  pkgconf-pkg-config
 
 %description
 ClamAV 1.5.5 built as a private, versioned runtime for Aurea Shield.
