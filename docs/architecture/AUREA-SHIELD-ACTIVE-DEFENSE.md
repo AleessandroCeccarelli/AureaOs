@@ -45,6 +45,24 @@ Potential signal classes:
 
 Signals must carry source, timestamp, subject identity, confidence, severity and evidence references. They must be bounded and validated as untrusted input. Avoid relying on process names or user-supplied application IDs as identity proof.
 
+
+## 3A. Operating posture and resource budget
+
+Aurea Shield is not designed as a continuously scanning, full-disk antivirus daemon. Its normal desktop posture is quiet, event-driven and resource-aware, inspired by the protection model and user experience of macOS Gatekeeper/XProtect without claiming identical internals or coverage.
+
+- No default continuous filesystem walk, repeated hashing of unchanged files, or scheduled full-disk scan.
+- Prefer checks at security-relevant events: first launch, executable modification/replacement, package installation, download completion and explicit open/execute requests.
+- Use small indexed local lookups and bounded, short-lived workers. Do not keep the full scanner engine or all feed data resident in memory without measured need.
+- Cache verdicts against stable file identity and content/version metadata; invalidate on content, policy or intelligence-generation changes.
+- Re-evaluate only affected cached objects after feed updates, in bounded batches.
+- Full scans are explicit, cancellable, low-priority operations; enterprise policy may schedule them with a declared budget.
+- Every worker has CPU, memory, I/O, concurrency, file-size, archive-depth, decompression-ratio and wall-clock limits.
+- Compositor and interactive applications take priority. Yield under load, low-memory, thermal pressure or battery constraints; resume from checkpoints.
+- If a mandatory pre-execution check cannot complete within its budget, return an explicit deferred/incomplete outcome and apply policy. Never relabel it as clean.
+- Normal protection is silent. Notify only for a meaningful finding, blocked action or degraded protection; Security Center provides status and incident history.
+
+The small event-ingestion and policy path must itself be measured and bounded. “Invisible” means unobtrusive to the user, not hidden from the device owner or administrator.
+
 ## 4. Response levels
 
 | Level | Meaning | Default response |
