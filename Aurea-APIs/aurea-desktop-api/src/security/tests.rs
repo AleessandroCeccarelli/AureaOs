@@ -139,8 +139,16 @@ fn scan_resource_budget_rejects_zero_required_limits() {
 fn scan_resource_budget_preserves_policy_limits() {
     use super::ScanResourceBudget;
 
-    let budget = ScanResourceBudget::new(250, 1_000, 8 * 1024 * 1024, 16 * 1024 * 1024, 4 * 1024 * 1024, 3, 1)
-        .expect("valid bounded scan budget");
+    let budget = ScanResourceBudget::new(
+        250,
+        1_000,
+        8 * 1024 * 1024,
+        16 * 1024 * 1024,
+        4 * 1024 * 1024,
+        3,
+        1,
+    )
+    .expect("valid bounded scan budget");
 
     assert_eq!(budget.cpu_time_limit_ms(), 250);
     assert_eq!(budget.wall_time_limit_ms(), 1_000);
