@@ -71,8 +71,31 @@ impl From<io::Error> for ClamdClientError {
 ///
 /// Implementations must enforce caller authorization and object access policy;
 /// the handle is not a bearer capability and must be scoped to the request.
+/// Kernel-authenticated identity of the peer on the trusted local IPC channel.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ScanPeerIdentity {
+    pid: i32,
+    uid: u32,
+    gid: u32,
+}
+
+impl ScanPeerIdentity {
+    /// Constructed only by the trusted IPC adapter after reading kernel peer credentials.
+    pub(crate) const fn from_kernel_credentials(pid: i32, uid: u32, gid: u32) -> Self {
+        Self { pid, uid, gid }
+    }
+
+    pub const fn pid(self) -> i32 { self.pid }
+    pub const fn uid(self) -> u32 { self.uid }
+    pub const fn gid(self) -> u32 { self.gid }
+}
+
 pub trait ScanObjectResolver: Send + Sync {
-    fn resolve_readonly(&self, object: ScanObjectHandle) -> io::Result<OwnedFd>;
+    fn resolve_readonly(
+        &self,
+        object: ScanObjectHandle,
+        peer: ScanPeerIdentity,
+    ) -> io::Result<OwnedFd>;
 }
 
 /// ClamD client bound to one local Unix socket.
@@ -92,10 +115,11 @@ impl ClamdClient {
     pub fn scan(
         &self,
         request: &ScanRequest,
+        peer: ScanPeerIdentity,
         resolver: &dyn ScanObjectResolver,
     ) -> Result<ScanResult, ClamdClientError> {
         let file = resolver
-            .resolve_readonly(request.object())
+            .resolve_readonly(request.object(), peer)
             .map_err(ClamdClientError::Resolver)?;
         self.scan_fd(request, file.as_fd())
     }
