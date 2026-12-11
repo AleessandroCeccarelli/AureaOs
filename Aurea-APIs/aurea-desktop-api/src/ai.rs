@@ -195,7 +195,11 @@ impl AiRequest {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum AiEvent {
     Accepted { request_id: AiRequestId },
-    ConsentRequired { request_id: AiRequestId, permission: AiPermission },
+    ConsentRequired {
+        request_id: AiRequestId,
+        permission: AiPermission,
+        disclosure: Option<AiDisclosure>,
+    },
     OutputChunk { request_id: AiRequestId, text: String },
     Completed { request_id: AiRequestId, provider: Option<AiProviderId> },
     Cancelled { request_id: AiRequestId },
@@ -207,6 +211,47 @@ pub enum AiEvent {
 pub enum AiPermission {
     Inference, RemoteProcessing, SelectedDocument, SelectedMedia,
 }
+
+/// Provider and data-flow information shown before an operation requiring
+/// informed user approval, especially when data leaves the device.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AiDisclosure {
+    pub provider: AiProviderId,
+    pub provider_display_name: String,
+    pub model_label: Option<String>,
+    pub processing: AiProcessingLocation,
+    pub processing_region: Option<String>,
+    pub retention: AiRetentionDisclosure,
+    pub training: AiTrainingDisclosure,
+    pub data_categories: Vec<AiDataCategory>,
+    pub payload_bytes: u32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum AiProcessingLocation { OnDevice, Remote }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum AiRetentionDisclosure {
+    NoProviderRetention,
+    LimitedRetention,
+    ProviderPolicyApplies,
+    Unknown,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum AiTrainingDisclosure {
+    NotUsedForTraining,
+    MayBeUsedForTraining,
+    ProviderPolicyApplies,
+    Unknown,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum AiDataCategory { UserProvidedText, SelectedDocument, SelectedMedia }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum AiRequestError {
@@ -412,7 +457,11 @@ pub enum AiProviderError {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum AiRequestDisposition {
     Accepted { request_id: AiRequestId },
-    RequiresUserConsent { request_id: AiRequestId, permission: AiPermission },
+    RequiresUserConsent {
+        request_id: AiRequestId,
+        permission: AiPermission,
+        disclosure: Option<AiDisclosure>,
+    },
 }
 
 /// Provider-neutral client boundary. A concrete client must authenticate to the
