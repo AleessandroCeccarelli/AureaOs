@@ -25,8 +25,8 @@ pub use key::{
 };
 pub use scan::{ScanBudgetError, ScanResourceBudget, ScanTrigger, ScanWorkClass};
 pub use threat_generation::{
-    ThreatIntelGenerationError, ThreatIntelGenerationFreshness, ThreatIntelGenerationSet,
-    ThreatIntelGenerationState, THREAT_INTEL_RETAINED_GENERATIONS_PER_SOURCE,
+    THREAT_INTEL_RETAINED_GENERATIONS_PER_SOURCE, ThreatIntelGenerationError,
+    ThreatIntelGenerationFreshness, ThreatIntelGenerationSet, ThreatIntelGenerationState,
 };
 pub use threat_intelligence::{
     MAX_THREAT_INTEL_SOURCE_ID_BYTES, ThreatIntelGeneration, ThreatIntelMetadataError,

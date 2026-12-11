@@ -79,10 +79,7 @@ impl ThreatIntelGenerationSet {
     ///
     /// Persistence implementations must make this state change atomic. This
     /// method alone does not provide crash consistency or authenticate data.
-    pub fn activate_staged(
-        &mut self,
-        now_unix: u64,
-    ) -> Result<(), ThreatIntelGenerationError> {
+    pub fn activate_staged(&mut self, now_unix: u64) -> Result<(), ThreatIntelGenerationError> {
         let staged = self
             .staged
             .as_ref()

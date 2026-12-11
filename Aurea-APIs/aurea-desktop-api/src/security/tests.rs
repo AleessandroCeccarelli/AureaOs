@@ -284,15 +284,18 @@ fn threat_generation_staging_does_not_replace_active_generation() {
         ThreatIntelGeneration::new(source.clone(), 2, 200, 600, [2; 32], 20).expect("generation");
     let mut set = ThreatIntelGenerationSet::new(source);
 
-    set.stage(first.clone(), 150).expect("stage first generation");
+    set.stage(first.clone(), 150)
+        .expect("stage first generation");
     set.activate_staged(150).expect("activate first generation");
-    set.stage(second.clone(), 250).expect("stage second generation");
+    set.stage(second.clone(), 250)
+        .expect("stage second generation");
 
     assert_eq!(set.active(), Some(&first));
     assert_eq!(set.previous(), None);
     assert_eq!(set.staged(), Some(&second));
 
-    set.activate_staged(250).expect("activate second generation");
+    set.activate_staged(250)
+        .expect("activate second generation");
     assert_eq!(set.active(), Some(&second));
     assert_eq!(set.previous(), Some(&first));
     assert_eq!(set.staged(), None);
@@ -343,8 +346,7 @@ fn threat_generation_rejects_expired_or_not_yet_valid_candidates() {
         ThreatIntelGenerationError::CandidateNotCurrentlyValid
     );
 
-    let expired =
-        ThreatIntelGeneration::new(source, 1, 100, 200, [1; 32], 10).expect("generation");
+    let expired = ThreatIntelGeneration::new(source, 1, 100, 200, [1; 32], 10).expect("generation");
     assert_eq!(
         set.stage(expired, 200).unwrap_err(),
         ThreatIntelGenerationError::CandidateNotCurrentlyValid
