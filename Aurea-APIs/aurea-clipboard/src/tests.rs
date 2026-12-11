@@ -1,5 +1,7 @@
 use super::*;
-use aurea_desktop_api::clipboard::{ClipboardTransferEvent, MAX_CLIPBOARD_CHUNK_BYTES};
+use aurea_desktop_api::clipboard::{
+    ClipboardTransferEvent, ClipboardTransferSender, MAX_CLIPBOARD_CHUNK_BYTES,
+};
 use std::{sync::atomic::AtomicUsize, time::Duration};
 
 struct BytesSource(Vec<u8>);
