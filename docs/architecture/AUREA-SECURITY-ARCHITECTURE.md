@@ -65,6 +65,7 @@ The following is the target ownership map, not a claim that these modules alread
   - `crypto.rs`: versioned encrypted payload envelope, structured encryption context, deterministic AAD encoding and AEAD provider boundary.
   - `key.rs`: opaque key handles, purpose separation, user/service scopes and key lifecycle provider boundary.
   - `tests.rs`: verifies deterministic AAD and binding to service, scope, record, purpose and schema version.
+  - `scan.rs`: event-driven scan triggers, work classes and validated per-job resource-budget contract; it does not start scans or enforce OS resource controls.
   - Identity and authorization continue to reuse the existing `application` module; audit contracts will be introduced when the audit event consumer is defined.
   - No concrete cryptographic implementation, key provider, TPM2 integration or persistent key store is claimed yet.
 - `Aurea-Platform/aurea-security/` (future service/adapters): OS-facing identity resolver, SELinux integration, D-Bus peer credential adapter, key provider integration and service lifecycle.
