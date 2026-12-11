@@ -7,6 +7,7 @@
 
 use super::*;
 
+impl ShellRuntime {
     fn publish_power_confirmation(&self) {
         let presentation =
             self.pending_power_request
@@ -151,5 +152,4 @@ use super::*;
             }
         }
     }
-
-    /// Collects asynchronous compositor replies and updates recents only after delivery.
+}
