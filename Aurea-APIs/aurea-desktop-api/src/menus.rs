@@ -310,6 +310,21 @@ impl ContextMenuModel {
         Self { primary_items, sections, items }
     }
 
+    /// Desktop background actions owned by the shell surface. These preserve
+    /// the established four actions while giving them an explicit semantic
+    /// section instead of the legacy ungrouped layout.
+    pub fn for_desktop_background() -> Self {
+        Self::new(
+            [],
+            [ContextMenuSection::new(ContextMenuSectionKind::SurfaceActions, [
+                MenuCommandItem::new(MenuCommand::CreateFolder, true),
+                MenuCommandItem::new(MenuCommand::SetAsWallpaper, true),
+                MenuCommandItem::new(MenuCommand::OpenDisplaySettings, true),
+                MenuCommandItem::new(MenuCommand::OpenPersonalization, true),
+            ])],
+        )
+    }
+
     pub fn for_text(context: MenuContext) -> Self {
         Self::new(
             [
