@@ -104,7 +104,7 @@ The repository already contains design resources, CSS theme tokens, and document
 
 The canonical source of truth for visual tokens is:
 
-`aurea-human-interfaces/design-system/tokens/index.css`
+`Aurea-Design/design-system/tokens/index.css`
 
 Applications should use semantic design values rather than introducing unrelated hard-coded palettes.
 

@@ -322,7 +322,7 @@ The next window-management feature block follows the interaction principles of C
 5. Keep Alt+Tab as the compact conventional window switcher. Overview, App Exposé and Launcher remain separate surfaces with distinct purposes.
 6. Implement Shell previews and controls as presentations of compositor-owned state; do not duplicate tiling geometry or group membership in Shell.
 
-The design contract is documented in `aurea-human-interfaces/DESKTOP-EXPERIENCE-SPEC.md`. These features are planned and are not represented as complete runtime functionality.
+The design contract is documented in `Aurea-Design/DESKTOP-EXPERIENCE-SPEC.md`. These features are planned and are not represented as complete runtime functionality.
 
 **Implementation checkpoint — tab-group foundation, 7 December 2026:** the compositor now owns a workspace-scoped tab-group model with stable IDs, ordered members, active-member selection, attach/detach operations and cleanup for unmapped/destroyed windows. Compositor entry points are present for group creation, membership changes and tab activation/focus. This is a data/API foundation only: unified tile geometry, inactive-tab scene suppression, GLES tab-strip rendering, pointer hit testing, Overview/App Exposé cards and drag/drop are still pending. No build or tests were run.
 

@@ -13,8 +13,8 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 readonly SCRIPT_DIR
 REPO_ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd)"
 readonly REPO_ROOT
-readonly SOURCE_ROOT="${REPO_ROOT}/aurea-human-interfaces/icons/source/system/trash"
-readonly OUTPUT_ROOT="${REPO_ROOT}/aurea-human-interfaces/icons/generated/trash"
+readonly SOURCE_ROOT="${REPO_ROOT}/Aurea-Design/icons/source/system/trash"
+readonly OUTPUT_ROOT="${REPO_ROOT}/Aurea-Design/icons/generated/trash"
 readonly SIZES=(64 96 128 192)
 readonly STATES=(empty half full)
 readonly THEMES=(light dark)
@@ -49,7 +49,7 @@ manifest="${OUTPUT_ROOT}/EXPORT-MANIFEST.txt"
     printf 'Renderer: %s\n' "${renderer_version}"
     printf 'Decoder: Python standard library (zlib)\n'
     printf 'Sizes: %s\n' "${SIZES[*]}"
-    printf 'Source: aurea-human-interfaces/icons/source/system/trash\n'
+    printf 'Source: Aurea-Design/icons/source/system/trash\n'
     printf 'Generated: trash-{light,dark}-{empty,half,full}-{size}.rgba\n'
     printf 'Format: tightly packed RGBA8, row-major, no row padding\n'
 } > "${manifest}"

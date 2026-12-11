@@ -15,32 +15,32 @@ pub fn svg(theme: DesktopTheme, state: TrashContentsState) -> &'static [u8] {
     match (theme, state) {
         (DesktopTheme::Light, TrashContentsState::Empty) => {
             include_bytes!(
-                "../../../../aurea-human-interfaces/icons/source/system/trash/light/trash-empty.svg"
+                "../../../../Aurea-Design/icons/source/system/trash/light/trash-empty.svg"
             )
         }
         (DesktopTheme::Light, TrashContentsState::PartiallyFull) => {
             include_bytes!(
-                "../../../../aurea-human-interfaces/icons/source/system/trash/light/trash-half.svg"
+                "../../../../Aurea-Design/icons/source/system/trash/light/trash-half.svg"
             )
         }
         (DesktopTheme::Light, TrashContentsState::Full) => {
             include_bytes!(
-                "../../../../aurea-human-interfaces/icons/source/system/trash/light/trash-full.svg"
+                "../../../../Aurea-Design/icons/source/system/trash/light/trash-full.svg"
             )
         }
         (DesktopTheme::Dark, TrashContentsState::Empty) => {
             include_bytes!(
-                "../../../../aurea-human-interfaces/icons/source/system/trash/dark/trash-empty.svg"
+                "../../../../Aurea-Design/icons/source/system/trash/dark/trash-empty.svg"
             )
         }
         (DesktopTheme::Dark, TrashContentsState::PartiallyFull) => {
             include_bytes!(
-                "../../../../aurea-human-interfaces/icons/source/system/trash/dark/trash-half.svg"
+                "../../../../Aurea-Design/icons/source/system/trash/dark/trash-half.svg"
             )
         }
         (DesktopTheme::Dark, TrashContentsState::Full) => {
             include_bytes!(
-                "../../../../aurea-human-interfaces/icons/source/system/trash/dark/trash-full.svg"
+                "../../../../Aurea-Design/icons/source/system/trash/dark/trash-full.svg"
             )
         }
     }

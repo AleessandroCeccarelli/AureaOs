@@ -3,7 +3,7 @@
 # Colosseum Launcher artwork
 
 The Launcher background uses the original PNG photograph supplied in
-`aurea-human-interfaces/external-resources/87126BA7-D698-4610-9AAC-00510AE16E32.png`.
+`Aurea-Design/external-resources/87126BA7-D698-4610-9AAC-00510AE16E32.png`.
 
 - Canonical photograph: the original PNG in `external-resources/`
 - SVG wrapper: `colosseum-launcher-relief.svg`

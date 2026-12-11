@@ -51,7 +51,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--cursor-dir",
         type=Path,
-        default=Path(__file__).resolve().parents[2] / "aurea-human-interfaces/cursors",
+        default=Path(__file__).resolve().parents[2] / "Aurea-Design/cursors",
         help="cursor theme source directory",
     )
     arguments = parser.parse_args(argv)

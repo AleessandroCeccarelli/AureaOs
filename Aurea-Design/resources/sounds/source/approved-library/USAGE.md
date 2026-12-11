@@ -11,14 +11,14 @@ the installed desktop sound theme.
 Keep the original, approved source files here:
 
 ```text
-aurea-human-interfaces/resources/sounds/source/approved-library/
+Aurea-Design/resources/sounds/source/approved-library/
 ```
 
 The freedesktop-compatible theme metadata and runtime event sounds belong
 here:
 
 ```text
-aurea-human-interfaces/resources/sounds/Aurea/
+Aurea-Design/resources/sounds/Aurea/
 ├── index.theme
 └── stereo/
 ```

@@ -23,7 +23,7 @@ cc -std=c11 -Wall -Wextra -Werror -O2 \
 
 ldd /tmp/aurea-turbojpeg-probe
 /tmp/aurea-turbojpeg-probe \
-  aurea-human-interfaces/resources/wallpapers/aureaos-blue-flow.jpg
+  Aurea-Design/resources/wallpapers/aureaos-blue-flow.jpg
 ```
 
 Fedora 45 package metadata records TurboJPEG 3.1.4.1-2.fc45 and the `pkgconfig(libturbojpeg)` development capability:

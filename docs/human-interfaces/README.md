@@ -14,7 +14,7 @@ The repository includes design documentation, visual resources, themes, and toke
 
 The current approved source of truth for visual values is:
 
-- `aurea-human-interfaces/design-system/tokens/index.css`
+- `Aurea-Design/design-system/tokens/index.css`
 
 Other theme files and design resources should remain aligned with this canonical token definition.
 
@@ -65,7 +65,7 @@ The design system is intended to provide a shared foundation for:
 
 The canonical token entry point is:
 
-`aurea-human-interfaces/design-system/tokens/index.css`
+`Aurea-Design/design-system/tokens/index.css`
 
 Changes to visual values should be made consistently across the token system rather than introducing unrelated values in individual applications.
 
@@ -79,7 +79,7 @@ All first-party applications must follow the [Application Appearance Contract](A
 
 AureaOS follows Windows 11 color continuity: neutral light and dark surfaces, graphite text, subtle neutral borders and a familiar blue interactive accent. Large interface surfaces remain neutral; blue is reserved for actions, selection, links and focus. Brand artwork may retain its own approved identity colors, but warm gold is not a general-purpose UI accent.
 
-The canonical semantic values are maintained in `aurea-human-interfaces/design-system/tokens/index.css`. All first-party interfaces must use these shared tokens rather than private palettes.
+The canonical semantic values are maintained in `Aurea-Design/design-system/tokens/index.css`. All first-party interfaces must use these shared tokens rather than private palettes.
 
 ## Font status
 

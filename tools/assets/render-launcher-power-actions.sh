@@ -12,8 +12,8 @@ SCRIPT_DIR="$(cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly SCRIPT_DIR
 REPO_ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd)"
 readonly REPO_ROOT
-readonly SYMBOL_ROOT="${REPO_ROOT}/aurea-human-interfaces/symbols/source/fluent-ui"
-readonly OUTPUT_ROOT="${REPO_ROOT}/aurea-human-interfaces/symbols/generated/launcher-power-actions"
+readonly SYMBOL_ROOT="${REPO_ROOT}/Aurea-Design/symbols/source/fluent-ui"
+readonly OUTPUT_ROOT="${REPO_ROOT}/Aurea-Design/symbols/generated/launcher-power-actions"
 readonly RENDERER="${RSVG_CONVERT:-rsvg-convert}"
 readonly PYTHON="${PYTHON:-python3}"
 readonly SIZES=(96 144 192 288)

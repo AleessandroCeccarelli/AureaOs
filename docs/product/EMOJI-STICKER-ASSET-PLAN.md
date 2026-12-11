@@ -11,7 +11,7 @@ Do not fetch assets from unofficial mirrors. Record the upstream revision, retri
 ## Existing AureaOS font integration — do not blindly redownload
 
 The Noto Color Emoji font is now tracked in the repository at
-`aurea-human-interfaces/fonts/source/google-fonts/noto-color-emoji/NotoColorEmoji.ttf`,
+`Aurea-Design/fonts/source/google-fonts/noto-color-emoji/NotoColorEmoji.ttf`,
 with its matching `LICENSE` file alongside it. The Fedora image hook reads it from the repository snapshot under `$SOURCE`, installs it into `/usr/share/fonts/aureaos/noto-color-emoji/`, registers the Emoji fontconfig alias and verifies the font family with `fc-query`.
 
 The exact upstream release/commit and acquisition checksum are not yet recorded in this plan. Before replacing or supplementing the tracked font:

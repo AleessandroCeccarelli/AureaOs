@@ -12,4 +12,4 @@ description = "First-party Rust UI primitives and accessible control contracts f
 license = "GPL-3.0-or-later"
 
 [dependencies]
-aurea-desktop-api = { path = "../aurea-desktop-api" }
+aurea-desktop-api = { path = "../../Aurea-APIs/aurea-desktop-api" }

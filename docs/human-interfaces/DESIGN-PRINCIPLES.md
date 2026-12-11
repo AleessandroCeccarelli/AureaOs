@@ -44,7 +44,7 @@ The interface should feel modern and refined without excessive decoration or ske
 
 ## 4. Color System
 
-The canonical semantic color tokens are maintained in `aurea-human-interfaces/design-system/tokens/index.css`. The [Color System](COLOR-SYSTEM.md) document records their intended roles and approved values.
+The canonical semantic color tokens are maintained in `Aurea-Design/design-system/tokens/index.css`. The [Color System](COLOR-SYSTEM.md) document records their intended roles and approved values.
 
 ### 4.1 Light Theme
 

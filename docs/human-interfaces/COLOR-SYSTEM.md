@@ -8,7 +8,7 @@ AureaOS follows the color direction of Windows 11 to preserve continuity for use
 
 This is a design-language reference, not a reproduction of Windows artwork, branding, exact layouts or proprietary assets. AureaOS retains its own identity, icons, components and interaction details.
 
-The canonical semantic values live in `aurea-human-interfaces/design-system/tokens/index.css`. Components must consume semantic tokens rather than define private palettes.
+The canonical semantic values live in `Aurea-Design/design-system/tokens/index.css`. Components must consume semantic tokens rather than define private palettes.
 
 ## Shared interactive colors
 
@@ -101,4 +101,4 @@ These functions read the canonical CSS token file. A renderer remains responsibl
 
 ## Source of truth
 
-The canonical color and surface values are in `aurea-human-interfaces/design-system/tokens/index.css`. Legacy theme files are compatibility wrappers only and must not define a competing palette.
+The canonical color and surface values are in `Aurea-Design/design-system/tokens/index.css`. Legacy theme files are compatibility wrappers only and must not define a competing palette.

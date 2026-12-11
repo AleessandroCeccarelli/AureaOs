@@ -298,7 +298,7 @@ AureaOs/
 │   ├── architecture/
 │   ├── human-interfaces/
 │   └── product/
-├── aurea-human-interfaces/
+├── Aurea-Design/
 ├── tools/
 │   └── build/
 ├── README.md

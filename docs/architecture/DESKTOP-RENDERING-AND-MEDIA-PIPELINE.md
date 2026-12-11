@@ -124,7 +124,7 @@ Only completed gates may be marked successful. A green Rust CI run is not an ISO
 
 ### Offline locale flag artwork
 
-- Source SVGs are vendored under `aurea-human-interfaces/flags/source/` from `lipis/flag-icons` under its MIT license; the upstream license is retained beside the sources.
+- Source SVGs are vendored under `Aurea-Design/flags/source/` from `lipis/flag-icons` under its MIT license; the upstream license is retained beside the sources.
 - `tools/assets/render-locale-flags.sh` rasterizes all 13 locale markers to 48×36 premultiplied RGBA8 during image construction.
 - Fedora `config.sh` installs the compact payloads under `/usr/share/aureaos/human-interfaces/flags/`; the running desktop does not need network access or an SVG decoder to display them.
 - The flags are supplemental visual cues. Locale names and canonical BCP 47 tags remain authoritative, including distinct US and UK English entries.

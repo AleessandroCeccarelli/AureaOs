@@ -16,9 +16,9 @@ Nine original AI-assisted wallpaper concepts are retained: three abstract color 
 
 **Selected default wallpaper:** `aureaos-blue-flow.jpg`
 
-Repository path: `aurea-human-interfaces/resources/wallpapers/aureaos-blue-flow.jpg`
+Repository path: `Aurea-Design/resources/wallpapers/aureaos-blue-flow.jpg`
 
-GitHub preview: https://github.com/AleessandroCeccarelli/AureaOs/blob/main/aurea-human-interfaces/resources/wallpapers/aureaos-blue-flow.jpg
+GitHub preview: https://github.com/AleessandroCeccarelli/AureaOs/blob/main/Aurea-Design/resources/wallpapers/aureaos-blue-flow.jpg
 
 This is the official default wallpaper for AureaOS 1.0 Roma. The blue abstract composition is retained as brand artwork and is embedded directly into the compositor. It does not define the interface palette: windows, panels, controls and shell surfaces follow the neutral Windows 11-inspired semantic tokens.
 

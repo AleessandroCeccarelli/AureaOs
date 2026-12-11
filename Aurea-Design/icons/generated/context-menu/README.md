@@ -1,8 +1,8 @@
 # Desktop context-menu raster assets
 
 Canonical editable masters:
-- `aurea-human-interfaces/icons/source/system/context-menu/light.svg`
-- `aurea-human-interfaces/icons/source/system/context-menu/dark.svg`
+- `Aurea-Design/icons/source/system/context-menu/light.svg`
+- `Aurea-Design/icons/source/system/context-menu/dark.svg`
 
 Generate the two RGBA8 runtime assets from the repository root:
 

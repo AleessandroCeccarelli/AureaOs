@@ -1112,7 +1112,7 @@ The current release task is the Fedora 45 Live ISO boot and visible AureaOS desk
 - Dock geometry: one continuous horizontal bar spans the full output width. Its configured bottom inset lifts it from the display edge, so it floats above the desktop rather than sitting on the physical screen border. The Aurea mark is at the left side of this bar.
 - Launcher geometry: the panel is 50% of logical output width (capped at 1280 px) and 65% of logical output height (capped at 720 px). It starts at the left-side Aurea mark and extends only to the right. Its left edge remains fixed during the 220 ms opening/closing scale animation; it is never centered on the display and never expands from its center. The panel floats above and is visually anchored to the Dock's Aurea mark; the mark is composited above the panel.
 - Current shared material: neutral Light `#F3F3F3`, neutral Dark `#202020`, 78% base opacity and a subtle theme-aware edge. Dock and Launcher corner radius is 12 logical pixels. Shadow is offset, not expanded.
-- The approved Colosseum photograph remains the Launcher background. Use the canonical PNG in `aurea-human-interfaces/external-resources/`; do not redraw, trace or replace it.
+- The approved Colosseum photograph remains the Launcher background. Use the canonical PNG in `Aurea-Design/external-resources/`; do not redraw, trace or replace it.
 
 ### Launcher power controls added — 2026-12-03
 

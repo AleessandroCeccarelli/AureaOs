@@ -85,7 +85,7 @@ The desktop direction is GUI-first and Wayland-first.
 
 Design contributions should follow the shared design foundations and approved visual tokens. The canonical token entry point is:
 
-`aurea-human-interfaces/design-system/tokens/index.css`
+`Aurea-Design/design-system/tokens/index.css`
 
 Do not introduce conflicting palettes, typography decisions, or unrelated visual styles without discussing them first.
 

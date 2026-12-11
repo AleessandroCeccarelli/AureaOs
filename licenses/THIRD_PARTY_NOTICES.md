@@ -8,12 +8,12 @@ This file records third-party code, assets, fonts, icons, and other components i
 
 | Component | Origin | Source | License | Repository path | Purpose |
 | --- | --- | --- | --- | --- | --- |
-| Microsoft Fluent UI System Icons | Microsoft | https://github.com/microsoft/fluentui-system-icons | MIT | `aurea-human-interfaces/symbols/source/fluent-ui/` | Curated 24 px Regular/Filled reference symbols |
-| Noto Sans | Google Fonts | https://github.com/notofonts/latin-greek-cyrillic | SIL Open Font License 1.1 | `aurea-human-interfaces/fonts/source/google-fonts/noto-sans/` | Temporary sans-serif fallback |
-| Noto Color Emoji | Google Fonts | https://fonts.google.com/noto/specimen/Noto+Color+Emoji | SIL Open Font License 1.1 | `aurea-human-interfaces/fonts/source/google-fonts/noto-color-emoji/` | Color emoji fallback shipped by AureaOS from its retained upstream source |
-| Noto Sans Symbols 2 | Google Fonts | https://github.com/notofonts/symbols | SIL Open Font License 1.1 | `aurea-human-interfaces/fonts/source/google-fonts/noto-sans-symbols-2/` | Supplementary Unicode symbols |
-| Noto Sans Math | Google Fonts | https://github.com/notofonts/math | SIL Open Font License 1.1 | `aurea-human-interfaces/fonts/source/google-fonts/noto-sans-math/` | Mathematical glyph coverage |
-| Source Code Pro | Adobe | https://github.com/adobe-fonts/source-code-pro | SIL Open Font License 1.1 | `aurea-human-interfaces/fonts/source/adobe/source-code-pro/` | Temporary monospaced developer fallback |
+| Microsoft Fluent UI System Icons | Microsoft | https://github.com/microsoft/fluentui-system-icons | MIT | `Aurea-Design/symbols/source/fluent-ui/` | Curated 24 px Regular/Filled reference symbols |
+| Noto Sans | Google Fonts | https://github.com/notofonts/latin-greek-cyrillic | SIL Open Font License 1.1 | `Aurea-Design/fonts/source/google-fonts/noto-sans/` | Temporary sans-serif fallback |
+| Noto Color Emoji | Google Fonts | https://fonts.google.com/noto/specimen/Noto+Color+Emoji | SIL Open Font License 1.1 | `Aurea-Design/fonts/source/google-fonts/noto-color-emoji/` | Color emoji fallback shipped by AureaOS from its retained upstream source |
+| Noto Sans Symbols 2 | Google Fonts | https://github.com/notofonts/symbols | SIL Open Font License 1.1 | `Aurea-Design/fonts/source/google-fonts/noto-sans-symbols-2/` | Supplementary Unicode symbols |
+| Noto Sans Math | Google Fonts | https://github.com/notofonts/math | SIL Open Font License 1.1 | `Aurea-Design/fonts/source/google-fonts/noto-sans-math/` | Mathematical glyph coverage |
+| Source Code Pro | Adobe | https://github.com/adobe-fonts/source-code-pro | SIL Open Font License 1.1 | `Aurea-Design/fonts/source/adobe/source-code-pro/` | Temporary monospaced developer fallback |
 | Fedora Linux packages | Fedora Project | https://fedoraproject.org/ | Varies by package | Fedora RPM packages selected in `tools/iso/fedora/config.xml` | Runtime system foundation; review package licenses and redistribution terms per release |
 | Smithay 0.7.0 | Smithay project | https://github.com/Smithay/smithay | MIT | Cargo dependency (`aurea-compositor`) | Wayland compositor framework; fetched from crates.io and pinned in `Cargo.lock` |
 | input 0.9.1 | Smithay project | https://github.com/Smithay/input.rs | MIT | Transitive Cargo dependency of Smithay 0.7.0 (`aurea-compositor`) | Rust libinput bindings re-exported by Smithay for the native DRM backend |

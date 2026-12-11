@@ -6,8 +6,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd)"
-SOURCE_ROOT="${REPO_ROOT}/aurea-human-interfaces/icons/source/applications"
-OUTPUT_ROOT="${REPO_ROOT}/aurea-human-interfaces/icons/generated/applications"
+SOURCE_ROOT="${REPO_ROOT}/Aurea-Design/icons/source/applications"
+OUTPUT_ROOT="${REPO_ROOT}/Aurea-Design/icons/generated/applications"
 RENDERER="${RSVG_CONVERT:-rsvg-convert}"
 PYTHON="${PYTHON:-python3}"
 # Application icons share the desktop's 64-logical-pixel footprint.
@@ -25,7 +25,7 @@ trap 'rm -rf -- "${temporary_dir}"' EXIT
 mkdir -p -- "${OUTPUT_ROOT}"
 {
     printf 'Aurea Terminal circular symbol RGBA8 assets\n'
-    printf 'Source: aurea-human-interfaces/icons/source/applications/%s\n' "${SOURCE}"
+    printf 'Source: Aurea-Design/icons/source/applications/%s\n' "${SOURCE}"
     printf 'Renderer: %s\n' "${renderer_version}"
     printf 'Format: tightly packed premultiplied RGBA8\n'
     printf 'Visual contract: black circle and white prompt only; transparent outside the circle.\n'

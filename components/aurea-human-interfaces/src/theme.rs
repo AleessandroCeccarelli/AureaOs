@@ -10,7 +10,7 @@
 
 use aurea_desktop_api::appearance::{ColorScheme, SemanticColorRole};
 
-const TOKENS: &str = include_str!("../../../aurea-human-interfaces/design-system/tokens/index.css");
+const TOKENS: &str = include_str!("../../../Aurea-Design/design-system/tokens/index.css");
 
 /// An 8-bit sRGB color in straight-alpha form.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

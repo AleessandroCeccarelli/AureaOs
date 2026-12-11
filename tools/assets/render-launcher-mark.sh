@@ -12,8 +12,8 @@ SCRIPT_DIR="$(cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly SCRIPT_DIR
 REPO_ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd)"
 readonly REPO_ROOT
-readonly SOURCE="${REPO_ROOT}/aurea-human-interfaces/icons/source/system/aureaos-launcher-symbol.svg"
-readonly OUTPUT_ROOT="${REPO_ROOT}/aurea-human-interfaces/icons/generated/launcher"
+readonly SOURCE="${REPO_ROOT}/Aurea-Design/icons/source/system/aureaos-launcher-symbol.svg"
+readonly OUTPUT_ROOT="${REPO_ROOT}/Aurea-Design/icons/generated/launcher"
 readonly SIZES=(96 128 192 256)
 
 RENDERER="${RSVG_CONVERT:-rsvg-convert}"
@@ -37,7 +37,7 @@ mkdir -p -- "${OUTPUT_ROOT}"
 manifest="${OUTPUT_ROOT}/EXPORT-MANIFEST.txt"
 {
     printf 'AureaOS launcher mark RGBA8 assets\n'
-    printf 'Source: aurea-human-interfaces/icons/source/system/aureaos-launcher-symbol.svg\n'
+    printf 'Source: Aurea-Design/icons/source/system/aureaos-launcher-symbol.svg\n'
     printf 'Renderer: %s\n' "${renderer_version}"
     printf 'Sizes: %s\n' "${SIZES[*]}"
     printf 'Format: tightly packed premultiplied RGBA8\n'

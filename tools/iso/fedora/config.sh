@@ -103,7 +103,7 @@ command -v nano >/dev/null 2>&1 || fail "Nano executable is missing from the tar
 
 # AureaOS owns and ships its complete selected typography stack. Fedora only
 # supplies the fontconfig/FreeType infrastructure used to load these assets.
-FONT_SOURCE="$SOURCE/aurea-human-interfaces/fonts/source"
+FONT_SOURCE="$SOURCE/Aurea-Design/fonts/source"
 FONT_TARGET=/usr/share/fonts/aureaos
 FONT_LICENSE_TARGET=/usr/share/licenses/aureaos-fonts
 for font_file in \
@@ -206,7 +206,7 @@ for boot_package in plymouth plymouth-plugin-script plymouth-scripts; do
     rpm -q "$boot_package" >/dev/null 2>&1 || fail "required graphical boot package is missing: $boot_package"
 done
 PLYMOUTH_THEME_DIR=/usr/share/plymouth/themes/aureaos
-PLYMOUTH_BRAND_SOURCE="$SOURCE/aurea-human-interfaces/icons/source/system/aureaos-symbol.svg"
+PLYMOUTH_BRAND_SOURCE="$SOURCE/Aurea-Design/icons/source/system/aureaos-symbol.svg"
 PLYMOUTH_FONT_SOURCE="$FONT_SOURCE/google-fonts/noto-sans/NotoSans-Variable.ttf"
 [[ -s "$PLYMOUTH_BRAND_SOURCE" ]] || fail "canonical AureaOS Human Interfaces symbol is missing"
 [[ -s "$PLYMOUTH_FONT_SOURCE" ]] || fail "AureaOS Noto Sans font is missing"
@@ -328,7 +328,7 @@ cd "$SOURCE"
 # The default desktop background is embedded at compile time. Validate the
 # exact source asset here so a broken source snapshot fails before Cargo builds
 # a binary that could only show the fallback desktop color.
-WALLPAPER_SOURCE="$SOURCE/aurea-human-interfaces/resources/wallpapers/aureaos-blue-flow.jpg"
+WALLPAPER_SOURCE="$SOURCE/Aurea-Design/resources/wallpapers/aureaos-blue-flow.jpg"
 [[ -s "$WALLPAPER_SOURCE" ]] || fail "embedded default wallpaper is missing: $WALLPAPER_SOURCE"
 WALLPAPER_SIGNATURE="$(od -An -tx1 -N3 "$WALLPAPER_SOURCE" | tr -d '[:space:]')"
 [[ "$WALLPAPER_SIGNATURE" == "ffd8ff" ]] || fail "embedded default wallpaper is not a valid JPEG stream"
@@ -387,7 +387,7 @@ chmod 0644 /etc/profile.d/aurea-recovery.sh
 # artwork consumed by the current compositor. Xcursor generation is a
 # build-time operation only; no X server or X11 session is installed.
 bash "$SOURCE/tools/assets/render-context-menu.sh"
-CURSOR_SOURCE="$SOURCE/aurea-human-interfaces/cursors"
+CURSOR_SOURCE="$SOURCE/Aurea-Design/cursors"
 python3 "$SOURCE/tools/assets/build_cursor_theme.py" \
     --cursor-dir "$CURSOR_SOURCE" \
     --output "$CURSOR_SOURCE/generated/AureaOS-Light"
@@ -400,7 +400,7 @@ install -d -m 0755 /usr/share/icons
 cp -a "$CURSOR_SOURCE/generated/AureaOS-Light" /usr/share/icons/
 cp -a "$CURSOR_SOURCE/generated/AureaOS-Dark" /usr/share/icons/
 
-ASSET_SOURCE="$SOURCE/aurea-human-interfaces/icons/generated/context-menu"
+ASSET_SOURCE="$SOURCE/Aurea-Design/icons/generated/context-menu"
 ASSET_TARGET=/usr/share/aureaos/human-interfaces/icons/generated/context-menu
 install -d -m 0755 "$ASSET_TARGET"
 for theme in light dark; do
@@ -413,7 +413,7 @@ done
 # Export the original AureaOS launcher symbol as bounded RGBA8 textures.
 # The compositor consumes the generated payloads; SVG rasterization stays build-only.
 bash "$SOURCE/tools/assets/render-launcher-mark.sh"
-LAUNCHER_ASSET_SOURCE="$SOURCE/aurea-human-interfaces/icons/generated/launcher"
+LAUNCHER_ASSET_SOURCE="$SOURCE/Aurea-Design/icons/generated/launcher"
 LAUNCHER_ASSET_TARGET=/usr/share/aureaos/human-interfaces/icons/generated/launcher
 install -d -m 0755 "$LAUNCHER_ASSET_TARGET"
 for size in 96 128 192 256; do
@@ -426,7 +426,7 @@ done
 
 # Export the theme-aware Colosseum low-relief used by the Launcher.
 bash "$SOURCE/tools/assets/render-colosseum-launcher.sh"
-COLOSSEUM_SOURCE="$SOURCE/aurea-human-interfaces/resources/illustrations/generated/colosseum-launcher"
+COLOSSEUM_SOURCE="$SOURCE/Aurea-Design/resources/illustrations/generated/colosseum-launcher"
 COLOSSEUM_TARGET=/usr/share/aureaos/human-interfaces/illustrations/generated/colosseum-launcher
 install -d -m 0755 "$COLOSSEUM_TARGET"
 for theme in light dark; do
@@ -439,7 +439,7 @@ done
 # Export the Microsoft Fluent Settings symbol into bounded RGBA8 assets.
 # SVG parsing stays in the build environment; the compositor uses OpenGL ES textures.
 bash "$SOURCE/tools/assets/render-settings-symbols.sh"
-SETTINGS_SYMBOL_SOURCE="$SOURCE/aurea-human-interfaces/symbols/generated/settings"
+SETTINGS_SYMBOL_SOURCE="$SOURCE/Aurea-Design/symbols/generated/settings"
 SETTINGS_SYMBOL_TARGET=/usr/share/aureaos/human-interfaces/symbols/generated/settings
 install -d -m 0755 "$SETTINGS_SYMBOL_TARGET"
 for theme in light dark; do
@@ -454,7 +454,7 @@ done
 
 # Export the Launcher shutdown, restart and standby controls from Microsoft Fluent SVGs.
 bash "$SOURCE/tools/assets/render-launcher-power-actions.sh"
-LAUNCHER_POWER_SOURCE="$SOURCE/aurea-human-interfaces/symbols/generated/launcher-power-actions"
+LAUNCHER_POWER_SOURCE="$SOURCE/Aurea-Design/symbols/generated/launcher-power-actions"
 LAUNCHER_POWER_TARGET=/usr/share/aureaos/human-interfaces/symbols/generated/launcher-power-actions
 install -d -m 0755 "$LAUNCHER_POWER_TARGET"
 for theme in light dark; do
@@ -480,7 +480,7 @@ done
 # textures. The SVG masters stay in Human Interfaces; librsvg and the PNG
 # conversion helper are build-only tools and are removed with SOURCE below.
 bash "$SOURCE/tools/assets/render-trash-icons.sh"
-TRASH_ASSET_SOURCE="$SOURCE/aurea-human-interfaces/icons/generated/trash"
+TRASH_ASSET_SOURCE="$SOURCE/Aurea-Design/icons/generated/trash"
 TRASH_ASSET_TARGET=/usr/share/aureaos/human-interfaces/icons/generated/trash
 install -d -m 0755 "$TRASH_ASSET_TARGET"
 for theme in light dark; do
@@ -497,7 +497,7 @@ done
 
 # Export the single circular Aurea Terminal symbol. No square tile or detached glyph is installed.
 bash "$SOURCE/tools/assets/render-aurea-terminal-icon.sh"
-TERMINAL_SYMBOL_SOURCE="$SOURCE/aurea-human-interfaces/icons/generated/applications"
+TERMINAL_SYMBOL_SOURCE="$SOURCE/Aurea-Design/icons/generated/applications"
 TERMINAL_SYMBOL_TARGET=/usr/share/aureaos/human-interfaces/icons/generated/applications
 install -d -m 0755 "$TERMINAL_SYMBOL_TARGET"
 for size in 64 96 128 192; do
@@ -512,11 +512,11 @@ done
 # SVG masters and their MIT license remain in Human Interfaces; no network or
 # SVG decoder is required by the installed desktop at runtime.
 bash "$SOURCE/tools/assets/render-locale-flags.sh"
-LOCALE_FLAG_SOURCE="$SOURCE/aurea-human-interfaces/flags/generated"
+LOCALE_FLAG_SOURCE="$SOURCE/Aurea-Design/flags/generated"
 LOCALE_FLAG_TARGET=/usr/share/aureaos/human-interfaces/flags
 LOCALE_FLAG_LICENSE_TARGET=/usr/share/licenses/aureaos-flag-icons
 install -d -m 0755 "$LOCALE_FLAG_TARGET" "$LOCALE_FLAG_LICENSE_TARGET"
-install -m 0644 "$SOURCE/aurea-human-interfaces/flags/source/LICENSE" "$LOCALE_FLAG_LICENSE_TARGET/LICENSE"
+install -m 0644 "$SOURCE/Aurea-Design/flags/source/LICENSE" "$LOCALE_FLAG_LICENSE_TARGET/LICENSE"
 for code in it us gb de fr es pt; do
     asset="$LOCALE_FLAG_SOURCE/$code-48.rgba"
     [[ -s "$asset" ]] || fail "generated locale flag is missing: $code"

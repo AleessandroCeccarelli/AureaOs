@@ -4,9 +4,9 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd)"
-SOURCE="${ROOT}/aurea-human-interfaces/resources/illustrations/colosseum-launcher-relief.svg"
-SOURCE_IMAGE="${ROOT}/aurea-human-interfaces/external-resources/87126BA7-D698-4610-9AAC-00510AE16E32.png"
-OUT="${ROOT}/aurea-human-interfaces/resources/illustrations/generated/colosseum-launcher"
+SOURCE="${ROOT}/Aurea-Design/resources/illustrations/colosseum-launcher-relief.svg"
+SOURCE_IMAGE="${ROOT}/Aurea-Design/external-resources/87126BA7-D698-4610-9AAC-00510AE16E32.png"
+OUT="${ROOT}/Aurea-Design/resources/illustrations/generated/colosseum-launcher"
 RENDERER="${RSVG_CONVERT:-rsvg-convert}"
 PYTHON="${PYTHON:-python3}"
 

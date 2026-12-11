@@ -39,7 +39,7 @@ The design system is the source of truth for colors, semantic roles and theme va
 
 Canonical token location:
 
-`aurea-human-interfaces/design-system/tokens/index.css`
+`Aurea-Design/design-system/tokens/index.css`
 
 The light and dark themes must share the same semantic token structure. Components should use semantic design tokens rather than introducing independent color values.
 
@@ -345,7 +345,7 @@ The design system should provide:
 
 Canonical design tokens are maintained in:
 
-`aurea-human-interfaces/design-system/tokens/`
+`Aurea-Design/design-system/tokens/`
 
 The system should remain modular. Applications and shell components should reuse shared foundations rather than creating independent visual systems.
 

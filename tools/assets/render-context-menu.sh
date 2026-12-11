@@ -13,8 +13,8 @@ SCRIPT_DIR="$(cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly SCRIPT_DIR
 REPO_ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd)"
 readonly REPO_ROOT
-readonly SOURCE_ROOT="${REPO_ROOT}/aurea-human-interfaces/icons/source/system/context-menu"
-readonly OUTPUT_ROOT="${REPO_ROOT}/aurea-human-interfaces/icons/generated/context-menu"
+readonly SOURCE_ROOT="${REPO_ROOT}/Aurea-Design/icons/source/system/context-menu"
+readonly OUTPUT_ROOT="${REPO_ROOT}/Aurea-Design/icons/generated/context-menu"
 readonly SIZE=256
 
 RENDERER="${RSVG_CONVERT:-rsvg-convert}"

@@ -9,8 +9,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd)"
-SOURCE_ROOT="${REPO_ROOT}/aurea-human-interfaces/flags/source"
-OUTPUT_ROOT="${REPO_ROOT}/aurea-human-interfaces/flags/generated"
+SOURCE_ROOT="${REPO_ROOT}/Aurea-Design/flags/source"
+OUTPUT_ROOT="${REPO_ROOT}/Aurea-Design/flags/generated"
 PYTHON="${PYTHON:-python3}"
 RENDERER="${RSVG_CONVERT:-rsvg-convert}"
 FLAGS=(it us gb de fr es pt)

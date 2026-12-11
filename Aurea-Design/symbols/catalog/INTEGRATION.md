@@ -4,7 +4,7 @@
 
 ## Purpose
 
-Describe the future integration direction for symbols in AureaOS applications. The semantic Rust API and verified source mappings are implemented in `components/aurea-human-interfaces/src/symbols.rs`. This document also describes the remaining runtime integration work.
+Describe the future integration direction for symbols in AureaOS applications. The semantic Rust API and verified source mappings are implemented in `components/Aurea-Design/src/symbols.rs`. This document also describes the remaining runtime integration work.
 
 ## Intended request model
 

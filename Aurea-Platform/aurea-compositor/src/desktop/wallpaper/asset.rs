@@ -19,7 +19,7 @@ use sha2::{Digest, Sha256};
 
 const DEFAULT_WALLPAPER_BYTES: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../../aurea-human-interfaces/resources/wallpapers/aureaos-blue-flow.jpg"
+    "/../../Aurea-Design/resources/wallpapers/aureaos-blue-flow.jpg"
 ));
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

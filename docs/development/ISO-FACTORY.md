@@ -102,7 +102,7 @@ A failed check prevents publication of the stable `AureaOS.iso` alias.
 
 ## 6. Product identity and desktop assets
 
-The KIWI `config.sh` hook installs the native desktop and its generated light/dark Xcursor themes. The default AureaOS wallpaper is embedded in the compositor binary at compile time from `aurea-human-interfaces/resources/wallpapers/aureaos-blue-flow.jpg`; it does not require a separate runtime file copy. The hook writes `/usr/lib/os-release` with `ID=aureaos`, `ID_LIKE=fedora` and the AureaOS Roma 1.0 display name. Fedora package compatibility remains discoverable through `ID_LIKE` while the running image identifies itself as AureaOS.
+The KIWI `config.sh` hook installs the native desktop and its generated light/dark Xcursor themes. The default AureaOS wallpaper is embedded in the compositor binary at compile time from `Aurea-Design/resources/wallpapers/aureaos-blue-flow.jpg`; it does not require a separate runtime file copy. The hook writes `/usr/lib/os-release` with `ID=aureaos`, `ID_LIKE=fedora` and the AureaOS Roma 1.0 display name. Fedora package compatibility remains discoverable through `ID_LIKE` while the running image identifies itself as AureaOS.
 
 ## 7. Required boot tests
 

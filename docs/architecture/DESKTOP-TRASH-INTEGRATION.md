@@ -6,8 +6,8 @@
 
 The six approved SVG masters remain the only editable sources:
 
-- `aurea-human-interfaces/icons/source/system/trash/light/trash-{empty,half,full}.svg`
-- `aurea-human-interfaces/icons/source/system/trash/dark/trash-{empty,half,full}.svg`
+- `Aurea-Design/icons/source/system/trash/light/trash-{empty,half,full}.svg`
+- `Aurea-Design/icons/source/system/trash/dark/trash-{empty,half,full}.svg`
 
 Do not duplicate these files in component directories or add a runtime SVG renderer.
 
