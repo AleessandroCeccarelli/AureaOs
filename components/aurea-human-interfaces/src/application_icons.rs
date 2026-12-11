@@ -56,11 +56,13 @@ impl ApplicationIconVariants {
             (aurea_desktop_api::appearance::ColorScheme::Light, true) => self
                 .high_contrast_light
                 .as_deref()
-                .map(|key| (IconAssetAppearance::HighContrastLight, key)),
+                .map(|key| (IconAssetAppearance::HighContrastLight, key))
+                .or_else(|| Some((IconAssetAppearance::Light, self.light.as_str()))),
             (aurea_desktop_api::appearance::ColorScheme::Dark, true) => self
                 .high_contrast_dark
                 .as_deref()
-                .map(|key| (IconAssetAppearance::HighContrastDark, key)),
+                .map(|key| (IconAssetAppearance::HighContrastDark, key))
+                .or_else(|| Some((IconAssetAppearance::Dark, self.dark.as_str()))),
             (aurea_desktop_api::appearance::ColorScheme::Light, false) => {
                 Some((IconAssetAppearance::Light, self.light.as_str()))
             }
