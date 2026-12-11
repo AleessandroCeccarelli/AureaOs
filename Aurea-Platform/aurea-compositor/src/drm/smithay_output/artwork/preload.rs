@@ -8,7 +8,7 @@
 use super::*;
 
 impl SmithayDrmOutput {
-    pub(super) fn preload_static_desktop_artwork(&mut self) {
+    pub(in crate::drm::smithay_output) fn preload_static_desktop_artwork(&mut self) {
         let root = std::env::var_os("AUREA_HUMAN_INTERFACES_ROOT")
             .map(PathBuf::from)
             .unwrap_or_else(|| PathBuf::from("/usr/share/aureaos/human-interfaces"));
