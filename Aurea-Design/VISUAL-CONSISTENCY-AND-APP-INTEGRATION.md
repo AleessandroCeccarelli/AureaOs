@@ -1,0 +1,128 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# AureaOS — Visual Consistency and Application Integration
+
+**Status:** architecture and source audit  
+**Scope:** desktop shell, compositor, first-party applications, shared APIs and compatible third-party applications.
+
+## Product rule
+
+**One operating system, one visual language, many application identities.**
+
+AureaOS must look, feel and behave as one product from login to shutdown. The desktop, launcher, dock, windows, menus, dialogs, settings, notifications and every first-party application share the same visual grammar and interaction rules. Application identity comes from its purpose, content and approved iconography—not from inventing a separate palette, geometry, typography or control language.
+
+The primary visual reference is Windows 11 continuity, translated into original AureaOS design: neutral Light/Dark foundations, familiar blue interactive accent, rounded geometry, restrained gradients, soft layered shadows, subtle borders, carefully controlled translucent materials and short polished transitions. KDE may inform selected desktop functions; macOS may inform selected workflow refinements. Neither creates a competing visual identity.
+
+This is a product requirement, not merely a recommendation for new screens.
+
+## Authority: one source for each responsibility
+
+| Responsibility | Canonical owner | Must not be duplicated by |
+|---|---|---|
+| Visual values, semantic colors, CSS typography/spacing/radii/material tokens | `Aurea-Design/design-system/tokens/index.css` | Applications, shell or compositor private palettes |
+| Component anatomy, state behavior and accessibility | `Aurea-Design/design-system/components/` and `patterns/` | Per-app copies of common controls |
+| Desktop composition and system-surface behavior | `Aurea-Design/DESKTOP-EXPERIENCE-SPEC.md` | Application-owned imitations of launcher, dock, notifications or system chrome |
+| Application conventions and command placement | `Aurea-Design/APP-DESIGN-GUIDELINES.md` | App-specific menu systems for shared commands |
+| Runtime appearance and accessibility contract | `Aurea-APIs/aurea-desktop-api/src/appearance.rs` | App-local interpretations of system preference |
+| Native semantic resolution and reusable controls | `components/aurea-human-interfaces/` | Independent renderer-specific semantic definitions |
+| Asset source, provenance and license | Each owning collection under `Aurea-Design/` | Duplicated or undocumented asset copies |
+| Window composition, focus, input and output | Compositor | Applications drawing fake system decorations |
+| Dock, launcher, Quick Settings and notification presentation | Shell | Compositor-owned product policy or app-owned replicas |
+| User preference, persistence and publication | Appearance/settings service | Per-process theme preferences masquerading as system state |
+
+If a value or behavior is needed by more than one surface, first decide which owner should define it. Add it there and expose a stable semantic contract. Do not copy the literal into each consumer.
+
+## Appearance propagation
+
+A system appearance change must propagate as one coherent update:
+
+1. Settings records the user's `System`, `Light` or `Dark` preference.
+2. The appearance service resolves the active scheme and accessibility preferences.
+3. The Desktop API publishes one immutable appearance snapshot.
+4. Shell, compositor and subscribed applications consume that same snapshot.
+5. Human Interfaces resolves semantic roles into the canonical visual values.
+6. Each renderer translates the shared roles into its backend without changing their meaning.
+7. All windows, popups, menus and transient surfaces belonging to a client update without losing focus, navigation, selection, scroll position or entered data.
+
+Applications must read the initial snapshot before their first themed frame, subscribe once, update affected resources atomically and release subscriptions when disposed. Apps may request a system preference through the supported service; they may not silently override the resolved system theme.
+
+## Shared visual grammar
+
+Every system and application surface must use the same underlying rules:
+
+- **Color:** semantic roles for text, surfaces, borders, accent, focus and status. No arbitrary per-app global palettes. Brand colors are reserved for approved brand artwork and must not become generic status or action colors.
+- **Typography:** shared UI and display families, consistent hierarchy, weights, line heights and scaling. Monospaced typography is appropriate for terminal/editor content without changing system chrome.
+- **Geometry:** shared spacing, control dimensions, hit targets, radii, alignment and density. A terminal tab, settings row and file-manager toolbar may have different layouts, but must feel related.
+- **Surfaces and depth:** predictable desktop/window/content/elevated/floating hierarchy, coordinated borders and theme-aware shadows. Do not add a new elevation language inside one app.
+- **Materials:** Mica-like broad window treatments and Acrylic-like floating surfaces only where supported and useful. Keep content readable; provide opaque fallbacks for unsupported or reduced-transparency environments.
+- **Controls:** buttons, fields, toggles, tabs, menus, dialogs, selection and window chrome use the shared component contracts and the same interaction-state vocabulary.
+- **Iconography:** distinguish application identity marks from interface glyphs. Use approved AureaOS symbols and semantic names; keep glyph size, stroke/optical balance and placement consistent. Never use an application logo as a generic action glyph.
+- **Motion:** common timing/easing families for reveal, dismiss, hover, selection and feedback. Motion must communicate state, not decorate every action. Honor reduced motion.
+- **Accessibility:** visible focus, keyboard and pointer access, contrast, scalable text, high-contrast behavior, reduced motion and reduced transparency are system-wide requirements.
+- **Localization:** language changes labels and text direction where supported, not command meaning, menu order, layout semantics or interaction behavior.
+
+## Application identity without visual fragmentation
+
+Each application may own:
+- Its name, icon, domain-specific information architecture and content.
+- Specialized workflows, visualizations and data presentation.
+- Domain-specific accent treatment only within approved semantic roles and accessible boundaries.
+- Custom controls only when the workflow genuinely requires them and the reusable component library has no suitable equivalent.
+
+Each application must inherit:
+- System appearance and accessibility state.
+- Window chrome and title-bar behavior.
+- Typography, spacing, radii, surface/elevation and focus conventions.
+- Standard menu structure, shared command wording and keyboard shortcuts.
+- Shared controls, dialogs, menus, notifications and feedback patterns.
+- Icon semantics, sizing conventions and motion policy.
+
+Aurea Terminal can look like a terminal through its prompt, text grid, syntax, tabs and command workflow. It must not create a second AureaOS window system, private title-bar palette or unrelated chrome geometry. Fides, Quaero, Wallet, Store, Time, Settings and future apps follow the same rule.
+
+## Compatibility tiers
+
+1. **Native first-party:** full appearance-provider integration, shared components and complete Light/Dark/accessibility behavior are mandatory.
+2. **AureaOS-compatible third-party:** documented appearance, menu, keyboard, icon and accessibility contracts are available; conformance is expected for native integration.
+3. **External applications:** preserve their toolkit and application identity, but provide system integration through supported platform bridges where possible (theme preference, decorations, portals, scaling, notifications and file/open actions). Do not promise pixel-identical rendering where an external toolkit controls its own UI.
+
+Compatibility must be honest and progressive. Missing a shared native component is a reason to implement it centrally, not to let each app invent a substitute.
+
+## Source audit findings
+
+The repository already has a strong foundation: a canonical CSS token file, a renderer-independent appearance API, semantic color/form roles, a native Human Interfaces resolver, application appearance documentation and reusable component specifications.
+
+The source review also found concrete divergence that must be resolved before claiming one visual source of truth:
+
+| Area | Observed source state | Required direction |
+|---|---|---|
+| Aurea Terminal | `Aurea-Terminal/aurea-terminal-wayland/src/theme.rs` defines a separate Light/Dark palette with hard-coded window, titlebar, toolbar, tab, border, text and accent values; its own `WindowMaterials` includes a private radius. | Keep terminal-content colors (terminal canvas, ANSI colors, cursor/selection) as a deliberate app-specific content palette, but derive window chrome, controls, typography, geometry, elevation and theme/accessibility behavior from shared Human Interfaces roles. |
+| Compositor desktop | `Aurea-Platform/aurea-compositor/src/desktop/theme.rs` hard-codes desktop RGB values already represented by `--aurea-surface-desktop`. | Resolve the canonical semantic role or a shared native token adapter; remove duplicate literals. |
+| Shell Dock | `Aurea-Shell/aurea-shell/src/desktop/dock/appearance.rs` defines its own surface, text, border, radius and opacity values while the canonical token file already defines dock surface roles. | Keep only Dock-specific layout geometry here. Resolve shared color/material/shape values from the central appearance contract and retain contrast adaptation as behavior, not a second palette. |
+| Native token resolver | `components/aurea-human-interfaces/src/theme.rs` parses the canonical CSS file for native color roles. | Preserve as a central adapter; extend only with explicit semantic roles and robust material/geometry resolution where needed. |
+| Desktop API | `Aurea-APIs/aurea-desktop-api/src/appearance.rs` exposes theme, palette, form and accessibility roles. | Treat it as the stable renderer-independent contract; evolve it centrally rather than adding app-private appearance contracts. |
+
+These are source-level findings, not claims that the current desktop has failed visually. They identify parallel definitions that can drift as the product evolves.
+
+## Refactoring sequence
+
+1. **Map and freeze ownership:** identify every hard-coded global visual value in shell, compositor and first-party applications; classify it as a true domain-specific content value or a duplicated system value.
+2. **Complete semantic contract:** compare CSS tokens with Desktop API roles and native material/geometry resolvers. Add missing roles centrally; do not expose raw CSS parsing to applications.
+3. **Unify shell and compositor:** remove duplicated desktop/Dock/window/panel palette values and route them through the shared semantic contract.
+4. **Unify first-party apps:** start with Aurea Terminal, then Settings, Fides, Quaero, Wallet, Store and Time. Preserve domain-specific content palettes only where they are intentional and documented.
+5. **Unify behavior:** shared components, menus, keyboard shortcuts, focus, hover/pressed/disabled/loading/error states, motion and accessibility.
+6. **Define app conformance:** provide a concise integration guide and reference examples for new first-party and compatible third-party applications.
+7. **Review visual output:** create comparable Light/Dark reference surfaces and only later validate on real hardware. Source refactoring and visual acceptance are separate completion gates.
+
+## Definition of done
+
+A system or application surface is coherent when:
+
+- It uses canonical semantic tokens and shared component contracts for all global UI.
+- Theme changes propagate without a flash, mixed-theme frame or lost application state.
+- It has matching Light and Dark hierarchy and supports system accessibility preferences.
+- Its typography, spacing, geometry, surfaces, shadows, iconography and motion belong to the AureaOS visual grammar.
+- Shared commands and interactions behave identically across applications.
+- Domain-specific visual elements are intentional, documented and do not compete with system identity.
+- It has an explicit runtime owner and does not duplicate another component's responsibility.
+
+**Do not call the visual system complete because the CSS tokens exist. Completion means every runtime consumer uses the same contract.**
