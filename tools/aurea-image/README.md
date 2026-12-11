@@ -109,15 +109,7 @@ Il bundle generato non viene installato automaticamente. Può essere revisionato
 
 The intended end-user deliverable is a **standalone Type 2 AppImage**, not a Python script. It bundles the application executable and its Python/Tk runtime dependencies into one distributable file. It is built outside the Cargo workspace and is not included in the AureaOS ISO.
 
-Build on the target architecture (x86_64 or aarch64) using a Linux environment with a compatible glibc baseline. Install the build requirements in an isolated virtual environment and provide the official AppImageKit `appimagetool` executable:
-
-```bash
-python3 -m venv .venv
-. .venv/bin/activate
-pip install -r tools/aurea-image/requirements-build.txt
-```
-
-Then run:
+Build on the target architecture (x86_64 or aarch64) using a Linux environment with a compatible glibc baseline. The build script creates an isolated virtual environment and installs the pinned build requirements. Provide the official AppImageKit `appimagetool` executable, then run:
 
 ```bash
 APPIMAGETOOL=/absolute/path/to/appimagetool ARCH=x86_64 \
@@ -139,15 +131,7 @@ Most desktop file managers can launch an executable AppImage on double-click, su
 
 Il prodotto destinato agli utenti finali deve essere una **AppImage autonoma di tipo 2**, non uno script Python. Il pacchetto contiene l'eseguibile dell'applicazione e le dipendenze Python/Tk necessarie in un unico file distribuibile. Viene creato fuori dal workspace Cargo e non viene incluso nella ISO AureaOS.
 
-La compilazione va eseguita per l'architettura di destinazione (x86_64 o aarch64), in un ambiente Linux con una versione di glibc sufficientemente compatibile. Le dipendenze di compilazione vengono installate in un ambiente virtuale isolato; serve inoltre l'eseguibile ufficiale `appimagetool` di AppImageKit:
-
-```bash
-python3 -m venv .venv
-. .venv/bin/activate
-pip install -r tools/aurea-image/requirements-build.txt
-```
-
-Poi eseguire:
+La compilazione va eseguita nativamente per l'architettura di destinazione (x86_64 o aarch64), in un ambiente Linux con una versione di glibc sufficientemente compatibile. Lo script crea un ambiente virtuale isolato e installa le dipendenze di compilazione. Serve inoltre l'eseguibile ufficiale `appimagetool` di AppImageKit; quindi eseguire:
 
 ```bash
 APPIMAGETOOL=/percorso/assoluto/appimagetool ARCH=x86_64 \
