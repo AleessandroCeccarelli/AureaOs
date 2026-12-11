@@ -198,3 +198,7 @@ Do not describe the application ecosystem as ready for third-party production ap
 ## Aurea Intelligence privileged host identity
 
 The shared API now defines an opaque `AuthenticatedAureaIntelligenceHost` context in `ai_security`. External applications cannot construct or deserialize it. A future trusted IPC adapter may create it only after verifying the dedicated service identity, kernel peer credentials, SELinux domain and active session. Its instance identifier is correlation metadata, never a bearer token. This is a type-level boundary only: it does not authenticate a process or replace the OS-backed transport resolver, SELinux policy, broker authorization or operation-time grant checks. See [Aurea AI Privileged Interface Security](AUREA-AI-PRIVILEGED-INTERFACE-SECURITY.md).
+
+## 10. System-wide security architecture
+
+The shared application identity and permission contracts are part of the wider Aurea Security design. Aurea Security does not introduce a competing application API or permission broker: it coordinates these existing contracts with OS-backed identity resolution, secure IPC adapters, cryptographic services, key management, audit and data-classification policy. The complete ownership map, trust boundaries, data-protection requirements and implementation sequence are documented in [Aurea Security Architecture](AUREA-SECURITY-ARCHITECTURE.md). That document distinguishes approved architecture from runtime protections that remain unimplemented.
