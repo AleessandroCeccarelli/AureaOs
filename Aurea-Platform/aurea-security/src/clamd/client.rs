@@ -12,7 +12,6 @@ use std::{
     io::{self, IoSlice, Read, Write},
     os::fd::{AsFd, AsRawFd, BorrowedFd, OwnedFd},
     os::unix::net::UnixStream,
-    path::{Path, PathBuf},
     time::Duration,
 };
 
@@ -26,6 +25,8 @@ use nix::{
         stat::{SFlag, fstat},
     },
 };
+
+const CLAMD_SOCKET_PATH: &str = "/run/aurea-shield/clamd.sock";
 
 use super::protocol::{
     ClamdProtocolError, FILDES_COMMAND, MAX_REPLY_BYTES, VERSION_COMMANDS_COMMAND,
@@ -75,16 +76,12 @@ pub trait ScanObjectResolver: Send + Sync {
 }
 
 /// ClamD client bound to one local Unix socket.
-#[derive(Debug, Clone)]
-pub struct ClamdClient {
-    socket_path: PathBuf,
-}
+#[derive(Debug, Clone, Copy, Default)]
+pub struct ClamdClient;
 
 impl ClamdClient {
-    pub fn new(socket_path: impl AsRef<Path>) -> Self {
-        Self {
-            socket_path: socket_path.as_ref().to_path_buf(),
-        }
+    pub fn new() -> Self {
+        Self
     }
 
     /// Resolves the request's opaque object handle and scans its read-only FD.
@@ -135,7 +132,7 @@ impl ClamdClient {
         }
 
         let timeout = Duration::from_millis(request.budget().wall_time_limit_ms());
-        let mut stream = UnixStream::connect(&self.socket_path)?;
+        let mut stream = UnixStream::connect(CLAMD_SOCKET_PATH)?;
         stream.set_read_timeout(Some(timeout))?;
         stream.set_write_timeout(Some(timeout))?;
 
