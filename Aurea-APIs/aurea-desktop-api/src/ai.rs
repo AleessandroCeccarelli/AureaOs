@@ -198,7 +198,7 @@ pub enum AiEvent {
     ConsentRequired {
         request_id: AiRequestId,
         permission: AiPermission,
-        disclosure: Option<AiDisclosure>,
+        disclosure: AiDisclosure,
     },
     OutputChunk { request_id: AiRequestId, text: String },
     Completed { request_id: AiRequestId, provider: Option<AiProviderId> },
