@@ -58,12 +58,13 @@ The public API stays independent of Smithay, GUI toolkits and concrete IPC imple
 The following is the target ownership map, not a claim that these modules already exist:
 
 - `aurea-desktop-api/src/application/`: canonical application identity, capabilities, grants and broker contracts already present.
-- `aurea-desktop-api/src/security/`: technology-independent security contracts only, introduced incrementally when a concrete consumer exists.
-  - `identity.rs`: opaque verified service/process identity contracts; reuse application identity where applicable.
-  - `authorization.rs`: shared authorization outcomes and operation context; no duplicate grant model.
-  - `crypto.rs`: algorithm-neutral authenticated-encryption and key-provider contracts.
-  - `key_management.rs`: key handles, purpose, lifecycle and provider errors; never export raw master keys to applications.
-  - `audit.rs`: bounded, secret-free security event contracts.
+- `aurea-desktop-api/src/security/`: first trusted service-to-service contracts are now present.
+  - `mod.rs`: narrow module exports; the contracts are not an application-facing SDK.
+  - `crypto.rs`: versioned encrypted payload envelope, structured encryption context, deterministic AAD encoding and AEAD provider boundary.
+  - `key.rs`: opaque key handles, purpose separation, user/service scopes and key lifecycle provider boundary.
+  - `tests.rs`: verifies deterministic AAD and binding to service, scope, record, purpose and schema version.
+  - Identity and authorization continue to reuse the existing `application` module; audit contracts will be introduced when the audit event consumer is defined.
+  - No concrete cryptographic implementation, key provider, TPM2 integration or persistent key store is claimed yet.
 - `Aurea-Platform/aurea-security/` (future service/adapters): OS-facing identity resolver, SELinux integration, D-Bus peer credential adapter, key provider integration and service lifecycle.
 - `Aurea-Shell`: consent and Settings UI, with no direct authority over key material.
 - Domain services such as Clipboard: enforce their own data classification and call shared security contracts; they do not implement private cryptography or store master keys.
