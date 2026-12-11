@@ -209,3 +209,7 @@ Every phase must be documented and tested before the next security boundary reli
 - Never silently downgrade encryption or persist plaintext after crypto failure.
 - Keep live system functionality available where safe when optional persistence is unavailable.
 - Do not claim a protection is implemented until its real runtime path and failure behavior are verified.
+
+## 13. Technology decisions
+
+Concrete technology choices and their adoption gates are recorded separately in [Aurea Security — Technology Decisions](AUREA-SECURITY-TECHNOLOGY-DECISIONS.md). That record covers authenticated encryption, key derivation and memory hygiene, TLS, TPM2/systemd credentials, SELinux/systemd/seccomp/Landlock confinement, TUF update integrity and supply-chain review. It explicitly distinguishes selected direction from production integration and lists claims AureaOS must not make without evidence.
