@@ -8,6 +8,7 @@
 use super::*;
 
 impl SmithayOutputRegistry {
+    /// Lists presenters whose queued KMS frame exceeded the supplied deadline.
     /// Detection does not alter buffer ownership; callers must disable the output.
     pub(crate) fn expired_pending_frames(&self, timeout: Duration) -> Vec<OutputId> {
         self.outputs
