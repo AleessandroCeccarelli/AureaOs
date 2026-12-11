@@ -145,20 +145,26 @@ impl MenuItemLayout {
             return None;
         }
 
-        let icon_x = row.origin.x.checked_add(metrics.horizontal_padding as i32)?;
+        let horizontal_padding = i32::try_from(metrics.horizontal_padding).ok()?;
+        let icon_column_width = i32::try_from(metrics.icon_column_width).ok()?;
+        let icon_label_gap = i32::try_from(metrics.icon_label_gap).ok()?;
+        let icon_size = i32::try_from(metrics.icon_size).ok()?;
+        let trailing_padding = i32::try_from(metrics.trailing_padding).ok()?;
+        let shortcut_gap = i32::try_from(metrics.shortcut_gap).ok()?;
+        let icon_x = row.origin.x.checked_add(horizontal_padding)?;
         let icon_y = row.origin.y.checked_add(
-            ((row.size.height - metrics.icon_size) / 2) as i32,
+            (i32::try_from(row.size.height).ok()? - icon_size) / 2,
         )?;
         let icon = Rect::new(icon_x, icon_y, metrics.icon_size, metrics.icon_size);
 
         let label_x = icon_x
-            .checked_add(metrics.icon_column_width as i32)?
-            .checked_add(metrics.icon_label_gap as i32)?;
+            .checked_add(icon_column_width)?
+            .checked_add(icon_label_gap)?;
         let right_edge = row.origin.x.checked_add(i32::try_from(row.size.width).ok()?)?;
-        let trailing = right_edge.checked_sub(metrics.trailing_padding as i32)?;
+        let trailing = right_edge.checked_sub(trailing_padding)?;
         let shortcut = if let Some(width) = shortcut_width {
             let shortcut_x = trailing.checked_sub(i32::try_from(width).ok()?)?;
-            let label_right = shortcut_x.checked_sub(metrics.shortcut_gap as i32)?;
+            let label_right = shortcut_x.checked_sub(shortcut_gap)?;
             if label_right < label_x || width == 0 {
                 return None;
             }
@@ -172,10 +178,12 @@ impl MenuItemLayout {
             None
         };
         let label_right = shortcut
-            .map(|bounds| bounds.origin.x - metrics.shortcut_gap as i32)
+            .map(|bounds| bounds.origin.x.checked_sub(shortcut_gap))
+            .transpose()?
             .unwrap_or(trailing);
-        let label_width = u32::try_from(label_right.checked_sub(label_x)?).ok()?;
-        if label_width == 0 || label_width < label_width.min(1) {
+        let available_label_width = u32::try_from(label_right.checked_sub(label_x)?).ok()?;
+        let label_width = label_width.min(available_label_width);
+        if label_width == 0 {
             return None;
         }
         let label = Rect::new(label_x, row.origin.y, label_width, row.size.height);
