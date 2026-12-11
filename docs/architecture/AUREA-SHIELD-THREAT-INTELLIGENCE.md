@@ -67,6 +67,22 @@ Required protocol:
 
 A multi-transaction stage is intentionally allowed because feed generations may exceed a single record or transaction budget. Visibility is controlled by the final state-pointer transaction, not by assuming the entire feed fits in one transaction. The storage backend must guarantee that a successful `Durable` commit survives the documented crash/power-loss model; that guarantee must be demonstrated by backend tests before this protocol is production-ready.
 
+
+### CVD authenticity profile and trust-anchor lifecycle
+
+Aurea Shield's production acceptance profile requires the **detached CVD signature** (\`.sign\`) and a certificate chain validated against a locally provisioned ClamAV trust anchor. ClamAV's upstream release notes document detached \`.sign\` files, a dedicated certificates directory, and a FIPS-like mode that disables MD5/SHA-1 for cryptographic verification and requires \`.sign\` files. The legacy signature embedded in the CVD header is not an acceptable production-only trust path for AureaOS.
+
+- Download the CVD and its detached signature as untrusted bytes. TLS protects transport but does not establish publisher authenticity.
+- Verify the detached signature before unpacking or parsing the archive. Reject missing signatures, unknown signers, invalid chains, unsupported algorithms, expired/not-yet-valid certificates, invalid key usage or any verification error.
+- Trust anchors are provisioned by a trusted AureaOS system package/update path, not downloaded from the same feed endpoint they authenticate. A feed response must never add, replace or remove a trust anchor.
+- Root rotation is an explicit platform trust-store update: ship old and new approved roots together during a reviewed overlap period, verify the new signer chain, then retire the old root through a separately authenticated OS update. Emergency revocation is a security update and must be audited.
+- Pin the accepted certificate purpose and algorithm policy after inspecting the exact upstream certificate bundle and verifier behavior. Do not infer the detached signature's algorithm or chain policy from the file extension or a successful TLS connection.
+- Do not silently fall back to the legacy header signature when the detached signature or trust store is unavailable. The update result is Unverified/Unavailable; the active verified generation remains untouched.
+- After signature verification, independently validate bounded CVD structure, archive integrity and content digest. The CVD header's MD5 field is legacy format metadata/checksum and is never AureaOS's content-address or integrity primitive; compute SHA-256 over the exact accepted content and bind it to the staged generation.
+- Never execute CVD bytecode or other executable content as part of parsing or verification. Initially accept only explicitly reviewed static signature formats; unsupported members make the feed incomplete or rejected according to the signed format policy.
+
+The exact Talos signing certificate chain, current root bundle, signature algorithm, key-rotation process and distribution terms must be inspected from the official release artifacts before implementation. This document deliberately does not invent certificate fingerprints, public keys, algorithm identifiers or rotation dates. The verifier must have fixture tests for valid signatures, modified CVD bytes, modified detached signatures, wrong/untrusted signer, expired and not-yet-valid certificates, unsupported algorithms, missing \`.sign\`, root rotation, revocation and legacy-only packages.
+
 ### Persistence and trust gates
 
 The current `ThreatIntelGeneration` constructor validates metadata consistency and time bounds; it does not authenticate a publisher, verify a manifest signature or prove that stored records match the declared digest. The in-memory `ThreatIntelGenerationSet` is a lifecycle model, not an authorization boundary. Production activation must accept only a generation produced by a separately reviewed verification pipeline with an unforgeable in-process verification result. Ordinary applications and untrusted feed parsers must not be able to manufacture that result.
