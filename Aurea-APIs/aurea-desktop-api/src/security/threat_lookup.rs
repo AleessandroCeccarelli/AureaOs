@@ -63,10 +63,7 @@ pub struct ThreatIntelMatch {
 }
 
 impl ThreatIntelMatch {
-    pub const fn new(
-        source: ThreatIntelSourceId,
-        indicator_id: ThreatIntelIndicatorId,
-    ) -> Self {
+    pub const fn new(source: ThreatIntelSourceId, indicator_id: ThreatIntelIndicatorId) -> Self {
         Self {
             source,
             indicator_id,
@@ -108,10 +105,7 @@ pub enum ThreatIntelLookupResult {
 /// Stale or Unavailable. This contract does not authorize blocking,
 /// quarantine, process termination or other response actions.
 pub trait ThreatIntelLookup: Send + Sync {
-    fn lookup_sha256(
-        &self,
-        file_hash: ThreatIntelFileHashSha256,
-    ) -> ThreatIntelLookupResult;
+    fn lookup_sha256(&self, file_hash: ThreatIntelFileHashSha256) -> ThreatIntelLookupResult;
 }
 
 /// Validation errors for lookup identifiers.
