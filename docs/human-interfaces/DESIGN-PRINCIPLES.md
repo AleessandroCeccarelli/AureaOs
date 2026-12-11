@@ -106,7 +106,7 @@ Glass effects must remain visually lightweight and must not introduce unnecessar
 
 ## 6. Typography
 
-AureaOS plans to use **Aurea Sans** as its primary shared typeface. The selected font family and fallback stack remain open; first-party interfaces should use readable, scalable fallbacks until these choices are settled.
+The final system font family remains **to be defined**. The canonical token file currently maps UI and display text to Noto Sans, which is bundled as the current development/runtime family; this does not constitute final system-font approval. Aurea Sans is deferred and is not a current milestone. First-party interfaces should use the shared typography tokens and readable, scalable fallbacks until the final choice is approved. See [Typography Resources](../../Aurea-Design/fonts/README.md).
 
 Typography must provide:
 

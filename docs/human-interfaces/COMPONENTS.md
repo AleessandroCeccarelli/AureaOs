@@ -3,9 +3,11 @@
 
 # AureaOS Human Interfaces — Shared Components
 
-## 1. Purpose
+## 1. Purpose and implementation boundary
 
-This document defines the expected appearance, behavior, and accessibility of shared AureaOS interface components.
+This document defines the expected appearance, behavior, and accessibility of shared AureaOS interface components. It is a design and behavior contract, not an inventory of implemented widgets.
+
+The Rust crate at `components/aurea-human-interfaces/` currently provides renderer-independent geometry, semantic widget roles and state, focus-order metadata, localization primitives, symbol mapping, theme-token resolution and a wallpaper Personalization layout/view model. These foundations do not yet constitute a complete rendered component library. In particular, this document's menu, window, dialog, input, dock, launcher, notification and device-management requirements must not be read as proof that those surfaces are implemented or integrated.
 
 The objective is to provide a coherent native desktop experience across AureaOS applications, system settings, and desktop services.
 
@@ -273,11 +275,9 @@ Security, application isolation, accessibility, and upstream maintainability mus
 
 ## 15. Implementation Status
 
-This document describes intended component behavior and design requirements.
+This document describes intended component behavior and design requirements. The current native crate provides foundational semantic and layout primitives, but the complete shared rendered component library and the described integrations remain incomplete unless an individual capability is explicitly implemented and verified.
 
-The shared component library and the described integrations are planned work unless explicitly implemented and verified.
-
-Components should be introduced incrementally, with tests for visual states, keyboard behavior, accessibility, and interaction consistency.
+Components should be introduced incrementally, with tests for visual states, keyboard behavior, accessibility, and interaction consistency. Record implementation evidence separately from design approval.
 
 ## 16. Guiding Principle
 
