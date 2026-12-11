@@ -6,13 +6,14 @@
 //! Technology-independent context-menu command models and hit geometry.
 
 use super::{DesktopPanelPlacement, DesktopPoint, DesktopRect};
-use crate::menus::{MenuCommand, MenuCommandItem, MenuCommandState};
+use crate::menus::{ContextMenuModel, ContextMenuSectionKind, MenuCommand, MenuCommandItem, MenuCommandState};
 
 /// One actionable row in a desktop context menu.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DesktopContextMenuItem {
     command: MenuCommandItem,
     bounds: DesktopRect,
+    region: DesktopContextMenuRegion,
 }
 
 impl DesktopContextMenuItem {
@@ -31,6 +32,18 @@ impl DesktopContextMenuItem {
     pub const fn bounds(self) -> DesktopRect {
         self.bounds
     }
+
+    pub const fn region(self) -> DesktopContextMenuRegion {
+        self.region
+    }
+}
+
+/// Visual group that owns an item inside a structured context menu.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DesktopContextMenuRegion {
+    Legacy,
+    Primary,
+    Section(ContextMenuSectionKind),
 }
 
 /// Immutable geometry and semantic content for a context menu.
@@ -47,6 +60,8 @@ impl DesktopContextMenuLayout {
     pub const WIDTH: u32 = 248;
     pub const ROW_HEIGHT: u32 = 36;
     pub const VERTICAL_PADDING: u32 = 8;
+    pub const PRIMARY_ROW_HEIGHT: u32 = 44;
+    pub const SECTION_GAP: u32 = 8;
     pub const MAX_ITEMS: usize = 15;
 
     /// Compatibility desktop-background menu. New callers should supply the
@@ -59,6 +74,84 @@ impl DesktopContextMenuLayout {
             MenuCommandItem::new(MenuCommand::OpenPersonalization, true),
         ];
         Self::at_with_items(anchor, output, &DEFAULT)
+    }
+
+    /// Creates structured geometry from the shared primary/section model.
+    /// Primary actions share one horizontal strip; secondary groups are stacked
+    /// vertically with a separator gap between each non-empty section.
+    pub fn at_with_model(
+        anchor: DesktopPoint,
+        output: DesktopRect,
+        model: &ContextMenuModel,
+    ) -> Option<Self> {
+        let total_items = model.primary_items().len()
+            + model.sections().iter().map(|section| section.items().len()).sum::<usize>();
+        if total_items == 0 || total_items > Self::MAX_ITEMS {
+            return None;
+        }
+
+        let mut height = Self::VERTICAL_PADDING.checked_mul(2)?;
+        if !model.primary_items().is_empty() {
+            height = height.checked_add(Self::PRIMARY_ROW_HEIGHT)?;
+        }
+        let non_empty_sections = model.sections().iter().filter(|section| !section.items().is_empty()).count();
+        if non_empty_sections > 0 && !model.primary_items().is_empty() {
+            height = height.checked_add(Self::SECTION_GAP)?;
+        }
+        for (index, section) in model.sections().iter().filter(|section| !section.items().is_empty()).enumerate() {
+            if index > 0 {
+                height = height.checked_add(Self::SECTION_GAP)?;
+            }
+            let count = u32::try_from(section.items().len()).ok()?;
+            height = height.checked_add(Self::ROW_HEIGHT.checked_mul(count)?)?;
+        }
+
+        let placement = DesktopPanelPlacement::context_menu(anchor, output, Self::WIDTH, height)?;
+        let origin = placement.bounds().origin();
+        let mut items = Vec::with_capacity(total_items);
+        let mut y = origin.y.checked_add(Self::VERTICAL_PADDING as i32)?;
+
+        let primary = model.primary_items();
+        if !primary.is_empty() {
+            let count = u32::try_from(primary.len()).ok()?;
+            let cell_width = Self::WIDTH / count;
+            let mut x = origin.x;
+            for (index, command) in primary.iter().copied().enumerate() {
+                let width = if index + 1 == primary.len() {
+                    Self::WIDTH.checked_sub(cell_width.checked_mul(count.saturating_sub(1))?)?
+                } else {
+                    cell_width
+                };
+                let bounds = DesktopRect::new(
+                    DesktopPoint::new(x, y), width, Self::PRIMARY_ROW_HEIGHT,
+                )?;
+                items.push(DesktopContextMenuItem {
+                    command, bounds, region: DesktopContextMenuRegion::Primary,
+                });
+                x = x.checked_add(i32::try_from(width).ok()?)?;
+            }
+            y = y.checked_add(Self::PRIMARY_ROW_HEIGHT as i32)?;
+            if non_empty_sections > 0 {
+                y = y.checked_add(Self::SECTION_GAP as i32)?;
+            }
+        }
+
+        for (section_index, section) in model.sections().iter().filter(|section| !section.items().is_empty()).enumerate() {
+            if section_index > 0 {
+                y = y.checked_add(Self::SECTION_GAP as i32)?;
+            }
+            for command in section.items().iter().copied() {
+                let bounds = DesktopRect::new(
+                    DesktopPoint::new(origin.x, y), Self::WIDTH, Self::ROW_HEIGHT,
+                )?;
+                items.push(DesktopContextMenuItem {
+                    command, bounds, region: DesktopContextMenuRegion::Section(section.kind()),
+                });
+                y = y.checked_add(Self::ROW_HEIGHT as i32)?;
+            }
+        }
+
+        Some(Self { placement, items })
     }
 
     /// Creates a menu from an explicit ordered command list.
@@ -84,7 +177,7 @@ impl DesktopContextMenuLayout {
             let offset = i32::try_from(index).ok()?.checked_mul(Self::ROW_HEIGHT as i32)?;
             let row_origin = DesktopPoint::new(origin.x, first_row_y.checked_add(offset)?);
             let bounds = DesktopRect::new(row_origin, Self::WIDTH, Self::ROW_HEIGHT)?;
-            items.push(DesktopContextMenuItem { command, bounds });
+            items.push(DesktopContextMenuItem { command, bounds, region: DesktopContextMenuRegion::Legacy });
         }
         Some(Self { placement, items })
     }
