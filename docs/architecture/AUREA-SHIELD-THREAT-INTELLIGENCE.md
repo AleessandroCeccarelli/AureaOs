@@ -49,6 +49,32 @@ Requirements:
 
 Protect it with filesystem ownership, SELinux, service sandboxing and operation-time authorization. Apply encryption at rest according to data classification and the approved Aurea Security key-provider lifecycle; do not claim encryption before that provider exists.
 
+## 3A. Persistent generation protocol
+
+The production store will use the backend-neutral `aurea-storage` contracts and the approved private backend adapter. The current repository contains the storage API only; no concrete backend is approved for production until the release gate in [AureaOS Storage Architecture](AUREAOS-STORAGE-ARCHITECTURE.md) is satisfied. In particular, do not add a direct database dependency to Shield.
+
+The generation manager must use immutable generation records and a small per-source state record. Its logical state contains the active generation identifier, the previous known-good generation identifier and, when an update is in progress, one staged generation identifier. The source identifier and generation version form a domain key; the on-disk encoding remains owned by the private store adapter and must be explicitly versioned.
+
+Required protocol:
+
+1. Acquire the single-writer ownership for the source through the storage service. Do not rely on concurrent writers racing on a mutable pointer.
+2. Write staged generation records using bounded record values and the archive's configured limits. A partially written stage is never visible as active.
+3. Validate record count, canonical keys, duplicate/conflict rules and the complete content digest by reading back the staged data. Metadata construction alone is not verification.
+4. Commit a staged-complete marker only after all records and the manifest have passed validation. A crash before this marker leaves an incomplete stage that recovery must ignore and later clean up under policy.
+5. Activate by changing the per-source active/previous pointers in one `Durable` storage transaction. The old active generation becomes previous in the same commit; never delete it before the pointer switch is durably committed.
+6. On startup, read the committed state, verify archive integrity and revalidate the referenced immutable generation. If the active reference is invalid, report degraded/unavailable and attempt the last verified previous generation only under explicit rollback policy. Never silently create an empty store or label unverified data current.
+7. Retain at most the active and one previous verified generation per source. Remove obsolete records only after successful activation and only when no committed pointer references them.
+
+A multi-transaction stage is intentionally allowed because feed generations may exceed a single record or transaction budget. Visibility is controlled by the final state-pointer transaction, not by assuming the entire feed fits in one transaction. The storage backend must guarantee that a successful `Durable` commit survives the documented crash/power-loss model; that guarantee must be demonstrated by backend tests before this protocol is production-ready.
+
+### Persistence and trust gates
+
+The current `ThreatIntelGeneration` constructor validates metadata consistency and time bounds; it does not authenticate a publisher, verify a manifest signature or prove that stored records match the declared digest. The in-memory `ThreatIntelGenerationSet` is a lifecycle model, not an authorization boundary. Production activation must accept only a generation produced by a separately reviewed verification pipeline with an unforgeable in-process verification result. Ordinary applications and untrusted feed parsers must not be able to manufacture that result.
+
+Before implementing the manager, define the verifier boundary and its trust-root lifecycle (including root rotation, revocation, threshold policy, expiry and rollback protection). The manager must not infer verification from a boolean supplied by a caller or from a public metadata constructor.
+
+The storage contracts also need a reviewed single-writer ownership mechanism and a documented durable-commit/recovery guarantee from the concrete backend. Until both the verification boundary and backend release gate exist, the protocol above is a design contract only; no production generation may be activated or described as durably protected.
+
 ## 4. Trusted automatic updates
 
 Each source is explicitly allow-listed and has its own adapter, format policy, trust root, cadence, expiry rules and failure behavior.
