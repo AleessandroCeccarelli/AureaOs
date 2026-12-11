@@ -44,6 +44,12 @@ A registered application bundle has this logical layout:
 
 Source bundles remain in `Aurea-Design/icons/source/applications/`; generated outputs remain in `Aurea-Design/icons/generated/applications/`. The installed path is owned by the Human Interfaces package. Do not write generated assets into the source directory.
 
+## Source manifests
+
+Editable first-party masters remain in `Aurea-Design/icons/source/applications/`. Their source manifests use the filename `<application>.aurea-icon.toml` and reference the canonical SVG masters in that source directory. The packaging step materializes the normalized bundle layout shown above, copies the approved variants to `light.svg` and `dark.svg`, and writes a package-local `icon.toml` whose paths remain inside the installed bundle.
+
+The first source-manifest example is `Aurea-Design/icons/source/applications/aurea-terminal.aurea-icon.toml`. It registers `org.aureaos.Terminal`, the 64-logical-pixel reference canvas, the two transparent prompt-glyph variants and the approved export sizes. It is the reference implementation for future first-party manifests; it does not imply that other applications already have reviewed Dark artwork.
+
 ## Manifest: `icon.toml`
 
 The manifest uses UTF-8 TOML and this versioned schema:
