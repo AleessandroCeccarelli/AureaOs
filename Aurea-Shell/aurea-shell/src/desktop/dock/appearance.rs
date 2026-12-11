@@ -7,8 +7,7 @@
 
 use aurea_desktop_api::appearance::{ColorScheme, SemanticColorRole};
 use aurea_human_interfaces::{
-    MaterialRole, RadiusRole, RgbaColor, resolve_color, resolve_material,
-    resolve_radius,
+    MaterialRole, RadiusRole, RgbaColor, resolve_color, resolve_material, resolve_radius,
 };
 
 use crate::desktop::DesktopTheme;
