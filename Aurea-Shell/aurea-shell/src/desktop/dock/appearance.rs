@@ -5,6 +5,12 @@
 
 //! Geometry and theme-aware material defaults for the floating dock.
 
+use aurea_desktop_api::appearance::ColorScheme;
+use aurea_human_interfaces::{
+    MaterialRole, RadiusRole, RgbaColor, SemanticColorRole, resolve_color, resolve_material,
+    resolve_radius,
+};
+
 use crate::desktop::DesktopTheme;
 
 /// Visual and geometric specification in logical pixels.
@@ -42,28 +48,39 @@ impl DockAppearance {
     /// Minimum WCAG AA contrast ratio used for ordinary Dock text.
     pub const MINIMUM_TEXT_CONTRAST: f32 = 4.5;
 
-    /// Resolves a Windows 11-inspired translucent material for the global theme.
+    /// Resolves shared Dock colors and material from Human Interfaces.
     ///
-    /// The rounded geometry and restrained highlights follow the macOS desktop
-    /// language while the neutral Mica-like surfaces remain familiar to Windows users.
+    /// Only Dock-specific layout geometry lives here. Colors, translucency,
+    /// borders and corner radius are consumed from the system-wide contract,
+    /// so the shell cannot drift away from the rest of the desktop.
     pub fn for_theme(theme: DesktopTheme) -> Self {
-        let (surface_rgb, text_rgb, secondary_text_rgb, border_rgb) = match theme {
-            DesktopTheme::Light => ([246, 247, 250], [28, 28, 30], [76, 80, 88], [255, 255, 255]),
-            DesktopTheme::Dark => (
-                [32, 32, 36],
-                [245, 245, 247],
-                [210, 212, 218],
-                [255, 255, 255],
-            ),
+        let scheme = match theme {
+            DesktopTheme::Light => ColorScheme::Light,
+            DesktopTheme::Dark => ColorScheme::Dark,
         };
+        let material = resolve_material(MaterialRole::Dock, scheme)
+            .expect("canonical Dock material tokens must resolve");
+        let surface = material
+            .fill
+            .expect("canonical Dock material must define a fill");
+        let border = material
+            .border
+            .expect("canonical Dock material must define a border");
+        let text = resolve_color(SemanticColorRole::PrimaryText, scheme)
+            .expect("canonical primary text token must resolve");
+        let secondary_text = resolve_color(SemanticColorRole::SecondaryText, scheme)
+            .expect("canonical secondary text token must resolve");
 
         Self {
-            surface_opacity: 0.84,
-            surface_rgb,
-            text_rgb,
-            secondary_text_rgb,
-            border_rgb,
-            corner_radius: 18.0,
+            surface_opacity: f32::from(surface.alpha) / 255.0,
+            surface_rgb: rgb(surface),
+            text_rgb: rgb(text),
+            secondary_text_rgb: rgb(secondary_text),
+            border_rgb: rgb(border),
+            corner_radius: material
+                .radius_px
+                .or_else(|| resolve_radius(RadiusRole::Dock))
+                .expect("canonical Dock radius token must resolve"),
             surface_height: 68.0,
             launcher_mark_height: 88.0,
             launcher_mark_overhang: 10.0,
@@ -100,6 +117,10 @@ impl DockAppearance {
         contrast_ratio(surface, self.text_rgb) >= Self::MINIMUM_TEXT_CONTRAST
             && contrast_ratio(surface, self.secondary_text_rgb) >= Self::MINIMUM_TEXT_CONTRAST
     }
+}
+
+fn rgb(color: RgbaColor) -> [u8; 3] {
+    [color.red, color.green, color.blue]
 }
 
 fn composite_rgb(surface: [u8; 3], wallpaper: [u8; 3], opacity: f32) -> [u8; 3] {
@@ -175,22 +196,25 @@ mod tests {
     fn matching_wallpaper_does_not_unnecessarily_change_base_opacity() {
         let appearance = DockAppearance::for_theme(DesktopTheme::Dark);
         assert_eq!(
-            appearance.opacity_for_wallpaper([32, 32, 36]),
+            appearance.opacity_for_wallpaper([32, 32, 32]),
             appearance.surface_opacity
         );
     }
 
     #[test]
-    fn light_and_dark_themes_keep_the_same_fluent_geometry() {
+    fn light_and_dark_themes_share_geometry_and_use_canonical_surface_roles() {
         let light = DockAppearance::for_theme(DesktopTheme::Light);
         let dark = DockAppearance::for_theme(DesktopTheme::Dark);
 
-        assert_eq!(light.surface_rgb, [246, 247, 250]);
-        assert_eq!(light.text_rgb, [28, 28, 30]);
-        assert_eq!(dark.surface_rgb, [32, 32, 36]);
-        assert_eq!(dark.text_rgb, [245, 245, 247]);
-        assert_eq!(light.corner_radius, 18.0);
+        assert_eq!(light.surface_rgb, [243, 243, 243]);
+        assert_eq!(light.text_rgb, [26, 26, 26]);
+        assert_eq!(light.secondary_text_rgb, [66, 66, 66]);
+        assert_eq!(dark.surface_rgb, [32, 32, 32]);
+        assert_eq!(dark.text_rgb, [245, 245, 245]);
+        assert_eq!(dark.secondary_text_rgb, [214, 214, 214]);
+        assert_eq!(light.corner_radius, 12.0);
         assert_eq!(light.corner_radius, dark.corner_radius);
+        assert_eq!(light.surface_opacity, 0.78);
         assert_eq!(light.surface_opacity, dark.surface_opacity);
     }
 }
