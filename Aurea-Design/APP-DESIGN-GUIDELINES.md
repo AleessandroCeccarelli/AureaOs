@@ -9,6 +9,8 @@
 
 ## 1. Purpose
 
+The system-wide ownership and integration rules are defined in [Visual Consistency and App Integration](VISUAL-CONSISTENCY-AND-APP-INTEGRATION.md). This document supplies application-level conventions beneath that shared contract.
+
 AureaOS applications must feel like parts of one operating system and remain immediately understandable to people familiar with Windows 11 desktop software.
 
 Windows 11 is the primary reference for both everyday interaction and visual continuity. First-party applications share its recognizable design grammar: neutral light/dark surfaces, familiar blue accent, restrained gradients, layered soft shadows, rounded geometry, subtle borders, selective translucent materials and short, polished transitions. This consistency applies to window chrome, menus, dialogs, panels, controls and every interaction state. The canonical semantic tokens—not application-local palettes—supply the values.
