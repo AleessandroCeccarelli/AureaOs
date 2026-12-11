@@ -31,6 +31,8 @@
   --aurea-control-fill: linear-gradient(180deg, #ffffff 0%, #f7f7f7 100%);
   --aurea-control-fill-hover: linear-gradient(180deg, #fafafa 0%, #f0f0f0 100%);
   --aurea-control-fill-pressed: linear-gradient(180deg, #eaeaea 0%, #f3f3f3 100%);
+  --aurea-control-hover-overlay: rgba(0, 0, 0, 0.04);
+  --aurea-control-pressed-overlay: rgba(0, 0, 0, 0.08);
   --aurea-control-border: rgba(0, 0, 0, 0.12);
   --aurea-control-border-hover: rgba(0, 120, 212, 0.36);
   --aurea-control-disabled-opacity: 0.52;
@@ -125,6 +127,8 @@
   --aurea-control-fill: linear-gradient(180deg, #383838 0%, #303030 100%);
   --aurea-control-fill-hover: linear-gradient(180deg, #414141 0%, #363636 100%);
   --aurea-control-fill-pressed: linear-gradient(180deg, #252525 0%, #303030 100%);
+  --aurea-control-hover-overlay: rgba(255, 255, 255, 0.08);
+  --aurea-control-pressed-overlay: rgba(255, 255, 255, 0.12);
   --aurea-control-border: rgba(255, 255, 255, 0.10);
   --aurea-control-border-hover: rgba(96, 205, 255, 0.34);
 
