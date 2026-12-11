@@ -10,7 +10,7 @@ use super::{
 };
 
 /// Resolves the approved Aurea Terminal symbol variant for theme and output density.
-pub(super) fn aurea_terminal_application_symbol_asset(
+pub(crate) fn aurea_terminal_application_symbol_asset(
     theme: DesktopTheme,
     output_scale: f64,
 ) -> DesktopIconAssetDescriptor {
@@ -32,7 +32,7 @@ pub(super) fn aurea_terminal_application_symbol_asset(
 }
 
 /// Resolves the original AureaOS launcher mark at the density required by an output.
-pub(super) fn aurea_launcher_mark_asset(output_scale: f64) -> DesktopIconAssetDescriptor {
+pub(crate) fn aurea_launcher_mark_asset(output_scale: f64) -> DesktopIconAssetDescriptor {
     let pixel_size = match output_scale {
         scale if !scale.is_finite() || scale <= 1.0 => 96,
         scale if scale <= 1.5 => 128,
