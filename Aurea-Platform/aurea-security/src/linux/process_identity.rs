@@ -137,9 +137,15 @@ impl fmt::Display for ProcessIdentityError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::InvalidPid => formatter.write_str("PID zero is not a valid process identity"),
-            Self::Io(error) => write!(formatter, "could not read process identity from procfs: {error}"),
-            Self::MalformedProcData => formatter.write_str("kernel procfs process metadata is malformed or exceeds its size limit"),
-            Self::ProcessChanged => formatter.write_str("process exited or PID identity changed during resolution"),
+            Self::Io(error) => write!(
+                formatter,
+                "could not read process identity from procfs: {error}"
+            ),
+            Self::MalformedProcData => formatter
+                .write_str("kernel procfs process metadata is malformed or exceeds its size limit"),
+            Self::ProcessChanged => {
+                formatter.write_str("process exited or PID identity changed during resolution")
+            }
         }
     }
 }

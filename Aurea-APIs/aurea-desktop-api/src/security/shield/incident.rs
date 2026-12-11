@@ -12,7 +12,9 @@ impl IncidentId {
         (!bytes.iter().all(|byte| *byte == 0)).then_some(Self(bytes))
     }
 
-    pub const fn as_bytes(&self) -> &[u8; 16] { &self.0 }
+    pub const fn as_bytes(&self) -> &[u8; 16] {
+        &self.0
+    }
 }
 
 /// Explicit lifecycle state; closing an incident never implies that the

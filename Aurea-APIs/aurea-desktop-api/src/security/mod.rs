@@ -24,16 +24,16 @@ pub use crypto::{
 pub use key::{
     KeyDescriptor, KeyHandle, KeyManagementError, KeyPurpose, KeyScope, KeyState, KeyStore,
 };
-pub use shield::{
-    DetectionConfidence, EvidenceReference, IncidentId, IncidentLifecycleState,
-    MAX_SECURITY_EVENT_EVIDENCE, ResponsePlan, ResponseScope, ResponseStrategy,
-    SecurityEvent, SecurityEventError, SecurityEventKind, SecurityEventSource,
-    SecuritySeverity, SecuritySubject, SubjectIdentity, plan_response,
-};
 pub use scan::{
     MAX_SCAN_SIGNATURE_ID_BYTES, ScanBudgetError, ScanContractError, ScanIncompleteReason,
     ScanObjectHandle, ScanRequest, ScanRequestId, ScanResourceBudget, ScanResult, ScanSignatureId,
     ScanTrigger, ScanVerdict, ScanWorkClass,
+};
+pub use shield::{
+    DetectionConfidence, EvidenceReference, IncidentId, IncidentLifecycleState,
+    MAX_SECURITY_EVENT_EVIDENCE, ResponsePlan, ResponseScope, ResponseStrategy, SecurityEvent,
+    SecurityEventError, SecurityEventKind, SecurityEventSource, SecuritySeverity, SecuritySubject,
+    SubjectIdentity, plan_response,
 };
 pub use threat_generation::{
     THREAT_INTEL_RETAINED_GENERATIONS_PER_SOURCE, ThreatIntelGenerationError,

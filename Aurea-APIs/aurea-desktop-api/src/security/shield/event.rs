@@ -54,17 +54,35 @@ impl SubjectIdentity {
     ///
     /// The process start time prevents PID reuse from being mistaken for the
     /// same process. Zero is rejected because it cannot identify a process.
-    pub fn new(pid: u32, uid: u32, gid: u32, process_start_time: u64) -> Result<Self, SecurityEventError> {
+    pub fn new(
+        pid: u32,
+        uid: u32,
+        gid: u32,
+        process_start_time: u64,
+    ) -> Result<Self, SecurityEventError> {
         if pid == 0 || process_start_time == 0 {
             return Err(SecurityEventError::InvalidSubjectIdentity);
         }
-        Ok(Self { pid, uid, gid, process_start_time })
+        Ok(Self {
+            pid,
+            uid,
+            gid,
+            process_start_time,
+        })
     }
 
-    pub const fn pid(self) -> u32 { self.pid }
-    pub const fn uid(self) -> u32 { self.uid }
-    pub const fn gid(self) -> u32 { self.gid }
-    pub const fn process_start_time(self) -> u64 { self.process_start_time }
+    pub const fn pid(self) -> u32 {
+        self.pid
+    }
+    pub const fn uid(self) -> u32 {
+        self.uid
+    }
+    pub const fn gid(self) -> u32 {
+        self.gid
+    }
+    pub const fn process_start_time(self) -> u64 {
+        self.process_start_time
+    }
 }
 
 /// Optional process identity associated with a security event.
@@ -89,7 +107,9 @@ impl EvidenceReference {
         Ok(Self(bytes))
     }
 
-    pub const fn as_bytes(&self) -> &[u8; 16] { &self.0 }
+    pub const fn as_bytes(&self) -> &[u8; 16] {
+        &self.0
+    }
 }
 
 /// Bounded, normalized security event.
@@ -129,17 +149,42 @@ impl SecurityEvent {
         if evidence.len() > MAX_SECURITY_EVENT_EVIDENCE {
             return Err(SecurityEventError::TooManyEvidenceReferences);
         }
-        Ok(Self { id, occurred_at_unix_ms, source, kind, subject, severity, confidence, evidence })
+        Ok(Self {
+            id,
+            occurred_at_unix_ms,
+            source,
+            kind,
+            subject,
+            severity,
+            confidence,
+            evidence,
+        })
     }
 
-    pub const fn id(&self) -> &[u8; 16] { &self.id }
-    pub const fn occurred_at_unix_ms(&self) -> u64 { self.occurred_at_unix_ms }
-    pub const fn source(&self) -> SecurityEventSource { self.source }
-    pub const fn kind(&self) -> SecurityEventKind { self.kind }
-    pub const fn subject(&self) -> SecuritySubject { self.subject }
-    pub const fn severity(&self) -> SecuritySeverity { self.severity }
-    pub const fn confidence(&self) -> DetectionConfidence { self.confidence }
-    pub fn evidence(&self) -> &[EvidenceReference] { &self.evidence }
+    pub const fn id(&self) -> &[u8; 16] {
+        &self.id
+    }
+    pub const fn occurred_at_unix_ms(&self) -> u64 {
+        self.occurred_at_unix_ms
+    }
+    pub const fn source(&self) -> SecurityEventSource {
+        self.source
+    }
+    pub const fn kind(&self) -> SecurityEventKind {
+        self.kind
+    }
+    pub const fn subject(&self) -> SecuritySubject {
+        self.subject
+    }
+    pub const fn severity(&self) -> SecuritySeverity {
+        self.severity
+    }
+    pub const fn confidence(&self) -> DetectionConfidence {
+        self.confidence
+    }
+    pub fn evidence(&self) -> &[EvidenceReference] {
+        &self.evidence
+    }
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

@@ -15,12 +15,12 @@ mod clamd;
 mod linux;
 
 pub use aead::{KeyMaterialProvider, XChaCha20Poly1305Provider};
-pub use linux::{LinuxProcessIdentityResolver, ProcessIdentityError};
 pub use clamd::{
     ClamdClient, ClamdClientError, ClamdProtocolError, ScanAuthorizer, ScanCoordinator,
     ScanCoordinatorConfig, ScanCoordinatorConfigError, ScanExecutionError, ScanObjectRegistry,
     ScanObjectResolver, ScanPeerIdentity, ScanSubmissionError, ScanTicket, ScanUidAllowList,
 };
+pub use linux::{LinuxProcessIdentityResolver, ProcessIdentityError};
 
 #[cfg(test)]
 mod tests;

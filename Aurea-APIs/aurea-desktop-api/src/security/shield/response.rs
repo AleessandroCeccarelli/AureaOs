@@ -41,13 +41,26 @@ impl ResponsePlan {
         scope: ResponseScope,
         requires_authorization: bool,
     ) -> Self {
-        Self { strategy, scope, requires_authorization, preserve_evidence: true }
+        Self {
+            strategy,
+            scope,
+            requires_authorization,
+            preserve_evidence: true,
+        }
     }
 
-    pub const fn strategy(self) -> ResponseStrategy { self.strategy }
-    pub const fn scope(self) -> ResponseScope { self.scope }
-    pub const fn requires_authorization(self) -> bool { self.requires_authorization }
-    pub const fn preserve_evidence(self) -> bool { self.preserve_evidence }
+    pub const fn strategy(self) -> ResponseStrategy {
+        self.strategy
+    }
+    pub const fn scope(self) -> ResponseScope {
+        self.scope
+    }
+    pub const fn requires_authorization(self) -> bool {
+        self.requires_authorization
+    }
+    pub const fn preserve_evidence(self) -> bool {
+        self.preserve_evidence
+    }
 }
 
 /// Maps evidence strength and impact to a narrow response proposal.
@@ -58,18 +71,16 @@ pub fn plan_response(event: &SecurityEvent) -> ResponsePlan {
     use DetectionConfidence::{Confirmed, High, Low, Moderate};
     use ResponseScope::{Operation, Process};
     use ResponseStrategy::{ContainSubject, DenyOperation, Observe, RestrictSubject, Warn};
-    use SecuritySeverity::{Critical, High as HighSeverity, Informational, Low as LowSeverity, Medium};
+    use SecuritySeverity::{
+        Critical, High as HighSeverity, Informational, Low as LowSeverity, Medium,
+    };
 
     match (event.severity(), event.confidence()) {
-        (Informational, _) | (LowSeverity, Low) => {
-            ResponsePlan::new(Observe, Operation, false)
-        }
+        (Informational, _) | (LowSeverity, Low) => ResponsePlan::new(Observe, Operation, false),
         (Medium, Low | Moderate) | (HighSeverity, Low | Moderate) => {
             ResponsePlan::new(Warn, Operation, false)
         }
-        (Critical, Low | Moderate) => {
-            ResponsePlan::new(DenyOperation, Operation, false)
-        }
+        (Critical, Low | Moderate) => ResponsePlan::new(DenyOperation, Operation, false),
         (HighSeverity, High | Confirmed) => match event.subject() {
             SecuritySubject::Process(_) => ResponsePlan::new(RestrictSubject, Process, true),
             _ => ResponsePlan::new(Warn, Operation, false),

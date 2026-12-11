@@ -16,7 +16,7 @@ mod severity;
 
 pub use confidence::DetectionConfidence;
 pub use event::{
-    MAX_SECURITY_EVENT_EVIDENCE, EvidenceReference, SecurityEvent, SecurityEventError,
+    EvidenceReference, MAX_SECURITY_EVENT_EVIDENCE, SecurityEvent, SecurityEventError,
     SecurityEventKind, SecurityEventSource, SecuritySubject, SubjectIdentity,
 };
 pub use incident::{IncidentId, IncidentLifecycleState};
