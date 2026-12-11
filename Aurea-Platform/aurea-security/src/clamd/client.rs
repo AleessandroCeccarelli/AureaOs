@@ -43,7 +43,7 @@ pub enum ClamdClientError {
     Metadata(nix::errno::Errno),
     Protocol(ClamdProtocolError),
     DescriptorNotSent,
-    WritableDescriptor,
+    InvalidDescriptorAccess,
     Cancelled,
     DeadlineExceeded,
 }
@@ -57,7 +57,7 @@ impl std::fmt::Display for ClamdClientError {
             Self::Metadata(error) => write!(formatter, "scan descriptor metadata unavailable: {error}"),
             Self::Protocol(error) => write!(formatter, "ClamD protocol failure: {error:?}"),
             Self::DescriptorNotSent => formatter.write_str("ClamD did not accept the descriptor message"),
-            Self::WritableDescriptor => formatter.write_str("scan object resolver returned a writable descriptor"),
+            Self::InvalidDescriptorAccess => formatter.write_str("scan object resolver returned a descriptor that is not readable"),
             Self::Cancelled => formatter.write_str("scan request was cancelled"),
             Self::DeadlineExceeded => formatter.write_str("scan request exceeded its wall-clock budget"),
         }
@@ -167,10 +167,10 @@ impl ClamdClient {
         let access_flags = fcntl(file, FcntlArg::F_GETFL)
             .map_err(ClamdClientError::Metadata)?;
         if access_flags & 0b11 != 0 {
-            return Err(ClamdClientError::WritableDescriptor);
+            return Err(ClamdClientError::InvalidDescriptorAccess);
         }
         if OFlag::from_bits_truncate(access_flags).contains(OFlag::O_PATH) {
-            return Err(ClamdClientError::WritableDescriptor);
+            return Err(ClamdClientError::InvalidDescriptorAccess);
         }
 
         let metadata = fstat(file).map_err(ClamdClientError::Metadata)?;
