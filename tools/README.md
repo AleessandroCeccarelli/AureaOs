@@ -28,3 +28,14 @@ This directory contains maintained scripts, generators, validators and build-tim
 8. Do not commit transient logs, caches, temporary downloads or build products unless they are deliberate, documented project artifacts.
 
 The root Cargo workspace and Fedora KIWI configuration remain the authoritative sources for Rust crate membership and Live-image composition respectively.
+
+
+## Optional standalone applications / Applicazioni autonome facoltative
+
+### English
+
+- `aurea-image/` is a standalone Python/Tk desktop utility for authoring optional AAIB icon bundles. It is outside the Cargo workspace and is not part of the ISO build.
+
+### Italiano
+
+- `aurea-image/` è un'applicazione desktop autonoma Python/Tk per creare bundle icone AAIB facoltativi. È fuori dal workspace Cargo e non fa parte della compilazione della ISO.
