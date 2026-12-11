@@ -105,6 +105,43 @@ Every result includes database generation, source provenance, scan scope, limita
 
 Scanning is asynchronous, resource-bounded and isolated from compositor/shell. Enforce file-size, recursion, archive-depth, decompression-ratio, CPU, memory and wall-clock limits. Never execute a file to inspect it. Do not follow symlinks or cross mount boundaries unless explicit policy permits it.
 
+
+## 6A. Operating model — quiet, event-driven protection
+
+Aurea Shield is not a traditional always-on full-disk antivirus scanner. Its default desktop operating mode is **event-driven, on-access and resource-aware**, inspired by the user experience of macOS XProtect/Gatekeeper. The comparison is about the protection model and user experience, not a claim of identical implementation or detection coverage.
+
+Default behavior:
+
+- Do not continuously walk the filesystem or repeatedly hash unchanged files.
+- Do not run scheduled full-disk scans by default.
+- Do not keep a large scanning engine or full intelligence database resident in RAM.
+- Do not run expensive behavioral analysis continuously on every process.
+- Keep the small policy/decision path dormant or event-driven; start bounded workers only for concrete events.
+- Use the local indexed intelligence store for fast lookups. Memory-map or load only bounded index pages/segments when justified by measured performance; release transient buffers after use.
+- Cache verdicts by stable file identity plus content/version metadata, not path alone. Invalidate on content change, replacement, signature database generation change, or relevant policy update.
+- Use file provenance and trusted package/signature metadata to prioritize checks, without treating a valid publisher signature as proof that software is harmless.
+- On first launch, changed executable, newly downloaded executable, newly installed package, or an explicit open/execute request, perform a bounded check before allowing execution where the platform integration can enforce it.
+- When intelligence definitions update, re-evaluate only affected cached objects or high-risk known locations using bounded batches; never launch an unbounded whole-disk scan.
+- Keep periodic work limited to small metadata refresh and security-health checks. Full scans are explicit user/admin operations, optional, cancellable, scheduled only by policy, and automatically yield to interactive workloads.
+
+### Resource policy
+
+Every worker must have explicit limits for CPU time, memory, I/O throughput, file size, archive depth, decompression ratio, concurrency and wall-clock duration.
+
+- Interactive applications and compositor always take priority over background intelligence work.
+- Use low-priority scheduling and I/O controls supported by the platform; do not assume one Linux scheduler feature exists on every supported kernel.
+- On battery, thermal pressure, low-memory conditions or older/low-resource hardware, reduce concurrency and defer non-urgent work.
+- When the system is busy, pause or yield promptly; resume from a durable cursor/checkpoint rather than restarting large jobs.
+- A single event must not spawn unbounded workers. Apply deduplication, per-source queues and global concurrency caps.
+- Keep the local lookup path small and predictable. If a scan exceeds its budget, return Incomplete/Deferred, not Clean.
+- Security-critical launch checks may not be silently skipped due to resource pressure. If a mandatory check cannot complete, the policy must make an explicit decision (for example, block an untrusted executable or ask for an authorized override); it must not pretend the check succeeded.
+
+### User experience
+
+Normal protection is silent. The user sees a notification only when an action is blocked, a credible threat is found, the database is stale beyond policy, or protection is degraded. Security Center can show status and history, but there is no requirement for a permanently visible antivirus window or tray animation.
+
+The user and administrator can request an on-demand scan. Such a scan is visible, cancellable and resource-throttled. Managed environments may define stricter schedules, but those policies must disclose their resource budget and must not silently override safety-critical interactive workloads.
+
 ## 7. Response and false-positive safety
 
 The scanner cannot kill processes, delete files, quarantine data or activate Lockdown. It sends authenticated typed findings to Aurea Shield Core for correlation and policy evaluation.
