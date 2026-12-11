@@ -145,8 +145,10 @@ impl Locale {
     }
 }
 
+mod menu_text;
 mod settings_text;
 
+pub use menu_text::menu_command_label;
 pub use settings_text::SettingsText;
 
 #[cfg(test)]
