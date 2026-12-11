@@ -43,3 +43,22 @@ The root `tools/README.md` defines the broader tooling layout. Individual asset 
 - `validate_aurea_icons.py` verifica i manifesti sorgente versionati Aurea Adaptive Icon Bundle e i relativi master SVG per tema chiaro e scuro.
 - Eseguire `python3 tools/assets/validate_aurea_icons.py` dalla radice del repository prima del confezionamento.
 - Il validatore usa soltanto la libreria standard di Python 3.11 o successivo. È un controllo strutturale e dei confini di sicurezza, non una revisione visiva né uno strumento di creazione dei pacchetti.
+
+
+## AAIB bundle generation / Generazione bundle AAIB
+
+### English
+
+- `build_aurea_icon_bundles.py` creates normalized, per-application AAIB directories from validated source manifests.
+- Run `python3 tools/assets/build_aurea_icon_bundles.py` from the repository root.
+- Output defaults to `Aurea-Design/icons/generated/applications/<desktop-id>/`.
+- Existing output directories are never overwritten. Move an old bundle aside before rebuilding.
+- This stage copies SVG masters and writes package metadata; it does not rasterize, install, package RPMs or configure runtime consumers.
+
+### Italiano
+
+- `build_aurea_icon_bundles.py` crea directory AAIB normalizzate per applicazione a partire dai manifesti sorgente validati.
+- Eseguire `python3 tools/assets/build_aurea_icon_bundles.py` dalla radice del repository.
+- La destinazione predefinita è `Aurea-Design/icons/generated/applications/<desktop-id>/`.
+- Le directory già esistenti non vengono sovrascritte. Spostare il vecchio bundle prima di rigenerarlo.
+- Questa fase copia i master SVG e scrive i metadati del pacchetto; non esegue rasterizzazione, installazione, creazione di RPM o configurazione dei consumer runtime.
