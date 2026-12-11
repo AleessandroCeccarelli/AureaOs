@@ -102,5 +102,10 @@ printf 'Building isolated Aurea Shield RPM...\n'
 rpmbuild -ba "$TOPDIR/SPECS/aurea-shield-clamav.spec" \
     --define "_topdir $TOPDIR"
 
+CLAMAV_CONFIG_HEADER="$(find "$TOPDIR/BUILD" -type f -name clamav-config.h -print -quit)"
+[[ -n "$CLAMAV_CONFIG_HEADER" ]] || fail "ClamAV build did not produce clamav-config.h"
+grep -Fqx '#define HAVE_FD_PASSING 1' "$CLAMAV_CONFIG_HEADER" || \
+    fail "ClamAV was built without HAVE_FD_PASSING; Aurea Shield requires Unix FILDES"
+
 printf '\nRPM artifacts:\n'
 find "$TOPDIR/RPMS" "$TOPDIR/SRPMS" -type f -name '*.rpm' -print | sort
