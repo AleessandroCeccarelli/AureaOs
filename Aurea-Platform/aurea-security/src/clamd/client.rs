@@ -22,8 +22,8 @@ use aurea_desktop_api::security::{
 use nix::{
     fcntl::{FcntlArg, fcntl},
     sys::{
-    socket::{ControlMessage, MsgFlags, sendmsg},
-    stat::{SFlag, fstat},
+        socket::{ControlMessage, MsgFlags, sendmsg},
+        stat::{SFlag, fstat},
     },
 };
 
