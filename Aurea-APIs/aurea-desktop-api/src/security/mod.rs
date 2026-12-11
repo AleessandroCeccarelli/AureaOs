@@ -13,6 +13,7 @@ mod crypto;
 mod key;
 mod scan;
 mod threat_intelligence;
+mod threat_lookup;
 
 pub use crypto::{
     AeadProvider, CryptoError, EncryptedPayload, EncryptionAlgorithm, EncryptionContext,
@@ -25,6 +26,11 @@ pub use scan::{ScanBudgetError, ScanResourceBudget, ScanTrigger, ScanWorkClass};
 pub use threat_intelligence::{
     MAX_THREAT_INTEL_SOURCE_ID_BYTES, ThreatIntelGeneration, ThreatIntelMetadataError,
     ThreatIntelSourceId,
+};
+pub use threat_lookup::{
+    ThreatIntelFileHashSha256, ThreatIntelIndicatorId, ThreatIntelLookup,
+    ThreatIntelLookupError, ThreatIntelLookupResult, ThreatIntelMatch,
+    MAX_THREAT_INTEL_INDICATOR_ID_BYTES,
 };
 
 #[cfg(test)]
