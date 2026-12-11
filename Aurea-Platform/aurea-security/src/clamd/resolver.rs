@@ -11,7 +11,7 @@
 use std::{
     collections::HashMap,
     io,
-    os::fd::{AsRawFd, OwnedFd},
+    os::fd::OwnedFd,
     sync::Mutex,
 };
 
@@ -26,7 +26,7 @@ use super::client::{ScanObjectResolver, ScanPeerIdentity};
 
 struct RegisteredObject {
     descriptor: OwnedFd,
-    owner_uid: u32,
+    owner: ScanPeerIdentity,
 }
 
 /// Broker-owned object handles. Handles are random, process-local and revocable.
@@ -115,7 +115,7 @@ impl ScanObjectRegistry {
             handle,
             RegisteredObject {
                 descriptor,
-                owner_uid: owner.uid(),
+                owner,
             },
         );
         Ok(handle)
@@ -149,10 +149,10 @@ impl ScanObjectResolver for ScanObjectRegistry {
         let registered = objects.get(&object).ok_or_else(|| {
             io::Error::new(io::ErrorKind::NotFound, "scan object handle is unknown or revoked")
         })?;
-        if registered.owner_uid != peer.uid() {
+        if registered.owner != peer {
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
-                "scan object handle belongs to another user",
+                "scan object handle belongs to another peer process",
             ));
         }
 
