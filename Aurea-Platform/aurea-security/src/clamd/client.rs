@@ -53,13 +53,22 @@ impl std::fmt::Display for ClamdClientError {
         match self {
             Self::Io(error) => write!(formatter, "ClamD I/O failure: {error}"),
             Self::Resolver(error) => write!(formatter, "scan object resolution failed: {error}"),
-            Self::Ancillary(error) => write!(formatter, "ClamD descriptor transfer failed: {error}"),
-            Self::Metadata(error) => write!(formatter, "scan descriptor metadata unavailable: {error}"),
+            Self::Ancillary(error) => {
+                write!(formatter, "ClamD descriptor transfer failed: {error}")
+            }
+            Self::Metadata(error) => {
+                write!(formatter, "scan descriptor metadata unavailable: {error}")
+            }
             Self::Protocol(error) => write!(formatter, "ClamD protocol failure: {error:?}"),
-            Self::DescriptorNotSent => formatter.write_str("ClamD did not accept the descriptor message"),
-            Self::InvalidDescriptorAccess => formatter.write_str("scan object resolver returned a descriptor that is not readable"),
+            Self::DescriptorNotSent => {
+                formatter.write_str("ClamD did not accept the descriptor message")
+            }
+            Self::InvalidDescriptorAccess => formatter
+                .write_str("scan object resolver returned a descriptor that is not readable"),
             Self::Cancelled => formatter.write_str("scan request was cancelled"),
-            Self::DeadlineExceeded => formatter.write_str("scan request exceeded its wall-clock budget"),
+            Self::DeadlineExceeded => {
+                formatter.write_str("scan request exceeded its wall-clock budget")
+            }
         }
     }
 }
@@ -147,7 +156,8 @@ impl ClamdClient {
         resolver: &dyn ScanObjectResolver,
         cancelled: &AtomicBool,
     ) -> Result<ScanResult, ClamdClientError> {
-        let deadline = Instant::now() + Duration::from_millis(request.budget().wall_time_limit_ms());
+        let deadline =
+            Instant::now() + Duration::from_millis(request.budget().wall_time_limit_ms());
         if cancelled.load(Ordering::Acquire) {
             return Ok(incomplete_result(request, ScanIncompleteReason::Cancelled));
         }
@@ -164,8 +174,7 @@ impl ClamdClient {
         cancelled: &AtomicBool,
         deadline: Instant,
     ) -> Result<ScanResult, ClamdClientError> {
-        let access_flags = fcntl(file, FcntlArg::F_GETFL)
-            .map_err(ClamdClientError::Metadata)?;
+        let access_flags = fcntl(file, FcntlArg::F_GETFL).map_err(ClamdClientError::Metadata)?;
         if access_flags & 0b11 != 0 {
             return Err(ClamdClientError::InvalidDescriptorAccess);
         }
@@ -197,7 +206,10 @@ impl ClamdClient {
             return Ok(incomplete_result(request, ScanIncompleteReason::Cancelled));
         }
         if Instant::now() >= deadline {
-            return Ok(incomplete_result(request, ScanIncompleteReason::BudgetExceeded));
+            return Ok(incomplete_result(
+                request,
+                ScanIncompleteReason::BudgetExceeded,
+            ));
         }
         let mut stream = UnixStream::connect(CLAMD_SOCKET_PATH)?;
         stream.set_write_timeout(Some(Duration::from_millis(100)))?;
@@ -209,12 +221,17 @@ impl ClamdClient {
                 return Ok(incomplete_result(request, ScanIncompleteReason::Cancelled));
             }
             Err(ClamdClientError::DeadlineExceeded) => {
-                return Ok(incomplete_result(request, ScanIncompleteReason::BudgetExceeded));
+                return Ok(incomplete_result(
+                    request,
+                    ScanIncompleteReason::BudgetExceeded,
+                ));
             }
             Err(error) => return Err(error),
         };
         if !supports_fildes(&capabilities) {
-            return Err(ClamdClientError::Protocol(ClamdProtocolError::UnexpectedReply));
+            return Err(ClamdClientError::Protocol(
+                ClamdProtocolError::UnexpectedReply,
+            ));
         }
 
         stream.write_all(FILDES_COMMAND)?;
@@ -260,20 +277,32 @@ fn read_reply(
         if cancelled.load(Ordering::Acquire) {
             return Err(ClamdClientError::Cancelled);
         }
-        let remaining = deadline.checked_duration_since(Instant::now())
+        let remaining = deadline
+            .checked_duration_since(Instant::now())
             .ok_or(ClamdClientError::DeadlineExceeded)?;
         stream.set_read_timeout(Some(remaining.min(Duration::from_millis(100))))?;
 
         match stream.read(&mut byte) {
-            Ok(0) => return Err(ClamdClientError::Protocol(ClamdProtocolError::MissingTerminator)),
+            Ok(0) => {
+                return Err(ClamdClientError::Protocol(
+                    ClamdProtocolError::MissingTerminator,
+                ));
+            }
             Ok(_) if byte[0] == 0 => return Ok(reply),
             Ok(_) => {
                 if reply.len() >= MAX_REPLY_BYTES {
-                    return Err(ClamdClientError::Protocol(ClamdProtocolError::ReplyTooLarge));
+                    return Err(ClamdClientError::Protocol(
+                        ClamdProtocolError::ReplyTooLarge,
+                    ));
                 }
                 reply.push(byte[0]);
             }
-            Err(error) if error.kind() == io::ErrorKind::TimedOut || error.kind() == io::ErrorKind::WouldBlock => continue,
+            Err(error)
+                if error.kind() == io::ErrorKind::TimedOut
+                    || error.kind() == io::ErrorKind::WouldBlock =>
+            {
+                continue;
+            }
             Err(error) => return Err(ClamdClientError::Io(error)),
         }
     }

@@ -8,12 +8,7 @@
 //! This registry accepts descriptors, never paths. The trusted IPC layer must
 //! authenticate the peer and construct ScanPeerIdentity from kernel credentials.
 
-use std::{
-    collections::HashMap,
-    io,
-    os::fd::OwnedFd,
-    sync::Mutex,
-};
+use std::{collections::HashMap, io, os::fd::OwnedFd, sync::Mutex};
 
 use aurea_desktop_api::security::ScanObjectHandle;
 use nix::{
@@ -62,8 +57,7 @@ impl ScanObjectRegistry {
         owner: ScanPeerIdentity,
         descriptor: OwnedFd,
     ) -> io::Result<ScanObjectHandle> {
-        let flags = fcntl(&descriptor, FcntlArg::F_GETFL)
-            .map_err(errno_to_io)?;
+        let flags = fcntl(&descriptor, FcntlArg::F_GETFL).map_err(errno_to_io)?;
         if flags & 0b11 != 0 || OFlag::from_bits_truncate(flags).contains(OFlag::O_PATH) {
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
@@ -111,13 +105,7 @@ impl ScanObjectRegistry {
                 "could not allocate a unique scan object handle",
             )
         })?;
-        objects.insert(
-            handle,
-            RegisteredObject {
-                descriptor,
-                owner,
-            },
-        );
+        objects.insert(handle, RegisteredObject { descriptor, owner });
         Ok(handle)
     }
 
@@ -147,7 +135,10 @@ impl ScanObjectResolver for ScanObjectRegistry {
             io::Error::new(io::ErrorKind::Other, "scan object registry is poisoned")
         })?;
         let registered = objects.get(&object).ok_or_else(|| {
-            io::Error::new(io::ErrorKind::NotFound, "scan object handle is unknown or revoked")
+            io::Error::new(
+                io::ErrorKind::NotFound,
+                "scan object handle is unknown or revoked",
+            )
         })?;
         if registered.owner != peer {
             return Err(io::Error::new(

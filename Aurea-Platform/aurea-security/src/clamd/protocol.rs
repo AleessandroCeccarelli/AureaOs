@@ -48,9 +48,11 @@ pub(super) fn parse_scan_reply(reply: &[u8]) -> Result<ScanVerdict, ClamdProtoco
             .map(|(_, signature)| signature)
             .unwrap_or(prefix)
             .trim();
-        let signature_id = ScanSignatureId::new(signature.to_owned())
-            .map_err(|error| match error {
-                ScanContractError::InvalidSignatureId => ClamdProtocolError::InvalidSignatureIdentifier,
+        let signature_id =
+            ScanSignatureId::new(signature.to_owned()).map_err(|error| match error {
+                ScanContractError::InvalidSignatureId => {
+                    ClamdProtocolError::InvalidSignatureIdentifier
+                }
                 ScanContractError::ZeroIdentifier => ClamdProtocolError::InvalidSignatureIdentifier,
             })?;
         return Ok(ScanVerdict::ThreatDetected { signature_id });

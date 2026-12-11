@@ -19,21 +19,13 @@ use std::{
     thread::{self, JoinHandle},
 };
 
-use aurea_desktop_api::security::{
-    ScanIncompleteReason, ScanRequest, ScanResult, ScanVerdict,
-};
+use aurea_desktop_api::security::{ScanIncompleteReason, ScanRequest, ScanResult, ScanVerdict};
 
-use super::client::{
-    ClamdClient, ClamdClientError, ScanObjectResolver, ScanPeerIdentity,
-};
+use super::client::{ClamdClient, ClamdClientError, ScanObjectResolver, ScanPeerIdentity};
 
 /// Authorization policy evaluated before a request can enter the queue.
 pub trait ScanAuthorizer: Send + Sync {
-    fn authorize(
-        &self,
-        peer: ScanPeerIdentity,
-        request: &ScanRequest,
-    ) -> io::Result<()>;
+    fn authorize(&self, peer: ScanPeerIdentity, request: &ScanRequest) -> io::Result<()>;
 }
 
 /// Minimal UID allow-list policy for trusted service identities.
@@ -52,11 +44,7 @@ impl ScanUidAllowList {
 }
 
 impl ScanAuthorizer for ScanUidAllowList {
-    fn authorize(
-        &self,
-        peer: ScanPeerIdentity,
-        _request: &ScanRequest,
-    ) -> io::Result<()> {
+    fn authorize(&self, peer: ScanPeerIdentity, _request: &ScanRequest) -> io::Result<()> {
         if self.allowed_uids.contains(&peer.uid()) {
             Ok(())
         } else {
@@ -76,18 +64,28 @@ pub struct ScanCoordinatorConfig {
 }
 
 impl ScanCoordinatorConfig {
-    pub fn new(worker_count: usize, queue_capacity: usize) -> Result<Self, ScanCoordinatorConfigError> {
+    pub fn new(
+        worker_count: usize,
+        queue_capacity: usize,
+    ) -> Result<Self, ScanCoordinatorConfigError> {
         if worker_count == 0 || queue_capacity == 0 {
             return Err(ScanCoordinatorConfigError::ZeroCapacity);
         }
         if worker_count > 32 || queue_capacity > 4096 {
             return Err(ScanCoordinatorConfigError::CapacityTooLarge);
         }
-        Ok(Self { worker_count, queue_capacity })
+        Ok(Self {
+            worker_count,
+            queue_capacity,
+        })
     }
 
-    pub const fn worker_count(self) -> usize { self.worker_count }
-    pub const fn queue_capacity(self) -> usize { self.queue_capacity }
+    pub const fn worker_count(self) -> usize {
+        self.worker_count
+    }
+    pub const fn queue_capacity(self) -> usize {
+        self.queue_capacity
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -129,7 +127,9 @@ impl ScanTicket {
     }
 
     pub fn wait(self) -> Result<ScanResult, ScanExecutionError> {
-        self.response.recv().unwrap_or(Err(ScanExecutionError::WorkerStopped))
+        self.response
+            .recv()
+            .unwrap_or(Err(ScanExecutionError::WorkerStopped))
     }
 
     pub fn try_result(&self) -> Result<Option<Result<ScanResult, ScanExecutionError>>, RecvError> {
@@ -176,7 +176,11 @@ impl ScanCoordinator {
             workers.push(worker);
         }
 
-        Ok(Self { sender, workers, authorizer })
+        Ok(Self {
+            sender,
+            workers,
+            authorizer,
+        })
     }
 
     /// Authorizes synchronously, then queues the request without blocking.
@@ -199,7 +203,10 @@ impl ScanCoordinator {
         };
 
         match self.sender.try_send(job) {
-            Ok(()) => Ok(ScanTicket { response: receiver, cancelled }),
+            Ok(()) => Ok(ScanTicket {
+                response: receiver,
+                cancelled,
+            }),
             Err(TrySendError::Full(_)) => Err(ScanSubmissionError::QueueFull),
             Err(TrySendError::Disconnected(_)) => Err(ScanSubmissionError::CoordinatorStopped),
         }
@@ -213,7 +220,9 @@ fn worker_loop(
 ) {
     loop {
         let job = {
-            let Ok(receiver) = receiver.lock() else { return };
+            let Ok(receiver) = receiver.lock() else {
+                return;
+            };
             match receiver.recv() {
                 Ok(job) => job,
                 Err(_) => return,
