@@ -1054,7 +1054,7 @@ The pre-handoff `DrmSurfaceManager` no longer performs KMS disable operations an
 ### Codice presente su main
 
 - `components/aurea-shell/src/desktop/aurea_dock/`: modello Dock suddiviso in moduli per aspetto, movimento, layout, gestione, sezioni, quick launch, running apps, stato sistema, Quick Settings e anteprime. Il modello non equivale a una UI completa.
-- `components/aurea-desktop-api/src/desktop/dock.rs`: contratto di presentazione Dock e controller condiviso Shell/compositor.
+- `Aurea-APIs/aurea-desktop-api/src/desktop/dock.rs`: contratto di presentazione Dock e controller condiviso Shell/compositor.
 - `components/aurea-shell/src/desktop/launcher.rs` e `runtime.rs`: stato open/close e aggiornamento del flag condiviso dopo le interazioni.
 - `components/aurea-compositor/src/render.rs`: snapshot scena con stato Launcher.
 - `components/aurea-compositor/src/drm/smithay_output/artwork.rs` e `smithay_output.rs`: artwork GLES per Dock, mark Aurea e pannello Launcher; il pannello è ancorato al mark e si estende verso destra.

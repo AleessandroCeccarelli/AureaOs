@@ -12,7 +12,7 @@ description = "Presentation-independent application controller for Aurea Termina
 license = "GPL-3.0-or-later"
 
 [dependencies]
-aurea-desktop-api = { path = "../../components/aurea-desktop-api" }
+aurea-desktop-api = { path = "../../Aurea-APIs/aurea-desktop-api" }
 aurea-terminal-core = { path = "../aurea-terminal-core" }
 aurea-terminal-screen = { path = "../aurea-terminal-screen" }
 aurea-terminal-runtime = { path = "../aurea-terminal-runtime" }

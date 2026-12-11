@@ -6,16 +6,16 @@
 
 [workspace]
 members = [
-    "components/aurea-capture",
-    "components/aurea-color",
-    "components/aurea-desktop-api",
-    "components/aurea-clipboard",
+    "Aurea-APIs/aurea-capture",
+    "Aurea-APIs/aurea-color",
+    "Aurea-APIs/aurea-desktop-api",
+    "Aurea-APIs/aurea-clipboard",
     "components/aurea-shell",
     "components/aurea-compositor",
     "components/aurea-desktop",
     "components/aurea-media",
-    "components/aurea-text-services",
-    "components/aurea-font-services",
+    "Aurea-APIs/aurea-text-services",
+    "Aurea-APIs/aurea-font-services",
     "Aurea-Terminal/aurea-terminal-core",
     "Aurea-Terminal/aurea-terminal-vt",
     "Aurea-Terminal/aurea-terminal-screen",
@@ -23,7 +23,7 @@ members = [
     "Aurea-Terminal/aurea-terminal-runtime",
     "Aurea-Terminal/aurea-terminal-app",
     "Aurea-Terminal/aurea-terminal-wayland",
-    "components/aurea-power-manager",
+    "Aurea-APIs/aurea-power-manager",
     "components/aurea-human-interfaces",
 ]
 resolver = "3"

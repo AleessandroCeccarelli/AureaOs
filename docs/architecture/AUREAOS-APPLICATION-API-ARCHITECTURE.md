@@ -4,7 +4,7 @@
 
 - Status: approved architecture direction; public contract foundations are being implemented.
 - Platform: AureaOS Roma 1.0 on Fedora Linux 45, x86_64.
-- API source of truth: `components/aurea-desktop-api`.
+- API source of truth: `Aurea-APIs/aurea-desktop-api`.
 - First-party desktop implementation: Rust.
 - Application transport: D-Bus session bus selected as the desktop IPC transport; service implementations and identity binding remain unimplemented.
 - Permission broker: typed orchestration, deny-by-default policy, trusted identity-resolution contract and process-local development grant repository implemented; production D-Bus adapters, consent UI, policy loading and durable grant storage remain unimplemented.

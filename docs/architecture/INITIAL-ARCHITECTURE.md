@@ -94,7 +94,7 @@ The Cargo workspace is defined at the repository root and its current members ar
 
 - `components/aurea-desktop` — desktop entry point and composition root.
 - `components/aurea-shell` — session lifecycle and event coordination.
-- `components/aurea-desktop-api` — shared contracts between desktop components.
+- `Aurea-APIs/aurea-desktop-api` — shared contracts between desktop components.
 - `components/aurea-compositor` — Wayland compositor and graphics/display responsibilities.
 
 The intended component relationship is:

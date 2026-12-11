@@ -56,7 +56,7 @@ Changes to shared interfaces or architectural foundations should be discussed be
 
 AureaOS provides common desktop experiences through platform-owned services and documented APIs. First-party applications must use these contracts just as third-party applications are expected to. Do not create private competing notification, appearance, credential, permission, window/workspace or device-management systems.
 
-The canonical shared Rust contract crate is `components/aurea-desktop-api`. Extend its existing modules rather than introducing a parallel API crate. Keep contracts independent of the compositor, renderer and GUI toolkit. Changes to public application contracts must include API versioning, capability/security implications, developer documentation and an explicit implementation-status update. A capability declaration is never an authorization grant; privileged operations must be authenticated and checked by the receiving service.
+The canonical shared Rust contract crate is `Aurea-APIs/aurea-desktop-api`. Extend its existing modules rather than introducing a parallel API crate. Keep contracts independent of the compositor, renderer and GUI toolkit. Changes to public application contracts must include API versioning, capability/security implications, developer documentation and an explicit implementation-status update. A capability declaration is never an authorization grant; privileged operations must be authenticated and checked by the receiving service.
 
 See [Application API Architecture](docs/architecture/AUREAOS-APPLICATION-API-ARCHITECTURE.md) and [Application Developer Guide](docs/development/APP-DEVELOPER-GUIDE.md).
 

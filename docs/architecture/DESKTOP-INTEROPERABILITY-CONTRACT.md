@@ -39,7 +39,7 @@ AureaOS must consult the current specification and the actual toolkit/runtime be
 
 AureaOS-specific capabilities must be exposed through documented contracts rather than private compositor or shell internals. The API has distinct layers:
 
-- **Desktop component contracts:** `components/aurea-desktop-api` contains technology-independent Rust contracts shared by AureaOS components. Its `input` module owns keyboard layouts, pointer preferences, device capabilities and optional peripheral-extension metadata. Its `appearance` module exposes the system theme, resolved color scheme, accessibility appearance preferences and semantic color-token identifiers.
+- **Desktop component contracts:** `Aurea-APIs/aurea-desktop-api` contains technology-independent Rust contracts shared by AureaOS components. Its `input` module owns keyboard layouts, pointer preferences, device capabilities and optional peripheral-extension metadata. Its `appearance` module exposes the system theme, resolved color scheme, accessibility appearance preferences and semantic color-token identifiers.
 - **Human Interfaces:** `aurea-human-interfaces/design-system/tokens/index.css` remains the canonical source of visual values. The future native UI library consumes those tokens and provides reusable controls, typography, spacing, icons and interaction patterns. Applications must not copy palette values or invent a parallel AureaOS theme.
 - **Native AureaOS applications:** first-party applications should use the shared Rust contracts and Human Interfaces library rather than depending on compositor implementation types.
 - **Sandboxed and third-party applications:** use standard Wayland protocols and XDG portals/settings interfaces for the capabilities they support. AureaOS-specific cross-process APIs require a documented, versioned and permission-controlled service boundary; the transport and complete application SDK remain design work.
@@ -229,14 +229,14 @@ The first implementation is an in-process service core with explicit platform ad
 
 | Path | Ownership |
 |---|---|
-| `components/aurea-desktop-api/src/text_services.rs` | Stable, technology-independent requests, focus-generation tokens, bounded insertion channel and typed outcomes. |
-| `components/aurea-desktop-api/src/emoji.rs` | Public emoji value types and selection contracts only; no provider state or UI behavior. |
-| `components/aurea-text-services/Cargo.toml` | New workspace crate; depends on `aurea-desktop-api`, never on Smithay, Shell, Human Interfaces or a renderer. |
-| `components/aurea-text-services/src/lib.rs` | Service facade and capability composition. |
-| `components/aurea-text-services/src/text/` | Bounded insertion orchestration, request lifecycle and provider-independent text behavior. |
-| `components/aurea-text-services/src/emoji/` | Canonical catalog data, localized search/ranking, categories, variants and shared recents provider/store. |
-| `components/aurea-text-services/src/stickers/` | Future sticker catalog, metadata, licensing and selection contracts; implemented only when the catalog is ready. |
-| `components/aurea-text-services/src/animation/` | Future animation metadata and playback policy; decoding remains in `aurea-media`. |
+| `Aurea-APIs/aurea-desktop-api/src/text_services.rs` | Stable, technology-independent requests, focus-generation tokens, bounded insertion channel and typed outcomes. |
+| `Aurea-APIs/aurea-desktop-api/src/emoji.rs` | Public emoji value types and selection contracts only; no provider state or UI behavior. |
+| `Aurea-APIs/aurea-text-services/Cargo.toml` | New workspace crate; depends on `aurea-desktop-api`, never on Smithay, Shell, Human Interfaces or a renderer. |
+| `Aurea-APIs/aurea-text-services/src/lib.rs` | Service facade and capability composition. |
+| `Aurea-APIs/aurea-text-services/src/text/` | Bounded insertion orchestration, request lifecycle and provider-independent text behavior. |
+| `Aurea-APIs/aurea-text-services/src/emoji/` | Canonical catalog data, localized search/ranking, categories, variants and shared recents provider/store. |
+| `Aurea-APIs/aurea-text-services/src/stickers/` | Future sticker catalog, metadata, licensing and selection contracts; implemented only when the catalog is ready. |
+| `Aurea-APIs/aurea-text-services/src/animation/` | Future animation metadata and playback policy; decoding remains in `aurea-media`. |
 | `components/aurea-compositor/src/server/text_insertion.rs` | Calloop request source, bounded admission, focus-generation validation, active text-input lookup and Wayland delivery. |
 | `components/aurea-compositor/src/compositor/text_focus.rs` | Compositor-owned focus generation and focus snapshot; updated by Smithay's `SeatHandler::focus_changed`. |
 | `components/aurea-shell/src/runtime.rs` | Picker presentation and service-client orchestration; it does not own the canonical catalog or final insertion authority. |

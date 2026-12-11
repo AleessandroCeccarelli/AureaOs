@@ -10,7 +10,7 @@ Its goal is to make display configuration automatic by default while keeping cle
 
 The Aurea compositor already provides initial DRM device discovery, connector discovery, output lifecycle management, and Wayland output publication.
 
-The technology-independent display API foundation exists in `components/aurea-desktop-api/src/display/`. It describes modes, verified capabilities, VRR ranges, logical placement, per-display scaling, automatic/manual policy, lifecycle events, and a transactional display-manager contract. The compositor now has an initial `CompositorDisplayManager` provider connected to its Calloop-owned KMS configuration queue. The service supports validated fixed-mode, scale, and position requests; enable/disable, verified VRR, adaptive refresh, and the user-facing Settings interface remain incomplete.
+The technology-independent display API foundation exists in `Aurea-APIs/aurea-desktop-api/src/display/`. It describes modes, verified capabilities, VRR ranges, logical placement, per-display scaling, automatic/manual policy, lifecycle events, and a transactional display-manager contract. The compositor now has an initial `CompositorDisplayManager` provider connected to its Calloop-owned KMS configuration queue. The service supports validated fixed-mode, scale, and position requests; enable/disable, verified VRR, adaptive refresh, and the user-facing Settings interface remain incomplete.
 
 ## Product Principles
 

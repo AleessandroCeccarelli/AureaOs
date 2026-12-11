@@ -23,7 +23,7 @@ The system clock remains the source of absolute time. A selected time zone chang
 
 ## API boundaries
 
-The first technology-independent contracts live in components/aurea-desktop-api:
+The first technology-independent contracts live in Aurea-APIs/aurea-desktop-api:
 
 - time: wall-clock values, zone identifiers, synchronization status and display preferences.
 - time/context: a coherent time snapshot and read-only provider contract.

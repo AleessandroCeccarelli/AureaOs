@@ -15,8 +15,8 @@ cd "$root"
 failed=0
 
 for manifest in \
-    components/aurea-desktop-api/Cargo.toml \
-    components/aurea-text-services/Cargo.toml
+    Aurea-APIs/aurea-desktop-api/Cargo.toml \
+    Aurea-APIs/aurea-text-services/Cargo.toml
 do
     if grep -nE '^[[:space:]]*(smithay|smithay[[:space:]]*=)' "$manifest"; then
         printf 'ERROR: Smithay dependency is forbidden in %s\n' "$manifest" >&2
@@ -26,8 +26,8 @@ do
 done
 
 for source_dir in \
-    components/aurea-desktop-api/src \
-    components/aurea-text-services/src
+    Aurea-APIs/aurea-desktop-api/src \
+    Aurea-APIs/aurea-text-services/src
 do
     if grep -R -n --include='*.rs' 'smithay::' "$source_dir"; then
         printf 'ERROR: Smithay types leaked into %s\n' "$source_dir" >&2

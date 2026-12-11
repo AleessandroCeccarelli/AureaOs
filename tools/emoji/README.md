@@ -34,7 +34,7 @@ to provide locale-specific display names yet.
 
 The generator writes:
 
-- `components/aurea-desktop-api/src/emoji_catalog_generated.rs`
+- `Aurea-APIs/aurea-desktop-api/src/emoji_catalog_generated.rs`
 - `assets/emoji/metadata/catalog-source.toml`
 
 The manifest records the Unicode input SHA-256, each locale's CLDR input

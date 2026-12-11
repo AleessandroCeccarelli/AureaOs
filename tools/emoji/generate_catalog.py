@@ -215,7 +215,7 @@ def main() -> int:
     parser.add_argument(
         "--output",
         type=Path,
-        default=Path("components/aurea-desktop-api/src/emoji_catalog_generated.rs"),
+        default=Path("Aurea-APIs/aurea-desktop-api/src/emoji_catalog_generated.rs"),
     )
     parser.add_argument(
         "--manifest",

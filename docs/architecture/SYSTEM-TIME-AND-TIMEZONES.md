@@ -77,7 +77,7 @@ Automatic zone detection is optional and must not silently assume precise locati
 
 ## Current API foundation
 
-`components/aurea-desktop-api/src/time.rs` currently defines:
+`Aurea-APIs/aurea-desktop-api/src/time.rs` currently defines:
 
 - Validated IANA-style zone identifier shape.
 - Instant-specific zone snapshot with UTC offset and optional DST status.

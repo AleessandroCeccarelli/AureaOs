@@ -36,7 +36,7 @@ This separation allows the same desktop model to work across outputs with differ
 
 ## Architecture boundary
 
-The module components/aurea-desktop-api/src/desktop/ owns technology-independent data contracts and deterministic grouping rules. It has no dependency on Smithay, Wayland, OpenGL ES, a file manager or a filesystem watcher.
+The module Aurea-APIs/aurea-desktop-api/src/desktop/ owns technology-independent data contracts and deterministic grouping rules. It has no dependency on Smithay, Wayland, OpenGL ES, a file manager or a filesystem watcher.
 
 The shell will own presentation, interaction and user preferences. The compositor will own rendering and input hit-testing, not file discovery or filesystem mutation. A future desktop service/Fides integration must provide validated desktop entries and observe filesystem changes through an explicit service boundary.
 
