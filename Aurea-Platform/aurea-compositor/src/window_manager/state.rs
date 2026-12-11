@@ -248,9 +248,4 @@ impl WindowManager {
         self.toplevels.push(toplevel);
         true
     }
-
-    /// Swaps two mapped windows in the active workspace's tile insertion order.
-    ///
-    /// This order is independent from visual stacking, so changing the tile
-    /// arrangement does not unexpectedly raise or lower either application.
 }
