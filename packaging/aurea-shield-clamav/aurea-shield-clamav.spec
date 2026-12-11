@@ -7,7 +7,7 @@
 # ClamAV's private SONAMEs must not be advertised as system-wide providers.
 # Their intra-package runtime dependencies are resolved by the bundled RPATH.
 %global __provides_exclude_from ^%{clamav_prefix}/lib64/.*$
-%global __requires_exclude ^lib(clamav\\.so\\.12|clammspack\\.so\\.0|freshclam\\.so\\.4)(\\(|$)
+%global __requires_exclude ^lib(clamav\.so\.12|clammspack\.so\.0|freshclam\.so\.4)(\(|$)
 
 Name:           aurea-shield-clamav
 Version:        %{clamav_version}
