@@ -9,3 +9,4 @@ mod client;
 mod protocol;
 
 pub use client::{ClamdClient, ClamdClientError, ScanObjectResolver};
+pub use protocol::ClamdProtocolError;
