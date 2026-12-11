@@ -6,7 +6,7 @@ This directory contains technical, operational and product documentation. Reposi
 
 ## Documentation areas
 
-- **`architecture/`** — component boundaries, system architecture, platform integration, APIs, rendering and technical design decisions.
+- **`architecture/`** — component boundaries, system architecture, platform integration, APIs, rendering and technical design decisions. Start with [`architecture/README.md`](architecture/README.md), which defines document authority, scope and intentional language pairs.
 - **`development/`** — contributor workflows, build procedures and development environment guidance.
 - **`testing/`** — test strategy, coverage maps and verification procedures. Test execution status must always be tied to a specific source revision.
 - **`security/`** — security boundaries, threat considerations and security procedures.
