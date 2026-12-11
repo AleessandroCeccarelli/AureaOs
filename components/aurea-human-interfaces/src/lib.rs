@@ -19,7 +19,10 @@ pub mod settings;
 pub mod symbols;
 pub mod theme;
 
-pub use icon_bundle_loader::{load_application_icon_bundles, IconBundleLoadError};
+pub use icon_bundle_loader::{
+    load_application_icon_bundles, load_system_application_icon_bundles,
+    IconBundleLoadError, DEFAULT_APPLICATION_ICON_BUNDLE_ROOT,
+};
 pub use application_icons::{
     ApplicationIconRegistrationError, ApplicationIconRegistry, ApplicationIconVariants,
 };
