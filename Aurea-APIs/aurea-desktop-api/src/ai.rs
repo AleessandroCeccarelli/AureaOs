@@ -161,7 +161,7 @@ impl AiRequest {
         if purpose.is_empty() { return Err(AiContractError::MissingPurpose); }
         if purpose.len() > MAX_AI_PURPOSE_BYTES { return Err(AiContractError::PurposeTooLong); }
         if purpose.chars().any(char::is_control) { return Err(AiContractError::InvalidPurpose); }
-        let media_selection = matches!(self.input, AiInput::UserSelectedMedia { .. });
+        let media_selection = matches!(&self.input, AiInput::UserSelectedMedia { .. });
         if self.input.content_bytes() == 0 && !media_selection { return Err(AiContractError::EmptyInput); }
         if self.input.content_bytes() > MAX_AI_INPUT_BYTES { return Err(AiContractError::InputTooLarge); }
         match (&self.task, &self.input) {
