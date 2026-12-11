@@ -6,33 +6,31 @@
 //! Private clipboard state and ownership records.
 
 use std::collections::HashMap;
-use std::sync::{Arc, RwLock};
+use std::sync::Arc;
 
 use aurea_desktop_api::clipboard::{
     ClipboardClientId, ClipboardOffer, ClipboardOfferId, ClipboardPermission,
     ClipboardWriteSource,
 };
 
-use super::transfer::ActiveTransfer;
-
 #[derive(Clone, Copy)]
-struct ClientPermissions {
-    read: ClipboardPermission,
-    write: ClipboardPermission,
+pub(super) struct ClientPermissions {
+    pub(super) read: ClipboardPermission,
+    pub(super) write: ClipboardPermission,
 }
 
-struct ActiveOffer {
-    id: ClipboardOfferId,
-    owner: Option<ClipboardClientId>,
-    metadata: ClipboardOffer,
-    source: Arc<dyn ClipboardWriteSource>,
+pub(super) struct ActiveOffer {
+    pub(super) id: ClipboardOfferId,
+    pub(super) owner: Option<ClipboardClientId>,
+    pub(super) metadata: ClipboardOffer,
+    pub(super) source: Arc<dyn ClipboardWriteSource>,
 }
 
 #[derive(Default)]
-struct State {
-    active: Option<ActiveOffer>,
-    read_permission: ClipboardPermission,
-    write_permission: ClipboardPermission,
-    clients: HashMap<ClipboardClientId, ClientPermissions>,
+pub(super) struct State {
+    pub(super) active: Option<ActiveOffer>,
+    pub(super) read_permission: ClipboardPermission,
+    pub(super) write_permission: ClipboardPermission,
+    pub(super) clients: HashMap<ClipboardClientId, ClientPermissions>,
 }
 
