@@ -34,14 +34,10 @@ pub fn svg(theme: DesktopTheme, state: TrashContentsState) -> &'static [u8] {
             )
         }
         (DesktopTheme::Dark, TrashContentsState::PartiallyFull) => {
-            include_bytes!(
-                "../../../../Aurea-Design/icons/source/system/trash/dark/trash-half.svg"
-            )
+            include_bytes!("../../../../Aurea-Design/icons/source/system/trash/dark/trash-half.svg")
         }
         (DesktopTheme::Dark, TrashContentsState::Full) => {
-            include_bytes!(
-                "../../../../Aurea-Design/icons/source/system/trash/dark/trash-full.svg"
-            )
+            include_bytes!("../../../../Aurea-Design/icons/source/system/trash/dark/trash-full.svg")
         }
     }
 }
