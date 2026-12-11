@@ -122,3 +122,9 @@ This architecture reduces these attack paths; it does not make a compromised ker
 - No fallback path around the broker.
 - No fail-open behavior when authentication, SELinux policy or grant state is unavailable.
 - The security boundary is implemented by AureaOS and Linux enforcement, not by model instructions.
+
+## Shared API authentication contract
+
+The technology-independent API now contains `AuthenticatedAureaIntelligenceHostResolver` and the associated peer-credential/verifier contracts in `aurea_desktop_api::ai_security`. The resolver accepts only the unique D-Bus sender extracted from the received message, validates its syntax, obtains credentials through a trusted provider, binds them to the expected active session, and delegates service identity verification to an OS-backed verifier. The opaque authenticated host context has crate-restricted construction and no deserialization path.
+
+The verifier contract requires process-instance validation (including PID-reuse defense), dedicated service-manager identity/cgroup verification, SELinux-domain verification and session ownership. The shared API does not itself query D-Bus, inspect procfs, open pidfds, read SELinux labels or prove that a service is running. Those concrete OS adapters and the broker wiring remain unimplemented. Therefore this resolver contract is not yet a runtime security barrier, and no privileged endpoint may be enabled on its strength alone.
