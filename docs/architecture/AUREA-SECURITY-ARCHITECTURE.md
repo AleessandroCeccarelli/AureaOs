@@ -65,7 +65,7 @@ The following is the target ownership map, not a claim that these modules alread
   - `crypto.rs`: versioned encrypted payload envelope, structured encryption context, deterministic AAD encoding and AEAD provider boundary.
   - `key.rs`: opaque key handles, purpose separation, user/service scopes and key lifecycle provider boundary.
   - `tests.rs`: verifies deterministic AAD and binding to service, scope, record, purpose and schema version.
-  - `scan.rs`: event-driven scan triggers, work classes and validated per-job resource-budget contract; it does not start scans or enforce OS resource controls.
+  - `scan.rs`: event-driven triggers/work classes, validated per-job resource budgets, opaque broker-resolved object handles, typed scan requests/results, bounded signature identifiers and explicit incomplete outcomes. It does not open files, authenticate callers, start scans or enforce OS resource controls.
   - `threat_intelligence.rs`: bounded allow-listed source identifiers and immutable generation metadata with validity-window checks; it does not authenticate manifests, parse feeds or persist generations.
   - `threat_lookup.rs`: exact SHA-256 lookup contract, bounded indicator identifiers, source provenance and distinct Match/NoMatch/Stale/Unavailable outcomes; it does not implement a database query or verify a file digest.
   - `threat_generation.rs`: per-source active/previous/staged generation state, monotonic version promotion and validity rechecks; it is an in-memory lifecycle contract, not durable storage or crash recovery.
