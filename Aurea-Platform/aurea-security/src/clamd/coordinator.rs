@@ -137,6 +137,13 @@ impl ScanTicket {
     }
 }
 
+impl Drop for ScanTicket {
+    fn drop(&mut self) {
+        // Abandoning a ticket is an explicit cancellation request.
+        self.cancelled.store(true, Ordering::Release);
+    }
+}
+
 /// Process-local bounded coordinator. Constructed only by the trusted Shield service.
 pub struct ScanCoordinator {
     sender: SyncSender<ScanJob>,
