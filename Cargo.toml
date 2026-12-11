@@ -9,6 +9,7 @@ members = [
     "Aurea-APIs/aurea-capture",
     "Aurea-APIs/aurea-color",
     "Aurea-APIs/aurea-desktop-api",
+    "Aurea-Platform/aurea-security",
     "Aurea-APIs/aurea-clipboard",
     "Aurea-APIs/aurea-storage",
     "Aurea-Shell/aurea-shell",
