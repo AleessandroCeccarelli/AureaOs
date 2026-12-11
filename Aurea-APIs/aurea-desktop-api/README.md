@@ -17,7 +17,7 @@ It must remain independent of Smithay, the compositor renderer, and any particul
 - `windows`: application window-management intent contracts.
 - `accessibility`: session-wide assistive preferences and accessibility capability contracts; no screen reader, speech engine or hardware adapter is implied.
 - `calendar` and `notes`: application-facing event and notes data/provider contracts; no calendar or notes storage/synchronization service is implied.
-- `clipboard`: shared MIME-typed clipboard offers, bounded streaming transfers, provider lifecycle and authorization outcomes. This is the canonical shared clipboard contract used by desktop clients; it does not by itself prove every client workflow is integrated.
+- `clipboard`: shared MIME-typed clipboard offers, bounded streaming transfers, provider lifecycle, application-facing `ApplicationClipboard` contract, history metadata/pagination, sensitivity classification and explicit history capabilities. The history storage backend, capture pipeline and third-party IPC adapter are not implemented yet; see [Clipboard and History Architecture](../../docs/architecture/AUREAOS-CLIPBOARD-AND-HISTORY.md).
 - `desktop`, `desktop_interaction`, `display`, `hardware_monitor`, `input`, `keyboard`, `power`, `tiling`, `time`, `window_management` and `windows`: shared desktop, display, hardware-monitoring, input, power, layout, time and window-management contracts.
 - `emoji` and `text_services`: shared emoji catalog/selection and text-insertion contracts. The separate `aurea-text-services` crate owns the in-process text/emoji service core.
 
