@@ -136,9 +136,7 @@ fn sample_cubic_bezier(progress: f32, curve: [f32; 4]) -> f32 {
     let [x1, y1, x2, y2] = curve;
     let coordinate = |t: f32, first: f32, second: f32| {
         let inverse = 1.0 - t;
-        3.0 * inverse * inverse * t * first
-            + 3.0 * inverse * t * t * second
-            + t * t * t
+        3.0 * inverse * inverse * t * first + 3.0 * inverse * t * t * second + t * t * t
     };
 
     // Invert the x curve with bounded bisection; this is stable even when

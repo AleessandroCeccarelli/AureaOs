@@ -306,8 +306,8 @@ impl LauncherTransition {
         };
         let eased = sample_cubic_bezier(linear, self.easing);
         let progress = (self.from + (self.to - self.from) * eased).clamp(0.0, 1.0);
-        let active = !self.duration.is_zero() && linear < 1.0
-            && (self.to - self.from).abs() > f32::EPSILON;
+        let active =
+            !self.duration.is_zero() && linear < 1.0 && (self.to - self.from).abs() > f32::EPSILON;
         LauncherPresentation {
             progress,
             visible: progress > 0.001 || self.to > 0.0,
@@ -419,7 +419,11 @@ impl DockTransition {
                 to: target,
                 started: now,
                 duration: std::time::Duration::ZERO,
-                easing: if visible { entrance.easing } else { exit.easing },
+                easing: if visible {
+                    entrance.easing
+                } else {
+                    exit.easing
+                },
             };
             return;
         }
@@ -448,8 +452,14 @@ impl Default for MotionPolicy {
         // Bootstrap values are replaced by the Shell's resolved Human Interfaces
         // motion policy during runtime construction.
         Self {
-            entrance: MotionStyle { duration_ms: 220, easing: [0.1, 0.9, 0.2, 1.0] },
-            exit: MotionStyle { duration_ms: 120, easing: [0.7, 0.0, 1.0, 0.5] },
+            entrance: MotionStyle {
+                duration_ms: 220,
+                easing: [0.1, 0.9, 0.2, 1.0],
+            },
+            exit: MotionStyle {
+                duration_ms: 120,
+                easing: [0.7, 0.0, 1.0, 0.5],
+            },
         }
     }
 }
@@ -458,9 +468,7 @@ fn sample_cubic_bezier(progress: f32, curve: [f32; 4]) -> f32 {
     let [x1, y1, x2, y2] = curve;
     let coordinate = |t: f32, first: f32, second: f32| {
         let inverse = 1.0 - t;
-        3.0 * inverse * inverse * t * first
-            + 3.0 * inverse * t * t * second
-            + t * t * t
+        3.0 * inverse * inverse * t * first + 3.0 * inverse * t * t * second + t * t * t
     };
     let mut low = 0.0_f32;
     let mut high = 1.0_f32;
@@ -496,8 +504,10 @@ impl DockPresentationController {
         if !entrance.is_valid() || !exit.is_valid() {
             return false;
         }
-        *self.motion.write().unwrap_or_else(std::sync::PoisonError::into_inner) =
-            MotionPolicy { entrance, exit };
+        *self
+            .motion
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = MotionPolicy { entrance, exit };
 
         // Enabling reduced motion takes effect immediately, including for
         // transitions already in flight; no surface is left half-presented.
@@ -546,7 +556,10 @@ impl DockPresentationController {
     }
 
     fn set_dock_visible_at(&self, visible: bool, now: std::time::Instant) {
-        let motion = *self.motion.read().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let motion = *self
+            .motion
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         self.dock
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -563,11 +576,19 @@ impl DockPresentationController {
 
     /// Changes Launcher visibility, preserving the sampled position on reversal.
     pub fn set_launcher_open(&self, open: bool) {
-        let motion = *self.motion.read().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let motion = *self
+            .motion
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         self.launcher
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .set_open(open, std::time::Instant::now(), motion.entrance, motion.exit);
+            .set_open(
+                open,
+                std::time::Instant::now(),
+                motion.entrance,
+                motion.exit,
+            );
     }
 
     /// Returns a monotonic animation snapshot for the compositor render loop.

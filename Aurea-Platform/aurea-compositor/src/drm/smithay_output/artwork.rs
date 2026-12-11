@@ -9,12 +9,16 @@ mod dock;
 
 use std::path::PathBuf;
 
+use aurea_desktop_api::appearance::ColorScheme;
 use aurea_desktop_api::{
     desktop::{DesktopPoint, DesktopRect, DesktopWindowPreviewInput, DesktopWindowPreviewLayout},
     desktop_interaction::{DesktopPanelKind, PowerAction},
 };
-use aurea_desktop_api::appearance::ColorScheme;
-use aurea_human_interfaces::{ElevationRole, resolve_shadow, localization::{Locale, SettingsText}};
+use aurea_human_interfaces::{
+    ElevationRole,
+    localization::{Locale, SettingsText},
+    resolve_shadow,
+};
 use smithay::backend::renderer::gles::GlesRenderer;
 
 use aurea_desktop_api::desktop::DesktopTrashState;

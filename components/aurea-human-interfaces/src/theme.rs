@@ -8,8 +8,8 @@
 //! The CSS token file remains the single source of truth. This module parses
 //! its flat color values for native renderers without duplicating palette data.
 
-use aurea_desktop_api::appearance::{ColorScheme, MotionRole, SemanticColorRole};
 pub use aurea_desktop_api::appearance::MotionStyle;
+use aurea_desktop_api::appearance::{ColorScheme, MotionRole, SemanticColorRole};
 
 const TOKENS: &str = include_str!("../../../Aurea-Design/design-system/tokens/index.css");
 
@@ -222,7 +222,12 @@ pub fn resolve_motion(
 }
 
 fn parse_milliseconds(value: &str) -> Option<u16> {
-    let number = value.trim().strip_suffix("ms")?.trim().parse::<f32>().ok()?;
+    let number = value
+        .trim()
+        .strip_suffix("ms")?
+        .trim()
+        .parse::<f32>()
+        .ok()?;
     if !number.is_finite() || !(0.0..=u16::MAX as f32).contains(&number) {
         return None;
     }

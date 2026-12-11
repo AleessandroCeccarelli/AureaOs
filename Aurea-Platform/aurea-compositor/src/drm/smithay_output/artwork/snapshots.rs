@@ -530,13 +530,27 @@ pub(super) fn overview_panel_snapshot(
             fill_panel_rect(&mut pixels, 168, 88, 230, 112, border);
             if window_management.snap_enabled {
                 fill_panel_rect(&mut pixels, 198, 62, 226, 78, accent);
-                fill_panel_rect(&mut pixels, 210, 64, 224, 76, [accent_text[0], accent_text[1], accent_text[2], 255]);
+                fill_panel_rect(
+                    &mut pixels,
+                    210,
+                    64,
+                    224,
+                    76,
+                    [accent_text[0], accent_text[1], accent_text[2], 255],
+                );
             } else {
                 fill_panel_rect(&mut pixels, 172, 62, 194, 78, surface);
             }
             if window_management.automatic_tiling_enabled[active_workspace] {
                 fill_panel_rect(&mut pixels, 198, 92, 226, 108, accent);
-                fill_panel_rect(&mut pixels, 210, 94, 224, 106, [accent_text[0], accent_text[1], accent_text[2], 255]);
+                fill_panel_rect(
+                    &mut pixels,
+                    210,
+                    94,
+                    224,
+                    106,
+                    [accent_text[0], accent_text[1], accent_text[2], 255],
+                );
             } else {
                 fill_panel_rect(&mut pixels, 172, 92, 194, 108, surface);
             }
@@ -773,9 +787,7 @@ pub(super) fn overview_panel_snapshot(
                 (_, InputMethodAvailability::Unavailable) => "Insertion unavailable",
             };
             let status_color = match input_availability {
-                InputMethodAvailability::Active => {
-                    semantic_rgb(theme, SemanticColorRole::Success)
-                }
+                InputMethodAvailability::Active => semantic_rgb(theme, SemanticColorRole::Success),
                 InputMethodAvailability::Inactive => secondary,
                 InputMethodAvailability::Unavailable => {
                     semantic_rgb(theme, SemanticColorRole::Warning)

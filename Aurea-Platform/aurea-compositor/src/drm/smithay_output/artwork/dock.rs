@@ -147,8 +147,10 @@ impl SmithayDrmOutput {
             .map_err(|error| format!("AureaOS Dock shadow upload failed: {error}"))?;
         let shadow_location = (
             f64::from((dock.surface.x + shadow_style.offset_x as f32) * scale as f32),
-            f64::from((dock.surface.y + shadow_style.offset_y as f32) * scale as f32
-                + (offset_y * scale) as f32),
+            f64::from(
+                (dock.surface.y + shadow_style.offset_y as f32) * scale as f32
+                    + (offset_y * scale) as f32,
+            ),
         );
         let shadow_size = (
             i32::try_from(render_width + 8).map_err(|_| "Dock shadow width exceeds GLES bounds")?,
