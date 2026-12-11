@@ -3,6 +3,7 @@
 # Aurea Security Architecture
 
 - Status: approved architectural direction; implementation is incremental.
+- Active defense direction: [Aurea Shield — Active Defense and Incident Containment](AUREA-SHIELD-ACTIVE-DEFENSE.md) (proposed; not yet implemented).
 - Platform: AureaOS Roma 1.0, Fedora Linux 45.
 - Primary implementation language: Rust.
 - Public contract source: `Aurea-APIs/aurea-desktop-api`.
