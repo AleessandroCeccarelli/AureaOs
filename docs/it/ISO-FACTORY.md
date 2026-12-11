@@ -126,7 +126,7 @@ Una build KIWI riuscita o un report strutturale positivo non dimostrano il boot 
 - Non sovrascrivere una candidata con lo stesso build ID.
 - Non eliminare o pulire workspace senza richiesta esplicita.
 - Registrare commit sorgente esatto e versione degli strumenti per ogni candidata.
-- Lavorare su `main`, salvo diversa indicazione esplicita del proprietario del progetto.
+- Lavorare esclusivamente su `main`. Se il checkout non è su `main`, interrompere e segnalare; non creare o utilizzare branch alternativi.
 
 ## 9. Stato attuale
 

@@ -127,7 +127,7 @@ Do not infer physical boot success from a successful KIWI build or ISO structura
 - Never overwrite a candidate with the same build ID.
 - Do not remove or clean a workspace unless explicitly requested.
 - Record the exact source commit and build tool version for every candidate.
-- Use feature branches for isolated development. Production ISO builds remain gated to the approved, clean integration baseline (`main`) by the build coordinator; never rewrite or merge branches as part of the build procedure.
+- Use `main` exclusively for all project-owned work. If the checkout is not on `main`, stop and report it; do not create or switch to another branch. Production ISO builds remain gated to the approved, clean `main` commit by the build coordinator.
 
 ## 9. Current status
 

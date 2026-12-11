@@ -6,7 +6,7 @@
 **Target:** AureaOS Roma 1.0, Fedora Linux 45 x86_64.  
 **Validation status:** the source CI runs cited below are historical automated checks. During the December 7–8 session, the AureaOS desktop was observed running on the Lenovo without visible flicker. That is physical evidence of a visible desktop session, but the available record does not identify a matching ISO checksum/source commit or certify the complete DRM/KMS feature set. Broader output lifecycle, recovery, scaling and other-hardware validation remain open. A fresh KIWI build and structural validation must be recorded independently.
 
-This document describes the architecture and implementation boundaries. Its dated source/CI references are historical snapshots; consult the current branch and the dated status note before treating a source detail as current. Older development notes previously accumulated in this file have been consolidated here so that removed renderers and superseded prototypes are not mistaken for active code.
+This document describes the architecture and implementation boundaries. Its dated source/CI references are historical snapshots; consult the current `main` source and the dated status note before treating a source detail as current. Older development notes previously accumulated in this file have been consolidated here so that removed renderers and superseded prototypes are not mistaken for active code.
 
 ## 1. Platform boundary
 
