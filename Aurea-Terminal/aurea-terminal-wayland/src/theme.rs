@@ -26,11 +26,21 @@ pub struct Color {
 
 impl Color {
     pub const fn rgb(red: u8, green: u8, blue: u8) -> Self {
-        Self { red, green, blue, alpha: 255 }
+        Self {
+            red,
+            green,
+            blue,
+            alpha: 255,
+        }
     }
 
     pub const fn rgba(red: u8, green: u8, blue: u8, alpha: u8) -> Self {
-        Self { red, green, blue, alpha }
+        Self {
+            red,
+            green,
+            blue,
+            alpha,
+        }
     }
 }
 
@@ -85,23 +95,43 @@ impl TerminalPalette {
         let inactive_tab = color(SemanticColorRole::ElevatedSurface, scheme);
         let accent = color(SemanticColorRole::PrimaryAccent, scheme);
 
-        let (terminal_background, terminal_foreground, terminal_selection, terminal_cursor,
-            terminal_red, terminal_green, terminal_yellow, terminal_blue, terminal_magenta,
-            terminal_cyan, terminal_white) = match scheme {
+        let (
+            terminal_background,
+            terminal_foreground,
+            terminal_selection,
+            terminal_cursor,
+            terminal_red,
+            terminal_green,
+            terminal_yellow,
+            terminal_blue,
+            terminal_magenta,
+            terminal_cyan,
+            terminal_white,
+        ) = match scheme {
             ColorScheme::Light => (
-                Color::rgb(18, 19, 21), Color::rgb(230, 233, 238),
-                Color::rgba(56, 125, 196, 112), Color::rgb(245, 247, 250),
-                Color::rgb(244, 91, 105), Color::rgb(91, 207, 135),
-                Color::rgb(244, 196, 91), Color::rgb(83, 157, 240),
-                Color::rgb(191, 132, 235), Color::rgb(83, 198, 211),
+                Color::rgb(18, 19, 21),
+                Color::rgb(230, 233, 238),
+                Color::rgba(56, 125, 196, 112),
+                Color::rgb(245, 247, 250),
+                Color::rgb(244, 91, 105),
+                Color::rgb(91, 207, 135),
+                Color::rgb(244, 196, 91),
+                Color::rgb(83, 157, 240),
+                Color::rgb(191, 132, 235),
+                Color::rgb(83, 198, 211),
                 Color::rgb(239, 242, 247),
             ),
             ColorScheme::Dark => (
-                Color::rgb(13, 15, 18), Color::rgb(230, 233, 238),
-                Color::rgba(66, 139, 218, 118), Color::rgb(245, 247, 250),
-                Color::rgb(255, 112, 125), Color::rgb(103, 220, 148),
-                Color::rgb(255, 207, 112), Color::rgb(105, 174, 255),
-                Color::rgb(205, 151, 245), Color::rgb(103, 213, 226),
+                Color::rgb(13, 15, 18),
+                Color::rgb(230, 233, 238),
+                Color::rgba(66, 139, 218, 118),
+                Color::rgb(245, 247, 250),
+                Color::rgb(255, 112, 125),
+                Color::rgb(103, 220, 148),
+                Color::rgb(255, 207, 112),
+                Color::rgb(105, 174, 255),
+                Color::rgb(205, 151, 245),
+                Color::rgb(103, 213, 226),
                 Color::rgb(245, 247, 250),
             ),
         };
@@ -188,16 +218,19 @@ impl WindowMaterials {
         let shadow = resolve_shadow(ElevationRole::Soft, scheme)
             .expect("canonical soft elevation token must resolve");
         Self {
-            corner_radius: window.radius_px
+            corner_radius: window
+                .radius_px
                 .or_else(|| resolve_radius(RadiusRole::Window))
                 .expect("canonical window radius token must resolve"),
             shadow_blur: shadow.blur_radius,
             shadow_y_offset: shadow.offset_y,
             shadow_opacity: f32::from(shadow.color.alpha) / 255.0,
-            backdrop_opacity: window.fill
+            backdrop_opacity: window
+                .fill
                 .map(|fill| f32::from(fill.alpha) / 255.0)
                 .unwrap_or(1.0),
-            chrome_opacity: chrome.fill
+            chrome_opacity: chrome
+                .fill
                 .map(|fill| f32::from(fill.alpha) / 255.0)
                 .unwrap_or(1.0),
         }
