@@ -17,6 +17,10 @@ use toml::Value;
 
 use crate::{ApplicationIconRegistry, ApplicationIconVariants};
 
+/// Default installed location owned by the Human Interfaces system package.
+pub const DEFAULT_APPLICATION_ICON_BUNDLE_ROOT: &str =
+    "/usr/share/aureaos/human-interfaces/icons/applications";
+
 /// Failure while discovering or loading an installed AAIB bundle.
 #[derive(Debug)]
 pub enum IconBundleLoadError {
@@ -134,6 +138,18 @@ fn load_bundle(
     let desktop_id = string_field(root, "desktop_id", &manifest)?;
     let id = ApplicationIconId::new(desktop_id)
         .ok_or_else(|| manifest_error(&manifest, "invalid Desktop Entry ID"))?;
+    if bundle.file_name().and_then(|name| name.to_str()) != Some(desktop_id) {
+        return Err(manifest_error(
+            &manifest,
+            "bundle directory name must match desktop_id",
+        ));
+    }
+    if root.get("logical_size").and_then(Value::as_integer).is_none_or(|size| !(1..=512).contains(&size)) {
+        return Err(manifest_error(&manifest, "logical_size must be between 1 and 512"));
+    }
+    if string_field(root, "view_box", &manifest)? != "0 0 1024 1024" {
+        return Err(manifest_error(&manifest, "view_box must be '0 0 1024 1024'"));
+    }
 
     let artwork = root
         .get("artwork")
@@ -155,6 +171,12 @@ fn load_bundle(
         .ok_or_else(|| manifest_error(&manifest, "missing [variants] table"))?;
     let light = string_field(variants, "light", &manifest)?;
     let dark = string_field(variants, "dark", &manifest)?;
+    if light != "light.svg" || dark != "dark.svg" {
+        return Err(manifest_error(
+            &manifest,
+            "normalized bundles must use light.svg and dark.svg",
+        ));
+    }
     safe_svg_file(bundle, light, &manifest)?;
     safe_svg_file(bundle, dark, &manifest)?;
 
@@ -204,4 +226,11 @@ pub fn load_application_icon_bundles(
         load_bundle(&bundle, &registry)?;
     }
     Ok(registry)
+}
+
+
+/// Loads bundles from the standard installed Human Interfaces location.
+pub fn load_system_application_icon_bundles(
+) -> Result<ApplicationIconRegistry, IconBundleLoadError> {
+    load_application_icon_bundles(DEFAULT_APPLICATION_ICON_BUNDLE_ROOT)
 }
