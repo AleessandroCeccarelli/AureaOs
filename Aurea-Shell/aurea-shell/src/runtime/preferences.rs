@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Aurea Shell
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! preferences responsibilities for the Shell runtime.
+
+use super::*;
+
+    pub fn set_trash_contents(&mut self, state: crate::desktop::TrashContentsState) {
+        self.desktop.set_trash_contents(state);
+    }
+
+    /// Applies and persists a user-selected interface language.
+    ///
+    /// This is the stable Shell entry point for the future macOS-style Settings
+    /// language control. It deliberately does not touch keyboard layout state.
+    pub fn set_locale_preference(&mut self, locale: Locale) -> std::io::Result<()> {
+        LocalePreferencesStore::new()?.save(locale)?;
+        self.desktop.settings.set_locale(locale);
+        self.active_locale.set(locale.language_tag());
+        Ok(())
+    }
+
+    /// Applies a locale received from a semantic desktop interaction.
+    ///
+    /// This small boundary is also the future Settings-panel integration point.
+    pub fn apply_locale_tag(&mut self, language_tag: &str) -> Result<(), String> {
+        let locale = Locale::from_language_tag(language_tag);
+        if locale.language_tag() != language_tag {
+            return Err(format!("unsupported AureaOS locale: {language_tag}"));
+        }
+        self.set_locale_preference(locale)
+            .map_err(|error| format!("unable to persist locale preference: {error}"))
+    }
+
+    /// Returns the current desktop presentation state.
+    pub fn desktop_state(&self) -> &DesktopState {
+        &self.desktop
+    }
+
+    /// Returns mutable desktop presentation state.
+    ///
+    /// Call update_night_light after changing Night Light preferences.
+    pub fn desktop_state_mut(&mut self) -> &mut DesktopState {
+        &mut self.desktop
+    }
+
+    /// Closes any transient desktop surface currently requested.
+    pub fn dismiss_desktop_panel(&mut self) {
+        self.desktop.panels.close();
+    }
+
+    /// Returns the current runtime state.
+    pub fn state(&self) -> ShellState {
+        self.lifecycle.state()
+    }
+
+    /// Returns the current desktop session state.
+    pub fn session_state(&self) -> SessionState {
+        self.session.state()
+    }
+}
