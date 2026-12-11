@@ -1,0 +1,138 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Linux process identity resolver
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Resolves process identity from the kernel procfs view.
+//!
+//! This adapter is read-only and does not elevate privileges. It is intended
+//! to corroborate process metadata attached to trusted kernel event sources;
+//! it does not authenticate an event producer or authorize an operation.
+
+use std::{
+    fs::File,
+    io::{self, Read},
+    path::PathBuf,
+};
+
+use aurea_desktop_api::security::SubjectIdentity;
+
+const PROCFS_ROOT: &str = "/proc";
+const MAX_STAT_BYTES: u64 = 4 * 1024;
+const MAX_STATUS_BYTES: u64 = 16 * 1024;
+
+/// Resolves the current kernel-visible identity of a Linux process.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct LinuxProcessIdentityResolver;
+
+impl LinuxProcessIdentityResolver {
+    /// Creates a resolver using the system procfs mount at /proc.
+    pub const fn new() -> Self {
+        Self
+    }
+
+    /// Resolves PID, effective UID/GID and process start time.
+    ///
+    /// The process start time is the kernel's starttime value from
+    /// /proc/<pid>/stat, expressed in clock ticks since boot. The stat
+    /// record is read both before and after the status record; a mismatch
+    /// means the process exited or the PID was reused during resolution.
+    pub fn resolve(&self, pid: u32) -> Result<SubjectIdentity, ProcessIdentityError> {
+        if pid == 0 {
+            return Err(ProcessIdentityError::InvalidPid);
+        }
+
+        let process_dir = PathBuf::from(PROCFS_ROOT).join(pid.to_string());
+        let stat_path = process_dir.join("stat");
+        let status_path = process_dir.join("status");
+
+        let initial_start_time = read_start_time(&stat_path)?;
+        let (uid, gid) = read_effective_ids(&status_path)?;
+        let final_start_time = read_start_time(&stat_path)?;
+
+        if initial_start_time != final_start_time {
+            return Err(ProcessIdentityError::ProcessChanged);
+        }
+
+        SubjectIdentity::new(pid, uid, gid, initial_start_time)
+            .map_err(|_| ProcessIdentityError::MalformedProcData)
+    }
+}
+
+fn read_bounded(path: &std::path::Path, limit: u64) -> Result<String, ProcessIdentityError> {
+    let file = File::open(path)?;
+    let mut contents = String::new();
+    file.take(limit + 1).read_to_string(&mut contents)?;
+    if contents.len() as u64 > limit {
+        return Err(ProcessIdentityError::MalformedProcData);
+    }
+    Ok(contents)
+}
+
+fn read_start_time(path: &std::path::Path) -> Result<u64, ProcessIdentityError> {
+    let stat = read_bounded(path, MAX_STAT_BYTES)?;
+    let closing_paren = stat
+        .rfind(')')
+        .ok_or(ProcessIdentityError::MalformedProcData)?;
+    let fields = stat[closing_paren + 1..].split_whitespace();
+
+    // The first token after the command name is field 3 (state).
+    // starttime is field 22, therefore token index 19 here.
+    let start_time = fields
+        .nth(19)
+        .ok_or(ProcessIdentityError::MalformedProcData)?
+        .parse::<u64>()
+        .map_err(|_| ProcessIdentityError::MalformedProcData)?;
+
+    if start_time == 0 {
+        return Err(ProcessIdentityError::MalformedProcData);
+    }
+    Ok(start_time)
+}
+
+fn read_effective_ids(path: &std::path::Path) -> Result<(u32, u32), ProcessIdentityError> {
+    let status = read_bounded(path, MAX_STATUS_BYTES)?;
+    let mut uid = None;
+    let mut gid = None;
+
+    for line in status.lines() {
+        if let Some(value) = line.strip_prefix("Uid:") {
+            uid = Some(parse_effective_id(value)?);
+        } else if let Some(value) = line.strip_prefix("Gid:") {
+            gid = Some(parse_effective_id(value)?);
+        }
+
+        if uid.is_some() && gid.is_some() {
+            break;
+        }
+    }
+
+    Ok((
+        uid.ok_or(ProcessIdentityError::MalformedProcData)?,
+        gid.ok_or(ProcessIdentityError::MalformedProcData)?,
+    ))
+}
+
+fn parse_effective_id(value: &str) -> Result<u32, ProcessIdentityError> {
+    value
+        .split_whitespace()
+        .nth(1)
+        .ok_or(ProcessIdentityError::MalformedProcData)?
+        .parse::<u32>()
+        .map_err(|_| ProcessIdentityError::MalformedProcData)
+}
+
+/// Failure to obtain a stable, well-formed process identity.
+#[derive(Debug)]
+pub enum ProcessIdentityError {
+    InvalidPid,
+    Io(io::Error),
+    MalformedProcData,
+    ProcessChanged,
+}
+
+impl From<io::Error> for ProcessIdentityError {
+    fn from(error: io::Error) -> Self {
+        Self::Io(error)
+    }
+}
