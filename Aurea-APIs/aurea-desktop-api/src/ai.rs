@@ -312,7 +312,7 @@ pub fn validate_ai_declaration(
 
 /// Explicit errors for provider-profile operations.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum AiProviderProfileError {
+pub enum AiProviderError {
     UnknownProvider, AuthenticationRequired, ProviderUnavailable,
     PermissionDenied, InvalidConfiguration, ServiceUnavailable,
 }
