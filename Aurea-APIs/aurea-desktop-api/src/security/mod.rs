@@ -12,6 +12,7 @@
 mod crypto;
 mod key;
 mod scan;
+mod threat_intelligence;
 
 pub use crypto::{
     AeadProvider, CryptoError, EncryptedPayload, EncryptionAlgorithm, EncryptionContext,
@@ -21,6 +22,10 @@ pub use key::{
     KeyDescriptor, KeyHandle, KeyManagementError, KeyPurpose, KeyScope, KeyState, KeyStore,
 };
 pub use scan::{ScanBudgetError, ScanResourceBudget, ScanTrigger, ScanWorkClass};
+pub use threat_intelligence::{
+    ThreatIntelGeneration, ThreatIntelMetadataError, ThreatIntelSourceId,
+    MAX_THREAT_INTEL_SOURCE_ID_BYTES,
+};
 
 #[cfg(test)]
 mod tests;
