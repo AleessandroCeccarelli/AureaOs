@@ -27,6 +27,8 @@ Do not create a monolithic SystemManager that owns every device and setting. Kee
 
 ## Capability domains
 
+Visual awareness is a first-class context capability, not a generic permission bundled into desktop control. Its multi-monitor and privacy contract is defined in [AureaOS Visual Awareness and AI Privacy Boundary](AUREA-VISUAL-AWARENESS-AND-PRIVACY.md). It is deliberately separate from actions: permission to understand an authorized desktop view does not grant permission to change settings, operate applications or capture microphone/camera media.
+
 The following is the intended extensible catalogue. It describes future public capability families, not a claim that every operation is already implemented.
 
 | Domain | Example operations | Authoritative owner |
@@ -40,6 +42,7 @@ The following is the intended extensible catalogue. It describes future public c
 | Bluetooth | Read adapter/device state; request pairing or connection through an explicit user flow | Bluetooth service |
 | Media | Query installed playback/encoding capabilities; request authorized playback, capture or processing sessions | Aurea Media service and session owner |
 | Video capture | Request a camera or selected-screen capture session through the relevant portal/permission boundary | Capture service/portal and compositor adapter |
+| Visual awareness | Explicitly enabled, visibly indicated, multi-monitor visual context with protected-source exclusion | Visual Awareness service, Aurea Capture and trusted compositor/portal boundary |
 | Input | Read and change supported pointer, touchpad and keyboard preferences | Input/settings service |
 | Notifications | Read permitted notification state; manage Do Not Disturb and notification preferences | Notification service |
 | Accessibility | Read and change supported accessibility preferences; invoke authorized assistive actions | Accessibility service |
@@ -83,6 +86,8 @@ Clients should be able to read a capability snapshot, subscribe to state changes
 Use stable semantic identifiers and preserve compatibility across service/backend changes. Unsupported operations and unavailable hardware must be reported honestly. The API must not promise a control that the current device or driver cannot perform.
 
 ## Permission and safety model
+
+Visual awareness is separately authorized from system control. It may cover all displays selected by the user, but Wallet, passwords, administrator credentials, passkeys, private keys, payment cards and credential-broker data are an absolute exclusion zone. This exclusion cannot be granted or overridden. See the [Visual Awareness privacy boundary](AUREA-VISUAL-AWARENESS-AND-PRIVACY.md).
 
 Use least privilege and separate read, adjust, control, capture and destructive scopes. Example capability identifiers may include:
 
