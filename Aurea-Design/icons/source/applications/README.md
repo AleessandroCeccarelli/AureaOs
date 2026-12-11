@@ -45,7 +45,7 @@ Each approved first-party application has one canonical symbol identity with the
 
 - `aurea-terminal-icon.svg` — deprecated legacy circular artwork; never use it in the runtime.
 - `aurea-terminal-symbol.svg` — Light variant: black terminal prompt chevron and command cursor on a transparent canvas.
-- `aurea-terminal-symbol-dark.svg` — Dark variant: the same prompt geometry in white on a transparent canvas.
+- `aurea-terminal-symbol-dark.svg` — Dark variant: the same prompt geometry remains black; a restrained white contour traces only the chevron and command cursor so the mark stays legible on dark surfaces.
 - Both active symbol variants use a 1024 × 1024 viewBox and are self-contained SVGs without external image dependencies.
 - The mark contains only the prompt symbol; there is no enclosing circle or other backing shape.
 
