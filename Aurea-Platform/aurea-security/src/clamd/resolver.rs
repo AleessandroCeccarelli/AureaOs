@@ -33,11 +33,28 @@ struct RegisteredObject {
 #[derive(Default)]
 pub struct ScanObjectRegistry {
     objects: Mutex<HashMap<ScanObjectHandle, RegisteredObject>>,
+    max_objects: usize,
 }
 
 impl ScanObjectRegistry {
     pub fn new() -> Self {
-        Self::default()
+        Self {
+            objects: Mutex::new(HashMap::new()),
+            max_objects: 4096,
+        }
+    }
+
+    pub fn with_capacity(max_objects: usize) -> io::Result<Self> {
+        if max_objects == 0 {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "scan object registry capacity must be non-zero",
+            ));
+        }
+        Ok(Self {
+            objects: Mutex::new(HashMap::with_capacity(max_objects)),
+            max_objects,
+        })
     }
 
     /// Registers an already-open read-only regular file and returns its opaque handle.
@@ -66,6 +83,13 @@ impl ScanObjectRegistry {
         let mut objects = self.objects.lock().map_err(|_| {
             io::Error::new(io::ErrorKind::Other, "scan object registry is poisoned")
         })?;
+
+        if objects.len() >= self.max_objects {
+            return Err(io::Error::new(
+                io::ErrorKind::StorageFull,
+                "scan object registry is full",
+            ));
+        }
 
         let mut selected = None;
         for _ in 0..8 {
