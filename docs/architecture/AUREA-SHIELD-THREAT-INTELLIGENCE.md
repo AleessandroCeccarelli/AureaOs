@@ -203,7 +203,7 @@ Quarantine is a separate access-controlled, non-executable area. Preserve eviden
 3. Implement and independently review the Cisco Talos/ClamAV CVD adapter and its native signature verification; begin with a narrowly defined, reviewed subset of static signature formats.
 4. Implement a read-only local store and deterministic test feed; no network updater yet.
 5. Implement a bounded parser and atomic generation activation.
-6. Add authenticated automatic updates with TUF and feed-native verification.
+6. Add authenticated automatic updates with feed-native verification; add TUF only for compatible TUF repositories or an Aurea-managed mirror.
 7. Add one scanner backend and prove coverage, false-positive handling and resource limits.
 8. Connect findings to Shield Core in observe-only mode.
 9. Add scoped block/quarantine only after authorization, audit and recovery tests.
@@ -216,7 +216,5 @@ Quarantine is a separate access-controlled, non-executable area. Preserve eviden
 - ClamAV signature update management: https://docs.clamav.net/manual/Usage/SignatureManagement.html
 - ClamAV terminology (CVD/CDIFF): https://docs.clamav.net/appendix/Terminology.html
 - ClamAV end-of-life and signature database access policy: https://docs.clamav.net/faq/faq-eol.html
-- ClamAV CVD update FAQ: https://docs.clamav.net/faq/faq-cvd.html
-- ClamAV update management: https://docs.clamav.net/manual/Usage/SignatureManagement.html
 - The Update Framework: https://theupdateframework.github.io/specification/latest/
 - Google Safe Browsing API terms: https://developers.google.com/safe-browsing/reference/rest
