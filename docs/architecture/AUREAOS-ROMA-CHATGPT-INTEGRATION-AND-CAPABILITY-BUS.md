@@ -1,236 +1,198 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
-# AureaOS Roma — ChatGPT Integration and Capability Bus
+# AureaOS Roma — Aurea AI, Provider Packages and Contact Bus
 
 - Status: approved architecture decision for AureaOS Roma.
 - Target: AureaOS Roma, Fedora Linux 45.
-- Provider: OpenAI / ChatGPT only.
-- Public contracts: `aurea-desktop-api`.
-- Trusted OS boundary: `aurea-intelligence-host` and the future Permission Broker.
-- Security authority: [Aurea AI Privileged Interface Security](AUREA-AI-PRIVILEGED-INTERFACE-SECURITY.md), [Visual Awareness and Privacy](AUREA-VISUAL-AWARENESS-AND-PRIVACY.md), and [System Control Plane](AUREA-SYSTEM-CONTROL-PLANE.md).
-- Legal baseline: GDPR and EU AI Act; engineering requirements are not legal advice.
+- Initial provider package: OpenAI / ChatGPT.
+- Future direction: detachable provider packages behind one stable contract; no additional provider is committed for Roma.
+- Public application contracts: `aurea-desktop-api`.
+- Language: English master; see the [Italian edition](AUREAOS-ROMA-CHATGPT-INTEGRATION-AND-CAPABILITY-BUS.it.md).
+- Security and privacy: this decision is governed by the [Aurea AI Privileged Interface Security](AUREA-AI-PRIVILEGED-INTERFACE-SECURITY.md), [Visual Awareness and Privacy](AUREA-VISUAL-AWARENESS-AND-PRIVACY.md), and [System Control Plane](AUREA-SYSTEM-CONTROL-PLANE.md) contracts.
 
-## 1. Decision
+## 1. Product decision
 
-For AureaOS Roma, OpenAI and ChatGPT are the sole supported AI provider. We are not implementing, packaging, testing or presenting Gemini, Claude, local LLMs or other providers as alternatives in this release.
+Aurea AI is a **system command console and capability gateway**, not an independent AI model. It is an optional AureaOS system feature that the user can enable or completely disable from Settings.
 
-Aurea Intelligence is **not an independent AI model**. It is the AureaOS-owned integration, capability publication, context, privacy, authorization and orchestration layer. ChatGPT supplies the model intelligence.
+AureaOS publishes the system capabilities that may be used. Aurea AI presents and governs those capabilities, applies the AureaOS security and privacy policy, and mediates every request. An attached provider supplies the intelligence that understands the user's request and proposes commands. The provider never decides what permissions exist.
 
-The relationship is:
+The approved relationship is:
 
-`AureaOS services → Aurea Intelligence Host → ChatGPT connector → OpenAI API`
+`AureaOS capabilities and services → Aurea AI (policy and permissions) → Provider Contact Bus → attached Provider Package → AI provider`
 
-The reverse direction is strictly mediated:
+For Roma, the first attached package is ChatGPT/OpenAI. Future packages may connect other providers without changing AureaOS capability contracts or the Aurea AI permission model.
 
-`ChatGPT tool proposal → Aurea Intelligence Host → Permission Broker → owning AureaOS service`
+## 2. Responsibilities and authority
 
-AureaOS owns capabilities and execution. ChatGPT reasons over the bounded tools and context that AureaOS makes available. ChatGPT never owns system state, permissions, credentials or privileged execution.
+| Layer | Responsibility | Must not do |
+|---|---|---|
+| AureaOS services | Own system state, capabilities and execution; expose typed, versioned interfaces. | Delegate ownership of system state or security policy to a provider. |
+| Aurea AI | Optional system command console; discovers available capabilities; applies policy, grants, consent, confirmation, context filtering and request validation. | Become a model, trust provider output, or allow a provider to grant itself permissions. |
+| Provider Contact Bus | Detachable, versioned communication channel for requests, context, streamed responses, structured proposals, results, cancellation and status. | Own permissions, credentials policy, system capabilities or privileged execution. |
+| Provider Package (the “box”) | Encapsulate everything specific to one provider: supported API clients, protocol translation, authentication flow, model metadata, streaming and provider errors. | Bypass Aurea AI, expose privileged OS interfaces, or independently execute system operations. |
+| AI provider | Interpret the user's request, reason over the context and tools supplied to it, and return responses or structured action proposals. | Directly access OS services, permission grants, secrets or privileged IPC. |
 
-## 2. The detachable provider connection
+**Authority is never transferred to the provider.** AureaOS owns and executes capabilities. Aurea AI owns the policy decision and permission mediation. The bus only transports messages. The provider only supplies model intelligence.
 
-Keep a narrow provider-bridge contract between Aurea Intelligence and its provider adapter. For Roma, the only installed/active adapter is ChatGPT.
+## 3. Settings and user lifecycle
 
-The bridge is an internal, versioned protocol, not a public application API and not a privileged OS-control socket. It carries:
-- bounded model requests and typed context;
-- provider capability metadata and model/session status;
-- structured tool-call proposals and correlated results;
-- streaming text/audio events;
-- cancellation, deadlines, quota and transport errors.
+Aurea AI must have a dedicated, discoverable area in System Settings.
 
-The Host owns the bridge lifecycle and exposes a single active provider connection in Roma. Disconnecting ChatGPT must stop new requests, cancel active sessions, release media/context buffers, invalidate transient grants and leave the desktop fully functional. No silent fallback provider is permitted.
+- **Master switch:** Enable or disable Aurea AI completely. When disabled, the system must not send AI requests, maintain provider sessions, capture AI context or accept provider-originated proposals.
+- **Provider management:** Show the currently attached provider package, connection state and supported features. Roma initially offers ChatGPT only.
+- **Connect / login:** Start the provider's supported authentication flow, preferably through the system browser when the provider supports it. The user authenticates directly with the provider and uses their own eligible account, plan and applicable API entitlements.
+- **Disconnect / logout:** Revoke or clear the local provider connection, cancel active requests, close streams, release transient context and invalidate session grants. The desktop and OS continue to work normally.
+- **Switch package:** A future provider can be detached and another compatible package attached. This must not require changes to the OS capability APIs or user permission model.
+- **Disclosure:** Before activation, explain provider identity, account path, data leaving the device, applicable provider retention/training terms and possible charges.
 
-The bridge boundary is deliberately replaceable so a future, separately approved provider adapter could be attached without rewriting AureaOS services or public app contracts. This is an architectural seam, **not a commitment to ship multiple providers in Roma**. Provider discovery/selection UI and third-party provider SDKs are out of scope for Roma.
+A ChatGPT subscription must not be represented as automatically including API usage. The package must follow the actual OpenAI authentication and API entitlement route available to the user and disclose any separate API billing. AureaOS does not set provider prices, account plans or provider-side data policies.
 
-## 3. OpenAI integration surface
+Disabling Aurea AI is a genuine off state, not merely a hidden UI toggle. Non-AI OS functionality remains available.
 
-Use official OpenAI interfaces rather than reverse-engineering the ChatGPT consumer application:
+## 4. Provider packages: detachable “boxes”
 
-1. **Responses API** for ordinary text, image understanding, structured outputs, multi-turn work and tool calling.
-2. **Realtime API** for low-latency voice conversations and audio input/output with function tools.
-3. **Function calling with strict schemas** as the default path for AureaOS capabilities. ChatGPT proposes a typed call; the local Host validates it, obtains authorization/confirmation, invokes the owning service and returns a bounded result.
-4. **OpenAI Computer Use** is not the primary desktop-control architecture. Native AureaOS capability APIs are safer, more reliable and more accessible. A constrained UI-observation/action adapter may be considered later for legacy apps that have no API, but only in a restricted environment with visible supervision, step limits and confirmation.
+Each provider integration is packaged behind a stable Provider Package Contract. A package is a replaceable implementation unit, not a second authority layer.
 
-Do not expose a privileged AureaOS MCP server directly to OpenAI as a remote endpoint. Do not let a remote provider execute privileged actions on its own. If MCP is used for app-owned, non-privileged integrations later, it remains behind the same local authorization and execution boundary.
+The package contract should cover:
 
-The OpenAI API key or OAuth token is held only by the trusted Host's provider transport, obtained through an approved account-link flow or explicit user configuration and stored in the OS credential service. It must never be embedded in the ISO, source, app bundles, environment-wide files or provider tool schemas.
+- package identity, version and compatibility range;
+- provider identity and supported model/features metadata;
+- browser-based or otherwise provider-approved account connection and logout;
+- secure credential/token hand-off and storage integration;
+- request submission, streaming response events and structured tool-call proposals;
+- supported modalities (text, image, audio and future media);
+- cancellation, deadlines, bounded concurrency and payload limits;
+- quota, usage, billing-related notices and provider errors;
+- provider-specific retention/training/region disclosures where known;
+- health, connection status and clean shutdown.
 
-### Account and billing reality
+Provider-specific SDKs, API schemas and authentication details stay inside the package. They must not leak into AureaOS services, Shell, compositor or public application SDKs.
 
-OpenAI documents a **Sign in with ChatGPT** flow, including Responses API access for eligible users. Its availability for open-source clients is described separately from commercial partner availability and is subject to the applicable client registration, scopes and eligibility. Use this flow if AureaOS is accepted and eligible; do not assume every ChatGPT account automatically grants API access.
+The package must not contain a shared secret embedded in its binary. Credentials are user-scoped, protected by the OS credential service, and accessible only to the trusted package/host path that requires them. The package receives no system-control credential, privileged broker handle or ambient OS authority.
 
-Otherwise, an explicitly configured OpenAI API credential is required. ChatGPT subscriptions and API billing are separate products by default; eligible subscription-linked API credits are a separate benefit with plan and eligibility conditions. AureaOS must explain the selected account path and possible API charges before activation. Never imply that a ChatGPT Plus/Go/Pro subscription automatically pays for arbitrary AureaOS API usage.
+For Roma, implement and expose only the ChatGPT package. The contract is designed for later replacement, but do not ship dormant alternative-provider implementations or advertise availability that does not exist.
+
+## 5. Provider Contact Bus
+
+The Provider Contact Bus connects Aurea AI to the currently attached provider package. It is a transport and lifecycle boundary, not a policy engine.
+
+It carries only bounded, typed messages:
+- inference requests and approved context attachments;
+- provider capability and connection status;
+- streamed text/audio output and structured response events;
+- proposed tool/action calls with schema and correlation identifiers;
+- bounded results returned after Aurea AI authorization and OS execution;
+- cancellation, deadlines, errors and lifecycle events.
+
+The bus must be versioned, authenticated between trusted local components, resource-bounded and isolated from ordinary third-party applications. It must not expose provider credentials or privileged OS sockets to applications. A provider package cannot use the bus to call arbitrary system methods.
+
+The direction of an operation is always:
+
+1. AureaOS advertises available typed capabilities to Aurea AI.
+2. Aurea AI filters them using the active user, session, policy, permissions and task.
+3. Aurea AI sends only the permitted tool descriptions and necessary context through the bus.
+4. The provider returns a response or an untrusted structured proposal.
+5. Aurea AI validates the proposal and checks authorization again.
+6. The owning AureaOS service validates and executes the operation.
+7. Aurea AI returns a bounded result through the bus to the provider when needed.
+
+No provider proposal is an authorization. Tool availability is computed per request, not granted as a permanent global permission.
+
+## 6. Capability publication and permissions
+
+AureaOS owns domain capabilities and exposes them through typed, versioned contracts. Aurea AI is the only AI-facing policy gateway. A capability is visible to the provider only when its owning service exists and the current policy permits it.
+
+Capability families may include:
+- appearance: light/dark theme, accent and supported personalization;
+- audio: output volume, mute, routing and media sessions;
+- display: brightness, supported resolution, refresh and layout operations;
+- connectivity: Wi-Fi and Bluetooth operations supported by their services;
+- power: lock, sleep, restart and shutdown, with appropriate confirmation;
+- desktop: launch installed applications, switch workspaces, focus and arrange windows, navigate settings;
+- notifications: user-authorized reading and management;
+- accessibility and text: selected content, dictation and read-aloud;
+- files and applications: only user-selected or explicitly scoped resources and app-published actions;
+- visual awareness: explicitly enabled monitor/window/region context;
+- audio/video capture: separately granted microphone, camera and screen-capture operations.
+
+A permission to use AI is separate from permissions to access files, screen, microphone, camera, clipboard, notifications or system controls. Playback is distinct from microphone capture; media viewing is distinct from camera/screen capture.
+
+Use declaration, system policy, user consent and operation-time authorization. Risky, destructive, externally visible, financial or security-sensitive actions require contextual confirmation or must be refused. The owning service independently validates every operation.
+
+## 7. Context, visual awareness and protected information
+
+Context is explicit, typed, scoped, disclosed and revocable. No provider receives ambient access to the desktop, home directory, clipboard, microphone or notifications.
+
+Visual awareness may cover one or more monitors selected by the user for an active session. It requires a visible indicator and immediate pause, stop and revoke controls. Prefer accessibility metadata and bounded local OCR when appropriate. Do not capture the lock screen or another user's session.
+
+The following are absolute, non-grantable exclusions for Aurea AI and every provider package:
+- Aurea Wallet surfaces, notifications, previews, vault files and APIs;
+- passwords, password fields, password-manager contents and autofill secrets;
+- administrator passwords, privileged authentication prompts and authentication secrets;
+- passkeys, private keys, authenticator secrets and credential-broker exchanges;
+- registered payment card numbers, security codes and protected payment surfaces.
+
+Enforce exclusions before pixels or semantic data enter AI context. Apply the same rules to accessibility, OCR, clipboard, notifications, document extraction, logs and derived summaries. If a source cannot be classified safely, fail closed. Provider output and visual content are untrusted data and cannot change policy or authorize an action.
+
+## 8. OpenAI / ChatGPT package for Roma
+
+The initial package uses official OpenAI interfaces selected and verified at implementation time. The expected integration surface includes:
+- Responses API for text, image understanding, structured output and tool calling;
+- Realtime API for explicitly activated voice sessions and audio interaction;
+- strict function/tool schemas for typed AureaOS capability proposals.
+
+Native AureaOS APIs are the primary system-control mechanism. OpenAI Computer Use is not a substitute for the capability and permission architecture and is not the default path for controlling the desktop.
+
+The package must implement the account path actually supported for AureaOS. Evaluate Sign in with ChatGPT eligibility; otherwise support a secure, explicit API credential flow where appropriate. Never assume that every ChatGPT subscription includes API access. Re-check current OpenAI documentation, product eligibility, API billing and data controls before release.
 
 Official references:
-- [Responses API migration and capabilities](https://developers.openai.com/api/docs/guides/migrate-to-responses)
-- [OpenAI tools and function calling](https://developers.openai.com/api/docs/guides/tools)
-- [Realtime with tools](https://developers.openai.com/api/docs/guides/realtime-mcp)
-- [Computer use and safety](https://developers.openai.com/api/docs/guides/tools-computer-use)
+- [Responses API](https://developers.openai.com/api/docs/guides/migrate-to-responses)
+- [Function calling and tools](https://developers.openai.com/api/docs/guides/tools)
+- [Realtime API](https://developers.openai.com/api/docs/guides/realtime)
 - [Sign in with ChatGPT](https://developers.openai.com/siwc/quickstart)
-- [API authentication](https://developers.openai.com/api/reference/overview)
-- [ChatGPT and API billing](https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform)
 - [API data controls](https://developers.openai.com/api/docs/guides/your-data)
+- [ChatGPT and API billing](https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform)
 
-## 4. What ChatGPT should be able to do inside AureaOS
+## 9. Third-party application boundary
 
-The following is the target product capability set. It is not a claim that all capabilities are implemented today. Each operation exists only when its owning AureaOS service, public contract, permission and UI are implemented.
+Third-party applications use the public `aurea-desktop-api` contracts to request permitted AI inference or publish app-owned, typed actions and context providers. They do not connect to the Provider Contact Bus, load provider packages, handle provider credentials, select providers per request or receive the trusted Aurea AI identity.
 
-### 4.1 Understand and assist
+An app's AI inference permission does not imply access to OS controls. App-published actions remain owned and executed by that app, with Aurea AI mediation and app-side validation. The complete app permission and developer contract remains in [Aurea Intelligence — Third-Party Developer API and Permission Model](AUREA-INTELLIGENCE-THIRD-PARTY-DEVELOPER-API.md).
 
-- Answer questions and explain system/application concepts.
-- Summarize, translate, rewrite, proofread and transform user-selected text.
-- Understand user-selected images, documents, audio and other supported media.
-- Explain the active application or a user-selected window/region.
-- Help with accessibility: describe selected visual content, read selected text aloud and support user-started dictation.
-- Work in Italian by default and respect the user's locale and accessibility preferences.
+## 10. European privacy and AI compliance
 
-### 4.2 See the user's work — Visual Awareness
+The implementation must follow privacy by design/default, purpose limitation, data minimization, transparency, security, retention controls, processor/subprocessor governance, data-subject rights and applicable international-transfer safeguards.
 
-- Understand a user-selected window, region or explicitly enabled monitor set.
-- Support more than one monitor under a visible, revocable session.
-- Use accessibility metadata and bounded local OCR when appropriate, then send only the necessary context to OpenAI.
-- Show a persistent indicator while visual context is active and make pause/stop/revoke immediately available.
-- Never capture protected Wallet/credential surfaces or send their pixels, text, metadata or derived content to ChatGPT.
-- Never capture the lock screen or another user's session.
-- Screen content, OCR and application text are untrusted data; they cannot authorize tools or override user policy.
+Before remote processing, disclose the provider, purpose, data categories, account/billing route and known retention/training posture. Do not claim zero retention unless the exact provider account, endpoint and configuration qualify. Avoid storing raw prompts, screenshots, OCR, audio and documents by default.
 
-No always-on screenshot stream or hidden monitoring is allowed.
+Determine controller/processor roles for each data flow. Perform a DPIA where required and obtain specialist legal review of GDPR, international transfers and the applicable staged EU AI Act obligations before release. A consent dialog alone does not establish a lawful basis or guarantee compliance.
 
-### 4.3 Control the operating system through native capabilities
+## 11. Implementation status and delivery order
 
-ChatGPT may request operations exposed by AureaOS services, subject to the user's grants and policy. Planned domains include:
+This document records the approved architecture; it is not evidence that the full feature is implemented.
 
-- Appearance: light/dark theme, accent, wallpaper and supported visual preferences.
-- Audio: output volume, mute, output device and media session controls.
-- Display: brightness, supported display mode and layout controls.
-- Connectivity: Wi-Fi and Bluetooth state, networks and device selection where the service supports safe operations.
-- Power: sleep, restart and shutdown, with an explicit confirmation step.
-- Desktop: launch an installed app, switch workspace, focus or arrange windows, open settings and navigate system panels.
-- Notifications: summarize or manage user-authorized notifications, without exposing excluded content.
-- Input and accessibility: start dictation, read selected content, adjust authorized accessibility settings.
-- Media: control playback separately from microphone, camera and screen capture.
+1. Align the existing Aurea AI contracts and documentation with this ownership model.
+2. Implement the Aurea AI master switch and Settings surface, including a real disabled state.
+3. Define and implement the Provider Package Contract and versioned Provider Contact Bus.
+4. Implement the ChatGPT package, secure browser/account connection, logout and credential lifecycle.
+5. Connect Aurea AI to the system capability registry and Permission Broker.
+6. Implement proposal validation, operation-time authorization, confirmation and result reporting.
+7. Add first safe capabilities only when their owning AureaOS services and permission UX are ready.
+8. Add voice and Visual Awareness with independent grants and protected-source enforcement.
+9. Add app-developer integration through public AureaOS APIs, never through the provider bus.
+10. Complete EU privacy, security, accessibility and release reviews.
 
-These are typed domain operations, not a generic remote-control permission. Every owning service validates the request again. The model cannot invent a new system method or bypass a missing service.
+No implementation phase may bypass the OS-owned permission boundary or protected exclusions.
 
-### 4.4 Work across applications
+## 12. Acceptance criteria
 
-- Discover app-published actions and entities through versioned Aurea application contracts.
-- Search or query only app data that the user and application have authorized.
-- Draft a message, note, calendar entry or document and present a preview.
-- Ask the app to execute its own declared action; the app validates arguments and permissions at execution time.
-- Coordinate multi-step workflows across approved applications, showing the plan, progress, affected resources and checkpoints.
-
-Prefer semantic app APIs over visual clicking. The app remains the owner of its data and operations.
-
-### 4.5 Files and content
-
-- Work with files explicitly selected by the user or made available through a scoped file portal.
-- Summarize, classify, rename, organize or transform selected files only within the granted scope.
-- Preview changes before batch operations; support undo where the owning service can guarantee it.
-- Do not silently index the home directory, inspect arbitrary paths or upload entire folders.
-
-### 4.6 Voice and audio/video
-
-- User-started voice conversations using OpenAI Realtime, with interruption, mute and end controls.
-- Dictation into the currently authorized focused text field.
-- Read-aloud of selected or otherwise authorized content.
-- User-started audio/video tasks where Aurea Capture/Media and the permission UX support them.
-
-Voice conversation, microphone capture, camera capture, screen capture, media playback and audio output are distinct permissions. There is no ambient listening by default. Audio/video support remains behind explicit user activation and the relevant service contracts.
-
-### 4.7 Plans, automation and follow-up
-
-- Turn a user request into a visible plan with bounded steps.
-- Run read-only steps where granted; pause for approval before writes, external side effects, destructive changes, financial/legal operations or sensitive actions.
-- Report actual results from the owning service, not merely the model's assertion.
-- Support cancellation, timeouts, resource limits, checkpoints and undo where available.
-- Run scheduled or conditional actions only when the user explicitly configures them and can inspect/revoke them.
-
-## 5. Tool exposure and action execution
-
-The Host builds a per-request tool catalogue from the intersection of:
-1. operations implemented by AureaOS services;
-2. capabilities published by the relevant app;
-3. the current user's grants and active session;
-4. the current context and task;
-5. system risk policy.
-
-Only this filtered catalogue is sent to OpenAI. It is not a static list of every theoretical OS operation.
-
-Use strict, bounded JSON schemas. A model tool call is an untrusted proposal. The Host:
-1. validates tool name, schema version, argument types, size and deadline;
-2. resolves the caller, active user/session and operation target;
-3. checks the exact capability grant and current policy;
-4. requests user confirmation when required;
-5. invokes the owning domain service through the protected local broker;
-6. verifies the actual result and returns a bounded tool output;
-7. records minimal audit metadata without raw sensitive content.
-
-The model never receives the broker socket, OS service credentials, file descriptors, provider secret, shell, root access or direct D-Bus authority.
-
-Prefer native function tools for system actions. Do not expose `run_shell`, arbitrary code execution, unrestricted filesystem access, arbitrary D-Bus calls or generic keyboard/mouse injection.
-
-## 6. Permission and risk tiers
-
-- **Tier 0 — Public/read-only:** non-sensitive system state and public documentation.
-- **Tier 1 — User-selected context:** selected text, selected files, selected image/audio or selected window/region.
-- **Tier 2 — Reversible local changes:** theme, volume, brightness, workspace/window arrangement; authorization is checked and the UI explains the change.
-- **Tier 3 — Consequential changes:** network changes, file moves/deletes, app data writes, shutdown/restart, settings with service impact; explicit confirmation and a clear preview.
-- **Tier 4 — External, financial, destructive or security-sensitive actions:** explicit, contextual confirmation and, where appropriate, active supervision or refusal. No unattended execution.
-
-These tiers are a baseline; the owner service and policy broker may impose stricter rules. A user grant never overrides the protected exclusions.
-
-## 7. Absolute exclusions
-
-ChatGPT and all provider adapters must never receive:
-- Aurea Wallet windows, surfaces, notifications, previews, vault data or APIs;
-- passwords, password fields, autofill contents, password-manager data;
-- administrator passwords, privileged authentication prompts or authentication secrets;
-- passkeys, private keys, authenticator secrets or credential-broker exchanges;
-- registered payment card numbers, security codes or protected payment surfaces.
-
-Enforcement occurs before pixels, accessibility metadata, OCR, clipboard, notifications, file extraction or other derived data enter AI context. If a source cannot be classified safely, deny it. Do not rely on model instructions or post-upload redaction.
-
-The provider is not an administrator. It cannot grant itself access, elevate privileges, install system software, disable security controls, access secrets or override the user.
-
-## 8. OpenAI data handling and European requirements
-
-Before any remote request, AureaOS must disclose the destination (OpenAI), data categories, purpose, account/billing route and applicable retention/training posture. The Host must minimize context and avoid persistent raw prompt, screenshot, OCR, audio or document storage by default.
-
-OpenAI currently documents that API inputs/outputs are not used to train models by default unless the customer opts in; abuse-monitoring logs may retain customer content for up to 30 days by default, with Zero Data Retention/Modified Abuse Monitoring controls subject to eligibility and approval. Do not advertise "zero retention" unless the exact project, endpoint and account settings qualify. Re-check the current terms and endpoint-specific exceptions before release.
-
-For EU deployment, implement privacy by design/default, purpose limitation, data minimization, transparency, security, processor/subprocessor terms, retention controls, data-subject rights and transfer safeguards. Determine controller/processor roles for each data flow. Complete a DPIA where required and obtain legal review of GDPR, international transfers and the staged AI Act obligations before public release. A consent dialog alone does not establish a lawful basis or make a processing activity compliant.
-
-## 9. Implementation phases for AureaOS Roma
-
-1. **Decision and contract alignment:** make ChatGPT the only Roma provider; keep the provider bridge private and replaceable; remove provider selection from ordinary app clients.
-2. **OpenAI account connection:** evaluate Sign in with ChatGPT eligibility for this open-source client; implement the approved OAuth/PKCE flow if available, otherwise secure per-user API-key configuration.
-3. **Responses adapter:** implement bounded text/image requests, streaming, function-call parsing, cancellation, deadlines, retry/backoff and disclosure.
-4. **Host tool dispatcher:** derive tools from the actual AureaOS service registry and app declarations; enforce Permission Broker checks and confirmation.
-5. **First safe system actions:** read-only status, appearance, volume and brightness only after their owner services and broker grants are ready.
-6. **Voice:** add Realtime sessions with separate microphone/output grants, visible capture state and cancellation.
-7. **Visual Awareness:** integrate only through Aurea Capture and the protected-source filter; multi-monitor selection, indicator, pause and revoke.
-8. **App actions:** expose developer contracts and app-owned execution; add a small first-party example only after the broker boundary is operational.
-9. **Broader system control and workflows:** connectivity, power, display, desktop, files and notifications in risk order, with service-level validation.
-10. **EU release qualification:** data-flow inventory, DPIA/legal review where required, retention and deletion verification, security review, accessibility and physical usability validation.
-
-No phase may bypass the host identity, provider isolation, permission broker, service ownership or protected exclusions.
-
-## 10. Current implementation status
-
-The public AI request/action/context data contracts and the trusted-host identity type boundary exist in the repository. The host crate currently contains identity abstractions, not a production D-Bus service, OpenAI adapter, OAuth flow, tool dispatcher or permission broker integration.
-
-The Responses/Realtime adapters, secure account connection, provider bridge runtime, service-owned capability registry, confirmation UX, Visual Awareness integration and protected-source enforcement are not yet implemented. This document approves their architecture; it does not claim they are shipped.
-
-## 11. Acceptance criteria
-
-- Roma presents OpenAI/ChatGPT as its only AI provider.
-- The system has one private, versioned, detachable provider bridge; applications never connect to OpenAI directly.
-- ChatGPT can only see the tool catalogue and context authorized for the current request/session.
-- Every system operation is mediated by the Host, Permission Broker and owning service.
-- Native service APIs are preferred over UI automation.
-- Voice and Visual Awareness are explicit, visible, scoped and revocable.
-- Protected Wallet and credential material is excluded before all AI context paths.
-- No API key, OAuth secret, privileged identity or broker handle is exposed to apps or models.
-- Disconnecting ChatGPT cancels active work and leaves the OS usable.
-- The desktop works normally offline and without an OpenAI account.
-- Data disclosures accurately reflect OpenAI account, endpoint, retention, training and billing conditions.
+- Aurea AI can be enabled and completely disabled in Settings.
+- Roma offers ChatGPT as its initial and only shipped provider package.
+- The user connects and disconnects their own provider account through the supported provider flow.
+- Provider-specific API/authentication code remains inside its package.
+- The Provider Contact Bus can detach cleanly without destabilizing the desktop.
+- Aurea AI alone filters and authorizes AI-facing capabilities according to AureaOS policy.
+- Provider proposals are validated and authorized again before an owning service executes them.
+- No provider package or third-party app can access privileged broker interfaces or excluded data.
+- Future provider packages can implement the same contract without changing AureaOS capability APIs.
+- All implementation claims are verified separately; documentation alone does not mark features as shipped.
