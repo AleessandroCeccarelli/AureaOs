@@ -401,10 +401,7 @@ impl AureaCompositor {
         compositor
     }
 
-    /// Authorizes the compositor-created Shell input-method connection.
-    ///
-    /// The caller must pass the ClientId returned by inserting the private
-    /// socket-pair endpoint into this display. Never derive authorization from
-    /// process credentials, UID, PID, or the public Wayland socket.
+}
+
 #[path = "../tests/unit/shm_protocol.rs"]
 mod shm_protocol_tests;
