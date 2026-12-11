@@ -1,0 +1,141 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — ClamD Unix descriptor client
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! One-request-per-connection ClamD client using Unix FILDES/SCM_RIGHTS.
+//!
+//! The caller must pass a read-only descriptor obtained from the trusted
+//! broker's object resolver. This adapter never accepts a path.
+
+use std::{
+    io::{self, IoSlice, Read, Write},
+    os::fd::{AsRawFd, BorrowedFd},
+    os::unix::net::UnixStream,
+    path::{Path, PathBuf},
+    time::Duration,
+};
+
+use aurea_desktop_api::security::{
+    ScanIncompleteReason, ScanRequest, ScanResult, ScanVerdict,
+};
+use nix::sys::socket::{ControlMessage, MsgFlags, sendmsg};
+
+use super::protocol::{
+    FILDES_COMMAND, MAX_REPLY_BYTES, ProtocolError, VERSION_COMMANDS_COMMAND,
+    parse_scan_reply, supports_fildes,
+};
+
+/// Private ClamD transport failure. A transport error is never a clean verdict.
+#[derive(Debug)]
+pub enum ClamdClientError {
+    Io(io::Error),
+    Ancillary(nix::errno::Errno),
+    Protocol(ProtocolError),
+    DescriptorNotSent,
+}
+
+impl std::fmt::Display for ClamdClientError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Io(error) => write!(formatter, "ClamD I/O failure: {error}"),
+            Self::Ancillary(error) => write!(formatter, "ClamD descriptor transfer failed: {error}"),
+            Self::Protocol(error) => write!(formatter, "ClamD protocol failure: {error:?}"),
+            Self::DescriptorNotSent => formatter.write_str("ClamD did not accept the descriptor message"),
+        }
+    }
+}
+
+impl std::error::Error for ClamdClientError {}
+
+impl From<io::Error> for ClamdClientError {
+    fn from(error: io::Error) -> Self {
+        Self::Io(error)
+    }
+}
+
+/// ClamD client bound to one local Unix socket.
+#[derive(Debug, Clone)]
+pub struct ClamdClient {
+    socket_path: PathBuf,
+}
+
+impl ClamdClient {
+    pub fn new(socket_path: impl AsRef<Path>) -> Self {
+        Self {
+            socket_path: socket_path.as_ref().to_path_buf(),
+        }
+    }
+
+    /// Scans one already-open read-only file descriptor.
+    ///
+    /// FILDES is mandatory. The client probes VERSIONCOMMANDS on every
+    /// connection and refuses path-based fallback if descriptor passing is
+    /// unavailable. The daemon response is correlated to request.id.
+    pub fn scan_fd(
+        &self,
+        request: &ScanRequest,
+        file: BorrowedFd<'_>,
+    ) -> Result<ScanResult, ClamdClientError> {
+        let timeout = Duration::from_millis(request.budget().wall_time_limit_ms());
+        let mut stream = UnixStream::connect(&self.socket_path)?;
+        stream.set_read_timeout(Some(timeout))?;
+        stream.set_write_timeout(Some(timeout))?;
+
+        stream.write_all(VERSION_COMMANDS_COMMAND)?;
+        let capabilities = read_reply(&mut stream)?;
+        if !supports_fildes(&capabilities) {
+            return Err(ClamdClientError::Protocol(ProtocolError::UnexpectedReply));
+        }
+
+        stream.write_all(FILDES_COMMAND)?;
+        let descriptors = [file.as_raw_fd()];
+        let ancillary = [ControlMessage::ScmRights(&descriptors)];
+        let payload = [IoSlice::new(b"x")];
+        let sent = sendmsg::<()>(
+            stream.as_raw_fd(),
+            &payload,
+            &ancillary,
+            MsgFlags::empty(),
+            None,
+        )
+        .map_err(ClamdClientError::Ancillary)?;
+        if sent != 1 {
+            return Err(ClamdClientError::DescriptorNotSent);
+        }
+
+        let verdict = match read_reply(&mut stream) {
+            Ok(reply) => parse_scan_reply(&reply).map_err(ClamdClientError::Protocol)?,
+            Err(ClamdClientError::Io(error))
+                if error.kind() == io::ErrorKind::TimedOut
+                    || error.kind() == io::ErrorKind::WouldBlock =>
+            {
+                ScanVerdict::Incomplete {
+                    reason: ScanIncompleteReason::BudgetExceeded,
+                }
+            }
+            Err(error) => return Err(error),
+        };
+
+        Ok(ScanResult::new(request.request_id(), verdict))
+    }
+}
+
+fn read_reply(stream: &mut UnixStream) -> Result<Vec<u8>, ClamdClientError> {
+    let mut reply = Vec::with_capacity(128);
+    let mut byte = [0_u8; 1];
+
+    loop {
+        match stream.read(&mut byte) {
+            Ok(0) => return Err(ClamdClientError::Protocol(ProtocolError::MissingTerminator)),
+            Ok(_) if byte[0] == 0 => return Ok(reply),
+            Ok(_) => {
+                if reply.len() >= MAX_REPLY_BYTES {
+                    return Err(ClamdClientError::Protocol(ProtocolError::ReplyTooLarge));
+                }
+                reply.push(byte[0]);
+            }
+            Err(error) => return Err(ClamdClientError::Io(error)),
+        }
+    }
+}
