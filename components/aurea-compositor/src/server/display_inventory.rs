@@ -201,10 +201,12 @@ impl DisplayInventory {
         Ok(())
     }
 
+    #[cfg(test)]
     pub(super) fn display_id(&self, output_id: OutputId) -> Option<DisplayId> {
         self.outputs.get(&output_id).map(|display| display.id)
     }
 
+    #[cfg(test)]
     pub(super) fn output_id(&self, display_id: DisplayId) -> Option<OutputId> {
         self.outputs
             .iter()
@@ -258,6 +260,7 @@ impl DisplayInventory {
     /// The complete registry is validated and the next inventory is prepared
     /// before changing IDs, descriptors, or subscriber-visible events. A bad
     /// mode therefore cannot leave a partially reconciled public inventory.
+    #[cfg(test)]
     pub(super) fn reconcile(&mut self, registry: &OutputRegistry) -> Result<(), &'static str> {
         let events = self.reconcile_inner(registry)?;
         for event in events {

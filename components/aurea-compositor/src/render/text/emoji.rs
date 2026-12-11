@@ -238,9 +238,6 @@ impl AnimatedMedia {
         self.timeline.next_frame_delay(elapsed)
     }
 
-    pub(super) fn frame_count(&self) -> usize {
-        self.animation.frame_count()
-    }
 }
 
 /// Draws a FreeType color-glyph bitmap using its baseline-relative bearings.

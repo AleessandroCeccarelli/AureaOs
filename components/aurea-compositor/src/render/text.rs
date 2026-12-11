@@ -21,7 +21,6 @@ mod animation_schedule;
 mod color_emoji;
 mod emoji;
 mod font_set;
-mod terminal;
 
 use std::ops::Range;
 
