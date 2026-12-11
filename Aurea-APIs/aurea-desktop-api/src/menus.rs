@@ -82,6 +82,12 @@ pub enum MenuCommand {
     CompressTo,
     FormatVolume,
     EjectVolume,
+    Share,
+    OpenWith,
+    CopyPath,
+    PinToQuickAccess,
+    CreateShortcut,
+    Print,
     SetAsWallpaper,
     OpenDisplaySettings,
     OpenPersonalization,
@@ -111,7 +117,13 @@ impl MenuCommand {
             | Self::ExtractTo
             | Self::CompressTo
             | Self::FormatVolume
-            | Self::EjectVolume => MenuCategory::File,
+            | Self::EjectVolume
+            | Self::Share
+            | Self::OpenWith
+            | Self::CopyPath
+            | Self::PinToQuickAccess
+            | Self::CreateShortcut
+            | Self::Print => MenuCategory::File,
         }
     }
 
@@ -153,6 +165,12 @@ impl MenuCommand {
             Self::CompressTo => "command.compress_to",
             Self::FormatVolume => "command.format_volume",
             Self::EjectVolume => "command.eject_volume",
+            Self::Share => "command.share",
+            Self::OpenWith => "command.open_with",
+            Self::CopyPath => "command.copy_path",
+            Self::PinToQuickAccess => "command.pin_to_quick_access",
+            Self::CreateShortcut => "command.create_shortcut",
+            Self::Print => "command.print",
             Self::SetAsWallpaper => "command.set_as_wallpaper",
             Self::OpenDisplaySettings => "command.display_settings",
             Self::OpenPersonalization => "command.personalization",
@@ -195,6 +213,12 @@ pub struct MenuContext {
     pub can_compress: bool,
     pub can_format_volume: bool,
     pub can_eject_volume: bool,
+    pub can_share: bool,
+    pub can_open_with: bool,
+    pub can_copy_path: bool,
+    pub can_pin_to_quick_access: bool,
+    pub can_create_shortcut: bool,
+    pub can_print: bool,
 }
 
 /// Availability is explicit; unsupported actions remain visible but disabled.
@@ -246,16 +270,23 @@ impl ContextMenuModel {
         ])
     }
 
+    /// Windows 11-inspired file selection order: primary actions first,
+    /// then opening/creation and file-specific operations, with Properties last.
     pub fn for_file_item(context: MenuContext) -> Self {
         Self::new([
-            MenuCommandItem::new(MenuCommand::Open, context.can_open),
             MenuCommandItem::new(MenuCommand::Cut, context.can_cut),
             MenuCommandItem::new(MenuCommand::Copy, context.can_copy),
             MenuCommandItem::new(MenuCommand::Rename, context.can_rename),
+            MenuCommandItem::new(MenuCommand::Share, context.can_share),
             MenuCommandItem::new(MenuCommand::DeleteToTrash, context.can_delete),
-            MenuCommandItem::new(MenuCommand::Properties, context.can_show_properties),
+            MenuCommandItem::new(MenuCommand::Open, context.can_open),
+            MenuCommandItem::new(MenuCommand::OpenWith, context.can_open_with),
+            MenuCommandItem::new(MenuCommand::CopyPath, context.can_copy_path),
+            MenuCommandItem::new(MenuCommand::CreateShortcut, context.can_create_shortcut),
+            MenuCommandItem::new(MenuCommand::Print, context.can_print),
             MenuCommandItem::new(MenuCommand::OpenTerminalHere, context.can_open_terminal),
             MenuCommandItem::new(MenuCommand::CompressTo, context.can_compress),
+            MenuCommandItem::new(MenuCommand::Properties, context.can_show_properties),
         ])
     }
 
@@ -263,13 +294,16 @@ impl ContextMenuModel {
     /// recognized archive and the archive service advertises the capability.
     pub fn for_archive_item(context: MenuContext) -> Self {
         Self::new([
-            MenuCommandItem::new(MenuCommand::Open, context.can_open),
-            MenuCommandItem::new(MenuCommand::ExtractHere, context.can_extract),
-            MenuCommandItem::new(MenuCommand::ExtractTo, context.can_extract),
             MenuCommandItem::new(MenuCommand::Cut, context.can_cut),
             MenuCommandItem::new(MenuCommand::Copy, context.can_copy),
             MenuCommandItem::new(MenuCommand::Rename, context.can_rename),
+            MenuCommandItem::new(MenuCommand::Share, context.can_share),
             MenuCommandItem::new(MenuCommand::DeleteToTrash, context.can_delete),
+            MenuCommandItem::new(MenuCommand::Open, context.can_open),
+            MenuCommandItem::new(MenuCommand::OpenWith, context.can_open_with),
+            MenuCommandItem::new(MenuCommand::ExtractHere, context.can_extract),
+            MenuCommandItem::new(MenuCommand::ExtractTo, context.can_extract),
+            MenuCommandItem::new(MenuCommand::CopyPath, context.can_copy_path),
             MenuCommandItem::new(MenuCommand::Properties, context.can_show_properties),
         ])
     }
@@ -280,7 +314,7 @@ impl ContextMenuModel {
     pub fn for_volume(context: MenuContext) -> Self {
         Self::new([
             MenuCommandItem::new(MenuCommand::Open, context.can_open),
-            MenuCommandItem::new(MenuCommand::OpenTerminalHere, context.can_open_terminal),
+            MenuCommandItem::new(MenuCommand::Share, context.can_share),
             MenuCommandItem::new(MenuCommand::EjectVolume, context.can_eject_volume),
             MenuCommandItem::new(MenuCommand::FormatVolume, context.can_format_volume),
             MenuCommandItem::new(MenuCommand::Properties, context.can_show_properties),
