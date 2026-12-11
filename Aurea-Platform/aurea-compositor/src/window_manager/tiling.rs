@@ -98,8 +98,4 @@ impl WindowManager {
             (geometry.size.w, geometry.size.h),
         ))
     }
-
-    /// Sets the logical position of a managed toplevel.
-    ///
-    /// Returns `false` when the surface is not a managed toplevel.
 }
