@@ -133,7 +133,7 @@ pub fn discover_connected_outputs(
         return Err(DrmDiscoveryError::DeviceInactive);
     }
 
-    let device_id = device.device().device_id() as u64;
+    let device_id = device.device().device_id();
 
     let resources = device
         .fd()

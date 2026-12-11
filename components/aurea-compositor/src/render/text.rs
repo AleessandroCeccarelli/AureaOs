@@ -275,7 +275,7 @@ pub(crate) fn draw_ui_text(
             buffer.push_str(&paragraph_run[local_range]);
             buffer.set_direction(direction.rustybuzz());
             buffer.guess_segment_properties();
-            let shaped = rustybuzz::shape(&face, &[], buffer);
+            let shaped = rustybuzz::shape(face, &[], buffer);
             for (glyph_info, glyph_position) in
                 shaped.glyph_infos().iter().zip(shaped.glyph_positions())
             {

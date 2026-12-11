@@ -1124,7 +1124,7 @@ impl AureaCompositor {
     ) {
         let time = smithay::utils::Clock::<smithay::utils::Monotonic>::new()
             .now()
-            .as_millis() as u32;
+            .as_millis();
         self.handle_touch_cancel(device, time);
         self.release_pointer_buttons_for_device(device, time);
         self.interaction_engine.remove_device(device);
