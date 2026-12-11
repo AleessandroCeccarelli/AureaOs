@@ -101,3 +101,66 @@ org.example.Editor/
 ```
 
 Il bundle generato non viene installato automaticamente. Può essere revisionato e poi fornito al flusso di confezionamento/installazione AAIB. L'adesione AAIB è facoltativa per le applicazioni di terze parti e l'utente deve possedere i diritti necessari per modificare e ridistribuire le immagini importate.
+
+
+## AppImage distribution / Distribuzione AppImage
+
+### English
+
+The intended end-user deliverable is a **standalone Type 2 AppImage**, not a Python script. It bundles the application executable and its Python/Tk runtime dependencies into one distributable file. It is built outside the Cargo workspace and is not included in the AureaOS ISO.
+
+Build on the target architecture (x86_64 or aarch64) using a Linux environment with a compatible glibc baseline. Install the build requirements in an isolated virtual environment and provide the official AppImageKit `appimagetool` executable:
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+pip install -r tools/aurea-image/requirements-build.txt
+```
+
+Then run:
+
+```bash
+APPIMAGETOOL=/absolute/path/to/appimagetool ARCH=x86_64 \
+  tools/aurea-image/build-appimage.sh
+```
+
+The output is `tools/aurea-image/dist/Aurea-Image-x86_64.AppImage`. Build an aarch64 image on a native aarch64 builder with `ARCH=aarch64`. Do not assume cross-architecture execution.
+
+To run it, download the file, mark it executable if the browser/file manager did not preserve that permission, then launch it:
+
+```bash
+chmod +x Aurea-Image-x86_64.AppImage
+./Aurea-Image-x86_64.AppImage
+```
+
+Most desktop file managers can launch an executable AppImage on double-click, subject to their executable-file/security preferences. AppImage Type 2 normally uses FUSE to mount its embedded SquashFS image; systems without a working FUSE setup may need the distribution's FUSE compatibility package or the AppImage extraction fallback. Therefore AppImage is broadly portable, but no single binary can be promised to run on literally every Linux distribution, CPU architecture or desktop policy without compatibility checks.
+
+### Italiano
+
+Il prodotto destinato agli utenti finali deve essere una **AppImage autonoma di tipo 2**, non uno script Python. Il pacchetto contiene l'eseguibile dell'applicazione e le dipendenze Python/Tk necessarie in un unico file distribuibile. Viene creato fuori dal workspace Cargo e non viene incluso nella ISO AureaOS.
+
+La compilazione va eseguita per l'architettura di destinazione (x86_64 o aarch64), in un ambiente Linux con una versione di glibc sufficientemente compatibile. Le dipendenze di compilazione vengono installate in un ambiente virtuale isolato; serve inoltre l'eseguibile ufficiale `appimagetool` di AppImageKit:
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+pip install -r tools/aurea-image/requirements-build.txt
+```
+
+Poi eseguire:
+
+```bash
+APPIMAGETOOL=/percorso/assoluto/appimagetool ARCH=x86_64 \
+  tools/aurea-image/build-appimage.sh
+```
+
+Il risultato è `tools/aurea-image/dist/Aurea-Image-x86_64.AppImage`. Per aarch64 occorre compilare su un builder aarch64 nativo impostando `ARCH=aarch64`. Non va data per scontata l'esecuzione cross-architecture.
+
+Per utilizzarla, scaricare il file, assegnargli il permesso di esecuzione se il browser o il file manager non lo hanno conservato, quindi avviarlo:
+
+```bash
+chmod +x Aurea-Image-x86_64.AppImage
+./Aurea-Image-x86_64.AppImage
+```
+
+La maggior parte dei file manager desktop può avviare un'AppImage eseguibile con doppio clic, in base alle proprie impostazioni di sicurezza e di esecuzione dei file. AppImage Type 2 utilizza normalmente FUSE per montare il filesystem SquashFS incorporato; sui sistemi senza FUSE funzionante può essere necessario il pacchetto di compatibilità FUSE della distribuzione oppure la modalità alternativa di estrazione. AppImage offre quindi ampia portabilità, ma non è corretto promettere che un singolo binario funzioni senza verifiche su letteralmente ogni distribuzione Linux, architettura CPU e configurazione desktop.
