@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Aurea Shield contracts
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Technology-independent contracts for system-wide security monitoring.
+//!
+//! These types describe evidence and proposed responses. They do not collect
+//! telemetry, authorize callers, block operations or execute remediation.
+
+mod confidence;
+mod event;
+mod incident;
+mod response;
+mod severity;
+
+pub use confidence::DetectionConfidence;
+pub use event::{
+    MAX_SECURITY_EVENT_EVIDENCE, EvidenceReference, SecurityEvent, SecurityEventError,
+    SecurityEventKind, SecurityEventSource, SecuritySubject, SubjectIdentity,
+};
+pub use incident::{IncidentId, IncidentLifecycleState};
+pub use response::{ResponsePlan, ResponseScope, ResponseStrategy, plan_response};
+pub use severity::SecuritySeverity;
