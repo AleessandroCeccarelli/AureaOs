@@ -13,7 +13,7 @@ Original AureaOS SVG pointer artwork and the future cursor-theme build contract 
 
 ## Current inventory
 
-Twenty-six SVG masters cover normal and alternate selection, link, text and vertical text, precision, help, unavailable, copy, alias, pin, person, open/closed hand, move/all-scroll, horizontal/vertical/diagonal resize, handwriting, busy and working-in-background, zoom and contextual-menu feedback. Both high-contrast palettes are provided: light pointers (white fill, dark outline) and dark pointers (dark fill, white outline). Windows also offers an inverted pointer that adapts to the pixels beneath it and custom colors; these are accessibility rendering modes, not extra static cursor themes, and remain a future compositor-level feature.
+Twenty-six cursor roles are covered by 52 SVG masters across the light and dark palettes. They cover normal and alternate selection, link, text and vertical text, precision, help, unavailable, copy, alias, pin, person, open/closed hand, move/all-scroll, horizontal/vertical/diagonal resize, handwriting, busy and working-in-background, zoom and contextual-menu feedback. Both high-contrast palettes are provided: light pointers (white fill, dark outline) and dark pointers (dark fill, white outline). Windows also offers an inverted pointer that adapts to the pixels beneath it and custom colors; these are accessibility rendering modes, not extra static cursor themes, and remain a future compositor-level feature.
 
 ## Platform role coverage
 

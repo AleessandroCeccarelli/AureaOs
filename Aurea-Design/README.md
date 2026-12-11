@@ -58,9 +58,9 @@ There is no parallel `assets/` directory: reusable assets have one canonical hom
 - **System symbols:** a curated Fluent UI subset contains 89 concepts and 178 SVG variants.
 - **Sounds:** 16 original procedural source effects and a review preview are retained; runtime event files are a separate pending integration step.
 - **Fonts:** Noto families and Source Code Pro are retained as temporary development support. The proprietary Aurea Sans project is explicitly deferred and is not a current milestone.
-- **Cursors:** nine original SVG masters are retained. The Fedora Live build generates and installs light/dark Xcursor themes; the compositor has a native named-cursor rendering path. Physical visual validation remains pending.
+- **Cursors:** 26 cursor roles are retained with light and dark artwork (52 SVG source masters). The Fedora Live build generates and installs light/dark Xcursor themes; the compositor has a native named-cursor rendering path. Physical visual validation remains pending.
 - **Desktop Trash:** six canonical SVG states are retained in `icons/source/system/trash/`. The Fedora Live build generates and installs 24 scale/theme/state RGBA8 textures consumed by the compositor's desktop-artwork path. Other file/folder icon kinds are not yet rendered.
-- **Wallpapers and illustrations:** the current collection contains nine wallpapers and three original SVG illustrations.
+- **Wallpapers and illustrations:** the current collection contains eight wallpapers and three original SVG illustrations.
 - **Themes:** canonical light/dark CSS tokens and compatibility wrappers are present.
 
 These are repository source inventories, not claims that every asset is installed, packaged, rendered by the shell or validated on hardware.
