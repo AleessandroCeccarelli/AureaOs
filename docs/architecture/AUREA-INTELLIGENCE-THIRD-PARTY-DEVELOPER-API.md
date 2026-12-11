@@ -85,9 +85,9 @@ Keep `aurea-desktop-api` as the sole public contract crate. Extend its existing 
 The public client surface should be conceptually equivalent to:
 
 - `AiClient::submit(request)` — submit a bounded, typed inference request.
-- `AiClient::submit(request)` — submit a bounded, typed inference request.
+- `AiClient::subscribe(request_id)` — receive bounded request-scoped events and output chunks.
 - `AiRequest` — request ID, task, user-visible purpose, input references, selected provider preference (optional), deadline and output constraints.
-- `AiInput` — explicit typed payload or scoped resource reference; never an ambient filesystem path or arbitrary process handle.
+- `AiInput` — explicit typed payload or system-mediated selection reference; never an ambient filesystem path or arbitrary process handle. A selection ID is only a lookup reference and must be validated against trusted broker state.
 - `AiEvent` — accepted, consent-required, streaming output, completed, cancelled or typed failure.
 - `AiClient::cancel(request_id)` — cancel pending work.
 - `AiApplicationDeclaration` — declare supported AI tasks, app-owned actions and context providers in the application manifest.
@@ -117,7 +117,7 @@ An app manifest may declare:
 - a concise, localized purpose string for each sensitive data flow;
 - the app's data categories and maximum payload sizes.
 
-The manifest validator checks identifiers, schema versions, duplicate IDs, size limits and consistency between AI declarations and capability declarations. Installer-side package signature binding and approval workflows remain future work. The system shows users what an app requests and why. A manifest update that adds a sensitive capability or materially changes a purpose requires renewed review/consent.
+The manifest validator checks identifiers, schema versions, duplicate IDs, size limits and exact consistency between AI task/action declarations and `AiInference`/`AiActionProvider` capability declarations. `AiRemoteProcessing` additionally requires `AiInference`. Installer-side package signature binding and approval workflows remain future work. The system shows users what an app requests and why. A manifest update that adds a sensitive capability or materially changes a purpose requires renewed review/consent.
 
 Package identity must be derived from trusted installation metadata and bound to the actual running process. A manifest is a declaration, not proof of process identity. For untrusted or unpackaged apps, use a clearly weaker, explicitly labelled trust class and do not silently grant capabilities that require verified package ownership.
 
