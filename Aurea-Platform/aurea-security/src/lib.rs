@@ -14,7 +14,11 @@ mod aead;
 mod clamd;
 
 pub use aead::{KeyMaterialProvider, XChaCha20Poly1305Provider};
-pub use clamd::{ClamdClient, ClamdClientError, ClamdProtocolError, ScanObjectResolver};
+pub use clamd::{
+    ClamdClient, ClamdClientError, ClamdProtocolError, ScanAuthorizer, ScanCoordinator,
+    ScanCoordinatorConfig, ScanCoordinatorConfigError, ScanExecutionError, ScanObjectRegistry,
+    ScanObjectResolver, ScanPeerIdentity, ScanSubmissionError, ScanTicket,
+};
 
 #[cfg(test)]
 mod tests;
