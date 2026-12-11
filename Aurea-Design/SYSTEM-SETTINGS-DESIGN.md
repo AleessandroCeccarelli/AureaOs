@@ -4,8 +4,8 @@
 
 **Status:** Initial product direction  
 **Visual source of truth:** `design-system/tokens/index.css`  
-**Locale registry:** `components/Aurea-Design/src/localization.rs`  
-**Settings message catalogs:** `components/Aurea-Design/src/localization/settings_text.rs`
+**Locale registry:** `components/aurea-human-interfaces/src/localization.rs`  
+**Settings message catalogs:** `components/aurea-human-interfaces/src/localization/settings_text.rs`
 
 ## 1. Product direction
 
