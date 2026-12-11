@@ -8,7 +8,7 @@
 use super::*;
 
 impl SmithayDrmOutput {
-    pub(super) fn prepare_workspace_osd(
+    pub(in crate::drm::smithay_output) fn prepare_workspace_osd(
         &mut self,
         renderer: &mut GlesRenderer,
         scene: &RenderScene<'_>,
@@ -54,7 +54,7 @@ impl SmithayDrmOutput {
         Ok(())
     }
 
-    pub(super) fn prepare_snap_assist_artwork(
+    pub(in crate::drm::smithay_output) fn prepare_snap_assist_artwork(
         &mut self,
         renderer: &mut GlesRenderer,
         scene: &RenderScene<'_>,
@@ -199,7 +199,7 @@ impl SmithayDrmOutput {
         Ok(())
     }
 
-    pub(super) fn prepare_window_preview_artwork(
+    pub(in crate::drm::smithay_output) fn prepare_window_preview_artwork(
         &mut self,
         renderer: &mut GlesRenderer,
         scene: &RenderScene<'_>,
@@ -320,7 +320,7 @@ impl SmithayDrmOutput {
         Ok(())
     }
 
-    pub(super) fn prepare_context_menu_artwork(
+    pub(in crate::drm::smithay_output) fn prepare_context_menu_artwork(
         &mut self,
         renderer: &mut GlesRenderer,
         scene: &RenderScene<'_>,
@@ -390,7 +390,7 @@ impl SmithayDrmOutput {
         Ok(())
     }
 
-    pub(super) fn prepare_workspace_transition(
+    pub(in crate::drm::smithay_output) fn prepare_workspace_transition(
         &mut self,
         renderer: &mut GlesRenderer,
         scene: &RenderScene<'_>,
