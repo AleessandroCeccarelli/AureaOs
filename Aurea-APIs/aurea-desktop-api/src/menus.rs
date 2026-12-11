@@ -252,94 +252,178 @@ impl MenuCommandItem {
     }
 }
 
-/// A context-specific menu plan. The UI renders entries in this exact order.
+/// Semantic role of a secondary context-menu section.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ContextMenuSectionKind {
+    Open,
+    FileActions,
+    ArchiveActions,
+    VolumeActions,
+    SurfaceActions,
+    Properties,
+    TextEditing,
+}
+
+/// A named, ordered group of secondary context-menu commands.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ContextMenuSection {
+    kind: ContextMenuSectionKind,
+    items: Vec<MenuCommandItem>,
+}
+
+impl ContextMenuSection {
+    pub fn new(
+        kind: ContextMenuSectionKind,
+        items: impl IntoIterator<Item = MenuCommandItem>,
+    ) -> Self {
+        Self { kind, items: items.into_iter().collect() }
+    }
+
+    pub const fn kind(&self) -> ContextMenuSectionKind { self.kind }
+
+    pub fn items(&self) -> &[MenuCommandItem] { &self.items }
+}
+
+/// A context-specific menu plan with a distinct primary command strip.
+///
+/// Primary actions are intentionally separate from secondary sections. A UI
+/// can render them as a compact horizontal command row without guessing from
+/// command names or relying on list positions.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ContextMenuModel {
+    primary_items: Vec<MenuCommandItem>,
+    sections: Vec<ContextMenuSection>,
     items: Vec<MenuCommandItem>,
 }
 
 impl ContextMenuModel {
+    pub fn new(
+        primary_items: impl IntoIterator<Item = MenuCommandItem>,
+        sections: impl IntoIterator<Item = ContextMenuSection>,
+    ) -> Self {
+        let primary_items: Vec<_> = primary_items.into_iter().collect();
+        let sections: Vec<_> = sections.into_iter().filter(|section| !section.items.is_empty()).collect();
+        let mut items = primary_items.clone();
+        for section in &sections {
+            items.extend_from_slice(&section.items);
+        }
+        Self { primary_items, sections, items }
+    }
+
     pub fn for_text(context: MenuContext) -> Self {
-        Self::new([
-            MenuCommandItem::new(MenuCommand::Undo, context.can_undo),
-            MenuCommandItem::new(MenuCommand::Redo, context.can_redo),
-            MenuCommandItem::new(MenuCommand::Cut, context.can_cut),
-            MenuCommandItem::new(MenuCommand::Copy, context.can_copy),
-            MenuCommandItem::new(MenuCommand::Paste, context.can_paste),
-            MenuCommandItem::new(MenuCommand::SelectAll, context.can_select_all),
-        ])
+        Self::new(
+            [
+                MenuCommandItem::new(MenuCommand::Cut, context.can_cut),
+                MenuCommandItem::new(MenuCommand::Copy, context.can_copy),
+                MenuCommandItem::new(MenuCommand::Paste, context.can_paste),
+            ],
+            [ContextMenuSection::new(ContextMenuSectionKind::TextEditing, [
+                MenuCommandItem::new(MenuCommand::Undo, context.can_undo),
+                MenuCommandItem::new(MenuCommand::Redo, context.can_redo),
+                MenuCommandItem::new(MenuCommand::SelectAll, context.can_select_all),
+            ])],
+        )
     }
 
-    /// Windows 11-inspired file selection order: primary actions first,
-    /// then opening/creation and file-specific operations, with Properties last.
+    /// Windows 11-inspired file selection: common commands in the primary
+    /// strip, followed by grouped object-specific actions and Properties.
     pub fn for_file_item(context: MenuContext) -> Self {
-        Self::new([
-            MenuCommandItem::new(MenuCommand::Cut, context.can_cut),
-            MenuCommandItem::new(MenuCommand::Copy, context.can_copy),
-            MenuCommandItem::new(MenuCommand::Rename, context.can_rename),
-            MenuCommandItem::new(MenuCommand::Share, context.can_share),
-            MenuCommandItem::new(MenuCommand::DeleteToTrash, context.can_delete),
-            MenuCommandItem::new(MenuCommand::Open, context.can_open),
-            MenuCommandItem::new(MenuCommand::OpenWith, context.can_open_with),
-            MenuCommandItem::new(MenuCommand::CopyPath, context.can_copy_path),
-            MenuCommandItem::new(MenuCommand::CreateShortcut, context.can_create_shortcut),
-            MenuCommandItem::new(MenuCommand::Print, context.can_print),
-            MenuCommandItem::new(MenuCommand::OpenTerminalHere, context.can_open_terminal),
-            MenuCommandItem::new(MenuCommand::CompressTo, context.can_compress),
-            MenuCommandItem::new(MenuCommand::Properties, context.can_show_properties),
-        ])
+        Self::new(
+            [
+                MenuCommandItem::new(MenuCommand::Cut, context.can_cut),
+                MenuCommandItem::new(MenuCommand::Copy, context.can_copy),
+                MenuCommandItem::new(MenuCommand::Rename, context.can_rename),
+                MenuCommandItem::new(MenuCommand::Share, context.can_share),
+                MenuCommandItem::new(MenuCommand::DeleteToTrash, context.can_delete),
+            ],
+            [
+                ContextMenuSection::new(ContextMenuSectionKind::Open, [
+                    MenuCommandItem::new(MenuCommand::Open, context.can_open),
+                    MenuCommandItem::new(MenuCommand::OpenWith, context.can_open_with),
+                ]),
+                ContextMenuSection::new(ContextMenuSectionKind::FileActions, [
+                    MenuCommandItem::new(MenuCommand::CopyPath, context.can_copy_path),
+                    MenuCommandItem::new(MenuCommand::PinToQuickAccess, context.can_pin_to_quick_access),
+                    MenuCommandItem::new(MenuCommand::CreateShortcut, context.can_create_shortcut),
+                    MenuCommandItem::new(MenuCommand::Print, context.can_print),
+                    MenuCommandItem::new(MenuCommand::OpenTerminalHere, context.can_open_terminal),
+                    MenuCommandItem::new(MenuCommand::CompressTo, context.can_compress),
+                ]),
+                ContextMenuSection::new(ContextMenuSectionKind::Properties, [
+                    MenuCommandItem::new(MenuCommand::Properties, context.can_show_properties),
+                ]),
+            ],
+        )
     }
 
-    /// Archive-specific actions are shown only when the selected item is a
-    /// recognized archive and the archive service advertises the capability.
+    /// Archive-only operations remain grouped and are supplied only when the
+    /// archive service recognizes the selected format.
     pub fn for_archive_item(context: MenuContext) -> Self {
-        Self::new([
-            MenuCommandItem::new(MenuCommand::Cut, context.can_cut),
-            MenuCommandItem::new(MenuCommand::Copy, context.can_copy),
-            MenuCommandItem::new(MenuCommand::Rename, context.can_rename),
-            MenuCommandItem::new(MenuCommand::Share, context.can_share),
-            MenuCommandItem::new(MenuCommand::DeleteToTrash, context.can_delete),
-            MenuCommandItem::new(MenuCommand::Open, context.can_open),
-            MenuCommandItem::new(MenuCommand::OpenWith, context.can_open_with),
-            MenuCommandItem::new(MenuCommand::ExtractHere, context.can_extract),
-            MenuCommandItem::new(MenuCommand::ExtractTo, context.can_extract),
-            MenuCommandItem::new(MenuCommand::CopyPath, context.can_copy_path),
-            MenuCommandItem::new(MenuCommand::Properties, context.can_show_properties),
-        ])
+        Self::new(
+            [
+                MenuCommandItem::new(MenuCommand::Cut, context.can_cut),
+                MenuCommandItem::new(MenuCommand::Copy, context.can_copy),
+                MenuCommandItem::new(MenuCommand::Rename, context.can_rename),
+                MenuCommandItem::new(MenuCommand::Share, context.can_share),
+                MenuCommandItem::new(MenuCommand::DeleteToTrash, context.can_delete),
+            ],
+            [
+                ContextMenuSection::new(ContextMenuSectionKind::Open, [
+                    MenuCommandItem::new(MenuCommand::Open, context.can_open),
+                    MenuCommandItem::new(MenuCommand::OpenWith, context.can_open_with),
+                ]),
+                ContextMenuSection::new(ContextMenuSectionKind::ArchiveActions, [
+                    MenuCommandItem::new(MenuCommand::ExtractHere, context.can_extract),
+                    MenuCommandItem::new(MenuCommand::ExtractTo, context.can_extract),
+                    MenuCommandItem::new(MenuCommand::CopyPath, context.can_copy_path),
+                ]),
+                ContextMenuSection::new(ContextMenuSectionKind::Properties, [
+                    MenuCommandItem::new(MenuCommand::Properties, context.can_show_properties),
+                ]),
+            ],
+        )
     }
 
-    /// Removable and fixed volumes share the same explicit capability model.
-    /// Formatting is never enabled by default and requires a privileged,
-    /// confirmation-gated storage service at activation time.
+    /// Volume actions are separated from ordinary file operations. Formatting
+    /// remains a privileged destructive operation with confirmation.
     pub fn for_volume(context: MenuContext) -> Self {
-        Self::new([
-            MenuCommandItem::new(MenuCommand::Open, context.can_open),
-            MenuCommandItem::new(MenuCommand::Share, context.can_share),
-            MenuCommandItem::new(MenuCommand::EjectVolume, context.can_eject_volume),
-            MenuCommandItem::new(MenuCommand::FormatVolume, context.can_format_volume),
-            MenuCommandItem::new(MenuCommand::Properties, context.can_show_properties),
-        ])
+        Self::new(
+            [MenuCommandItem::new(MenuCommand::Open, context.can_open)],
+            [
+                ContextMenuSection::new(ContextMenuSectionKind::VolumeActions, [
+                    MenuCommandItem::new(MenuCommand::Share, context.can_share),
+                    MenuCommandItem::new(MenuCommand::EjectVolume, context.can_eject_volume),
+                    MenuCommandItem::new(MenuCommand::FormatVolume, context.can_format_volume),
+                ]),
+                ContextMenuSection::new(ContextMenuSectionKind::Properties, [
+                    MenuCommandItem::new(MenuCommand::Properties, context.can_show_properties),
+                ]),
+            ],
+        )
     }
 
     pub fn for_folder_background(context: MenuContext) -> Self {
-        Self::new([
-            MenuCommandItem::new(MenuCommand::Paste, context.can_paste),
-            MenuCommandItem::new(MenuCommand::CreateFolder, true),
-            MenuCommandItem::new(MenuCommand::OpenTerminalHere, context.can_open_terminal),
-            MenuCommandItem::new(MenuCommand::Refresh, true),
-            MenuCommandItem::new(MenuCommand::Properties, context.can_show_properties),
-        ])
+        Self::new(
+            [MenuCommandItem::new(MenuCommand::Paste, context.can_paste)],
+            [
+                ContextMenuSection::new(ContextMenuSectionKind::SurfaceActions, [
+                    MenuCommandItem::new(MenuCommand::CreateFolder, true),
+                    MenuCommandItem::new(MenuCommand::OpenTerminalHere, context.can_open_terminal),
+                    MenuCommandItem::new(MenuCommand::Refresh, true),
+                ]),
+                ContextMenuSection::new(ContextMenuSectionKind::Properties, [
+                    MenuCommandItem::new(MenuCommand::Properties, context.can_show_properties),
+                ]),
+            ],
+        )
     }
 
-    pub fn items(&self) -> &[MenuCommandItem] {
-        &self.items
-    }
+    pub fn primary_items(&self) -> &[MenuCommandItem] { &self.primary_items }
 
-    fn new(items: impl IntoIterator<Item = MenuCommandItem>) -> Self {
-        Self {
-            items: items.into_iter().collect(),
-        }
-    }
+    pub fn sections(&self) -> &[ContextMenuSection] { &self.sections }
+
+    /// Flattened compatibility view, preserving primary and section order.
+    pub fn items(&self) -> &[MenuCommandItem] { &self.items }
 }
 
 /// Identifies the origin of a menu command so the application can validate it.
