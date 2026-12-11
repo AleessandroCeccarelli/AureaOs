@@ -10,24 +10,24 @@
 //! they do not define control behavior or accessibility meaning.
 
 pub mod application_icons;
-pub mod icon_bundle_loader;
 pub mod controls;
 pub mod geometry;
+pub mod icon_bundle_loader;
 pub mod layout;
 pub mod localization;
 pub mod settings;
 pub mod symbols;
 pub mod theme;
 
-pub use icon_bundle_loader::{
-    load_application_icon_bundles, load_system_application_icon_bundles,
-    IconBundleLoadError, DEFAULT_APPLICATION_ICON_BUNDLE_ROOT,
-};
 pub use application_icons::{
     ApplicationIconRegistrationError, ApplicationIconRegistry, ApplicationIconVariants,
 };
 pub use controls::{ControlId, ControlRole, ControlState, FocusOrder, Widget};
 pub use geometry::{Insets, Point, Rect, Size};
+pub use icon_bundle_loader::{
+    DEFAULT_APPLICATION_ICON_BUNDLE_ROOT, IconBundleLoadError, load_application_icon_bundles,
+    load_system_application_icon_bundles,
+};
 pub use layout::{PersonalizationLayout, Viewport};
 pub use symbols::{SymbolName, SymbolSource, SymbolVariant};
 pub use theme::{

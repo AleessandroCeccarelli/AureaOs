@@ -36,7 +36,11 @@ impl std::fmt::Display for IconBundleLoadError {
                 write!(formatter, "cannot read {}: {source}", path.display())
             }
             Self::InvalidManifest { path, reason } => {
-                write!(formatter, "invalid AAIB manifest {}: {reason}", path.display())
+                write!(
+                    formatter,
+                    "invalid AAIB manifest {}: {reason}",
+                    path.display()
+                )
             }
             Self::DuplicateApplication(id) => {
                 write!(formatter, "duplicate AAIB application ID: {id}")
@@ -81,14 +85,15 @@ fn bool_field(
     if table.get(key).and_then(Value::as_bool) == Some(expected) {
         Ok(())
     } else {
-        Err(manifest_error(
-            path,
-            format!("'{key}' must be {expected}"),
-        ))
+        Err(manifest_error(path, format!("'{key}' must be {expected}")))
     }
 }
 
-fn safe_svg_file(bundle: &Path, filename: &str, manifest: &Path) -> Result<PathBuf, IconBundleLoadError> {
+fn safe_svg_file(
+    bundle: &Path,
+    filename: &str,
+    manifest: &Path,
+) -> Result<PathBuf, IconBundleLoadError> {
     if filename.is_empty()
         || filename == "."
         || filename == ".."
@@ -103,8 +108,7 @@ fn safe_svg_file(bundle: &Path, filename: &str, manifest: &Path) -> Result<PathB
     }
 
     let candidate = bundle.join(filename);
-    let metadata = fs::symlink_metadata(&candidate)
-        .map_err(|error| io_error(&candidate, error))?;
+    let metadata = fs::symlink_metadata(&candidate).map_err(|error| io_error(&candidate, error))?;
     if !metadata.file_type().is_file() {
         return Err(manifest_error(
             manifest,
@@ -120,8 +124,8 @@ fn load_bundle(
 ) -> Result<(), IconBundleLoadError> {
     let manifest = bundle.join("icon.toml");
     let source = fs::read_to_string(&manifest).map_err(|error| io_error(&manifest, error))?;
-    let document: Value = toml::from_str(&source)
-        .map_err(|error| manifest_error(&manifest, error.to_string()))?;
+    let document: Value =
+        toml::from_str(&source).map_err(|error| manifest_error(&manifest, error.to_string()))?;
     let root = document
         .as_table()
         .ok_or_else(|| manifest_error(&manifest, "document root must be a TOML table"))?;
@@ -144,11 +148,21 @@ fn load_bundle(
             "bundle directory name must match desktop_id",
         ));
     }
-    if root.get("logical_size").and_then(Value::as_integer).is_none_or(|size| !(1..=512).contains(&size)) {
-        return Err(manifest_error(&manifest, "logical_size must be between 1 and 512"));
+    if root
+        .get("logical_size")
+        .and_then(Value::as_integer)
+        .is_none_or(|size| !(1..=512).contains(&size))
+    {
+        return Err(manifest_error(
+            &manifest,
+            "logical_size must be between 1 and 512",
+        ));
     }
     if string_field(root, "view_box", &manifest)? != "0 0 1024 1024" {
-        return Err(manifest_error(&manifest, "view_box must be '0 0 1024 1024'"));
+        return Err(manifest_error(
+            &manifest,
+            "view_box must be '0 0 1024 1024'",
+        ));
     }
 
     let artwork = root
@@ -162,7 +176,10 @@ fn load_bundle(
         bool_field(artwork, key, true, &manifest)?;
     }
     if string_field(artwork, "container", &manifest)? != "none" {
-        return Err(manifest_error(&manifest, "application marks must have container='none'"));
+        return Err(manifest_error(
+            &manifest,
+            "application marks must have container='none'",
+        ));
     }
 
     let variants = root
@@ -189,14 +206,16 @@ fn load_bundle(
     )
     .ok_or_else(|| manifest_error(&manifest, "invalid logical asset key"))?;
 
-    registry.register(id, registered).map_err(|error| match error {
-        crate::ApplicationIconRegistrationError::DuplicateApplication => {
-            IconBundleLoadError::DuplicateApplication(desktop_id.to_owned())
-        }
-        crate::ApplicationIconRegistrationError::InvalidAssetKey => {
-            manifest_error(&manifest, "invalid logical asset key")
-        }
-    })
+    registry
+        .register(id, registered)
+        .map_err(|error| match error {
+            crate::ApplicationIconRegistrationError::DuplicateApplication => {
+                IconBundleLoadError::DuplicateApplication(desktop_id.to_owned())
+            }
+            crate::ApplicationIconRegistrationError::InvalidAssetKey => {
+                manifest_error(&manifest, "invalid logical asset key")
+            }
+        })
 }
 
 /// Loads every normalized AAIB bundle directly beneath `bundle_root`.
@@ -213,7 +232,9 @@ pub fn load_application_icon_bundles(
 
     for entry in entries {
         let entry = entry.map_err(|error| io_error(root, error))?;
-        let file_type = entry.file_type().map_err(|error| io_error(&entry.path(), error))?;
+        let file_type = entry
+            .file_type()
+            .map_err(|error| io_error(&entry.path(), error))?;
         if file_type.is_symlink() || !file_type.is_dir() {
             continue;
         }
@@ -228,9 +249,8 @@ pub fn load_application_icon_bundles(
     Ok(registry)
 }
 
-
 /// Loads bundles from the standard installed Human Interfaces location.
-pub fn load_system_application_icon_bundles(
-) -> Result<ApplicationIconRegistry, IconBundleLoadError> {
+pub fn load_system_application_icon_bundles() -> Result<ApplicationIconRegistry, IconBundleLoadError>
+{
     load_application_icon_bundles(DEFAULT_APPLICATION_ICON_BUNDLE_ROOT)
 }

@@ -242,6 +242,7 @@ name = "aurea-human-interfaces"
 version = "0.1.0"
 dependencies = [
  "aurea-desktop-api",
+ "toml",
 ]
 
 [[package]]
