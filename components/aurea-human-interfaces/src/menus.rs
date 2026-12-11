@@ -87,3 +87,130 @@ impl MenuCommandPresentation {
         }
     }
 }
+
+
+/// Shared spacing and sizing tokens for menu rows in logical UI units.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MenuMetrics {
+    pub row_height: u32,
+    pub horizontal_padding: u32,
+    pub icon_size: u32,
+    pub icon_column_width: u32,
+    pub icon_label_gap: u32,
+    pub shortcut_gap: u32,
+    pub trailing_padding: u32,
+}
+
+impl Default for MenuMetrics {
+    fn default() -> Self {
+        Self {
+            row_height: 36,
+            horizontal_padding: 12,
+            icon_size: 20,
+            icon_column_width: 24,
+            icon_label_gap: 10,
+            shortcut_gap: 24,
+            trailing_padding: 12,
+        }
+    }
+}
+
+/// Geometry for one menu row; icon and label share the same row hit target.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MenuItemLayout {
+    pub row: crate::geometry::Rect,
+    pub icon: crate::geometry::Rect,
+    pub label: crate::geometry::Rect,
+    pub shortcut: Option<crate::geometry::Rect>,
+}
+
+impl MenuItemLayout {
+    /// Allocates aligned icon, label and optional shortcut columns.
+    ///
+    /// The caller supplies the measured label width and shortcut width so
+    /// localization can expand naturally without hard-coded English sizing.
+    pub fn new(
+        row: crate::geometry::Rect,
+        metrics: MenuMetrics,
+        label_width: u32,
+        shortcut_width: Option<u32>,
+    ) -> Option<Self> {
+        use crate::geometry::Rect;
+
+        if row.size.width == 0
+            || row.size.height < metrics.row_height
+            || metrics.icon_size == 0
+            || metrics.icon_column_width < metrics.icon_size
+        {
+            return None;
+        }
+
+        let icon_x = row.origin.x.checked_add(metrics.horizontal_padding as i32)?;
+        let icon_y = row.origin.y.checked_add(
+            ((row.size.height - metrics.icon_size) / 2) as i32,
+        )?;
+        let icon = Rect::new(icon_x, icon_y, metrics.icon_size, metrics.icon_size);
+
+        let label_x = icon_x
+            .checked_add(metrics.icon_column_width as i32)?
+            .checked_add(metrics.icon_label_gap as i32)?;
+        let right_edge = row.origin.x.checked_add(i32::try_from(row.size.width).ok()?)?;
+        let trailing = right_edge.checked_sub(metrics.trailing_padding as i32)?;
+        let shortcut = if let Some(width) = shortcut_width {
+            let shortcut_x = trailing.checked_sub(i32::try_from(width).ok()?)?;
+            let label_right = shortcut_x.checked_sub(metrics.shortcut_gap as i32)?;
+            if label_right < label_x || width == 0 {
+                return None;
+            }
+            Some(Rect::new(
+                shortcut_x,
+                row.origin.y,
+                width,
+                row.size.height,
+            ))
+        } else {
+            None
+        };
+        let label_right = shortcut
+            .map(|bounds| bounds.origin.x - metrics.shortcut_gap as i32)
+            .unwrap_or(trailing);
+        let label_width = u32::try_from(label_right.checked_sub(label_x)?).ok()?;
+        if label_width == 0 || label_width < label_width.min(1) {
+            return None;
+        }
+        let label = Rect::new(label_x, row.origin.y, label_width, row.size.height);
+
+        Some(Self {
+            row,
+            icon,
+            label,
+            shortcut,
+        })
+    }
+
+    /// The entire row is the activation target, not only its label or glyph.
+    pub fn contains_pointer(&self, point: crate::geometry::Point) -> bool {
+        self.row.contains(point)
+    }
+}
+
+/// Pointer and keyboard presentation state for a menu item.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct MenuItemVisualState {
+    pub enabled: bool,
+    pub hovered: bool,
+    pub focused: bool,
+    pub pressed: bool,
+    pub checked: bool,
+}
+
+impl MenuItemVisualState {
+    /// Disabled always wins over transient pointer and keyboard states.
+    pub const fn is_interactive(self) -> bool {
+        self.enabled
+    }
+
+    pub const fn shows_emphasis(self) -> bool {
+        self.enabled && (self.hovered || self.focused || self.pressed || self.checked)
+    }
+}
