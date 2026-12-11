@@ -38,8 +38,7 @@ SystemCallArchitectures=native
 RestrictAddressFamilies=AF_UNIX
 ReadOnlyPaths=/etc/aurea-shield/clamav /usr/share/aurea-shield/clamav/certs /var/lib/aurea-shield/clamav
 ReadWritePaths=/run/aurea-shield
-UMask=0027
-
+ 
 # Resource ceilings are intentionally conservative starting values.
 # They must be calibrated against the Rust scan budget and real hardware.
 CPUQuota=200%
