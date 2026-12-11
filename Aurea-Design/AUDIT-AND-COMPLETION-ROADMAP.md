@@ -6,11 +6,13 @@
 
 ## Product direction
 
-AureaOS follows **Windows 11 visual continuity first; AureaOS identity throughout**.
+AureaOS follows **Windows 11 aesthetics, macOS-level coherence, AureaOS identity throughout**.
 
-Windows 11 is the primary visual and interaction reference. Preserve its recognizable design grammar across shell and first-party apps: neutral light/dark palettes, familiar blue accents, gradients, layered soft shadows, rounded geometry, subtle borders, translucent Mica/Acrylic-like materials, restrained blur/saturation and polished, short state transitions. Apply one coherent hierarchy to hover, focus, selected, pressed, disabled, loading and error states.
+Windows 11 is the primary aesthetic reference: neutral light/dark palettes, familiar blue accents, gradients, layered soft shadows, rounded geometry, subtle borders, translucent Mica/Acrylic-like materials, restrained blur/saturation, Fluent-inspired controls and polished short transitions.
 
-KDE Plasma may inform functional choices such as the floating dock and workspace flexibility; macOS may inform selected workflow refinements such as cross-app consistency and restrained notifications. Neither may introduce a competing visual language. AureaOS owns its brand, symbols, typography and implementation. Reuse visual principles, not proprietary artwork, logos or exact branded assets. The canonical token file remains the single source for actual values.
+macOS is the primary coherence and integration benchmark: shared components, consistent behavior across applications, one authoritative provider for each system capability, unified preferences, coordinated notifications and deep OS/application integration. This is an architectural requirement, not a secondary visual influence.
+
+KDE Plasma may inform functional choices such as the floating dock and workspace flexibility. AureaOS owns its brand, symbols, typography and implementation. Reuse principles, not proprietary artwork, logos or exact branded assets. The canonical token file remains the single source for actual values.
 
 ## System-wide visual consistency
 
