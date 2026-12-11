@@ -5,6 +5,9 @@
 
 //! Dock-specific GLES artwork presentation.
 
+use aurea_desktop_api::appearance::ColorScheme;
+use aurea_human_interfaces::{ElevationRole, resolve_shadow};
+
 use super::*;
 
 impl SmithayDrmOutput {
@@ -28,6 +31,18 @@ impl SmithayDrmOutput {
         let surface_rgb = dock.surface_rgb;
         let border_rgb = dock.border_rgb;
         let surface_opacity = dock.surface_opacity;
+        let scheme = match scene.context_menu_theme() {
+            DesktopTheme::Light => ColorScheme::Light,
+            DesktopTheme::Dark => ColorScheme::Dark,
+        };
+        let shadow_style = resolve_shadow(ElevationRole::Soft, scheme)
+            .expect("canonical Dock shadow token must resolve");
+        let shadow_rgb = [
+            shadow_style.color.red,
+            shadow_style.color.green,
+            shadow_style.color.blue,
+        ];
+        let shadow_opacity = f32::from(shadow_style.color.alpha) / 255.0;
         let motion = scene.dock_motion();
         if !motion.visible {
             return Ok(());
@@ -106,9 +121,9 @@ impl SmithayDrmOutput {
             entry.insert(Some(dock_surface_snapshot(
                 texture_width,
                 texture_height,
-                [0, 0, 0],
-                [0, 0, 0],
-                0.18,
+                shadow_rgb,
+                shadow_rgb,
+                shadow_opacity,
                 radius_x,
                 radius_y,
             )?));
@@ -122,8 +137,9 @@ impl SmithayDrmOutput {
             .prepare(renderer, shadow_key, shadow.clone())
             .map_err(|error| format!("AureaOS Dock shadow upload failed: {error}"))?;
         let shadow_location = (
-            f64::from(dock.surface.x * scale as f32),
-            f64::from((dock.surface.y + 5.0) * scale as f32 + (offset_y * scale) as f32),
+            f64::from((dock.surface.x + shadow_style.offset_x as f32) * scale as f32),
+            f64::from((dock.surface.y + shadow_style.offset_y as f32) * scale as f32
+                + (offset_y * scale) as f32),
         );
         let shadow_size = (
             i32::try_from(render_width + 8).map_err(|_| "Dock shadow width exceeds GLES bounds")?,
