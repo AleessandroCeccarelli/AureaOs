@@ -132,13 +132,19 @@ pub enum AiInput {
     Text { content: String },
     SelectedText { content: String, source_label: String },
     UserSelectedDocument { display_name: String, extracted_text: String, selection_id: String },
+    UserSelectedMedia { display_name: String, selection_id: String, kind: AiMediaKind },
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum AiMediaKind { Audio, Image }
 
 impl AiInput {
     pub fn content_bytes(&self) -> usize {
         match self {
             Self::Text { content } | Self::SelectedText { content, .. } => content.len(),
             Self::UserSelectedDocument { extracted_text, .. } => extracted_text.len(),
+            Self::UserSelectedMedia { .. } => 0,
         }
     }
 }
@@ -155,8 +161,16 @@ impl AiRequest {
         if purpose.is_empty() { return Err(AiContractError::MissingPurpose); }
         if purpose.len() > MAX_AI_PURPOSE_BYTES { return Err(AiContractError::PurposeTooLong); }
         if purpose.chars().any(char::is_control) { return Err(AiContractError::InvalidPurpose); }
-        if self.input.content_bytes() == 0 { return Err(AiContractError::EmptyInput); }
+        let media_selection = matches!(self.input, AiInput::UserSelectedMedia { .. });
+        if self.input.content_bytes() == 0 && !media_selection { return Err(AiContractError::EmptyInput); }
         if self.input.content_bytes() > MAX_AI_INPUT_BYTES { return Err(AiContractError::InputTooLarge); }
+        match (&self.task, &self.input) {
+            (AiTask::Transcription, AiInput::UserSelectedMedia { kind: AiMediaKind::Audio, .. })
+            | (AiTask::ImageDescription, AiInput::UserSelectedMedia { kind: AiMediaKind::Image, .. }) => {}
+            (AiTask::Transcription | AiTask::ImageDescription, _) => return Err(AiContractError::InvalidInputForTask),
+            (_, AiInput::UserSelectedMedia { .. }) => return Err(AiContractError::InvalidInputForTask),
+            _ => {}
+        }
         if self.max_output_bytes == 0 || self.max_output_bytes > MAX_AI_OUTPUT_BYTES {
             return Err(AiContractError::InvalidOutputLimit);
         }
@@ -164,7 +178,12 @@ impl AiRequest {
         if let AiInput::SelectedText { source_label, .. } = &self.input {
             validate_label(source_label)?;
         }
-        if let AiInput::UserSelectedDocument { display_name, selection_id, .. } = &self.input {
+        if let AiInput::UserSelectedDocument { display_name, extracted_text, selection_id } = &self.input {
+            validate_label(display_name)?;
+            validate_label(selection_id)?;
+            if extracted_text.is_empty() { return Err(AiContractError::EmptyInput); }
+        }
+        if let AiInput::UserSelectedMedia { display_name, selection_id, .. } = &self.input {
             validate_label(display_name)?;
             validate_label(selection_id)?;
         }
@@ -186,7 +205,7 @@ pub enum AiEvent {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum AiPermission {
-    Inference, RemoteProcessing, SelectedDocument, Microphone, ScreenContext,
+    Inference, RemoteProcessing, SelectedDocument, SelectedMedia,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -202,6 +221,7 @@ pub enum AiContractError {
     EmptyInput, InputTooLarge, InvalidOutputLimit, InvalidDeadline,
     InvalidActionId, InvalidActionSchema, TooManyActions, DuplicateAction,
     InvalidTaskDeclaration,
+    InvalidInputForTask,
     DuplicateTask,
     TooManyContextProviders,
     InvalidContextProvider,
@@ -587,7 +607,7 @@ fn action_value_matches(
     match (value, expected) {
         (AiActionValue::Text(value), AiActionValueType::Text) => {
             !value.chars().any(char::is_control)
-                && max_length.is_none_or(|limit| value.len() <= usize::from(limit))
+                && value.len() <= usize::from(max_length.unwrap_or(16_384))
         }
         (AiActionValue::Integer(_), AiActionValueType::Integer) => true,
         (AiActionValue::Number(value), AiActionValueType::Number) => {
