@@ -17,3 +17,23 @@ This directory contains AureaOS components that implement the native desktop pla
 - Add another crate here only when it has a distinct responsibility and a clear dependency boundary.
 
 The directory name describes an ownership boundary, not a promise that every low-level Linux service is reimplemented by AureaOS.
+
+## Compositor source boundaries
+
+`aurea-compositor/src/compositor.rs` is the compositor state/composition root: it owns the `AureaCompositor` state aggregate, constructor and protocol trait wiring. Session behavior is implemented in focused modules under `aurea-compositor/src/compositor/`.
+
+| Module | Responsibility |
+|---|---|
+| `protocol_resources.rs` | Trusted input-method authorization, clipboard client lifecycle, Wayland SHM and DMA-BUF state. |
+| `desktop_services.rs` | Desktop manager access, Trash projection and animated media lifecycle. |
+| `workspace_transitions.rs` | Workspace OSD and transition state. |
+| `windows.rs` | Window manager access, popup lifecycle and frame callback coordination. |
+| `cursor.rs` | Cursor asset warmup, locate scaling and animation state. |
+| `pointing_devices.rs` | Pointing-device registration and absolute-pointer output assignment. |
+| `touchscreen_management.rs` | Touchscreen capability, output assignment and calibration. |
+| `interaction.rs` | Gesture profile and interaction engine access. |
+| `output_membership.rs` | Surface/output membership reconciliation and cleanup. |
+
+`aurea-compositor/src/window_manager/` follows the same pattern: `mod.rs` owns the manager state and construction; `workspace.rs`, `tab_groups.rs`, `state.rs`, `tiling.rs`, `geometry.rs`, `lifecycle.rs` and `queries.rs` own focused operations. These remain modules of one manager, not independent services.
+
+Do not duplicate state across modules or introduce extra managers merely to shorten files. Keep one authoritative manager per domain and delegate narrowly scoped operations to its modules. Shared contracts stay in `Aurea-APIs/`; renderer and device integration stay behind their existing platform boundaries.
