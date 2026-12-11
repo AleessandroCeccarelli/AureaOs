@@ -277,10 +277,7 @@ pub(super) fn context_menu_labels_snapshot(
     locale: Locale,
 ) -> Result<ShmBufferSnapshot, String> {
     const SIZE: usize = 256;
-    let foreground = match theme {
-        DesktopTheme::Light => [38, 52, 73],
-        DesktopTheme::Dark => [238, 244, 255],
-    };
+    let foreground = semantic_rgb(theme, SemanticColorRole::PrimaryText);
     let mut pixels = vec![0_u8; SIZE * SIZE * 4];
     let labels = [
         SettingsText::CreateFolder.resolve(locale),
@@ -348,10 +345,7 @@ pub(super) fn launcher_power_label_snapshot(
         PowerAction::Restart => SettingsText::PowerRestart.resolve(locale),
         PowerAction::Suspend => SettingsText::PowerSuspend.resolve(locale),
     };
-    let foreground = match theme {
-        DesktopTheme::Light => [26, 26, 26],
-        DesktopTheme::Dark => [245, 245, 245],
-    };
+    let foreground = semantic_rgb(theme, SemanticColorRole::PrimaryText);
     let mut pixels = vec![0_u8; SIZE * SIZE * 4];
     let estimated_width = (label.chars().count() as i32 * 7).min(SIZE as i32);
     let origin_x = ((SIZE as i32 - estimated_width) / 2).max(0);
@@ -976,20 +970,10 @@ pub(super) fn launcher_content_snapshot(
     const WIDTH: usize = 256;
     const HEIGHT: usize = 192;
     let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
-    let (field, border, foreground, secondary) = match theme {
-        DesktopTheme::Light => (
-            [255, 255, 255, 232],
-            [205, 205, 205, 220],
-            [38, 48, 62],
-            [82, 88, 98],
-        ),
-        DesktopTheme::Dark => (
-            [42, 42, 42, 232],
-            [86, 86, 86, 220],
-            [244, 244, 244],
-            [190, 190, 190],
-        ),
-    };
+    let field = semantic_rgba(theme, SemanticColorRole::ElevatedSurface);
+    let border = semantic_rgba(theme, SemanticColorRole::SubtleBorder);
+    let foreground = semantic_rgb(theme, SemanticColorRole::PrimaryText);
+    let secondary = semantic_rgb(theme, SemanticColorRole::SecondaryText);
 
     // A restrained search surface spans the content width and remains legible
     // over the Colosseum photograph in both approved desktop themes.
