@@ -126,6 +126,35 @@ L'implementazione upstream fornisce altri dettagli sul formato: il file di firma
 
 **La rotazione non è ancora verificata.** I sorgenti e la documentazione upstream esaminati identificano la radice installata, ma non specificano calendario di rotazione, durata della sovrapposizione, procedura di transizione, canale di revoca d'emergenza o eventuali periodi storici con due radici. Non dobbiamo inventare questi dettagli. Prima di concludere l'implementazione occorre esaminare un CVD ufficiale attuale insieme al suo `.sign` corrispondente, estrarre e identificare la catena signer/intermediate e ottenere da Talos/Cisco una dichiarazione autorevole o evidenze di rilascio sulla rotazione e sulla revoca. Fino ad allora, la rotazione tramite aggiornamenti OS autenticati di AureaOS resta una nostra policy di piattaforma, non una descrizione della procedura operativa interna di Talos.
 
+
+### External CVD signature acquisition and policy distinction — verified upstream behavior (2026-12-11)
+
+#### English
+
+FreshClam's current upstream implementation derives the detached-signature filename from the database name and the version read from the CVD header: `<database>-<version>.cvd.sign` (for example, `daily-<version>.cvd.sign`). It requests this file from the same configured database server as the CVD.
+
+The absence of this external signature is explicitly non-fatal in the ordinary legacy-compatible path: FreshClam logs that no external signature is available and continues, relying on the legacy CVD verification method. This behavior changes when FIPS-like cryptographic limits are enabled: the official `freshclam.conf.sample` states that `FIPSCryptoHashLimits yes` requires `.sign` files to verify CVD authenticity. The same setting disables MD5 and SHA-1 for cryptographic signature verification/trust decisions; it does not mean MD5/SHA-1 can never be calculated for non-cryptographic detection or informational purposes.
+
+Therefore, the earlier blanket statement that a detached `.sign` is always mandatory was too broad. AureaOS must define its own stricter acceptance policy explicitly rather than misrepresenting upstream defaults. Recommended policy for Aurea Shield: require a valid detached signature for all newly accepted Talos CVD artifacts; never silently downgrade to legacy verification. If compatibility with legacy databases is ever needed, it must be a separate, explicit, user-visible policy with a documented security downgrade—not an automatic fallback.
+
+The actual current production artifact has not yet been downloaded and inspected in this work session. The versioned filename behavior and fallback policy are source-code verified; the signer/intermediate chain, PKCS#7 digest/signature algorithm for a current artifact, and rotation/revocation process remain unverified.
+
+#### Italiano
+
+L'implementazione upstream attuale di FreshClam ricava il nome della firma distaccata dal nome del database e dalla versione letta nell'header CVD: `<database>-<versione>.cvd.sign` (per esempio `daily-<versione>.cvd.sign`). Il file viene richiesto allo stesso server configurato per il database CVD.
+
+L'assenza della firma esterna non è esplicitamente fatale nel normale percorso compatibile con il legacy: FreshClam registra che la firma esterna non è disponibile e prosegue affidandosi al metodo legacy di verifica CVD. Il comportamento cambia quando vengono attivati i limiti crittografici FIPS-like: il file ufficiale `freshclam.conf.sample` dichiara che `FIPSCryptoHashLimits yes` richiede i file `.sign` per verificare l'autenticità dei CVD. La stessa impostazione disabilita MD5 e SHA-1 per le verifiche crittografiche e le decisioni di fiducia; non significa che MD5/SHA-1 non possano mai essere calcolati per finalità di rilevamento non crittografiche o informative.
+
+Di conseguenza, la precedente affermazione secondo cui la firma distaccata `.sign` sarebbe sempre obbligatoria era troppo generale. AureaOS deve definire esplicitamente una propria policy di accettazione più rigorosa, senza attribuirla erroneamente ai valori predefiniti upstream. Policy raccomandata per Aurea Shield: richiedere una firma distaccata valida per tutti i nuovi artefatti CVD Talos accettati; non effettuare mai un downgrade silenzioso alla verifica legacy. Un'eventuale compatibilità con database legacy dovrà essere una policy separata, esplicita e visibile all'utente, con downgrade di sicurezza documentato, non un fallback automatico.
+
+L'artefatto ufficiale di produzione attualmente distribuito non è ancora stato scaricato e analizzato in questa sessione. Il comportamento relativo al nome versionato e al fallback è verificato nel codice sorgente; catena signer/intermediate, algoritmo PKCS#7 dell'artefatto corrente e procedura di rotazione/revoca restano da verificare.
+
+#### Additional primary upstream evidence
+
+- FreshClam versioned signature download and legacy fallback: https://github.com/Cisco-Talos/clamav/blob/main/libfreshclam/libfreshclam_internal.c
+- FIPS-like requirement and configuration semantics: https://github.com/Cisco-Talos/clamav/blob/main/etc/freshclam.conf.sample
+- Feature history for external CVD signatures: https://github.com/Cisco-Talos/clamav/blob/main/NEWS.md
+
 #### Primary upstream evidence
 
 - Root certificate: https://github.com/Cisco-Talos/clamav/blob/main/certs/clamav.crt
