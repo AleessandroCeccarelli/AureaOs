@@ -28,6 +28,11 @@ for tool in curl sha256sum gpg rpmbuild rpm; do
 done
 [[ -s "$SPEC" ]] || fail "RPM spec is missing: $SPEC"
 
+CURRENT_BRANCH="$(git -C "$REPO_ROOT" branch --show-current)"
+[[ "$CURRENT_BRANCH" == "main" ]] || fail "builds must run from main; current branch is: ${CURRENT_BRANCH:-detached HEAD}"
+[[ -z "$(git -C "$REPO_ROOT" status --porcelain --untracked-files=all)" ]] || \
+    fail "repository must be clean before producing a release RPM"
+
 install -d -m 0755 "$DOWNLOADS" "$TOPDIR/SOURCES" "$TOPDIR/SPECS" \
     "$TOPDIR/BUILD" "$TOPDIR/BUILDROOT" "$TOPDIR/RPMS" "$TOPDIR/SRPMS"
 install -d -m 0700 "$GNUPG_HOME"
