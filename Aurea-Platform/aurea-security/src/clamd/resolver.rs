@@ -30,7 +30,6 @@ struct RegisteredObject {
 }
 
 /// Broker-owned object handles. Handles are random, process-local and revocable.
-#[derive(Default)]
 pub struct ScanObjectRegistry {
     objects: Mutex<HashMap<ScanObjectHandle, RegisteredObject>>,
     max_objects: usize,
@@ -163,4 +162,10 @@ impl ScanObjectResolver for ScanObjectRegistry {
 
 fn errno_to_io(error: nix::errno::Errno) -> io::Error {
     io::Error::from_raw_os_error(error as i32)
+}
+
+impl Default for ScanObjectRegistry {
+    fn default() -> Self {
+        Self::new()
+    }
 }
