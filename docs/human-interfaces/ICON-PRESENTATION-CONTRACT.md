@@ -29,6 +29,21 @@ Examples: Firefox is its fox mark alone; Thunderbird is its bird mark alone. Qua
 
 The API contract is in `aurea_desktop_api::icons`. Its `IconProvider` resolves an `IconRequest` against an `IconAppearance` and requested logical size, returning an `IconDescriptor` with an explicit Light, Dark or high-contrast appearance variant. `components/aurea-human-interfaces/src/application_icons.rs` provides the thread-safe in-process registry. The descriptor explicitly requires no container and alpha preservation for application identity marks. The versioned metadata and package layout are defined by [Aurea Adaptive Icon Bundle (AAIB)](AUREA-ICON-FORMAT.md).
 
+
+## Runtime bundle ownership / Proprietà del caricamento runtime
+
+### English
+
+Human Interfaces now provides an AAIB bundle loader alongside the in-process registry. The desktop composition root chooses the explicit bundle root or calls the standard system loader. Applications and rendering surfaces must continue to request semantic application IDs; they must never construct package paths or read bundle files independently.
+
+The loader validates package identity and required artwork metadata before registration, rejects duplicate IDs and unsafe variant paths, and returns logical asset keys. It is not a renderer and does not imply compositor or cross-process integration.
+
+### Italiano
+
+Human Interfaces mette ora a disposizione un caricatore dei bundle AAIB, oltre al registro in-process. Il composition root del desktop sceglie la directory esplicita dei bundle oppure richiama il caricatore standard di sistema. Le applicazioni e le superfici di rendering continuano a richiedere identificativi semantici: non devono costruire percorsi dei pacchetti né leggere autonomamente i file dei bundle.
+
+Il caricatore verifica l'identità del pacchetto e i metadati obbligatori delle opere prima della registrazione, rifiuta ID duplicati e percorsi delle varianti non sicuri e restituisce chiavi logiche. Non è un renderer e non implica che l'integrazione con il compositor o tra processi sia già completata.
+
 ## Theme integration
 
 The shared theme governs icon presentation consistently with AureaOS's visual language. The system-wide `IconPresentationMode` is carried in the Desktop API descriptor; applications cannot select a private mode:
@@ -55,7 +70,7 @@ Windows 11 defines the broader AureaOS aesthetic—color hierarchy, surfaces, de
 
 ## Implementation boundary
 
-The Desktop API now exposes the selected appearance variant, and Human Interfaces contains a thread-safe in-process application icon registry. The Aurea Terminal has the first paired transparent Light/Dark SVG sources and an AAIB source manifest; its build export and Fedora staging produce both theme variants. The compositor's existing Terminal descriptor has been updated to choose the matching filename. However, the compositor still has legacy local asset mappings for other icon families; a complete AAIB manifest loader, package generator, central provider wiring and cross-process desktop-service transport remain outstanding. The other first-party application marks still need individually authored and reviewed Dark variants and manifests. This is a staged implementation, not a claim that every app or surface already consumes the new provider.
+The Desktop API now exposes the selected appearance variant, and Human Interfaces contains a thread-safe in-process application icon registry plus a TOML-based AAIB package loader. The Aurea Terminal has the first paired transparent Light/Dark SVG sources and an AAIB source manifest; its build export and Fedora staging produce both theme variants. The compositor's existing Terminal descriptor has been updated to choose the matching filename. However, the compositor still has legacy local asset mappings for other icon families; a complete AAIB manifest loader, package generator, central provider wiring and cross-process desktop-service transport remain outstanding. The other first-party application marks still need individually authored and reviewed Dark variants and manifests. This is a staged implementation, not a claim that every app or surface already consumes the new provider.
 
 ## Acceptance
 
