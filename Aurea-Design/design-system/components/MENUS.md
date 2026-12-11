@@ -44,13 +44,13 @@ Use the same semantic icon for the same command everywhere. Initial mappings fro
 - Delete → `EditDelete` (Fluent Delete).
 - Settings → `PreferencesSystem` (Fluent Settings).
 
-These are interface glyphs, not application identity marks. Resolve them through Human Interfaces semantic names; never hard-code upstream SVG paths in an app. The canonical command-to-glyph and category-to-glyph mappings live in `components/aurea-human-interfaces/src/menus.rs` as `MenuCommandPresentation` and `MenuCategoryPresentation`. This mapping is the single source for first-party menu bars, contextual menus and window menus. Prefer the Regular variant for ordinary rows and Filled for selected/active emphasis where the component's state design calls for it. Keep a fixed icon column, consistent optical size and baseline; labels begin at the same x-position. Optional shortcuts align in a trailing column, and submenu/state indicators occupy their own trailing slots.
+These are interface glyphs, not application identity marks. Resolve them through Human Interfaces semantic names; never hard-code upstream SVG paths in an app. The canonical command-to-glyph and category-to-glyph mappings live in `components/aurea-human-interfaces/src/menus.rs` as `MenuCommandPresentation` and `MenuCategoryPresentation`. The canonical command-label catalog lives in `components/aurea-human-interfaces/src/localization/menu_text.rs`; resolve labels through `MenuCommandPresentation::label(locale)` rather than embedding strings in applications. Both mappings are shared by first-party menu bars, contextual menus and window menus. Prefer the Regular variant for ordinary rows and Filled for selected/active emphasis where the component's state design calls for it. Keep a fixed icon column, consistent optical size and baseline; labels begin at the same x-position. Optional shortcuts align in a trailing column, and submenu/state indicators occupy their own trailing slots.
 
 An item may also contain an optional shortcut, submenu indicator and checked/state indicator. Group related commands and avoid unnecessary separators.
 
 ## Surface and appearance
 
-Floating menus use a shared elevated surface with a subtle border, rounded corners and soft shadow. A restrained translucent material may be used for menus detached from dense content, but menu text and icons remain crisp and high-contrast. Use the shared glass tokens only where the backdrop and compositor support them; otherwise use an opaque elevated surface. Avoid bright gradients inside menu rows.
+Floating menus use a shared elevated surface with a subtle border, rounded corners and soft shadow. The design takes interaction cues from modern desktop conventions, but AureaOS must retain its own visual identity rather than reproduce another vendor's exact menu geometry, spacing, surfaces or animations. Aurea menus use the Aurea theme tokens, a slightly warmer neutral surface and a restrained Aurea accent for focus/selection; a very fine tricolour detail may appear only on branded surfaces, never as decoration on every row. A restrained translucent material may be used for menus detached from dense content, but menu text and icons remain crisp and high-contrast. Use shared material tokens only where the backdrop and compositor support them; otherwise use an opaque elevated surface. Avoid bright gradients inside menu rows.
 
 ## Behavior
 
@@ -103,9 +103,7 @@ glyphs retain the aligned leading icon column. The legacy four desktop labels
 are deliberately rendered only for legacy menu layouts, preventing unrelated
 desktop labels from appearing on structured file/text/archive/volume menus.
 Fluent assets for the current shared file-action catalog are preloaded for both
-themes and supported output scales. Command-specific localized text and the
-runtime producer that supplies structured models to the compositor remain
-open integration tasks.
+themes and supported output scales. Command-specific labels are now centralized in the Human Interfaces localization catalog for all seven currently supported locales (Italian, US/UK English, German, French, Spanish and Portuguese). `MenuCommandPresentation::label(locale)` is the shared lookup path. The runtime producer that supplies structured models to the compositor and dynamic label rendering remain open integration tasks.
 
 The compositor-to-Shell interaction now carries the shared `MenuCommand`
 identity directly. It no longer translates through a desktop-only command enum.
