@@ -108,6 +108,7 @@ impl ScanTicket {
 pub struct ScanCoordinator {
     sender: SyncSender<ScanJob>,
     workers: Vec<JoinHandle<()>>,
+    authorizer: Arc<dyn ScanAuthorizer>,
 }
 
 impl ScanCoordinator {
@@ -131,9 +132,7 @@ impl ScanCoordinator {
             workers.push(worker);
         }
 
-        // Keep authorizer captured by submitter, not by untrusted jobs.
-        let _ = authorizer;
-        Ok(Self { sender, workers })
+        Ok(Self { sender, workers, authorizer })
     }
 
     /// Authorizes synchronously, then queues the request without blocking.
@@ -141,9 +140,8 @@ impl ScanCoordinator {
         &self,
         peer: ScanPeerIdentity,
         request: ScanRequest,
-        authorizer: &dyn ScanAuthorizer,
     ) -> Result<ScanTicket, ScanSubmissionError> {
-        authorizer
+        self.authorizer
             .authorize(peer, &request)
             .map_err(ScanSubmissionError::Unauthorized)?;
 
