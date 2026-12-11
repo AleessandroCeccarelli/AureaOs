@@ -17,3 +17,19 @@ The Shell coordinates the user-facing desktop session: session lifecycle, shell 
 - Do not implement DRM/KMS, EGL, GBM, libinput or device/session managers in Shell. Those belong to the platform integration layer and upstream Linux/Smithay infrastructure.
 
 Keep the Shell independent from the compositor's internal implementation wherever a shared contract is sufficient.
+
+## Shell runtime module boundaries
+
+The `runtime` module is a composition root around one session-scoped `ShellRuntime`. Its state and constructors remain in `src/runtime.rs`; behavior is split by domain in `src/runtime/`:
+
+| Module | Owns |
+|---|---|
+| `clipboard.rs` | Trusted Shell access to the shared Clipboard provider and per-application grants. |
+| `text.rs` | Input-method attachment, text insertion, Emoji recents and asynchronous insertion replies. |
+| `presentation.rs` | Dock, theme, motion, Night Light, pointer and workspace tiling presentation policy. |
+| `lifecycle.rs` | Session activation/shutdown and the Shell event loop. |
+| `power.rs` | Power request confirmation, asynchronous platform replies and presentation state. |
+| `interaction.rs` | Semantic interactions received from the compositor and Shell-owned state transitions. |
+| `preferences.rs` | Locale and desktop preference accessors, plus Trash presentation state. |
+
+These are modules within one Shell runtime, not separate daemons or independently scheduled services. Cross-domain coordination stays explicit through `ShellRuntime`; shared contracts remain in `Aurea-APIs/aurea-desktop-api`. A private helper is exposed with `pub(super)` only when another runtime submodule or the runtime's own internal verification needs it. The split must not change runtime behavior or public API signatures.
