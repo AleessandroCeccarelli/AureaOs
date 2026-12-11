@@ -10,22 +10,22 @@ use super::*;
 use std::path::PathBuf;
 
 use crate::desktop::{
-    desktop_icon_asset, desktop_item_geometries, fluent_settings_symbol_asset,
+    DesktopTheme, desktop_icon_asset, desktop_item_geometries, fluent_settings_symbol_asset,
     fluent_symbol_asset, launcher_power_action_asset, power_confirmation_symbol_asset,
-    DesktopTheme,
 };
 
 use aurea_desktop_api::{
     appearance::ColorScheme,
     desktop::{
-        DesktopPanelKind, DesktopPoint, DesktopRect, DesktopTrashState,
-        DesktopWindowPreviewInput, DesktopWindowPreviewLayout,
+        DesktopPanelKind, DesktopPoint, DesktopRect, DesktopTrashState, DesktopWindowPreviewInput,
+        DesktopWindowPreviewLayout,
     },
     desktop_interaction::PowerAction,
 };
 use aurea_human_interfaces::{
-    ElevationRole, MaterialRole, resolve_color, resolve_material, resolve_shadow,
+    ElevationRole, MaterialRole,
     localization::{Locale, SettingsText},
+    resolve_color, resolve_material, resolve_shadow,
 };
 use crate::render::text::draw_ui_text;
 
