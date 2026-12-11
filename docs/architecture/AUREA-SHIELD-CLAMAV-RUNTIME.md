@@ -36,9 +36,9 @@ The RPM is named `aurea-shield-clamav`, versioned independently and installs the
 - CVD trust anchor: `/usr/share/aurea-shield/clamav/certs/`.
 - Database: `/var/lib/aurea-shield/clamav/`.
 
-Release 5 was built successfully and inspected without installing it on the development host. The RPM file list contains the private binaries, versioned shared libraries, sample configuration files and upstream `clamav.crt`. It does not install upstream systemd units, global command names, development headers, static archives or pkg-config metadata. Private ClamAV SONAMEs are not advertised as system-wide RPM capabilities.
+Release 5 was built successfully and inspected without installing it on the development host. Release 6 adds managed configurations, sysusers and tmpfiles metadata; its RPM build and payload inspection are pending. The previously inspected Release 5 payload contained the private binaries, versioned shared libraries, upstream sample configurations and `clamav.crt`. It does not install upstream systemd units, global command names, development headers, static archives or pkg-config metadata. Private ClamAV SONAMEs are not advertised as system-wide RPM capabilities.
 
-ELF inspection of the extracted RPM confirmed that all packaged executables resolve the private ClamAV libraries through their RUNPATH and that `ldd` reported no missing dependencies. `clamscan`, `sigtool` and `clamconf` reported version 1.5.5. `freshclam` and `clamd` loaded but refused to start because their final configuration files are not yet provisioned. This is expected at this stage.
+The extracted Release 5 runtime was exercised without installation: `clamscan`, `sigtool` and `clamconf` reported version 1.5.5. `freshclam` and `clamd` were not started because managed configuration and service lifecycle were not yet provisioned. A complete `readelf`/RUNPATH and shared-library-closure inspection remains a release gate; do not infer it from version output alone.
 
 The current RUNPATH is `$ORIGIN/../lib64` for both executables and libraries. It works; for libraries already in `lib64` it is redundant. A future packaging cleanup may set `$ORIGIN` on those library objects while retaining `$ORIGIN/../lib64` for executables.
 
@@ -46,21 +46,24 @@ The current RUNPATH is `$ORIGIN/../lib64` for both executables and libraries. It
 
 Do not run either process as root.
 
-The intended least-privilege split is:
+The implemented `sysusers.d` definitions use dynamically allocated, non-login identities:
 
-- `aurea-shield-update`: FreshClam identity. May write and replace database files; cannot access scanner IPC or unrelated user data.
-- `aurea-shield-scan`: ClamD identity. May read the database and trust anchor; cannot modify the database.
-- `aurea-shield-db`: shared read group for the database. The updater is the writer; the scanner is a read-only member.
-- `aurea-shield-ipc`: restricted local IPC access for the Aurea Shield broker only. Ordinary desktop applications and user sessions are not members.
+- `_aurea-shield-update`: FreshClam identity. May write and replace database files; cannot access scanner IPC or unrelated user data.
+- `_aurea-shield-scan`: ClamD identity. May read the database and trust anchor; cannot modify the database.
+- `_aurea-shield-broker`: Aurea Shield broker identity; no database membership.
+- `_aurea-shield-db`: shared read group for the database. The updater is the writer; the scanner is a read-only member.
+- `_aurea-shield-ipc`: restricted local IPC group shared by scanner and broker. Ordinary desktop applications and user sessions are not members.
 
-The exact UID/GID allocation is dynamic through Fedora's system-user mechanism; never hard-code numeric IDs. The account definitions must be shipped through `sysusers.d` and the directory lifecycle through `tmpfiles.d`, not ad-hoc shell commands in RPM scriptlets.
+The exact UID/GID allocation is dynamic through systemd's system-user mechanism; numeric IDs are never hard-coded. The RPM now ships `aurea-shield.sysusers.conf` and `aurea-shield.tmpfiles.conf` as `/usr/lib/sysusers.d/aurea-shield.conf` and `/usr/lib/tmpfiles.d/aurea-shield.conf`, respectively. The build script stages these files as RPM sources.
 
-Database directory target:
-- Owner: `aurea-shield-update`.
-- Group: `aurea-shield-db`.
-- Directory mode: setgid and group-readable/writable for updater operations; no access for other users.
+Database directory target, now expressed in tmpfiles metadata:
+- Owner: `_aurea-shield-update`.
+- Group: `_aurea-shield-db`.
+- Directory mode: `2750` (setgid; updater write access; scanner group read/traverse; no access for other users).
 - Files: updater-owned, group-readable, not group-writable by the scanner.
-- Service `UMask`: `0027`, subject to confirming FreshClam's actual file-creation and replacement behavior.
+- Service `UMask`: `0027`, to be applied in the future FreshClam unit and verified against actual atomic replacement behavior.
+
+The runtime socket directory is created as `/run/aurea-shield`, owner `_aurea-shield-scan`, group `_aurea-shield-ipc`, mode `2710`. The scanner can create the socket; the broker can traverse the directory and connect to a socket whose group/mode are set explicitly.
 
 The trust anchor and configuration remain root-owned and non-writable by either service identity. The trust directory is readable by both services. Do not copy the ClamAV trust anchor into the general operating-system CA store.
 
@@ -68,7 +71,7 @@ Before committing account and tmpfiles definitions, verify the Fedora 45 `sysuse
 
 ## 4. Configuration policy
 
-The final `clamd.conf` and `freshclam.conf` must use identical values for:
+The packaged `clamd.conf` and `freshclam.conf` now use identical values for:
 
 ```ini
 DatabaseDirectory /var/lib/aurea-shield/clamav
@@ -78,17 +81,17 @@ FIPSCryptoHashLimits yes
 
 These settings are required in both configurations. Upstream ClamAV 1.5.5 documents that FIPS-like limits require detached `.sign` files for CVD authenticity and disable MD5/SHA-1 for cryptographic trust decisions. This is not a claim that every MD5/SHA-1 calculation is removed from every internal format.
 
-FreshClam policy:
+FreshClam policy, expressed in the packaged configuration:
 - use the official `database.clamav.net` mirror;
 - run in foreground under the dedicated updater identity;
-- use a bounded update cadence and resource limits controlled by AureaOS;
+- check for updates 12 times per day (`Checks 12`); systemd scheduling and resource limits remain controlled by AureaOS;
 - do not configure arbitrary update hooks or shell commands;
 - do not enable daemon self-management outside the AureaOS service lifecycle;
 - preserve the active database when verification or update fails.
 
-ClamD policy:
+ClamD policy, expressed in the packaged configuration:
 - local Unix socket only; no TCP listener;
-- socket accessible only to the Aurea Shield broker identity/group;
+- socket `/run/aurea-shield/clamd.sock`, group `_aurea-shield-ipc`, mode `0660`;
 - run in foreground under the scanner identity;
 - read the shared database and trust anchor but never write them;
 - bounded scan size, recursion, archive and resource limits, aligned with the Rust scan budget;
@@ -126,7 +129,7 @@ The broker must not trust a pathname supplied by an untrusted client without res
 
 ## 7. Service lifecycle and ordering
 
-The RPM currently ships no service units and creates no service accounts or writable database directories. That is intentional.
+The RPM now ships service account definitions, directory metadata and managed ClamD/FreshClam configuration, but no service units. No daemon is enabled or started.
 
 The future AureaOS-owned units must:
 - use `User=` and `Group=` for the dedicated identities;
@@ -142,14 +145,13 @@ Do not write service units until the account/group model, actual FreshClam file 
 
 ## 8. Implementation gates
 
-1. Confirm Fedora 45 `sysusers.d` and `tmpfiles.d` syntax and ownership semantics.
-2. Build the two service identities and database group definitions.
-3. Build root-owned minimal configuration files with identical database, certificate and FIPS-like settings.
-4. Verify FreshClam creates/replaces files with scanner-readable group permissions under the intended UMask; adjust with a safe post-update ownership/permission strategy if necessary.
-5. Verify ClamD local socket ownership and access from the broker identity only.
-6. Add SELinux policy/labels and systemd sandboxing.
-7. Add the updater and scanner units under AureaOS lifecycle control.
-8. Add a narrow authenticated Rust broker adapter and connect it to the existing scan contracts.
-9. Only then add the RPM to the KIWI image profile.
+1. Build and inspect RPM Release 6 with the new sysusers/tmpfiles and managed configuration payload.
+2. Validate actual FreshClam file creation and atomic replacement permissions under the intended UMask; adjust with a safe post-update ownership/permission strategy if necessary.
+3. Verify ClamD local socket ownership and access from the broker identity only.
+4. Complete ELF RUNPATH and shared-library-closure inspection.
+5. Add SELinux policy/labels and systemd sandboxing.
+6. Add the updater and scanner units under AureaOS lifecycle control.
+7. Add a narrow authenticated Rust broker adapter and connect it to the existing scan contracts.
+8. Only then add the RPM to the KIWI image profile.
 
 No service is enabled, no RPM has been installed on the host, and no production scanning/update path is claimed to exist.
