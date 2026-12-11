@@ -201,3 +201,10 @@ AI surfaces follow Aurea Human Interfaces and the active locale; they must not b
 - No silent indexing or upload of the user's home directory.
 - No direct model SDK dependency in the compositor.
 - No AI requirement for boot, login, settings, window management or basic search.
+
+
+## Privileged host identity and provider isolation
+
+Aurea Intelligence Host must be the only AI component authorized to reach the privileged AureaOS capability broker. Its identity is established by OS-managed service isolation, kernel-authenticated local IPC peer credentials and SELinux policy, never by a process name, executable path, client-supplied ID or static secret embedded in a binary. Provider adapters and remote agents are untrusted workers: they receive only bounded host-mediated request/response channels and never receive privileged sockets, descriptors, signing keys, direct system-service permissions or Wallet/credential access.
+
+The broker binds requests to the active user/session, checks exact capability and operation grants, revalidates authorization at execution time and supports immediate revocation. Domain services reject direct provider or ordinary-app requests. There is no network listener, arbitrary command execution or fallback path around the broker. If the required service identity, peer verification or SELinux policy is unavailable, privileged AI integration remains disabled. See [AureaOS AI Privileged Interface Security](AUREA-AI-PRIVILEGED-INTERFACE-SECURITY.md). This is a future implementation contract, not a claim that the protection is already active.
