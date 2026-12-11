@@ -249,6 +249,4 @@ impl WindowManager {
         }
         None
     }
-
-    /// Sets whether a managed window is detached from the workspace tiling tree.
 }
