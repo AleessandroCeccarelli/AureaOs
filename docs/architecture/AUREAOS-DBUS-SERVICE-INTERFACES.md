@@ -171,6 +171,27 @@ The receiving application must still revalidate its current selection,
 target identity, permissions and service availability before acting. Menu
 visibility and the enabled bit are presentation hints, never authorization.
 
+The checked-in introspection contract is
+`Aurea-APIs/aurea-desktop-api/dbus/org.aureaos.Desktop1.ContextMenus1.xml`.
+Its concrete method signature is:
+
+- `PresentContextMenu(i anchor_x, i anchor_y, a(sb) primary_items, a(sa(sb)) sections) -> s request_token`.
+- `DismissContextMenu(s request_token) -> b dismissed`.
+- `ContextMenuCommandSelected(s request_token, s command_id)` signal.
+- `ContextMenuDismissed(s request_token, s reason)` signal.
+
+Each command tuple contains a stable wire command ID and an enabled boolean.
+Each section tuple contains a stable section-kind ID and an ordered array of
+command tuples. Wire IDs are lowercase snake_case derived from the semantic
+Rust variants (for example `delete_to_trash`, `open_terminal_here`,
+`surface_actions`, `text_editing`); they are protocol identifiers, not
+localized labels. The XML signature does not encode the unicast destination:
+the service implementation must set the signal destination to the exact
+unique sender recorded with the request. The service must reject malformed
+UTF-8, unknown IDs, duplicate command IDs across the entire model, empty
+models, more than 15 commands, unbounded arrays/strings and coordinates
+outside the supported range before allocating presentation state.
+
 The wire representation is a versioned D-Bus mapping of the shared Rust
 `ContextMenuModel`, `MenuCommand` and `ContextMenuSectionKind`
 contracts. It must not serialize Rust memory layout or expose compositor
