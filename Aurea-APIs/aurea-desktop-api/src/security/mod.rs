@@ -12,6 +12,7 @@
 mod crypto;
 mod key;
 mod scan;
+mod threat_generation;
 mod threat_intelligence;
 mod threat_lookup;
 
@@ -23,6 +24,10 @@ pub use key::{
     KeyDescriptor, KeyHandle, KeyManagementError, KeyPurpose, KeyScope, KeyState, KeyStore,
 };
 pub use scan::{ScanBudgetError, ScanResourceBudget, ScanTrigger, ScanWorkClass};
+pub use threat_generation::{
+    ThreatIntelGenerationError, ThreatIntelGenerationFreshness, ThreatIntelGenerationSet,
+    ThreatIntelGenerationState, THREAT_INTEL_RETAINED_GENERATIONS_PER_SOURCE,
+};
 pub use threat_intelligence::{
     MAX_THREAT_INTEL_SOURCE_ID_BYTES, ThreatIntelGeneration, ThreatIntelMetadataError,
     ThreatIntelSourceId,
