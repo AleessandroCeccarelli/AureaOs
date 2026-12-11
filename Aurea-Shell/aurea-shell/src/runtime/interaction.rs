@@ -1,0 +1,176 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Aurea Shell
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! interaction responsibilities for the Shell runtime.
+
+use super::*;
+
+    pub fn handle_desktop_interaction(&mut self, interaction: DesktopInteraction) {
+        match interaction {
+            DesktopInteraction::WorkspaceChanged { index } => {
+                self.desktop.workspaces.switch_to(index);
+            }
+            DesktopInteraction::ShowOverview => {
+                self.desktop.panels.show(DesktopPanel::Overview);
+            }
+            DesktopInteraction::ShowAppExpose => {
+                self.desktop.panels.show(DesktopPanel::AppExpose);
+            }
+            DesktopInteraction::ShowSnapLayouts => {
+                self.desktop.panels.show(DesktopPanel::SnapLayouts);
+            }
+            DesktopInteraction::ShowContextMenu { position } => {
+                self.desktop.panels.show_context_menu(position);
+            }
+            DesktopInteraction::SetLocale { ref language_tag } => {
+                let result = self.apply_locale_tag(language_tag);
+                if let Err(error) = &result {
+                    eprintln!("AureaOS: {error}");
+                }
+                self.locale_preference
+                    .complete(language_tag.clone(), result);
+            }
+            DesktopInteraction::OpenSystemSettings => {
+                self.desktop.launcher.close();
+                self.desktop.settings.open();
+                self.desktop.panels.show(DesktopPanel::SystemSettings);
+            }
+            DesktopInteraction::DismissActivePanel => {
+                self.desktop.panels.close();
+            }
+            DesktopInteraction::ToggleLauncher => {
+                self.desktop.toggle_launcher();
+            }
+            DesktopInteraction::ToggleEmojiPicker => {
+                if self.desktop.panels.active() == Some(DesktopPanel::EmojiPicker) {
+                    self.desktop.panels.close();
+                } else {
+                    self.desktop.launcher.close();
+                    self.desktop.panels.show(DesktopPanel::EmojiPicker);
+                }
+            }
+            DesktopInteraction::CommitInputText {
+                ref selection,
+                target,
+            } => {
+                // A queued selection becomes stale when the user dismisses
+                // the picker before the Shell drains the interaction channel.
+                if self.desktop.panels.active() == Some(DesktopPanel::EmojiPicker) {
+                    match TextInsertionRequest::new(selection.glyph()) {
+                        Ok(request) => {
+                            let Some(controller) = self.text_insertion_controller.clone() else {
+                                eprintln!(
+                                    "AureaOS: compositor text insertion service is unavailable"
+                                );
+                                return;
+                            };
+                            if self.pending_text_insertions.len() >= MAX_PENDING_TEXT_INSERTIONS {
+                                eprintln!("AureaOS: too many pending text insertion requests");
+                                return;
+                            }
+                            let glyph = request.text().to_owned();
+                            match controller.submit(request, target) {
+                                Ok(response) => {
+                                    self.pending_text_insertions.push_back((
+                                        glyph,
+                                        Instant::now(),
+                                        response,
+                                    ));
+                                }
+                                Err(outcome) => {
+                                    eprintln!(
+                                        "AureaOS: Emoji Picker text insertion could not be queued: {outcome:?}"
+                                    );
+                                }
+                            }
+                        }
+                        Err(error) => {
+                            eprintln!("AureaOS: invalid text insertion request: {error:?}")
+                        }
+                    }
+                }
+            }
+            DesktopInteraction::ConfirmPowerRequest => {
+                if let Err(error) = self.confirm_pending_power_request() {
+                    eprintln!("AureaOS: power confirmation failed: {error}");
+                }
+            }
+            DesktopInteraction::CancelPowerRequest => {
+                if let Err(error) = self.cancel_pending_power_request() {
+                    eprintln!("AureaOS: power cancellation failed: {error}");
+                }
+            }
+            DesktopInteraction::PowerActionRequested { action } => {
+                self.desktop.dismiss_panels();
+                match self.power_confirmation_handle.as_ref() {
+                    Some(handle) => match handle.request_action(action) {
+                        Ok(request) => {
+                            self.pending_power_request = Some(request);
+                            self.desktop.panels.show(DesktopPanel::PowerConfirmation);
+                        }
+                        Err(error) => {
+                            eprintln!("AureaOS: unable to create {:?} request: {error}", action);
+                        }
+                    },
+                    None => {
+                        eprintln!(
+                            "AureaOS: Power1 is unavailable; {:?} was not executed",
+                            action
+                        );
+                    }
+                }
+            }
+            DesktopInteraction::DismissContextMenu => {
+                self.desktop.panels.close_context_menu();
+            }
+            DesktopInteraction::ContextMenuCommandSelected { command } => {
+                self.desktop.panels.close_context_menu();
+                match command {
+                    aurea_desktop_api::desktop::DesktopContextMenuCommand::OpenDisplaySettings => {
+                        self.desktop
+                            .settings
+                            .open_category(crate::desktop::SettingsCategory::DisplayVideo);
+                        self.desktop.panels.show(DesktopPanel::SystemSettings);
+                    }
+                    aurea_desktop_api::desktop::DesktopContextMenuCommand::OpenPersonalization => {
+                        self.desktop
+                            .settings
+                            .open_category(crate::desktop::SettingsCategory::Appearance);
+                        self.desktop.panels.show(DesktopPanel::SystemSettings);
+                    }
+                    _ => {
+                        // Filesystem commands remain queued for their owning desktop service.
+                    }
+                }
+            }
+            DesktopInteraction::DesktopItemSelected { ref id } => {
+                self.desktop.select_item(id.clone());
+                self.desktop_selection.set_selected_item(Some(id.clone()));
+            }
+            DesktopInteraction::DesktopSelectionCleared => {
+                self.desktop.clear_item_selection();
+                self.desktop_selection.set_selected_item(None);
+            }
+            DesktopInteraction::DesktopItemActivated { .. } => {
+                // Activation is retained for the desktop/file service consumer.
+                // Launching is deliberately not inferred by the shell runtime.
+            }
+        }
+
+        if self.pending_desktop_interactions.len() == MAX_PENDING_DESKTOP_INTERACTIONS {
+            self.pending_desktop_interactions.pop_front();
+        }
+        self.dock_presentation
+            .set_launcher_open(self.desktop.launcher.is_open());
+
+        self.pending_desktop_interactions.push_back(interaction);
+    }
+
+    /// Retrieves the next semantic desktop action received from the compositor.
+    pub fn take_desktop_interaction(&mut self) -> Option<DesktopInteraction> {
+        self.pending_desktop_interactions.pop_front()
+    }
+
+    /// Dispatches an event and executes the resulting runtime command.
