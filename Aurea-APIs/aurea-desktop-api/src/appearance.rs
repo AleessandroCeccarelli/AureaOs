@@ -98,6 +98,15 @@ pub struct MotionStyle {
     pub easing: [f32; 4],
 }
 
+impl MotionStyle {
+    /// Rejects invalid easing coordinates before they enter a frame clock.
+    pub fn is_valid(self) -> bool {
+        self.easing.iter().all(|value| value.is_finite())
+            && (0.0..=1.0).contains(&self.easing[0])
+            && (0.0..=1.0).contains(&self.easing[2])
+    }
+}
+
 impl MotionRole {
     /// Returns the canonical duration and easing token names.
     pub const fn token_names(self) -> (&'static str, &'static str) {
