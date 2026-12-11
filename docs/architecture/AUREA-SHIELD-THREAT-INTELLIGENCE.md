@@ -150,7 +150,32 @@ Di conseguenza, la precedente affermazione secondo cui la firma distaccata `.sig
 L'artefatto ufficiale di produzione attualmente distribuito non è ancora stato scaricato e analizzato in questa sessione. Il comportamento relativo al nome versionato e al fallback è verificato nel codice sorgente; catena signer/intermediate, algoritmo PKCS#7 dell'artefatto corrente e procedura di rotazione/revoca restano da verificare.
 
 
-### Official artifact inspection procedure — reproducible operator workflow (2026-12-11)
+
+### Correction: official database acquisition policy (2026-12-11)
+
+#### English
+
+**Correction to the preceding inspection procedure:** direct scripted downloads of ClamAV signature databases using `curl`, `wget`, or similar tools are explicitly unsupported by Cisco-Talos and may be denied by the CDN with HTTP 403. The earlier suggestion to fetch `daily.cvd` and its `.sign` file directly with `curl` must not be followed. A 403 from that direct request does not, by itself, prove that the user's IP address is blocked; it is consistent with the documented restriction on direct scripted downloads.
+
+The supported acquisition methods are FreshClam or CVDUpdate (`cvdupdate`). Use a current supported ClamAV release and FreshClam's verbose mode when diagnosing CDN access. Do not retry direct downloads, rotate IP addresses, spoof clients, or use alternate mirrors to evade the CDN policy. If a supported client still receives 403, capture its diagnostic output (including any Cloudflare Ray identifier) and follow Cisco-Talos support guidance.
+
+For Aurea Shield research, obtain the CVD and matching detached signature through one of those supported clients, preserving the original files and acquisition metadata. The separate cryptographic inspection must then be performed locally against the isolated official certificate bundle; acquisition authorization and signature verification are distinct checks.
+
+#### Italiano
+
+**Correzione alla procedura di analisi precedente:** il download diretto e automatizzato dei database ClamAV tramite `curl`, `wget` o strumenti analoghi non è supportato esplicitamente da Cisco-Talos e può essere rifiutato dal CDN con HTTP 403. La precedente indicazione di scaricare direttamente `daily.cvd` e il relativo `.sign` tramite `curl` non deve essere seguita. Un 403 ottenuto con quella richiesta diretta, da solo, non dimostra che l'indirizzo IP dell'utente sia bloccato: è compatibile con la restrizione documentata sui download automatizzati diretti.
+
+I metodi di acquisizione supportati sono FreshClam oppure CVDUpdate (`cvdupdate`). Utilizzare una versione corrente e supportata di ClamAV e la modalità verbose di FreshClam per diagnosticare l'accesso al CDN. Non ripetere download diretti, non cambiare IP, non falsificare client e non utilizzare mirror alternativi per aggirare la policy del CDN. Se anche un client supportato riceve 403, conservare l'output diagnostico (incluso l'eventuale identificativo Cloudflare Ray) e seguire le indicazioni di supporto Cisco-Talos.
+
+Per l'analisi di Aurea Shield, acquisire il CVD e la firma distaccata corrispondente tramite uno di questi client supportati, conservando i file originali e i metadati di acquisizione. La successiva analisi crittografica dovrà essere eseguita localmente usando il bundle ufficiale dei certificati in una directory isolata: autorizzazione all'acquisizione e verifica della firma sono controlli distinti.
+
+#### Official policy references
+
+- FreshClam FAQ — HTTP 403/503/1020 and explicitly unsupported scripted curl/wget downloads: https://docs.clamav.net/faq/faq-freshclam.html
+- CVD FAQ — use FreshClam or CVDUpdate, manual downloads discouraged: https://docs.clamav.net/faq/faq-cvd.html
+- Signature management — FreshClam usage: https://docs.clamav.net/manual/Usage/SignatureManagement.html
+
+### Official artifact inspection procedure — supported operator workflow (direct-download correction applied) (2026-12-11)
 
 #### English
 
