@@ -126,13 +126,4 @@ impl WindowManager {
 
         None
     }
-
-    /// Removes destroyed toplevel records and prunes unmapped tab members.
-    ///
-    /// Tab membership is valid only while its toplevel remains mapped. When
-    /// the active member disappears, prefer another visible member; if every
-    /// remaining member is minimized, retain the first live member as the
-    /// group's stable selection until one is restored.
-    ///
-    /// Returns whether window or tab-group state changed.
 }
