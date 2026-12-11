@@ -135,18 +135,6 @@ Target modules and current boundaries:
 
 Do not create all crates up front. Start with contracts and one real event source, then add a component only when its boundary and consumer are proven.
 
-<!-- Planned module list retained below for sequencing. -->
-Target modules, not yet implemented:
-
-- `aurea-security`: cryptographic and key-provider adapters; no detection policy or UI.
-- `aurea-shield-core`: normalized security events, correlation, severity/confidence model and deterministic response planning.
-- `aurea-shield-platform`: Fedora/Linux adapters for audit, process identity, SELinux state, systemd and supported kernel security facilities.
-- `aurea-shield-policy`: signed, versioned policy loading, validation and profile selection.
-- `aurea-shield-response`: narrow, authenticated containment actions with authorization and rollback/recovery contracts.
-- Shell Security Center: trusted presentation and administrator workflows; UI never grants itself authority.
-
-Do not create all crates up front. Start with contracts and one real event source, then add a component only when its boundary and consumer are proven.
-
 ### Linux enforcement layers
 
 - SELinux enforcing remains the mandatory MAC baseline.
