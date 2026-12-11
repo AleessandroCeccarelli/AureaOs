@@ -173,6 +173,7 @@ impl IconProvider for ApplicationIconRegistry {
             asset_key: asset_key.to_owned(),
             variant: IconVariant::Default,
             appearance_variant,
+            presentation_mode: appearance.presentation_mode,
             logical_size,
             application_treatment: ApplicationMarkTreatment::OriginalTransparentArtwork,
             container: IconContainer::None,
