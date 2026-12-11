@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! queries operations for the compositor window manager.
+
+use super::*;
+
+impl WindowManager {
+    pub fn window_count(&self) -> usize {
+        self.toplevels
+            .iter()
+            .filter(|toplevel| toplevel.surface.alive())
+            .count()
+    }
+
+    /// Returns the number of currently mapped toplevels.
+    pub fn mapped_window_count(&self) -> usize {
+        self.toplevels
+            .iter()
+            .filter(|toplevel| toplevel.surface.alive() && toplevel.mapped)
+            .count()
+    }
+
+    /// Returns the alive, mapped toplevels on the active workspace.
+    ///
+    /// Windows on inactive workspaces remain managed but are excluded from
+    /// operations that select a visible window, such as initial placement.
+    pub fn mapped_toplevels(&self) -> impl Iterator<Item = &ToplevelSurface> {
+        self.toplevels
+            .iter()
+            .filter(|toplevel| {
+                toplevel.surface.alive()
+                    && toplevel.mapped
+                    && toplevel.workspace == self.active_workspace
+                    && !toplevel.minimized
+            })
+            .map(|toplevel| &toplevel.surface)
+    }
+
+    /// Returns mapped toplevels and their logical positions in registration order.
+    pub(crate) fn mapped_toplevels_with_location(
+        &self,
+    ) -> impl Iterator<Item = (&ToplevelSurface, Point<i32, smithay::utils::Logical>)> {
+        self.toplevels
+            .iter()
+            .filter(|toplevel| {
+                toplevel.surface.alive()
+                    && toplevel.mapped
+                    && toplevel.workspace == self.active_workspace
+                    && !toplevel.minimized
+            })
+            .map(|toplevel| (&toplevel.surface, toplevel.location))
+    }
+
+    /// Returns only the visible toplevel from each tab group for composition.
+    /// The complete mapped list remains available to focus and Exposé logic.
+    pub(crate) fn visible_toplevels_with_location(
+        &self,
+    ) -> impl Iterator<Item = (&ToplevelSurface, Point<i32, smithay::utils::Logical>)> {
+        self.mapped_toplevels_with_location()
+            .filter(|(surface, _)| self.is_active_tab_member(surface.wl_surface()))
+    }
+
+    /// Reports whether the topmost mapped window on the active workspace is fullscreen.
+    pub(crate) fn active_window_is_fullscreen(&self) -> bool {
+        use smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel;
+
+        self.visible_toplevels_with_location()
+            .last()
+            .is_some_and(|(surface, _)| {
+                surface
+                    .current_state()
+                    .states
+                    .contains(xdg_toplevel::State::Fullscreen)
+            })
+    }
+
+    /// Returns the topmost mapped toplevel on the active workspace.
+    pub(crate) fn active_workspace_surface(&self) -> Option<WlSurface> {
+        self.toplevels
+            .iter()
+            .rev()
+            .find(|toplevel| {
+                toplevel.surface.alive()
+                    && toplevel.mapped
+                    && toplevel.workspace == self.active_workspace
+                    && !toplevel.minimized
+                    && self.is_active_tab_member(toplevel.surface.wl_surface())
+            })
+            .map(|toplevel| toplevel.surface.wl_surface().clone())
+    }
+}
+}
