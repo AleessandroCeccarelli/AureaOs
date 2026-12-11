@@ -7,6 +7,7 @@
 
 use super::*;
 
+impl ShellRuntime {
     pub fn set_trash_contents(&mut self, state: crate::desktop::TrashContentsState) {
         self.desktop.set_trash_contents(state);
     }
