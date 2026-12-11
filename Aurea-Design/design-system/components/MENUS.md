@@ -58,6 +58,28 @@ Support pointer hover, keyboard focus, pressed, checked and disabled states. Arr
 
 Context menus appear near the pointer when possible and expose actions relevant to the clicked object or surface.
 
+## Application-owned context requests
+
+A right-click inside an application surface belongs to the focused application,
+not to the desktop background menu. The application (or its framework adapter)
+must build a `ContextMenuModel` from its current selection, focused control,
+service availability and permissions, then present it through the shared menu
+presentation contract. The compositor must not inspect arbitrary client text,
+file selections or private application state to guess which commands apply.
+
+Use the supplied constructors (`for_text`, `for_file_item`,
+`for_archive_item`, `for_volume`, `for_folder_background`) when their
+capability model matches; otherwise construct a model from explicit
+`MenuCommandItem` values and named sections. Disabled commands are
+discoverability hints only. The owning service must revalidate the target,
+permissions and current capability when a command is invoked.
+
+The desktop background menu is shell-owned and uses
+`ContextMenuModel::for_desktop_background`. It must not be reused for a file
+manager selection or an application text field. Applications that do not yet
+integrate the shared request/presentation path continue to own their own
+Wayland popup and must not be intercepted by the compositor.
+
 ## Themes and accessibility
 
 Use shared menu surface, border, shadow, typography and focus tokens. Expose menu roles, item names, checked state and shortcuts to assistive technology. Maintain readable contrast in both themes and support reduced transparency.
