@@ -5,8 +5,8 @@
 
 //! Desktop appearance mode and canonical desktop surface colors.
 
-use aurea_desktop_api::appearance::ColorScheme;
-use aurea_human_interfaces::{RgbaColor, SemanticColorRole, resolve_color};
+use aurea_desktop_api::appearance::{ColorScheme, SemanticColorRole};
+use aurea_human_interfaces::{RgbaColor, resolve_color};
 
 /// Appearance mode used by the compositor desktop surface.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
