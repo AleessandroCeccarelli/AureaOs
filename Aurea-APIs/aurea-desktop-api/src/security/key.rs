@@ -10,12 +10,13 @@
 
 /// Stable purpose label used for key separation and policy enforcement.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[repr(u8)]
 pub enum KeyPurpose {
-    ApplicationData,
-    ClipboardHistory,
-    CredentialVault,
-    ServiceIdentity,
-    SecurityAudit,
+    ApplicationData = 1,
+    ClipboardHistory = 2,
+    CredentialVault = 3,
+    ServiceIdentity = 4,
+    SecurityAudit = 5,
 }
 
 /// Ownership boundary for a key. Values are identifiers, never credentials.
