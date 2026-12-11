@@ -5,6 +5,8 @@
 
 //! Technology-independent Dock presentation data shared by the shell and compositor.
 
+use crate::appearance::MotionStyle;
+
 /// User-selected policy controlling when the Dock is visible.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum DockPresentationMode {
@@ -277,6 +279,8 @@ struct LauncherTransition {
     from: f32,
     to: f32,
     started: std::time::Instant,
+    duration: std::time::Duration,
+    easing: [f32; 4],
 }
 
 impl Default for LauncherTransition {
@@ -285,28 +289,62 @@ impl Default for LauncherTransition {
             from: 0.0,
             to: 0.0,
             started: std::time::Instant::now(),
+            duration: std::time::Duration::ZERO,
+            easing: [0.2, 0.0, 0.0, 1.0],
         }
     }
 }
 
 impl LauncherTransition {
-    const DURATION: std::time::Duration = std::time::Duration::from_millis(220);
-
     fn sample(self, now: std::time::Instant) -> LauncherPresentation {
-        let elapsed = now.saturating_duration_since(self.started);
-        let linear = (elapsed.as_secs_f32() / Self::DURATION.as_secs_f32()).clamp(0.0, 1.0);
-        let eased = if self.to >= self.from {
-            1.0 - (1.0 - linear).powi(3)
+        let linear = if self.duration.is_zero() {
+            1.0
         } else {
-            linear.powi(3)
+            (now.saturating_duration_since(self.started).as_secs_f32()
+                / self.duration.as_secs_f32())
+            .clamp(0.0, 1.0)
         };
+        let eased = sample_cubic_bezier(linear, self.easing);
         let progress = (self.from + (self.to - self.from) * eased).clamp(0.0, 1.0);
-        let active = linear < 1.0 && (self.to - self.from).abs() > f32::EPSILON;
+        let active = !self.duration.is_zero() && linear < 1.0
+            && (self.to - self.from).abs() > f32::EPSILON;
         LauncherPresentation {
             progress,
             visible: progress > 0.001 || self.to > 0.0,
             active,
         }
+    }
+
+    fn set_open(
+        &mut self,
+        open: bool,
+        now: std::time::Instant,
+        entrance: MotionStyle,
+        exit: MotionStyle,
+    ) {
+        let current = self.sample(now).progress;
+        let target = if open { 1.0 } else { 0.0 };
+        if (current - target).abs() <= f32::EPSILON {
+            *self = Self {
+                from: target,
+                to: target,
+                started: now,
+                duration: std::time::Duration::ZERO,
+                easing: if open { entrance.easing } else { exit.easing },
+            };
+            return;
+        }
+        if (self.to - target).abs() <= f32::EPSILON && self.sample(now).active {
+            return;
+        }
+        let motion = if open { entrance } else { exit };
+        *self = Self {
+            from: current,
+            to: target,
+            started: now,
+            duration: std::time::Duration::from_millis(u64::from(motion.duration_ms)),
+            easing: motion.easing,
+        };
     }
 }
 
@@ -329,6 +367,7 @@ struct DockTransition {
     to: f32,
     started: std::time::Instant,
     duration: std::time::Duration,
+    easing: [f32; 4],
 }
 
 impl Default for DockTransition {
@@ -338,13 +377,12 @@ impl Default for DockTransition {
             to: 1.0,
             started: std::time::Instant::now(),
             duration: std::time::Duration::ZERO,
+            easing: [0.2, 0.0, 0.0, 1.0],
         }
     }
 }
 
 impl DockTransition {
-    const REVEAL: std::time::Duration = std::time::Duration::from_millis(190);
-    const RETRACT: std::time::Duration = std::time::Duration::from_millis(170);
     const DISTANCE: f32 = 10.0;
 
     fn sample(self, now: std::time::Instant) -> DockMotionPresentation {
@@ -355,11 +393,7 @@ impl DockTransition {
                 / self.duration.as_secs_f32())
             .clamp(0.0, 1.0)
         };
-        let eased = if self.to >= self.from {
-            1.0 - (1.0 - linear).powi(3)
-        } else {
-            linear.powi(3)
-        };
+        let eased = sample_cubic_bezier(linear, self.easing);
         let progress = (self.from + (self.to - self.from) * eased).clamp(0.0, 1.0);
         let active = !self.duration.is_zero() && linear < 1.0;
         DockMotionPresentation {
@@ -370,7 +404,13 @@ impl DockTransition {
         }
     }
 
-    fn set_visible(&mut self, visible: bool, now: std::time::Instant) {
+    fn set_visible(
+        &mut self,
+        visible: bool,
+        now: std::time::Instant,
+        entrance: MotionStyle,
+        exit: MotionStyle,
+    ) {
         let current = self.sample(now).progress;
         let target = if visible { 1.0 } else { 0.0 };
         if (current - target).abs() <= f32::EPSILON {
@@ -379,19 +419,60 @@ impl DockTransition {
                 to: target,
                 started: now,
                 duration: std::time::Duration::ZERO,
+                easing: if visible { entrance.easing } else { exit.easing },
             };
             return;
         }
         if (self.to - target).abs() <= f32::EPSILON && self.sample(now).active {
             return;
         }
+        let motion = if visible { entrance } else { exit };
         *self = Self {
             from: current,
             to: target,
             started: now,
-            duration: if visible { Self::REVEAL } else { Self::RETRACT },
+            duration: std::time::Duration::from_millis(u64::from(motion.duration_ms)),
+            easing: motion.easing,
         };
     }
+}
+
+#[derive(Debug, Clone, Copy)]
+struct MotionPolicy {
+    entrance: MotionStyle,
+    exit: MotionStyle,
+}
+
+impl Default for MotionPolicy {
+    fn default() -> Self {
+        // Bootstrap values are replaced by the Shell's resolved Human Interfaces
+        // motion policy during runtime construction.
+        Self {
+            entrance: MotionStyle { duration_ms: 220, easing: [0.1, 0.9, 0.2, 1.0] },
+            exit: MotionStyle { duration_ms: 120, easing: [0.7, 0.0, 1.0, 0.5] },
+        }
+    }
+}
+
+fn sample_cubic_bezier(progress: f32, curve: [f32; 4]) -> f32 {
+    let [x1, y1, x2, y2] = curve;
+    let coordinate = |t: f32, first: f32, second: f32| {
+        let inverse = 1.0 - t;
+        3.0 * inverse * inverse * t * first
+            + 3.0 * inverse * t * t * second
+            + t * t * t
+    };
+    let mut low = 0.0_f32;
+    let mut high = 1.0_f32;
+    for _ in 0..16 {
+        let midpoint = (low + high) * 0.5;
+        if coordinate(midpoint, x1, x2) < progress {
+            low = midpoint;
+        } else {
+            high = midpoint;
+        }
+    }
+    coordinate((low + high) * 0.5, y1, y2).clamp(0.0, 1.0)
 }
 
 /// Thread-safe shell-to-compositor channel for live Dock and Launcher presentation.
@@ -400,11 +481,24 @@ pub struct DockPresentationController {
     style: std::sync::Arc<std::sync::RwLock<DockPresentationStyle>>,
     launcher: std::sync::Arc<std::sync::Mutex<LauncherTransition>>,
     dock: std::sync::Arc<std::sync::Mutex<DockTransition>>,
+    motion: std::sync::Arc<std::sync::RwLock<MotionPolicy>>,
 }
 
 impl DockPresentationController {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Publishes the resolved system entrance and exit motion to both surfaces.
+    ///
+    /// Invalid easing values are rejected before the render clock can consume them.
+    pub fn set_motion_policy(&self, entrance: MotionStyle, exit: MotionStyle) -> bool {
+        if !entrance.is_valid() || !exit.is_valid() {
+            return false;
+        }
+        *self.motion.write().unwrap_or_else(std::sync::PoisonError::into_inner) =
+            MotionPolicy { entrance, exit };
+        true
     }
 
     pub fn set_style(&self, style: DockPresentationStyle) -> bool {
@@ -431,10 +525,11 @@ impl DockPresentationController {
     }
 
     fn set_dock_visible_at(&self, visible: bool, now: std::time::Instant) {
+        let motion = *self.motion.read().unwrap_or_else(std::sync::PoisonError::into_inner);
         self.dock
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .set_visible(visible, now);
+            .set_visible(visible, now, motion.entrance, motion.exit);
     }
 
     /// Returns the sampled Dock transition for one compositor frame.
@@ -447,26 +542,11 @@ impl DockPresentationController {
 
     /// Changes Launcher visibility, preserving the sampled position on reversal.
     pub fn set_launcher_open(&self, open: bool) {
-        let mut transition = self
-            .launcher
+        let motion = *self.motion.read().unwrap_or_else(std::sync::PoisonError::into_inner);
+        self.launcher
             .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let now = std::time::Instant::now();
-        let current = transition.sample(now).progress;
-        let target = if open { 1.0 } else { 0.0 };
-        if (current - target).abs() <= f32::EPSILON {
-            *transition = LauncherTransition {
-                from: target,
-                to: target,
-                started: now,
-            };
-        } else if (transition.to - target).abs() > f32::EPSILON {
-            *transition = LauncherTransition {
-                from: current,
-                to: target,
-                started: now,
-            };
-        }
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .set_open(open, std::time::Instant::now(), motion.entrance, motion.exit);
     }
 
     /// Returns a monotonic animation snapshot for the compositor render loop.
