@@ -22,12 +22,12 @@ use aurea_desktop_api::{
     },
     desktop_interaction::PowerAction,
 };
+use crate::render::text::draw_ui_text;
 use aurea_human_interfaces::{
     ElevationRole, MaterialRole,
     localization::{Locale, SettingsText},
     resolve_color, resolve_material, resolve_shadow,
 };
-use crate::render::text::draw_ui_text;
 
 mod desktop_items;
 mod desktop_overlays;
