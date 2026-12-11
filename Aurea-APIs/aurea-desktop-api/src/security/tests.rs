@@ -161,12 +161,10 @@ fn scan_resource_budget_preserves_policy_limits() {
 
 #[test]
 fn threat_intelligence_source_ids_are_bounded_and_canonical() {
-    use super::{MAX_THREAT_INTEL_SOURCE_ID_BYTES, ThreatIntelMetadataError, ThreatIntelSourceId};
+    use super::{ThreatIntelMetadataError, ThreatIntelSourceId, MAX_THREAT_INTEL_SOURCE_ID_BYTES};
 
     assert_eq!(
-        ThreatIntelSourceId::new("clamav.talos")
-            .expect("valid source")
-            .as_str(),
+        ThreatIntelSourceId::new("clamav.talos").expect("valid source").as_str(),
         "clamav.talos"
     );
     assert_eq!(
