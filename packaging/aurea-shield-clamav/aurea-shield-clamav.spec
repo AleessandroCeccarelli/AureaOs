@@ -13,7 +13,7 @@
 
 Name:           aurea-shield-clamav
 Version:        %{clamav_version}
-Release:        6%{?dist}
+Release:        7%{?dist}
 Summary:        Isolated ClamAV engine for Aurea Shield
 License:        GPL-2.0-or-later AND MIT
 URL:            https://www.clamav.net/
@@ -23,6 +23,9 @@ Source2:        clamd.conf
 Source3:        freshclam.conf
 Source4:        aurea-shield.sysusers.conf
 Source5:        aurea-shield.tmpfiles.conf
+Source6:        aurea-shield-clamd.service
+Source7:        aurea-shield-freshclam.service
+Source8:        aurea-shield-freshclam.timer
 
 %description
 ClamAV 1.5.5 built as a private, versioned runtime for Aurea Shield.
@@ -31,8 +34,8 @@ libexec directory and do not replace Fedora's ClamAV packages or command
 names. JSON-C is built as a private static build dependency and linked
 into libclamav to avoid exporting conflicting JSON symbols to consumers.
 This package provides the isolated engine, managed ClamD/FreshClam configurations,
-service identities and filesystem layout. AureaOS-owned service units and the
-Rust broker lifecycle are integrated separately.
+service identities, filesystem layout and hardened systemd units. The AureaOS
+Rust broker lifecycle and service activation policy are integrated separately.
 
 %prep
 %autosetup -n clamav-%{version}
@@ -76,8 +79,7 @@ cmake --install %{_builddir}/json-c-build
 %cmake_install
 
 # This package is the isolated runtime, not a development or documentation
-# package. Do not ship upstream service units: Aurea Shield will own its
-# service identity, sandboxing, updater and activation policy separately.
+# package. Replace upstream units with Aurea Shield-owned hardened units.
 rm -rf %{buildroot}%{clamav_prefix}/include
 rm -rf %{buildroot}%{clamav_prefix}/share
 rm -f %{buildroot}%{clamav_prefix}/bin/clamav-config
@@ -102,6 +104,9 @@ install -Dpm 0644 %{SOURCE2} %{buildroot}/etc/aurea-shield/clamav/clamd.conf
 install -Dpm 0644 %{SOURCE3} %{buildroot}/etc/aurea-shield/clamav/freshclam.conf
 install -Dpm 0644 %{SOURCE4} %{buildroot}/usr/lib/sysusers.d/aurea-shield.conf
 install -Dpm 0644 %{SOURCE5} %{buildroot}/usr/lib/tmpfiles.d/aurea-shield.conf
+install -Dpm 0644 %{SOURCE6} %{buildroot}%{_unitdir}/aurea-shield-clamd.service
+install -Dpm 0644 %{SOURCE7} %{buildroot}%{_unitdir}/aurea-shield-freshclam.service
+install -Dpm 0644 %{SOURCE8} %{buildroot}%{_unitdir}/aurea-shield-freshclam.timer
 
 # Static archives are build/development artifacts; only the shared runtime
 # libraries belong in this package.
@@ -121,9 +126,14 @@ install -Dpm 0644 %{_builddir}/json-c-%{jsonc_version}/COPYING \
 %config(noreplace) /etc/aurea-shield/clamav/freshclam.conf
 /usr/lib/sysusers.d/aurea-shield.conf
 /usr/lib/tmpfiles.d/aurea-shield.conf
+%{_unitdir}/aurea-shield-clamd.service
+%{_unitdir}/aurea-shield-freshclam.service
+%{_unitdir}/aurea-shield-freshclam.timer
 %{_datadir}/aurea-shield/clamav/certs/
 
 %changelog
+* Fri Dec 11 2026 AureaOS Project <security@aureaos.invalid> - 1.5.5-7
+- Add isolated ClamD and FreshClam systemd units and periodic update timer.
 * Fri Dec 11 2026 AureaOS Project <security@aureaos.invalid> - 1.5.5-6
 - Add isolated service identities, tmpfiles ownership and managed ClamD/FreshClam configuration.
 * Fri Dec 11 2026 AureaOS Project <security@aureaos.invalid> - 1.5.5-5
