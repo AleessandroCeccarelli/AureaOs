@@ -28,7 +28,7 @@ impl ThreatIntelSourceId {
             && bytes[0].is_ascii_alphanumeric()
             && bytes
                 .iter()
-                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.'));
+                .all(|byte| byte.is_ascii_alphanumeric() || matches!(*byte, b'-' | b'_' | b'.'));
 
         if !valid {
             return Err(ThreatIntelMetadataError::InvalidSourceId);
