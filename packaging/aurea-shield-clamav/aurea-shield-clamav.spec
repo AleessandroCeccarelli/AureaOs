@@ -6,7 +6,7 @@
 
 Name:           aurea-shield-clamav
 Version:        %{clamav_version}
-Release:        2%{?dist}
+Release:        3%{?dist}
 Summary:        Isolated ClamAV engine for Aurea Shield
 License:        GPL-2.0-or-later AND MIT
 URL:            https://www.clamav.net/
@@ -31,10 +31,10 @@ BuildRequires:  pkgconf-pkg-config
 
 %description
 ClamAV 1.5.5 built as a private, versioned runtime for Aurea Shield.
-All executables and libraries are installed below a dedicated libexec
-directory and do not replace Fedora's ClamAV packages or command names.
-JSON-C is built as a private static build dependency and linked into
-libclamav to avoid exporting conflicting JSON symbols to consumers.
+All executables and shared libraries are installed below a dedicated
+libexec directory and do not replace Fedora's ClamAV packages or command
+names. JSON-C is built as a private static build dependency and linked
+into libclamav to avoid exporting conflicting JSON symbols to consumers.
 This package provides the engine and upstream command-line utilities only.
 It does not enable a scanner daemon or an automatic database updater.
 
@@ -78,6 +78,24 @@ cmake --install %{_builddir}/json-c-build
 
 %install
 %cmake_install
+
+# This package is the isolated runtime, not a development or documentation
+# package. Do not ship upstream service units: Aurea Shield will own its
+# service identity, sandboxing, updater and activation policy separately.
+rm -rf %{buildroot}%{clamav_prefix}/include
+rm -rf %{buildroot}%{clamav_prefix}/share
+rm -f %{buildroot}%{_unitdir}/clamav-clamonacc.service
+rm -f %{buildroot}%{_unitdir}/clamav-daemon.service
+rm -f %{buildroot}%{_unitdir}/clamav-daemon.socket
+rm -f %{buildroot}%{_unitdir}/clamav-freshclam-once.service
+rm -f %{buildroot}%{_unitdir}/clamav-freshclam-once.timer
+rm -f %{buildroot}%{_unitdir}/clamav-freshclam.service
+rmdir --ignore-fail-on-non-empty %{buildroot}%{_unitdir} 2>/dev/null || :
+
+# Static archives are build/development artifacts; only the shared runtime
+# libraries belong in this package.
+rm -f %{buildroot}%{clamav_prefix}/lib64/*.a
+
 install -Dpm 0644 %{_builddir}/json-c-%{jsonc_version}/COPYING \
     %{buildroot}%{_licensedir}/%{name}/json-c-COPYING
 
@@ -91,6 +109,8 @@ install -Dpm 0644 %{_builddir}/json-c-%{jsonc_version}/COPYING \
 %{_datadir}/aurea-shield/clamav/certs/
 
 %changelog
+* Fri Dec 11 2026 AureaOS Project <security@aureaos.invalid> - 1.5.5-3
+- Restrict payload to runtime binaries, shared libraries, config and CVD trust.
 * Fri Dec 11 2026 AureaOS Project <security@aureaos.invalid> - 1.5.5-2
 - Build private static PIC json-c to avoid JSON symbol collisions.
 * Fri Dec 11 2026 AureaOS Project <security@aureaos.invalid> - 1.5.5-1
