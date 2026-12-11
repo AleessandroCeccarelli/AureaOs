@@ -13,7 +13,7 @@
 
 Name:           aurea-shield-clamav
 Version:        %{clamav_version}
-Release:        7%{?dist}
+Release:        8%{?dist}
 Summary:        Isolated ClamAV engine for Aurea Shield
 License:        GPL-2.0-or-later AND MIT
 URL:            https://www.clamav.net/
@@ -132,6 +132,8 @@ install -Dpm 0644 %{_builddir}/json-c-%{jsonc_version}/COPYING \
 %{_datadir}/aurea-shield/clamav/certs/
 
 %changelog
+* Fri Dec 11 2026 AureaOS Project <security@aureaos.invalid> - 1.5.5-8
+- Let systemd timer own the FreshClam update cadence.
 * Fri Dec 11 2026 AureaOS Project <security@aureaos.invalid> - 1.5.5-7
 - Add isolated ClamD and FreshClam systemd units and periodic update timer.
 * Fri Dec 11 2026 AureaOS Project <security@aureaos.invalid> - 1.5.5-6
