@@ -60,3 +60,20 @@
 | `drm/output_registry/lifecycle.rs` | Presenter removal, device teardown, disable and clear. |
 
 Do not duplicate the presenter map or staged-transaction flags in another manager. The registry modules are implementation facets of one owner.
+
+## Render scene and surface composition
+
+`Aurea-Platform/aurea-compositor/src/render.rs` remains the render-scene composition root: it owns the immutable `RenderScene` snapshot, its presentation state and the builder/accessor API. Surface-tree traversal and renderer-facing extraction live in `render/surface_composition.rs`.
+
+| Module | Responsibility |
+|---|---|
+| `render/surface_composition.rs` | Wayland surface-tree hit testing, Smithay render-element generation, surface identity collection, SHM/DMA-BUF snapshots and authoritative cross-buffer stacking order. |
+| `render/surface_tree.rs` | Surface-tree traversal and per-surface snapshot collection. |
+| `render/shm_buffer.rs` | Validated SHM buffer snapshots and bounded image operations. |
+| `render/shm_surface.rs` | SHM surface buffer access and lifecycle. |
+| `render/dmabuf_layout.rs` | DMA-BUF plane/layout validation and normalization. |
+| `render/geometry.rs` | Output-independent render geometry calculations. |
+| `render/cursor.rs` | Named cursor placement geometry. |
+| `render/text.rs` | Render-time text shaping and raster preparation. |
+
+The scene snapshot remains the single source of truth for a frame. The extraction module may read it, but must not create another scene owner or reorder SHM and DMA-BUF surfaces independently.
