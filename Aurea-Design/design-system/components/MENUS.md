@@ -91,11 +91,9 @@ separators and the primary command strip without reinterpreting command names.
 assigns one horizontal hit cell per primary action, followed by full-width
 secondary rows. It preserves section identity in each row's
 `DesktopContextMenuRegion`, inserts vertical spacing between groups, and
-retains explicit Enabled/Disabled state. The compatibility
-`at_with_items` entry point still produces a flat legacy layout. Disabled rows
+retains explicit Enabled/Disabled state. The explicit `at_with_items` entry point remains available for deliberately flat legacy layouts. Disabled rows
 remain present for discoverability but cannot produce an activation from
-pointer hit testing. The compositor must switch to `at_with_model` before the
-new visual grouping appears on screen.
+pointer hit testing. The desktop-background constructor now uses the structured model directly. File, text-selection, archive and volume producers still need to supply their own capability-aware models before those richer layouts can appear on screen.
 
 The current DRM artwork presenter now understands the row region: primary
 action glyphs are centered inside their horizontal hit cells, while secondary
@@ -107,9 +105,7 @@ themes and supported output scales. Command-specific labels are now centralized 
 
 The compositor-to-Shell interaction now carries the shared `MenuCommand`
 identity directly. It no longer translates through a desktop-only command enum.
-The compatibility `at` constructor still provides the four existing desktop
-background actions; selection-aware menu composition and localized dynamic row
-rendering remain separate integration work. The Shell closes the transient menu
+The `at` constructor preserves the four existing desktop-background actions through a structured SurfaceActions section. Selection-aware menu composition for file, text, archive and volume contexts remains separate integration work. The Shell closes the transient menu
 and forwards commands to their owning service; this handoff alone does not
 execute filesystem operations or imply that a service is connected.
 
