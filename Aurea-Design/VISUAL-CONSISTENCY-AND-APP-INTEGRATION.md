@@ -7,11 +7,15 @@
 
 ## Product rule
 
-**One operating system, one visual language, many application identities.**
+**Windows 11 aesthetics. macOS coherence. AureaOS identity.**
 
 AureaOS must look, feel and behave as one product from login to shutdown. The desktop, launcher, dock, windows, menus, dialogs, settings, notifications and every first-party application share the same visual grammar and interaction rules. Application identity comes from its purpose, content and approved iconography—not from inventing a separate palette, geometry, typography or control language.
 
-The primary visual reference is Windows 11 continuity, translated into original AureaOS design: neutral Light/Dark foundations, familiar blue interactive accent, rounded geometry, restrained gradients, soft layered shadows, subtle borders, carefully controlled translucent materials and short polished transitions. KDE may inform selected desktop functions; macOS may inform selected workflow refinements. Neither creates a competing visual identity.
+**Windows 11 defines the aesthetics.** Translate its recognizable visual grammar into original AureaOS design: neutral Light/Dark foundations, familiar blue interactive accent, rounded geometry, restrained gradients, soft layered shadows, subtle borders, carefully controlled translucent Mica/Acrylic-like materials, Fluent-inspired controls and short polished transitions.
+
+**macOS defines the coherence and integration benchmark.** The desktop and every first-party application must feel and behave as one product through shared components, common interaction rules, consistent application chrome, unified preferences, coordinated notifications, shared system capabilities and deep OS/application integration. Each system capability has one authoritative provider and one public contract; apps consume it rather than creating private duplicates. This is an architectural requirement, not merely a workflow or notification influence.
+
+KDE Plasma may inform selected functional choices such as dock behavior and workspace flexibility, without introducing a competing visual language. AureaOS owns its identity, symbols, typography and implementation.
 
 This is a product requirement, not merely a recommendation for new screens.
 
