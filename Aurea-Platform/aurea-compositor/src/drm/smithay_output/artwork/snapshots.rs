@@ -383,10 +383,15 @@ pub(super) fn overview_panel_snapshot(
 ) -> Result<ShmBufferSnapshot, String> {
     const WIDTH: usize = 256;
     const HEIGHT: usize = 160;
-    let material = if panel == DesktopPanelKind::SnapLayouts {
-        MaterialRole::SnapBar
-    } else {
-        MaterialRole::FloatingAcrylic
+    let material = match panel {
+        DesktopPanelKind::SnapLayouts => MaterialRole::SnapBar,
+        DesktopPanelKind::SystemSettings | DesktopPanelKind::PowerConfirmation => {
+            MaterialRole::WindowMica
+        }
+        DesktopPanelKind::Overview
+        | DesktopPanelKind::AppExpose
+        | DesktopPanelKind::EmojiPicker
+        | DesktopPanelKind::ContextMenu => MaterialRole::FloatingAcrylic,
     };
     let background = material_rgba(theme, material);
     let primary_text = semantic_rgb(theme, SemanticColorRole::PrimaryText);
