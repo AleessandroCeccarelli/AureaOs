@@ -9,8 +9,8 @@
 //! This adapter never creates, persists, derives, or exports master keys.
 
 use aurea_desktop_api::security::{
-    AeadProvider, CryptoError, EncryptedPayload, EncryptionAlgorithm, EncryptionContext,
-    KeyHandle, MAX_ENCRYPTED_PAYLOAD_BYTES,
+    AeadProvider, CryptoError, EncryptedPayload, EncryptionAlgorithm, EncryptionContext, KeyHandle,
+    MAX_ENCRYPTED_PAYLOAD_BYTES,
 };
 use chacha20poly1305::{
     XChaCha20Poly1305, XNonce,

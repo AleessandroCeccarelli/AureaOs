@@ -6,8 +6,7 @@
 use std::sync::Arc;
 
 use aurea_desktop_api::security::{
-    AeadProvider, CryptoError, EncryptedPayload, EncryptionContext, KeyHandle, KeyPurpose,
-    KeyScope,
+    AeadProvider, CryptoError, EncryptedPayload, EncryptionContext, KeyHandle, KeyPurpose, KeyScope,
 };
 use zeroize::Zeroizing;
 
