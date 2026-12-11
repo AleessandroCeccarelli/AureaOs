@@ -32,6 +32,8 @@ pub enum ApplicationCapability {
     /// Allow a request to be sent to a configured remote AI provider.
     /// Separate from inference so local processing can remain available without it.
     AiRemoteProcessing,
+    /// Allow this app to publish typed actions for Aurea Intelligence discovery.
+    AiActionProvider,
 }
 
 /// Lifetime requested for a user-approved permission grant.
