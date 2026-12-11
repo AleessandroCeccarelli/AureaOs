@@ -7,6 +7,7 @@
 
 use super::*;
 
+impl ShellRuntime {
     pub(crate) fn attach_clipboard_service(&mut self, service: Arc<ClipboardService>) {
         self.clipboard_service = Some(service);
     }
@@ -61,5 +62,4 @@ use super::*;
             write,
         )
     }
-
-    /// Shares the process-wide text provider with this Shell runtime.
+}
