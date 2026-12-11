@@ -6,7 +6,7 @@ Version: 1
 
 ## Purpose and design boundary
 
-AAIB is AureaOS's small, open, documented metadata format for application identity artwork. It is not a replacement for Linux image formats or Desktop Entry files. Artwork remains standard SVG; standard PNG exports may be supplied for desktop environments that do not consume SVG. AureaOS-specific metadata describes the approved Light/Dark artwork pair and the relationship between the assets.
+AAIB is AureaOS's small, open, documented, optional metadata format for application identity artwork. It is mandatory for AureaOS first-party applications and voluntary for third-party applications. It is not a replacement for Linux image formats or Desktop Entry files. Artwork remains standard SVG; standard PNG exports may be supplied for desktop environments that do not consume SVG. AureaOS-specific metadata describes the approved Light/Dark artwork pair and the relationship between the assets.
 
 The format deliberately keeps Linux interoperability:
 
@@ -207,7 +207,7 @@ AAIB may package a simple foreground symbol or a set of named transparent layers
 
 ### User preference and ownership
 
-The user chooses icon appearance centrally in system Settings. The default policy follows the system Light/Dark appearance. Tinted, Clear and Monochrome are optional global preferences; applications cannot choose their own appearance mode. Human Interfaces resolves the selected mode once and provides the same result to Launcher, Dock, desktop, task switcher, settings and application listings. An application must not expose a competing private icon-theme selector.
+The user chooses the AAIB icon appearance centrally in system Settings. The default policy follows the system Light/Dark appearance. Tinted, Clear and Monochrome are optional global preferences for AAIB participants; applications cannot choose a private AAIB appearance mode. Human Interfaces resolves the selected mode once and provides the same result to Launcher, Dock, desktop, task switcher, settings and application listings for participating applications. Non-participating third-party applications remain on their upstream icon assets and normal Freedesktop icon-theme behavior; the AAIB preference must not recolor or replace them.
 
 ## How to create an application icon
 
@@ -233,7 +233,7 @@ The system supplies the resolved `IconAppearance` from the shared appearance ser
 4. The compositor resolves the key against the installed Human Interfaces asset root, selects the raster density, and uploads/caches the RGBA texture. The renderer does not recolor, mask or frame the mark.
 5. When appearance changes, invalidate only the affected cache entry and request the matching variant. Keep the same logical layout geometry.
 
-Human Interfaces is the sole registry, selector and packaging authority. The compositor is a consumer/renderer. Applications are clients of the Desktop API. No application may implement its own competing icon resolver.
+Human Interfaces is the sole registry, selector and packaging authority for AAIB participants. The compositor is a consumer/renderer. Applications are clients of the Desktop API. No application may implement its own competing icon resolver.
 
 
 ## Human Interfaces bundle loading / Caricamento bundle in Human Interfaces
