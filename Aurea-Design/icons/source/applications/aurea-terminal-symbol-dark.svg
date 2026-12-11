@@ -3,15 +3,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"
      role="img" aria-labelledby="title desc">
   <title id="title">Aurea Terminal symbol — dark appearance</title>
-  <desc id="desc">The standalone terminal prompt symbol in AureaOS blue and cyan tones on a transparent canvas.</desc>
-  <defs>
-    <linearGradient id="terminal-mark" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#35C8F4"/>
-      <stop offset=".52" stop-color="#1689DC"/>
-      <stop offset="1" stop-color="#1762B8"/>
-    </linearGradient>
-  </defs>
-  <path d="M180 260 L480 390 L480 490 L180 620 L180 540 L380 440 L180 340 Z"
-        fill="url(#terminal-mark)"/>
-  <rect x="480" y="650" width="270" height="65" fill="url(#terminal-mark)"/>
+  <desc id="desc">The original black terminal prompt and command cursor, defined by a restrained white contour for legibility on dark surfaces. Transparent canvas.</desc>
+  <g fill="#000000" stroke="#FFFFFF" stroke-width="18" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M180 260 L480 390 L480 490 L180 620 L180 540 L380 440 L180 340 Z"/>
+    <rect x="480" y="650" width="270" height="65" rx="32.5" ry="32.5"/>
+  </g>
 </svg>
