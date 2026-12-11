@@ -192,7 +192,7 @@ It does not by itself protect plaintext from a compromised kernel, a fully compr
 3. **OS identity adapter:** D-Bus peer credentials, trusted application resolver, systemd session binding and SELinux policy.
 4. **Production authorization:** durable grant repository, policy loading, consent UI, operation-time checks and session cleanup.
 5. **Key-management ADR and provider:** decide cryptographic suite, OS/hardware key source, unlock, rotation and recovery; review before implementation.
-6. **Crypto adapter:** authenticated encryption and key handles with known-answer tests and failure-path tests.
+6. **Crypto adapter:** XChaCha20-Poly1305 is implemented in the private Rust security crate with OS CSPRNG nonces, authenticated AAD and fail-closed error mapping. The adapter tests cover round-trip, nonce freshness, ciphertext/nonce tampering, record-context binding, key-scope rejection and malformed envelopes. Production key sourcing and OS identity enforcement remain unimplemented.
 7. **Service adoption:** Clipboard and Aurea Storage first, then credential, capture, media and AI services according to data sensitivity.
 8. **Audit and Settings:** user-visible grant inspection/revocation and secret-free audit.
 9. **Verification:** threat-model review, dependency audit, fuzzing of parsers/protocol boundaries, concurrency/revocation tests, recovery tests, hardware-backed tests and physical ISO validation.
