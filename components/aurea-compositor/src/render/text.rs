@@ -447,25 +447,6 @@ mod tests {
     }
 }
 
-/// Composites one already-decoded animated media into a compositor-owned
-/// RGBA canvas and returns the delay until its next frame boundary.
-///
-/// Decoding and animation ownership stay outside this function: callers
-/// submit work to aurea-media's bounded worker, retain the returned
-/// AnimatedMedia, and schedule only the returned delay.
-fn draw_animated_media(
-    emoji: &emoji::AnimatedMedia,
-    pixels: &mut [u8],
-    canvas_width: usize,
-    canvas_height: usize,
-    elapsed: std::time::Duration,
-    left: i32,
-    top: i32,
-) -> Result<Option<std::time::Duration>, String> {
-    emoji.draw_at(pixels, canvas_width, canvas_height, elapsed, left, top)?;
-    Ok(emoji.next_frame_delay(elapsed))
-}
-
 /// Composites one FreeType color glyph at its text baseline.
 ///
 /// This stays separate from Rustybuzz/fontdue monochrome shaping so color
