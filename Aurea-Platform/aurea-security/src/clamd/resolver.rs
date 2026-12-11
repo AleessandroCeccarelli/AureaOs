@@ -1,0 +1,134 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Shield scan object registry
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! In-memory broker-owned registry of already-open read-only file objects.
+//!
+//! This registry accepts descriptors, never paths. The trusted IPC layer must
+//! authenticate the peer and construct ScanPeerIdentity from kernel credentials.
+
+use std::{
+    collections::HashMap,
+    io,
+    os::fd::{AsRawFd, OwnedFd},
+    sync::Mutex,
+};
+
+use aurea_desktop_api::security::ScanObjectHandle;
+use nix::{
+    fcntl::{FcntlArg, fcntl},
+    sys::stat::{SFlag, fstat},
+    unistd::dup,
+};
+
+use super::client::{ScanObjectResolver, ScanPeerIdentity};
+
+struct RegisteredObject {
+    descriptor: OwnedFd,
+    owner_uid: u32,
+}
+
+/// Broker-owned object handles. Handles are random, process-local and revocable.
+#[derive(Default)]
+pub struct ScanObjectRegistry {
+    objects: Mutex<HashMap<ScanObjectHandle, RegisteredObject>>,
+}
+
+impl ScanObjectRegistry {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Registers an already-open read-only regular file and returns its opaque handle.
+    pub fn register_readonly(
+        &self,
+        owner_uid: u32,
+        descriptor: OwnedFd,
+    ) -> io::Result<ScanObjectHandle> {
+        let flags = fcntl(descriptor.as_raw_fd(), FcntlArg::F_GETFL)
+            .map_err(errno_to_io)?;
+        if flags & 0b11 != 0 {
+            return Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "scan object descriptor must be read-only",
+            ));
+        }
+
+        let metadata = fstat(descriptor.as_raw_fd()).map_err(errno_to_io)?;
+        if !SFlag::from_bits_truncate(metadata.st_mode).contains(SFlag::S_IFREG) {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "only regular files can be registered for scanning",
+            ));
+        }
+
+        let mut objects = self.objects.lock().map_err(|_| {
+            io::Error::new(io::ErrorKind::Other, "scan object registry is poisoned")
+        })?;
+
+        for _ in 0..8 {
+            let mut bytes = [0_u8; 16];
+            getrandom::fill(&mut bytes).map_err(|_| {
+                io::Error::new(io::ErrorKind::Other, "secure random source unavailable")
+            })?;
+            let handle = ScanObjectHandle::new(bytes).map_err(|_| {
+                io::Error::new(io::ErrorKind::Other, "invalid generated scan object handle")
+            })?;
+            if let std::collections::hash_map::Entry::Vacant(entry) = objects.entry(handle) {
+                entry.insert(RegisteredObject {
+                    descriptor,
+                    owner_uid,
+                });
+                return Ok(handle);
+            }
+        }
+
+        Err(io::Error::new(
+            io::ErrorKind::AlreadyExists,
+            "could not allocate a unique scan object handle",
+        ))
+    }
+
+    /// Revokes a handle and closes the registry's descriptor.
+    pub fn revoke(&self, handle: ScanObjectHandle) -> io::Result<bool> {
+        let mut objects = self.objects.lock().map_err(|_| {
+            io::Error::new(io::ErrorKind::Other, "scan object registry is poisoned")
+        })?;
+        Ok(objects.remove(&handle).is_some())
+    }
+
+    pub fn len(&self) -> io::Result<usize> {
+        let objects = self.objects.lock().map_err(|_| {
+            io::Error::new(io::ErrorKind::Other, "scan object registry is poisoned")
+        })?;
+        Ok(objects.len())
+    }
+}
+
+impl ScanObjectResolver for ScanObjectRegistry {
+    fn resolve_readonly(
+        &self,
+        object: ScanObjectHandle,
+        peer: ScanPeerIdentity,
+    ) -> io::Result<OwnedFd> {
+        let objects = self.objects.lock().map_err(|_| {
+            io::Error::new(io::ErrorKind::Other, "scan object registry is poisoned")
+        })?;
+        let registered = objects.get(&object).ok_or_else(|| {
+            io::Error::new(io::ErrorKind::NotFound, "scan object handle is unknown or revoked")
+        })?;
+        if registered.owner_uid != peer.uid() {
+            return Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "scan object handle belongs to another user",
+            ));
+        }
+
+        dup(&registered.descriptor).map_err(errno_to_io)
+    }
+}
+
+fn errno_to_io(error: nix::errno::Errno) -> io::Error {
+    io::Error::from_raw_os_error(error as i32)
+}
