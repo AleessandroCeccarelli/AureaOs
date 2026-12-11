@@ -10,7 +10,7 @@ use aurea_desktop_api::desktop_interaction::PowerAction;
 use super::{DesktopIconAssetDescriptor, DesktopIconTextureKey, DesktopTheme};
 
 /// Resolves the pre-rasterized desktop context-menu artwork for the active theme.
-pub(super) fn desktop_context_menu_asset(theme: DesktopTheme) -> DesktopIconAssetDescriptor {
+pub(crate) fn desktop_context_menu_asset(theme: DesktopTheme) -> DesktopIconAssetDescriptor {
     let (theme_name, asset_id) = match theme {
         DesktopTheme::Light => ("light", "system:context-menu:light"),
         DesktopTheme::Dark => ("dark", "system:context-menu:dark"),
@@ -26,7 +26,7 @@ pub(super) fn desktop_context_menu_asset(theme: DesktopTheme) -> DesktopIconAsse
 }
 
 /// Resolves the Fluent System Settings symbol at the density required by an output.
-pub(super) fn fluent_settings_symbol_asset(
+pub(crate) fn fluent_settings_symbol_asset(
     theme: DesktopTheme,
     output_scale: f64,
 ) -> DesktopIconAssetDescriptor {
@@ -53,7 +53,7 @@ pub(super) fn fluent_settings_symbol_asset(
 }
 
 /// Resolves any retained Fluent semantic symbol to its generated RGBA8 runtime asset.
-pub(super) fn fluent_symbol_asset(
+pub(crate) fn fluent_symbol_asset(
     symbol: aurea_human_interfaces::SymbolName,
     variant: aurea_human_interfaces::SymbolVariant,
     theme: DesktopTheme,
@@ -89,7 +89,7 @@ pub(super) fn fluent_symbol_asset(
 }
 
 /// Resolves one language-neutral Launcher power symbol for theme and output density.
-pub(super) fn launcher_power_action_asset(
+pub(crate) fn launcher_power_action_asset(
     action: PowerAction,
     theme: DesktopTheme,
     output_scale: f64,
@@ -127,7 +127,7 @@ pub(super) fn launcher_power_action_asset(
 }
 
 /// Resolves the large, unlabeled Fluent glyph used by the power confirmation surface.
-pub(super) fn power_confirmation_symbol_asset(
+pub(crate) fn power_confirmation_symbol_asset(
     action: PowerAction,
     theme: DesktopTheme,
 ) -> DesktopIconAssetDescriptor {
@@ -177,7 +177,7 @@ const fn action_name(action: PowerAction) -> &'static str {
 }
 
 /// Resolves the low-relief Colosseum artwork for the Launcher surface.
-pub(super) fn colosseum_launcher_relief_asset(theme: DesktopTheme) -> DesktopIconAssetDescriptor {
+pub(crate) fn colosseum_launcher_relief_asset(theme: DesktopTheme) -> DesktopIconAssetDescriptor {
     let (theme_name, asset_id) = match theme {
         DesktopTheme::Light => ("light", "system:colosseum-launcher-relief:light"),
         DesktopTheme::Dark => ("dark", "system:colosseum-launcher-relief:dark"),
