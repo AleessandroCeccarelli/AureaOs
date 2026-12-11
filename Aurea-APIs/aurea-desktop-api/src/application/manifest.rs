@@ -80,20 +80,20 @@ impl ApplicationManifest {
                 return Err(ManifestError::DuplicateCapability);
             }
         }
-        if let Some(ai) = &self.ai {
+        let ai = self.ai.as_ref();
+        if let Some(ai) = ai {
             validate_ai_declaration(ai).map_err(|_| ManifestError::InvalidAiDeclaration)?;
-            let has_inference = !ai.requested_tasks.is_empty();
-            let publishes_ai_extensions = !ai.actions.is_empty() || !ai.context_providers.is_empty();
-            if has_inference && !self.capabilities.contains(&ApplicationCapability::AiInference) {
-                return Err(ManifestError::AiCapabilityMismatch);
-            }
-            if publishes_ai_extensions
-                && !self.capabilities.contains(&ApplicationCapability::AiActionProvider) {
-                return Err(ManifestError::AiCapabilityMismatch);
-            }
         }
-        if self.capabilities.contains(&ApplicationCapability::AiRemoteProcessing)
-            && !self.capabilities.contains(&ApplicationCapability::AiInference) {
+        let declares_inference = self.capabilities.contains(&ApplicationCapability::AiInference);
+        let declares_remote = self.capabilities.contains(&ApplicationCapability::AiRemoteProcessing);
+        let declares_actions = self.capabilities.contains(&ApplicationCapability::AiActionProvider);
+        let has_tasks = ai.is_some_and(|declaration| !declaration.requested_tasks.is_empty());
+        let has_extensions = ai.is_some_and(|declaration| {
+            !declaration.actions.is_empty() || !declaration.context_providers.is_empty()
+        });
+        if declares_inference != has_tasks
+            || declares_actions != has_extensions
+            || (declares_remote && !declares_inference) {
             return Err(ManifestError::AiCapabilityMismatch);
         }
         if !self.api_version.is_compatible_with(CURRENT_API_VERSION) {
