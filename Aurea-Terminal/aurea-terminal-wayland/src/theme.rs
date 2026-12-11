@@ -3,12 +3,17 @@
 // AureaOS — Aurea Terminal visual tokens
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Terminal-specific semantic visual tokens.
+//! Terminal appearance adapter.
 //!
-//! Values are intentionally centralized here. Components consume semantic
-//! roles rather than embedding RGB literals in drawing code. The palette
-//! follows AureaOS's Windows 11 continuity target: cool neutral surfaces,
-//! restrained blue accent, subtle elevation and high-contrast terminal ink.
+//! Window chrome and interactive controls are resolved from the shared
+//! AureaOS Human Interfaces contract. Only terminal-canvas and ANSI colors
+//! remain application-owned, because they are part of terminal functionality.
+
+use aurea_desktop_api::appearance::ColorScheme;
+use aurea_human_interfaces::{
+    ElevationRole, MaterialRole, RadiusRole, RgbaColor, SemanticColorRole, resolve_color,
+    resolve_material, resolve_radius, resolve_shadow,
+};
 
 /// RGBA color in sRGB byte channels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -21,25 +26,21 @@ pub struct Color {
 
 impl Color {
     pub const fn rgb(red: u8, green: u8, blue: u8) -> Self {
-        Self {
-            red,
-            green,
-            blue,
-            alpha: 255,
-        }
+        Self { red, green, blue, alpha: 255 }
     }
 
     pub const fn rgba(red: u8, green: u8, blue: u8, alpha: u8) -> Self {
-        Self {
-            red,
-            green,
-            blue,
-            alpha,
-        }
+        Self { red, green, blue, alpha }
     }
 }
 
-/// Semantic color roles shared by window chrome and terminal controls.
+impl From<RgbaColor> for Color {
+    fn from(color: RgbaColor) -> Self {
+        Self::rgba(color.red, color.green, color.blue, color.alpha)
+    }
+}
+
+/// Terminal palette: shared desktop chrome plus terminal-owned canvas colors.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TerminalPalette {
     pub window_backdrop: Color,
@@ -69,65 +70,82 @@ pub struct TerminalPalette {
 }
 
 impl TerminalPalette {
-    /// Cool, light Fluent-inspired surfaces with restrained translucent chrome.
-    pub const fn light() -> Self {
-        Self {
-            window_backdrop: Color::rgba(244, 247, 252, 238),
-            titlebar: Color::rgba(249, 250, 253, 232),
-            toolbar: Color::rgba(246, 248, 252, 226),
-            tab_strip: Color::rgba(241, 244, 249, 238),
-            tab_active: Color::rgb(255, 255, 255),
-            tab_inactive: Color::rgba(235, 239, 246, 180),
-            tab_indicator: Color::rgb(0, 120, 212),
-            control_hover: Color::rgba(0, 0, 0, 18),
-            control_pressed: Color::rgba(0, 0, 0, 34),
-            border: Color::rgba(112, 128, 150, 70),
-            text_primary: Color::rgb(25, 32, 43),
-            text_secondary: Color::rgb(83, 94, 110),
-            accent: Color::rgb(0, 120, 212),
-            terminal_background: Color::rgb(18, 19, 21),
-            terminal_foreground: Color::rgb(230, 233, 238),
-            terminal_selection: Color::rgba(56, 125, 196, 112),
-            terminal_cursor: Color::rgb(245, 247, 250),
-            terminal_red: Color::rgb(244, 91, 105),
-            terminal_green: Color::rgb(91, 207, 135),
-            terminal_yellow: Color::rgb(244, 196, 91),
-            terminal_blue: Color::rgb(83, 157, 240),
-            terminal_magenta: Color::rgb(191, 132, 235),
-            terminal_cyan: Color::rgb(83, 198, 211),
-            terminal_white: Color::rgb(239, 242, 247),
-        }
+    pub fn light() -> Self {
+        Self::for_scheme(ColorScheme::Light)
     }
 
-    /// Deep neutral chrome with the same accent and terminal contrast language.
-    pub const fn dark() -> Self {
+    pub fn dark() -> Self {
+        Self::for_scheme(ColorScheme::Dark)
+    }
+
+    fn for_scheme(scheme: ColorScheme) -> Self {
+        let window = material_fill(MaterialRole::WindowMica, scheme);
+        let panel = color(SemanticColorRole::PanelSurface, scheme);
+        let active_tab = color(SemanticColorRole::WindowSurface, scheme);
+        let inactive_tab = color(SemanticColorRole::ElevatedSurface, scheme);
+        let accent = color(SemanticColorRole::PrimaryAccent, scheme);
+
+        let (terminal_background, terminal_foreground, terminal_selection, terminal_cursor,
+            terminal_red, terminal_green, terminal_yellow, terminal_blue, terminal_magenta,
+            terminal_cyan, terminal_white) = match scheme {
+            ColorScheme::Light => (
+                Color::rgb(18, 19, 21), Color::rgb(230, 233, 238),
+                Color::rgba(56, 125, 196, 112), Color::rgb(245, 247, 250),
+                Color::rgb(244, 91, 105), Color::rgb(91, 207, 135),
+                Color::rgb(244, 196, 91), Color::rgb(83, 157, 240),
+                Color::rgb(191, 132, 235), Color::rgb(83, 198, 211),
+                Color::rgb(239, 242, 247),
+            ),
+            ColorScheme::Dark => (
+                Color::rgb(13, 15, 18), Color::rgb(230, 233, 238),
+                Color::rgba(66, 139, 218, 118), Color::rgb(245, 247, 250),
+                Color::rgb(255, 112, 125), Color::rgb(103, 220, 148),
+                Color::rgb(255, 207, 112), Color::rgb(105, 174, 255),
+                Color::rgb(205, 151, 245), Color::rgb(103, 213, 226),
+                Color::rgb(245, 247, 250),
+            ),
+        };
+
         Self {
-            window_backdrop: Color::rgba(28, 32, 40, 242),
-            titlebar: Color::rgba(34, 39, 49, 236),
-            toolbar: Color::rgba(31, 36, 45, 230),
-            tab_strip: Color::rgba(25, 30, 39, 242),
-            tab_active: Color::rgb(43, 49, 60),
-            tab_inactive: Color::rgba(35, 41, 52, 180),
-            tab_indicator: Color::rgb(96, 169, 250),
-            control_hover: Color::rgba(255, 255, 255, 22),
-            control_pressed: Color::rgba(255, 255, 255, 38),
-            border: Color::rgba(190, 202, 220, 42),
-            text_primary: Color::rgb(239, 242, 247),
-            text_secondary: Color::rgb(177, 187, 202),
-            accent: Color::rgb(96, 169, 250),
-            terminal_background: Color::rgb(13, 15, 18),
-            terminal_foreground: Color::rgb(230, 233, 238),
-            terminal_selection: Color::rgba(66, 139, 218, 118),
-            terminal_cursor: Color::rgb(245, 247, 250),
-            terminal_red: Color::rgb(255, 112, 125),
-            terminal_green: Color::rgb(103, 220, 148),
-            terminal_yellow: Color::rgb(255, 207, 112),
-            terminal_blue: Color::rgb(105, 174, 255),
-            terminal_magenta: Color::rgb(205, 151, 245),
-            terminal_cyan: Color::rgb(103, 213, 226),
-            terminal_white: Color::rgb(245, 247, 250),
+            window_backdrop: window,
+            titlebar: window,
+            toolbar: panel,
+            tab_strip: panel,
+            tab_active: active_tab,
+            tab_inactive: inactive_tab,
+            tab_indicator: accent,
+            control_hover: color(SemanticColorRole::ControlHoverOverlay, scheme),
+            control_pressed: color(SemanticColorRole::ControlPressedOverlay, scheme),
+            border: color(SemanticColorRole::ControlBorder, scheme),
+            text_primary: color(SemanticColorRole::PrimaryText, scheme),
+            text_secondary: color(SemanticColorRole::SecondaryText, scheme),
+            accent,
+            terminal_background,
+            terminal_foreground,
+            terminal_selection,
+            terminal_cursor,
+            terminal_red,
+            terminal_green,
+            terminal_yellow,
+            terminal_blue,
+            terminal_magenta,
+            terminal_cyan,
+            terminal_white,
         }
     }
+}
+
+fn color(role: SemanticColorRole, scheme: ColorScheme) -> Color {
+    resolve_color(role, scheme)
+        .map(Color::from)
+        .expect("canonical Human Interfaces color token must resolve")
+}
+
+fn material_fill(role: MaterialRole, scheme: ColorScheme) -> Color {
+    resolve_material(role, scheme)
+        .and_then(|material| material.fill)
+        .map(Color::from)
+        .expect("canonical Human Interfaces material fill must resolve")
 }
 
 /// User-selected appearance preference; System follows the desktop setting.
@@ -140,16 +158,17 @@ pub enum TerminalAppearance {
 }
 
 impl TerminalAppearance {
-    pub const fn palette(self, system_is_dark: bool) -> TerminalPalette {
-        match self {
-            Self::System if system_is_dark => TerminalPalette::dark(),
-            Self::System | Self::Light => TerminalPalette::light(),
-            Self::Dark => TerminalPalette::dark(),
-        }
+    pub fn palette(self, system_is_dark: bool) -> TerminalPalette {
+        let scheme = match self {
+            Self::System if system_is_dark => ColorScheme::Dark,
+            Self::System | Self::Light => ColorScheme::Light,
+            Self::Dark => ColorScheme::Dark,
+        };
+        TerminalPalette::for_scheme(scheme)
     }
 }
 
-/// Window elevation and translucency contract, in logical pixels.
+/// Window elevation and translucency adapted from shared desktop materials.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct WindowMaterials {
     pub corner_radius: f32,
@@ -160,16 +179,34 @@ pub struct WindowMaterials {
     pub chrome_opacity: f32,
 }
 
+impl WindowMaterials {
+    pub fn for_scheme(scheme: ColorScheme) -> Self {
+        let window = resolve_material(MaterialRole::WindowMica, scheme)
+            .expect("canonical window material must resolve");
+        let chrome = resolve_material(MaterialRole::FloatingAcrylic, scheme)
+            .expect("canonical floating material must resolve");
+        let shadow = resolve_shadow(ElevationRole::Soft, scheme)
+            .expect("canonical soft elevation token must resolve");
+        Self {
+            corner_radius: window.radius_px
+                .or_else(|| resolve_radius(RadiusRole::Window))
+                .expect("canonical window radius token must resolve"),
+            shadow_blur: shadow.blur_radius,
+            shadow_y_offset: shadow.offset_y,
+            shadow_opacity: f32::from(shadow.color.alpha) / 255.0,
+            backdrop_opacity: window.fill
+                .map(|fill| f32::from(fill.alpha) / 255.0)
+                .unwrap_or(1.0),
+            chrome_opacity: chrome.fill
+                .map(|fill| f32::from(fill.alpha) / 255.0)
+                .unwrap_or(1.0),
+        }
+    }
+}
+
 impl Default for WindowMaterials {
     fn default() -> Self {
-        Self {
-            corner_radius: 12.0,
-            shadow_blur: 28.0,
-            shadow_y_offset: 10.0,
-            shadow_opacity: 0.18,
-            backdrop_opacity: 0.94,
-            chrome_opacity: 0.88,
-        }
+        Self::for_scheme(ColorScheme::Light)
     }
 }
 
