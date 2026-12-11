@@ -4,6 +4,7 @@
 // Copyright (C) 2026 Alessandro Ceccarelli
 
 use super::{ApiVersion, ApplicationCapability, CURRENT_API_VERSION};
+use crate::ai::{validate_ai_declaration, AiApplicationDeclaration, AiContractError};
 
 pub const MAX_DECLARED_CAPABILITIES: usize = 32;
 
@@ -53,6 +54,10 @@ pub struct ApplicationManifest {
     pub summary: Option<String>,
     #[serde(default)]
     pub capabilities: Vec<ApplicationCapability>,
+    /// Optional AI tasks and app-owned actions discoverable by Aurea Intelligence.
+    /// Declarations are metadata only and never grant runtime permissions.
+    #[serde(default)]
+    pub ai: Option<AiApplicationDeclaration>,
 }
 
 impl ApplicationManifest {
@@ -75,6 +80,9 @@ impl ApplicationManifest {
                 return Err(ManifestError::DuplicateCapability);
             }
         }
+        if let Some(ai) = &self.ai {
+            validate_ai_declaration(ai).map_err(|_| ManifestError::InvalidAiDeclaration)?;
+        }
         if !self.api_version.is_compatible_with(CURRENT_API_VERSION) {
             return Err(ManifestError::IncompatibleApiVersion);
         }
@@ -91,4 +99,5 @@ pub enum ManifestError {
     TooManyCapabilities,
     DuplicateCapability,
     IncompatibleApiVersion,
+    InvalidAiDeclaration,
 }
