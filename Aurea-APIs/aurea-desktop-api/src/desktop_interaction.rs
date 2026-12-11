@@ -7,7 +7,7 @@
 
 use std::sync::mpsc::{self, Receiver, SendError, Sender, TryRecvError};
 
-use crate::desktop::DesktopContextMenuCommand;
+use crate::menus::MenuCommand;
 pub use crate::power::{PowerAction, PowerRequestState};
 
 /// Immutable semantic content for the native power-confirmation surface.
@@ -414,7 +414,7 @@ pub enum DesktopInteraction {
     DismissContextMenu,
     /// Activates a command selected from the desktop context menu.
     ContextMenuCommandSelected {
-        command: DesktopContextMenuCommand,
+        command: MenuCommand,
     },
     DesktopItemSelected {
         id: String,

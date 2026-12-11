@@ -129,13 +129,13 @@ impl ShellRuntime {
             DesktopInteraction::ContextMenuCommandSelected { command } => {
                 self.desktop.panels.close_context_menu();
                 match command {
-                    aurea_desktop_api::desktop::DesktopContextMenuCommand::OpenDisplaySettings => {
+                    aurea_desktop_api::menus::MenuCommand::OpenDisplaySettings => {
                         self.desktop
                             .settings
                             .open_category(crate::desktop::SettingsCategory::DisplayVideo);
                         self.desktop.panels.show(DesktopPanel::SystemSettings);
                     }
-                    aurea_desktop_api::desktop::DesktopContextMenuCommand::OpenPersonalization => {
+                    aurea_desktop_api::menus::MenuCommand::OpenPersonalization => {
                         self.desktop
                             .settings
                             .open_category(crate::desktop::SettingsCategory::Appearance);

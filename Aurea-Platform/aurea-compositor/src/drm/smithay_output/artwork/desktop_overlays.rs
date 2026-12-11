@@ -393,7 +393,7 @@ impl SmithayDrmOutput {
             let menu_origin = menu.placement().bounds().origin();
             for item in menu.items() {
                 let presentation = aurea_human_interfaces::MenuCommandPresentation::new(
-                    item.command().menu_command(),
+                    item.command(),
                 );
                 let descriptor = crate::desktop::fluent_symbol_asset(
                     presentation.symbol,
