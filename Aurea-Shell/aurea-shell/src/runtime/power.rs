@@ -8,7 +8,7 @@
 use super::*;
 
 impl ShellRuntime {
-    fn publish_power_confirmation(&self) {
+    pub(super) fn publish_power_confirmation(&self) {
         let presentation =
             self.pending_power_request
                 .as_ref()
