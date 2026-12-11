@@ -1,0 +1,69 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! workspace operations for the compositor window manager.
+
+use super::*;
+
+impl WindowManager {
+    pub fn active_workspace(&self) -> usize {
+        self.active_workspace
+    }
+
+    /// Switches to a workspace by its zero-based index.
+    ///
+    /// Returns `false` when the index is outside the configured workspace set.
+    pub fn switch_workspace(&mut self, workspace: usize) -> bool {
+        if workspace >= Self::WORKSPACE_COUNT {
+            return false;
+        }
+
+        self.active_workspace = workspace;
+        true
+    }
+
+    /// Moves a managed toplevel to a workspace by its zero-based index.
+    ///
+    /// Returns `false` when either the surface is unmanaged or the workspace
+    /// index is outside the configured workspace set.
+    pub fn move_toplevel_to_workspace(&mut self, surface: &WlSurface, workspace: usize) -> bool {
+        if workspace >= Self::WORKSPACE_COUNT {
+            return false;
+        }
+
+        self.remove_dead_toplevels();
+
+        // Moving one tab must not dissolve the other members' group.
+        if let Some(group_index) = self
+            .tab_groups
+            .iter()
+            .position(|group| group.members.iter().any(|member| member == surface))
+        {
+            let group = &mut self.tab_groups[group_index];
+            group.members.retain(|member| member != surface);
+            if &group.active == surface {
+                if let Some(next) = group.members.first() {
+                    group.active = (*next).clone();
+                }
+            }
+            if group.members.len() < 2 {
+                self.tab_groups.remove(group_index);
+            }
+        }
+
+        let Some(toplevel) = self
+            .toplevels
+            .iter_mut()
+            .find(|toplevel| toplevel.surface.wl_surface() == surface)
+        else {
+            return false;
+        };
+
+        toplevel.workspace = workspace;
+        true
+    }
+
+    /// Creates a group from two mapped, tiled windows on the active workspace.
+}
