@@ -4,7 +4,7 @@
 // Copyright (C) 2026 Alessandro Ceccarelli
 
 use super::{ApiVersion, ApplicationCapability, CURRENT_API_VERSION};
-use crate::ai::{validate_ai_declaration, AiApplicationDeclaration, AiContractError};
+use crate::ai::{validate_ai_declaration, AiApplicationDeclaration};
 
 pub const MAX_DECLARED_CAPABILITIES: usize = 32;
 
