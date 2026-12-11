@@ -27,14 +27,16 @@ if [[ ! -x "$APPIMAGETOOL" ]]; then
 fi
 
 command -v python3 >/dev/null || { echo "python3 is required" >&2; exit 2; }
-python3 -m pip install --user -r "$APP_ROOT/requirements-build.txt"
+python3 -m venv "$WORK_ROOT/venv"
+"$WORK_ROOT/venv/bin/python" -m pip install --upgrade pip
+"$WORK_ROOT/venv/bin/python" -m pip install -r "$APP_ROOT/requirements-build.txt"
 
 rm -rf "$APPDIR"
 mkdir -p "$APPDIR/usr/share/icons/hicolor/scalable/apps" "$DIST_ROOT"
 
 (
   cd "$APP_ROOT"
-  python3 -m PyInstaller \
+  "$WORK_ROOT/venv/bin/python" -m PyInstaller \
     --noconfirm --clean --windowed --onefile \
     --name aurea-image \
     --add-data "aurea-image.desktop:." \
