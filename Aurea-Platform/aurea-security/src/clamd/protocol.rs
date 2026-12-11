@@ -33,9 +33,9 @@ pub(super) fn supports_fildes(reply: &[u8]) -> bool {
 
 pub(super) fn parse_scan_reply(reply: &[u8]) -> Result<ScanVerdict, ClamdProtocolError> {
     if reply.is_empty() {
-        return Err(ClamdProtocolError::EmptyReply);
+        return Err(ClamdClamdProtocolError::EmptyReply);
     }
-    let text = std::str::from_utf8(reply).map_err(|_| ProtocolError::InvalidUtf8)?;
+    let text = std::str::from_utf8(reply).map_err(|_| ClamdProtocolError::InvalidUtf8)?;
     let text = text.trim();
 
     if text.ends_with(": OK") || text == "OK" {
@@ -50,8 +50,8 @@ pub(super) fn parse_scan_reply(reply: &[u8]) -> Result<ScanVerdict, ClamdProtoco
             .trim();
         let signature_id = ScanSignatureId::new(signature.to_owned())
             .map_err(|error| match error {
-                ScanContractError::InvalidSignatureId => ProtocolError::InvalidSignatureIdentifier,
-                ScanContractError::ZeroIdentifier => ProtocolError::InvalidSignatureIdentifier,
+                ScanContractError::InvalidSignatureId => ClamdProtocolError::InvalidSignatureIdentifier,
+                ScanContractError::ZeroIdentifier => ClamdProtocolError::InvalidSignatureIdentifier,
             })?;
         return Ok(ScanVerdict::ThreatDetected { signature_id });
     }
@@ -62,5 +62,5 @@ pub(super) fn parse_scan_reply(reply: &[u8]) -> Result<ScanVerdict, ClamdProtoco
         });
     }
 
-    Err(ProtocolError::UnexpectedReply)
+    Err(ClamdProtocolError::UnexpectedReply)
 }
