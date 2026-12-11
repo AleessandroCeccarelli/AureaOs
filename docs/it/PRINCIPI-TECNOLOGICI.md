@@ -84,7 +84,7 @@ L’implementazione attuale di `aurea-compositor` utilizza:
 - **libseat** per l’accesso alla sessione e ai dispositivi.
 - **DRM e Udev** per il rilevamento dei dispositivi grafici e le fondamenta del ciclo di vita delle uscite video.
 
-Il workspace Rust si trova in `components/`. I crate desktop principali comprendono `aurea-desktop`, `aurea-shell`, `aurea-desktop-api`, `aurea-compositor`, `aurea-capture`, `aurea-media`, `aurea-color`, `aurea-power-manager` e `aurea-human-interfaces`. Hanno responsabilità distinte e devono restare concentrati sul prodotto AureaOS, non sostituire infrastrutture già offerte da Fedora e Smithay.
+Il workspace Rust è organizzato per responsabilità: le API condivise si trovano in `Aurea-APIs/`, la Shell in `Aurea-Shell/`, il compositor Wayland in `Aurea-Platform/`, Aurea Terminal in `Aurea-Terminal/`; la radice di composizione desktop, il servizio media e la libreria nativa Human Interfaces restano in `components/`. I crate mantengono responsabilità distinte e non devono sostituire infrastrutture già offerte da Fedora e Smithay.
 
 - `aurea-desktop`: punto di ingresso del desktop e radice di composizione.
 - `aurea-shell`: ciclo di vita della sessione e coordinamento degli eventi.

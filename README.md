@@ -28,7 +28,7 @@ The project has moved beyond the initial bootstrap. During the 7–8 December ha
 
 The project has progressed beyond its initial bootstrap stage. Its first system components are being developed as independent, modular Rust projects.
 
-The desktop platform layer is organized under `components/` and the nine crates listed below cover its principal system responsibilities. Aurea Terminal is developed in a separate set of focused crates, listed in its [application documentation](docs/apps/aurea-terminal/README.en.md):
+The Rust workspace is grouped by responsibility: shared APIs live in `Aurea-APIs/`, the desktop Shell in `Aurea-Shell/`, the Wayland compositor in `Aurea-Platform/`, Aurea Terminal in `Aurea-Terminal/`, while the desktop composition root and supporting desktop crates remain in `components/`. Aurea Terminal is developed in a separate set of focused crates, listed in its [application documentation](docs/apps/aurea-terminal/README.en.md):
 
 - **`aurea-desktop`** — the desktop entry point and composition root. It wires the desktop components together to start the AureaOS session.
 - **`aurea-shell`** — coordinates session lifecycle, events, compositor startup, and shutdown.
