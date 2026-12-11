@@ -495,17 +495,19 @@ for theme in light dark; do
     done
 done
 
-# Export the single circular Aurea Terminal symbol. No square tile or detached glyph is installed.
+# Export both transparent prompt-glyph variants. Theme selection is owned by Human Interfaces.
 bash "$SOURCE/tools/assets/render-aurea-terminal-icon.sh"
 TERMINAL_SYMBOL_SOURCE="$SOURCE/Aurea-Design/icons/generated/applications"
 TERMINAL_SYMBOL_TARGET=/usr/share/aureaos/human-interfaces/icons/generated/applications
 install -d -m 0755 "$TERMINAL_SYMBOL_TARGET"
-for size in 64 96 128 192; do
-    asset="$TERMINAL_SYMBOL_SOURCE/aurea-terminal-symbol-$size.rgba"
-    expected_bytes=$((size * size * 4))
-    [[ -s "$asset" ]] || fail "Aurea Terminal circular symbol is missing: $size"
-    [[ "$(stat -c '%s' "$asset")" == "$expected_bytes" ]] || fail "Aurea Terminal circular symbol has an invalid byte length: $size"
-    install -m 0644 "$asset" "$TERMINAL_SYMBOL_TARGET/"
+for theme in light dark; do
+    for size in 64 96 128 192; do
+        asset="$TERMINAL_SYMBOL_SOURCE/aurea-terminal-symbol-$theme-$size.rgba"
+        expected_bytes=$((size * size * 4))
+        [[ -s "$asset" ]] || fail "Aurea Terminal $theme symbol is missing: $size"
+        [[ "$(stat -c '%s' "$asset")" == "$expected_bytes" ]] || fail "Aurea Terminal $theme symbol has an invalid byte length: $size"
+        install -m 0644 "$asset" "$TERMINAL_SYMBOL_TARGET/"
+    done
 done
 
 # Bundle offline language flags as compact premultiplied RGBA assets.
