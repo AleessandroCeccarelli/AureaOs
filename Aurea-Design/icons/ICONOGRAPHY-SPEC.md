@@ -11,7 +11,7 @@ This is a system priority, not an optional app-design preference. The authoritat
 
 ### Application identity marks
 
-- One canonical standalone symbol per application.
+- One canonical standalone symbol identity per application, delivered through authored Light and Dark artwork variants when needed for contrast.
 - **The visible icon is only the symbol itself.** No square, rounded square, circle, badge-shaped backing, tile, frame, plate, enclosing silhouette or other decorative container may be added around it.
 - The artwork is delivered on a transparent canvas. Transparency is not a visible background shape.
 - Preserve the symbol's authentic silhouette and internal design. Do not simplify it into a generic geometric tile or wrap it in another shape.
@@ -69,7 +69,8 @@ A component must choose a semantic role, not invent a nearby private size. A nat
 - Design for the smallest supported presentation first, then verify larger sizes.
 - Avoid hairlines, tiny cut-outs and excessive internal detail that disappear after rasterization.
 - Keep perceived visual weight consistent across the app family; equal geometric area is not equal optical weight.
-- Maintain clear contrast in both Light and Dark appearances. Do not recolor a brand mark merely to match a theme unless an approved variant exists.
+- Maintain clear contrast in both Light and Dark appearances. Provide separately authored, approved Light and Dark SVG variants when a single artwork cannot remain legible on both surfaces. Preserve the same silhouette, proportions and optical bounds; do not globally invert, tint or recolor brand artwork automatically.
+- Optional high-contrast variants must be separately authored and approved. If absent, retain the approved regular variant for that scheme rather than synthesizing a recolored logo.
 - Keep transparent margins intentional and consistent. Do not crop marks differently per surface.
 - Labels, badges and notification counts remain separate UI elements; they must never become part of the application symbol or its backing.
 
@@ -98,8 +99,10 @@ A component must choose a semantic role, not invent a nearby private size. A nat
 - [ ] Launcher, desktop and Dock use consistent peer sizing within each surface.
 - [ ] Glyphs use the interface-glyph family and semantic size tokens.
 - [ ] 1x, 1.5x, 2x and 3x outputs preserve the same logical footprint and alpha transparency.
-- [ ] Light and Dark contrast is acceptable without adding a background shape.
+- [ ] Light and Dark variants preserve the same symbol identity and remain legible without adding a background shape.
+- [ ] Theme selection is performed centrally by Human Interfaces, not by each application.
 - [ ] Small-size legibility and transparent edges are inspected.
 - [ ] Generated outputs are reproducible from the committed SVG master.
 
 This specification defines the design contract. It does not claim that every existing application asset or every native compositor surface has already been migrated or visually validated.
+\n\n## 9. Adaptive bundle format\n\nThe application asset packaging format is [Aurea Adaptive Icon Bundle (AAIB)](../../docs/human-interfaces/AUREA-ICON-FORMAT.md). SVG remains the canonical artwork format; AAIB adds a versioned TOML manifest and theme-variant metadata while preserving Freedesktop Desktop Entry and `hicolor` compatibility.\n
