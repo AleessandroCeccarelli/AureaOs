@@ -83,6 +83,58 @@ Aurea Shield's production acceptance profile requires the **detached CVD signatu
 
 The exact Talos signing certificate chain, current root bundle, signature algorithm, key-rotation process and distribution terms must be inspected from the official release artifacts before implementation. This document deliberately does not invent certificate fingerprints, public keys, algorithm identifiers or rotation dates. The verifier must have fixture tests for valid signatures, modified CVD bytes, modified detached signatures, wrong/untrusted signer, expired and not-yet-valid certificates, unsupported algorithms, missing `.sign`, root rotation, revocation and legacy-only packages.
 
+
+### Talos certificate-bundle inspection — verified findings (2026-12-11)
+
+#### English
+
+The official Cisco-Talos/clamav source repository currently ships one CVD trust-anchor file: `certs/clamav.crt`. Its `certs/CMakeLists.txt` installs that file into the configured `CVD_CERTS_DIRECTORY`; it does not install a general-purpose operating-system CA bundle.
+
+The certificate was parsed independently from the PEM published in that repository. Its observed identity and properties are:
+
+- Subject and issuer: `OU=Arbor, O=Cisco, CN=Cisco Software Identity Root CA RSA 4096 SHA512 2099` (self-issued/self-signed root).
+- Serial: `0493F2B851C5D5BED1`.
+- Validity: 2024-01-24 18:45:25 UTC through 2099-01-24 18:45:25 UTC.
+- Public key: RSA, 4096 bits.
+- Certificate signature algorithm: `sha512WithRSAEncryption`.
+- Critical extensions: `CA:TRUE`; key usage is limited to Certificate Sign and CRL Sign.
+- SHA-256 certificate fingerprint: `6B:3D:4E:1B:5E:26:31:8C:0B:B6:A2:2F:B1:20:6D:28:7F:A3:FB:0C:5F:E3:4E:EB:BF:86:13:95:4F:8A:64:A7`.
+
+This establishes the identity of the root currently shipped by the upstream source tree. It does **not**, by itself, prove which intermediate and leaf signer certificates appear in a current production `.sign` artifact, nor which digest/signature algorithm that particular PKCS#7 signature uses. The root certificate's own SHA-512 signature algorithm must not be confused with the detached content-signature algorithm.
+
+The upstream implementation provides additional format facts: the detached signature file starts with `#clamsign-1.0`; the signature payload is parsed as a PKCS#7 digital signature; the verifier checks feature-level metadata and verifies the detached binary signature against the configured X.509 store. In FIPS-like mode the legacy embedded CVD signature is disabled and the detached signature is required. Upstream code currently constructs the trust store from certificate files with `.pem` or `.crt` extensions in the configured directory. The upstream CMake install rule, however, installs only `clamav.crt`.
+
+**Rotation remains unverified.** The upstream source files and documentation reviewed here identify the installed root but do not specify a root-rotation schedule, overlap duration, transition procedure, emergency revocation channel or historical dual-root period. We must not invent one. Before implementation is finalized, inspect a current official CVD plus its matching `.sign` file, extract and identify the signer/intermediate chain, and obtain an authoritative Talos/Cisco statement or release evidence for root rollover and revocation. Until then, AureaOS's independently authenticated OS-update rotation policy remains our platform policy, not a claim about Talos's own operational procedure.
+
+#### Italiano
+
+Il repository ufficiale Cisco-Talos/clamav distribuisce attualmente un solo file di trust anchor per la verifica CVD: `certs/clamav.crt`. Il relativo `certs/CMakeLists.txt` installa questo file nella directory configurata come `CVD_CERTS_DIRECTORY`; non installa un bundle generico delle CA del sistema operativo.
+
+Il certificato è stato analizzato indipendentemente dal PEM pubblicato nel repository. Identità e proprietà osservate:
+
+- Subject e issuer: `OU=Arbor, O=Cisco, CN=Cisco Software Identity Root CA RSA 4096 SHA512 2099` (radice self-issued/self-signed).
+- Seriale: `0493F2B851C5D5BED1`.
+- Validità: dal 24 gennaio 2024 alle 18:45:25 UTC al 24 gennaio 2099 alle 18:45:25 UTC.
+- Chiave pubblica: RSA a 4096 bit.
+- Algoritmo di firma del certificato: `sha512WithRSAEncryption`.
+- Estensioni critiche: `CA:TRUE`; key usage limitato a Certificate Sign e CRL Sign.
+- Impronta SHA-256 del certificato: `6B:3D:4E:1B:5E:26:31:8C:0B:B6:A2:2F:B1:20:6D:28:7F:A3:FB:0C:5F:E3:4E:EB:BF:86:13:95:4F:8A:64:A7`.
+
+Questo identifica la radice attualmente distribuita dal sorgente upstream. **Non** dimostra da solo quali certificati intermedi e leaf siano presenti in un artefatto `.sign` di produzione attuale, né quale algoritmo di digest/firma venga usato da quella specifica firma PKCS#7. L'algoritmo SHA-512 con cui è firmato il certificato radice non va confuso con l'algoritmo della firma distaccata dei contenuti.
+
+L'implementazione upstream fornisce altri dettagli sul formato: il file di firma distaccata inizia con `#clamsign-1.0`; il payload viene interpretato come firma digitale PKCS#7; il verificatore controlla i metadati del feature level e verifica la firma binaria distaccata rispetto allo store X.509 configurato. In modalità FIPS-like la firma legacy incorporata nell'header CVD viene disabilitata e la firma distaccata diventa obbligatoria. Il codice upstream costruisce attualmente lo store di fiducia leggendo i file con estensione `.pem` o `.crt` presenti nella directory configurata. La regola CMake upstream, tuttavia, installa soltanto `clamav.crt`.
+
+**La rotazione non è ancora verificata.** I sorgenti e la documentazione upstream esaminati identificano la radice installata, ma non specificano calendario di rotazione, durata della sovrapposizione, procedura di transizione, canale di revoca d'emergenza o eventuali periodi storici con due radici. Non dobbiamo inventare questi dettagli. Prima di concludere l'implementazione occorre esaminare un CVD ufficiale attuale insieme al suo `.sign` corrispondente, estrarre e identificare la catena signer/intermediate e ottenere da Talos/Cisco una dichiarazione autorevole o evidenze di rilascio sulla rotazione e sulla revoca. Fino ad allora, la rotazione tramite aggiornamenti OS autenticati di AureaOS resta una nostra policy di piattaforma, non una descrizione della procedura operativa interna di Talos.
+
+#### Primary upstream evidence
+
+- Root certificate: https://github.com/Cisco-Talos/clamav/blob/main/certs/clamav.crt
+- Installation rule: https://github.com/Cisco-Talos/clamav/blob/main/certs/CMakeLists.txt
+- Detached-signature implementation: https://github.com/Cisco-Talos/clamav/blob/main/libclamav_rust/src/codesign.rs
+- CVD verification path: https://github.com/Cisco-Talos/clamav/blob/main/libclamav/cvd.c
+- Release notes for external `.sign` support and FIPS-like mode: https://github.com/Cisco-Talos/clamav/blob/main/NEWS.md
+- Cisco PKI certificate catalogue: https://www.cisco.com/security/pki/
+
 ### Persistence and trust gates
 
 The current `ThreatIntelGeneration` constructor validates metadata consistency and time bounds; it does not authenticate a publisher, verify a manifest signature or prove that stored records match the declared digest. The in-memory `ThreatIntelGenerationSet` is a lifecycle model, not an authorization boundary. Production activation must accept only a generation produced by a separately reviewed verification pipeline with an unforgeable in-process verification result. Ordinary applications and untrusted feed parsers must not be able to manufacture that result.
