@@ -85,10 +85,6 @@ def build_one(manifest_path: Path, output_root: Path) -> Path:
             )
             # Publish the complete bundle in one same-filesystem rename.
             os.replace(stage, target)
-    except OSError:
-        if target.exists():
-            shutil.rmtree(target)
-        raise
     return target
 
 
