@@ -51,6 +51,4 @@ impl WindowManager {
 
         changed
     }
-
-    /// Returns the number of currently alive toplevels.
 }
