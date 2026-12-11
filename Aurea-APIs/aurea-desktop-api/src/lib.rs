@@ -10,7 +10,6 @@
 
 pub mod accessibility;
 pub mod ai;
-pub mod ai_security;
 pub mod appearance;
 pub mod application;
 pub mod calendar;
