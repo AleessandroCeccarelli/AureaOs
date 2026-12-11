@@ -104,7 +104,7 @@ This is an ordinary application-to-service session-bus interface. It is not the 
 | Method / signal | Input | Output | Capability |
 |---|---|---|---|
 | `GetCapabilities` | none | supported task IDs, limits and provider availability metadata | authenticated app identity |
-| `SubmitRequest` | request ID, task, purpose, typed input, optional provider preference, timeout and output limit | accepted, consent-required or typed error | `ai-inference` |
+| `SubmitRequest` | request ID, task, purpose, typed input, optional provider preference, timeout and output limit | accepted, consent-required (with provider, processing location, retention/training disclosure and data categories) or typed error | `ai-inference` |
 | `CancelRequest` | request ID | cancelled/not-found | owner of request |
 | `RequestEvent` signal | request ID, event kind, bounded text chunk or typed error | none | owner of request |
 
