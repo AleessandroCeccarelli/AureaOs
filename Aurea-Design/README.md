@@ -30,6 +30,10 @@ The following hierarchy prevents competing specifications:
 
 If two documents appear to conflict, preserve the hierarchy above and update the lower-level document rather than creating a second design rule.
 
+## Asset governance
+
+[Asset Register](ASSET-REGISTER.md) is the collection-level index for source assets, upstream material, licenses, provenance gaps, generated outputs and runtime ownership. It distinguishes documented inventory from technical or visual validation; consult the owning collection README and retained upstream notices for authoritative detail.
+
 ## Repository ownership
 
 This directory is the canonical home for Human Interfaces design specifications, editable visual masters, third-party reference assets and generated design resources. The native Rust crate remains separate at `components/aurea-human-interfaces/`; it consumes the shared assets and exposes native contracts. Keep source artwork and product specifications here, and keep Rust implementation code in the crate.
