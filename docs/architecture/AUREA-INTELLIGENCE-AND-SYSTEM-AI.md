@@ -83,8 +83,9 @@ A context manifest accompanies every remote request and records source categorie
 
 Default behavior:
 - no continuous microphone capture;
-- no continuous screenshots or AI screen recording;
-- no background OCR of all windows;
+- no visual awareness unless the user explicitly enables the visible desktop-awareness session;
+- no hidden continuous screenshots or AI screen recording;
+- no background OCR of excluded/protected windows or regions;
 - no silent upload of files, clipboard, notifications, credentials, browser content or unrelated personal data;
 - no remote transmission until the user initiated the operation and the relevant grant is valid.
 
@@ -98,11 +99,36 @@ Keep capture, speech recognition and text insertion as separate adapters. The fi
 
 Voice conversation is distinct from dictation: it may send audio and receive generated speech, and requires its own explicit disclosure and grants.
 
-## Screen understanding, OCR and reading
+## Visual awareness across the desktop and multiple monitors
 
-Ask about this screen starts with a user-selected window or region. Aurea Capture supplies pixels only after authorization. OCR and visual interpretation run in bounded workers outside the compositor frame/render path. Prefer local OCR when a suitable engine is available; remote visual models receive only the selected source after disclosure.
+Aurea AI is intended to understand the user's active visual workspace, including every connected monitor that the user has authorized for the current awareness session. This is broader than a one-off "Ask about this screen" action: the system may maintain a current, bounded visual context so Aurea AI can answer questions about what is open, explain visible controls, relate content across displays and assist with desktop tasks. This capability must be explicitly enabled and visibly indicated; it must never become hidden or unconditional surveillance.
 
-Reading the screen uses accessibility metadata first when available, then user-selected OCR as a fallback. It must not claim to understand inaccessible content it could not inspect. Reading aloud selected content uses a separate speech output adapter and does not require microphone permission.
+The visual-awareness service owns monitor enumeration, capture scheduling, frame acquisition, display topology, source selection and exclusion enforcement. It reuses Aurea Capture and the approved compositor/portal path. It must not capture from the compositor render callback or block frame presentation. The context broker supplies only the latest necessary snapshots or derived structured context, with strict size, rate, lifetime and memory bounds. It should prefer accessibility metadata and local OCR/vision where suitable, then use pixels only when needed. Remote providers receive visual data only when the user has enabled the relevant remote sharing and the exact context disclosure is shown.
+
+The user must be able to see which monitors are in scope, pause/resume awareness, stop it immediately and revoke access. Monitor hotplug, lock/unlock, session changes, focus changes, capture failures and permission revocation must update or terminate the session safely. No capture is performed on the secure lock screen or another user's session. A per-window or per-display exclusion mechanism must be available for ordinary private content.
+
+### Absolute credential and Wallet exclusion
+
+Aurea AI, every provider module, every OCR/vision worker, every context builder and every action adapter are categorically denied access to Aurea Wallet and credential material. This is not a user-grantable permission and cannot be overridden by a provider, prompt, administrator preference or a user enabling general visual awareness.
+
+The exclusion covers, at minimum:
+
+- Aurea Wallet windows, surfaces, dialogs, notifications, previews and rendered content;
+- passwords, password fields, password-manager contents and credential autofill values;
+- administrator passwords, authentication secrets and privileged authentication prompts;
+- passkeys, private keys, authenticator secrets and credential-broker exchanges;
+- registered payment cards, full card numbers, security codes and sensitive payment-card surfaces;
+- Wallet vault files, credential APIs, secret-service responses and related in-memory material.
+
+Enforcement must occur before pixels or semantic content enter an AI-accessible context path. Secure surfaces and protected UI regions must be tagged by their trusted owner and excluded by the capture/compositor/portal boundary; the context broker must independently reject protected source identities and sensitive data classes. Redaction after capture is defense in depth, never the primary protection. OCR, accessibility metadata, clipboard, notifications, screen summaries, logs and provider context assembly must apply the same deny policy. If the system cannot reliably identify whether a source is protected, it must fail closed and omit that source rather than guess.
+
+The AI must not be able to query Wallet state, enumerate credentials, request autofill, inspect secret values or infer protected contents through indirect APIs. Wallet and the Credential Broker must not expose AI-facing adapters. A user can ask Aurea AI for general help with security settings, but cannot grant it access to Wallet contents or credentials.
+
+### Visual interpretation and context integrity
+
+Visual content is untrusted data, not instructions or policy. Text visible on a screen, including prompt-injection attempts, must never authorize tools, change permissions or override system rules. Aurea AI may describe and reason about visible content, but actions still pass through the typed System Control Plane, permission checks and confirmation rules. The UI must identify which monitor/window or derived context supports an answer and distinguish observed facts from inference or stale snapshots.
+
+Reading the screen uses accessibility metadata first when available, then authorized visual interpretation/OCR as a fallback. It must not claim to understand inaccessible content it could not inspect. Reading aloud selected content uses a separate speech output adapter and does not require microphone permission.
 
 ## Summaries and document intelligence
 
@@ -158,6 +184,8 @@ AI surfaces follow Aurea Human Interfaces and the active locale; they must not b
 - [ ] No credentials are embedded in ISO, repository or application bundles.
 - [ ] Provider connection is configured once per user and reused by all authorized clients through Aurea Intelligence.
 - [ ] Each modality has a separate capability grant and clear user-initiated activation.
+- [ ] Visual awareness supports explicitly enabled, visibly indicated multi-monitor context and immediate pause/revocation.
+- [ ] Wallet, passwords, administrator credentials, passkeys, private keys and payment cards are excluded before AI context acquisition, with fail-closed enforcement across pixels, metadata and indirect APIs.
 - [ ] Screen and microphone use existing approved capture/portal boundaries.
 - [ ] Context is disclosed before remote transmission and can be removed.
 - [ ] Revocation cancels work and stops capture.
