@@ -64,6 +64,4 @@ impl WindowManager {
         toplevel.workspace = workspace;
         true
     }
-
-    /// Creates a group from two mapped, tiled windows on the active workspace.
 }
