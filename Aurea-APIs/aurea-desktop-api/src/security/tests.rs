@@ -158,3 +158,58 @@ fn scan_resource_budget_preserves_policy_limits() {
     assert_eq!(budget.archive_depth_limit(), 3);
     assert_eq!(budget.concurrency_limit(), 1);
 }
+
+#[test]
+fn threat_intelligence_source_ids_are_bounded_and_canonical() {
+    use super::{ThreatIntelMetadataError, ThreatIntelSourceId, MAX_THREAT_INTEL_SOURCE_ID_BYTES};
+
+    assert_eq!(
+        ThreatIntelSourceId::new("clamav.talos").expect("valid source").as_str(),
+        "clamav.talos"
+    );
+    assert_eq!(
+        ThreatIntelSourceId::new("").unwrap_err(),
+        ThreatIntelMetadataError::InvalidSourceId
+    );
+    assert_eq!(
+        ThreatIntelSourceId::new("../untrusted").unwrap_err(),
+        ThreatIntelMetadataError::InvalidSourceId
+    );
+    assert_eq!(
+        ThreatIntelSourceId::new("has space").unwrap_err(),
+        ThreatIntelMetadataError::InvalidSourceId
+    );
+    assert_eq!(
+        ThreatIntelSourceId::new("a".repeat(MAX_THREAT_INTEL_SOURCE_ID_BYTES + 1)).unwrap_err(),
+        ThreatIntelMetadataError::InvalidSourceId
+    );
+}
+
+#[test]
+fn threat_intelligence_generation_validates_version_and_expiry() {
+    use super::{ThreatIntelGeneration, ThreatIntelMetadataError, ThreatIntelSourceId};
+
+    let source = ThreatIntelSourceId::new("clamav.talos").expect("valid source");
+    assert_eq!(
+        ThreatIntelGeneration::new(source.clone(), 0, 100, 200, [7; 32], 12).unwrap_err(),
+        ThreatIntelMetadataError::InvalidVersion
+    );
+    assert_eq!(
+        ThreatIntelGeneration::new(source.clone(), 1, 200, 200, [7; 32], 12).unwrap_err(),
+        ThreatIntelMetadataError::InvalidValidityWindow
+    );
+    assert_eq!(
+        ThreatIntelGeneration::new(source.clone(), 1, 201, 200, [7; 32], 12).unwrap_err(),
+        ThreatIntelMetadataError::InvalidValidityWindow
+    );
+
+    let generation =
+        ThreatIntelGeneration::new(source, 42, 100, 200, [7; 32], 12).expect("valid generation");
+    assert_eq!(generation.version(), 42);
+    assert_eq!(generation.entry_count(), 12);
+    assert_eq!(generation.content_digest_sha256(), &[7; 32]);
+    assert!(!generation.is_valid_at(99));
+    assert!(generation.is_valid_at(100));
+    assert!(generation.is_valid_at(199));
+    assert!(!generation.is_valid_at(200));
+}
