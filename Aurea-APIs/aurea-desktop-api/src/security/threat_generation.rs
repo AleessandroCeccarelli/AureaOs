@@ -91,10 +91,9 @@ impl ThreatIntelGenerationSet {
             return Err(ThreatIntelGenerationError::StagedGenerationNoLongerValid);
         }
 
-        let promoted = self
-            .staged
-            .take()
-            .expect("staged generation was checked above");
+        let Some(promoted) = self.staged.take() else {
+            return Err(ThreatIntelGenerationError::NoStagedGeneration);
+        };
         self.previous = self.active.replace(promoted);
         Ok(())
     }
