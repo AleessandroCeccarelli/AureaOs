@@ -10,6 +10,8 @@
 //! it does not authenticate an event producer or authorize an operation.
 
 use std::{
+    error::Error,
+    fmt,
     fs::File,
     io::{self, Read},
     path::PathBuf,
@@ -129,6 +131,26 @@ pub enum ProcessIdentityError {
     Io(io::Error),
     MalformedProcData,
     ProcessChanged,
+}
+
+impl fmt::Display for ProcessIdentityError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::InvalidPid => formatter.write_str("PID zero is not a valid process identity"),
+            Self::Io(error) => write!(formatter, "could not read process identity from procfs: {error}"),
+            Self::MalformedProcData => formatter.write_str("kernel procfs process metadata is malformed or exceeds its size limit"),
+            Self::ProcessChanged => formatter.write_str("process exited or PID identity changed during resolution"),
+        }
+    }
+}
+
+impl Error for ProcessIdentityError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match self {
+            Self::Io(error) => Some(error),
+            _ => None,
+        }
+    }
 }
 
 impl From<io::Error> for ProcessIdentityError {
