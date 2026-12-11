@@ -78,5 +78,3 @@ impl AureaCompositor {
     }
 }
 
-#[cfg(test)]
-}
