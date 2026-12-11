@@ -131,7 +131,7 @@ impl ClamdClient {
         stream.write_all(VERSION_COMMANDS_COMMAND)?;
         let capabilities = read_reply(&mut stream)?;
         if !supports_fildes(&capabilities) {
-            return Err(ClamdClientError::Protocol(ClamdClamdProtocolError::UnexpectedReply));
+            return Err(ClamdClientError::Protocol(ClamdProtocolError::UnexpectedReply));
         }
 
         stream.write_all(FILDES_COMMAND)?;
