@@ -11,7 +11,7 @@ This directory contains technical, operational and product documentation. Reposi
 - **`testing/`** — test strategy, coverage maps and verification procedures. Test execution status must always be tied to a specific source revision.
 - **`security/`** — security boundaries, threat considerations and security procedures.
 - **`product/`** — product specifications and release scope. Start with [`product/README.md`](product/README.md) for document authority and canonical ownership.
-- **`apps/`** — application-specific technical and user-facing documentation.
+- **`apps/`** — application-specific technical and user-facing documentation. Start with [`apps/README.md`](apps/README.md) for per-application documentation and ownership.
 - **`human-interfaces/`** — native UI contracts, appearance integration and implementation-facing Human Interfaces documentation. Canonical visual assets and design tokens live in `Aurea-Design/`.
 - **`media/`** — media pipeline and supported-format documentation.
 - **`design/`** — cross-cutting design/architecture specifications that do not belong to one application.

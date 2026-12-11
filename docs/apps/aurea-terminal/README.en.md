@@ -1,6 +1,6 @@
 # Aurea Terminal
 
-> Documentation in progress — AureaOS
+> Backend/runtime documentation — graphical application UI is still under development.
 
 ## Overview
 
@@ -93,18 +93,13 @@ Each AureaOS application is documented under `docs/apps/<app-name>/`, with Itali
 
 ## Native Wayland window and graphical presentation
 
-The selected architecture is **Smithay Client Toolkit (SCTK) 0.21.1** for the native Wayland client, isolated in a dedicated `aurea-terminal-wayland` crate. SCTK is a client toolkit built on `wayland-client`: it is not the Smithay compositor and does not replace AureaOS's compositor.
+The `aurea-terminal-wayland` crate is the native Wayland presentation host. Its current manifest pins **Smithay Client Toolkit (SCTK) =0.20.0** and depends on `aurea-terminal-screen`. It does not yet declare a dependency on `aurea-terminal-app`; the application controller and Wayland host therefore remain separate pieces that still need integration.
 
-The `aurea-terminal-app` controller remains toolkit-independent. The Wayland layer will own connection, xdg-toplevel window lifecycle, configure and resize handling, input, focus, frames and surface lifecycle. Rendering, typography, terminal grid, decorations, tabs, menus and settings remain AureaOS modules using Human Interfaces contracts. GTK and Qt will not be introduced.
+The executable entry point connects to the Wayland compositor, binds compositor/xdg-shell/SHM globals, creates an `xdg_toplevel`, handles initial configure and presents a bounded shared-memory buffer. The current visible content is a deterministic branded first frame, not terminal output. The host is a normal unprivileged Wayland client and does not own DRM/KMS, libseat or server-side Smithay APIs.
 
-SCTK is aligned with the Wayland generation already used by the project: `wayland-client 0.31.14` and Calloop 0.14. Its dependency will be pinned exactly to `=0.21.1` to avoid implicit upgrades. SCTK is not a renderer or a complete widget toolkit; those responsibilities remain explicitly ours. Terminal runs as a normal unprivileged Wayland client and will not access DRM/KMS, libseat or Smithay server-side APIs directly.
+The presentation crate contains separate geometry, theme, layout, render-plan, CPU-renderer, SHM-buffer and frame-pipeline modules. These define useful implementation foundations, but the complete application path is not connected: `main.rs` still draws the static branded frame rather than consuming the application controller, PTY output, render plan and frame pipeline. Input, font shaping/rasterization integration, full window chrome, menus, tabs and production-ready terminal interaction remain incomplete.
 
-The first milestone is a native window with correct configure/close/teardown handling, HiDPI geometry and non-blocking dispatch. PTY, completion and Clipboard collection continue to use bounded work or background workers. The UI will then be composed as separate modules: window chrome, tab strip, terminal surface, menus/command palette, search and settings. None of these parts will be described as complete before real integration.
-
-For detailed boundaries, compatibility and implementation sequence, see `docs/architecture/AUREA-TERMINAL-IMPLEMENTATION.md`.
-
-The `aurea-terminal-wayland` crate has been created and registered in the workspace, with SCTK pinned to `=0.21.1` and a dependency on the `aurea-terminal-app` controller. It is currently an architectural scaffold: the Wayland connection, window, input and renderer are not implemented yet. Cargo will refresh the lockfile during integrated verification; it will not be edited manually.
-
+For detailed technical boundaries and implementation sequence, see [Aurea Terminal Implementation](../../architecture/AUREA-TERMINAL-IMPLEMENTATION.md). The selected text-rendering direction is documented separately in [Aurea Terminal Text Rendering](../../architecture/AUREA-TERMINAL-TEXT-RENDERING.md).
 
 ### Visual foundation and geometry
 

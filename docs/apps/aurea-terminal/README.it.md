@@ -1,6 +1,6 @@
 # Aurea Terminal
 
-> Documentazione in evoluzione — AureaOS
+> Documentazione backend/runtime — l'interfaccia grafica dell'applicazione è ancora in sviluppo.
 
 ## Presentazione
 
@@ -93,18 +93,13 @@ La documentazione di ogni applicazione AureaOS vive in `docs/apps/<nome-app>/` e
 
 ## Finestra nativa Wayland e presentazione grafica
 
-La scelta architetturale è **Smithay Client Toolkit (SCTK) 0.21.1** per il client Wayland nativo, isolato in un futuro crate `aurea-terminal-wayland`. SCTK è un toolkit client costruito sopra `wayland-client`: non è il compositor Smithay e non sostituisce il compositor AureaOS.
+Il crate `aurea-terminal-wayland` è l'host di presentazione Wayland nativo. Il suo manifest attuale fissa **Smithay Client Toolkit (SCTK) =0.20.0** e dipende da `aurea-terminal-screen`. Non dichiara ancora una dipendenza da `aurea-terminal-app`: il controller applicativo e l'host Wayland restano quindi componenti separati, ancora da integrare.
 
-Il controller `aurea-terminal-app` resta indipendente dal toolkit. Il nuovo livello Wayland gestirà connessione, finestra xdg-toplevel, configurazione e ridimensionamento, input, focus, frame e ciclo di vita delle superfici. Rendering, tipografia, griglia, decorazioni, schede, menu e impostazioni resteranno moduli AureaOS con i contratti visivi di Human Interfaces. Non introdurremo GTK o Qt.
+L'entry point eseguibile si connette al compositor Wayland, acquisisce le interfacce compositor/xdg-shell/SHM, crea una `xdg_toplevel`, gestisce il configure iniziale e presenta un buffer shared-memory con limiti espliciti. Il contenuto attualmente visibile è un primo frame statico con identità AureaOS, non l'output del terminale. L'host è un normale client Wayland non privilegiato e non possiede DRM/KMS, libseat o API server-side di Smithay.
 
-La versione SCTK è allineata alla generazione Wayland già usata dal progetto: `wayland-client 0.31.14` e Calloop 0.14. La dipendenza sarà fissata esattamente a `=0.21.1` per evitare aggiornamenti impliciti. SCTK non è un renderer né un toolkit completo di widget: queste responsabilità restano esplicitamente nostre. Il Terminal sarà un normale client Wayland non privilegiato e non accederà direttamente a DRM/KMS, libseat o alle API server-side di Smithay.
+Il crate di presentazione contiene moduli separati per geometria, tema, layout, piano di rendering, renderer CPU, buffer SHM e pipeline dei frame. Sono fondamenta implementative, ma il percorso applicativo completo non è ancora collegato: `main.rs` disegna ancora il frame statico invece di consumare il controller applicativo, l'output PTY, il render plan e la frame pipeline. Restano da completare input, integrazione di shaping/rasterizzazione dei font, chrome completo della finestra, menu, schede e interazione terminale pronta all'uso.
 
-La prima milestone sarà la finestra nativa con configure/close/teardown corretti, geometria HiDPI e dispatch non bloccante. PTY, completamento e raccolta Clipboard continueranno a lavorare con budget limitati o su worker. La UI verrà poi composta separatamente: chrome della finestra, barra schede, superficie terminale, menu/command palette, ricerca e impostazioni. Nessuna di queste parti sarà dichiarata completata prima dell'integrazione reale.
-
-Per dettagli, confini, compatibilità e sequenza d'implementazione: `docs/architecture/AUREA-TERMINAL-IMPLEMENTATION.md`.
-
-Il crate `aurea-terminal-wayland` è stato creato e registrato nel workspace, con dipendenza SCTK fissata a `=0.21.1` e dipendenza dal controller `aurea-terminal-app`. Al momento è uno scheletro architetturale: connessione Wayland, finestra, input e renderer non sono ancora implementati. Il lockfile verrà aggiornato da Cargo nella verifica integrata, non modificato manualmente.
-
+Per i confini tecnici e la sequenza di implementazione, consulta [Aurea Terminal Implementation](../../architecture/AUREA-TERMINAL-IMPLEMENTATION.md). La direzione scelta per il rendering del testo è documentata separatamente in [Aurea Terminal Text Rendering](../../architecture/AUREA-TERMINAL-TEXT-RENDERING.md).
 
 ### Fondazione visiva e geometria
 
