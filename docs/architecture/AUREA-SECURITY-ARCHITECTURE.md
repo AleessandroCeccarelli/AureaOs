@@ -67,6 +67,7 @@ The following is the target ownership map, not a claim that these modules alread
   - `tests.rs`: verifies deterministic AAD and binding to service, scope, record, purpose and schema version.
   - `scan.rs`: event-driven scan triggers, work classes and validated per-job resource-budget contract; it does not start scans or enforce OS resource controls.
   - `threat_intelligence.rs`: bounded allow-listed source identifiers and immutable generation metadata with validity-window checks; it does not authenticate manifests, parse feeds or persist generations.
+  - `threat_lookup.rs`: exact SHA-256 lookup contract, bounded indicator identifiers, source provenance and distinct Match/NoMatch/Stale/Unavailable outcomes; it does not implement a database query or verify a file digest.
   - Identity and authorization continue to reuse the existing `application` module; audit contracts will be introduced when the audit event consumer is defined.
   - No concrete cryptographic implementation, key provider, TPM2 integration or persistent key store is claimed yet.
 - `Aurea-Platform/aurea-security/` (future service/adapters): OS-facing identity resolver, SELinux integration, D-Bus peer credential adapter, key provider integration and service lifecycle.
