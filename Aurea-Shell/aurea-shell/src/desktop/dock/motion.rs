@@ -5,6 +5,8 @@
 
 //! Restrained, interruptible motion for Dock reveal and retraction.
 
+use aurea_desktop_api::appearance::{ColorScheme, MotionRole};
+use aurea_human_interfaces::resolve_motion;
 use std::time::{Duration, Instant};
 
 /// A sampled visual state for one Dock frame.
@@ -26,23 +28,48 @@ pub struct DockMotion {
     target: f32,
     started_at: Instant,
     duration: Duration,
+    reveal_easing: [f32; 4],
+    retract_easing: [f32; 4],
+    reveal_duration: Duration,
+    retract_duration: Duration,
 }
 
 impl DockMotion {
     /// Motion is deliberately short and low-amplitude, similar to native desktop UI.
-    pub const REVEAL_DURATION: Duration = Duration::from_millis(180);
-    pub const RETRACT_DURATION: Duration = Duration::from_millis(150);
+    pub const REVEAL_DURATION: Duration = Duration::from_millis(220);
+    pub const RETRACT_DURATION: Duration = Duration::from_millis(120);
     pub const TRAVEL_DISTANCE: f32 = 12.0;
 
-    /// Creates a controller in the requested stable visibility state.
+    /// Creates a controller using the canonical default motion policy.
     pub fn new(visible: bool, now: Instant) -> Self {
+        Self::with_appearance(visible, now, ColorScheme::Light, false)
+    }
+
+    /// Creates a controller using the current system motion and accessibility policy.
+    ///
+    /// Reduced motion resolves both durations to zero; state changes remain
+    /// immediate and deterministic without scheduling a visual transition.
+    pub fn with_appearance(
+        visible: bool,
+        now: Instant,
+        scheme: ColorScheme,
+        reduced_motion: bool,
+    ) -> Self {
         let progress = if visible { 1.0 } else { 0.0 };
+        let reveal = resolve_motion(MotionRole::Entrance, scheme, reduced_motion)
+            .expect("canonical Dock entrance motion must resolve");
+        let retract = resolve_motion(MotionRole::Exit, scheme, reduced_motion)
+            .expect("canonical Dock exit motion must resolve");
         Self {
             progress,
             from: progress,
             target: progress,
             started_at: now,
             duration: Duration::ZERO,
+            reveal_easing: reveal.easing,
+            retract_easing: retract.easing,
+            reveal_duration: Duration::from_millis(u64::from(reveal.duration_ms)),
+            retract_duration: Duration::from_millis(u64::from(retract.duration_ms)),
         }
     }
 
@@ -65,9 +92,9 @@ impl DockMotion {
         self.target = target;
         self.started_at = now;
         self.duration = if visible {
-            Self::REVEAL_DURATION
+            self.reveal_duration
         } else {
-            Self::RETRACT_DURATION
+            self.retract_duration
         };
     }
 
@@ -95,15 +122,38 @@ impl DockMotion {
 
         let elapsed = now.saturating_duration_since(self.started_at);
         let linear = (elapsed.as_secs_f32() / self.duration.as_secs_f32()).clamp(0.0, 1.0);
-        let eased = if self.target > self.from {
-            // Ease-out cubic: settles gently when the Dock arrives.
-            1.0 - (1.0 - linear).powi(3)
+        let curve = if self.target > self.from {
+            self.reveal_easing
         } else {
-            // Ease-in cubic: starts quietly and retracts without snapping.
-            linear.powi(3)
+            self.retract_easing
         };
+        let eased = sample_cubic_bezier(linear, curve);
         self.from + (self.target - self.from) * eased
     }
+}
+
+fn sample_cubic_bezier(progress: f32, curve: [f32; 4]) -> f32 {
+    let [x1, y1, x2, y2] = curve;
+    let coordinate = |t: f32, first: f32, second: f32| {
+        let inverse = 1.0 - t;
+        3.0 * inverse * inverse * t * first
+            + 3.0 * inverse * t * t * second
+            + t * t * t
+    };
+
+    // Invert the x curve with bounded bisection; this is stable even when
+    // the easing curve has a nearly flat derivative near either endpoint.
+    let mut low = 0.0_f32;
+    let mut high = 1.0_f32;
+    for _ in 0..16 {
+        let midpoint = (low + high) * 0.5;
+        if coordinate(midpoint, x1, x2) < progress {
+            low = midpoint;
+        } else {
+            high = midpoint;
+        }
+    }
+    coordinate((low + high) * 0.5, y1, y2).clamp(0.0, 1.0)
 }
 
 #[cfg(test)]
