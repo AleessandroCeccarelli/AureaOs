@@ -12,68 +12,6 @@ mod panels;
 mod desktop_items;
 mod preload;
 
-use std::path::PathBuf;
-
-use aurea_desktop_api::appearance::ColorScheme;
-use aurea_desktop_api::{
-    desktop::{DesktopPoint, DesktopRect, DesktopWindowPreviewInput, DesktopWindowPreviewLayout},
-    desktop_interaction::{DesktopPanelKind, PowerAction},
-};
-use aurea_human_interfaces::{
-    ElevationRole,
-    localization::{Locale, SettingsText},
-    resolve_shadow,
-};
-use smithay::backend::renderer::gles::GlesRenderer;
-
-use aurea_desktop_api::desktop::DesktopTrashState;
-
-use crate::{
-    desktop::{
-        DesktopIconTextureKey, DesktopTheme, aurea_launcher_mark_asset,
-        colosseum_launcher_relief_asset, desktop_context_menu_asset, desktop_icon_asset,
-        desktop_item_geometries, fluent_settings_symbol_asset, launcher_power_action_asset,
-        load_desktop_icon_snapshot, power_confirmation_symbol_asset,
-    },
-    render::{RenderScene, shm_buffer::ShmBufferSnapshot, text::draw_ui_text},
-    renderer::RenderTarget,
-};
-
-use super::{AureaGlesRenderElement, SmithayDrmOutput};
-
-impl SmithayDrmOutput {
-    /// Reads all small, approved desktop icon variants before the first frame.
-    ///
-    /// GLES texture creation remains in the render thread, but filesystem access
-    /// and RGBA snapshot construction no longer delay the first desktop frame.
-
-
-
-
-    /// Loads and uploads the visible desktop artwork without filesystem I/O in the frame loop.
-
-
-    /// Presents the Launcher as a Dock-matched floating compositor-owned surface.
-    ///
-    /// The shell remains the source of truth for open/closed state. This layer
-    /// establishes the panel and modal backdrop; interactive search and entries
-    /// are supplied by their own semantic views.
-    /// Presents Overview and App Exposé as compositor-owned GLES surfaces.
-    ///
-    /// The dimmer is deliberately translucent and the panel is inserted above
-    /// application surfaces. The pointer is inserted by the caller afterwards,
-    /// preserving the normal topmost cursor layer.
-    /// Draws a high-contrast workspace number in the upper-left corner.
-    /// Draws compact, readable title plates for Snap Assist candidates.
-    /// Uploads bounded snapshots of mapped application windows and draws them
-    /// into the active panel using the shared preview layout and GLES cache.
-    /// Loads the selected native context-menu artwork and inserts it above
-    /// application surfaces but below the pointer, without filesystem work
-    /// after the immutable asset snapshot has been captured.
-    /// Draws a restrained, directional light sweep over the newly active workspace.
-}
-
-/// Produces a stable cache revision for the Dock's renderer-owned material.
 mod snapshots;
 use snapshots::*;
 
