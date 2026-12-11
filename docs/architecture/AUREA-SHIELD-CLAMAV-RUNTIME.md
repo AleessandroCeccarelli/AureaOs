@@ -126,11 +126,11 @@ The broker boundary:
 - prevents applications from choosing arbitrary ClamAV command-line options;
 - controls quarantine and all remediation separately from the scanner process.
 
-The broker must not trust a pathname supplied by an untrusted client without resolving it under the platform's file-access policy. The implemented initial client is `Aurea-Platform/aurea-security/src/clamd/`. It resolves the request's opaque handle through a trusted `ScanObjectResolver`, rejects non-regular or over-budget files, probes `VERSIONCOMMANDS`, requires `FILDES`, transfers one read-only descriptor using `SCM_RIGHTS`, bounds reply size, applies the request wall-clock timeout and maps daemon replies into `ScanVerdict`. ClamAV documents that `FILDES` is supported only over Unix/local sockets and requires descriptor-passing support in the build. The RPM build script now fails unless the generated `clamav-config.h` contains `HAVE_FD_PASSING 1`. There is no path-based fallback. See the [ClamD protocol](https://docs.clamav.net/manual/Usage/ClamdProtocol.html). Do not expose the raw ClamAV socket to third-party apps.
+The broker must not trust a pathname supplied by an untrusted client without resolving it under the platform's file-access policy. The implemented initial client is `Aurea-Platform/aurea-security/src/clamd/`. It resolves the request's opaque handle through a trusted `ScanObjectResolver`, rejects non-regular or over-budget files, probes `VERSIONCOMMANDS`, requires `FILDES`, transfers one read-only descriptor using `SCM_RIGHTS`, bounds reply size, applies the request wall-clock timeout to socket reads/writes and maps daemon replies into `ScanVerdict`. ClamAV documents that `FILDES` is supported only over Unix/local sockets and requires descriptor-passing support in the build. The RPM build script now fails unless the generated `clamav-config.h` contains `HAVE_FD_PASSING 1`. There is no path-based fallback. See the [ClamD protocol](https://docs.clamav.net/manual/Usage/ClamdProtocol.html). Do not expose the raw ClamAV socket to third-party apps.
 
 ## 7. Service lifecycle and ordering
 
-The RPM now ships service account definitions, directory metadata, managed ClamD/FreshClam configuration, and AureaOS-owned ClamD/FreshClam service units plus an update timer. The units are packaged but are not enabled automatically; no daemon has been started. The technology-independent `ScanRequest`, `ScanResult` and `ScanVerdict` contracts are implemented in `aurea-desktop-api`; they do not yet have a runtime consumer.
+The RPM now ships service account definitions, directory metadata, managed ClamD/FreshClam configuration, and AureaOS-owned ClamD/FreshClam service units plus an update timer. The units are packaged but are not enabled automatically; no daemon has been started. The technology-independent `ScanRequest`, `ScanResult` and `ScanVerdict` contracts are consumed by the initial private ClamD client, but the client is not yet integrated into a long-running broker service.
 
 The packaged AureaOS-owned units currently:
 - use `User=` and `Group=` for the dedicated identities, with only the required supplementary groups;
@@ -152,8 +152,9 @@ The unit definitions are an initial packaged baseline, not a production approval
 4. Complete ELF RUNPATH and shared-library-closure inspection.
 5. Verify the unit directives and sandbox compatibility on Fedora 45.
 6. Add SELinux policy/labels and connect unit activation to AureaOS lifecycle control.
-7. Implement the ClamD protocol adapter using Unix `FILDES`, correlate replies to typed `ScanRequestId` values, and map results into `ScanVerdict`; no path-based fallback. Confirm the packaged ClamAV build actually enables descriptor passing before enabling the adapter.
-8. Add broker-side handle resolution, caller authorization, cancellation/backpressure and audit integration.
+7. Implement the OS-backed `ScanObjectResolver`, caller authorization and descriptor access-mode validation.
+8. Add asynchronous worker scheduling, cancellation/backpressure, global concurrency/resource enforcement and audit integration.
+9. Build Release 9 and verify `HAVE_FD_PASSING 1`; exercise FILDES against the packaged daemon.
 10. Only then enable services in the KIWI image profile.
 
 
