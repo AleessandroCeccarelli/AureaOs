@@ -25,7 +25,7 @@ use nix::sys::{
 };
 
 use super::protocol::{
-    FILDES_COMMAND, MAX_REPLY_BYTES, ProtocolError, VERSION_COMMANDS_COMMAND,
+    ClamdProtocolError, FILDES_COMMAND, MAX_REPLY_BYTES, VERSION_COMMANDS_COMMAND,
     parse_scan_reply, supports_fildes,
 };
 
@@ -36,7 +36,7 @@ pub enum ClamdClientError {
     Resolver(io::Error),
     Ancillary(nix::errno::Errno),
     Metadata(nix::errno::Errno),
-    Protocol(ProtocolError),
+    Protocol(ClamdProtocolError),
     DescriptorNotSent,
 }
 
@@ -131,7 +131,7 @@ impl ClamdClient {
         stream.write_all(VERSION_COMMANDS_COMMAND)?;
         let capabilities = read_reply(&mut stream)?;
         if !supports_fildes(&capabilities) {
-            return Err(ClamdClientError::Protocol(ProtocolError::UnexpectedReply));
+            return Err(ClamdClientError::Protocol(ClamdProtocolError::UnexpectedReply));
         }
 
         stream.write_all(FILDES_COMMAND)?;
