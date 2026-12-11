@@ -126,7 +126,7 @@ For safety-critical workflows, avoid indiscriminate desktop shutdown or network 
 Target modules and current boundaries:
 
 - `aurea-desktop-api/src/security/shield/`: implemented technology-independent contracts for normalized events, source categories, kernel-derived process identity, opaque evidence references, severity, confidence, incident lifecycle and deterministic response proposals. This is a contract layer only; it has no sensors, storage, policy authority or response executor.
-- `aurea-security`: cryptographic and key-provider adapters plus the isolated ClamAV scanner adapter; no detection policy or UI.
+- `aurea-security`: cryptographic and isolated ClamAV scanner adapters, plus a read-only Linux procfs process-identity resolver. The resolver bounds procfs reads, uses effective UID/GID, checks process start time before and after collection, and reports PID reuse/exit races. It corroborates process metadata but does not authenticate event producers, collect audit events or authorize actions; no detection policy or UI.
 - `aurea-shield-core`: future event correlation, bounded ingestion, severity/confidence evaluation and deterministic response planning built on the API contracts.
 - `aurea-shield-platform`: future Fedora/Linux adapters for audit, process identity, SELinux state, systemd and supported kernel security facilities.
 - `aurea-shield-policy`: future signed, versioned policy loading, validation and profile selection.
@@ -171,16 +171,17 @@ Recovery requires trusted policy and binaries, verification of the affected boun
 ## 11. Implementation roadmap
 
 1. [x] Define event, incident, severity, confidence and response-plan contracts in Rust. Implemented in the technology-independent security API; contracts are not yet wired to a runtime.
-2. Implement one narrowly scoped, real Linux event source and verify producer provenance, bounded ingestion and loss reporting.
-3. Reuse existing application identity, permission broker and security audit foundations; do not create a second identity system.
-4. Implement read-only health/status collection for SELinux, systemd sandboxing and audit pipeline.
-5. Add bounded event ingestion, malformed-input handling, overload and loss accounting.
-6. Implement policy evaluation in observe-only mode; compare detections with known benign workloads.
-7. Add a trusted notification contract and Security Center presentation.
-8. Implement one reversible containment action for a disposable test process, with operation-time authorization and audit.
-9. Add session/application isolation and recovery contracts.
-10. Add Lockdown only after threat modeling, administrator policy, anti-abuse testing and critical-workload safety review.
-11. Validate on physical hardware and supported Fedora kernels; document detection coverage and blind spots.
+2. [x] Add a read-only Linux process identity adapter over procfs, with bounded reads and PID-reuse checks. This is identity corroboration, not an event source.
+3. Implement one narrowly scoped, real Linux event source and verify producer provenance, bounded ingestion and loss reporting.
+4. Reuse existing application identity, permission broker and security audit foundations; do not create a second identity system.
+5. Implement read-only health/status collection for SELinux, systemd sandboxing and audit pipeline.
+6. Add bounded event ingestion, malformed-input handling, overload and loss accounting.
+7. Implement policy evaluation in observe-only mode; compare detections with known benign workloads.
+8. Add a trusted notification contract and Security Center presentation.
+9. Implement one reversible containment action for a disposable test process, with operation-time authorization and audit.
+10. Add session/application isolation and recovery contracts.
+11. Add Lockdown only after threat modeling, administrator policy, anti-abuse testing and critical-workload safety review.
+12. Validate on physical hardware and supported Fedora kernels; document detection coverage and blind spots.
 
 ## 12. Verification gates and claims
 
