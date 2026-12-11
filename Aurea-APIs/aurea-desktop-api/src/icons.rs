@@ -85,7 +85,7 @@ pub enum IconVariant {
 /// Application marks are always rendered as their original transparent artwork.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum ApplicationMarkTreatment {
-    /// Preserve the source symbol, colors, silhouette and alpha channel.
+    /// Preserve the selected approved variant's artwork, silhouette and alpha channel; no renderer tint or inversion is allowed.
     #[default]
     OriginalTransparentArtwork,
 }
@@ -119,7 +119,8 @@ pub struct IconDescriptor {
 /// Central icon and symbol lookup contract.
 ///
 /// Implementations own asset registration, theme-aware variant selection,
-/// output-density selection, packaging, caching and deterministic fallbacks.
+/// packaging and deterministic fallbacks. Renderers choose a packaged raster
+/// density from the appearance scale without changing the logical layout size.
 /// Application clients receive descriptors, not private asset paths.
 pub trait IconProvider: Send + Sync {
     /// Resolves an application identity mark or semantic interface symbol.
