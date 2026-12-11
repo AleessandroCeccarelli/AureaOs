@@ -61,6 +61,10 @@ The default workspace is `~/aurea-shield-rpm-build`. Override it with
 `WORK_ROOT=/absolute/path` if desired. The script does not install the RPM
 on the host.
 
+## Runtime integration design
+
+The approved service, identity, filesystem-permission, detached-signature and private-IPC boundaries are documented in [Aurea Shield — ClamAV Runtime Integration](../../docs/architecture/AUREA-SHIELD-CLAMAV-RUNTIME.md). The current RPM still contains upstream sample configurations only; they are not production service configurations. Do not start `clamd` or `freshclam` until AureaOS-owned root-managed configurations, dedicated service identities, database ownership, SELinux policy and systemd sandboxing are implemented and reviewed.
+
 ## Scope and next gate
 
 This package provides the private engine and upstream command-line utilities.
