@@ -8,7 +8,7 @@
 //! The registry returns logical asset keys. It never constructs filesystem
 //! paths, draws a backing shape, recolors artwork or decodes image files.
 
-use std::collections::BTreeMap;
+use std::collections::HashMap;
 use std::sync::RwLock;
 
 use aurea_desktop_api::icons::{
@@ -82,7 +82,7 @@ pub enum ApplicationIconRegistrationError {
 /// desktop-service responsibilities.
 #[derive(Default)]
 pub struct ApplicationIconRegistry {
-    entries: RwLock<BTreeMap<ApplicationIconId, ApplicationIconVariants>>,
+    entries: RwLock<HashMap<ApplicationIconId, ApplicationIconVariants>>,
 }
 
 impl ApplicationIconRegistry {
