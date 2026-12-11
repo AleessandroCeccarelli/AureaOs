@@ -1,0 +1,97 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Aurea Shell
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! lifecycle responsibilities for the Shell runtime.
+
+use super::*;
+
+    pub fn start(&mut self) -> Result<(), ShellError> {
+        self.lifecycle.start()?;
+
+        if let Err(error) = self.session.activate() {
+            self.lifecycle.stop()?;
+            return Err(error);
+        }
+
+        Ok(())
+    }
+
+    /// Runs the event loop until shutdown is requested or the channel closes.
+    pub fn run_event_loop(&mut self, receiver: Receiver<ShellEvent>) -> Result<(), ShellError> {
+        let (_sender, interactions) =
+            aurea_desktop_api::desktop_interaction::desktop_interaction_channel();
+        self.run_event_loop_with_interactions(receiver, interactions)
+    }
+
+    /// Runs the shell loop while also receiving compositor-originated actions.
+    pub fn run_event_loop_with_interactions(
+        &mut self,
+        receiver: Receiver<ShellEvent>,
+        interactions: DesktopInteractionReceiver,
+    ) -> Result<(), ShellError> {
+        self.desktop_selection = interactions.selection_controller();
+        self.power_confirmation = interactions.power_confirmation_controller();
+        self.locale_preference = interactions.locale_preference_controller();
+        self.active_locale = interactions.active_locale_controller();
+        self.active_locale
+            .set(self.desktop.settings.locale().language_tag());
+
+        while self.state() == ShellState::Running {
+            match receiver.recv_timeout(Duration::from_millis(50)) {
+                Ok(event) => self.handle_event(event)?,
+                Err(RecvTimeoutError::Timeout) => {}
+                Err(RecvTimeoutError::Disconnected) => self.stop()?,
+            }
+
+            self.receive_power_requests();
+            self.receive_power_result();
+            self.publish_power_confirmation();
+
+            while let Ok(interaction) = interactions.try_recv() {
+                self.handle_desktop_interaction(interaction);
+            }
+            self.poll_text_insertion_results();
+        }
+
+        Ok(())
+    }
+
+    /// Publishes only the semantic power action and lifecycle state to the compositor.
+
+    pub fn handle_event(&mut self, event: ShellEvent) -> Result<(), ShellError> {
+        match dispatcher::dispatch(event) {
+            RuntimeCommand::LockSession => self.session.lock(),
+            RuntimeCommand::UnlockSession => self.session.unlock(),
+            RuntimeCommand::Shutdown => self.stop(),
+        }
+    }
+
+    /// Stops the desktop session and then the runtime.
+    pub fn stop(&mut self) -> Result<(), ShellError> {
+        match self.session.state() {
+            SessionState::Active | SessionState::Locked => {
+                self.session.stop()?;
+                self.session.finish_stop()?;
+            }
+            SessionState::Stopping => {
+                self.session.finish_stop()?;
+            }
+            SessionState::Stopped => {}
+            SessionState::Starting => {
+                return Err(ShellError::InvalidLifecycleTransition(
+                    "Session cannot stop before activation",
+                ));
+            }
+        }
+
+        // Dropping pending responses cancels requests that have not yet been delivered.
+        self.pending_text_insertions.clear();
+        self.lifecycle.stop()
+    }
+
+    /// Updates the desktop Trash artwork state from the system Trash service.
+    ///
+    /// The caller owns filesystem monitoring and maps its service snapshot to
+    /// the shell's semantic Empty/PartiallyFull/Full state.
