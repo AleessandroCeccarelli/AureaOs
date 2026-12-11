@@ -9,6 +9,7 @@
 //! controls worker creation, queue capacity or ClamD command selection.
 
 use std::{
+    collections::HashSet,
     io,
     sync::{
         Arc, Mutex,
@@ -33,6 +34,38 @@ pub trait ScanAuthorizer: Send + Sync {
         peer: ScanPeerIdentity,
         request: &ScanRequest,
     ) -> io::Result<()>;
+}
+
+/// Minimal UID allow-list policy for trusted service identities.
+///
+/// Production policy can replace this with AureaOS capability and consent checks.
+pub struct ScanUidAllowList {
+    allowed_uids: HashSet<u32>,
+}
+
+impl ScanUidAllowList {
+    pub fn new(allowed_uids: impl IntoIterator<Item = u32>) -> Self {
+        Self {
+            allowed_uids: allowed_uids.into_iter().collect(),
+        }
+    }
+}
+
+impl ScanAuthorizer for ScanUidAllowList {
+    fn authorize(
+        &self,
+        peer: ScanPeerIdentity,
+        _request: &ScanRequest,
+    ) -> io::Result<()> {
+        if self.allowed_uids.contains(&peer.uid()) {
+            Ok(())
+        } else {
+            Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "peer UID is not authorized to request scans",
+            ))
+        }
+    }
 }
 
 /// Fixed global concurrency and bounded pending-work capacity.
