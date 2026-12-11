@@ -3,18 +3,19 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Loads approved desktop icon bytes from an explicitly supplied asset root.
+//! Coordinates bounded loading of approved desktop icon assets.
 
-use std::{
-    error::Error,
-    fmt, fs,
-    io::Read,
-    path::{Component, Path},
-};
+use std::{error::Error, fmt, fs, path::Path};
 
 use crate::render::shm_buffer::{ShmBufferError, ShmBufferSnapshot};
 
 use super::{DesktopIconAssetDescriptor, DesktopIconTextureKey};
+
+mod bytes;
+mod path;
+
+use bytes::read_asset_bytes;
+use path::resolve_asset_path;
 
 /// Failure while resolving or validating a generated desktop icon asset.
 #[derive(Debug)]
@@ -59,33 +60,6 @@ impl Error for DesktopIconAssetLoadError {
     }
 }
 
-/// Reads exactly the descriptor-sized payload without trusting a prior metadata check.
-///
-/// The extra byte detects a file that grows between metadata inspection and the
-/// read. The bounded reader also prevents an unexpectedly replaced asset from
-/// causing an unbounded allocation.
-fn read_asset_bytes(
-    file: fs::File,
-    expected_len: u64,
-) -> Result<Vec<u8>, DesktopIconAssetLoadError> {
-    let capacity = usize::try_from(expected_len)
-        .map_err(|_| DesktopIconAssetLoadError::InvalidRelativePath)?;
-    let mut bytes = Vec::with_capacity(capacity);
-    file.take(expected_len.saturating_add(1))
-        .read_to_end(&mut bytes)
-        .map_err(DesktopIconAssetLoadError::Io)?;
-
-    let actual_len = bytes.len() as u64;
-    if actual_len != expected_len {
-        return Err(DesktopIconAssetLoadError::UnexpectedFileLength {
-            expected: expected_len,
-            actual: actual_len,
-        });
-    }
-
-    Ok(bytes)
-}
-
 /// Reads one generated RGBA8 asset beneath an explicit runtime asset directory.
 ///
 /// The caller owns the asset-root policy and should call this outside the frame
@@ -96,41 +70,7 @@ pub(crate) fn load_desktop_icon_snapshot(
     asset_root: &Path,
     descriptor: &DesktopIconAssetDescriptor,
 ) -> Result<(DesktopIconTextureKey, ShmBufferSnapshot), DesktopIconAssetLoadError> {
-    let relative_path = Path::new(&descriptor.relative_path);
-    if relative_path.as_os_str().is_empty()
-        || relative_path.is_absolute()
-        || relative_path
-            .components()
-            .any(|component| !matches!(component, Component::Normal(_)))
-        || descriptor.key.pixel_size == 0
-        || descriptor.key.pixel_size > 256
-    {
-        return Err(DesktopIconAssetLoadError::InvalidRelativePath);
-    }
-
-    let expected_len = u64::from(descriptor.key.pixel_size)
-        .checked_mul(u64::from(descriptor.key.pixel_size))
-        .and_then(|pixels| pixels.checked_mul(4))
-        .ok_or(DesktopIconAssetLoadError::InvalidRelativePath)?;
-
-    let canonical_root = fs::canonicalize(asset_root).map_err(DesktopIconAssetLoadError::Io)?;
-    let candidate = canonical_root.join(relative_path);
-    let canonical_asset = fs::canonicalize(candidate).map_err(DesktopIconAssetLoadError::Io)?;
-    if !canonical_asset.starts_with(&canonical_root) {
-        return Err(DesktopIconAssetLoadError::AssetOutsideRoot);
-    }
-
-    let metadata = fs::metadata(&canonical_asset).map_err(DesktopIconAssetLoadError::Io)?;
-    let actual_len = metadata.len();
-    if actual_len != expected_len {
-        return Err(DesktopIconAssetLoadError::UnexpectedFileLength {
-            expected: expected_len,
-            actual: actual_len,
-        });
-    }
-
-    // Open the canonical target and bound the read independently of metadata:
-    // the file may change after the length check above.
+    let (canonical_asset, expected_len) = resolve_asset_path(asset_root, descriptor)?;
     let file = fs::File::open(&canonical_asset).map_err(DesktopIconAssetLoadError::Io)?;
     let bytes = read_asset_bytes(file, expected_len)?;
     let snapshot = descriptor
