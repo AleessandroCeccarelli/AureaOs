@@ -14,12 +14,7 @@ pub mod surface_composition;
 pub mod surface_tree;
 pub mod text;
 
-#[cfg(feature = "drm")]
-use std::collections::HashMap;
-use std::sync::Arc;
-
-use crate::render::shm_buffer::ShmBufferSnapshot;
-use surface_tree::{SurfaceTreeSnapshot, collect_surface_tree_ids, collect_surface_tree_snapshots};
+use surface_tree::SurfaceTreeSnapshot;
 
 use aurea_desktop_api::{
     desktop::{
@@ -33,17 +28,10 @@ use aurea_desktop_api::{
 use crate::desktop::{DesktopItemsSnapshot, DesktopSnapshot, DesktopTheme};
 
 use smithay::{
-    backend::renderer::{
-        ImportAll, Renderer,
-        element::{
-            Kind,
-            surface::{WaylandSurfaceRenderElement, render_elements_from_surface_tree},
-        },
-    },
-    desktop::{PopupManager, Window, WindowSurfaceType, utils::under_from_surface_tree},
+    desktop::Window,
     input::pointer::{CursorImageStatus, CursorImageSurfaceData},
     reexports::wayland_server::{Resource, protocol::wl_surface::WlSurface},
-    utils::{IsAlive, Logical, Physical, Point},
+    utils::{IsAlive, Logical, Point},
     wayland::{
         compositor::with_states,
         shell::xdg::{ToplevelSurface, XdgToplevelSurfaceData},
