@@ -2,13 +2,13 @@
 
 # Aurea Intelligence — Third-Party Developer API and Permission Model
 
-- Status: approved architecture direction; implementation contract, not a released SDK or running service.
+- Status: approved application API architecture; implementation contract, not a released SDK or running service. Roma's only provider is OpenAI/ChatGPT.
 - Target: AureaOS Roma, Fedora Linux 45.
 - Canonical public contract crate: `aurea-desktop-api`.
 - Trusted host boundary: `aurea-intelligence-host`.
 - Legal baseline reviewed: EU GDPR (Regulation (EU) 2016/679) and AI Act (Regulation (EU) 2024/1689), current as of 11 December 2026. This is an engineering design, not legal advice.
 
-## 1. Decision
+## 1. Decision\n\nFor AureaOS Roma, OpenAI/ChatGPT is the only supported AI provider. Aurea Intelligence remains the system-owned capability and security layer, not a model. Its internal provider bridge is replaceable, but application APIs never expose provider selection. See [AureaOS Roma — ChatGPT Integration and Capability Bus](AUREAOS-ROMA-CHATGPT-INTEGRATION-AND-CAPABILITY-BUS.md).
 
 Aurea Intelligence is a system capability available to authorized first-party and third-party applications through documented, versioned AureaOS APIs.
 
@@ -61,7 +61,7 @@ Examples:
 - a terminal requests an explanation of selected command output, not the entire PTY stream;
 - an accessibility app requests a description of a user-selected region under the screen-context policy.
 
-The application calls a provider-neutral Aurea Intelligence client API. It does not choose or receive provider credentials. Provider selection, account configuration, quotas, remote disclosure, retention policy and cancellation remain system-owned.
+The application calls the Aurea Intelligence client API. In Roma, the Host routes requests only to ChatGPT through its private detachable provider bridge. The application cannot choose a provider or receive OpenAI credentials. Account configuration, quotas, remote disclosure, retention policy and cancellation remain system-owned.
 
 An app may use AI without requesting any system-control capability. The AI request permission is not a shortcut to screen, microphone, filesystem, clipboard, credentials or desktop control.
 
@@ -86,7 +86,7 @@ The public client surface should be conceptually equivalent to:
 
 - `AiClient::submit(request)` — submit a bounded, typed inference request.
 - `AiClient::subscribe(request_id)` — receive bounded request-scoped events and output chunks.
-- `AiRequest` — request ID, task, user-visible purpose, input references, selected provider preference (optional), deadline and output constraints.
+- `AiRequest` — request ID, task, user-visible purpose, input references, deadline and output constraints. Provider selection is deliberately absent from the app request: the Host owns the active ChatGPT connection.
 - `AiInput` — explicit typed payload or system-mediated selection reference; never an ambient filesystem path or arbitrary process handle. A selection ID is only a lookup reference and must be validated against trusted broker state.
 - `AiEvent` — accepted, consent-required, streaming output, completed, cancelled or typed failure.
 - `AiClient::cancel(request_id)` — cancel pending work.
