@@ -90,12 +90,12 @@ It is responsible for bringing together the desktop session, shell, compositor, 
 
 The composition root must coordinate the components without taking ownership of responsibilities that belong to them.
 
-The Cargo workspace is defined at the repository root and its current members are located under `components/`:
+The Cargo workspace is defined at the repository root and its members are grouped by responsibility:
 
 - `components/aurea-desktop` — desktop entry point and composition root.
 - `Aurea-Shell/aurea-shell` — session lifecycle and event coordination.
 - `Aurea-APIs/aurea-desktop-api` — shared contracts between desktop components.
-- `components/aurea-compositor` — Wayland compositor and graphics/display responsibilities.
+- `Aurea-Platform/aurea-compositor` — Wayland compositor and graphics/display responsibilities.
 
 The intended component relationship is:
 
@@ -288,17 +288,22 @@ The principal project areas include:
 
 ```text
 AureaOs/
-├── assets/
+├── Aurea-APIs/
+│   └── aurea-desktop-api/
+├── Aurea-Shell/
+│   └── aurea-shell/
+├── Aurea-Platform/
+│   └── aurea-compositor/
+├── Aurea-Terminal/
+├── Aurea-Design/
 ├── components/
-│   ├── aurea-desktop-api/
-│   ├── aurea-shell/
-│   ├── aurea-compositor/
-│   └── aurea-desktop/
+│   ├── aurea-desktop/
+│   ├── aurea-media/
+│   └── aurea-human-interfaces/
 ├── docs/
 │   ├── architecture/
 │   ├── human-interfaces/
 │   └── product/
-├── Aurea-Design/
 ├── tools/
 │   └── build/
 ├── README.md

@@ -96,7 +96,7 @@ pub enum SymbolName {
 /// Exact source mapping for a semantic symbol.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct SymbolSource {
-    /// Path relative to `aurea-human-interfaces/symbols/source/fluent-ui/`.
+    /// Path relative to `Aurea-Design/symbols/source/fluent-ui/`.
     pub source_path: &'static str,
     pub variant: SymbolVariant,
 }
