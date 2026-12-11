@@ -147,7 +147,7 @@ The compatibility patch is maintained in the AureaOS Smithay fork and pinned by 
 1. Fork: https://github.com/AleessandroCeccarelli/smithay
 2. Compatibility branch: `aureaos/text-input-lifecycle-v0.7.0`
 3. Pinned revision: `9a3a9e5bd5cd576d85576f732561022ea5aa1814`
-4. AureaOS consumes that exact revision from `components/aurea-compositor/Cargo.toml`; `Cargo.lock` records the same source.
+4. AureaOS consumes that exact revision from `Aurea-Platform/aurea-compositor/Cargo.toml`; `Cargo.lock` records the same source.
 5. The integration was merged into AureaOS `main` in commit `c974107ccbaa9ba378af60f1bd000d06d7c9593f`. The idempotence refinement was merged in commit `877b0466a956590f22efba9b8a9a666cee7268ff`.
 6. GitHub Actions run #44 passed the Smithay library test step, workspace checks, focused AureaOS tests, DRM/GLES compilation and formatting.
 
@@ -160,7 +160,7 @@ La patch di compatibilità è mantenuta nel fork Smithay di AureaOS ed è fissat
 1. Fork: https://github.com/AleessandroCeccarelli/smithay
 2. Ramo di compatibilità: `aureaos/text-input-lifecycle-v0.7.0`
 3. Revisione fissata: `9a3a9e5bd5cd576d85576f732561022ea5aa1814`
-4. AureaOS utilizza esattamente questa revisione in `components/aurea-compositor/Cargo.toml`; `Cargo.lock` registra la stessa sorgente.
+4. AureaOS utilizza esattamente questa revisione in `Aurea-Platform/aurea-compositor/Cargo.toml`; `Cargo.lock` registra la stessa sorgente.
 5. L'integrazione è stata unita in `main` di AureaOS con il commit `c974107ccbaa9ba378af60f1bd000d06d7c9593f`. Il perfezionamento dell'idempotenza è stato integrato con il commit `877b0466a956590f22efba9b8a9a666cee7268ff`.
 6. La GitHub Actions run #44 ha superato il test della libreria Smithay, i controlli del workspace, i test mirati AureaOS, la compilazione DRM/GLES e la formattazione.
 

@@ -108,7 +108,7 @@ The next Fedora 45 KIWI run must prove package resolution, `system prepare`, nat
 
 ## Latest build evidence
 
-The latest full ISO workflow run, 47614788816, built source commit `ab383aba8a6c3599de8dd08303faa5db44ef86dc` and reached `cargo build --release --locked` inside the Fedora 45 image root. It failed because `components/aurea-compositor/src/server/udev_events.rs` contained two stray semicolons after imports and `components/aurea-compositor/src/render.rs` declared a missing, unused `hit_test` module. The current `main` source has the corrected Udev file and no longer declares that unresolved module.
+The latest full ISO workflow run, 47614788816, built source commit `ab383aba8a6c3599de8dd08303faa5db44ef86dc` and reached `cargo build --release --locked` inside the Fedora 45 image root. It failed because `Aurea-Platform/aurea-compositor/src/server/udev_events.rs` contained two stray semicolons after imports and `Aurea-Platform/aurea-compositor/src/render.rs` declared a missing, unused `hit_test` module. The current `main` source has the corrected Udev file and no longer declares that unresolved module.
 
 The current main line also fixes the AureaOS Plymouth integration: the wordmark is rasterized only after the bundled Noto Sans font has been installed and indexed by Fontconfig, and the structural validator checks the selected theme in `/etc/plymouth/plymouthd.conf` rather than expecting an unsupported `rd_plytheme` kernel argument.
 
