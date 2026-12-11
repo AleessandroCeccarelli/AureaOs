@@ -139,3 +139,15 @@ Before approval, verify:
 - [ ] No duplicate launcher, dock or fake system surfaces.
 
 **Principle:** applications may express their purpose through content and workflow, but shared desktop conventions remain stable across AureaOS.
+
+
+## 12. Shared menu command contract
+
+First-party applications should use `aurea_desktop_api::menus` for canonical menu categories, stable command identities, shortcut hints and contextual availability. The same semantic command must be used by the Edit menu, context menu and keyboard shortcut dispatcher.
+
+Context menus are built from the focused control or selected object:
+- Text controls expose Undo, Redo, Cut, Copy, Paste and Select All according to their live capabilities.
+- File items expose Open, Cut, Copy, Rename, Delete to Trash and Properties according to the item type and permission state.
+- Folder backgrounds expose Paste, Create Folder, Refresh and Properties as supported.
+
+Disabled commands stay visible in their canonical position where the product specification requires them, but the application must revalidate the target and permissions when the user activates a command. The compositor must not synthesize text edits or filesystem operations on behalf of an application.

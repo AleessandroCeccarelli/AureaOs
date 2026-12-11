@@ -48,3 +48,17 @@ Context menus appear near the pointer when possible and expose actions relevant 
 ## Themes and accessibility
 
 Use shared menu surface, border, shadow, typography and focus tokens. Expose menu roles, item names, checked state and shortcuts to assistive technology. Maintain readable contrast in both themes and support reduced transparency.
+
+
+## Context-aware command availability
+
+The shared Desktop API defines stable menu categories and semantic commands in `aurea_desktop_api::menus`. Menu bars and context menus must reference the same command identity; they must not implement separate copy/cut/paste behavior.
+
+The context model is capability-driven:
+- Text selection: Undo, Redo, Cut, Copy, Paste and Select All. Unsupported actions remain visible but disabled.
+- File item: Open, Cut, Copy, Rename, Delete to Trash and Properties.
+- Folder background: Paste, Create Folder, Refresh and Properties.
+
+The application computes the context from its actual focused control, selection and permissions. A menu item being visible does not grant permission to execute it. The owning application revalidates the target and capability at activation time.
+
+The menu model is independent of drawing and input toolkit. The shared UI implementation must provide hover, keyboard focus, pressed and disabled states, keyboard navigation, Escape dismissal, focus restoration, output-bound placement and both system themes.

@@ -24,6 +24,7 @@ pub mod icons;
 pub mod input;
 pub mod keyboard;
 pub mod language;
+pub mod menus;
 pub mod notes;
 pub mod notifications;
 pub mod power;

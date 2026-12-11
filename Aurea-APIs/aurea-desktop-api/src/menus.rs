@@ -1,0 +1,271 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Desktop API
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Shared semantic menu contracts for first-party AureaOS applications.
+//!
+//! The model is toolkit-independent. It defines stable command identity,
+//! canonical menu placement, contextual availability and invocation metadata.
+//! Rendering, localization and command execution remain with the owning UI
+//! and application service.
+
+/// Canonical top-level application menu categories.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum MenuCategory {
+    File,
+    Edit,
+    View,
+    Navigate,
+    Window,
+    Help,
+}
+
+impl MenuCategory {
+    pub const ORDER: [Self; 6] = [
+        Self::File,
+        Self::Edit,
+        Self::View,
+        Self::Navigate,
+        Self::Window,
+        Self::Help,
+    ];
+
+    pub const fn localization_key(self) -> &'static str {
+        match self {
+            Self::File => "menu.file",
+            Self::Edit => "menu.edit",
+            Self::View => "menu.view",
+            Self::Navigate => "menu.navigate",
+            Self::Window => "menu.window",
+            Self::Help => "menu.help",
+        }
+    }
+}
+
+/// Stable semantic identity for commands shared by AureaOS applications.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum MenuCommand {
+    New,
+    Open,
+    Save,
+    SaveAs,
+    Close,
+    Undo,
+    Redo,
+    Cut,
+    Copy,
+    Paste,
+    SelectAll,
+    Find,
+    Refresh,
+    ZoomIn,
+    ZoomOut,
+    ResetZoom,
+    Back,
+    Forward,
+    Up,
+    NewWindow,
+    Minimize,
+    MaximizeRestore,
+    ArrangeWindows,
+    KeyboardShortcuts,
+    HelpContents,
+    About,
+    Rename,
+    DeleteToTrash,
+    Properties,
+    CreateFolder,
+    SetAsWallpaper,
+    OpenDisplaySettings,
+    OpenPersonalization,
+}
+
+impl MenuCommand {
+    pub const fn category(self) -> MenuCategory {
+        match self {
+            Self::New | Self::Open | Self::Save | Self::SaveAs | Self::Close => MenuCategory::File,
+            Self::Undo | Self::Redo | Self::Cut | Self::Copy | Self::Paste | Self::SelectAll
+            | Self::Find => MenuCategory::Edit,
+            Self::Refresh | Self::ZoomIn | Self::ZoomOut | Self::ResetZoom => MenuCategory::View,
+            Self::Back | Self::Forward | Self::Up => MenuCategory::Navigate,
+            Self::NewWindow | Self::Minimize | Self::MaximizeRestore | Self::ArrangeWindows => {
+                MenuCategory::Window
+            }
+            Self::KeyboardShortcuts | Self::HelpContents | Self::About => MenuCategory::Help,
+            Self::Rename
+            | Self::DeleteToTrash
+            | Self::Properties
+            | Self::CreateFolder
+            | Self::SetAsWallpaper
+            | Self::OpenDisplaySettings
+            | Self::OpenPersonalization => MenuCategory::File,
+        }
+    }
+
+    pub const fn localization_key(self) -> &'static str {
+        match self {
+            Self::New => "command.new",
+            Self::Open => "command.open",
+            Self::Save => "command.save",
+            Self::SaveAs => "command.save_as",
+            Self::Close => "command.close",
+            Self::Undo => "command.undo",
+            Self::Redo => "command.redo",
+            Self::Cut => "command.cut",
+            Self::Copy => "command.copy",
+            Self::Paste => "command.paste",
+            Self::SelectAll => "command.select_all",
+            Self::Find => "command.find",
+            Self::Refresh => "command.refresh",
+            Self::ZoomIn => "command.zoom_in",
+            Self::ZoomOut => "command.zoom_out",
+            Self::ResetZoom => "command.reset_zoom",
+            Self::Back => "command.back",
+            Self::Forward => "command.forward",
+            Self::Up => "command.up",
+            Self::NewWindow => "command.new_window",
+            Self::Minimize => "command.minimize",
+            Self::MaximizeRestore => "command.maximize_restore",
+            Self::ArrangeWindows => "command.arrange_windows",
+            Self::KeyboardShortcuts => "command.keyboard_shortcuts",
+            Self::HelpContents => "command.help_contents",
+            Self::About => "command.about",
+            Self::Rename => "command.rename",
+            Self::DeleteToTrash => "command.delete_to_trash",
+            Self::Properties => "command.properties",
+            Self::CreateFolder => "command.create_folder",
+            Self::SetAsWallpaper => "command.set_as_wallpaper",
+            Self::OpenDisplaySettings => "command.display_settings",
+            Self::OpenPersonalization => "command.personalization",
+        }
+    }
+
+    pub const fn shortcut(self) -> Option<&'static str> {
+        match self {
+            Self::Undo => Some("Ctrl+Z"),
+            Self::Redo => Some("Ctrl+Y"),
+            Self::Cut => Some("Ctrl+X"),
+            Self::Copy => Some("Ctrl+C"),
+            Self::Paste => Some("Ctrl+V"),
+            Self::SelectAll => Some("Ctrl+A"),
+            Self::Find => Some("Ctrl+F"),
+            Self::Save => Some("Ctrl+S"),
+            Self::NewWindow => Some("Ctrl+N"),
+            Self::Close => Some("Ctrl+W"),
+            _ => None,
+        }
+    }
+}
+
+/// Capabilities of the current application focus/selection at menu-open time.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct MenuContext {
+    pub has_selection: bool,
+    pub can_cut: bool,
+    pub can_copy: bool,
+    pub can_paste: bool,
+    pub can_select_all: bool,
+    pub can_undo: bool,
+    pub can_redo: bool,
+    pub can_rename: bool,
+    pub can_delete: bool,
+    pub can_open: bool,
+    pub can_show_properties: bool,
+}
+
+/// Availability is explicit; unsupported actions remain visible but disabled.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MenuCommandState {
+    Enabled,
+    Disabled,
+}
+
+/// One command entry shared by menu bars and contextual menus.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MenuCommandItem {
+    pub command: MenuCommand,
+    pub state: MenuCommandState,
+}
+
+impl MenuCommandItem {
+    pub const fn new(command: MenuCommand, enabled: bool) -> Self {
+        Self {
+            command,
+            state: if enabled {
+                MenuCommandState::Enabled
+            } else {
+                MenuCommandState::Disabled
+            },
+        }
+    }
+
+    pub const fn is_enabled(self) -> bool {
+        matches!(self.state, MenuCommandState::Enabled)
+    }
+}
+
+/// A context-specific menu plan. The UI renders entries in this exact order.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ContextMenuModel {
+    items: Vec<MenuCommandItem>,
+}
+
+impl ContextMenuModel {
+    pub fn for_text(context: MenuContext) -> Self {
+        Self::new([
+            MenuCommandItem::new(MenuCommand::Undo, context.can_undo),
+            MenuCommandItem::new(MenuCommand::Redo, context.can_redo),
+            MenuCommandItem::new(MenuCommand::Cut, context.can_cut),
+            MenuCommandItem::new(MenuCommand::Copy, context.can_copy),
+            MenuCommandItem::new(MenuCommand::Paste, context.can_paste),
+            MenuCommandItem::new(MenuCommand::SelectAll, context.can_select_all),
+        ])
+    }
+
+    pub fn for_file_item(context: MenuContext) -> Self {
+        Self::new([
+            MenuCommandItem::new(MenuCommand::Open, context.can_open),
+            MenuCommandItem::new(MenuCommand::Cut, context.can_cut),
+            MenuCommandItem::new(MenuCommand::Copy, context.can_copy),
+            MenuCommandItem::new(MenuCommand::Rename, context.can_rename),
+            MenuCommandItem::new(MenuCommand::DeleteToTrash, context.can_delete),
+            MenuCommandItem::new(MenuCommand::Properties, context.can_show_properties),
+        ])
+    }
+
+    pub fn for_folder_background(context: MenuContext) -> Self {
+        Self::new([
+            MenuCommandItem::new(MenuCommand::Paste, context.can_paste),
+            MenuCommandItem::new(MenuCommand::CreateFolder, true),
+            MenuCommandItem::new(MenuCommand::Refresh, true),
+            MenuCommandItem::new(MenuCommand::Properties, context.can_show_properties),
+        ])
+    }
+
+    pub fn items(&self) -> &[MenuCommandItem] {
+        &self.items
+    }
+
+    fn new(items: impl IntoIterator<Item = MenuCommandItem>) -> Self {
+        Self {
+            items: items.into_iter().collect(),
+        }
+    }
+}
+
+/// Identifies the origin of a menu command so the application can validate it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum MenuCommandSource {
+    MenuBar,
+    ContextMenu,
+    KeyboardShortcut,
+    CommandPalette,
+}
+
+/// A semantic command request. It contains no UI toolkit or backend handle.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct MenuCommandInvocation {
+    pub command: MenuCommand,
+    pub source: MenuCommandSource,
+}
