@@ -10,6 +10,7 @@
 //! they do not define control behavior or accessibility meaning.
 
 pub mod application_icons;
+pub mod icon_bundle_loader;
 pub mod controls;
 pub mod geometry;
 pub mod layout;
@@ -18,6 +19,7 @@ pub mod settings;
 pub mod symbols;
 pub mod theme;
 
+pub use icon_bundle_loader::{load_application_icon_bundles, IconBundleLoadError};
 pub use application_icons::{
     ApplicationIconRegistrationError, ApplicationIconRegistry, ApplicationIconVariants,
 };
