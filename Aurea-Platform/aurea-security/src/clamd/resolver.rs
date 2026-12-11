@@ -17,7 +17,7 @@ use std::{
 
 use aurea_desktop_api::security::ScanObjectHandle;
 use nix::{
-    fcntl::{FcntlArg, fcntl},
+    fcntl::{FcntlArg, OFlag, fcntl},
     sys::stat::{SFlag, fstat},
     unistd::dup,
 };
@@ -64,7 +64,7 @@ impl ScanObjectRegistry {
     ) -> io::Result<ScanObjectHandle> {
         let flags = fcntl(&descriptor, FcntlArg::F_GETFL)
             .map_err(errno_to_io)?;
-        if flags & 0b11 != 0 {
+        if flags & 0b11 != 0 || OFlag::from_bits_truncate(flags).contains(OFlag::O_PATH) {
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
                 "scan object descriptor must be read-only",
