@@ -92,7 +92,7 @@ Light, Dark and Automatic appearance follow the system setting. First-party appl
 
 Use transparency and blur selectively for floating surfaces, menus and panels. Application content areas prioritize stable contrast. Effects must degrade gracefully when reduced or unavailable.
 
-Typography and icons use approved AureaOS resources. Application icons may have distinct identities but must follow the shared icon guidance. Do not reuse another operating system's icon artwork.
+Typography and icons use approved AureaOS resources. **An application icon is only the application's own symbol on a transparent canvas.** Never place it inside a square, circle, rounded-square, tile, frame, plate or decorative container; never apply an automatic mask or background behind it. This applies equally to third-party identities and all first-party AureaOS applications. Use the same canonical symbol in the Launcher, Dock, desktop and application listings. Interface-action glyphs remain a separate Fluent-inspired symbol family and must not be confused with application marks. Do not reuse another operating system's icon artwork.
 
 ## 7. Interaction and motion
 
