@@ -1042,14 +1042,14 @@ mod tests {
 
         sender
             .send(DesktopInteraction::ContextMenuCommandSelected {
-                command: DesktopContextMenuCommand::UseAsWallpaper,
+                command: MenuCommand::SetAsWallpaper,
             })
             .unwrap();
         assert!(!sender.context_menu_is_open());
         assert_eq!(
             receiver.try_recv(),
             Ok(DesktopInteraction::ContextMenuCommandSelected {
-                command: DesktopContextMenuCommand::UseAsWallpaper,
+                command: MenuCommand::SetAsWallpaper,
             })
         );
 
