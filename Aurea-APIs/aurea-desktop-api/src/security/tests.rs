@@ -273,6 +273,7 @@ fn threat_intelligence_match_retains_source_and_indicator_provenance() {
     assert_eq!(matched.source(), &source);
     assert_eq!(matched.indicator_id(), &indicator);
 }
+
 #[test]
 fn threat_generation_staging_does_not_replace_active_generation() {
     use super::{ThreatIntelGeneration, ThreatIntelGenerationSet, ThreatIntelSourceId};
