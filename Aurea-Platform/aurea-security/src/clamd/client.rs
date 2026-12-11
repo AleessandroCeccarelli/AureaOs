@@ -20,7 +20,7 @@ use aurea_desktop_api::security::{
     ScanIncompleteReason, ScanObjectHandle, ScanRequest, ScanResult, ScanVerdict,
 };
 use nix::{
-    fcntl::{FcntlArg, fcntl},
+    fcntl::{FcntlArg, OFlag, fcntl},
     sys::{
         socket::{ControlMessage, MsgFlags, getsockopt, sendmsg, sockopt::PeerCredentials},
         stat::{SFlag, fstat},
@@ -158,7 +158,7 @@ impl ClamdClient {
     ) -> Result<ScanResult, ClamdClientError> {
         let access_flags = fcntl(file, FcntlArg::F_GETFL)
             .map_err(ClamdClientError::Metadata)?;
-        if access_flags & 0b11 != 0 {
+        if access_flags & 0b11 != 0 || OFlag::from_bits_truncate(access_flags).contains(OFlag::O_PATH) {
             return Err(ClamdClientError::WritableDescriptor);
         }
 
