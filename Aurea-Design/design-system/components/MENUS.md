@@ -74,6 +74,22 @@ capability model matches; otherwise construct a model from explicit
 discoverability hints only. The owning service must revalidate the target,
 permissions and current capability when a command is invoked.
 
+The Desktop API now defines `ApplicationContextMenuRequest` and
+`ApplicationContextMenuInvocation` as transport-independent contracts. A
+request binds the menu model and global anchor to an authenticated
+`ApplicationId`, rejects empty menus, more than 15 commands and duplicate
+command identities, and exposes read-only accessors. The identity must be
+resolved by the trusted service from the IPC peer; it must never be accepted
+from an application-supplied identity field. The invocation records the
+application and shared `MenuCommandInvocation` with ContextMenu origin.
+
+These contracts are the typed boundary only. They do not yet provide an IPC
+endpoint, application registration/subscription, compositor presentation
+channel or asynchronous command reply. Those integrations must preserve the
+authenticated caller identity and route the selected command back to the
+requesting application. Do not describe this API contract alone as an
+end-to-end application context-menu implementation.
+
 The desktop background menu is shell-owned and uses
 `ContextMenuModel::for_desktop_background`. It must not be reused for a file
 manager selection or an application text field. Applications that do not yet
