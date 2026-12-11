@@ -1,0 +1,204 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Shield scan coordinator
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Bounded worker pool and authorization boundary for Shield scan requests.
+//!
+//! The queue is bounded independently from the worker count. No application
+//! controls worker creation, queue capacity or ClamD command selection.
+
+use std::{
+    io,
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+        mpsc::{self, Receiver, RecvError, SyncSender, TrySendError},
+    },
+    thread::{self, JoinHandle},
+};
+
+use aurea_desktop_api::security::{
+    ScanIncompleteReason, ScanRequest, ScanResult, ScanVerdict,
+};
+
+use super::client::{
+    ClamdClient, ClamdClientError, ScanObjectResolver, ScanPeerIdentity,
+};
+
+/// Authorization policy evaluated before a request can enter the queue.
+pub trait ScanAuthorizer: Send + Sync {
+    fn authorize(
+        &self,
+        peer: ScanPeerIdentity,
+        request: &ScanRequest,
+    ) -> io::Result<()>;
+}
+
+/// Fixed global concurrency and bounded pending-work capacity.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ScanCoordinatorConfig {
+    worker_count: usize,
+    queue_capacity: usize,
+}
+
+impl ScanCoordinatorConfig {
+    pub fn new(worker_count: usize, queue_capacity: usize) -> Result<Self, ScanCoordinatorConfigError> {
+        if worker_count == 0 || queue_capacity == 0 {
+            return Err(ScanCoordinatorConfigError::ZeroCapacity);
+        }
+        Ok(Self { worker_count, queue_capacity })
+    }
+
+    pub const fn worker_count(self) -> usize { self.worker_count }
+    pub const fn queue_capacity(self) -> usize { self.queue_capacity }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ScanCoordinatorConfigError {
+    ZeroCapacity,
+}
+
+#[derive(Debug)]
+pub enum ScanSubmissionError {
+    Unauthorized(io::Error),
+    QueueFull,
+    CoordinatorStopped,
+}
+
+#[derive(Debug)]
+pub enum ScanExecutionError {
+    Engine(ClamdClientError),
+    WorkerStopped,
+}
+
+struct ScanJob {
+    request: ScanRequest,
+    peer: ScanPeerIdentity,
+    cancelled: Arc<AtomicBool>,
+    response: SyncSender<Result<ScanResult, ScanExecutionError>>,
+}
+
+/// A cancellable handle to one queued or active scan.
+pub struct ScanTicket {
+    response: Receiver<Result<ScanResult, ScanExecutionError>>,
+    cancelled: Arc<AtomicBool>,
+}
+
+impl ScanTicket {
+    /// Requests cancellation. Active scans observe this between bounded socket reads.
+    pub fn cancel(&self) {
+        self.cancelled.store(true, Ordering::Release);
+    }
+
+    pub fn wait(self) -> Result<ScanResult, ScanExecutionError> {
+        self.response.recv().unwrap_or(Err(ScanExecutionError::WorkerStopped))
+    }
+
+    pub fn try_result(&self) -> Result<Option<Result<ScanResult, ScanExecutionError>>, RecvError> {
+        match self.response.try_recv() {
+            Ok(result) => Ok(Some(result)),
+            Err(mpsc::TryRecvError::Empty) => Ok(None),
+            Err(mpsc::TryRecvError::Disconnected) => Err(RecvError),
+        }
+    }
+}
+
+/// Process-local bounded coordinator. Constructed only by the trusted Shield service.
+pub struct ScanCoordinator {
+    sender: SyncSender<ScanJob>,
+    workers: Vec<JoinHandle<()>>,
+}
+
+impl ScanCoordinator {
+    pub fn new(
+        config: ScanCoordinatorConfig,
+        client: Arc<ClamdClient>,
+        resolver: Arc<dyn ScanObjectResolver>,
+        authorizer: Arc<dyn ScanAuthorizer>,
+    ) -> io::Result<Self> {
+        let (sender, receiver) = mpsc::sync_channel::<ScanJob>(config.queue_capacity);
+        let receiver = Arc::new(Mutex::new(receiver));
+        let mut workers = Vec::with_capacity(config.worker_count);
+
+        for index in 0..config.worker_count {
+            let receiver = Arc::clone(&receiver);
+            let client = Arc::clone(&client);
+            let resolver = Arc::clone(&resolver);
+            let worker = thread::Builder::new()
+                .name(format!("aurea-shield-scan-{index}"))
+                .spawn(move || worker_loop(receiver, client, resolver))?;
+            workers.push(worker);
+        }
+
+        // Keep authorizer captured by submitter, not by untrusted jobs.
+        let _ = authorizer;
+        Ok(Self { sender, workers })
+    }
+
+    /// Authorizes synchronously, then queues the request without blocking.
+    pub fn submit(
+        &self,
+        peer: ScanPeerIdentity,
+        request: ScanRequest,
+        authorizer: &dyn ScanAuthorizer,
+    ) -> Result<ScanTicket, ScanSubmissionError> {
+        authorizer
+            .authorize(peer, &request)
+            .map_err(ScanSubmissionError::Unauthorized)?;
+
+        let (response, receiver) = mpsc::sync_channel(1);
+        let cancelled = Arc::new(AtomicBool::new(false));
+        let job = ScanJob {
+            request,
+            peer,
+            cancelled: Arc::clone(&cancelled),
+            response,
+        };
+
+        match self.sender.try_send(job) {
+            Ok(()) => Ok(ScanTicket { response: receiver, cancelled }),
+            Err(TrySendError::Full(_)) => Err(ScanSubmissionError::QueueFull),
+            Err(TrySendError::Disconnected(_)) => Err(ScanSubmissionError::CoordinatorStopped),
+        }
+    }
+}
+
+fn worker_loop(
+    receiver: Arc<Mutex<Receiver<ScanJob>>>,
+    client: Arc<ClamdClient>,
+    resolver: Arc<dyn ScanObjectResolver>,
+) {
+    loop {
+        let job = {
+            let Ok(receiver) = receiver.lock() else { return };
+            match receiver.recv() {
+                Ok(job) => job,
+                Err(_) => return,
+            }
+        };
+
+        let result = if job.cancelled.load(Ordering::Acquire) {
+            Ok(ScanResult::new(
+                job.request.request_id(),
+                ScanVerdict::Incomplete {
+                    reason: ScanIncompleteReason::Cancelled,
+                },
+            ))
+        } else {
+            client
+                .scan(&job.request, job.peer, resolver.as_ref())
+                .map_err(ScanExecutionError::Engine)
+        };
+
+        let _ = job.response.send(result);
+    }
+}
+
+impl Drop for ScanCoordinator {
+    fn drop(&mut self) {
+        // Dropping the final sender closes the queue; detached workers exit
+        // after draining it. Do not join while sender is still alive.
+        self.workers.clear();
+    }
+}
