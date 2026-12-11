@@ -66,7 +66,7 @@ Keep implementation modular. Aurea Intelligence is intended to become the stable
 - actions: typed proposals, previews, confirmation and execution through existing Aurea system APIs and the shared System Control Plane. The action catalogue is derived from system-registered capabilities; providers cannot register privileged actions.
 - audit: minimal event metadata for request history and troubleshooting; never store raw content by default.
 
-Clients depend on aurea-desktop-api contracts, not provider SDKs. Provider-specific types must not leak into Shell, Compositor or application APIs.
+Clients depend on aurea-desktop-api contracts, not the OpenAI SDK. OpenAI-specific types must not leak into Shell, Compositor or application APIs.
 
 ## Provider contract
 
@@ -176,7 +176,7 @@ AI surfaces follow Aurea Human Interfaces and the active locale; they must not b
 7. Reading and summaries: selected text/document reading aloud, document extraction and source-linked summaries.
 8. System actions: typed proposals and confirmation flows through existing service APIs and the System Control Plane; begin with read-only state and reversible controls such as appearance, then add audio/display controls as their owners and permission contracts are ready.
 9. Audio/video controls and capture: add media-session, audio routing, microphone, camera and screen capabilities as separate scopes, reusing PipeWire, Aurea Media and Aurea Capture. Do not connect these to Aurea Intelligence until the domain APIs and consent UX are ready.
-11. Local providers: evaluate local speech and language/vision models independently; never make them a boot-time requirement.
+10. Provider bridge qualification: verify detach, cancellation, credential revocation and desktop independence; Roma ships no second provider.
 
 ## Acceptance criteria
 
