@@ -9,6 +9,7 @@ This directory contains reusable desktop components that do not belong to the sh
 - **`aurea-desktop`** — desktop entry point and composition root. It assembles the Shell and compositor without taking over their internal responsibilities.
 - **`aurea-human-interfaces`** — native Rust UI primitives and accessible control contracts. Canonical visual specifications and source assets live separately in `Aurea-Design/`.
 - **`aurea-media`** — backend-independent still and animated image decoding service.
+- **`aurea-intelligence-host`** — dedicated trusted host identity boundary for future Aurea Intelligence runtime. It is not yet a running daemon and has no enabled privileged IPC endpoint.
 
 ## Boundary rules
 
