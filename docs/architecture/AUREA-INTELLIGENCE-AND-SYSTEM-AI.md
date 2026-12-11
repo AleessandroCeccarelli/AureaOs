@@ -167,7 +167,7 @@ AI surfaces follow Aurea Human Interfaces and the active locale; they must not b
 
 ## Implementation sequence
 
-1. Foundation: add provider-neutral aurea-intelligence component and typed contracts in aurea-desktop-api; no provider dependency in Shell or Compositor.
+1. Foundation: establish the Aurea Intelligence Host, private detachable provider bridge and typed contracts in aurea-desktop-api; implement only the ChatGPT adapter for Roma, with no OpenAI dependency in Shell or Compositor.
 2. Permission/context: connect the existing application permission broker and Aurea Capture authorization model; define context manifests and disclosure UI contract.
 3. First provider: implement ChatGPT adapter with secure per-user credentials, streaming, cancellation, timeouts and offline/error handling.
 4. Quaero entry point: expose conversation and selected-text/file context with provenance and confirmation.
