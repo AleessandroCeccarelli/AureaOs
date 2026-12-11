@@ -13,7 +13,8 @@ use aurea_desktop_api::{
     desktop::{DesktopPoint, DesktopRect, DesktopWindowPreviewInput, DesktopWindowPreviewLayout},
     desktop_interaction::{DesktopPanelKind, PowerAction},
 };
-use aurea_human_interfaces::localization::{Locale, SettingsText};
+use aurea_desktop_api::appearance::ColorScheme;
+use aurea_human_interfaces::{ElevationRole, resolve_shadow, localization::{Locale, SettingsText}};
 use smithay::backend::renderer::gles::GlesRenderer;
 
 use aurea_desktop_api::desktop::DesktopTrashState;
@@ -352,6 +353,18 @@ impl SmithayDrmOutput {
 
         // A restrained offset shadow separates the large translucent surface
         // from the wallpaper without introducing a second visual language.
+        let scheme = match scene.context_menu_theme() {
+            DesktopTheme::Light => ColorScheme::Light,
+            DesktopTheme::Dark => ColorScheme::Dark,
+        };
+        let shadow_style = resolve_shadow(ElevationRole::Strong, scheme)
+            .expect("canonical Launcher elevation token must resolve");
+        let shadow_rgb = [
+            shadow_style.color.red,
+            shadow_style.color.green,
+            shadow_style.color.blue,
+        ];
+        let shadow_opacity = f32::from(shadow_style.color.alpha) / 255.0;
         let shadow_key = DesktopIconTextureKey {
             asset_id: "system:aurea-launcher-shadow",
             revision: 1,
@@ -363,9 +376,9 @@ impl SmithayDrmOutput {
             entry.insert(Some(dock_surface_snapshot(
                 texture_width,
                 texture_height,
-                [0, 0, 0],
-                [0, 0, 0],
-                0.16,
+                shadow_rgb,
+                shadow_rgb,
+                shadow_opacity,
                 radius_x,
                 radius_y,
             )?));
@@ -380,8 +393,8 @@ impl SmithayDrmOutput {
             .map_err(|error| format!("Launcher shadow upload failed: {error}"))?;
 
         let shadow_location = (
-            f64::from((animated_x - 6.0) * scale as f32),
-            f64::from((animated_y + 7.0) * scale as f32),
+            f64::from((animated_x + shadow_style.offset_x as f32) * scale as f32),
+            f64::from((animated_y + shadow_style.offset_y as f32) * scale as f32),
         );
         let shadow_size = (
             (f64::from(animated_width + 12.0) * scale).round() as i32,
