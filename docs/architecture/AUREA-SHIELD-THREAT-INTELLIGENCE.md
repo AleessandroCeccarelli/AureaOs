@@ -82,8 +82,8 @@ Each source is explicitly allow-listed and has its own adapter, format policy, t
 Pipeline:
 
 1. Fetch bounded metadata and artifacts over authenticated TLS.
-2. Verify repository metadata using TUF: trusted root roles, threshold signatures where configured, hashes, versions and expiry.
-3. Verify feed-native signatures independently when provided.
+2. Verify the feed's native authenticity mechanism. For the initial ClamAV CVD source, validate the Talos signature and all CVD integrity metadata using a reviewed implementation and pinned trust material.
+3. Use TUF when AureaOS republishes feeds through an Aurea-managed repository or when a source explicitly provides TUF metadata. TUF does not replace the source's native signature check; do not assume the public ClamAV CVD distribution is itself a TUF repository.
 4. Reject expired, malformed, oversized, replayed, downgraded or untrusted artifacts.
 5. Parse in a restricted, resource-bounded worker; all feed bytes are hostile input.
 6. Validate schema, record limits, duplicate/conflict rules and scanner compatibility.
@@ -98,13 +98,21 @@ Use randomized scheduling/backoff and bandwidth limits. An unauthenticated feed 
 
 ## 5. Initial feed evaluation
 
-### ClamAV / Cisco Talos
+### Initial upstream source: Cisco Talos via ClamAV CVD
 
-ClamAV distributes malware signatures in digitally signed CVD containers; its documentation identifies Cisco Talos and recommends FreshClam for updates. This is a strong candidate for the first file-signature source.
+**Selected as Aurea Shield's first upstream file-signature source, subject to the implementation gates below.** Cisco Talos maintains the official ClamAV signature set and ClamAV distributes it in CVD containers. The CVD format is digitally signed; ClamAV's official documentation identifies FreshClam as the supported updater and says the database is usually updated once or twice per day. AureaOS will track the upstream source's supported release policy and update cadence rather than hard-code a fixed daily schedule.
 
-Before adoption, review CVD signature verification and key rotation, database/engine licensing and redistribution, mirror policy, Fedora 45 packaging, resource requirements, parser/engine attack surface and sandboxing, and compatibility with AureaOS's native-Rust architecture.
+- Official signature source: Cisco Talos / ClamAV CVD.
+- Distribution format: signed CVD, with CDIFF incremental updates where supported.
+- Upstream updater: FreshClam is the official ClamAV updater. It is documented for ClamAV agents; AureaOS does not commit to shipping FreshClam as a runtime dependency.
+- AureaOS integration: a dedicated native-Rust feed adapter will retrieve bounded artifacts, verify the CVD signature and metadata, and stage the verified content through Aurea Shield's update pipeline.
+- Engine decision: **ClamAV's scanning engine is not selected for AureaOS core at this stage.** Its native engine and parser compatibility, packaging, licensing and security boundary require a separate decision. We will not hide a non-Rust engine behind a wrapper or FFI and call that a native implementation.
+- Format support: do not assume every CVD member is safe or supported to parse. Start with explicitly reviewed static signature formats. Exclude executable bytecode signatures unless a separate threat model, signature policy and strong sandboxing review approves them. ClamAV documentation warns that bytecode signatures are executable plugins and have a weaker sandboxing model than ordinary signatures.
+- Coverage: a parser for selected ClamAV formats is not equivalent to full ClamAV engine compatibility. Unsupported formats must be reported as unsupported, never silently ignored while claiming full coverage.
 
-A signature format is useful only when a reviewed engine can interpret it correctly. Do not assume a Rust scanner can consume CVD files. No ClamAV engine, FreshClam service or CVD parser is currently integrated.
+Before enabling this source in production, review the CVD header/signature algorithm and trust-key rotation, parser bounds, CDIFF application and rollback behavior, upstream version support and access policy, licensing/redistribution, false-positive correction process, and compatibility with the Rust 1.100 MSRV and Fedora 45. Build conformance fixtures from benign test data and verify signature rejection, malformed-container rejection, downgrade/replay rejection and crash-safe staging.
+
+No CVD downloader, signature verifier, parser, FreshClam service or ClamAV engine is currently integrated. The selection identifies the first source to implement; it is not a claim that Aurea Shield already consumes or detects ClamAV signatures.
 
 ### URL and domain reputation
 
@@ -191,8 +199,8 @@ Quarantine is a separate access-controlled, non-executable area. Preserve eviden
 ## 9. Implementation sequence
 
 1. Define source, feed manifest, indicator, generation, update status and scan-result contracts in Rust. Initial source/generation metadata, exact SHA-256 lookup outcomes, per-source generation lifecycle transitions, event-trigger and resource-budget contracts are now present in `aurea-desktop-api/src/security/`; feed verification, persistent generation management, database access and scanning remain future work.
-2. Inventory existing AureaUpdate/TUF, security audit, authorization and storage interfaces; reuse them.
-3. Review ClamAV CVD format, verification, licensing and native-Rust compatibility; select a source only after review.
+2. Inventory existing AureaUpdate/TUF, security audit, authorization and storage interfaces; reuse them. Apply TUF only to repositories that actually publish TUF metadata or to an Aurea-managed mirror.
+3. Implement and independently review the Cisco Talos/ClamAV CVD adapter and its native signature verification; begin with a narrowly defined, reviewed subset of static signature formats.
 4. Implement a read-only local store and deterministic test feed; no network updater yet.
 5. Implement a bounded parser and atomic generation activation.
 6. Add authenticated automatic updates with TUF and feed-native verification.
@@ -203,7 +211,11 @@ Quarantine is a separate access-controlled, non-executable area. Preserve eviden
 
 ## 10. References
 
-- ClamAV signatures and CVD: https://docs.clamav.net/manual/Signatures.html
+- ClamAV signatures and CVD format: https://docs.clamav.net/manual/Signatures.html
+- ClamAV CVD verification and update FAQ: https://docs.clamav.net/faq/faq-cvd.html
+- ClamAV signature update management: https://docs.clamav.net/manual/Usage/SignatureManagement.html
+- ClamAV terminology (CVD/CDIFF): https://docs.clamav.net/appendix/Terminology.html
+- ClamAV end-of-life and signature database access policy: https://docs.clamav.net/faq/faq-eol.html
 - ClamAV CVD update FAQ: https://docs.clamav.net/faq/faq-cvd.html
 - ClamAV update management: https://docs.clamav.net/manual/Usage/SignatureManagement.html
 - The Update Framework: https://theupdateframework.github.io/specification/latest/
