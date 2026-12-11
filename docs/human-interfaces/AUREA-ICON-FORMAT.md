@@ -96,12 +96,39 @@ The two high-contrast fields are optional and must be omitted when no approved a
 - Theme adaptation never changes the icon slot, logical size, hit target, label placement or layout.
 - Dock hover, running indicators, focus rings, badges and selection are separate UI elements outside the SVG artwork.
 
+## Appearance model inspired by macOS
+
+AureaOS adopts Apple's system-managed appearance model, not Apple's icon geometry. macOS Tahoe supports default, dark, clear and tinted icon appearances, with layered artwork and system-selected presentation. AureaOS adapts the useful parts while preserving its own symbol-only rule: no square, rounded-square, circular backing, tile, clipping mask or enclosing shape is imported from Apple's platform convention.
+
+AAIB therefore distinguishes the **system appearance** from the **artwork treatment**:
+
+| System appearance | AureaOS behavior |
+|---|---|
+| Default / Light | Canonical full-color symbol artwork |
+| Dark | Authored complementary variant, usually more subdued and tuned for dark surfaces; preserve recognizable brand colors |
+| Tinted | Optional system treatment applied to the symbol's alpha silhouette using the user's selected semantic tint; never tint a backing shape |
+| Clear | Optional translucent/material treatment applied to the symbol itself, not a glass tile or plate |
+| Monochrome | Optional single-tone symbol for compact/monochrome surfaces; not the default Dark appearance |
+| High Contrast | Explicitly authored accessible variant where available; otherwise preserve the regular scheme artwork |
+
+Default and Dark are mandatory for applications whose original mark does not remain legible in both schemes. Tinted, Clear and Monochrome are optional presentation modes, not mandatory duplicate SVGs: Human Interfaces may derive them from a validated foreground/layer representation. A per-application authored variant takes precedence over a derived treatment.
+
+**Dark does not mean white.** Dark variants should be based on the canonical artwork, use complementary colors from the application's identity, and avoid excessive brightness. A black symbol that disappears on a dark surface must receive a deliberate contrast solution—such as an approved Aurea blue/cyan treatment—not a blanket white fill. The same principle applies to every first-party and third-party icon.
+
+### Layered source artwork
+
+AAIB may package a simple foreground symbol or a set of named transparent layers. Layers preserve one application identity and are not independent icons. The system may apply restrained depth, translucency or tonal treatments to the symbol layers, but may not synthesize a background tile. The first AAIB version remains compatible with a single SVG per appearance; a later manifest revision can add explicit layer groups without changing Desktop Entry IDs or application requests.
+
+### User preference and ownership
+
+The user chooses icon appearance centrally in system Settings. The default policy follows the system Light/Dark appearance. Tinted, Clear and Monochrome are optional global preferences; applications cannot choose their own appearance mode. Human Interfaces resolves the selected mode once and provides the same result to Launcher, Dock, desktop, task switcher, settings and application listings. An application must not expose a competing private icon-theme selector.
+
 ## How to create an application icon
 
 1. **Confirm identity.** Start from the app's approved symbol, not a generic Fluent glyph, an app tile or a screenshot of a launcher.
 2. **Prepare the master.** Create a self-contained SVG with a `1024 × 1024` viewBox and transparent canvas. Remove all enclosing tile/background artwork. Keep only the actual application symbol.
 3. **Create the Light variant.** Check the symbol against the canonical Light desktop, Launcher and Dock surfaces. Adjust only the artwork needed for legibility while preserving the original identity.
-4. **Create the Dark variant.** Duplicate the approved geometry, then make deliberate, minimal contrast adjustments for Dark surfaces. Do not simply invert all colors and do not add a background shape.
+4. **Create the Dark variant.** Duplicate the approved geometry, then make deliberate, restrained contrast adjustments using complementary colors from the original identity. Keep it subdued and legible on dark surfaces. Do not simply invert all colors, replace every mark with white, or add a background shape.
 5. **Create optional high-contrast variants.** Only when a deliberate, recognizable, approved design is available. Do not synthesize them by indiscriminate recoloring.
 6. **Check optical consistency.** Compare both variants side by side. The silhouette, proportions, visible bounds, visual center and negative space must match.
 7. **Write `icon.toml`.** Use the exact Desktop Entry ID and relative variant filenames. Do not put filesystem paths into the application code.
@@ -150,7 +177,7 @@ The current `IconProvider` and `ApplicationIconRegistry` are in-process contract
 
 ## Current implementation boundary
 
-The Desktop API now exposes an explicit selected appearance variant. Human Interfaces now contains a thread-safe in-process application-icon registry that selects Light, Dark and optional high-contrast asset keys without touching artwork pixels. Existing Fluent glyph name mapping remains a separate symbol family.
+The Desktop API exposes an explicit selected Light/Dark/high-contrast asset variant. Human Interfaces contains a thread-safe in-process application-icon registry. The macOS-inspired Default/Dark/Tinted/Clear/Monochrome appearance policy is now a design contract; Tinted/Clear/Monochrome derivation and the central Settings control still need implementation. Existing Fluent glyph name mapping remains a separate symbol family.
 
 The compositor still contains legacy/local asset mapping in `Aurea-Platform/aurea-compositor/src/desktop/icon_assets.rs`; it must be migrated to consume resolved descriptors before the central provider is the only runtime path. Existing first-party SVG masters also need individual Dark variants and per-app manifests before their bundles can be considered complete. The Aurea Terminal Dark symbol is the first paired variant; the remaining app artwork must be reviewed and authored, not blindly recolored.
 
