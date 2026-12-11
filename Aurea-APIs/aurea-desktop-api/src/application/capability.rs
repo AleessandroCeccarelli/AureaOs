@@ -29,6 +29,9 @@ pub enum ApplicationCapability {
     /// Submit bounded inference requests to the system Aurea Intelligence service.
     /// Does not grant access to screen, microphone, files or system controls.
     AiInference,
+    /// Allow a request to be sent to a configured remote AI provider.
+    /// Separate from inference so local processing can remain available without it.
+    AiRemoteProcessing,
 }
 
 /// Lifetime requested for a user-approved permission grant.
