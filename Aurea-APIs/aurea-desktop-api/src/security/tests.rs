@@ -215,3 +215,60 @@ fn threat_intelligence_generation_validates_version_and_expiry() {
     assert!(generation.is_valid_at(199));
     assert!(!generation.is_valid_at(200));
 }
+#[test]
+fn threat_intelligence_indicator_ids_are_bounded_and_canonical() {
+    use super::{ThreatIntelIndicatorId, ThreatIntelLookupError, MAX_THREAT_INTEL_INDICATOR_ID_BYTES};
+
+    assert_eq!(
+        ThreatIntelIndicatorId::new("clamav:sha256:1234")
+            .expect("valid indicator")
+            .as_str(),
+        "clamav:sha256:1234"
+    );
+    assert_eq!(
+        ThreatIntelIndicatorId::new("../bad").unwrap_err(),
+        ThreatIntelLookupError::InvalidIndicatorId
+    );
+    assert_eq!(
+        ThreatIntelIndicatorId::new("bad id").unwrap_err(),
+        ThreatIntelLookupError::InvalidIndicatorId
+    );
+    assert_eq!(
+        ThreatIntelIndicatorId::new("x".repeat(MAX_THREAT_INTEL_INDICATOR_ID_BYTES + 1))
+            .unwrap_err(),
+        ThreatIntelLookupError::InvalidIndicatorId
+    );
+}
+
+#[test]
+fn threat_intelligence_lookup_states_keep_no_match_distinct_from_unavailable() {
+    use super::{
+        ThreatIntelGeneration, ThreatIntelLookupResult, ThreatIntelSourceId,
+    };
+
+    let source = ThreatIntelSourceId::new("clamav.talos").expect("valid source");
+    let generation =
+        ThreatIntelGeneration::new(source, 7, 100, 200, [9; 32], 25).expect("valid generation");
+    let no_match = ThreatIntelLookupResult::NoMatch {
+        generation: generation.clone(),
+    };
+    let stale = ThreatIntelLookupResult::Stale {
+        generation: generation.clone(),
+    };
+
+    assert_ne!(no_match, ThreatIntelLookupResult::Unavailable);
+    assert_ne!(no_match, stale);
+    assert_eq!(no_match, ThreatIntelLookupResult::NoMatch { generation });
+}
+
+#[test]
+fn threat_intelligence_match_retains_source_and_indicator_provenance() {
+    use super::{ThreatIntelIndicatorId, ThreatIntelMatch, ThreatIntelSourceId};
+
+    let source = ThreatIntelSourceId::new("clamav.talos").expect("valid source");
+    let indicator = ThreatIntelIndicatorId::new("sig:123").expect("valid indicator");
+    let matched = ThreatIntelMatch::new(source.clone(), indicator.clone());
+
+    assert_eq!(matched.source(), &source);
+    assert_eq!(matched.indicator_id(), &indicator);
+}
