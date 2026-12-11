@@ -25,8 +25,8 @@ pub use key::{
 };
 pub use scan::{
     MAX_SCAN_SIGNATURE_ID_BYTES, ScanBudgetError, ScanContractError, ScanIncompleteReason,
-    ScanObjectHandle, ScanRequest, ScanRequestId, ScanResourceBudget, ScanResult,
-    ScanSignatureId, ScanTrigger, ScanVerdict, ScanWorkClass,
+    ScanObjectHandle, ScanRequest, ScanRequestId, ScanResourceBudget, ScanResult, ScanSignatureId,
+    ScanTrigger, ScanVerdict, ScanWorkClass,
 };
 pub use threat_generation::{
     THREAT_INTEL_RETAINED_GENERATIONS_PER_SOURCE, ThreatIntelGenerationError,

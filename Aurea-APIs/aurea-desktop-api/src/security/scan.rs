@@ -253,7 +253,10 @@ pub struct ScanResult {
 
 impl ScanResult {
     pub const fn new(request_id: ScanRequestId, verdict: ScanVerdict) -> Self {
-        Self { request_id, verdict }
+        Self {
+            request_id,
+            verdict,
+        }
     }
 
     pub const fn request_id(&self) -> ScanRequestId {
