@@ -75,9 +75,24 @@ impl SmithayDrmOutput {
             // curated Fluent catalog is generated offline but never bulk-loaded
             // into every output's GPU cache.
             for symbol in [
+                // Desktop background actions.
                 SymbolName::FolderNew,
                 SymbolName::Image,
                 SymbolName::PreferencesSystem,
+                // File selection primary strip and secondary sections.
+                SymbolName::EditCut,
+                SymbolName::EditCopy,
+                SymbolName::Edit,
+                SymbolName::Share,
+                SymbolName::EditDelete,
+                SymbolName::FolderOpen,
+                SymbolName::Apps,
+                SymbolName::InsertLink,
+                SymbolName::Starred,
+                SymbolName::Printer,
+                SymbolName::Code,
+                SymbolName::Archive,
+                SymbolName::Info,
             ] {
                 for scale in [1.0, 1.5, 2.0, 3.0] {
                     let descriptor =
