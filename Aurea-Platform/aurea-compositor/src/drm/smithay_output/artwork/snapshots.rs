@@ -522,9 +522,7 @@ pub(super) fn overview_panel_snapshot(
             )?;
         }
         DesktopPanelKind::SystemSettings => {
-            let foreground = match theme {
-                _ => primary_text,
-            };
+            let foreground = primary_text;
             let surface = match theme {
                 _ => panel_surface,
             };
@@ -624,10 +622,7 @@ pub(super) fn overview_panel_snapshot(
             fill_panel_rect(&mut pixels, 22, 44, 234, 70, field);
             // The picker is a modal keyboard target while visible. A restrained
             // accent outline makes its search field's active focus explicit.
-            let focus_accent = match theme {
-                DesktopTheme::Light => accent,
-                DesktopTheme::Dark => [96, 165, 250, 255],
-            };
+            let focus_accent = semantic_rgba(theme, SemanticColorRole::Focus);
             fill_panel_rect(&mut pixels, 22, 44, 234, 45, focus_accent);
             fill_panel_rect(&mut pixels, 22, 69, 234, 70, focus_accent);
             fill_panel_rect(&mut pixels, 22, 45, 23, 69, focus_accent);
@@ -783,15 +778,13 @@ pub(super) fn overview_panel_snapshot(
                 (_, InputMethodAvailability::Unavailable) => "Insertion unavailable",
             };
             let status_color = match input_availability {
-                InputMethodAvailability::Active => match theme {
-                    DesktopTheme::Light => [24, 128, 72],
-                    DesktopTheme::Dark => [110, 210, 150],
-                },
+                InputMethodAvailability::Active => {
+                    semantic_rgb(theme, SemanticColorRole::Success)
+                }
                 InputMethodAvailability::Inactive => secondary,
-                InputMethodAvailability::Unavailable => match theme {
-                    DesktopTheme::Light => [166, 86, 24],
-                    DesktopTheme::Dark => [238, 174, 104],
-                },
+                InputMethodAvailability::Unavailable => {
+                    semantic_rgb(theme, SemanticColorRole::Warning)
+                }
             };
             draw_ui_text(
                 &mut pixels,
@@ -845,10 +838,8 @@ pub(super) fn overview_panel_snapshot(
                     if index == emoji_selected_index {
                         // Keep the selected cell legible without placing a
                         // saturated accent slab behind the emoji artwork.
-                        let (selection, accent) = match theme {
-                            DesktopTheme::Light => ([222, 237, 250, 255], accent),
-                            DesktopTheme::Dark => ([52, 72, 96, 255], [96, 165, 250, 255]),
-                        };
+                        let selection = semantic_rgba(theme, SemanticColorRole::SoftAccent);
+                        let accent = semantic_rgba(theme, SemanticColorRole::PrimaryAccent);
                         fill_panel_rect(&mut pixels, x - 5, y - 18, x + 27, y + 5, selection);
                         fill_panel_rect(&mut pixels, x - 5, y - 18, x + 27, y - 17, accent);
                         fill_panel_rect(&mut pixels, x - 5, y + 4, x + 27, y + 5, accent);
