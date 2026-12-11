@@ -76,6 +76,12 @@ pub enum MenuCommand {
     DeleteToTrash,
     Properties,
     CreateFolder,
+    OpenTerminalHere,
+    ExtractHere,
+    ExtractTo,
+    CompressTo,
+    FormatVolume,
+    EjectVolume,
     SetAsWallpaper,
     OpenDisplaySettings,
     OpenPersonalization,
@@ -93,13 +99,19 @@ impl MenuCommand {
                 MenuCategory::Window
             }
             Self::KeyboardShortcuts | Self::HelpContents | Self::About => MenuCategory::Help,
+            Self::OpenTerminalHere => MenuCategory::Navigate,
             Self::Rename
             | Self::DeleteToTrash
             | Self::Properties
             | Self::CreateFolder
             | Self::SetAsWallpaper
             | Self::OpenDisplaySettings
-            | Self::OpenPersonalization => MenuCategory::File,
+            | Self::OpenPersonalization
+            | Self::ExtractHere
+            | Self::ExtractTo
+            | Self::CompressTo
+            | Self::FormatVolume
+            | Self::EjectVolume => MenuCategory::File,
         }
     }
 
@@ -135,6 +147,12 @@ impl MenuCommand {
             Self::DeleteToTrash => "command.delete_to_trash",
             Self::Properties => "command.properties",
             Self::CreateFolder => "command.create_folder",
+            Self::OpenTerminalHere => "command.open_terminal_here",
+            Self::ExtractHere => "command.extract_here",
+            Self::ExtractTo => "command.extract_to",
+            Self::CompressTo => "command.compress_to",
+            Self::FormatVolume => "command.format_volume",
+            Self::EjectVolume => "command.eject_volume",
             Self::SetAsWallpaper => "command.set_as_wallpaper",
             Self::OpenDisplaySettings => "command.display_settings",
             Self::OpenPersonalization => "command.personalization",
@@ -172,6 +190,11 @@ pub struct MenuContext {
     pub can_delete: bool,
     pub can_open: bool,
     pub can_show_properties: bool,
+    pub can_open_terminal: bool,
+    pub can_extract: bool,
+    pub can_compress: bool,
+    pub can_format_volume: bool,
+    pub can_eject_volume: bool,
 }
 
 /// Availability is explicit; unsupported actions remain visible but disabled.
@@ -231,6 +254,35 @@ impl ContextMenuModel {
             MenuCommandItem::new(MenuCommand::Rename, context.can_rename),
             MenuCommandItem::new(MenuCommand::DeleteToTrash, context.can_delete),
             MenuCommandItem::new(MenuCommand::Properties, context.can_show_properties),
+            MenuCommandItem::new(MenuCommand::OpenTerminalHere, context.can_open_terminal),
+        ])
+    }
+
+    /// Archive-specific actions are shown only when the selected item is a
+    /// recognized archive and the archive service advertises the capability.
+    pub fn for_archive_item(context: MenuContext) -> Self {
+        Self::new([
+            MenuCommandItem::new(MenuCommand::Open, context.can_open),
+            MenuCommandItem::new(MenuCommand::ExtractHere, context.can_extract),
+            MenuCommandItem::new(MenuCommand::ExtractTo, context.can_extract),
+            MenuCommandItem::new(MenuCommand::Cut, context.can_cut),
+            MenuCommandItem::new(MenuCommand::Copy, context.can_copy),
+            MenuCommandItem::new(MenuCommand::Rename, context.can_rename),
+            MenuCommandItem::new(MenuCommand::DeleteToTrash, context.can_delete),
+            MenuCommandItem::new(MenuCommand::Properties, context.can_show_properties),
+        ])
+    }
+
+    /// Removable and fixed volumes share the same explicit capability model.
+    /// Formatting is never enabled by default and requires a privileged,
+    /// confirmation-gated storage service at activation time.
+    pub fn for_volume(context: MenuContext) -> Self {
+        Self::new([
+            MenuCommandItem::new(MenuCommand::Open, context.can_open),
+            MenuCommandItem::new(MenuCommand::OpenTerminalHere, context.can_open_terminal),
+            MenuCommandItem::new(MenuCommand::EjectVolume, context.can_eject_volume),
+            MenuCommandItem::new(MenuCommand::FormatVolume, context.can_format_volume),
+            MenuCommandItem::new(MenuCommand::Properties, context.can_show_properties),
         ])
     }
 
@@ -238,6 +290,7 @@ impl ContextMenuModel {
         Self::new([
             MenuCommandItem::new(MenuCommand::Paste, context.can_paste),
             MenuCommandItem::new(MenuCommand::CreateFolder, true),
+            MenuCommandItem::new(MenuCommand::OpenTerminalHere, context.can_open_terminal),
             MenuCommandItem::new(MenuCommand::Refresh, true),
             MenuCommandItem::new(MenuCommand::Properties, context.can_show_properties),
         ])

@@ -73,6 +73,12 @@ impl MenuCommandPresentation {
             MenuCommand::DeleteToTrash => SymbolName::EditDelete,
             MenuCommand::Properties => SymbolName::Info,
             MenuCommand::CreateFolder => SymbolName::FolderNew,
+            MenuCommand::OpenTerminalHere => SymbolName::Code,
+            MenuCommand::ExtractHere | MenuCommand::ExtractTo | MenuCommand::CompressTo => {
+                SymbolName::Archive
+            }
+            MenuCommand::FormatVolume => SymbolName::DriveHarddisk,
+            MenuCommand::EjectVolume => SymbolName::DriveRemovableMedia,
             MenuCommand::SetAsWallpaper => SymbolName::Image,
             MenuCommand::OpenDisplaySettings | MenuCommand::OpenPersonalization => {
                 SymbolName::PreferencesSystem

@@ -93,3 +93,29 @@ background actions; selection-aware menu composition and localized dynamic row
 rendering remain separate integration work. The Shell closes the transient menu
 and forwards commands to their owning service; this handoff alone does not
 execute filesystem operations or imply that a service is connected.
+
+
+## File manager and volume actions
+
+The shared command catalog includes familiar, discoverable file-manager actions:
+- **Open Terminal here** on folders and directory backgrounds, when the terminal
+  service is available and the caller is authorized.
+- **Extract here** and **Extract to…** on recognized archive formats when the
+  archive service supports the format.
+- **Compress to…** for supported file and folder selections.
+- **Format…** and **Eject** on eligible volumes only.
+
+Archive commands are modeled separately from ordinary file actions so the file
+manager can expose them only for recognized archive items. Volume commands use
+an explicit capability model. Formatting must remain disabled unless a trusted
+storage service confirms that the target is eligible and the caller has the
+required authorization. Before execution, the UI must show the exact device,
+volume label, filesystem and destructive effect, require an explicit
+confirmation, and route the operation through a privileged storage service.
+Never format a mounted system/root volume or infer authorization from menu
+visibility. Eject/unmount must also be coordinated with active users and
+mounted filesystems.
+
+These are shared command and presentation contracts; they do not claim that
+terminal launching, archive operations or volume management are already
+connected to their owning services.
