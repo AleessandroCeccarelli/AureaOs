@@ -512,6 +512,7 @@ impl ClipboardProvider for ClipboardService {
                 id,
                 owner: Some(client),
                 metadata,
+                classification: offer.classification(),
                 source,
             });
             (id, previous)
@@ -590,6 +591,7 @@ impl ClipboardProvider for ClipboardService {
                 id,
                 owner: None,
                 metadata,
+                classification: offer.classification(),
                 source,
             });
             (id, previous)
