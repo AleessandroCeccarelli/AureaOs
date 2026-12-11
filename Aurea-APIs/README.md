@@ -6,7 +6,7 @@ This directory contains shared, reusable Rust contracts and service cores consum
 
 ## Crates
 
-- **`aurea-desktop-api`** — technology-independent contracts shared between desktop components and first-party applications.
+- **`aurea-desktop-api`** — technology-independent contracts shared between desktop components and first-party applications. It contains no privileged Aurea Intelligence host identity or broker authentication implementation.
 - **`aurea-capture`** — capture-session contracts and coordination core.
 - **`aurea-clipboard`** — shared in-process clipboard provider.
 - **`aurea-color`** — ICC profile inspection and color-management services.
