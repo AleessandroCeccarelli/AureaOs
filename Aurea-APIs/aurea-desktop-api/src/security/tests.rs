@@ -219,7 +219,7 @@ fn threat_intelligence_generation_validates_version_and_expiry() {
 #[test]
 fn threat_intelligence_indicator_ids_are_bounded_and_canonical() {
     use super::{
-        ThreatIntelIndicatorId, ThreatIntelLookupError, MAX_THREAT_INTEL_INDICATOR_ID_BYTES,
+        MAX_THREAT_INTEL_INDICATOR_ID_BYTES, ThreatIntelIndicatorId, ThreatIntelLookupError,
     };
 
     assert_eq!(
