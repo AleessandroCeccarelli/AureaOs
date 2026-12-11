@@ -28,3 +28,18 @@ This directory contains build-time utilities for validating and generating selec
 5. Keep each renderer focused on one asset family; do not create a universal script with unrelated modes.
 
 The root `tools/README.md` defines the broader tooling layout. Individual asset collection READMEs remain authoritative for their formats, provenance and packaging details.
+
+
+## AAIB application-icon validation / Validazione icone applicazione AAIB
+
+### English
+
+- `validate_aurea_icons.py` validates versioned Aurea Adaptive Icon Bundle source manifests and their Light/Dark SVG masters.
+- Run `python3 tools/assets/validate_aurea_icons.py` from the repository root before packaging.
+- The validator uses Python 3.11+ standard library only. It is a structural/security-boundary check, not a visual review or package builder.
+
+### Italiano
+
+- `validate_aurea_icons.py` verifica i manifesti sorgente versionati Aurea Adaptive Icon Bundle e i relativi master SVG per tema chiaro e scuro.
+- Eseguire `python3 tools/assets/validate_aurea_icons.py` dalla radice del repository prima del confezionamento.
+- Il validatore usa soltanto la libreria standard di Python 3.11 o successivo. È un controllo strutturale e dei confini di sicurezza, non una revisione visiva né uno strumento di creazione dei pacchetti.
