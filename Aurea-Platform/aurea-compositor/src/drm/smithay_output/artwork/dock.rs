@@ -110,9 +110,18 @@ impl SmithayDrmOutput {
 
         // A soft offset shadow gives the floating Dock the same depth
         // language as the Launcher without introducing a separate material.
+        let shadow_revision = dock_surface_revision(
+            shadow_rgb,
+            shadow_rgb,
+            shadow_opacity,
+            radius_x,
+            radius_y,
+            texture_width,
+            texture_height,
+        );
         let shadow_key = DesktopIconTextureKey {
             asset_id: "system:aurea-dock-shadow",
-            revision: 1,
+            revision: shadow_revision,
             pixel_size: texture_width.max(texture_height),
         };
         if let std::collections::hash_map::Entry::Vacant(entry) =
