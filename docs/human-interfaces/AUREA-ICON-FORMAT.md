@@ -119,6 +119,57 @@ python3 tools/assets/validate_aurea_icons.py Aurea-Design/icons/source/applicati
 
 Il validatore utilizza esclusivamente moduli della libreria standard di Python 3.11 o successivo. Controlla formato e versione AAIB, identificativo Desktop Entry, requisiti obbligatori di simbolo trasparente senza contenitore, presenza delle varianti SVG chiara/scura, confinamento dei percorsi, elemento radice e viewBox SVG, contenuti SVG attivi o riferimenti esterni vietati, formati di esportazione e dimensioni raster dichiarate. Analizza ogni manifesto separatamente e restituisce un codice di errore se almeno uno non è valido. Non esegue il rendering, non certifica la qualità visiva, non verifica le licenze, non crea pacchetti e non dimostra l'integrazione a runtime.
 
+
+## Bundle generation / Generazione dei bundle
+
+### English
+
+After source validation, generate normalized application bundles from the repository root:
+
+```bash
+python3 tools/assets/build_aurea_icon_bundles.py
+```
+
+The generator discovers every `*.aurea-icon.toml` manifest under `Aurea-Design/icons/source/applications/`. To build one application only:
+
+```bash
+python3 tools/assets/build_aurea_icon_bundles.py Aurea-Design/icons/source/applications/aurea-terminal.aurea-icon.toml
+```
+
+To select another destination:
+
+```bash
+python3 tools/assets/build_aurea_icon_bundles.py --output-root /path/to/aaib-output
+```
+
+Each manifest produces one directory named by its Desktop Entry ID. The generator copies the canonical Light and Dark SVG masters into that directory as `light.svg` and `dark.svg`, and writes a normalized package-local `icon.toml`. It never edits source artwork. Publication uses a temporary directory on the destination filesystem and an atomic rename, so consumers do not see a half-written bundle. Existing bundle directories are never overwritten: move the old output aside before regenerating it.
+
+This first generator deliberately packages canonical SVG plus metadata only. It does not rasterize RGBA textures, install files into the host, create RPMs, write the Freedesktop `hicolor` fallback, or wire the compositor/provider. Those are separate pipeline stages and must not be inferred from a successful bundle generation.
+
+### Italiano
+
+Dopo la validazione delle sorgenti, generare i bundle applicativi normalizzati dalla radice del repository:
+
+```bash
+python3 tools/assets/build_aurea_icon_bundles.py
+```
+
+Il generatore individua tutti i manifesti `*.aurea-icon.toml` in `Aurea-Design/icons/source/applications/`. Per generare un solo bundle:
+
+```bash
+python3 tools/assets/build_aurea_icon_bundles.py Aurea-Design/icons/source/applications/aurea-terminal.aurea-icon.toml
+```
+
+Per scegliere una destinazione diversa:
+
+```bash
+python3 tools/assets/build_aurea_icon_bundles.py --output-root /percorso/aaib-output
+```
+
+Ogni manifesto produce una directory denominata con il Desktop Entry ID dell'applicazione. Il generatore copia i master SVG chiaro e scuro nella directory come `light.svg` e `dark.svg`, quindi crea un `icon.toml` normalizzato per il pacchetto. Non modifica mai le opere sorgenti. La pubblicazione avviene tramite una directory temporanea sullo stesso filesystem e una rinomina atomica: i componenti che leggono il bundle non possono vedere un pacchetto scritto solo parzialmente. Le directory già esistenti non vengono sovrascritte: spostare il vecchio output prima di rigenerarlo.
+
+Questa prima versione genera deliberatamente soltanto SVG canonici e metadati. Non rasterizza texture RGBA, non installa file sul sistema host, non crea RPM, non scrive il fallback Freedesktop `hicolor` e non collega ancora compositor e provider. Sono fasi separate e non vanno considerate completate solo perché il bundle è stato generato.
+
 ## Visual contract
 
 - The visible artwork is only the application's authentic symbol.
