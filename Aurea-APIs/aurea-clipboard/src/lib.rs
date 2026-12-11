@@ -17,6 +17,7 @@ use std::sync::{
 };
 use std::thread;
 
+mod history;
 mod state;
 mod transfer;
 
