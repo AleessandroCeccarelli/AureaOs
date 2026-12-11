@@ -2,7 +2,7 @@
 
 # Aurea Shield — ClamAV runtime integration
 
-- Status: runtime package built and inspected; service integration design approved; no service is installed or enabled.
+- Status: Release 5 runtime built and inspected; Release 8 with managed services is committed but not yet built/inspected; services are not enabled.
 - Date: 2026-12-11.
 - Platform target: AureaOS Roma, Fedora Linux 45.
 - Engine: upstream ClamAV 1.5.5, isolated under a versioned libexec prefix.
@@ -36,7 +36,7 @@ The RPM is named `aurea-shield-clamav`, versioned independently and installs the
 - CVD trust anchor: `/usr/share/aurea-shield/clamav/certs/`.
 - Database: `/var/lib/aurea-shield/clamav/`.
 
-Release 5 was built successfully and inspected without installing it on the development host. Release 6 adds managed configurations, sysusers and tmpfiles metadata; its RPM build and payload inspection are pending. The previously inspected Release 5 payload contained the private binaries, versioned shared libraries, upstream sample configurations and `clamav.crt`. It does not install upstream systemd units, global command names, development headers, static archives or pkg-config metadata. Private ClamAV SONAMEs are not advertised as system-wide RPM capabilities.
+Release 5 was built successfully and inspected without installing it on the development host. Release 6 added managed configurations, sysusers and tmpfiles metadata. Release 8 adds hardened service units and a periodic updater timer; its RPM build and payload inspection are pending. The previously inspected Release 5 payload contained the private binaries, versioned shared libraries, upstream sample configurations and `clamav.crt`. It does not install upstream systemd units, global command names, development headers, static archives or pkg-config metadata. Private ClamAV SONAMEs are not advertised as system-wide RPM capabilities.
 
 The extracted Release 5 runtime was exercised without installation: `clamscan`, `sigtool` and `clamconf` reported version 1.5.5. `freshclam` and `clamd` were not started because managed configuration and service lifecycle were not yet provisioned. A complete `readelf`/RUNPATH and shared-library-closure inspection remains a release gate; do not infer it from version output alone.
 
@@ -61,13 +61,13 @@ Database directory target, now expressed in tmpfiles metadata:
 - Group: `_aurea-shield-db`.
 - Directory mode: `2750` (setgid; updater write access; scanner group read/traverse; no access for other users).
 - Files: updater-owned, group-readable, not group-writable by the scanner.
-- Service `UMask`: `0027`, to be applied in the future FreshClam unit and verified against actual atomic replacement behavior.
+- FreshClam service `UMask`: `0027`; actual atomic replacement behavior still requires verification.
 
 The runtime socket directory is created as `/run/aurea-shield`, owner `_aurea-shield-scan`, group `_aurea-shield-ipc`, mode `2710`. The scanner can create the socket; the broker can traverse the directory and connect to a socket whose group/mode are set explicitly.
 
 The trust anchor and configuration remain root-owned and non-writable by either service identity. The trust directory is readable by both services. Do not copy the ClamAV trust anchor into the general operating-system CA store.
 
-Before committing account and tmpfiles definitions, verify the Fedora 45 `sysusers.d` and `tmpfiles.d` syntax and test actual file modes produced by FreshClam. Do not assume the updater preserves group ownership or permissions during atomic replacement.
+Before enabling the packaged units, verify Fedora 45 `sysusers.d` and `tmpfiles.d` behavior and test actual file modes produced by FreshClam. Do not assume the updater preserves group ownership or permissions during atomic replacement.
 
 ## 4. Configuration policy
 
@@ -141,7 +141,7 @@ The packaged AureaOS-owned units currently:
 - leave post-update scanner reload/activation to the AureaOS broker/lifecycle layer;
 - stop cleanly and preserve the last known-good database on shutdown or failure.
 
-The unit definitions are an initial packaged baseline, not a production approval. Before enabling them, verify account/group semantics, actual FreshClam atomic-replacement file modes, SELinux labels, ClamD socket permissions, supported systemd directives and sandbox compatibility on Fedora 45.
+The unit definitions are an initial packaged baseline, not a production approval. CPU, memory, task and I/O ceilings are provisional and must be calibrated against the real scan workload. Before enabling them, verify account/group semantics, actual FreshClam atomic-replacement file modes, SELinux labels, ClamD socket permissions, supported systemd directives and sandbox compatibility on Fedora 45.
 
 ## 8. Implementation gates
 
