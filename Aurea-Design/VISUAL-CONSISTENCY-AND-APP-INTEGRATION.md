@@ -60,15 +60,18 @@ Every system and application surface must use the same underlying rules:
 - **Surfaces and depth:** predictable desktop/window/content/elevated/floating hierarchy, coordinated borders and theme-aware shadows. Do not add a new elevation language inside one app.
 - **Materials:** Mica-like broad window treatments and Acrylic-like floating surfaces only where supported and useful. Keep content readable; provide opaque fallbacks for unsupported or reduced-transparency environments.
 - **Controls:** buttons, fields, toggles, tabs, menus, dialogs, selection and window chrome use the shared component contracts and the same interaction-state vocabulary.
-- **Iconography:** distinguish application identity marks from interface glyphs. Use approved AureaOS symbols and semantic names; keep glyph size, stroke/optical balance and placement consistent. Never use an application logo as a generic action glyph.
+- **Iconography:** application identity marks are symbol-only. Render the application's own recognizable symbol on a transparent canvas—never inside a square, circle, rounded-square, tile, frame, plate or decorative container. Do not apply renderer masks or automatic icon backgrounds. Use the same canonical symbol in Launcher, Dock, desktop and app listings. This applies to third-party identities and every AureaOS-owned app (for example Firefox is its fox mark alone; Thunderbird is its bird mark alone). AureaOS applications follow the same rule with their own symbols. Interface glyphs are a separate Fluent-inspired family with consistent size, stroke/optical balance and placement; never use an application logo as a generic action glyph.
 - **Motion:** common timing/easing families for reveal, dismiss, hover, selection and feedback. Motion must communicate state, not decorate every action. Honor reduced motion.
 - **Accessibility:** visible focus, keyboard and pointer access, contrast, scalable text, high-contrast behavior, reduced motion and reduced transparency are system-wide requirements.
 - **Localization:** language changes labels and text direction where supported, not command meaning, menu order, layout semantics or interaction behavior.
 
 ## Application identity without visual fragmentation
 
+Application icons are not tiles. Their complete visible artwork is the product symbol alone, with transparency around it. A background shape is not allowed even when it is a familiar platform convention. Existing tile-based assets are legacy only and must be excluded from active runtime selection. The Aurea Terminal black circular backing is non-compliant and must be removed from its canonical mark before the icon migration is considered complete.
+
+
 Each application may own:
-- Its name, icon, domain-specific information architecture and content.
+- Its name and its distinctive symbol-only application mark, plus domain-specific information architecture and content.
 - Specialized workflows, visualizations and data presentation.
 - Domain-specific accent treatment only within approved semantic roles and accessible boundaries.
 - Custom controls only when the workflow genuinely requires them and the reusable component library has no suitable equivalent.
