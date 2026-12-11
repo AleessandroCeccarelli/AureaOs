@@ -1,71 +1,38 @@
-# AureaOS diagnostics
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
-This directory stores opt-in diagnostic reports from native hardware tests.
+# AureaOS Diagnostics
 
-## Native DRM/OpenGL ES test
+This directory stores opt-in diagnostic reports from native hardware sessions. Reports are written under `diagnostics/runs/<YYYYMMDD-HHMMSS>/`; they are not source code and must be reviewed before sharing or committing.
 
-From the repository root, in a normal login session on a local TTY (not as root):
+## Current repository capability
 
-```bash
-bash tools/run-aurea-native-test.sh
-```
+The repository currently contains a previous-boot diagnostic collector, but does not contain the native hardware-test launcher previously referenced by older instructions. The collector does not start a test, create a run directory or synthesize missing session metadata. Do not treat it as a replacement for the missing launcher.
 
-The launcher first looks for unfinished sessions and automatically attempts
-to recover their previous-boot journals and application logs. It then creates
-a new directory under `diagnostics/runs/<YYYYMMDD-HHMMSS>/`. It records
-application output in `native-test.txt`, a hardware/driver snapshot in
-`system-snapshot.txt`, and technical session metadata in `run-info.txt`.
-After a normal exit or timeout it automatically collects kernel diagnostics,
-Aurea Desktop process messages, the persistent Aurea Desktop application log,
-and an index of matching systemd coredumps when available. It does not export
-the machine-wide system journal or copy core dump contents. The test remains time-bounded by `AUREA_TEST_TIMEOUT` (default:
-45 s). If a run directory already exists for that second, the launcher stops
-rather than overwriting or mixing reports.
-
-## After a freeze or forced reboot
-
-Boot Fedora normally and start the same launcher again. It automatically
-detects run folders without a `finished_at` or `recovered_at` marker and
-attempts previous-boot recovery before starting the next session. Manual
-recovery remains available using the run id printed by the launcher:
+To collect diagnostics for an existing run, the run directory must already contain `run-info.txt`. From the repository root, run:
 
 ```bash
 bash tools/diagnostics/collect-previous-boot.sh 20261120-083000
 ```
 
-The collector saves only the previous boot's kernel journal and messages
-attributed to the Aurea Desktop process. It does not export the full system
-journal. It first tries the current user's journal permissions, then asks for
-sudo access if needed. Only `journalctl` runs with elevated privileges;
-report files remain owned by the logged-in user.
+The optional second argument selects `--previous-boot` (default) or `--current-boot`.
 
-It also extracts entries from Aurea Desktop's persistent application log
-(`$XDG_STATE_HOME/aureaos/logs/aurea-desktop.log`, or
-`~/.local/state/aureaos/logs/aurea-desktop.log`) bounded to the session
-start and finish/recovery timestamps. These entries are saved as
-`aurea-desktop-app.txt`. If `coredumpctl` is available, a time-bounded
-`coredumps.txt` index is collected; core dump contents are not copied.
+## Collection scope
 
-Persistent previous-boot journal data is available only if Fedora's systemd
-journal retained it. This collector does not enable persistent journaling or
-change system configuration.
+The collector attempts to collect:
 
-## Diagnostic data scope
+- Kernel journal entries for the selected boot.
+- Messages attributed to the `aurea-desktop` process.
+- Aurea Desktop application log entries bounded by the recorded session timestamps.
+- A time-bounded `coredumpctl` index when available; core-dump contents are never copied.
 
-Reports are intended to contain technical diagnostics only: application
-stdout/stderr, Aurea Desktop logs, kernel/DRM/GPU messages, PCI device and
-driver identifiers, EGL/OpenGL ES runtime summary, session type, kernel version, test
-timestamps, exit status, and a coredump index. The launcher does not collect
-documents, browser data, user files, passwords, tokens, private keys, or the
-machine-wide system journal. Core dump contents are never copied.
+It first tries the current user's journal permissions and then uses non-interactive `sudo` if needed. Elevated access is limited to journal collection; report files remain owned by the logged-in user. MAC addresses in collected journal output are redacted and report files are set to mode 600.
 
-Reports use text files rather than `.log` extensions so they are not silently
-excluded by the repository's existing `.gitignore` rules. Review Git status
-before committing; do not commit build artifacts or unrelated files.
+The collector does not export the machine-wide system journal. It does not collect documents, browser data, user files, passwords, tokens or private keys.
 
-## Limitations
+## Requirements and limitations
 
-A hard lock can prevent the kernel from flushing its final messages. No software
-logger can guarantee capture of events that were never written to persistent
-storage. The application log captures entries flushed by Aurea Desktop; the
-previous-boot journal adds kernel and system context when available.
+- The run directory and `run-info.txt` must already exist.
+- `journalctl`, `date`, `awk`, `chmod` and `grep` are required.
+- Previous-boot journal data is available only if systemd retained it. The collector does not enable persistent journaling or change system configuration.
+- A hard lock can prevent the kernel from flushing its final messages. No collector can recover events that were never written to persistent storage.
+- Review every report before sharing it or committing it. Do not commit unrelated files, core dumps, build artifacts or private diagnostic material.
