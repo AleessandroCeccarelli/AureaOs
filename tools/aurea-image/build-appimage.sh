@@ -27,6 +27,12 @@ if [[ ! -x "$APPIMAGETOOL" ]]; then
 fi
 
 command -v python3 >/dev/null || { echo "python3 is required" >&2; exit 2; }
+HOST_ARCH="$(uname -m)"
+case "$ARCH:$HOST_ARCH" in
+  x86_64:x86_64|aarch64:aarch64) ;;
+  *) echo "Build must run natively: requested $ARCH, host is $HOST_ARCH" >&2; exit 2 ;;
+esac
+mkdir -p "$WORK_ROOT"
 python3 -m venv "$WORK_ROOT/venv"
 "$WORK_ROOT/venv/bin/python" -m pip install --upgrade pip
 "$WORK_ROOT/venv/bin/python" -m pip install -r "$APP_ROOT/requirements-build.txt"
