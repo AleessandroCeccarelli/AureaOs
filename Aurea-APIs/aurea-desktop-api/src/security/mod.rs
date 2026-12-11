@@ -23,8 +23,8 @@ pub use key::{
 };
 pub use scan::{ScanBudgetError, ScanResourceBudget, ScanTrigger, ScanWorkClass};
 pub use threat_intelligence::{
-    MAX_THREAT_INTEL_SOURCE_ID_BYTES, ThreatIntelGeneration, ThreatIntelMetadataError,
-    ThreatIntelSourceId,
+    ThreatIntelGeneration, ThreatIntelMetadataError, ThreatIntelSourceId,
+    MAX_THREAT_INTEL_SOURCE_ID_BYTES,
 };
 
 #[cfg(test)]
