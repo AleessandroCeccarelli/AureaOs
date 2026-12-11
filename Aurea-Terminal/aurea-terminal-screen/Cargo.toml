@@ -14,4 +14,4 @@ license = "GPL-3.0-or-later"
 [dependencies]
 aurea-terminal-vt = { path = "../aurea-terminal-vt" }
 unicode-width = "=0.2.3"
-unicode-segmentation = "=1.12.0"
+unicode-segmentation = "=1.13.3"
