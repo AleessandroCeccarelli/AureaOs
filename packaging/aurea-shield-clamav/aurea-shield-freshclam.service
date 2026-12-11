@@ -13,7 +13,7 @@ User=_aurea-shield-update
 Group=_aurea-shield-update
 SupplementaryGroups=_aurea-shield-db
 UMask=0027
-ExecStart=/usr/libexec/aureaos/clamav/1.5.5/bin/freshclam --config-file=/etc/aurea-shield/clamav/freshclam.conf --foreground
+ExecStart=/usr/libexec/aureaos/clamav/1.5.5/bin/freshclam --config-file=/etc/aurea-shield/clamav/freshclam.conf
 TimeoutStartSec=20min
 TimeoutStopSec=30s
 KillMode=mixed
