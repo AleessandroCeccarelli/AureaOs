@@ -11,7 +11,8 @@
 
 use serde::{Deserialize, Serialize};
 
-/// Stable identifier for an installed AI provider module.
+/// Opaque identifier used by the trusted Host for its active provider connection and disclosures.
+/// Ordinary application clients cannot select or switch providers.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct AiProviderId(String);
 
@@ -102,9 +103,6 @@ pub struct AiRequest {
     pub task: AiTask,
     pub purpose: String,
     pub input: AiInput,
-    /// Optional user preference; the host may reject it if unavailable or disallowed.
-    #[serde(default)]
-    pub preferred_provider: Option<AiProviderId>,
     /// Relative request budget; the host converts this to a monotonic deadline.
     pub timeout_millis: u32,
     pub max_output_bytes: u32,
