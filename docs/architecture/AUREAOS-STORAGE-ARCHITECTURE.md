@@ -109,12 +109,12 @@ No public API is allowed to expose the backend choice.
 
 ## 9. Implementation sequence
 
-1. Preserve and refine the backend-neutral aurea-storage contracts and module boundaries.
-2. Define typed storage errors, archive identity, lifecycle and transaction contracts.
-3. Complete the upstream release gate; only then add the redb backend behind a private adapter.
-4. Define versioned record encoding, key namespaces and index conventions.
-5. Implement migration, integrity inspection, recovery and backup/restore foundations.
-6. Integrate Clipboard History as the first real storage consumer.
+1. Create the backend-neutral Aurea-APIs/aurea-storage crate with explicit modules for errors, archive identity/configuration, records, transactions, backend contracts and policy.
+2. Keep the public crate independent of redb, SQLite, filesystem paths and concrete engine types.
+3. Complete the upstream release gate; only then add a private redb adapter crate/module.
+4. Define versioned record encoding, key namespaces and index conventions in the backend implementation, not in application APIs.
+5. Implement migration, integrity inspection, recovery and backup/restore foundations as separately owned modules.
+6. Integrate Clipboard History as the first real storage consumer through the shared contracts.
 7. Reuse the same infrastructure for Preferences, Notifications, Sessions and other services where persistent structured data is required.
 8. Validate crash recovery, power-loss behavior, backup/restore, concurrent access, migrations and corrupted-archive handling before production use.
 

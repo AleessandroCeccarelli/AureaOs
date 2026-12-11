@@ -94,3 +94,16 @@ If persistence fails, clipboard copy/paste continues and history reports unavail
 7. Validate persistence recovery, revocation, large transfers, multi-app interoperability and sensitive-content exclusion.
 
 The current API contracts are groundwork, not a claim that history persistence or third-party IPC is already available.
+
+
+## Storage infrastructure boundary
+
+Clipboard History is a consumer of Aurea Storage, not an owner of a database engine. Its history domain types and retention rules remain in the Clipboard service; archive lifecycle, transactions, durable record access and backend selection belong to Aurea Storage.
+
+The integration is intentionally staged:
+- Clipboard keeps its domain-specific history contract until the service adapter is migrated.
+- The storage workspace crate exposes backend-neutral archive and transaction contracts only.
+- No Clipboard module may import redb or depend on a concrete storage backend.
+- The eventual adapter maps one complete clipboard history item to one atomic storage transaction.
+- History payloads remain subject to Clipboard's privacy, MIME allowlist, size limits and retention policy; generic storage does not weaken those rules.
+- The live Wayland selection remains independent from durable history and must continue to work if persistent storage is unavailable.

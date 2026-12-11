@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# AureaOS — Storage Infrastructure
+# Copyright (C) 2026 Alessandro Ceccarelli
+
+[package]
+name = "aurea-storage"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "Backend-neutral persistence contracts for AureaOS services"
+license = "GPL-3.0-or-later"
+
+[dependencies]
