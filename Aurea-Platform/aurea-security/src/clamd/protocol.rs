@@ -33,7 +33,7 @@ pub(super) fn supports_fildes(reply: &[u8]) -> bool {
 
 pub(super) fn parse_scan_reply(reply: &[u8]) -> Result<ScanVerdict, ClamdProtocolError> {
     if reply.is_empty() {
-        return Err(ClamdClamdProtocolError::EmptyReply);
+        return Err(ClamdProtocolError::EmptyReply);
     }
     let text = std::str::from_utf8(reply).map_err(|_| ClamdProtocolError::InvalidUtf8)?;
     let text = text.trim();
