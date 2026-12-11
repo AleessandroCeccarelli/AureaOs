@@ -68,7 +68,7 @@ impl WindowManager {
 
     /// Returns all members of the group containing a surface, or the surface
     /// itself when it is not grouped. The returned handles are owned snapshots.
-    fn geometry_targets_for_surface(&self, surface: &WlSurface) -> Vec<WlSurface> {
+    pub(super) fn geometry_targets_for_surface(&self, surface: &WlSurface) -> Vec<WlSurface> {
         self.tab_group_for_surface(surface)
             .map(|group| group.members().to_vec())
             .unwrap_or_else(|| vec![surface.clone()])
