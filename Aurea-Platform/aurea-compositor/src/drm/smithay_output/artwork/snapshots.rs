@@ -5,7 +5,36 @@
 
 //! Raster snapshot builders shared by the Smithay output artwork presenters.
 
+use aurea_desktop_api::appearance::{ColorScheme, SemanticColorRole};
+use aurea_human_interfaces::{MaterialRole, resolve_color, resolve_material};
+
 use super::*;
+
+fn color_scheme(theme: DesktopTheme) -> ColorScheme {
+    match theme {
+        DesktopTheme::Light => ColorScheme::Light,
+        DesktopTheme::Dark => ColorScheme::Dark,
+    }
+}
+
+fn semantic_rgb(theme: DesktopTheme, role: SemanticColorRole) -> [u8; 3] {
+    let color = resolve_color(role, color_scheme(theme))
+        .expect("canonical AureaOS semantic color token must resolve");
+    [color.red, color.green, color.blue]
+}
+
+fn semantic_rgba(theme: DesktopTheme, role: SemanticColorRole) -> [u8; 4] {
+    let color = resolve_color(role, color_scheme(theme))
+        .expect("canonical AureaOS semantic color token must resolve");
+    [color.red, color.green, color.blue, color.alpha]
+}
+
+fn material_rgba(theme: DesktopTheme, role: MaterialRole) -> [u8; 4] {
+    let color = resolve_material(role, color_scheme(theme))
+        .and_then(|material| material.fill)
+        .expect("canonical AureaOS material fill must resolve");
+    [color.red, color.green, color.blue, color.alpha]
+}
 
 pub(super) fn dock_surface_revision(
     surface: [u8; 3],
