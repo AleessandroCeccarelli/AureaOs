@@ -131,6 +131,7 @@ impl AureaCompositor {
                 {
                     return false;
                 }
+                self.snap_layout_selected_index = 0;
                 self.desktop_interactions
                     .send(
                         aurea_desktop_api::desktop_interaction::DesktopInteraction::ShowSnapLayouts,
