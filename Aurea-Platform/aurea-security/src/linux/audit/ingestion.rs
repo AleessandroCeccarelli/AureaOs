@@ -9,7 +9,7 @@
 //! coordinator does not spawn threads, retain an unbounded queue, normalize
 //! records or authorize responses.
 
-use std::time::Instant;
+use std::{sync::Arc, time::Instant};
 
 use super::{
     AuditEvent, AuditEventCorrelator, AuditEventCorrelatorError, LinuxAuditSource,
@@ -53,7 +53,23 @@ pub struct LinuxAuditIngestor {
 
 impl LinuxAuditIngestor {
     pub fn new(source: LinuxAuditSource, correlator: AuditEventCorrelator) -> Self {
-        Self { source, correlator }
+        Self { source, correlator, health: None }
+    }
+
+    /// Creates an ingestor that reports transport and kernel-loss transitions
+    /// to the shared Shield dependency-health monitor.
+    pub fn new_with_health_monitor(
+        source: LinuxAuditSource,
+        correlator: AuditEventCorrelator,
+        health: Arc<ShieldDependencyHealthMonitor>,
+    ) -> Self {
+        Self { source, correlator, health: Some(health) }
+    }
+
+    fn observe_health(&self, state: ShieldDependencyHealth) {
+        if let Some(health) = &self.health {
+            let _ = health.observe(ShieldDependency::AuditPipeline, state);
+        }
     }
 
     /// Consume at most one datagram and expire inactive events.
@@ -66,10 +82,20 @@ impl LinuxAuditIngestor {
         &mut self,
         now: Instant,
     ) -> Result<AuditIngestionBatch, LinuxAuditIngestorError> {
-        let messages = self
-            .source
-            .receive()
-            .map_err(LinuxAuditIngestorError::Source)?;
+        let previous_loss_count = self.source.observed_loss_count();
+        let messages = match self.source.receive() {
+            Ok(messages) => messages,
+            Err(error) => {
+                self.observe_health(ShieldDependencyHealth::Unavailable);
+                return Err(LinuxAuditIngestorError::Source(error));
+            }
+        };
+        let current_loss_count = self.source.observed_loss_count();
+        self.observe_health(if current_loss_count > previous_loss_count {
+            ShieldDependencyHealth::EventLoss
+        } else {
+            ShieldDependencyHealth::Healthy
+        });
         let mut events = self.correlator.expire(now);
         let mut messages_received = 0usize;
         let mut rejected_records = 0usize;
