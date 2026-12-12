@@ -81,12 +81,7 @@ pub(super) fn reapply_touchpad_settings(state: &mut WaylandState) {
 
 /// Drains shell requests and applies them to retained live libinput devices.
 pub(super) fn apply_pending_touchpad_settings(state: &mut WaylandState) {
-    loop {
-        let command = match state.touchpad_settings_receiver.try_recv() {
-            Ok(command) => command,
-            Err(std::sync::mpsc::TryRecvError::Empty)
-            | Err(std::sync::mpsc::TryRecvError::Disconnected) => break,
-        };
+    while let Ok(command) = state.touchpad_settings_receiver.try_recv() {
 
         let Some(descriptor) = state.compositor.pointing_devices().device(command.device) else {
             tracing::debug!(
@@ -163,12 +158,7 @@ pub(super) fn reapply_pointer_acceleration(state: &mut WaylandState) {
 /// Drains shell requests and applies them to the connected mouse immediately.
 /// Live handles remain available for preference updates and session restoration.
 pub(super) fn apply_pending_pointer_settings(state: &mut WaylandState) {
-    loop {
-        let command = match state.pointer_settings_receiver.try_recv() {
-            Ok(command) => command,
-            Err(std::sync::mpsc::TryRecvError::Empty)
-            | Err(std::sync::mpsc::TryRecvError::Disconnected) => break,
-        };
+    while let Ok(command) = state.pointer_settings_receiver.try_recv() {
 
         let Some(descriptor) = state.compositor.pointing_devices().device(command.device) else {
             tracing::debug!(
@@ -214,12 +204,7 @@ pub(super) fn apply_pending_pointer_settings(state: &mut WaylandState) {
 
 /// Applies global desktop pointer behavior preferences from the shell.
 pub(super) fn apply_pending_desktop_pointer_behavior(state: &mut WaylandState) {
-    loop {
-        let command = match state.desktop_pointer_behavior_receiver.try_recv() {
-            Ok(command) => command,
-            Err(std::sync::mpsc::TryRecvError::Empty)
-            | Err(std::sync::mpsc::TryRecvError::Disconnected) => break,
-        };
+    while let Ok(command) = state.desktop_pointer_behavior_receiver.try_recv() {
         if let Err(error) = state.desktop_pointer_behavior_store.set(command.settings) {
             tracing::warn!(%error, "Could not persist desktop pointer behavior preferences; keeping previous setting");
             continue;
