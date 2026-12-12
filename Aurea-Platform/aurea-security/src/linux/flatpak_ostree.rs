@@ -147,6 +147,16 @@ impl VerifiedSystemFlatpakDeployment {
         let mount_device_matches = major(app_stat.st_dev as _) == u64::from(app_mount.major)
             && minor(app_stat.st_dev as _) == u64::from(app_mount.minor);
 
+        // Bracket the inode comparison with a second mount-table snapshot so
+        // a concurrent mount replacement during fstat cannot be accepted.
+        let mut final_mountinfo = String::new();
+        fs::File::open(format!("/proc/{}/mountinfo", evidence.process_id))?
+            .take(MAX_PROCESS_MOUNTINFO_BYTES + 1)
+            .read_to_string(&mut final_mountinfo)?;
+        if final_mountinfo != current_mountinfo {
+            return Ok(false);
+        }
+
         verify_process()?;
         Ok(same_directory && mount_device_matches)
     }
