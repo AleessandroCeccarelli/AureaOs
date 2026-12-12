@@ -15,6 +15,12 @@ pub const BROKER_HEADER_BYTES: usize = 8;
 pub const BROKER_MAX_PAYLOAD_BYTES: usize = 64;
 const BROKER_MAGIC: &[u8; 4] = b"AUSH";
 
+/// Wire operations deliberately retain the `Object` suffix to make it explicit
+/// that the broker accepts opaque object handles rather than filesystem paths.
+#[expect(
+    clippy::enum_variant_names,
+    reason = "The shared Object suffix is a security boundary: every operation addresses broker-owned opaque objects, never caller-provided paths."
+)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u8)]
 pub enum BrokerOperation {
