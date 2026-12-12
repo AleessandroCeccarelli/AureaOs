@@ -19,6 +19,8 @@ use std::{
 
 use aurea_desktop_api::security::SubjectIdentity;
 
+use super::audit::AuditNumericFields;
+
 const PROCFS_ROOT: &str = "/proc";
 const MAX_STAT_BYTES: u64 = 4 * 1024;
 const MAX_STATUS_BYTES: u64 = 16 * 1024;
@@ -58,6 +60,29 @@ impl LinuxProcessIdentityResolver {
 
         SubjectIdentity::new(pid, uid, gid, initial_start_time)
             .map_err(|_| ProcessIdentityError::MalformedProcData)
+    }
+
+    /// Corroborates the PID and effective IDs reported by an Audit SYSCALL
+    /// record against the live procfs view. Missing Audit fields do not become
+    /// trusted values; only the kernel procfs resolver supplies the identity.
+    pub fn resolve_audit_subject(
+        &self,
+        fields: AuditNumericFields,
+    ) -> Result<Option<SubjectIdentity>, ProcessIdentityError> {
+        let Some(pid) = fields.pid() else {
+            return Ok(None);
+        };
+        let identity = self.resolve(pid)?;
+        if fields
+            .effective_uid()
+            .is_some_and(|uid| uid != identity.uid())
+            || fields
+                .effective_gid()
+                .is_some_and(|gid| gid != identity.gid())
+        {
+            return Err(ProcessIdentityError::AuditIdentityMismatch);
+        }
+        Ok(Some(identity))
     }
 }
 
@@ -131,6 +156,7 @@ pub enum ProcessIdentityError {
     Io(io::Error),
     MalformedProcData,
     ProcessChanged,
+    AuditIdentityMismatch,
 }
 
 impl fmt::Display for ProcessIdentityError {
@@ -146,6 +172,9 @@ impl fmt::Display for ProcessIdentityError {
             Self::ProcessChanged => {
                 formatter.write_str("process exited or PID identity changed during resolution")
             }
+            Self::AuditIdentityMismatch => formatter.write_str(
+                "Audit-reported effective UID/GID does not match the live process identity",
+            ),
         }
     }
 }
