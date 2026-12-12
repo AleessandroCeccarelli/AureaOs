@@ -10,6 +10,7 @@ mod fields;
 mod ingestion;
 mod netlink;
 mod record;
+mod subject;
 
 pub use correlator::{
     AUDIT_EOE_MESSAGE_TYPE, AuditEvent, AuditEventCorrelator, AuditEventCorrelatorConfig,
@@ -20,6 +21,7 @@ pub use correlator::{
 pub use fields::{AuditFieldParseError, AuditNumericFields, parse_numeric_fields};
 pub use ingestion::{AuditIngestionBatch, LinuxAuditIngestor, LinuxAuditIngestorError};
 pub use netlink::{AUDIT_READLOG_GROUP, LinuxAuditSource, LinuxAuditSourceError};
+pub use subject::{AuditSubjectError, resolve_event_subject};
 pub use record::{
     AuditNetlinkMessage, AuditRecordError, MAX_AUDIT_DATAGRAM_BYTES, parse_audit_datagram,
 };
