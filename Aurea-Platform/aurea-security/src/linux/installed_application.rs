@@ -92,7 +92,7 @@ impl InstalledUnixApplicationResolver for LinuxInstalledUnixApplicationResolver 
             || session_id.len() > 128
             || session_id.chars().any(char::is_control)
         {
-            return Err(IdentityResolutionError::ProcessExited);
+            return Err(IdentityResolutionError::SessionUnavailable);
         }
 
         self.verify_peer(credentials)?;
