@@ -11,12 +11,12 @@
 
 use std::{sync::Arc, time::Instant};
 
-use crate::{ShieldDependency, ShieldDependencyHealth, ShieldDependencyHealthMonitor};
-
 use super::{
     AuditEvent, AuditEventCorrelator, AuditEventCorrelatorError, LinuxAuditSource,
     LinuxAuditSourceError,
 };
+
+use crate::{ShieldDependency, ShieldDependencyHealth, ShieldDependencyHealthMonitor};
 
 /// Outcome of consuming at most one Netlink datagram.
 #[derive(Debug)]
@@ -56,7 +56,7 @@ pub struct LinuxAuditIngestor {
 
 impl LinuxAuditIngestor {
     pub fn new(source: LinuxAuditSource, correlator: AuditEventCorrelator) -> Self {
-        Self { source, correlator, health: None }
+        Self {\n            source,\n            correlator,\n            health: None,\n        }
     }
 
     /// Creates an ingestor that reports transport and kernel-loss transitions
@@ -66,7 +66,7 @@ impl LinuxAuditIngestor {
         correlator: AuditEventCorrelator,
         health: Arc<ShieldDependencyHealthMonitor>,
     ) -> Self {
-        Self { source, correlator, health: Some(health) }
+        Self {\n            source,\n            correlator,\n            health: Some(health),\n        }
     }
 
     fn observe_health(&self, state: ShieldDependencyHealth) {
