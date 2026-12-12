@@ -140,22 +140,24 @@ impl AuditEventCorrelator {
             }
         }
 
-        let pending = self.pending.entry(key.clone()).or_insert_with(|| PendingAuditEvent {
-            records: Vec::new(),
-            last_seen: now,
-        });
-        pending.last_seen = now;
-
-        if pending.records.len() >= MAX_RECORDS_PER_AUDIT_EVENT {
-            let old = self.pending.remove(&key).expect("pending event was inserted");
+        if self.pending.get(&key).is_some_and(|pending| pending.records.len() >= MAX_RECORDS_PER_AUDIT_EVENT) {
+            let old = self.pending.remove(&key).expect("pending event was present");
             self.pending_record_count = self.pending_record_count.saturating_sub(old.records.len());
             emitted.push(AuditEvent { key, records: old.records, state: AuditEventState::RecordLimitExceeded });
             return Ok(emitted);
         }
 
         let is_end = record.record_type == "EOE";
-        pending.records.push(record);
+        {
+            let pending = self.pending.entry(key.clone()).or_insert_with(|| PendingAuditEvent {
+                records: Vec::new(),
+                last_seen: now,
+            });
+            pending.last_seen = now;
+            pending.records.push(record);
+        }
         self.pending_record_count += 1;
+
         if is_end {
             if let Some(complete) = self.pending.remove(&key) {
                 self.pending_record_count = self.pending_record_count.saturating_sub(complete.records.len());
