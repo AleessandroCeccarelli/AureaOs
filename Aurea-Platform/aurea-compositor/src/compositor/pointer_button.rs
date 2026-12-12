@@ -343,12 +343,11 @@ impl AureaCompositor {
                         None
                     }
                 });
-            if button == BTN_LEFT {
-                if let Some(interaction) = control {
-                    if self.desktop_interactions.send(interaction).is_err() {
-                        tracing::debug!("Shell power confirmation receiver is no longer available");
-                    }
-                }
+            if button == BTN_LEFT
+                && let Some(interaction) = control
+                && self.desktop_interactions.send(interaction).is_err()
+            {
+                tracing::debug!("Shell power confirmation receiver is no longer available");
             }
             self.desktop_panel_consumed_buttons.insert((device, button));
             self.request_all_output_frames();
