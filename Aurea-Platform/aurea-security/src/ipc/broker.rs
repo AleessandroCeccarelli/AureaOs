@@ -163,7 +163,7 @@ impl ShieldScanBroker {
             self.policy.budget,
         );
         self.coordinator.submit(peer, request).map_err(|error| {
-            if matches!(error, ScanSubmissionError::Unauthorized(_)) {
+            if matches!(&error, ScanSubmissionError::Unauthorized(_)) {
                 self.record_denial();
             }
             ShieldBrokerError::Submission(error)
