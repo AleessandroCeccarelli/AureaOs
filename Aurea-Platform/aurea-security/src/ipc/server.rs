@@ -96,6 +96,13 @@ impl ShieldIpcServer {
         while !shutdown.load(Ordering::Acquire) {
             match self.listener.accept() {
                 Ok((stream, _)) => {
+                    let shutdown_stream = match stream.try_clone() {
+                        Ok(stream) => stream,
+                        Err(error) => {
+                            drop(stream);
+                            return Err(error);
+                        }
+                    };
                     let current = self.active_connections.fetch_add(1, Ordering::AcqRel);
                     if current >= MAX_CONNECTIONS {
                         self.active_connections.fetch_sub(1, Ordering::AcqRel);
@@ -106,7 +113,6 @@ impl ShieldIpcServer {
                     let active = Arc::clone(&self.active_connections);
                     let streams = Arc::clone(&self.active_streams);
                     let connection_id = self.next_connection_id.fetch_add(1, Ordering::Relaxed);
-                    let shutdown_stream = stream.try_clone()?;
                     streams
                         .lock()
                         .unwrap_or_else(std::sync::PoisonError::into_inner)
