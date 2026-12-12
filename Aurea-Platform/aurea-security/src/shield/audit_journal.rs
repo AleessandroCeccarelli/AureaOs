@@ -9,7 +9,10 @@
 //! never stores paths, command lines, file contents, credentials or clipboard
 //! data. A fixed-size ring bounds retention and overwrites the oldest slot.
 
-use std::sync::Mutex;
+use std::{
+    sync::Mutex,
+    time::{SystemTime, UNIX_EPOCH},
+};
 
 use aurea_desktop_api::security::{
     DetectionConfidence, EvidenceReference, ScanResult, ScanVerdict, SecurityEvent,
@@ -17,7 +20,6 @@ use aurea_desktop_api::security::{
     SecuritySubject, SubjectIdentity,
 };
 use getrandom::fill;
-use std::time::{SystemTime, UNIX_EPOCH};
 use aurea_storage::{
     ArchiveConfig, ArchiveId, Durability, RecordKey, RecordValue, StorageArchive, StorageBackend,
     StorageError, StorageLimits,
@@ -61,8 +63,12 @@ impl std::fmt::Display for ShieldAuditJournalError {
             Self::SequenceExhausted => formatter.write_str("Shield audit sequence is exhausted"),
             Self::WriteStateUncertain => formatter
                 .write_str("Shield audit journal is unavailable after an uncertain durable write"),
-            Self::RandomSourceUnavailable => formatter.write_str("Shield event ID generation failed"),
-            Self::ClockUnavailable => formatter.write_str("System clock is before the Unix epoch"),
+            Self::RandomSourceUnavailable => {
+                formatter.write_str("Shield event ID generation failed")
+            }
+            Self::ClockUnavailable => {
+                formatter.write_str("System clock timestamp is unavailable")
+            }
             Self::Event(error) => write!(formatter, "Shield audit event is invalid: {error:?}"),
         }
     }
