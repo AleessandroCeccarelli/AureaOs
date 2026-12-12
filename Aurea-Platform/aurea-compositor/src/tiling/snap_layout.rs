@@ -160,6 +160,31 @@ mod tests {
     }
 
     #[test]
+    fn weighted_two_column_layout_uses_a_two_to_one_split() {
+        let zones = SnapLayoutPreset::TwoColumnsPrimary.zones(output(), 8).unwrap();
+        assert_eq!(zones.len(), 2);
+        assert!(zones[0].width > zones[1].width);
+        assert_eq!(zones[0].height, zones[1].height);
+    }
+
+    #[test]
+    fn three_column_layout_exposes_three_equal_width_zones() {
+        let zones = SnapLayoutPreset::ThreeColumns.zones(output(), 8).unwrap();
+        assert_eq!(zones.len(), 3);
+        assert!(zones.iter().all(|zone| zone.height == zones[0].height));
+        assert!(zones[0].width.abs_diff(zones[1].width) <= 1);
+        assert!(zones[1].width.abs_diff(zones[2].width) <= 1);
+    }
+
+    #[test]
+    fn three_column_primary_layout_centers_the_wide_zone() {
+        let zones = SnapLayoutPreset::ThreeColumnsPrimary.zones(output(), 8).unwrap();
+        assert_eq!(zones.len(), 3);
+        assert!(zones[1].width > zones[0].width);
+        assert_eq!(zones[0].width, zones[2].width);
+    }
+
+    #[test]
     fn three_area_layout_uses_a_wide_primary_column() {
         let zone = SnapLayoutPreset::ThreeAreas
             .primary_zone(output(), 8)
