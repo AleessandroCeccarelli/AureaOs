@@ -395,10 +395,10 @@ impl AureaCompositor {
                     // A compositor-owned modal must never leak keyboard input
                     // to the application surface behind it. Enter/Space confirms,
                     // Escape cancels, and every other key remains consumed.
-                    if let Some(interaction) = interaction {
-                        if compositor.desktop_interactions.send(interaction).is_err() {
-                            tracing::debug!("Shell power confirmation receiver is no longer available");
-                        }
+                    if let Some(interaction) = interaction
+                        && compositor.desktop_interactions.send(interaction).is_err()
+                    {
+                        tracing::debug!("Shell power confirmation receiver is no longer available");
                     }
                     compositor.consumed_shortcut_keys.insert(keycode);
                     return FilterResult::Intercept(());
