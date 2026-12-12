@@ -49,4 +49,7 @@ pub use systemd_scope::{
     SystemdCgroupUnitResolver, SystemdCgroupUnitResolverError, VerifiedSystemdUnit,
 };
 
-pub use flatpak_ostree::{\n    VerifiedSystemFlatpakDeployment, resolve_active_system_flatpak_deployment,\n    verify_system_flatpak_commit,\n};
+pub use flatpak_ostree::{
+    VerifiedSystemFlatpakDeployment, resolve_active_system_flatpak_deployment,
+    verify_system_flatpak_commit,
+};
