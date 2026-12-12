@@ -315,10 +315,7 @@ pub struct DmabufBufferUseRegistry {
 }
 
 #[cfg(feature = "drm")]
-fn release_dmabuf_surface_use(
-    registry: &std::sync::Mutex<DmabufUseMap>,
-    buffer: &WlBuffer,
-) {
+fn release_dmabuf_surface_use(registry: &std::sync::Mutex<DmabufUseMap>, buffer: &WlBuffer) {
     let mut buffers = registry
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -329,9 +326,7 @@ fn release_dmabuf_surface_use(
     } else {
         false
     };
-    if should_release
-        && let Some((buffer, _)) = buffers.remove(&id)
-    {
+    if should_release && let Some((buffer, _)) = buffers.remove(&id) {
         drop(buffers);
         smithay::backend::renderer::utils::Buffer::with_implicit(buffer).release();
     }

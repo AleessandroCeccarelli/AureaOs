@@ -120,9 +120,7 @@ impl PendingDisplayConfiguration {
 
     /// Consumes the transaction only after the caller has independently
     /// verified KMS batch readiness and successful Wayland publication.
-    pub(in crate::server) fn into_candidate(
-        self,
-    ) -> Result<DisplayCandidateCommit, Self> {
+    pub(in crate::server) fn into_candidate(self) -> Result<DisplayCandidateCommit, Self> {
         if !self.is_ready() {
             return Err(self);
         }

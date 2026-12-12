@@ -82,7 +82,6 @@ pub(super) fn reapply_touchpad_settings(state: &mut WaylandState) {
 /// Drains shell requests and applies them to retained live libinput devices.
 pub(super) fn apply_pending_touchpad_settings(state: &mut WaylandState) {
     while let Ok(command) = state.touchpad_settings_receiver.try_recv() {
-
         let Some(descriptor) = state.compositor.pointing_devices().device(command.device) else {
             tracing::debug!(
                 device_id = command.device.0,
@@ -159,7 +158,6 @@ pub(super) fn reapply_pointer_acceleration(state: &mut WaylandState) {
 /// Live handles remain available for preference updates and session restoration.
 pub(super) fn apply_pending_pointer_settings(state: &mut WaylandState) {
     while let Ok(command) = state.pointer_settings_receiver.try_recv() {
-
         let Some(descriptor) = state.compositor.pointing_devices().device(command.device) else {
             tracing::debug!(
                 device_id = command.device.0,

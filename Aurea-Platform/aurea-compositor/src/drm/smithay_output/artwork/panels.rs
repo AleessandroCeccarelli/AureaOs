@@ -219,36 +219,36 @@ impl SmithayDrmOutput {
         if panel == DesktopPanelKind::PowerConfirmation
             && let Some(request) = power_confirmation
         {
-                let descriptor =
-                    power_confirmation_symbol_asset(request.action, scene.context_menu_theme());
-                let key = descriptor.key;
-                if let Some(snapshot) = self
-                    .desktop_artwork_snapshots
-                    .get(&key)
-                    .and_then(Option::as_ref)
-                {
-                    self.desktop_artwork_cache
-                        .prepare(renderer, key, snapshot.clone())
-                        .map_err(|error| {
-                            format!("Fluent power confirmation symbol upload failed: {error}")
-                        })?;
-                    let symbol_size = (
-                        (44.0 * target.effective_scale()).round() as i32,
-                        (44.0 * target.effective_scale()).round() as i32,
-                    );
-                    let symbol_location = (
-                        location.0 + f64::from(panel_width) * (106.0 / 256.0),
-                        location.1 + f64::from(panel_height) * (12.0 / 160.0),
-                    );
-                    if let Some(symbol) = self.desktop_artwork_cache.render_element(
-                        &key,
-                        symbol_location,
-                        symbol_size,
-                        target.effective_scale(),
-                        smithay::backend::renderer::element::Kind::Unspecified,
-                    ) {
-                        elements.insert(0, symbol.into());
-                    }
+            let descriptor =
+                power_confirmation_symbol_asset(request.action, scene.context_menu_theme());
+            let key = descriptor.key;
+            if let Some(snapshot) = self
+                .desktop_artwork_snapshots
+                .get(&key)
+                .and_then(Option::as_ref)
+            {
+                self.desktop_artwork_cache
+                    .prepare(renderer, key, snapshot.clone())
+                    .map_err(|error| {
+                        format!("Fluent power confirmation symbol upload failed: {error}")
+                    })?;
+                let symbol_size = (
+                    (44.0 * target.effective_scale()).round() as i32,
+                    (44.0 * target.effective_scale()).round() as i32,
+                );
+                let symbol_location = (
+                    location.0 + f64::from(panel_width) * (106.0 / 256.0),
+                    location.1 + f64::from(panel_height) * (12.0 / 160.0),
+                );
+                if let Some(symbol) = self.desktop_artwork_cache.render_element(
+                    &key,
+                    symbol_location,
+                    symbol_size,
+                    target.effective_scale(),
+                    smithay::backend::renderer::element::Kind::Unspecified,
+                ) {
+                    elements.insert(0, symbol.into());
+                }
             }
         }
 

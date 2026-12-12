@@ -447,7 +447,8 @@ pub(super) fn initialize_drm_surfaces(state: &mut WaylandState, node: DrmNode) -
                 .changed_outputs()
                 .iter()
                 .any(|output_id| ((*output_id >> 32) as u64) == device_id)
-        }) && let Some(transaction) = state.pending_display_configuration.as_mut()
+        })
+        && let Some(transaction) = state.pending_display_configuration.as_mut()
     {
         transaction.invalidate();
     }

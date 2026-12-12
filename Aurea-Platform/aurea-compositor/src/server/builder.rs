@@ -265,46 +265,46 @@ pub(super) fn build(
     if state.session_active
         && let Some(session) = state.drm_session.as_mut()
     {
-            let discovered = state.udev_device_ids.clone();
+        let discovered = state.udev_device_ids.clone();
 
-            for (node, path) in discovered {
-                if state.drm_devices.contains(node) {
+        for (node, path) in discovered {
+            if state.drm_devices.contains(node) {
+                continue;
+            }
+
+            let device = match DrmDevice::open(session, &path) {
+                Ok(device) => device,
+                Err(error) => {
+                    eprintln!(
+                        "AureaOS: unable to open discovered DRM device {node} at {}: {error}",
+                        path.display()
+                    );
                     continue;
                 }
+            };
 
-                let device = match DrmDevice::open(session, &path) {
-                    Ok(device) => device,
-                    Err(error) => {
-                        eprintln!(
-                            "AureaOS: unable to open discovered DRM device {node} at {}: {error}",
-                            path.display()
-                        );
-                        continue;
-                    }
-                };
-
-                match device.node() {
-                    Ok(opened_node) if opened_node == node => {}
-                    Ok(opened_node) => {
-                        eprintln!(
-                            "AureaOS: refusing DRM device at {}: Udev identified {node}, but the opened descriptor identifies {opened_node}",
-                            path.display()
-                        );
-                        continue;
-                    }
-                    Err(error) => {
-                        eprintln!(
-                            "AureaOS: unable to verify DRM device identity for {} ({node}): {error}",
-                            path.display()
-                        );
-                        continue;
-                    }
+            match device.node() {
+                Ok(opened_node) if opened_node == node => {}
+                Ok(opened_node) => {
+                    eprintln!(
+                        "AureaOS: refusing DRM device at {}: Udev identified {node}, but the opened descriptor identifies {opened_node}",
+                        path.display()
+                    );
+                    continue;
                 }
-
-                if let Err(error) = state.drm_devices.register(device) {
-                    eprintln!("AureaOS: unable to register DRM device {node}: {error}");
+                Err(error) => {
+                    eprintln!(
+                        "AureaOS: unable to verify DRM device identity for {} ({node}): {error}",
+                        path.display()
+                    );
+                    continue;
                 }
             }
+
+            if let Err(error) = state.drm_devices.register(device) {
+                eprintln!("AureaOS: unable to register DRM device {node}: {error}");
+            }
+        }
     }
 
     #[cfg(feature = "drm")]
