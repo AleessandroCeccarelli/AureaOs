@@ -51,7 +51,9 @@ impl std::fmt::Display for AuditSubjectError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Fields(error) => write!(f, "invalid Audit subject fields: {error}"),
-            Self::ProcessIdentity(error) => write!(f, "Audit subject could not be corroborated: {error}"),
+            Self::ProcessIdentity(error) => {
+                write!(f, "Audit subject could not be corroborated: {error}")
+            }
         }
     }
 }

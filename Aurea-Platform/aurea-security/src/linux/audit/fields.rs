@@ -24,21 +24,34 @@ pub struct AuditNumericFields {
 }
 
 impl AuditNumericFields {
-    pub const fn pid(self) -> Option<u32> { self.pid }
-    pub const fn parent_pid(self) -> Option<u32> { self.parent_pid }
-    pub const fn uid(self) -> Option<u32> { self.uid }
-    pub const fn effective_uid(self) -> Option<u32> { self.effective_uid }
-    pub const fn gid(self) -> Option<u32> { self.gid }
-    pub const fn effective_gid(self) -> Option<u32> { self.effective_gid }
-    pub const fn audit_uid(self) -> Option<u32> { self.audit_uid }
-    pub const fn syscall(self) -> Option<u32> { self.syscall }
+    pub const fn pid(self) -> Option<u32> {
+        self.pid
+    }
+    pub const fn parent_pid(self) -> Option<u32> {
+        self.parent_pid
+    }
+    pub const fn uid(self) -> Option<u32> {
+        self.uid
+    }
+    pub const fn effective_uid(self) -> Option<u32> {
+        self.effective_uid
+    }
+    pub const fn gid(self) -> Option<u32> {
+        self.gid
+    }
+    pub const fn effective_gid(self) -> Option<u32> {
+        self.effective_gid
+    }
+    pub const fn audit_uid(self) -> Option<u32> {
+        self.audit_uid
+    }
+    pub const fn syscall(self) -> Option<u32> {
+        self.syscall
+    }
 
     /// Merge fields from sibling SYSCALL records only when overlapping values
     /// agree. Missing values may be filled by another record.
-    pub fn merge_consistent(
-        self,
-        other: Self,
-    ) -> Result<Self, AuditFieldParseError> {
+    pub fn merge_consistent(self, other: Self) -> Result<Self, AuditFieldParseError> {
         fn merge_value(
             left: Option<u32>,
             right: Option<u32>,
@@ -75,8 +88,8 @@ pub fn parse_numeric_fields(
         return Ok(AuditNumericFields::default());
     }
 
-    let text = std::str::from_utf8(record.payload())
-        .map_err(|_| AuditFieldParseError::InvalidUtf8)?;
+    let text =
+        std::str::from_utf8(record.payload()).map_err(|_| AuditFieldParseError::InvalidUtf8)?;
     let mut fields = AuditNumericFields::default();
     let mut seen = 0u8;
 
@@ -115,7 +128,6 @@ pub fn parse_numeric_fields(
 
     Ok(fields)
 }
-
 
 /// Split record fields without treating whitespace inside quoted values as
 /// field boundaries. Backslash escapes are honored only while quoted.

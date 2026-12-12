@@ -22,11 +22,10 @@ pub use clamd::{
 };
 pub use linux::{
     AUDIT_READLOG_GROUP, AuditFieldParseError, AuditIngestionBatch, AuditNetlinkMessage,
-    AuditNumericFields, AuditRecordError, AuditSubjectError,
-    AuditRecordKind,
-    LinuxAuditIngestor, LinuxAuditIngestorError, LinuxAuditSource, parse_numeric_fields, LinuxAuditSourceError,
-    LinuxProcessIdentityResolver, MAX_AUDIT_DATAGRAM_BYTES, ProcessIdentityError,
-    parse_audit_datagram, resolve_event_subject,
+    AuditNumericFields, AuditRecordError, AuditRecordKind, AuditSubjectError, LinuxAuditIngestor,
+    LinuxAuditIngestorError, LinuxAuditSource, LinuxAuditSourceError, LinuxProcessIdentityResolver,
+    MAX_AUDIT_DATAGRAM_BYTES, ProcessIdentityError, parse_audit_datagram, parse_numeric_fields,
+    resolve_event_subject,
 };
 
 #[cfg(test)]
