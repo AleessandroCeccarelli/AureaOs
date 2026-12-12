@@ -580,6 +580,17 @@ pub(super) fn overview_panel_snapshot(
                 ],
             ];
             for (index, (left, top, right, bottom)) in cards.into_iter().enumerate() {
+                // A restrained offset shadow lifts each layout card from the
+                // translucent Mica surface without making the picker feel heavy.
+                fill_rounded_panel_rect(
+                    &mut pixels,
+                    left + 1,
+                    top + 2,
+                    right + 1,
+                    bottom + 2,
+                    8,
+                    [0, 0, 0, 72],
+                );
                 fill_rounded_panel_rect(&mut pixels, left, top, right, bottom, 7, frame);
                 fill_rounded_panel_rect(
                     &mut pixels,
@@ -598,11 +609,25 @@ pub(super) fn overview_panel_snapshot(
                             zone_top,
                             zone_right,
                             zone_bottom,
-                            2,
+                            3,
                             tile,
                         );
                     }
                 }
+            }
+            // Short captions make the three arrangements recognizable at a
+            // glance even before the user commits to a layout.
+            for (label, x) in [("50/50", 42), ("2+1", 119), ("2×2", 190)] {
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    label,
+                    x,
+                    150,
+                    8.0,
+                    secondary_text,
+                )?;
             }
         }
         DesktopPanelKind::AppExpose => {
