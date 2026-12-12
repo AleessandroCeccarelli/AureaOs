@@ -143,7 +143,9 @@ fn descriptor_crosses_ipc_broker_and_instream_and_is_revoked() {
     let broker_path = unique_path("broker.sock");
     let clamd_worker = fake_clamd(&clamd_path);
     let (registry, coordinator, server) =
-        start_broker(&clamd_path, &broker_path, nix::libc::geteuid());
+        // SAFETY: geteuid has no preconditions and does not dereference pointers.
+    let current_uid = unsafe { nix::libc::geteuid() };
+    start_broker(&clamd_path, &broker_path, current_uid);
     let (shutdown, broker_worker) = serve(server);
     let (object_path, object) = test_object();
     let result = ShieldIpcClient::with_socket_path(&broker_path)
@@ -169,7 +171,8 @@ fn descriptor_crosses_ipc_broker_and_instream_and_is_revoked() {
 fn unauthorized_peer_is_rejected_before_descriptor_registration() {
     let clamd_path = unique_path("unused-clamd.sock");
     let broker_path = unique_path("denied-broker.sock");
-    let denied_uid = nix::libc::geteuid().wrapping_add(1);
+    // SAFETY: geteuid has no preconditions and does not dereference pointers.
+    let denied_uid = unsafe { nix::libc::geteuid() }.wrapping_add(1);
     let (registry, coordinator, server) = start_broker(&clamd_path, &broker_path, denied_uid);
     let (shutdown, broker_worker) = serve(server);
     let (object_path, object) = test_object();
