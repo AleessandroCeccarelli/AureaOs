@@ -7,9 +7,9 @@
 
 mod client;
 mod coordinator;
+mod permission_authorizer;
 mod protocol;
 mod resolver;
-mod permission_authorizer;
 
 pub use client::{ClamdClient, ClamdClientError, ScanObjectResolver, ScanPeerIdentity};
 pub use coordinator::{
