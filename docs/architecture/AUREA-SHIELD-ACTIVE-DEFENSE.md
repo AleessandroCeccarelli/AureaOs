@@ -30,6 +30,20 @@ The goal is not to promise that AureaOS is unbreakable. The goal is to make comp
 - Every automatic response must be attributable, time-bounded where possible, reversible where safe, and recorded.
 - The security engine itself must have a small attack surface, strict resource limits and a separately reviewed privilege boundary.
 
+## 2A. User-controlled protection posture
+
+Aurea Shield's additional protection layer is enabled by default on new installations, using the Balanced profile. The user can disable or re-enable this layer and select one of three resource profiles in System Settings:
+
+- **Essential:** reduce additional background work for resource-constrained computers; retain bounded, event-driven protection.
+- **Balanced:** default desktop posture, balancing event-driven monitoring and targeted scanning.
+- **Advanced:** permit more intensive analysis while retaining hard resource ceilings, cancellation and interactive-workload priority.
+
+These profiles tune Aurea Shield-owned monitoring, correlation and scan scheduling. They must never silently weaken Fedora/Linux baseline controls such as SELinux enforcement, Unix permissions, systemd service sandboxing or kernel-enforced restrictions. The UI must explain this distinction before disabling the additional layer.
+
+The preference contract is technology-independent and defaults to enabled/Balanced. Persistence, authenticated settings changes, service lifecycle transitions and truthful protection-health reporting belong to the trusted platform service, not to the Settings UI. A toggle is not permission to kill services abruptly: disabling must stop new optional work, cancel or safely drain in-flight work, release scanner resources and publish the resulting protection state. Re-enabling must verify service health before reporting the additional layer as active.
+
+Profiles are policy presets, not promises of fixed CPU/RAM/I/O consumption. Concrete budgets must be measured on supported hardware and remain bounded by systemd/cgroup controls. Critical enforcement controls are independent of this preference.
+
 ## 3. Threat signals
 
 Detection combines independent evidence. A single weak signal should normally increase observation rather than trigger host-wide Lockdown.
