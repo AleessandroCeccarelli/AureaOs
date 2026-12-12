@@ -286,12 +286,22 @@ pub(super) fn snap_assist_title_snapshot(
             };
             for y in 1..3 {
                 let offset = (y * WIDTH + x) * 4;
-                pixels[offset..offset + 4].copy_from_slice(&[foreground[0], foreground[1], foreground[2], alpha]);
+                pixels[offset..offset + 4].copy_from_slice(&[
+                    foreground[0],
+                    foreground[1],
+                    foreground[2],
+                    alpha,
+                ]);
             }
         }
         for y in (RADIUS + 2)..(HEIGHT - RADIUS - 2) {
             let offset = (y * WIDTH + 2) * 4;
-            pixels[offset..offset + 4].copy_from_slice(&[foreground[0], foreground[1], foreground[2], 232]);
+            pixels[offset..offset + 4].copy_from_slice(&[
+                foreground[0],
+                foreground[1],
+                foreground[2],
+                232,
+            ]);
         }
     }
     // A compact Fluent selection marker makes keyboard/pointer focus
@@ -304,7 +314,12 @@ pub(super) fn snap_assist_title_snapshot(
                 let dy = y - center.1;
                 if dx * dx + dy * dy <= 25 {
                     let offset = (y as usize * WIDTH + x as usize) * 4;
-                    pixels[offset..offset + 4].copy_from_slice(&[marker_color[0], marker_color[1], marker_color[2], 255]);
+                    pixels[offset..offset + 4].copy_from_slice(&[
+                        marker_color[0],
+                        marker_color[1],
+                        marker_color[2],
+                        255,
+                    ]);
                 }
             }
         }
@@ -319,7 +334,12 @@ pub(super) fn snap_assist_title_snapshot(
             (12, 17),
         ] {
             let offset = (y * WIDTH + x) * 4;
-            pixels[offset..offset + 4].copy_from_slice(&[marker_cutout[0], marker_cutout[1], marker_cutout[2], 255]);
+            pixels[offset..offset + 4].copy_from_slice(&[
+                marker_cutout[0],
+                marker_cutout[1],
+                marker_cutout[2],
+                255,
+            ]);
         }
         22
     } else {
