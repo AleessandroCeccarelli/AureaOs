@@ -267,6 +267,35 @@ mod tests {
     }
 
     #[test]
+    fn keyboard_selection_moves_across_the_six_cards_in_visual_order() {
+        let bar = SnapBarLayout::centered_at_top(output(), 24, 12).unwrap();
+        assert_eq!(
+            bar.move_selection(None, 0, 0),
+            SnapLayoutPreset::TwoColumns
+        );
+        assert_eq!(
+            bar.move_selection(Some(SnapLayoutPreset::TwoColumns), 1, 0),
+            SnapLayoutPreset::TwoColumnsPrimary
+        );
+        assert_eq!(
+            bar.move_selection(Some(SnapLayoutPreset::ThreeColumns), 1, 0),
+            SnapLayoutPreset::TwoColumns
+        );
+        assert_eq!(
+            bar.move_selection(Some(SnapLayoutPreset::TwoColumns), 0, 1),
+            SnapLayoutPreset::ThreeAreas
+        );
+        assert_eq!(
+            bar.move_selection(Some(SnapLayoutPreset::FourAreas), 0, 1),
+            SnapLayoutPreset::FourAreas
+        );
+        assert_eq!(
+            bar.move_selection(Some(SnapLayoutPreset::ThreeColumnsPrimary), 0, -1),
+            SnapLayoutPreset::ThreeColumns
+        );
+    }
+
+    #[test]
     fn pointer_outside_cards_does_not_resolve_a_drop_zone() {
         let bar = SnapBarLayout::centered_at_top(output(), 24, 12).unwrap();
         assert!(bar.primary_zone_at((0.0, 0.0), 8).is_none());
