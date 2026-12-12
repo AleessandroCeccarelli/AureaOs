@@ -540,6 +540,30 @@ pub(super) fn snap_assist_thumbnail_frame_snapshot(
         }
     }
 
+    // The active card receives a soft accent halo outside its plate and
+    // a crisp inner keyline. This keeps focus legible over both bright and
+    // dark desktop content without turning the entire thumbnail into a slab.
+    if selected {
+        let accent = semantic_rgb(theme, SemanticColorRole::PrimaryAccent);
+        for y in 1..height.saturating_sub(1) {
+            for x in 1..width.saturating_sub(1) {
+                let edge_distance = x.min(width - 1 - x).min(y).min(height - 1 - y);
+                let alpha = match edge_distance {
+                    1 => 54_u8,
+                    2 => 34_u8,
+                    _ => continue,
+                };
+                let offset = (y * width + x) * 4;
+                pixels[offset..offset + 4].copy_from_slice(&[
+                    (u16::from(accent[0]) * u16::from(alpha) / 255) as u8,
+                    (u16::from(accent[1]) * u16::from(alpha) / 255) as u8,
+                    (u16::from(accent[2]) * u16::from(alpha) / 255) as u8,
+                    alpha,
+                ]);
+            }
+        }
+    }
+
     // The visible plate is inset from the shadow and keeps the shared theme
     // surface, subtle border and restrained Fluent top reflection.
     let inset = 4_usize;
@@ -598,6 +622,25 @@ pub(super) fn snap_assist_thumbnail_frame_snapshot(
                 (u16::from(color[2]) * u16::from(alpha) / 255) as u8,
                 alpha,
             ]);
+        }
+    }
+    if selected {
+        // A second fine keyline sits just inside the selected plate. It gives
+        // the focused card a stable silhouette even when its preview is busy.
+        let accent = semantic_rgb(theme, SemanticColorRole::PrimaryAccent);
+        let line = 6_usize;
+        if width > line * 2 && height > line * 2 {
+            for y in line..height - line {
+                for x in line..width - line {
+                    if x != line && x != width - line - 1 && y != line && y != height - line - 1 {
+                        continue;
+                    }
+                    let offset = (y * width + x) * 4;
+                    pixels[offset..offset + 4].copy_from_slice(&[
+                        accent[0], accent[1], accent[2], 220,
+                    ]);
+                }
+            }
         }
     }
     ShmBufferSnapshot::from_rgba8(width as u32, height as u32, pixels)
