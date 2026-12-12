@@ -34,7 +34,7 @@ pub use linux::{
     AuditFieldParseError, AuditIngestionBatch, AuditNetlinkMessage, AuditNumericFields,
     AuditRecord, AuditRecordError, AuditRecordKind, AuditRecordParseError, AuditSubjectError,
     LinuxAuditIngestor, LinuxAuditIngestorError, LinuxAuditSource, LinuxAuditSourceError,
-    LinuxInstalledUnixApplicationResolver, LinuxProcessIdentityResolver,
+    LinuxInstalledUnixApplicationResolver, LinuxProcessApplicationEvidence,\n    LinuxProcessIdentityResolver,
     LogindSessionProviderError, LogindUnixPeerSessionProvider, MAX_AUDIT_DATAGRAM_BYTES,
     MAX_AUDIT_RECORD_BYTES, MAX_PENDING_AUDIT_RECORDS, MAX_RECORDS_PER_AUDIT_EVENT,
     ProcessIdentityError, TrustedInstalledApplicationCatalog, parse_audit_datagram,
