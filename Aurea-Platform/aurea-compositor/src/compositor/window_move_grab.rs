@@ -583,11 +583,20 @@ impl PointerGrab<AureaCompositor> for WindowMoveGrab {
                             let selected_zone = snap_assist_target
                                 .and_then(|(preset, output)| preset.primary_zone(output, gap));
                             let rect = selected_zone.unwrap_or(preview.rect);
-                            let placed = compositor.window_manager.set_toplevel_geometry(
-                                surface,
-                                (rect.x, rect.y),
-                                (rect.width, rect.height),
-                            );
+                            // An explicit drag-to-snap placement is a user
+                            // decision, not a request for the workspace's
+                            // automatic tiler to keep owning this window.
+                            // Detach it (and any tab membership) before
+                            // applying the selected geometry, matching the
+                            // Snap Layout and Snap Assist commit paths.
+                            let placed = compositor
+                                .window_manager
+                                .set_toplevel_floating(surface, true)
+                                && compositor.window_manager.set_toplevel_geometry(
+                                    surface,
+                                    (rect.x, rect.y),
+                                    (rect.width, rect.height),
+                                );
                             if placed {
                                 if let Some((preset, output)) = snap_assist_target {
                                     compositor.open_snap_assist(surface, preset, output, gap, rect);
