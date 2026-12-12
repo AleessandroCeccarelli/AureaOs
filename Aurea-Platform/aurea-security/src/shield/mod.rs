@@ -7,6 +7,8 @@
 
 mod controller;
 mod settings_store;
+mod systemd;
 
 pub use controller::{ShieldProtectionController, ShieldRuntime};
 pub use settings_store::{ShieldSettingsStore, ShieldSettingsStoreError};
+pub use systemd::{ShieldRuntimeConnectionError, SystemdShieldRuntime};
