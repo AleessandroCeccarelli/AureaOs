@@ -62,8 +62,14 @@ impl LinuxAuditIngestor {
     /// per call. A malformed record is counted and skipped without discarding
     /// valid sibling records from the same datagram. Transport-level failures
     /// are returned to the caller and must be reflected in service health.
-    pub fn poll_once(&mut self, now: Instant) -> Result<AuditIngestionBatch, LinuxAuditIngestorError> {
-        let messages = self.source.receive().map_err(LinuxAuditIngestorError::Source)?;
+    pub fn poll_once(
+        &mut self,
+        now: Instant,
+    ) -> Result<AuditIngestionBatch, LinuxAuditIngestorError> {
+        let messages = self
+            .source
+            .receive()
+            .map_err(LinuxAuditIngestorError::Source)?;
         let mut events = self.correlator.expire(now);
         let mut messages_received = 0usize;
         let mut rejected_records = 0usize;
