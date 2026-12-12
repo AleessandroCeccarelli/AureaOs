@@ -24,4 +24,6 @@ pub use process_identity::{LinuxProcessIdentityResolver, ProcessIdentityError};
 
 pub use logind_session::{LogindSessionProviderError, LogindUnixPeerSessionProvider};
 
-pub use installed_application::{LinuxInstalledUnixApplicationResolver, TrustedInstalledApplicationCatalog};
+pub use installed_application::{
+    LinuxInstalledUnixApplicationResolver, TrustedInstalledApplicationCatalog,
+};

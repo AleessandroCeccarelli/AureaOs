@@ -65,10 +65,7 @@ impl LinuxInstalledUnixApplicationResolver {
         Ok(path)
     }
 
-    fn verify_peer(
-        &self,
-        credentials: UnixPeerCredentials,
-    ) -> Result<(), IdentityResolutionError> {
+    fn verify_peer(&self, credentials: UnixPeerCredentials) -> Result<(), IdentityResolutionError> {
         let identity = self
             .processes
             .resolve(credentials.process_id)
