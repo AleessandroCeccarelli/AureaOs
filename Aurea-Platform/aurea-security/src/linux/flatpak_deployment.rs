@@ -340,10 +340,10 @@ pub(crate) fn verify_flatpak_deployment(
         return None;
     }
 
-    if let FlatpakInstallationScope::User { user_id } = deployment.scope {
-        if user_id != evidence.user_id || user_id != session_user_id {
-            return None;
-        }
+    if let FlatpakInstallationScope::User { user_id } = deployment.scope
+        && (user_id != evidence.user_id || user_id != session_user_id)
+    {
+        return None;
     }
 
     let expected_files_root = deployment.deployment_root.join("files");
