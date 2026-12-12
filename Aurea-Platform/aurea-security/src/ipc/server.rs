@@ -19,7 +19,7 @@ use std::{
     path::Path,
     sync::{
         Arc,
-        atomic::{AtomicUsize, Ordering},
+        atomic::{AtomicBool, AtomicUsize, Ordering},
     },
     thread,
     time::Duration,
@@ -60,6 +60,7 @@ impl ShieldIpcServer {
     pub fn bind(path: impl AsRef<Path>, broker: Arc<ShieldScanBroker>) -> io::Result<Self> {
         let path = path.as_ref();
         let listener = UnixListener::bind(path)?;
+        listener.set_nonblocking(true)?;
         if let Err(error) = std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o660)) {
             drop(listener);
             let _ = std::fs::remove_file(path);
@@ -75,7 +76,12 @@ impl ShieldIpcServer {
     /// Accepts clients until the listener is closed or an unrecoverable error occurs.
     /// Excess connections are rejected instead of creating unbounded threads.
     pub fn serve(&self) -> io::Result<()> {
-        loop {
+        self.serve_until(&AtomicBool::new(false))
+    }
+
+    /// Serves until the trusted service requests shutdown.
+    pub fn serve_until(&self, shutdown: &AtomicBool) -> io::Result<()> {
+        while !shutdown.load(Ordering::Acquire) {
             match self.listener.accept() {
                 Ok((stream, _)) => {
                     let current = self.active_connections.fetch_add(1, Ordering::AcqRel);
@@ -104,6 +110,7 @@ impl ShieldIpcServer {
                 Err(error) => return Err(error),
             }
         }
+        Ok(())
     }
 }
 
