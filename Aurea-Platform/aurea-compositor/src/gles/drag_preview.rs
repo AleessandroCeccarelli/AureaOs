@@ -229,16 +229,16 @@ impl GlesDragPreviewCache {
             // backing, the thumbnails read as detached outlines over the
             // desktop instead of a single native Snap Bar control.
             for segment in rounded_fill_segments(bar.bounds, 18) {
-                append_rect(segment, opacity * 0.10);
+                append_rect(segment, opacity * 0.18);
             }
             for segment in rounded_outline_segments(bar.bounds, 18, 1) {
-                append_rect(segment, opacity * 0.34);
+                append_rect(segment, opacity * 0.52);
             }
 
             for card in bar.cards {
                 let active = Some(card.preset) == selected;
                 for segment in rounded_fill_segments(card.rect, 12) {
-                    append_rect(segment, if active { 0.24 } else { 0.12 });
+                    append_rect(segment, opacity * if active { 0.72 } else { 0.38 });
                 }
 
                 // Render a miniature arrangement inside each card. Reuse the
@@ -255,16 +255,16 @@ impl GlesDragPreviewCache {
                         // Miniature tiles use the same rounded language as
                         // the card itself, with a quiet edge for separation.
                         for segment in rounded_fill_segments(zone, 3) {
-                            append_rect(segment, if active { 0.92 } else { 0.64 });
+                            append_rect(segment, opacity * if active { 0.96 } else { 0.76 });
                         }
                         for edge in rounded_outline_segments(zone, 3, 1) {
-                            append_rect(edge, if active { 0.72 } else { 0.30 });
+                            append_rect(edge, opacity * if active { 0.90 } else { 0.48 });
                         }
                     }
                 }
 
                 let border = if active { 3 } else { 1 };
-                let edge_alpha = if active { 0.95 } else { 0.34 };
+                let edge_alpha = opacity * if active { 1.0 } else { 0.58 };
                 for segment in rounded_outline_segments(card.rect, 12, border) {
                     append_rect(segment, edge_alpha);
                 }
