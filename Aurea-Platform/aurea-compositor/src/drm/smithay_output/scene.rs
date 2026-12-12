@@ -64,6 +64,10 @@ impl SmithayDrmOutput {
             elements.insert(0, element.into());
         }
 
+        // Localized captions are rendered after the card material so text stays
+        // crisp and legible above the miniature layout diagrams.
+        self.prepare_snap_bar_artwork(renderer, scene, target, output_origin, &mut elements)?;
+
         let snap_assist_elements = self
             .drag_preview_cache
             .render_snap_assist_elements(renderer, scene, output_origin, scale)
