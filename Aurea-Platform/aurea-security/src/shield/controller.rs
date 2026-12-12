@@ -91,9 +91,9 @@ impl ShieldProtectionController {
             self.state = ShieldProtectionState::Stopping;
             self.state = match self.runtime.deactivate() {
                 Ok(()) => ShieldProtectionState::Disabled,
-                Err(_) => ShieldProtectionState::Degraded(
-                    ShieldProtectionDegradation::ShutdownIncomplete,
-                ),
+                Err(_) => {
+                    ShieldProtectionState::Degraded(ShieldProtectionDegradation::ShutdownIncomplete)
+                }
             };
         }
 
