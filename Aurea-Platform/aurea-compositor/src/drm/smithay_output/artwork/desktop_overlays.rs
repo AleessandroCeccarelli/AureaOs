@@ -315,6 +315,70 @@ impl SmithayDrmOutput {
             key.asset_id != "system:snap-assist-thumbnail-frame" || retained_frames.contains(key)
         });
 
+        // During keyboard/pointer focus changes, draw a transparent accent
+        // ring at the interpolated card bounds. The thumbnails and title plates
+        // stay fixed, so only the focus treatment moves between candidates.
+        if let Some(animated_bounds) = presentation.animated_focus_bounds {
+            let theme = scene.context_menu_theme();
+            let ring_width = presentation
+                .candidate_bounds
+                .get(presentation.selected_candidate_index)
+                .map_or(animated_bounds.width, |bounds| bounds.width)
+                .max(16) as u32;
+            let ring_height = presentation
+                .candidate_bounds
+                .get(presentation.selected_candidate_index)
+                .map_or(animated_bounds.height, |bounds| bounds.height)
+                .max(16) as u32;
+            let theme_revision = match theme {
+                DesktopTheme::Light => 1_u64 << 60,
+                DesktopTheme::Dark => 0,
+            };
+            let ring_key = DesktopIconTextureKey {
+                asset_id: "system:snap-assist-focus-ring",
+                revision: theme_revision ^ (u64::from(ring_width) << 32) ^ u64::from(ring_height),
+                pixel_size: ring_width.max(ring_height),
+            };
+            if let std::collections::hash_map::Entry::Vacant(entry) =
+                self.desktop_artwork_snapshots.entry(ring_key)
+            {
+                entry.insert(Some(snap_assist_focus_ring_snapshot(
+                    ring_width,
+                    ring_height,
+                    theme,
+                )?));
+            }
+            let ring = self.desktop_artwork_snapshots
+                .get(&ring_key)
+                .and_then(Option::as_ref)
+                .ok_or_else(|| "Snap Assist focus ring is unavailable".to_owned())?;
+            self.desktop_artwork_cache
+                .prepare(renderer, ring_key, ring.clone())
+                .map_err(|error| error.to_string())?;
+            if let Some(element) = self.desktop_artwork_cache.render_element(
+                &ring_key,
+                (
+                    f64::from(animated_bounds.x.saturating_sub(presentation.output.x)) * scale,
+                    f64::from(animated_bounds.y.saturating_sub(presentation.output.y)) * scale,
+                ),
+                (
+                    (f64::from(ring_width) * scale).round().max(1.0) as i32,
+                    (f64::from(ring_height) * scale).round().max(1.0) as i32,
+                ),
+                scale,
+                smithay::backend::renderer::element::Kind::Unspecified,
+            ) {
+                elements.insert(0, element.into());
+            }
+            self.desktop_artwork_cache
+                .retain_asset_keys("system:snap-assist-focus-ring", &[ring_key]);
+        } else {
+            self.desktop_artwork_cache
+                .retain_asset_keys("system:snap-assist-focus-ring", &[]);
+            self.desktop_artwork_snapshots
+                .retain(|key, _| key.asset_id != "system:snap-assist-focus-ring");
+        }
+
         let mut retained = Vec::new();
         for (index, (bounds, title)) in presentation
             .candidate_bounds
