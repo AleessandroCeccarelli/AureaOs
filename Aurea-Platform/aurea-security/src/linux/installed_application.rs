@@ -8,6 +8,7 @@
 //! adapter; process identity and executable attribution are verified here.
 
 use std::{
+    fs,
     io,
     path::{Path, PathBuf},
 };
@@ -21,18 +22,38 @@ use super::LinuxProcessIdentityResolver;
 
 const PROCFS_ROOT: &str = "/proc";
 const MAX_EXECUTABLE_PATH_BYTES: usize = 4096;
+const MAX_CGROUP_BYTES: usize = 16 * 1024;
 
-/// One installed application record matched to an exact executable path.
+/// Kernel-derived, bounded evidence describing one process instance.
 ///
-/// Implementations must read only root-owned, non-user-writable package or
-/// installer metadata and must validate the application manifest before
-/// returning it. They must not infer capabilities from desktop files or
-/// process arguments.
+/// This is an attribution snapshot, not a standalone authentication token.
+/// It must be obtained by the trusted service from procfs and must never be
+/// populated from an IPC request. The process is revalidated after catalog
+/// lookup; pidfd pinning remains a separate hardening requirement.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LinuxProcessApplicationEvidence {
+    pub process_id: u32,
+    pub user_id: u32,
+    pub group_id: u32,
+    pub process_start_time: u64,
+    pub executable: PathBuf,
+    /// Raw, bounded /proc/PID/cgroup contents, retained for authoritative
+    /// systemd-scope/Flatpak attribution by the catalog adapter.
+    pub cgroup_membership: String,
+    /// Inode number of /proc/PID/ns/mnt; identifies the process mount namespace.
+    pub mount_namespace_inode: u64,
+}
+
+/// One installed application record matched against kernel process evidence.
+///
+/// Implementations must consult trusted RPM/Flatpak installation metadata,
+/// validate the manifest and bind its executable declaration to the actual
+/// deployment. Root ownership or executable path equality alone is not proof
+/// of package provenance. Ambiguous or unverifiable ownership must be denied.
 pub trait TrustedInstalledApplicationCatalog: Send + Sync {
-    fn resolve_executable(
+    fn resolve_process(
         &self,
-        executable: &Path,
-        user_id: u32,
+        evidence: &LinuxProcessApplicationEvidence,
         session_id: &str,
     ) -> io::Result<Vec<InstalledApplicationIdentity>>;
 }
@@ -52,19 +73,6 @@ impl LinuxInstalledUnixApplicationResolver {
         }
     }
 
-    fn executable_for_pid(&self, pid: u32) -> Result<PathBuf, IdentityResolutionError> {
-        let path = std::fs::read_link(format!("{PROCFS_ROOT}/{pid}/exe"))
-            .map_err(|_| IdentityResolutionError::ProcessExited)?;
-        if !path.is_absolute()
-            || path.as_os_str().as_encoded_bytes().is_empty()
-            || path.as_os_str().as_encoded_bytes().len() > MAX_EXECUTABLE_PATH_BYTES
-            || path.to_string_lossy().ends_with(" (deleted)")
-        {
-            return Err(IdentityResolutionError::ApplicationNotInstalled);
-        }
-        Ok(path)
-    }
-
     fn verify_peer(&self, credentials: UnixPeerCredentials) -> Result<(), IdentityResolutionError> {
         let identity = self
             .processes
@@ -78,7 +86,80 @@ impl LinuxInstalledUnixApplicationResolver {
         }
         Ok(())
     }
+
+    fn collect_evidence(
+        &self,
+        credentials: UnixPeerCredentials,
+    ) -> Result<LinuxProcessApplicationEvidence, IdentityResolutionError> {
+        let process_dir = PathBuf::from(PROCFS_ROOT).join(credentials.process_id.to_string());
+        let executable = fs::read_link(process_dir.join("exe"))
+            .map_err(|_| IdentityResolutionError::ProcessExited)?;
+        if !executable.is_absolute()
+            || executable.as_os_str().as_encoded_bytes().is_empty()
+            || executable.as_os_str().as_encoded_bytes().len() > MAX_EXECUTABLE_PATH_BYTES
+            || executable.to_string_lossy().ends_with(" (deleted)")
+        {
+            return Err(IdentityResolutionError::ApplicationNotInstalled);
+        }
+
+        let cgroup_membership = fs::read_to_string(process_dir.join("cgroup"))
+            .map_err(|_| IdentityResolutionError::ApplicationNotInstalled)?;
+        if cgroup_membership.is_empty()
+            || cgroup_membership.len() > MAX_CGROUP_BYTES
+            || cgroup_membership.contains('\0')
+            || cgroup_membership.chars().any(char::is_control_except_newline)
+            || !cgroup_membership.lines().all(valid_cgroup_line)
+        {
+            return Err(IdentityResolutionError::ApplicationNotInstalled);
+        }
+
+        let namespace_metadata = fs::metadata(process_dir.join("ns/mnt"))
+            .map_err(|_| IdentityResolutionError::ApplicationNotInstalled)?;
+        let mount_namespace_inode = namespace_metadata.ino();
+        if mount_namespace_inode == 0 {
+            return Err(IdentityResolutionError::ApplicationNotInstalled);
+        }
+
+        Ok(LinuxProcessApplicationEvidence {
+            process_id: credentials.process_id,
+            user_id: credentials.user_id,
+            group_id: credentials.group_id,
+            process_start_time: credentials.process_start_time,
+            executable,
+            cgroup_membership,
+            mount_namespace_inode,
+        })
+    }
 }
+
+fn valid_cgroup_line(line: &str) -> bool {
+    let mut fields = line.splitn(3, ':');
+    let hierarchy = fields.next().unwrap_or_default();
+    let controllers = fields.next().unwrap_or_default();
+    let path = fields.next().unwrap_or_default();
+    !hierarchy.is_empty()
+        && hierarchy.bytes().all(|byte| byte.is_ascii_digit())
+        && !path.is_empty()
+        && path.starts_with('/')
+        && !path.chars().any(char::is_control)
+        && (controllers.is_empty()
+            || controllers
+                .split(',')
+                .all(|controller| !controller.is_empty()
+                    && controller.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'_' )))
+}
+
+trait ControlCharacterCheck {
+    fn is_control_except_newline(self) -> bool;
+}
+
+impl ControlCharacterCheck for char {
+    fn is_control_except_newline(self) -> bool {
+        self.is_control() && self != '\n'
+    }
+}
+
+use std::os::unix::fs::MetadataExt;
 
 impl InstalledUnixApplicationResolver for LinuxInstalledUnixApplicationResolver {
     fn resolve_process(
@@ -86,9 +167,10 @@ impl InstalledUnixApplicationResolver for LinuxInstalledUnixApplicationResolver 
         credentials: UnixPeerCredentials,
         session_id: &str,
     ) -> Result<InstalledApplicationIdentity, IdentityResolutionError> {
-        if credentials.process_id == 0
-            || credentials.process_start_time == 0
-            || session_id.is_empty()
+        if credentials.process_id == 0 || credentials.process_start_time == 0 {
+            return Err(IdentityResolutionError::ProcessExited);
+        }
+        if session_id.is_empty()
             || session_id.len() > 128
             || session_id.chars().any(char::is_control)
         {
@@ -96,12 +178,19 @@ impl InstalledUnixApplicationResolver for LinuxInstalledUnixApplicationResolver 
         }
 
         self.verify_peer(credentials)?;
-        let executable = self.executable_for_pid(credentials.process_id)?;
+        let evidence = self.collect_evidence(credentials)?;
         let mut matches = self
             .catalog
-            .resolve_executable(&executable, credentials.user_id, session_id)
+            .resolve_process(&evidence, session_id)
             .map_err(|_| IdentityResolutionError::ApplicationNotInstalled)?;
         self.verify_peer(credentials)?;
+
+        // Ensure the executable and namespace/cgroup evidence did not change
+        // while the trusted catalog was being consulted.
+        let final_evidence = self.collect_evidence(credentials)?;
+        if evidence != final_evidence {
+            return Err(IdentityResolutionError::ProcessExited);
+        }
 
         match matches.len() {
             0 => Err(IdentityResolutionError::ApplicationNotInstalled),
