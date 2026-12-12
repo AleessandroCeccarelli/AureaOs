@@ -131,8 +131,9 @@ impl WindowMoveGrab {
         let config = compositor.tiling_configs[workspace];
         let mut resize = None;
 
-        if config.mode == crate::tiling::TilingMode::Manual {
-            if let Some(area) = Self::output_at(compositor, start_data.location) {
+        if config.mode == crate::tiling::TilingMode::Manual
+            && let Some(area) = Self::output_at(compositor, start_data.location)
+        {
                 // The primary split is output-local: unrelated windows on
                 // other monitors must not disable divider resizing here.
                 // With more than two windows, the first two tile-order entries
@@ -193,7 +194,6 @@ impl WindowMoveGrab {
                         }
                     }
                 }
-            }
         }
 
         Self {
