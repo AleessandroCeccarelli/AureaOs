@@ -12,7 +12,7 @@
 
 use std::path::{Component, Path, PathBuf};
 
-use aurea_desktop_api::application::ApplicationId;
+use aurea_desktop_api::application::{ApplicationId, InstalledApplicationIdentity};
 
 use super::{LinuxMountInfoEntry, LinuxProcessApplicationEvidence, VerifiedSystemdUnit};
 
@@ -321,5 +321,47 @@ impl FlatpakDeploymentResolver {
             session_user_id,
             units,
         ))
+    }
+}
+
+
+/// Flatpak implementation of the installed-application catalog contract.
+///
+/// It authenticates only the application identity. Since Flatpak metadata
+/// does not declare AureaOS capabilities, this adapter returns no declared
+/// capabilities; a separate trusted AureaOS installer manifest is required
+/// before any privileged capability can be considered.
+pub struct FlatpakInstalledApplicationCatalog {
+    resolver: FlatpakDeploymentResolver,
+}
+
+impl FlatpakInstalledApplicationCatalog {
+    pub fn new(source: Box<dyn TrustedFlatpakDeploymentSource>) -> Self {
+        Self {
+            resolver: FlatpakDeploymentResolver::new(source),
+        }
+    }
+}
+
+impl super::TrustedInstalledApplicationCatalog for FlatpakInstalledApplicationCatalog {
+    fn resolve_process(
+        &self,
+        evidence: &LinuxProcessApplicationEvidence,
+        session_id: &str,
+        verified_systemd_units: &[VerifiedSystemdUnit],
+    ) -> std::io::Result<Vec<InstalledApplicationIdentity>> {
+        let deployment = self.resolver.resolve(
+            evidence,
+            evidence.user_id,
+            session_id,
+            verified_systemd_units,
+        )?;
+        Ok(deployment
+            .map(|deployment| InstalledApplicationIdentity {
+                application_id: deployment.application_id,
+                declared_capabilities: Vec::new(),
+            })
+            .into_iter()
+            .collect())
     }
 }
