@@ -235,8 +235,13 @@ fn receive_descriptor(socket: RawFd) -> io::Result<OwnedFd> {
     let mut marker = [0_u8; 1];
     let mut iov = [io::IoSliceMut::new(&mut marker)];
     let mut control = nix::cmsg_space!([RawFd; 8]);
-    let message = recvmsg::<()>(socket, &mut iov, Some(&mut control), MsgFlags::MSG_CMSG_CLOEXEC)
-        .map_err(errno_to_io)?;
+    let message = recvmsg::<()>(
+        socket,
+        &mut iov,
+        Some(&mut control),
+        MsgFlags::MSG_CMSG_CLOEXEC,
+    )
+    .map_err(errno_to_io)?;
 
     let truncated =
         message.flags.contains(MsgFlags::MSG_CTRUNC) || message.flags.contains(MsgFlags::MSG_TRUNC);
