@@ -53,6 +53,7 @@ pub struct RenderScene<'a> {
     launcher: LauncherPresentation,
     context_menu: Option<DesktopContextMenuLayout>,
     active_panel: Option<DesktopPanelKind>,
+    snap_layout_selected_index: usize,
     emoji_picker_query: String,
     emoji_picker_category: String,
     emoji_picker_recents: Vec<String>,
@@ -156,6 +157,7 @@ impl<'a> RenderScene<'a> {
             },
             context_menu: None,
             active_panel: None,
+            snap_layout_selected_index: 0,
             emoji_picker_query: String::new(),
             emoji_picker_category: "all".to_owned(),
             emoji_picker_recents: Vec::new(),
@@ -299,6 +301,17 @@ impl<'a> RenderScene<'a> {
     pub fn with_active_panel(mut self, panel: Option<DesktopPanelKind>) -> Self {
         self.active_panel = panel;
         self
+    }
+
+    /// Captures the keyboard-focused Snap Layout card for this render frame.
+    pub fn with_snap_layout_selected_index(mut self, index: usize) -> Self {
+        self.snap_layout_selected_index = index.min(5);
+        self
+    }
+
+    /// Returns the focused Snap Layout card index.
+    pub fn snap_layout_selected_index(&self) -> usize {
+        self.snap_layout_selected_index
     }
 
     /// Captures the current Emoji Picker search query for this render frame.
