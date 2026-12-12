@@ -21,7 +21,8 @@ pub use clamd::{
     ScanObjectResolver, ScanPeerIdentity, ScanSubmissionError, ScanTicket, ScanUidAllowList,
 };
 pub use linux::{
-    AUDIT_READLOG_GROUP, AuditNetlinkMessage, AuditRecordError, LinuxAuditSource,
+    AUDIT_READLOG_GROUP, AuditIngestionBatch, AuditNetlinkMessage, AuditRecordError,
+    LinuxAuditIngestor, LinuxAuditIngestorError, LinuxAuditSource,
     LinuxAuditSourceError, LinuxProcessIdentityResolver, MAX_AUDIT_DATAGRAM_BYTES,
     ProcessIdentityError, parse_audit_datagram,
 };
