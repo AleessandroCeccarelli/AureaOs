@@ -7,6 +7,14 @@
 
 use super::*;
 
+type TabGroupLayout = (
+    u64,
+    Point<i32, smithay::utils::Logical>,
+    Size<i32, smithay::utils::Logical>,
+    usize,
+    usize,
+);
+
 impl WindowManager {
     pub fn create_tab_group(&mut self, first: &WlSurface, second: &WlSurface) -> Option<u64> {
         if first == second {
@@ -118,15 +126,7 @@ impl WindowManager {
     }
 
     /// Returns the logical tile bounds and active tab index for each visible group.
-    pub(crate) fn active_tab_group_layouts(
-        &self,
-    ) -> Vec<(
-        u64,
-        Point<i32, smithay::utils::Logical>,
-        Size<i32, smithay::utils::Logical>,
-        usize,
-        usize,
-    )> {
+    pub(crate) fn active_tab_group_layouts(&self) -> Vec<TabGroupLayout> {
         self.active_workspace_tab_groups()
             .filter_map(|group| {
                 let active_index = group
