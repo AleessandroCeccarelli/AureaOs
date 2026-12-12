@@ -306,9 +306,11 @@ The Flatpak attribution core now lives in
 - `parse_flatpak_application_metadata` parses the deployed Flatpak INI
   metadata with bounded input/line/key/value sizes and rejects duplicate
   groups, duplicate keys, malformed fields and invalid application IDs.
-  It extracts the `[Application]` name, runtime, SDK and command. Flatpak
-  documents this metadata as an INI file in the top-level deployment
-  directory; the parser does not treat it as provenance by itself.
+  It requires the `[Application]` name and runtime, while correctly treating
+  SDK and command as optional fields in accordance with the current Flatpak
+  metadata specification. Flatpak documents this metadata as an INI file in
+  the top-level deployment directory; the parser does not treat it as
+  provenance by itself.
 - `TrustedFlatpakDeploymentSource` is the explicit boundary for a privileged
   installation adapter. It must enumerate only deployment records whose
   directory chain, metadata file, ownership, permissions and installation
