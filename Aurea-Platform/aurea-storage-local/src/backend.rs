@@ -46,6 +46,12 @@ impl LocalStorageBackend {
     pub fn new(root: impl AsRef<Path>) -> StorageResult<Self> {
         fs::create_dir_all(root.as_ref()).map_err(map_io)?;
         let metadata = fs::symlink_metadata(root.as_ref()).map_err(map_io)?;
+        if !metadata.is_dir() || metadata.file_type().is_symlink() {
+            return Err(StorageError::PermissionDenied);
+        }
+        fs::set_permissions(root.as_ref(), fs::Permissions::from_mode(0o700))
+            .map_err(map_io)?;
+        let metadata = fs::symlink_metadata(root.as_ref()).map_err(map_io)?;
         if !metadata.is_dir()
             || metadata.file_type().is_symlink()
             || metadata.permissions().mode() & 0o077 != 0
@@ -75,6 +81,12 @@ impl StorageBackend for LocalStorageBackend {
             Err(error) => return Err(map_io(error)),
         }
 
+        let metadata = fs::symlink_metadata(&directory).map_err(map_io)?;
+        if !metadata.is_dir() || metadata.file_type().is_symlink() {
+            return Err(StorageError::PermissionDenied);
+        }
+        fs::set_permissions(&directory, fs::Permissions::from_mode(0o700))
+            .map_err(map_io)?;
         let metadata = fs::symlink_metadata(&directory).map_err(map_io)?;
         if !metadata.is_dir()
             || metadata.file_type().is_symlink()
@@ -282,6 +294,10 @@ impl StorageArchive for LocalArchive {
             .custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC)
             .open(self.snapshot_path())
             .map_err(map_io)?;
+        let metadata = file.metadata().map_err(map_io)?;
+        if !metadata.is_file() || metadata.nlink() != 1 {
+            return Err(StorageError::PermissionDenied);
+        }
         file.sync_all().map_err(map_io)?;
         File::open(&self.directory)
             .and_then(|directory| directory.sync_all())
