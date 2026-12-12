@@ -38,6 +38,10 @@ pub enum SecurityEventKind {
     SecurityServiceDegraded,
     AuditPipelineDegraded,
     PolicyViolation,
+    /// A trusted Shield runtime transitioned between enabled and disabled.
+    ProtectionStateChanged,
+    /// A previously degraded Shield service recovered to a non-degraded state.
+    SecurityServiceRecovered,
 }
 
 /// Kernel-derived identity of the process associated with an event.
