@@ -253,8 +253,12 @@ impl crate::ShieldProtectionEventRecorder for ShieldAuditJournal {
                 SecurityEventKind::SecurityServiceRecovered,
                 SecuritySeverity::Informational,
             ),
-            ShieldProtectionState::Active | ShieldProtectionState::Disabled => (
-                SecurityEventKind::ProtectionStateChanged,
+            ShieldProtectionState::Active => (
+                SecurityEventKind::ProtectionEnabled,
+                SecuritySeverity::Informational,
+            ),
+            ShieldProtectionState::Disabled => (
+                SecurityEventKind::ProtectionDisabled,
                 SecuritySeverity::Informational,
             ),
             ShieldProtectionState::Starting | ShieldProtectionState::Stopping => return Ok(()),
@@ -503,8 +507,9 @@ fn encode_kind(value: SecurityEventKind) -> u8 {
         SecurityEventKind::SecurityServiceDegraded => 9,
         SecurityEventKind::AuditPipelineDegraded => 10,
         SecurityEventKind::PolicyViolation => 11,
-        SecurityEventKind::ProtectionStateChanged => 12,
-        SecurityEventKind::SecurityServiceRecovered => 13,
+        SecurityEventKind::ProtectionEnabled => 12,
+        SecurityEventKind::ProtectionDisabled => 13,
+        SecurityEventKind::SecurityServiceRecovered => 14,
     }
 }
 
@@ -521,8 +526,9 @@ fn decode_kind(value: u8) -> Option<SecurityEventKind> {
         9 => SecurityEventKind::SecurityServiceDegraded,
         10 => SecurityEventKind::AuditPipelineDegraded,
         11 => SecurityEventKind::PolicyViolation,
-        12 => SecurityEventKind::ProtectionStateChanged,
-        13 => SecurityEventKind::SecurityServiceRecovered,
+        12 => SecurityEventKind::ProtectionEnabled,
+        13 => SecurityEventKind::ProtectionDisabled,
+        14 => SecurityEventKind::SecurityServiceRecovered,
         _ => return None,
     })
 }
