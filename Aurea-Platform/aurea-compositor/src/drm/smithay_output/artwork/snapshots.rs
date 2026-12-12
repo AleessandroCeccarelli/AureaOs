@@ -293,6 +293,12 @@ pub(super) fn snap_assist_title_snapshot(
                 }
             }
         }
+        // Cut a small Fluent check into the selection dot so the active
+        // candidate is identifiable by shape as well as color.
+        for (x, y) in [(7_usize, 18_usize), (8, 19), (9, 20), (10, 19), (11, 18), (12, 17)] {
+            let offset = (y * WIDTH + x) * 4;
+            pixels[offset..offset + 4].copy_from_slice(&[20, 72, 116, 255]);
+        }
         22
     } else {
         12
