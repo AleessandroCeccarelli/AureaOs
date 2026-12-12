@@ -43,21 +43,26 @@ pub fn parse_numeric_fields(
     let text = std::str::from_utf8(record.payload())
         .map_err(|_| AuditFieldParseError::InvalidUtf8)?;
     let mut fields = AuditNumericFields::default();
+    let mut seen = 0u8;
 
     for token in text.split_ascii_whitespace().skip(1) {
         let Some((name, value)) = token.split_once('=') else {
             continue;
         };
-        let target = match name {
-            "pid" => &mut fields.pid,
-            "ppid" => &mut fields.parent_pid,
-            "uid" => &mut fields.uid,
-            "auid" => &mut fields.audit_uid,
-            "syscall" => &mut fields.syscall,
+        let (bit, target) = match name {
+            "pid" => (1 << 0, &mut fields.pid),
+            "ppid" => (1 << 1, &mut fields.parent_pid),
+            "uid" => (1 << 2, &mut fields.uid),
+            "auid" => (1 << 3, &mut fields.audit_uid),
+            "syscall" => (1 << 4, &mut fields.syscall),
             _ => continue,
         };
-        if target.is_some() {
+        if seen & bit != 0 {
             return Err(AuditFieldParseError::DuplicateField);
+        }
+        seen |= bit;
+        if name == "auid" && value == "unset" {
+            continue;
         }
         if value.is_empty() || !value.bytes().all(|byte| byte.is_ascii_digit()) {
             return Err(AuditFieldParseError::InvalidNumericValue);
