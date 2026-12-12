@@ -36,15 +36,13 @@ pub struct FlatpakApplicationMetadata {
 /// Duplicate groups/keys, malformed lines, oversized input and missing
 /// security-relevant application keys are rejected. Unrelated groups are
 /// retained only as syntax and are never interpreted as authorization.
-pub fn parse_flatpak_application_metadata(
-    contents: &str,
-) -> Option<FlatpakApplicationMetadata> {
+pub fn parse_flatpak_application_metadata(contents: &str) -> Option<FlatpakApplicationMetadata> {
     if contents.is_empty()
         || contents.len() > MAX_METADATA_BYTES
         || contents.contains('\0')
-        || contents.chars().any(|character| {
-            character.is_control() && !matches!(character, '\n' | '\r' | '\t')
-        })
+        || contents
+            .chars()
+            .any(|character| character.is_control() && !matches!(character, '\n' | '\r' | '\t'))
     {
         return None;
     }
@@ -68,7 +66,9 @@ pub fn parse_flatpak_application_metadata(
             let group = &line[1..line.len() - 1];
             if group.is_empty()
                 || group.len() > MAX_KEY_BYTES
-                || group.bytes().any(|byte| !(byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-' | b'.' | b' ')))
+                || group.bytes().any(|byte| {
+                    !(byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-' | b'.' | b' '))
+                })
                 || seen_groups.iter().any(|seen| seen == group)
             {
                 return None;
@@ -85,8 +85,12 @@ pub fn parse_flatpak_application_metadata(
             || key.is_empty()
             || key.len() > MAX_KEY_BYTES
             || value.len() > MAX_VALUE_BYTES
-            || key.bytes().any(|byte| !(byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_')))
-            || seen_keys.iter().any(|(group, seen)| group == &current_group && seen == key)
+            || key
+                .bytes()
+                .any(|byte| !(byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_')))
+            || seen_keys
+                .iter()
+                .any(|(group, seen)| group == &current_group && seen == key)
         {
             return None;
         }
@@ -101,10 +105,7 @@ pub fn parse_flatpak_application_metadata(
     let sdk = app_values.remove("sdk")?;
     let command = app_values.remove("command")?;
 
-    if !valid_ref_triplet(&runtime)
-        || !valid_ref_triplet(&sdk)
-        || !valid_command(&command)
-    {
+    if !valid_ref_triplet(&runtime) || !valid_ref_triplet(&sdk) || !valid_command(&command) {
         return None;
     }
 
@@ -130,7 +131,9 @@ fn valid_ref_triplet(value: &str) -> bool {
 fn valid_flatpak_component(value: &str, max_len: usize) -> bool {
     !value.is_empty()
         && value.len() <= max_len
-        && value.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-'))
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-'))
         && value != "."
         && value != ".."
 }
@@ -143,7 +146,9 @@ fn valid_command(value: &str) -> bool {
         && !value.contains('/')
         && !value.contains('\\')
         && !value.chars().any(char::is_whitespace)
-        && value.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'+' | b'-'))
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'+' | b'-'))
 }
 
 /// Installation scope recorded by the trusted Flatpak filesystem adapter.
@@ -202,10 +207,15 @@ pub fn verify_flatpak_deployment(
         || !valid_flatpak_component(&deployment.architecture, 64)
         || !valid_flatpak_component(&deployment.branch, 255)
         || deployment.commit.len() != 64
-        || !deployment.commit.bytes().all(|byte| byte.is_ascii_hexdigit())
+        || !deployment
+            .commit
+            .bytes()
+            .all(|byte| byte.is_ascii_hexdigit())
         || !deployment.deployment_root.is_absolute()
         || !deployment.files_root.is_absolute()
-        || !deployment.files_root.starts_with(&deployment.deployment_root)
+        || !deployment
+            .files_root
+            .starts_with(&deployment.deployment_root)
         || !safe_absolute_path(&deployment.deployment_root)
         || !safe_absolute_path(&deployment.files_root)
         || !evidence.executable.is_absolute()
@@ -226,12 +236,17 @@ pub fn verify_flatpak_deployment(
     }
 
     let unit = units.iter().find(|unit| {
-        evidence.systemd_unit_candidates.iter().any(|candidate| candidate == &unit.name)
+        evidence
+            .systemd_unit_candidates
+            .iter()
+            .any(|candidate| candidate == &unit.name)
             && !unit.control_group.is_empty()
             && evidence.cgroup_membership.lines().any(|line| {
                 line.splitn(3, ':').nth(2).is_some_and(|path| {
                     path == unit.control_group
-                        || path.strip_prefix(&unit.control_group).is_some_and(|suffix| suffix.starts_with('/'))
+                        || path
+                            .strip_prefix(&unit.control_group)
+                            .is_some_and(|suffix| suffix.starts_with('/'))
                 })
             })
     })?;
@@ -239,9 +254,10 @@ pub fn verify_flatpak_deployment(
     // A Flatpak sandbox must expose an /app mount in the process mount
     // namespace. The actual deployment source is still verified by the
     // trusted catalog against the deployment's files tree and mount root.
-    if !mounts.iter().any(|mount| {
-        mount.mount_point == Path::new("/app") && mount.root == deployment.files_root
-    }) {
+    if !mounts
+        .iter()
+        .any(|mount| mount.mount_point == Path::new("/app") && mount.root == deployment.files_root)
+    {
         return None;
     }
 
@@ -254,7 +270,6 @@ pub fn verify_flatpak_deployment(
         systemd_unit: unit.name.clone(),
     })
 }
-
 
 /// Resolves exactly one Flatpak application from records supplied by a
 /// privileged installation catalog. The caller must obtain these records
@@ -275,7 +290,6 @@ pub fn resolve_flatpak_application(
     }
     Some(matched)
 }
-
 
 /// Trusted source of installed Flatpak deployment records.
 ///
@@ -314,7 +328,9 @@ impl FlatpakDeploymentResolver {
         {
             return Ok(None);
         }
-        let deployments = self.source.deployments_for_session(session_user_id, session_id)?;
+        let deployments = self
+            .source
+            .deployments_for_session(session_user_id, session_id)?;
         Ok(resolve_flatpak_application(
             &deployments,
             evidence,
@@ -323,7 +339,6 @@ impl FlatpakDeploymentResolver {
         ))
     }
 }
-
 
 /// Flatpak implementation of the installed-application catalog contract.
 ///
