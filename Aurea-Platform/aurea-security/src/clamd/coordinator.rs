@@ -177,7 +177,7 @@ impl ScanCoordinator {
         let mut workers = Vec::with_capacity(config.worker_count);
         let admission = Arc::new((
             Mutex::new(AdmissionState {
-                accepting: true,
+                accepting: false,
                 outstanding: 0,
             }),
             Condvar::new(),
