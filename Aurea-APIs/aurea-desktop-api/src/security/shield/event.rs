@@ -42,7 +42,13 @@ pub enum SecurityEventKind {
     ProtectionEnabled,
     /// The optional Shield protection layer became disabled.
     ProtectionDisabled,
-    /// A previously degraded Shield service recovered to a non-degraded state.
+    /// The ClamAV scanning daemon is unavailable.
+    ScannerUnavailable,
+    /// The ClamAV signature database is missing or cannot be read.
+    ThreatDatabaseUnavailable,
+    /// The ClamAV signature database exceeded the accepted freshness window.
+    ThreatDatabaseStale,
+    /// A previously degraded Shield service or dependency recovered.
     SecurityServiceRecovered,
 }
 
