@@ -479,11 +479,11 @@ impl AureaCompositor {
                         Some((card, origin, size))
                     });
 
-                if let Some((card, _, _)) = selection {
-                    if let Some(surface) = self.window_manager.active_workspace_surface() {
-                        if let Some(((window_x, window_y), _)) =
-                            self.window_manager.mapped_toplevel_drag_geometry(&surface)
-                        {
+                if let Some((card, _, _)) = selection
+                    && let Some(surface) = self.window_manager.active_workspace_surface()
+                    && let Some(((window_x, window_y), _)) =
+                        self.window_manager.mapped_toplevel_drag_geometry(&surface)
+                {
                             let area = self
                                 .output_manager
                                 .registry()
@@ -538,8 +538,6 @@ impl AureaCompositor {
                                     self.focus_surface(Some(surface));
                                 }
                             }
-                        }
-                    }
                 }
             }
             let _ = self
