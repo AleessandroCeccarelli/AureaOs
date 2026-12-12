@@ -9,6 +9,7 @@ mod client;
 mod coordinator;
 mod protocol;
 mod resolver;
+mod permission_authorizer;
 
 pub use client::{ClamdClient, ClamdClientError, ScanObjectResolver, ScanPeerIdentity};
 pub use coordinator::{
@@ -16,4 +17,5 @@ pub use coordinator::{
     ScanEventRecorder, ScanExecutionError, ScanSubmissionError, ScanTicket, ScanUidAllowList,
 };
 pub use protocol::ClamdProtocolError;
+pub use permission_authorizer::{PermissionBrokerScanAuthorizer, ScanPeerApplicationResolver};
 pub use resolver::ScanObjectRegistry;
