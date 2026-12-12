@@ -76,7 +76,7 @@ impl ScanObjectRegistry {
         }
 
         let mut objects = self.objects.lock().map_err(|_| {
-            io::Error::new(io::ErrorKind::Other, "scan object registry is poisoned")
+            io::Error::other("scan object registry is poisoned")
         })?;
 
         if objects.len() >= self.max_objects {
@@ -100,10 +100,10 @@ impl ScanObjectRegistry {
         for _ in 0..8 {
             let mut bytes = [0_u8; 16];
             getrandom::fill(&mut bytes).map_err(|_| {
-                io::Error::new(io::ErrorKind::Other, "secure random source unavailable")
+                io::Error::other("secure random source unavailable")
             })?;
             let handle = ScanObjectHandle::new(bytes).map_err(|_| {
-                io::Error::new(io::ErrorKind::Other, "invalid generated scan object handle")
+                io::Error::other("invalid generated scan object handle")
             })?;
             if !objects.contains_key(&handle) {
                 selected = Some(handle);
@@ -146,6 +146,13 @@ impl ScanObjectRegistry {
             io::Error::new(io::ErrorKind::Other, "scan object registry is poisoned")
         })?;
         Ok(objects.remove(&handle).is_some())
+    }
+
+    pub fn is_empty(&self) -> io::Result<bool> {
+        let objects = self.objects.lock().map_err(|_| {
+            io::Error::other("scan object registry is poisoned")
+        })?;
+        Ok(objects.is_empty())
     }
 
     pub fn len(&self) -> io::Result<usize> {
