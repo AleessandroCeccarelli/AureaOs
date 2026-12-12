@@ -14,6 +14,7 @@ pub use correlator::{
     AUDIT_EOE_MESSAGE_TYPE, AuditEvent, AuditEventCorrelator, AuditEventCorrelatorConfig,
     AuditEventCorrelatorError, AuditEventKey, AuditEventState, AuditRecord, AuditRecordParseError,
     MAX_AUDIT_RECORD_BYTES, MAX_PENDING_AUDIT_RECORDS, MAX_RECORDS_PER_AUDIT_EVENT,
+    AuditRecordKind,
 };
 pub use ingestion::{AuditIngestionBatch, LinuxAuditIngestor, LinuxAuditIngestorError};
 pub use netlink::{AUDIT_READLOG_GROUP, LinuxAuditSource, LinuxAuditSourceError};
