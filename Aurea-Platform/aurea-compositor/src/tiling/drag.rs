@@ -322,14 +322,19 @@ impl DragPreview {
     }
 
     /// Soft entrance pulse used by the output renderer.
-    pub fn opacity(self, now: std::time::Instant) -> f32 {
+    pub fn opacity(self, now: std::time::Instant, reduced_motion: bool) -> f32 {
+        if reduced_motion {
+            return 0.32;
+        }
         let elapsed = now.saturating_duration_since(self.started_at).as_secs_f32();
         let progress = (elapsed / 0.18).clamp(0.0, 1.0);
         0.16 + 0.16 * (1.0 - (1.0 - progress).powi(2))
     }
 
-    pub fn animation_active(self, now: std::time::Instant) -> bool {
-        now.saturating_duration_since(self.started_at) < std::time::Duration::from_millis(180)
+    pub fn animation_active(self, now: std::time::Instant, reduced_motion: bool) -> bool {
+        !reduced_motion
+            && now.saturating_duration_since(self.started_at)
+                < std::time::Duration::from_millis(180)
     }
 }
 
