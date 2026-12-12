@@ -15,7 +15,6 @@ use std::{
     fs::File,
     io::{self, Read},
     os::fd::{AsFd, OwnedFd},
-    path::Path,
 };
 
 use nix::{
@@ -26,7 +25,6 @@ use nix::{
 use super::flatpak_deployment::{FlatpakApplicationMetadata, parse_flatpak_application_metadata};
 
 const MAX_METADATA_BYTES: usize = 64 * 1024;
-const MAX_DEPLOYMENT_FILES: u64 = 1_000_000;
 
 fn permission_denied(message: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::PermissionDenied, message)
