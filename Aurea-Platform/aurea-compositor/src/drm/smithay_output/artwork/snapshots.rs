@@ -802,11 +802,12 @@ pub(super) fn overview_panel_snapshot(
                     (0, 0, 0, 0),
                     (0, 0, 0, 0),
                 ],
-                // Wide left area and two stacked right areas.
+                // Two-thirds primary area and two stacked one-third areas,
+                // matching SnapLayoutPreset::ThreeAreas including its gap.
                 [
-                    (100, 52, 138, 132),
-                    (142, 52, 156, 90),
-                    (142, 94, 156, 132),
+                    (100, 52, 135, 132),
+                    (139, 52, 156, 90),
+                    (139, 94, 156, 132),
                     (0, 0, 0, 0),
                 ],
                 // Four quadrants.
