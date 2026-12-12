@@ -48,6 +48,7 @@ pub use linux::{
     open_system_flatpak_files_directory, pin_system_flatpak_deployment,
     read_system_flatpak_deployment_metadata,
     validate_system_flatpak_deployment_directory, SystemFlatpakDeployment,
+    verify_system_flatpak_commit,
     resolve_event_subject,
 };
 pub use shield::{
