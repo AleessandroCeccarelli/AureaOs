@@ -7,5 +7,7 @@
 
 mod broker;
 mod protocol;
+mod server;
 
 pub use broker::{ShieldBrokerError, ShieldBrokerPolicy, ShieldScanBroker};
+pub use server::ShieldIpcServer;
