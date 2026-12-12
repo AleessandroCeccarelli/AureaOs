@@ -37,6 +37,26 @@ impl AuditEventKey {
     pub fn timestamp(&self) -> &str {
         &self.timestamp
     }
+
+    /// Return the event timestamp as Unix nanoseconds without floating-point
+    /// conversion. The parser accepts at most nine fractional digits, so
+    /// padding to nanoseconds is exact. Overflow is reported as None.
+    pub fn timestamp_unix_nanos(&self) -> Option<u128> {
+        let (seconds, fraction) = match self.timestamp.split_once('.') {
+            Some((seconds, fraction)) => (seconds, fraction),
+            None => (self.timestamp.as_str(), ""),
+        };
+        let seconds = seconds.parse::<u128>().ok()?;
+        let fractional_nanos = if fraction.is_empty() {
+            0
+        } else {
+            let value = fraction.parse::<u32>().ok()?;
+            let scale = 10u32.checked_pow((9usize.checked_sub(fraction.len())?) as u32)?;
+            u128::from(value.checked_mul(scale)?)
+        };
+        seconds.checked_mul(1_000_000_000)?.checked_add(fractional_nanos)
+    }
+
     pub fn serial(&self) -> u64 {
         self.serial
     }
