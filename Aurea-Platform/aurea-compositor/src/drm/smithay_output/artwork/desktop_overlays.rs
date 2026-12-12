@@ -265,11 +265,17 @@ impl SmithayDrmOutput {
                 .map_err(|error| error.to_string())?;
             retained_previews.push(key);
             let location = (
-                f64::from(bounds.x.saturating_sub(presentation.output.x)) * scale,
+                f64::from(
+                    bounds
+                        .x
+                        .saturating_add(8)
+                        .saturating_sub(presentation.output.x),
+                ) * scale,
                 f64::from(
                     bounds
                         .y
                         .saturating_add(CANDIDATE_TITLE_HEIGHT)
+                        .saturating_add(8)
                         .saturating_sub(presentation.output.y),
                 ) * scale,
             );
@@ -352,7 +358,12 @@ impl SmithayDrmOutput {
             if let Some(element) = self.desktop_artwork_cache.render_element(
                 &key,
                 (
-                    f64::from(bounds.x.saturating_sub(presentation.output.x)) * scale,
+                    f64::from(
+                        bounds
+                            .x
+                            .saturating_add(8)
+                            .saturating_sub(presentation.output.x),
+                    ) * scale,
                     f64::from(bounds.y.saturating_sub(presentation.output.y)) * scale,
                 ),
                 (
