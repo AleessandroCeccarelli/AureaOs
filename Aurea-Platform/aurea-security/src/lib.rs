@@ -39,7 +39,8 @@ pub use linux::{
 };
 pub use shield::{
     ShieldAuditJournal, ShieldAuditJournalError, ShieldProtectionController,
-    ShieldProtectionEventRecorder, ShieldRuntime, ShieldRuntimeConnectionError,
+    ShieldProtectionEventRecorder, ShieldRuntime, ShieldDependency,
+    ShieldDependencyEventRecorder, ShieldDependencyHealth, ShieldDependencyHealthMonitor, ShieldRuntimeConnectionError,
     ShieldSettingsStore, ShieldSettingsStoreError, SystemdShieldRuntime,
 };
 
