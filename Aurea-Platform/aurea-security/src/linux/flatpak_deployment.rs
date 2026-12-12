@@ -195,8 +195,7 @@ impl VerifiedFlatpakCommitSignature {
             || !remote_name.bytes().all(|byte| {
                 byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-')
             })
-            || signer_fingerprint.len() < 32
-            || signer_fingerprint.len() > 128
+            || !matches!(signer_fingerprint.len(), 40 | 64)
             || !signer_fingerprint.bytes().all(|byte| byte.is_ascii_hexdigit())
         {
             return None;
@@ -238,8 +237,7 @@ impl FlatpakOriginPolicy {
                     })
             })
             || fingerprints.iter().any(|fingerprint| {
-                fingerprint.len() < 32
-                    || fingerprint.len() > 128
+                !matches!(fingerprint.len(), 40 | 64)
                     || !fingerprint.bytes().all(|byte| byte.is_ascii_hexdigit())
             })
         {
