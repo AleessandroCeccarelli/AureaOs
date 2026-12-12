@@ -16,7 +16,7 @@ use std::{
         fd::{AsRawFd, FromRawFd, OwnedFd, RawFd},
         unix::{fs::PermissionsExt, net::{UnixListener, UnixStream}},
     },
-    path::Path,
+    path::{Path, PathBuf},
     sync::{
         Arc,
         atomic::{AtomicBool, AtomicUsize, Ordering},
@@ -50,6 +50,7 @@ const RESPONSE_FAILED: u8 = 2;
 /// Long-running local server. Constructed only by the trusted Shield service.
 pub struct ShieldIpcServer {
     listener: UnixListener,
+    socket_path: PathBuf,
     broker: Arc<ShieldScanBroker>,
     active_connections: Arc<AtomicUsize>,
 }
@@ -68,6 +69,7 @@ impl ShieldIpcServer {
         }
         Ok(Self {
             listener,
+            socket_path: path.to_path_buf(),
             broker,
             active_connections: Arc::new(AtomicUsize::new(0)),
         })
@@ -111,6 +113,12 @@ impl ShieldIpcServer {
             }
         }
         Ok(())
+    }
+}
+
+impl Drop for ShieldIpcServer {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.socket_path);
     }
 }
 
