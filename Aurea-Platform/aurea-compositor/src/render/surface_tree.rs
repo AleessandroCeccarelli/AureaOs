@@ -264,6 +264,13 @@ pub fn collect_surface_tree_dmabuf_snapshots(
     snapshots
 }
 
+/// Shared registry map for Wayland DMA-BUF attachment ownership.
+#[cfg(feature = "drm")]
+type DmabufUseMap = std::collections::HashMap<ObjectId, (WlBuffer, usize)>;
+
+#[cfg(feature = "drm")]
+type SharedDmabufUseMap = std::sync::Arc<std::sync::Mutex<DmabufUseMap>>;
+
 /// Tracks the DMA-BUF currently retained by one surface.
 ///
 /// A replaced buffer remains retained until the compositor's renderer-specific
@@ -273,13 +280,7 @@ pub fn collect_surface_tree_dmabuf_snapshots(
 #[derive(Default)]
 struct SurfaceDmabufBufferState {
     current: std::sync::Mutex<Option<WlBuffer>>,
-    registry: std::sync::Mutex<
-        Option<
-            std::sync::Weak<
-                std::sync::Mutex<std::collections::HashMap<ObjectId, (WlBuffer, usize)>>,
-            >,
-        >,
-    >,
+    registry: std::sync::Mutex<Option<std::sync::Weak<std::sync::Mutex<DmabufUseMap>>>>,
 }
 
 #[cfg(feature = "drm")]
@@ -310,13 +311,12 @@ impl Drop for SurfaceDmabufBufferState {
 #[cfg(feature = "drm")]
 #[derive(Clone, Default)]
 pub struct DmabufBufferUseRegistry {
-    buffers:
-        std::sync::Arc<std::sync::Mutex<std::collections::HashMap<ObjectId, (WlBuffer, usize)>>>,
+    buffers: SharedDmabufUseMap,
 }
 
 #[cfg(feature = "drm")]
 fn release_dmabuf_surface_use(
-    registry: &std::sync::Mutex<std::collections::HashMap<ObjectId, (WlBuffer, usize)>>,
+    registry: &std::sync::Mutex<DmabufUseMap>,
     buffer: &WlBuffer,
 ) {
     let mut buffers = registry
@@ -329,11 +329,11 @@ fn release_dmabuf_surface_use(
     } else {
         false
     };
-    if should_release {
-        if let Some((buffer, _)) = buffers.remove(&id) {
-            drop(buffers);
-            smithay::backend::renderer::utils::Buffer::with_implicit(buffer).release();
-        }
+    if should_release
+        && let Some((buffer, _)) = buffers.remove(&id)
+    {
+        drop(buffers);
+        smithay::backend::renderer::utils::Buffer::with_implicit(buffer).release();
     }
 }
 
