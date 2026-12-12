@@ -11,7 +11,7 @@
 
 use std::{io, os::fd::BorrowedFd};
 
-use super::{ScanIncompleteReason, ScanSignatureId, ScanTrigger, ScanWorkClass};
+use super::{ScanIncompleteReason, ScanSignatureId, ScanTrigger};
 
 /// Application-visible scan outcome. Incomplete is never equivalent to clean.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -30,6 +30,5 @@ pub trait ShieldScanService: Send + Sync {
         &self,
         file: BorrowedFd<'_>,
         trigger: ScanTrigger,
-        work_class: ScanWorkClass,
     ) -> io::Result<ShieldScanOutcome>;
 }
