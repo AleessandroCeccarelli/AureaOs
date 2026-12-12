@@ -62,7 +62,11 @@ The private `aurea-security` adapter now provides a durable Shield event journal
 - The archive verifies integrity on open and rejects malformed metadata or event records. It does not silently reset damaged history.
 - The record format intentionally excludes paths, command lines, file contents, credentials, clipboard contents and arbitrary free-form text.
 
-This is the persistence primitive, not yet a complete audit pipeline. Trusted producers still need to authenticate and normalize events before calling the journal; Linux Audit correlation currently emits incomplete batches and those must not be promoted into trusted process events. The journal is not yet wired to the broker, ClamD verdict path, service-health controller or a long-running Shield service. Retention and read authorization must be exposed through a separately authorized Security Center service before UI integration.
+This is the persistence primitive, not yet a complete audit pipeline. Trusted producers still need to authenticate and normalize events before calling the journal; Linux Audit correlation currently emits incomplete batches and those must not be promoted into trusted process events.
+
+The journal now exposes a narrow ClamAV verdict adapter: a completed `ThreatDetected` result becomes a `MalwareDetected` event with high severity and confirmed scanner confidence. Clean and incomplete results do not become malware findings. The adapter deliberately records an unknown subject because the scan request's peer is not proof of the process that owns the scanned object. It stores neither the engine signature string nor a path, and it does not invent an evidence reference. This mapping is available to the trusted scan-service integration, but the coordinator/worker lifecycle does not yet invoke it automatically.
+
+The journal is still not wired to broker authorization denials, Linux Audit normalized events, service-health transitions or a long-running Shield service. Retention and read authorization must be exposed through a separately authorized Security Center service before UI integration.
 
 ## 3. Threat signals
 
