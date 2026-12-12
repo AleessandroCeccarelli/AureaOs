@@ -67,12 +67,28 @@ pub trait BrokerEventRecorder: Send + Sync {
     fn record_authorization_denial(&self) -> io::Result<()>;
 }
 
+/// Validates semantic scan triggers against authoritative platform state.
+///
+/// Implementations must not use the client trigger as evidence. For example,
+/// FirstExecution requires a trusted execution-intent event bound to the same
+/// process instance and object identity. Missing context or unavailable state
+/// must deny the request.
+pub trait ScanTriggerAuthorizer: Send + Sync {
+    fn authorize_trigger(
+        &self,
+        peer: ScanPeerIdentity,
+        object: aurea_desktop_api::security::ScanObjectHandle,
+        trigger: ScanTrigger,
+    ) -> io::Result<()>;
+}
+
 /// Trusted broker facade shared by bounded IPC connection workers.
 pub struct ShieldScanBroker {
     registry: Arc<ScanObjectRegistry>,
     coordinator: Arc<ScanCoordinator>,
     policy: ShieldBrokerPolicy,
     event_recorder: Option<Arc<dyn BrokerEventRecorder>>,
+    trigger_authorizer: Option<Arc<dyn ScanTriggerAuthorizer>>,
     audit_recording_healthy: std::sync::atomic::AtomicBool,
 }
 
@@ -87,6 +103,7 @@ impl ShieldScanBroker {
             coordinator,
             policy,
             event_recorder: None,
+            trigger_authorizer: None,
             audit_recording_healthy: std::sync::atomic::AtomicBool::new(true),
         }
     }
@@ -103,6 +120,26 @@ impl ShieldScanBroker {
             coordinator,
             policy,
             event_recorder: Some(event_recorder),
+            trigger_authorizer: None,
+            audit_recording_healthy: std::sync::atomic::AtomicBool::new(true),
+        }
+    }
+
+
+    /// Creates a broker that requires authoritative trigger validation.
+    pub fn new_with_trigger_authorizer(
+        registry: Arc<ScanObjectRegistry>,
+        coordinator: Arc<ScanCoordinator>,
+        policy: ShieldBrokerPolicy,
+        trigger_authorizer: Arc<dyn ScanTriggerAuthorizer>,
+        event_recorder: Option<Arc<dyn BrokerEventRecorder>>,
+    ) -> Self {
+        Self {
+            registry,
+            coordinator,
+            policy,
+            event_recorder,
+            trigger_authorizer: Some(trigger_authorizer),
             audit_recording_healthy: std::sync::atomic::AtomicBool::new(true),
         }
     }
@@ -153,6 +190,35 @@ impl ShieldScanBroker {
         payload: &[u8],
     ) -> Result<ScanTicket, ShieldBrokerError> {
         let command = ScanObjectCommand::decode(payload).map_err(ShieldBrokerError::Protocol)?;
+
+        // A client cannot promote its own request to PreExecution. The
+        // authoritative validator must corroborate trigger semantics against
+        // trusted platform events and the exact registered object handle.
+        let requires_authoritative_context = matches!(
+            command.trigger,
+            ScanTrigger::FirstExecution
+                | ScanTrigger::ExecutableChanged
+                | ScanTrigger::DownloadCompleted
+                | ScanTrigger::PackageInstalled
+        );
+        if requires_authoritative_context {
+            let authorized = self
+                .trigger_authorizer
+                .as_ref()
+                .is_some_and(|authorizer| {
+                    authorizer
+                        .authorize_trigger(peer, command.object, command.trigger)
+                        .is_ok()
+                });
+            if !authorized {
+                self.record_denial();
+                return Err(ShieldBrokerError::Unauthorized(io::Error::new(
+                    io::ErrorKind::PermissionDenied,
+                    "scan trigger lacks authoritative execution context",
+                )));
+            }
+        }
+
         let mut request_id = [0_u8; 16];
         fill(&mut request_id).map_err(|_| ShieldBrokerError::RandomSourceUnavailable)?;
         let request_id = ScanRequestId::new(request_id)
