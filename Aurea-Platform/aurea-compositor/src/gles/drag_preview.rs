@@ -244,7 +244,14 @@ impl GlesDragPreviewCache {
                 ) && let Some(zones) = card.preset.zones(inset, 4)
                 {
                     for zone in zones {
-                        append_rect(zone, if active { 0.92 } else { 0.64 });
+                        // Miniature tiles use the same rounded language as
+                        // the card itself, with a quiet edge for separation.
+                        for segment in rounded_fill_segments(zone, 3) {
+                            append_rect(segment, if active { 0.92 } else { 0.64 });
+                        }
+                        for edge in rounded_outline_segments(zone, 3, 1) {
+                            append_rect(edge, if active { 0.72 } else { 0.30 });
+                        }
                     }
                 }
 
