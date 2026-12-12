@@ -56,12 +56,12 @@ pub trait ShieldDependencyEventRecorder: Send + Sync {
 /// event. An initially unhealthy dependency is recorded immediately.
 pub struct ShieldDependencyHealthMonitor {
     states: Mutex<[Option<ShieldDependencyHealth>; 3]>,
-    recorder: Box<dyn ShieldDependencyEventRecorder>,
+    recorder: std::sync::Arc<dyn ShieldDependencyEventRecorder>,
     audit_recording_healthy: AtomicBool,
 }
 
 impl ShieldDependencyHealthMonitor {
-    pub fn new(recorder: Box<dyn ShieldDependencyEventRecorder>) -> Self {
+    pub fn new(recorder: std::sync::Arc<dyn ShieldDependencyEventRecorder>) -> Self {
         Self {
             states: Mutex::new([None; 3]),
             recorder,
