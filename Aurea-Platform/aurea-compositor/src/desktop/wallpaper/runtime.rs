@@ -139,9 +139,7 @@ impl WallpaperRuntime {
             }
         }
 
-        if self.decoder.is_none() {
-            return None;
-        }
+        self.decoder.as_ref()?;
 
         if let Some(asset) = self.pending_submission.clone() {
             let submission = self
@@ -199,8 +197,11 @@ impl WallpaperRuntime {
             );
             let selected_is_default =
                 selected.is_some_and(|asset| asset.id() == "aureaos-blue-flow");
-            if can_fallback && !selected_is_default && !self.fallback_requested {
-                if let Some(default_asset) = WallpaperAsset::default_wallpaper() {
+            if can_fallback
+                && !selected_is_default
+                && !self.fallback_requested
+                && let Some(default_asset) = WallpaperAsset::default_wallpaper()
+            {
                     let fallback_result = self
                         .decoder
                         .as_mut()
@@ -226,17 +227,15 @@ impl WallpaperRuntime {
                             Self::log_decode_error(&fallback_error);
                         }
                     }
-                }
-            }
             return self.pixels.clone();
         }
 
-        if self.pixels.is_none() {
-            if let Some(decoded) = self
+        if self.pixels.is_none()
+            && let Some(decoded) = self
                 .decoder
                 .as_mut()
                 .and_then(WallpaperDecodeService::take_ready)
-            {
+        {
                 let pixels = decoded.into_pixels();
                 eprintln!(
                     "AureaOS wallpaper: decode completed; width={} height={} rgba_bytes={}",
@@ -245,7 +244,6 @@ impl WallpaperRuntime {
                     pixels.byte_len()
                 );
                 self.pixels = Some(Arc::new(pixels));
-            }
         }
 
         self.pixels.clone()
