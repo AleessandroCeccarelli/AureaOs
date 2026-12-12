@@ -281,6 +281,7 @@ name = "aurea-security"
 version = "0.1.0"
 dependencies = [
  "aurea-desktop-api",
+ "aurea-storage",
  "chacha20poly1305",
  "getrandom 0.4.4",
  "nix",

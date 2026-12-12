@@ -16,7 +16,6 @@ mod linux;
 mod shield;
 
 pub use aead::{KeyMaterialProvider, XChaCha20Poly1305Provider};
-pub use shield::{ShieldSettingsStore, ShieldSettingsStoreError};
 pub use clamd::{
     ClamdClient, ClamdClientError, ClamdProtocolError, ScanAuthorizer, ScanCoordinator,
     ScanCoordinatorConfig, ScanCoordinatorConfigError, ScanExecutionError, ScanObjectRegistry,
@@ -32,6 +31,7 @@ pub use linux::{
     MAX_PENDING_AUDIT_RECORDS, MAX_RECORDS_PER_AUDIT_EVENT, ProcessIdentityError,
     parse_audit_datagram, parse_numeric_fields, resolve_event_subject,
 };
+pub use shield::{ShieldSettingsStore, ShieldSettingsStoreError};
 
 #[cfg(test)]
 mod tests;

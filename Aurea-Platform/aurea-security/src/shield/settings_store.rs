@@ -10,8 +10,8 @@
 
 use aurea_desktop_api::security::{ShieldProtectionProfile, ShieldProtectionSettings};
 use aurea_storage::{
-    ArchiveConfig, ArchiveId, Durability, RecordKey, RecordValue, StorageArchive,
-    StorageBackend, StorageError, StorageLimits,
+    ArchiveConfig, ArchiveId, Durability, RecordKey, RecordValue, StorageArchive, StorageBackend,
+    StorageError, StorageLimits,
 };
 
 const ARCHIVE_ID: &str = "aurea-shield-settings";
@@ -34,7 +34,9 @@ pub enum ShieldSettingsStoreError {
 impl std::fmt::Display for ShieldSettingsStoreError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Storage(error) => write!(formatter, "Shield preference storage failed: {error:?}"),
+            Self::Storage(error) => {
+                write!(formatter, "Shield preference storage failed: {error:?}")
+            }
             Self::InvalidRecord => formatter.write_str("Shield preference record is invalid"),
         }
     }
@@ -125,5 +127,8 @@ fn decode(bytes: &[u8]) -> Result<ShieldProtectionSettings, ShieldSettingsStoreE
         PROFILE_ADVANCED => ShieldProtectionProfile::Advanced,
         _ => return Err(ShieldSettingsStoreError::InvalidRecord),
     };
-    Ok(ShieldProtectionSettings::new(bytes[1] == ENABLED_FLAG, profile))
+    Ok(ShieldProtectionSettings::new(
+        bytes[1] == ENABLED_FLAG,
+        profile,
+    ))
 }
