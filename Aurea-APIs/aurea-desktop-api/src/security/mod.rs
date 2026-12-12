@@ -12,6 +12,7 @@
 mod crypto;
 mod key;
 mod scan;
+mod scan_service;
 mod shield;
 mod threat_generation;
 mod threat_intelligence;
@@ -29,6 +30,7 @@ pub use scan::{
     ScanObjectHandle, ScanRequest, ScanRequestId, ScanResourceBudget, ScanResult, ScanSignatureId,
     ScanTrigger, ScanVerdict, ScanWorkClass,
 };
+pub use scan_service::{ShieldScanOutcome, ShieldScanService};
 pub use shield::{
     DetectionConfidence, EvidenceReference, IncidentId, IncidentLifecycleState,
     MAX_SECURITY_EVENT_EVIDENCE, ResponsePlan, ResponseScope, ResponseStrategy, SecurityEvent,
