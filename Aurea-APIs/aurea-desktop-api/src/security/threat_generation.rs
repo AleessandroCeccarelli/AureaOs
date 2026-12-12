@@ -65,10 +65,10 @@ impl ThreatIntelGenerationSet {
         if self.staged.is_some() {
             return Err(ThreatIntelGenerationError::StagedGenerationAlreadyExists);
         }
-        if let Some(active) = &self.active {
-            if candidate.version() <= active.version() {
-                return Err(ThreatIntelGenerationError::VersionNotNewer);
-            }
+        if let Some(active) = &self.active
+            && candidate.version() <= active.version()
+        {
+            return Err(ThreatIntelGenerationError::VersionNotNewer);
         }
 
         self.staged = Some(candidate);
