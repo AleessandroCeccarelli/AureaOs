@@ -91,6 +91,24 @@ impl ShieldProtectionController {
             state: ShieldProtectionState::Starting,
             event_recorder: Some(event_recorder),
             audit_recording_healthy: AtomicBool::new(true),
+            health: None,
+        }
+    }
+
+    /// Creates a controller with both dependency reconciliation and lifecycle auditing.
+    pub fn new_with_health_monitor_and_event_recorder(
+        settings: ShieldSettingsStore,
+        runtime: Box<dyn ShieldRuntime>,
+        health: Arc<ShieldDependencyHealthMonitor>,
+        event_recorder: Arc<dyn ShieldProtectionEventRecorder>,
+    ) -> Self {
+        Self {
+            settings,
+            runtime,
+            state: ShieldProtectionState::Starting,
+            event_recorder: Some(event_recorder),
+            audit_recording_healthy: AtomicBool::new(true),
+            health: Some(health),
         }
     }
 
@@ -231,7 +249,8 @@ impl ShieldProtectionController {
         if self.settings.settings().is_enabled() {
             self.state = ShieldProtectionState::Starting;
             self.state = match self.runtime.activate(self.settings.settings()) {
-                Ok(()) => self.degraded_dependency_state()
+                Ok(()) => self
+                    .degraded_dependency_state()
                     .unwrap_or(ShieldProtectionState::Active),
                 Err(reason) => ShieldProtectionState::Degraded(reason),
             };
