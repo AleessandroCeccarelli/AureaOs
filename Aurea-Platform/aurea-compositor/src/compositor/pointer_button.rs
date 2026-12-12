@@ -470,15 +470,10 @@ impl AureaCompositor {
                         } else {
                             None
                         }?;
-                        let row = if (48.0 * sy..88.0 * sy).contains(&y) {
-                            0_u8
-                        } else if (96.0 * sy..136.0 * sy).contains(&y) {
-                            1_u8
-                        } else {
+                        if !(48.0 * sy..136.0 * sy).contains(&y) {
                             return None;
-                        };
-                        let card = row * 3 + column;
-                        Some((card, origin, size))
+                        }
+                        Some((column, origin, size))
                     });
 
                 if let Some((card, _, _)) = selection

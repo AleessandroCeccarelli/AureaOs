@@ -522,58 +522,35 @@ pub(super) fn overview_panel_snapshot(
                 text,
             )?;
 
-            // Six Windows-inspired arrangements in a three-by-two grid.
-            // These thumbnail rectangles are mirrored by pointer_button.rs.
+            // Three familiar Windows-style arrangements: equal columns,
+            // a wide primary area with two stacked secondary areas, and four
+            // quadrants. Keep the picker compact and the cards easy to read.
             let cards = [
-                (24, 48, 88, 88),
-                (96, 48, 160, 88),
-                (168, 48, 232, 88),
-                (24, 96, 88, 136),
-                (96, 96, 160, 136),
-                (168, 96, 232, 136),
+                (24, 48, 88, 136),
+                (96, 48, 160, 136),
+                (168, 48, 232, 136),
             ];
-            let layouts: [[(i32, i32, i32, i32); 4]; 6] = [
+            let layouts: [[(i32, i32, i32, i32); 4]; 3] = [
                 // Equal two columns.
                 [
-                    (28, 52, 54, 84),
-                    (58, 52, 84, 84),
+                    (28, 52, 54, 132),
+                    (58, 52, 84, 132),
                     (0, 0, 0, 0),
-                    (0, 0, 0, 0),
-                ],
-                // Wide primary column and narrow secondary column.
-                [
-                    (100, 52, 138, 84),
-                    (142, 52, 156, 84),
-                    (0, 0, 0, 0),
-                    (0, 0, 0, 0),
-                ],
-                // Three equal columns.
-                [
-                    (172, 52, 188, 84),
-                    (192, 52, 208, 84),
-                    (212, 52, 228, 84),
                     (0, 0, 0, 0),
                 ],
                 // Wide left area and two stacked right areas.
                 [
-                    (28, 100, 54, 132),
-                    (58, 100, 84, 115),
-                    (58, 118, 84, 132),
+                    (100, 52, 138, 132),
+                    (142, 52, 156, 90),
+                    (142, 94, 156, 132),
                     (0, 0, 0, 0),
                 ],
                 // Four quadrants.
                 [
-                    (100, 100, 126, 115),
-                    (130, 100, 156, 115),
-                    (100, 118, 126, 132),
-                    (130, 118, 156, 132),
-                ],
-                // Three columns with a wide center.
-                [
-                    (172, 100, 182, 132),
-                    (186, 100, 214, 132),
-                    (218, 100, 228, 132),
-                    (0, 0, 0, 0),
+                    (172, 52, 198, 90),
+                    (202, 52, 228, 90),
+                    (172, 94, 198, 132),
+                    (202, 94, 228, 132),
                 ],
             ];
             for (index, (left, top, right, bottom)) in cards.into_iter().enumerate() {
