@@ -27,7 +27,9 @@ impl SnapBarCard {
             SnapLayoutPreset::ThreeColumns => SettingsText::SnapLayoutThreeColumns,
             SnapLayoutPreset::ThreeAreas => SettingsText::SnapLayoutThreeAreas,
             SnapLayoutPreset::FourAreas => SettingsText::SnapLayoutFourAreas,
-            SnapLayoutPreset::ThreeColumnsPrimary => SettingsText::SnapLayoutThreeColumnsPrimary,
+            SnapLayoutPreset::ThreeColumnsPrimary => {
+                SettingsText::SnapLayoutThreeColumnsPrimary
+            },
         }
     }
 
@@ -35,11 +37,15 @@ impl SnapBarCard {
     pub const fn accessible_name_text(self) -> SettingsText {
         match self.preset {
             SnapLayoutPreset::TwoColumns => SettingsText::SnapLayoutTwoColumnsDescription,
-            SnapLayoutPreset::TwoColumnsPrimary => SettingsText::SnapLayoutTwoColumnsPrimaryDescription,
+            SnapLayoutPreset::TwoColumnsPrimary => {
+                SettingsText::SnapLayoutTwoColumnsPrimaryDescription
+            },
             SnapLayoutPreset::ThreeColumns => SettingsText::SnapLayoutThreeColumnsDescription,
             SnapLayoutPreset::ThreeAreas => SettingsText::SnapLayoutThreeAreasDescription,
             SnapLayoutPreset::FourAreas => SettingsText::SnapLayoutFourAreasDescription,
-            SnapLayoutPreset::ThreeColumnsPrimary => SettingsText::SnapLayoutThreeColumnsPrimaryDescription,
+            SnapLayoutPreset::ThreeColumnsPrimary => {
+                SettingsText::SnapLayoutThreeColumnsPrimaryDescription
+            },
         }
     }
 }
@@ -221,8 +227,16 @@ mod tests {
             ]
         );
         for locale in Locale::SUPPORTED {
-            assert!(labels.iter().all(|message| !message.resolve(locale).is_empty()));
-            assert!(accessible.iter().all(|message| !message.resolve(locale).is_empty()));
+            assert!(
+                labels
+                    .iter()
+                    .all(|message| !message.resolve(locale).is_empty())
+            );
+            assert!(
+                accessible
+                    .iter()
+                    .all(|message| !message.resolve(locale).is_empty())
+            );
         }
         assert_eq!(
             SettingsText::SnapLayoutThreeColumns.resolve(Locale::EnglishUnitedStates),
