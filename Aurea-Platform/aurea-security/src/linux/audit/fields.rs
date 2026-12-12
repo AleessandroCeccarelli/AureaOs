@@ -16,6 +16,9 @@ pub struct AuditNumericFields {
     pid: Option<u32>,
     parent_pid: Option<u32>,
     uid: Option<u32>,
+    effective_uid: Option<u32>,
+    gid: Option<u32>,
+    effective_gid: Option<u32>,
     audit_uid: Option<u32>,
     syscall: Option<u32>,
 }
@@ -24,6 +27,9 @@ impl AuditNumericFields {
     pub const fn pid(self) -> Option<u32> { self.pid }
     pub const fn parent_pid(self) -> Option<u32> { self.parent_pid }
     pub const fn uid(self) -> Option<u32> { self.uid }
+    pub const fn effective_uid(self) -> Option<u32> { self.effective_uid }
+    pub const fn gid(self) -> Option<u32> { self.gid }
+    pub const fn effective_gid(self) -> Option<u32> { self.effective_gid }
     pub const fn audit_uid(self) -> Option<u32> { self.audit_uid }
     pub const fn syscall(self) -> Option<u32> { self.syscall }
 }
@@ -54,8 +60,11 @@ pub fn parse_numeric_fields(
             "pid" => (1 << 0, &mut fields.pid),
             "ppid" => (1 << 1, &mut fields.parent_pid),
             "uid" => (1 << 2, &mut fields.uid),
-            "auid" => (1 << 3, &mut fields.audit_uid),
-            "syscall" => (1 << 4, &mut fields.syscall),
+            "euid" => (1 << 3, &mut fields.effective_uid),
+            "gid" => (1 << 4, &mut fields.gid),
+            "egid" => (1 << 5, &mut fields.effective_gid),
+            "auid" => (1 << 6, &mut fields.audit_uid),
+            "syscall" => (1 << 7, &mut fields.syscall),
             _ => continue,
         };
         if seen & bit != 0 {
