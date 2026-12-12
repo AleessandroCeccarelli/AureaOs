@@ -7,6 +7,7 @@
 
 mod audit;
 mod flatpak_deployment;
+mod flatpak_filesystem;
 mod installed_application;
 mod logind_session;
 mod process_identity;
@@ -27,6 +28,10 @@ pub use flatpak_deployment::{
     FlatpakOriginPolicy, FlatpakSignatureMechanism,
     FlatpakInstalledApplicationCatalog, TrustedFlatpakDeployment, TrustedFlatpakDeploymentSource,
     VerifiedFlatpakCommitSignature, VerifiedFlatpakDeployment, parse_flatpak_application_metadata,
+};
+
+pub use flatpak_filesystem::{
+    read_system_flatpak_deployment_metadata, validate_system_flatpak_deployment_directory,
 };
 
 pub use process_identity::{LinuxProcessIdentityResolver, ProcessIdentityError};
