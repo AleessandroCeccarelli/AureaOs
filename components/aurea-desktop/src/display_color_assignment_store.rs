@@ -171,10 +171,10 @@ impl DisplayColorAssignmentStore {
             return Err(DisplayColorStoreError::InvalidData);
         }
 
-        if let Ok(metadata) = fs::symlink_metadata(&self.path) {
-            if metadata.file_type().is_symlink() || !metadata.is_file() {
-                return Err(DisplayColorStoreError::UnsafePath);
-            }
+        if let Ok(metadata) = fs::symlink_metadata(&self.path)
+            && (metadata.file_type().is_symlink() || !metadata.is_file())
+        {
+            return Err(DisplayColorStoreError::UnsafePath);
         }
 
         let sequence = TEMPORARY_SEQUENCE.fetch_add(1, Ordering::Relaxed);
@@ -216,12 +216,14 @@ fn encode_hex(bytes: &[u8]) -> String {
 }
 
 fn decode_hex(value: &str) -> Result<Vec<u8>, DisplayColorStoreError> {
-    if value.is_empty() || value.len() % 2 != 0 {
+    if value.is_empty() || !value.len().is_multiple_of(2) {
         return Err(DisplayColorStoreError::InvalidData);
     }
     value
         .as_bytes()
-        .chunks_exact(2)
+        .as_chunks::<2>()
+        .0
+        .iter()
         .map(|pair| {
             let high = (pair[0] as char)
                 .to_digit(16)
