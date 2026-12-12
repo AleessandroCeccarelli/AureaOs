@@ -134,7 +134,16 @@ impl ShieldProtectionController {
     fn degraded_dependency_state(&self) -> Option<ShieldProtectionState> {
         let health = self.health.as_ref()?;
         match health.state(ShieldDependency::AuditPipeline) {
-            None | Some(ShieldDependencyHealth::Unavailable) => {
+            None => {
+                let _ = health.observe(
+                    ShieldDependency::AuditPipeline,
+                    ShieldDependencyHealth::Unavailable,
+                );
+                return Some(ShieldProtectionState::Degraded(
+                    ShieldProtectionDegradation::AuditSourceUnavailable,
+                ));
+            }
+            Some(ShieldDependencyHealth::Unavailable) => {
                 return Some(ShieldProtectionState::Degraded(
                     ShieldProtectionDegradation::AuditSourceUnavailable,
                 ));
@@ -147,7 +156,16 @@ impl ShieldProtectionController {
             _ => {}
         }
         match health.state(ShieldDependency::Scanner) {
-            None | Some(ShieldDependencyHealth::Unavailable) => {
+            None => {
+                let _ = health.observe(
+                    ShieldDependency::Scanner,
+                    ShieldDependencyHealth::Unavailable,
+                );
+                return Some(ShieldProtectionState::Degraded(
+                    ShieldProtectionDegradation::ScannerUnavailable,
+                ));
+            }
+            Some(ShieldDependencyHealth::Unavailable) => {
                 return Some(ShieldProtectionState::Degraded(
                     ShieldProtectionDegradation::ScannerUnavailable,
                 ));
@@ -155,7 +173,16 @@ impl ShieldProtectionController {
             _ => {}
         }
         match health.state(ShieldDependency::ThreatDatabase) {
-            None | Some(ShieldDependencyHealth::Unavailable) => {
+            None => {
+                let _ = health.observe(
+                    ShieldDependency::ThreatDatabase,
+                    ShieldDependencyHealth::Unavailable,
+                );
+                return Some(ShieldProtectionState::Degraded(
+                    ShieldProtectionDegradation::ThreatDatabaseUnavailable,
+                ));
+            }
+            Some(ShieldDependencyHealth::Unavailable) => {
                 return Some(ShieldProtectionState::Degraded(
                     ShieldProtectionDegradation::ThreatDatabaseUnavailable,
                 ));
