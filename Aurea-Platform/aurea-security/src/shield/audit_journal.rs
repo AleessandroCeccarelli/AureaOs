@@ -17,7 +17,7 @@ use std::{
 use aurea_desktop_api::security::{
     DetectionConfidence, EvidenceReference, ScanResult, ScanVerdict, SecurityEvent,
     SecurityEventError, SecurityEventKind, SecurityEventSource, SecuritySeverity, SecuritySubject,
-    SubjectIdentity,
+    SubjectIdentity, ShieldProtectionState,
 };
 use aurea_storage::{
     ArchiveConfig, ArchiveId, Durability, RecordKey, RecordValue, StorageArchive, StorageBackend,
@@ -232,6 +232,56 @@ impl ShieldAuditJournal {
 
     pub const fn maximum_retained_events() -> u64 {
         MAX_RETAINED_EVENTS
+    }
+}
+
+impl crate::ShieldProtectionEventRecorder for ShieldAuditJournal {
+    fn record_protection_transition(
+        &self,
+        previous: ShieldProtectionState,
+        current: ShieldProtectionState,
+    ) -> std::io::Result<()> {
+        if previous == current {
+            return Ok(());
+        }
+
+        let (kind, severity) = match current {
+            ShieldProtectionState::Degraded(_) => {
+                (SecurityEventKind::SecurityServiceDegraded, SecuritySeverity::High)
+            }
+            _ if matches!(previous, ShieldProtectionState::Degraded(_)) => (
+                SecurityEventKind::SecurityServiceRecovered,
+                SecuritySeverity::Informational,
+            ),
+            ShieldProtectionState::Active | ShieldProtectionState::Disabled => (
+                SecurityEventKind::ProtectionStateChanged,
+                SecuritySeverity::Informational,
+            ),
+            ShieldProtectionState::Starting | ShieldProtectionState::Stopping => return Ok(()),
+        };
+
+        let mut id = [0_u8; 16];
+        fill(&mut id).map_err(|error| std::io::Error::other(error.to_string()))?;
+        let timestamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_err(|error| std::io::Error::other(error.to_string()))?
+            .as_millis()
+            .try_into()
+            .map_err(|error: std::num::TryFromIntError| std::io::Error::other(error.to_string()))?;
+        let event = SecurityEvent::new(
+            id,
+            timestamp,
+            SecurityEventSource::ServiceHealth,
+            kind,
+            SecuritySubject::SystemService,
+            severity,
+            DetectionConfidence::High,
+            Vec::new(),
+        )
+        .map_err(|error| std::io::Error::other(format!("{error:?}")))?;
+        self.append(&event)
+            .map(|_| ())
+            .map_err(|error| std::io::Error::other(error.to_string()))
     }
 }
 
@@ -453,6 +503,8 @@ fn encode_kind(value: SecurityEventKind) -> u8 {
         SecurityEventKind::SecurityServiceDegraded => 9,
         SecurityEventKind::AuditPipelineDegraded => 10,
         SecurityEventKind::PolicyViolation => 11,
+        SecurityEventKind::ProtectionStateChanged => 12,
+        SecurityEventKind::SecurityServiceRecovered => 13,
     }
 }
 
@@ -469,6 +521,8 @@ fn decode_kind(value: u8) -> Option<SecurityEventKind> {
         9 => SecurityEventKind::SecurityServiceDegraded,
         10 => SecurityEventKind::AuditPipelineDegraded,
         11 => SecurityEventKind::PolicyViolation,
+        12 => SecurityEventKind::ProtectionStateChanged,
+        13 => SecurityEventKind::SecurityServiceRecovered,
         _ => return None,
     })
 }
