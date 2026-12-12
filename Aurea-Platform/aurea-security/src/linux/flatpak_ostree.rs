@@ -56,15 +56,12 @@ impl VerifiedSystemFlatpakDeployment {
         &self,
         app_mount: &super::LinuxMountInfoEntry,
     ) -> io::Result<bool> {
-        if app_mount.mount_point != std::path::Path::new("/app") || app_mount.mount_id == 0
-        {
+        if app_mount.mount_point != std::path::Path::new("/app") || app_mount.mount_id == 0 {
             return Ok(false);
         }
         let stat = fstat(self.deployment.files_directory()).map_err(io::Error::other)?;
-        Ok(
-            major(stat.st_dev as _) == u64::from(app_mount.major)
-                && minor(stat.st_dev as _) == u64::from(app_mount.minor),
-        )
+        Ok(major(stat.st_dev as _) == u64::from(app_mount.major)
+            && minor(stat.st_dev as _) == u64::from(app_mount.minor))
     }
 }
 
