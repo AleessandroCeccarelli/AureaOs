@@ -5,6 +5,8 @@
 
 //! Private platform adapters for Aurea Shield preferences and lifecycle.
 
+mod controller;
 mod settings_store;
 
+pub use controller::{ShieldProtectionController, ShieldRuntime};
 pub use settings_store::{ShieldSettingsStore, ShieldSettingsStoreError};
