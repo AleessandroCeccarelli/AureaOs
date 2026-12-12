@@ -161,7 +161,10 @@ impl ScanScheduler {
     fn enqueue(&self, job: ScanJob) -> Result<(), ScanJob> {
         let class = priority_index(job.request.work_class());
         let key = (job.peer.pid(), job.peer.uid(), job.peer.gid());
-        let mut state = self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut state = self
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         if state.stopped || state.queued >= state.capacity {
             return Err(job);
         }
@@ -205,7 +208,10 @@ impl ScanScheduler {
             if state.stopped && state.queued == 0 {
                 return None;
             }
-            state = self.ready.wait(state).unwrap_or_else(std::sync::PoisonError::into_inner);
+            state = self
+                .ready
+                .wait(state)
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
         }
     }
 
@@ -266,7 +272,9 @@ impl ScanTicket {
         }
     }
 
-    pub fn try_result(&self) -> Result<Option<Result<ScanResult, ScanExecutionError>>, std::sync::mpsc::RecvError> {
+    pub fn try_result(
+        &self,
+    ) -> Result<Option<Result<ScanResult, ScanExecutionError>>, std::sync::mpsc::RecvError> {
         match self.response.try_recv() {
             Ok(result) => Ok(Some(result)),
             Err(std::sync::mpsc::TryRecvError::Empty) => Ok(None),
@@ -390,7 +398,10 @@ impl ScanCoordinator {
             .process_outstanding
             .insert(process_key, process_outstanding + 1);
         let result = match self.scheduler.enqueue(job) {
-            Ok(()) => Ok(ScanTicket { response: receiver, cancelled }),
+            Ok(()) => Ok(ScanTicket {
+                response: receiver,
+                cancelled,
+            }),
             Err(_) => {
                 state.outstanding -= 1;
                 decrement_process_count(&mut state.process_outstanding, process_key);
