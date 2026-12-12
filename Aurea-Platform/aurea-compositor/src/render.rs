@@ -42,6 +42,8 @@ use aurea_human_interfaces::localization::Locale;
 
 use crate::{input::cursor_trail::CursorTrailSample, window_manager::WindowManager};
 
+type CursorSurfacePresentation = (WlSurface, Point<i32, Logical>, Point<i32, Logical>);
+
 /// Immutable desktop, context-menu, mapped-surface and pointer state for one rendering pass.
 pub struct RenderScene<'a> {
     desktop: DesktopSnapshot,
@@ -69,7 +71,7 @@ pub struct RenderScene<'a> {
     toplevels: Vec<RenderToplevel<'a>>,
     tab_groups: Vec<TabGroupPresentation>,
     window_chrome: Vec<WindowChromePresentation>,
-    cursor_surface: Option<(WlSurface, Point<i32, Logical>, Point<i32, Logical>)>,
+    cursor_surface: Option<CursorSurfacePresentation>,
     native_cursor_location: Option<Point<i32, Logical>>,
     native_cursor_pointer_location: Option<Point<f64, Logical>>,
     native_cursor_asset: Option<&'static str>,
