@@ -51,15 +51,15 @@ impl PointerManager {
         }
         self.settings.reconcile_kind(id, kind);
         if let Some(identity) = persistent_id {
-            if kind == aurea_desktop_api::input::InputDeviceKind::Mouse {
-                if let Some(profile) = self.persistent_pointers.get(&identity) {
-                    self.settings.set_pointer(&self.devices, id, profile);
-                }
+            if kind == aurea_desktop_api::input::InputDeviceKind::Mouse
+                && let Some(profile) = self.persistent_pointers.get(&identity)
+            {
+                self.settings.set_pointer(&self.devices, id, profile);
             }
-            if kind == aurea_desktop_api::input::InputDeviceKind::Touchpad {
-                if let Some(profile) = self.persistent_touchpads.get(&identity) {
-                    self.settings.set_touchpad(&self.devices, id, profile);
-                }
+            if kind == aurea_desktop_api::input::InputDeviceKind::Touchpad
+                && let Some(profile) = self.persistent_touchpads.get(&identity)
+            {
+                self.settings.set_touchpad(&self.devices, id, profile);
             }
         }
         true
@@ -106,11 +106,11 @@ impl PointerManager {
 
         // Persist first: a failed write must not leave a runtime-only profile
         // that the caller mistakes for a durable preference.
-        if let Some(identity) = descriptor.persistent_id {
-            if let Err(error) = self.persistent_pointers.set(identity, settings) {
-                tracing::warn!(device_id = device.0, %error, "Could not persist pointer preferences; keeping previous settings");
-                return false;
-            }
+        if let Some(identity) = descriptor.persistent_id
+            && let Err(error) = self.persistent_pointers.set(identity, settings)
+        {
+            tracing::warn!(device_id = device.0, %error, "Could not persist pointer preferences; keeping previous settings");
+            return false;
         }
         self.settings.set_pointer(&self.devices, device, settings)
     }
@@ -135,11 +135,11 @@ impl PointerManager {
 
         // Persist first so disk errors cannot silently create a temporary-only
         // profile while reporting the request as accepted.
-        if let Some(identity) = descriptor.persistent_id {
-            if let Err(error) = self.persistent_touchpads.set(identity, settings) {
-                tracing::warn!(device_id = device.0, %error, "Could not persist touchpad preferences; keeping previous settings");
-                return false;
-            }
+        if let Some(identity) = descriptor.persistent_id
+            && let Err(error) = self.persistent_touchpads.set(identity, settings)
+        {
+            tracing::warn!(device_id = device.0, %error, "Could not persist touchpad preferences; keeping previous settings");
+            return false;
         }
         self.settings.set_touchpad(&self.devices, device, settings)
     }
