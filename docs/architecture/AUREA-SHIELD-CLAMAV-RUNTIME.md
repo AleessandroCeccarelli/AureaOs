@@ -336,11 +336,14 @@ The Flatpak attribution core now lives in
   parsing it. Metadata bytes are read through the opened descriptor, not by
   reopening a pathname. The same pinned deployment descriptor can open its
   fixed `files` child with `openat(O_DIRECTORY | O_NOFOLLOW)`; that child is
-  independently checked for root ownership and safe mode. This reader
-  deliberately does not resolve Flatpak's mutable `active` symlink: the
-  future libostree adapter must supply a descriptor for the actual deployment
-  checkout after verifying the deployment chain. User-scoped installations
-  are not accepted by this system-only reader.
+  independently checked for root ownership and safe mode. The
+  `SystemFlatpakDeployment` snapshot owns both descriptors and parsed
+  metadata, so the deployment and its files tree remain pinned to the same
+  opened directory object. This reader deliberately does not resolve Flatpak's
+  mutable `active` symlink: the future libostree adapter must supply a
+  descriptor for the actual deployment checkout after verifying the
+  deployment chain. User-scoped installations are not accepted by this
+  system-only reader.
 - OSTree provenance is now an explicit authorization gate. The source must
   return a `VerifiedFlatpakCommitSignature` only after libostree has
   cryptographically verified the exact deployment commit against the
