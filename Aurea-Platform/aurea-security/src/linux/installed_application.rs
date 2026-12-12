@@ -41,6 +41,10 @@ pub struct LinuxProcessApplicationEvidence {
     /// Raw, bounded /proc/PID/cgroup contents, retained for authoritative
     /// systemd-scope/Flatpak attribution by the catalog adapter.
     pub cgroup_membership: String,
+    /// Candidate systemd unit names parsed from cgroup path components.
+    /// These are hints only: the catalog must corroborate them with the
+    /// systemd manager's authoritative Unit.ControlGroup and ActiveState.
+    pub systemd_unit_candidates: Vec<String>,
     /// Inode number of /proc/PID/ns/mnt; identifies the process mount namespace.
     pub mount_namespace_inode: u64,
 }
@@ -119,6 +123,9 @@ impl LinuxInstalledUnixApplicationResolver {
             return Err(IdentityResolutionError::ApplicationNotInstalled);
         }
 
+        let systemd_unit_candidates = parse_systemd_unit_candidates(&cgroup_membership)
+            .ok_or(IdentityResolutionError::ApplicationNotInstalled)?;
+
         let namespace_metadata = fs::metadata(process_dir.join("ns/mnt"))
             .map_err(|_| IdentityResolutionError::ApplicationNotInstalled)?;
         let mount_namespace_inode = namespace_metadata.ino();
@@ -133,9 +140,43 @@ impl LinuxInstalledUnixApplicationResolver {
             process_start_time: credentials.process_start_time,
             executable,
             cgroup_membership,
+            systemd_unit_candidates,
             mount_namespace_inode,
         })
     }
+}
+
+const MAX_SYSTEMD_UNIT_CANDIDATES: usize = 16;
+const MAX_SYSTEMD_UNIT_NAME_BYTES: usize = 255;
+
+fn parse_systemd_unit_candidates(cgroup_membership: &str) -> Option<Vec<String>> {
+    let mut candidates = Vec::new();
+    for line in cgroup_membership.lines() {
+        let path = line.splitn(3, ':').nth(2)?;
+        for component in path.split('/').filter(|component| !component.is_empty()) {
+            let is_unit = component.ends_with(".scope") || component.ends_with(".service");
+            if !is_unit {
+                continue;
+            }
+            if component.len() > MAX_SYSTEMD_UNIT_NAME_BYTES
+                || component == ".scope"
+                || component == ".service"
+                || component.bytes().any(|byte| {
+                    !(byte.is_ascii_alphanumeric()
+                        || matches!(byte, b'_' | b'-' | b'.' | b'\\x5c'))
+                })
+            {
+                return None;
+            }
+            if !candidates.iter().any(|candidate| candidate == component) {
+                if candidates.len() >= MAX_SYSTEMD_UNIT_CANDIDATES {
+                    return None;
+                }
+                candidates.push(component.to_owned());
+            }
+        }
+    }
+    Some(candidates)
 }
 
 fn valid_cgroup_line(line: &str) -> bool {
