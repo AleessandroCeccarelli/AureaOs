@@ -79,10 +79,11 @@ impl ShieldIpcClient {
         let mut stream = self.connect()?;
         send_frame(&mut stream, BrokerOperation::RevokeObject, object.as_bytes())?;
         let response = read_response(&mut stream)?;
-        if response.len() != 1 {
-            return Err(io::Error::new(io::ErrorKind::InvalidData, "invalid revoke reply"));
+        match response.as_slice() {
+            [1] => Ok(()),
+            [0] => Err(io::Error::new(io::ErrorKind::NotFound, "Shield object was not registered")),
+            _ => Err(io::Error::new(io::ErrorKind::InvalidData, "invalid revoke reply")),
         }
-        Ok(())
     }
 }
 
