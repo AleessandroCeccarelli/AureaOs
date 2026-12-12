@@ -66,19 +66,17 @@ impl WindowManager {
             group.workspace == self.active_workspace
                 && &group.active == surface
                 && group.members.iter().any(|member| member == surface)
+        }) && let Some(next) = group.members.iter().find(|member| {
+            *member != surface
+                && self.toplevels.iter().any(|candidate| {
+                    candidate.surface.alive()
+                        && candidate.mapped
+                        && !candidate.minimized
+                        && candidate.workspace == group.workspace
+                        && candidate.surface.wl_surface() == *member
+                })
         }) {
-            if let Some(next) = group.members.iter().find(|member| {
-                *member != surface
-                    && self.toplevels.iter().any(|candidate| {
-                        candidate.surface.alive()
-                            && candidate.mapped
-                            && !candidate.minimized
-                            && candidate.workspace == group.workspace
-                            && candidate.surface.wl_surface() == *member
-                    })
-            }) {
-                group.active = next.clone();
-            }
+            group.active = next.clone();
         }
         true
     }
