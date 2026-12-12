@@ -221,8 +221,31 @@ pub(super) fn snap_assist_title_snapshot(
     } else {
         ([18, 24, 34], 184, 208)
     };
+    // Rounded title plates echo the floating Snap Layout cards. Transparent
+    // corners preserve the live desktop instead of producing hard rectangles.
+    const RADIUS: usize = 7;
+    let radius_squared = (RADIUS * RADIUS) as i64;
     for y in 0..HEIGHT {
         for x in 0..WIDTH {
+            let nearest_x = if x < RADIUS {
+                RADIUS
+            } else if x >= WIDTH - RADIUS {
+                WIDTH - RADIUS - 1
+            } else {
+                x
+            };
+            let nearest_y = if y < RADIUS {
+                RADIUS
+            } else if y >= HEIGHT - RADIUS {
+                HEIGHT - RADIUS - 1
+            } else {
+                y
+            };
+            let dx = x as i64 - nearest_x as i64;
+            let dy = y as i64 - nearest_y as i64;
+            if dx * dx + dy * dy > radius_squared {
+                continue;
+            }
             let alpha = if y < 1 || y + 1 == HEIGHT {
                 edge_alpha
             } else {
