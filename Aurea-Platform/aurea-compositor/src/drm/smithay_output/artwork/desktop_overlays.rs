@@ -116,8 +116,8 @@ impl SmithayDrmOutput {
             let preview_revision = snap_assist_preview_revision(candidate_id, *revision);
             let width = i32::try_from(thumbnail.width()).unwrap_or(THUMBNAIL_MAX_WIDTH as i32);
             let height = i32::try_from(thumbnail.height()).unwrap_or(THUMBNAIL_MAX_HEIGHT as i32);
-            let frame_width = width.saturating_add(8);
-            let frame_height = height.saturating_add(8);
+            let frame_width = width.saturating_add(16);
+            let frame_height = height.saturating_add(16);
             let theme_revision = match theme {
                 DesktopTheme::Light => 1_u64 << 61,
                 DesktopTheme::Dark => 0,
@@ -169,7 +169,7 @@ impl SmithayDrmOutput {
             );
             if let Some(element) = self.desktop_artwork_cache.render_element(
                 &frame_key,
-                (location.0 - 4.0 * scale, location.1 - 4.0 * scale),
+                (location.0 - 8.0 * scale, location.1 - 8.0 * scale),
                 (
                     (f64::from(frame_width) * scale).round().max(1.0) as i32,
                     (f64::from(frame_height) * scale).round().max(1.0) as i32,

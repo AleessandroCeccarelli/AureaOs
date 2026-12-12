@@ -373,33 +373,73 @@ pub(super) fn snap_assist_thumbnail_frame_snapshot(
 ) -> Result<ShmBufferSnapshot, String> {
     let width = usize::try_from(width).map_err(|_| "Snap Assist frame width is not representable")?;
     let height = usize::try_from(height).map_err(|_| "Snap Assist frame height is not representable")?;
-    if width == 0 || height == 0 || width > 512 || height > 256 {
+    if width < 16 || height < 16 || width > 512 || height > 256 {
         return Err("Snap Assist frame dimensions are outside the supported range".to_owned());
     }
     let surface = semantic_rgb(theme, SemanticColorRole::ElevatedSurface);
     let border = semantic_rgb(theme, SemanticColorRole::SubtleBorder);
     let highlight = semantic_rgb(theme, SemanticColorRole::PrimaryText);
     let mut pixels = vec![0_u8; width * height * 4];
-    let radius = 8_usize.min(width / 2).min(height / 2);
-    let radius_squared = (radius * radius) as i64;
-    for y in 0..height {
-        for x in 0..width {
-            let nearest_x = if x < radius { radius } else if x >= width - radius { width - radius - 1 } else { x };
-            let nearest_y = if y < radius { radius } else if y >= height - radius { height - radius - 1 } else { y };
+
+    // A soft, offset silhouette gives each preview separation from bright
+    // wallpaper without introducing a heavy opaque card.
+    let shadow_left = 2_usize;
+    let shadow_top = 3_usize;
+    let shadow_right = width.saturating_sub(2);
+    let shadow_bottom = height.saturating_sub(1);
+    let shadow_radius = 10_usize;
+    for y in shadow_top..shadow_bottom {
+        for x in shadow_left..shadow_right {
+            let nearest_x = if x < shadow_left + shadow_radius {
+                shadow_left + shadow_radius
+            } else if x >= shadow_right.saturating_sub(shadow_radius) {
+                shadow_right.saturating_sub(shadow_radius + 1)
+            } else {
+                x
+            };
+            let nearest_y = if y < shadow_top + shadow_radius {
+                shadow_top + shadow_radius
+            } else if y >= shadow_bottom.saturating_sub(shadow_radius) {
+                shadow_bottom.saturating_sub(shadow_radius + 1)
+            } else {
+                y
+            };
             let dx = x as i64 - nearest_x as i64;
             let dy = y as i64 - nearest_y as i64;
+            if dx * dx + dy * dy > (shadow_radius * shadow_radius) as i64 {
+                continue;
+            }
+            let distance_to_edge = (x - shadow_left)
+                .min(shadow_right - 1 - x)
+                .min(y - shadow_top)
+                .min(shadow_bottom - 1 - y);
+            let alpha = if distance_to_edge <= 1 { 54_u8 } else if distance_to_edge <= 3 { 34_u8 } else { 18_u8 };
+            let offset = (y * width + x) * 4;
+            pixels[offset..offset + 4].copy_from_slice(&[0, 0, 0, alpha]);
+        }
+    }
+
+    // The visible plate is inset from the shadow and keeps the shared theme
+    // surface, subtle border and restrained Fluent top reflection.
+    let inset = 4_usize;
+    let plate_width = width - inset * 2;
+    let plate_height = height - inset * 2;
+    let radius = 8_usize.min(plate_width / 2).min(plate_height / 2);
+    let radius_squared = (radius * radius) as i64;
+    for local_y in 0..plate_height {
+        for local_x in 0..plate_width {
+            let nearest_x = if local_x < radius { radius } else if local_x >= plate_width - radius { plate_width - radius - 1 } else { local_x };
+            let nearest_y = if local_y < radius { radius } else if local_y >= plate_height - radius { plate_height - radius - 1 } else { local_y };
+            let dx = local_x as i64 - nearest_x as i64;
+            let dy = local_y as i64 - nearest_y as i64;
             if dx * dx + dy * dy > radius_squared {
                 continue;
             }
-            let edge = x < 2 || y < 2 || x + 2 >= width || y + 2 >= height;
-            let top_glint = y == 2 && x >= radius && x + radius < width;
-            let color = if top_glint {
-                highlight
-            } else if edge {
-                border
-            } else {
-                surface
-            };
+            let x = local_x + inset;
+            let y = local_y + inset;
+            let edge = local_x < 2 || local_y < 2 || local_x + 2 >= plate_width || local_y + 2 >= plate_height;
+            let top_glint = local_y == 2 && local_x >= radius && local_x + radius < plate_width;
+            let color = if top_glint { highlight } else if edge { border } else { surface };
             let alpha = if top_glint { 112_u8 } else if edge { 216_u8 } else { 232_u8 };
             let offset = (y * width + x) * 4;
             pixels[offset..offset + 4].copy_from_slice(&[
