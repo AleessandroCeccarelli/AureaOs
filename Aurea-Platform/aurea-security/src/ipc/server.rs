@@ -1,0 +1,240 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Shield Unix IPC server
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Bounded Unix-stream server for the private Shield broker.
+//!
+//! Every accepted connection is authenticated with SO_PEERCRED. Registration
+//! requires exactly one SCM_RIGHTS descriptor; client-supplied paths and
+//! identity fields are never parsed. The socket is intended to be created
+//! inside the broker-owned runtime directory with restrictive permissions.
+
+use std::{
+    io::{self, Read, Write},
+    os::{
+        fd::{AsRawFd, FromRawFd, OwnedFd, RawFd},
+        unix::net::{UnixListener, UnixStream},
+    },
+    path::Path,
+    sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    },
+    thread,
+    time::Duration,
+};
+
+use nix::sys::socket::{ControlMessageOwned, MsgFlags, recvmsg};
+
+use crate::{ScanPeerIdentity, ScanVerdict};
+
+use super::{
+    ShieldScanBroker,
+    protocol::{
+        BROKER_HEADER_BYTES, BROKER_MAX_PAYLOAD_BYTES, BrokerOperation,
+        decode_header, encode_handle_response,
+    },
+};
+
+const MAX_CONNECTIONS: usize = 32;
+const SOCKET_READ_TIMEOUT: Duration = Duration::from_secs(10);
+const SOCKET_WRITE_TIMEOUT: Duration = Duration::from_secs(10);
+const DESCRIPTOR_MARKER: u8 = 0xD1;
+const RESPONSE_OK: u8 = 0;
+const RESPONSE_REJECTED: u8 = 1;
+const RESPONSE_FAILED: u8 = 2;
+
+/// Long-running local server. Constructed only by the trusted Shield service.
+pub struct ShieldIpcServer {
+    listener: UnixListener,
+    broker: Arc<ShieldScanBroker>,
+    active_connections: Arc<AtomicUsize>,
+}
+
+impl ShieldIpcServer {
+    /// Binds a private socket. The caller must provide a broker-owned directory
+    /// and arrange its owner/group/mode before allowing clients to connect.
+    pub fn bind(path: impl AsRef<Path>, broker: Arc<ShieldScanBroker>) -> io::Result<Self> {
+        let listener = UnixListener::bind(path)?;
+        Ok(Self {
+            listener,
+            broker,
+            active_connections: Arc::new(AtomicUsize::new(0)),
+        })
+    }
+
+    /// Accepts clients until the listener is closed or an unrecoverable error occurs.
+    /// Excess connections are rejected instead of creating unbounded threads.
+    pub fn serve(&self) -> io::Result<()> {
+        loop {
+            match self.listener.accept() {
+                Ok((stream, _)) => {
+                    let current = self.active_connections.fetch_add(1, Ordering::AcqRel);
+                    if current >= MAX_CONNECTIONS {
+                        self.active_connections.fetch_sub(1, Ordering::AcqRel);
+                        drop(stream);
+                        continue;
+                    }
+                    let broker = Arc::clone(&self.broker);
+                    let active = Arc::clone(&self.active_connections);
+                    if let Err(error) = thread::Builder::new()
+                        .name("aurea-shield-ipc-client".to_owned())
+                        .spawn(move || {
+                            let _guard = ConnectionGuard(active);
+                            let _ = handle_connection(stream, broker);
+                        })
+                    {
+                        self.active_connections.fetch_sub(1, Ordering::AcqRel);
+                        return Err(error);
+                    }
+                }
+                Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+                Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
+                    thread::sleep(Duration::from_millis(25));
+                }
+                Err(error) => return Err(error),
+            }
+        }
+    }
+}
+
+struct ConnectionGuard(Arc<AtomicUsize>);
+
+impl Drop for ConnectionGuard {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::AcqRel);
+    }
+}
+
+fn handle_connection(mut stream: UnixStream, broker: Arc<ShieldScanBroker>) -> io::Result<()> {
+    stream.set_read_timeout(Some(SOCKET_READ_TIMEOUT))?;
+    stream.set_write_timeout(Some(SOCKET_WRITE_TIMEOUT))?;
+    let peer = ScanPeerIdentity::from_unix_stream(&stream)?;
+
+    loop {
+        let mut header = [0_u8; BROKER_HEADER_BYTES];
+        match stream.read_exact(&mut header) {
+            Ok(()) => {}
+            Err(error)
+                if error.kind() == io::ErrorKind::UnexpectedEof
+                    || error.kind() == io::ErrorKind::ConnectionReset =>
+            {
+                return Ok(());
+            }
+            Err(error) => return Err(error),
+        }
+
+        let (operation, payload_len) = match decode_header(&header) {
+            Ok(decoded) => decoded,
+            Err(_) => {
+                write_response(&mut stream, RESPONSE_REJECTED, &[])?;
+                return Ok(());
+            }
+        };
+        if payload_len > BROKER_MAX_PAYLOAD_BYTES {
+            write_response(&mut stream, RESPONSE_REJECTED, &[])?;
+            return Ok(());
+        }
+
+        let mut payload = vec![0_u8; payload_len];
+        stream.read_exact(&mut payload)?;
+
+        match operation {
+            BrokerOperation::RegisterObject => {
+                if payload_len != 0 {
+                    write_response(&mut stream, RESPONSE_REJECTED, &[])?;
+                    continue;
+                }
+                let descriptor = match receive_descriptor(stream.as_raw_fd()) {
+                    Ok(descriptor) => descriptor,
+                    Err(_) => {
+                        write_response(&mut stream, RESPONSE_REJECTED, &[])?;
+                        continue;
+                    }
+                };
+                match broker.register_object(peer, descriptor) {
+                    Ok(handle) => write_response(
+                        &mut stream,
+                        RESPONSE_OK,
+                        &encode_handle_response(
+                            aurea_desktop_api::security::ScanObjectHandle::new(handle)
+                                .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "invalid broker handle"))?,
+                        ),
+                    )?,
+                    Err(_) => write_response(&mut stream, RESPONSE_FAILED, &[])?,
+                }
+            }
+            BrokerOperation::ScanObject => match broker.submit_scan(peer, &payload) {
+                Ok(ticket) => match ticket.wait() {
+                    Ok(result) => {
+                        let mut response = Vec::with_capacity(1 + 128);
+                        match result.verdict() {
+                            ScanVerdict::Clean => response.push(0),
+                            ScanVerdict::ThreatDetected { signature_id } => {
+                                response.push(1);
+                                let signature = signature_id.as_str().as_bytes();
+                                response.push(signature.len() as u8);
+                                response.extend_from_slice(signature);
+                            }
+                            ScanVerdict::Incomplete { reason } => {
+                                response.push(2);
+                                response.push(*reason as u8);
+                            }
+                        }
+                        write_response(&mut stream, RESPONSE_OK, &response)?;
+                    }
+                    Err(_) => write_response(&mut stream, RESPONSE_FAILED, &[])?,
+                },
+                Err(_) => write_response(&mut stream, RESPONSE_REJECTED, &[])?,
+            },
+            BrokerOperation::RevokeObject => match broker.revoke_object(peer, &payload) {
+                Ok(revoked) => write_response(&mut stream, RESPONSE_OK, &[u8::from(revoked)])?,
+                Err(_) => write_response(&mut stream, RESPONSE_REJECTED, &[])?,
+            },
+        }
+    }
+}
+
+fn receive_descriptor(socket: RawFd) -> io::Result<OwnedFd> {
+    let mut marker = [0_u8; 1];
+    let mut iov = [io::IoSliceMut::new(&mut marker)];
+    let mut control = nix::cmsg_space!([RawFd; 2]);
+    let message = recvmsg::<()>(socket, &mut iov, Some(&mut control), MsgFlags::empty())
+        .map_err(errno_to_io)?;
+    if message.bytes != 1 || marker[0] != DESCRIPTOR_MARKER {
+        return Err(io::Error::new(io::ErrorKind::InvalidData, "invalid descriptor marker"));
+    }
+
+    let mut received = Vec::new();
+    for control_message in message.cmsgs() {
+        if let ControlMessageOwned::ScmRights(descriptors) = control_message {
+            received.extend(descriptors);
+        }
+    }
+    if received.len() != 1 {
+        for descriptor in received {
+            // SAFETY: recvmsg transferred ownership of each returned descriptor.
+            unsafe { drop(OwnedFd::from_raw_fd(descriptor)); }
+        }
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "registration requires exactly one passed descriptor",
+        ));
+    }
+    // SAFETY: the single descriptor was transferred to this process by SCM_RIGHTS.
+    Ok(unsafe { OwnedFd::from_raw_fd(received[0]) })
+}
+
+fn write_response(stream: &mut UnixStream, status: u8, payload: &[u8]) -> io::Result<()> {
+    if payload.len() > u16::MAX as usize {
+        return Err(io::Error::new(io::ErrorKind::InvalidData, "response too large"));
+    }
+    stream.write_all(&[status])?;
+    stream.write_all(&(payload.len() as u16).to_be_bytes())?;
+    stream.write_all(payload)
+}
+
+fn errno_to_io(error: nix::errno::Errno) -> io::Error {
+    io::Error::from_raw_os_error(error as i32)
+}
