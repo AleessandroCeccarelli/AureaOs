@@ -216,17 +216,17 @@ pub(super) fn snap_assist_title_snapshot(
     const WIDTH: usize = 320;
     const HEIGHT: usize = 36;
     let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
-    let (background, edge_alpha) = if selected {
-        ([20, 72, 116], 248)
+    let (background, fill_alpha, edge_alpha) = if selected {
+        ([20, 72, 116], 232, 248)
     } else {
-        ([18, 24, 34], 184)
+        ([18, 24, 34], 184, 208)
     };
     for y in 0..HEIGHT {
         for x in 0..WIDTH {
             let alpha = if y < 1 || y + 1 == HEIGHT {
                 edge_alpha
             } else {
-                background[0] as u8
+                fill_alpha
             };
             let offset = (y * WIDTH + x) * 4;
             pixels[offset..offset + 4].copy_from_slice(&[
