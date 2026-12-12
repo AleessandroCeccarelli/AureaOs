@@ -104,7 +104,7 @@ impl AuthenticatedCallerResolver {
 
         let credentials = self.credentials.credentials_for_sender(message_sender)?;
 
-        if credentials.process_id == 0 {
+        if credentials.process_id == 0 || credentials.process_start_time == 0 {
             return Err(IdentityResolutionError::ProcessExited);
         }
 
@@ -136,6 +136,9 @@ pub struct UnixPeerCredentials {
     pub process_id: u32,
     pub user_id: u32,
     pub group_id: u32,
+    /// Kernel procfs start-time value (clock ticks since boot), captured
+    /// from a stable process snapshot before application/session resolution.
+    pub process_start_time: u64,
 }
 
 /// Resolves the active AureaOS login session for a kernel-authenticated peer.
