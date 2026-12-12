@@ -246,17 +246,17 @@ impl GlesWindowChromeCache {
                     self.titles.insert(cache_key.clone(), texture);
                 }
                 let title_width = window.size.w.saturating_sub(170).clamp(0, 320);
-                if title_width > 0 {
-                    if let Some(texture) = self.titles.get(&cache_key) {
-                        elements.push(TextureRenderElement::from_texture_buffer(
-                            (f64::from(x + 16), f64::from(y)),
-                            texture,
-                            Some(1.0),
-                            None,
-                            Some((title_width, height).into()),
-                            Kind::Unspecified,
-                        ));
-                    }
+                if title_width > 0
+                    && let Some(texture) = self.titles.get(&cache_key)
+                {
+                    elements.push(TextureRenderElement::from_texture_buffer(
+                        (f64::from(x + 16), f64::from(y)),
+                        texture,
+                        Some(1.0),
+                        None,
+                        Some((title_width, height).into()),
+                        Kind::Unspecified,
+                    ));
                 }
             }
 
