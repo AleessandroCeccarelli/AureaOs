@@ -364,6 +364,14 @@ The Flatpak attribution core now lives in
   that same checksum. Absolute, nested, suffixed or mismatching targets are
   rejected. The caller must still securely traverse and authenticate the
   parent app/architecture/branch directory; no untrusted pathname is accepted.
+- The process mount correlation path now rejects duplicate mount IDs and
+  ambiguous stacked mounts at `/app`; it requires a single nonzero mount ID
+  and parent ID before asking the trusted deployment source to corroborate
+  provenance. `VerifiedSystemFlatpakDeployment::matches_application_mount_device`
+  compares the kernel-reported major/minor device pair with the pinned
+  deployment `files` descriptor. Device equality is necessary but not
+  sufficient: the source must still prove the mount-root relationship in the
+  process mount namespace.
 - `FlatpakInstalledApplicationCatalog` adapts a trusted deployment source
   to `TrustedInstalledApplicationCatalog`. It returns the verified Flatpak
   application ID with an empty capability declaration. Flatpak metadata does
