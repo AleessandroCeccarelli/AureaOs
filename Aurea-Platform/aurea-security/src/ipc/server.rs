@@ -220,13 +220,6 @@ fn receive_descriptor(socket: RawFd) -> io::Result<OwnedFd> {
     let mut control = nix::cmsg_space!([RawFd; 2]);
     let message = recvmsg::<()>(socket, &mut iov, Some(&mut control), MsgFlags::empty())
         .map_err(errno_to_io)?;
-    if message.flags.contains(MsgFlags::MSG_CTRUNC)
-        || message.flags.contains(MsgFlags::MSG_TRUNC)
-        || message.bytes != 1
-        || marker[0] != DESCRIPTOR_MARKER
-    {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "invalid descriptor marker"));
-    }
 
     let mut received = Vec::new();
     for control_message in message.cmsgs() {
@@ -234,16 +227,24 @@ fn receive_descriptor(socket: RawFd) -> io::Result<OwnedFd> {
             received.extend(descriptors);
         }
     }
-    if received.len() != 1 {
+
+    let valid_message = !message.flags.contains(MsgFlags::MSG_CTRUNC)
+        && !message.flags.contains(MsgFlags::MSG_TRUNC)
+        && message.bytes == 1
+        && marker[0] == DESCRIPTOR_MARKER
+        && received.len() == 1;
+
+    if !valid_message {
         for descriptor in received {
             // SAFETY: recvmsg transferred ownership of each returned descriptor.
             unsafe { drop(OwnedFd::from_raw_fd(descriptor)); }
         }
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
-            "registration requires exactly one passed descriptor",
+            "registration requires one valid marker and exactly one descriptor",
         ));
     }
+
     // SAFETY: the single descriptor was transferred to this process by SCM_RIGHTS.
     Ok(unsafe { OwnedFd::from_raw_fd(received[0]) })
 }
