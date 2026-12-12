@@ -160,6 +160,106 @@ fn valid_command(value: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'+' | b'-'))
 }
 
+
+/// Signature mechanism accepted from the OSTree verification backend.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FlatpakSignatureMechanism {
+    Gpg,
+    Ed25519,
+}
+
+/// Evidence returned only after libostree has cryptographically verified the
+/// exact deployed commit against the configured keyring for its remote.
+/// Fields are private so callers cannot manufacture verified evidence.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct VerifiedFlatpakCommitSignature {
+    commit: String,
+    remote_name: String,
+    signer_fingerprint: String,
+    mechanism: FlatpakSignatureMechanism,
+}
+
+impl VerifiedFlatpakCommitSignature {
+    /// Internal constructor for the libostree adapter, after successful
+    /// ostree_repo_verify_commit[_for_remote] or signature-engine verification.
+    pub(super) fn from_verified_backend(
+        commit: String,
+        remote_name: String,
+        signer_fingerprint: String,
+        mechanism: FlatpakSignatureMechanism,
+    ) -> Option<Self> {
+        if commit.len() != 64
+            || !commit.bytes().all(|byte| byte.is_ascii_hexdigit())
+            || remote_name.is_empty()
+            || remote_name.len() > 128
+            || !remote_name.bytes().all(|byte| {
+                byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-')
+            })
+            || signer_fingerprint.len() < 32
+            || signer_fingerprint.len() > 128
+            || !signer_fingerprint.bytes().all(|byte| byte.is_ascii_hexdigit())
+        {
+            return None;
+        }
+        Some(Self {
+            commit: commit.to_ascii_lowercase(),
+            remote_name,
+            signer_fingerprint: signer_fingerprint.to_ascii_uppercase(),
+            mechanism,
+        })
+    }
+}
+
+/// Explicit allow-list for Flatpak remotes and signing-key fingerprints.
+/// An empty list denies every deployment. There is deliberately no wildcard.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct FlatpakOriginPolicy {
+    approved_remotes: std::collections::BTreeSet<String>,
+    approved_signer_fingerprints: std::collections::BTreeSet<String>,
+}
+
+impl FlatpakOriginPolicy {
+    pub fn new(
+        approved_remotes: impl IntoIterator<Item = String>,
+        approved_signer_fingerprints: impl IntoIterator<Item = String>,
+    ) -> Option<Self> {
+        let remotes: std::collections::BTreeSet<String> = approved_remotes.into_iter().collect();
+        let fingerprints: std::collections::BTreeSet<String> = approved_signer_fingerprints
+            .into_iter()
+            .map(|fingerprint| fingerprint.to_ascii_uppercase())
+            .collect();
+        if remotes.is_empty()
+            || fingerprints.is_empty()
+            || remotes.iter().any(|remote| {
+                remote.is_empty()
+                    || remote.len() > 128
+                    || !remote.bytes().all(|byte| {
+                        byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-')
+                    })
+            })
+            || fingerprints.iter().any(|fingerprint| {
+                fingerprint.len() < 32
+                    || fingerprint.len() > 128
+                    || !fingerprint.bytes().all(|byte| byte.is_ascii_hexdigit())
+            })
+        {
+            return None;
+        }
+        Some(Self {
+            approved_remotes: remotes,
+            approved_signer_fingerprints: fingerprints,
+        })
+    }
+
+    fn accepts(&self, signature: &VerifiedFlatpakCommitSignature, expected_commit: &str) -> bool {
+        signature.commit == expected_commit.to_ascii_lowercase()
+            && self.approved_remotes.contains(&signature.remote_name)
+            && self
+                .approved_signer_fingerprints
+                .contains(&signature.signer_fingerprint)
+    }
+}
+
 /// Installation scope recorded by the trusted Flatpak filesystem adapter.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FlatpakInstallationScope {
@@ -294,16 +394,28 @@ pub trait TrustedFlatpakDeploymentSource: Send + Sync {
         evidence: &LinuxProcessApplicationEvidence,
         app_mount: &LinuxMountInfoEntry,
     ) -> bool;
+
+    /// Must invoke libostree's cryptographic verifier for the exact commit
+    /// and configured remote keyring. Reading an origin string or checking
+    /// that a key file exists is not signature verification.
+    fn verify_commit_signature(
+        &self,
+        deployment: &TrustedFlatpakDeployment,
+    ) -> std::io::Result<Option<VerifiedFlatpakCommitSignature>>;
 }
 
 /// Coordinates trusted deployment enumeration with live process evidence.
 pub struct FlatpakDeploymentResolver {
     source: Box<dyn TrustedFlatpakDeploymentSource>,
+    origin_policy: FlatpakOriginPolicy,
 }
 
 impl FlatpakDeploymentResolver {
-    pub fn new(source: Box<dyn TrustedFlatpakDeploymentSource>) -> Self {
-        Self { source }
+    pub fn new(
+        source: Box<dyn TrustedFlatpakDeploymentSource>,
+        origin_policy: FlatpakOriginPolicy,
+    ) -> Self {
+        Self { source, origin_policy }
     }
 
     pub fn resolve(
@@ -338,17 +450,32 @@ impl FlatpakDeploymentResolver {
                 )
             })?;
 
-        let mut matches = deployments.iter().filter_map(|deployment| {
-            let verified = verify_flatpak_deployment(deployment, evidence, session_user_id, units)?;
-            self.source
+        let mut verified_matches = Vec::new();
+        for deployment in &deployments {
+            let Some(verified) =
+                verify_flatpak_deployment(deployment, evidence, session_user_id, units)
+            else {
+                continue;
+            };
+            if !self
+                .source
                 .verifies_application_mount(deployment, evidence, app_mount)
-                .then_some(verified)
-        });
-        let matched = matches.next();
-        if matches.next().is_some() {
-            return Ok(None);
+            {
+                continue;
+            }
+            let signature = self.source.verify_commit_signature(deployment)?;
+            let Some(signature) = signature else {
+                continue;
+            };
+            if !self.origin_policy.accepts(&signature, &deployment.commit) {
+                continue;
+            }
+            verified_matches.push(verified);
+            if verified_matches.len() > 1 {
+                return Ok(None);
+            }
         }
-        Ok(matched)
+        Ok(verified_matches.pop())
     }
 }
 
@@ -363,9 +490,12 @@ pub struct FlatpakInstalledApplicationCatalog {
 }
 
 impl FlatpakInstalledApplicationCatalog {
-    pub fn new(source: Box<dyn TrustedFlatpakDeploymentSource>) -> Self {
+    pub fn new(
+        source: Box<dyn TrustedFlatpakDeploymentSource>,
+        origin_policy: FlatpakOriginPolicy,
+    ) -> Self {
         Self {
-            resolver: FlatpakDeploymentResolver::new(source),
+            resolver: FlatpakDeploymentResolver::new(source, origin_policy),
         }
     }
 }
