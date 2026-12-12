@@ -168,3 +168,18 @@ The unit definitions are an initial packaged baseline, not a production approval
 
 
 The service units are packaged but not enabled, no RPM has been installed on the host, and no production scanning/update path is claimed to exist.
+
+
+## 11. Private broker socket transport
+
+The trusted IPC transport is implemented in `Aurea-Platform/aurea-security/src/ipc/server.rs`.
+
+- The broker binds a Unix stream socket and sets its mode to `0660`; the parent runtime directory is expected to be pre-created by systemd-tmpfiles with the restricted `_aurea-shield-ipc` group.
+- Every accepted connection obtains PID, UID and GID from kernel `SO_PEERCRED`. No identity field exists in the wire protocol.
+- The server caps concurrent connection workers at 32 and applies bounded read/write timeouts.
+- Registration frames carry no pathname or payload. The client transfers exactly one already-open descriptor using `SCM_RIGHTS`, preceded by a dedicated marker byte. The server rejects truncated ancillary data and closes every received descriptor on malformed frames.
+- The registry independently verifies that the descriptor is read-only and references a regular file, then binds the resulting opaque handle to the exact peer credentials.
+- Scan requests carry only an opaque handle, trigger and work class. Resource budgets and request identifiers are selected by the trusted broker.
+- Responses distinguish clean, threat and incomplete results; incomplete outcomes are never converted into clean.
+
+The socket server is a transport component, not yet a complete daemon. A production service entry point must construct the storage backend, settings/controller, coordinator, object registry, broker policy and systemd lifecycle adapter, then supervise listener shutdown and service restart. The current ClamD systemd adapter is not yet wired to this server. Client-side protocol documentation and a stable public application API are also still required.
