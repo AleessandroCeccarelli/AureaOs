@@ -335,14 +335,45 @@ impl WindowMoveGrab {
             .window_management()
             .snapshot()
             .snap_enabled;
+
+        // The Snap Bar extends well below the top-edge activation band. Keep
+        // the top snap target alive while the pointer traverses its floating
+        // panel, otherwise the lower row disappears before it can be selected.
+        let bar_layout = snap_enabled
+            .then_some(output)
+            .flatten()
+            .and_then(|bounds| {
+                crate::tiling::snap_bar::SnapBarLayout::centered_at_top(bounds, 24, 12)
+                    .map(|bar| (bounds, bar))
+            });
+        let pointer_over_bar = bar_layout.as_ref().is_some_and(|(_, bar)| {
+            let right = bar.bounds.x.saturating_add(bar.bounds.width);
+            let bottom = bar.bounds.y.saturating_add(bar.bounds.height);
+            location.x >= f64::from(bar.bounds.x)
+                && location.x < f64::from(right)
+                && location.y >= f64::from(bar.bounds.y)
+                && location.y < f64::from(bottom)
+        });
+        let snap = snap.or_else(|| {
+            pointer_over_bar
+                .then(|| {
+                    let (bounds, _) = bar_layout.as_ref()?;
+                    crate::tiling::drag::preview_at(
+                        (
+                            f64::from(bounds.x) + f64::from(bounds.width) / 2.0,
+                            f64::from(bounds.y) + 1.0,
+                        ),
+                        *bounds,
+                        gap,
+                    )
+                })
+                .flatten()
+        });
         self.snap_preview = snap_enabled.then_some(snap).flatten();
         self.snap_bar = self
             .snap_preview
             .filter(|preview| preview.target == SnapTarget::Top)
-            .and(output)
-            .and_then(|bounds| {
-                crate::tiling::snap_bar::SnapBarLayout::centered_at_top(bounds, 24, 12)
-            });
+            .and_then(|_| bar_layout.map(|(_, bar)| bar));
         self.selected_snap_preset = self
             .snap_bar
             .as_ref()
