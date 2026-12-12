@@ -245,16 +245,14 @@ impl AuditEventCorrelator {
                 .map(|(key, _)| key.clone())
             && let Some(oldest) = self.pending.remove(&oldest_key)
         {
-                    self.pending_record_count = self
-                        .pending_record_count
-                        .saturating_sub(oldest.records.len());
-                    emitted.push(AuditEvent {
-                        key: oldest_key,
-                        records: oldest.records,
-                        state: AuditEventState::CapacityEvicted,
-                    });
-                }
-            }
+            self.pending_record_count = self
+                .pending_record_count
+                .saturating_sub(oldest.records.len());
+            emitted.push(AuditEvent {
+                key: oldest_key,
+                records: oldest.records,
+                state: AuditEventState::CapacityEvicted,
+            });
         }
 
         if self
