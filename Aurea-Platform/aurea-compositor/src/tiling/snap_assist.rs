@@ -32,10 +32,7 @@ pub fn candidate_card_layout(output: TileRect, count: usize) -> Vec<TileRect> {
         return Vec::new();
     }
     let stride = CANDIDATE_CARD_WIDTH.saturating_add(CANDIDATE_CARD_GAP);
-    let available_width = output.width.saturating_sub(32).max(CANDIDATE_CARD_WIDTH);
-    let columns = (((available_width.saturating_add(CANDIDATE_CARD_GAP)) / stride)
-        .max(1) as usize)
-        .min(count);
+    let columns = candidate_card_columns(output, count);
     let rows = count.div_ceil(columns);
     let total_width = (columns as i32)
         .saturating_mul(CANDIDATE_CARD_WIDTH)
@@ -61,6 +58,17 @@ pub fn candidate_card_layout(output: TileRect, count: usize) -> Vec<TileRect> {
             }
         })
         .collect()
+}
+
+/// Number of columns used by the visible candidate-card grid.
+pub fn candidate_card_columns(output: TileRect, count: usize) -> usize {
+    if output.width <= 0 || count == 0 {
+        return 0;
+    }
+    let stride = CANDIDATE_CARD_WIDTH.saturating_add(CANDIDATE_CARD_GAP);
+    let available_width = output.width.saturating_sub(32).max(CANDIDATE_CARD_WIDTH);
+    (((available_width.saturating_add(CANDIDATE_CARD_GAP) / stride).max(1)) as usize)
+        .min(count)
 }
 
 /// A visible window that can be offered for an unused Snap zone.
@@ -152,6 +160,32 @@ impl SnapAssistSelection {
     /// Moves focus through candidate windows, wrapping at either end.
     pub fn move_window(&mut self, delta: isize, offer: &SnapAssistOffer) -> bool {
         move_index(&mut self.window_index, delta, offer.windows.len())
+    }
+
+    /// Moves candidate focus vertically through the same columns shown on screen.
+    /// A short final row clamps to its last real card instead of selecting a
+    /// nonexistent grid cell or wrapping to an unrelated candidate.
+    pub fn move_window_vertical(
+        &mut self,
+        delta: isize,
+        columns: usize,
+        offer: &SnapAssistOffer,
+    ) -> bool {
+        let length = offer.windows.len();
+        if length == 0 || columns == 0 || delta == 0 {
+            return false;
+        }
+        let current = self.window_index.min(length - 1);
+        let row = current / columns;
+        let column = current % columns;
+        let rows = length.div_ceil(columns);
+        let target_row = (row as isize + delta).clamp(0, rows.saturating_sub(1) as isize) as usize;
+        let row_start = target_row.saturating_mul(columns);
+        let row_end = row_start.saturating_add(columns).min(length);
+        let target = row_start.saturating_add(column).min(row_end.saturating_sub(1));
+        let changed = target != self.window_index;
+        self.window_index = target;
+        changed
     }
 
     /// Selects a zone by index when it belongs to the current offer.
@@ -411,6 +445,23 @@ mod tests {
         assert_eq!(selection.placement(&offer), Some(("second", zones[3])));
         assert!(!selection.move_window(2, &offer));
         assert_eq!(selection.window_index(), 1);
+    }
+
+    #[test]
+    fn vertical_candidate_navigation_tracks_grid_columns_and_clamps_short_rows() {
+        let offer = SnapAssistOffer {
+            zones: SnapLayoutPreset::TwoColumns.zones(output(), 8).unwrap(),
+            windows: (0..7).map(|index| format!("candidate-{index}")).collect(),
+        };
+        let mut selection = SnapAssistSelection::first(&offer).unwrap();
+        assert!(selection.move_window_vertical(1, 3, &offer));
+        assert_eq!(selection.window_index(), 3);
+        assert!(selection.move_window_vertical(1, 3, &offer));
+        assert_eq!(selection.window_index(), 6);
+        assert!(!selection.move_window_vertical(1, 3, &offer));
+        assert_eq!(selection.window_index(), 6);
+        assert!(selection.move_window_vertical(-1, 3, &offer));
+        assert_eq!(selection.window_index(), 3);
     }
 
     #[test]
