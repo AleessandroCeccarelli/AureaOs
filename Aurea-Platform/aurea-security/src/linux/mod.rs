@@ -10,6 +10,7 @@ mod process_identity;
 
 pub use audit::{
     AUDIT_READLOG_GROUP, AuditIngestionBatch, AuditNetlinkMessage, AuditRecordError,
+    AuditRecordKind,
     LinuxAuditIngestor, LinuxAuditIngestorError, LinuxAuditSource, LinuxAuditSourceError,
     MAX_AUDIT_DATAGRAM_BYTES, parse_audit_datagram,
 };
