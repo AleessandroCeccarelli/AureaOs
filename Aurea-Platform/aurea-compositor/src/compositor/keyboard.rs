@@ -416,6 +416,10 @@ impl AureaCompositor {
                                 let _ = compositor.desktop_interactions.send(
                                     aurea_desktop_api::desktop_interaction::DesktopInteraction::DismissActivePanel,
                                 );
+                                compositor.request_all_output_frames();
+                            }
+                            0xff0d | 0xff8d | 0x20 => {
+                                compositor.apply_snap_layout_selection();
                             }
                             0xff51 => {
                                 compositor.snap_layout_selected_index =
