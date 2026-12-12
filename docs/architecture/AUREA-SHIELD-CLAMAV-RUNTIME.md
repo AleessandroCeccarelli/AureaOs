@@ -327,6 +327,14 @@ The Flatpak attribution core now lives in
   `verifies_application_mount` and corroborate the `/app` mount against the
   exact deployment using trusted mount and OSTree/filesystem evidence.
   Missing or ambiguous corroboration denies attribution.
+- OSTree provenance is now an explicit authorization gate. The source must
+  return a `VerifiedFlatpakCommitSignature` only after libostree has
+  cryptographically verified the exact deployment commit against the
+  configured remote keyring. Aurea Shield then checks the returned commit,
+  remote name and signer fingerprint against a non-empty
+  `FlatpakOriginPolicy`. No wildcard remote or signer is accepted, and a
+  missing signature or unapproved signer denies attribution. Merely reading
+  Flatpak's origin metadata or finding a key file is not sufficient.
 - `FlatpakInstalledApplicationCatalog` adapts a trusted deployment source
   to `TrustedInstalledApplicationCatalog`. It returns the verified Flatpak
   application ID with an empty capability declaration. Flatpak metadata does
@@ -334,11 +342,13 @@ The Flatpak attribution core now lives in
   installation manifest and the normal PermissionBroker grant check.
 
 This is an attribution core plus a privileged-source contract, not yet a
-complete Fedora Flatpak provenance backend. In particular, no implementation
-currently verifies OSTree commit signatures/origin policy or performs
-descriptor-relative, no-symlink traversal of system and per-user Flatpak
-installations. Until those checks are implemented and reviewed, this catalog
-must not be enabled for production authorization.
+complete Fedora Flatpak provenance backend. The interfaces now require
+cryptographic commit-verification evidence and an explicit remote/fingerprint
+allow-list, but no concrete libostree-backed source currently produces that
+evidence. Descriptor-relative, no-symlink traversal of system and per-user
+Flatpak installations is also still missing. Until a concrete backend
+implements these contracts and is reviewed on Fedora 45, this catalog must
+not be enabled for production authorization.
 
 The catalog design must satisfy all of the following:
 
