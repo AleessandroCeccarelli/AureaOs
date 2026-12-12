@@ -117,15 +117,15 @@ impl GlesDragPreviewCache {
             if let Some(top) = TileRect::new(rect.x, rect.y, rect.width, border.min(rect.height)) {
                 append_rect(top, bright);
             }
-            if rect.height > border {
-                if let Some(bottom) = TileRect::new(
+            if rect.height > border
+                && let Some(bottom) = TileRect::new(
                     rect.x,
                     rect.y.saturating_add(rect.height - border),
                     rect.width,
                     border,
-                ) {
-                    append_rect(bottom, bright);
-                }
+                )
+            {
+                append_rect(bottom, bright);
             }
             if let Some(left) = TileRect::new(rect.x, rect.y, border.min(rect.width), rect.height) {
                 append_rect(left, bright);
@@ -158,11 +158,10 @@ impl GlesDragPreviewCache {
                     card.rect.y.saturating_add(14),
                     card.rect.width.saturating_sub(36),
                     card.rect.height.saturating_sub(28),
-                ) {
-                    if let Some(zones) = card.preset.zones(inset, 4) {
-                        for zone in zones {
-                            append_rect(zone, if active { 0.88 } else { 0.66 });
-                        }
+                ) && let Some(zones) = card.preset.zones(inset, 4)
+                {
+                    for zone in zones {
+                        append_rect(zone, if active { 0.88 } else { 0.66 });
                     }
                 }
 
