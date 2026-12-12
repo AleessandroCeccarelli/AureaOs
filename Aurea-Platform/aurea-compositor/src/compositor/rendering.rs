@@ -145,6 +145,7 @@ impl AureaCompositor {
             .and_then(|anchor| self.context_menu_layout(anchor));
         RenderScene::from_window_manager(&self.window_manager)
             .with_active_panel(self.desktop_interactions.active_panel())
+            .with_snap_layout_selected_index(self.snap_layout_selected_index)
             .with_emoji_picker_query(
                 self.desktop_interactions
                     .emoji_picker_search_controller()
