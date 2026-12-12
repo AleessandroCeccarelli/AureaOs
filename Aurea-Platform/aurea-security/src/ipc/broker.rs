@@ -111,7 +111,8 @@ impl ShieldScanBroker {
     /// be durably recorded during this broker lifetime.
     pub fn audit_recording_healthy(&self) -> Option<bool> {
         self.event_recorder.as_ref().map(|_| {
-            self.audit_recording_healthy.load(std::sync::atomic::Ordering::Acquire)
+            self.audit_recording_healthy
+                .load(std::sync::atomic::Ordering::Acquire)
         })
     }
 
@@ -119,7 +120,8 @@ impl ShieldScanBroker {
         if let Some(recorder) = &self.event_recorder
             && recorder.record_authorization_denial().is_err()
         {
-            self.audit_recording_healthy.store(false, std::sync::atomic::Ordering::Release);
+            self.audit_recording_healthy
+                .store(false, std::sync::atomic::Ordering::Release);
         }
     }
 
