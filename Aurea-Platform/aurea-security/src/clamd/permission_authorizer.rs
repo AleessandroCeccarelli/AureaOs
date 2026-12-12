@@ -1,0 +1,92 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Shield application permission adapter
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Operation-time bridge from kernel-authenticated Unix peers to the
+//! application permission broker.
+//!
+//! The resolver is a trusted platform integration point. It must bind the
+//! exact SO_PEERCRED PID/UID/GID tuple to one installed application and active
+//! user session, defend against PID reuse, and fail closed on ambiguity.
+
+use std::io;
+
+use aurea_desktop_api::application::{
+    ApplicationCapability, AuthenticatedApplication, PermissionBroker,
+};
+
+use super::{ScanAuthorizer, ScanPeerIdentity};
+
+/// Resolves kernel-authenticated Unix peer credentials to installed app identity.
+///
+/// Implementations must not accept identity, application IDs, session IDs or
+/// capabilities from the IPC payload. They should validate process lifetime,
+/// UID/session ownership and unambiguous installed-app attribution.
+pub trait ScanPeerApplicationResolver: Send + Sync {
+    fn resolve(
+        &self,
+        peer: ScanPeerIdentity,
+    ) -> io::Result<AuthenticatedApplication>;
+}
+
+/// Enforces the live AureaOS SecurityScan grant at the private Shield boundary.
+///
+/// Both descriptor registration and every scan submission re-resolve the
+/// peer and query authoritative grant storage. No grant decision is cached.
+pub struct PermissionBrokerScanAuthorizer {
+    resolver: Box<dyn ScanPeerApplicationResolver>,
+    permissions: std::sync::Arc<dyn PermissionBroker>,
+}
+
+impl PermissionBrokerScanAuthorizer {
+    pub fn new(
+        resolver: Box<dyn ScanPeerApplicationResolver>,
+        permissions: std::sync::Arc<dyn PermissionBroker>,
+    ) -> Self {
+        Self {
+            resolver,
+            permissions,
+        }
+    }
+
+    fn require_scan_grant(&self, peer: ScanPeerIdentity) -> io::Result<()> {
+        let caller = self.resolver.resolve(peer)?;
+        if !caller.declares(ApplicationCapability::SecurityScan) {
+            return Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "installed application has not declared SecurityScan",
+            ));
+        }
+
+        match self
+            .permissions
+            .has_active_grant(&caller, ApplicationCapability::SecurityScan)
+        {
+            Ok(true) => Ok(()),
+            Ok(false) => Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "application has no active SecurityScan grant",
+            )),
+            Err(_) => Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "SecurityScan authorization is unavailable",
+            )),
+        }
+    }
+}
+
+impl ScanAuthorizer for PermissionBrokerScanAuthorizer {
+    fn authorize_peer(&self, peer: ScanPeerIdentity) -> io::Result<()> {
+        self.require_scan_grant(peer)
+    }
+
+    fn authorize(
+        &self,
+        peer: ScanPeerIdentity,
+        _request: &aurea_desktop_api::security::ScanRequest,
+    ) -> io::Result<()> {
+        // Re-check at operation time; registration authorization is not reusable.
+        self.require_scan_grant(peer)
+    }
+}
