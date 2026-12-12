@@ -2,10 +2,10 @@
 
 # Aurea Shield — ClamAV runtime integration
 
-- Status: Release 5 runtime built and inspected; Release 9 with managed services is committed but not yet built/inspected. Typed scan request/result contracts, an initial Unix FILDES client, a bounded in-memory object registry and a fixed-size scan worker pool are implemented. The scan coordinator now has an admission gate: it can reject new submissions, account for queued plus active work, wait for a bounded drain period and reopen admission only after outstanding work reaches zero. A drain timeout deliberately leaves admission closed so the caller cannot safely stop ClamD underneath active requests. A native systemd D-Bus adapter now manages the packaged ClamD and FreshClam units without shell commands, and requires a bounded ClamD PING before reopening scan admission. A versioned, bounded broker wire protocol (version 2) and trusted scan-broker facade are now implemented. The wire protocol carries the scan trigger but not a caller-selected work class; the broker derives scheduling priority. Production authorization must validate trigger semantics against trusted application identity and capabilities; a client-supplied trigger is not itself proof of execution context. The facade accepts only kernel-authenticated peer identities and received read-only descriptors, creates request IDs and applies broker-owned resource budgets; clients cannot submit paths, identities or budgets. Object revocation is restricted to the registering peer. The Unix socket listener/SCM_RIGHTS transport, production capability-based authorization, service composition/wiring and packaged-daemon verification remain outstanding.
+- Status: Fedora 45 packaged ClamAV 1.4.7 is the selected host engine. The earlier isolated ClamAV 1.5.5 RPM path is retired. The Rust client is being migrated to bounded INSTREAM because Fedora's packaged daemon does not provide the required FILDES descriptor-passing capability. Typed scan request/result contracts, a bounded in-memory object registry and a fixed-size scan worker pool are implemented. The scan coordinator now has an admission gate: it can reject new submissions, account for queued plus active work, wait for a bounded drain period and reopen admission only after outstanding work reaches zero. A drain timeout deliberately leaves admission closed so the caller cannot safely stop ClamD underneath active requests. A native systemd D-Bus adapter now manages the packaged ClamD and FreshClam units without shell commands, and requires a bounded ClamD PING before reopening scan admission. A versioned, bounded broker wire protocol (version 2) and trusted scan-broker facade are now implemented. The wire protocol carries the scan trigger but not a caller-selected work class; the broker derives scheduling priority. Production authorization must validate trigger semantics against trusted application identity and capabilities; a client-supplied trigger is not itself proof of execution context. The facade accepts only kernel-authenticated peer identities and received read-only descriptors, creates request IDs and applies broker-owned resource budgets; clients cannot submit paths, identities or budgets. Object revocation is restricted to the registering peer. The Unix socket listener/SCM_RIGHTS transport, production capability-based authorization, service composition/wiring and packaged-daemon verification remain outstanding.
 - Date: 2026-12-11.
 - Platform target: AureaOS Roma, Fedora Linux 45.
-- Engine: upstream ClamAV 1.5.5, isolated under a versioned libexec prefix.
+- Engine: Fedora-packaged ClamAV 1.4.7; AureaOS does not replace Fedora binaries or libraries.
 - Parent: [Aurea Shield — Active Defense](AUREA-SHIELD-ACTIVE-DEFENSE.md).
 - Related: [Threat Intelligence Store](AUREA-SHIELD-THREAT-INTELLIGENCE.md).
 
@@ -13,13 +13,13 @@
 
 ClamD remains a shared, long-lived scanning service; applications submit bounded requests through the Aurea Shield broker and never start a scanner per file. The broker owns bounded admission, worker concurrency, cancellation and overload behavior. ClamAV's own daemon limits and systemd/cgroup service limits provide additional hard ceilings. The coordinator's pause-and-drain gate is the required first step before stopping the scanner; a timeout must leave the daemon running and protection state degraded until outstanding work is resolved. The coordinator also caps queued plus active requests at eight per authenticated process (PID/UID/GID), independently of the global bounded queue; the separate object registry retains its 64-object per-process and 4096-object global limits. Its bounded scheduler uses broker-derived classes with a weighted service cycle (three PreExecution slots, two OnDemand slots and one BackgroundRevalidation slot) and round-robin process rotation within each class. The private IPC protocol carries the semantic trigger only; the broker derives the work class, so callers cannot directly submit a work-class value. The trigger remains request input and must be validated against trusted application identity/capability policy before production activation; the current UID allow-list is not sufficient to authenticate trigger semantics.
 
-The user-facing protection preference is defined by `ShieldProtectionSettings`: new installations default to enabled with the Balanced profile. Essential, Balanced and Advanced tune Aurea Shield-owned background work and scan scheduling only. Disabling the additional layer must not disable SELinux, Unix permissions, systemd sandboxing, seccomp or other Fedora/Linux baseline controls. Preference persistence and safe service lifecycle transitions are platform-service work; the Settings UI must not claim protection is active until required services report healthy. The current systemd adapter starts the FreshClam timer, starts ClamD (whose unit pulls in the FreshClam one-shot), waits for systemd's active state and requires a successful ClamD PING before reopening scan admission.
+The user-facing protection preference is defined by `ShieldProtectionSettings`: new installations default to enabled with the Balanced profile. Essential, Balanced and Advanced tune Aurea Shield-owned background work and scan scheduling only. Disabling the additional layer must not disable SELinux, Unix permissions, systemd sandboxing, seccomp or other Fedora/Linux baseline controls. Preference persistence and safe service lifecycle transitions are platform-service work; the Settings UI must not claim protection is active until required services report healthy. The current integration starts Fedora's `clamd@scan.service` only when needed, waits for its active state and requires a successful ClamD PING before reopening scan admission. Fedora's FreshClam service is independent and is never started or stopped by Shield.
 
 Profile resource values are intentionally not hard-coded yet. CPU, memory, I/O and latency budgets require measurement on supported hardware before being made contractual.
 
 ## 1. Scope and ownership
 
-ClamAV 1.5.5 is the selected file-scanning engine for the first Aurea Shield runtime. It is an upstream native engine, not a Rust implementation and not a replacement for AureaOS security policy.
+Fedora-packaged ClamAV 1.4.7 is the selected file-scanning engine for the current Aurea Shield runtime. The earlier private ClamAV 1.5.5 RPM design is historical and is not part of the current deployment. It is an upstream native engine, not a Rust implementation and not a replacement for AureaOS security policy.
 
 AureaOS owns:
 - service lifecycle, identities, sandboxing and resource limits;
@@ -36,13 +36,14 @@ The engine is replaceable behind the Aurea Shield scanner adapter. Applications 
 
 ## 2. Package boundary — verified
 
-The RPM is named `aurea-shield-clamav`, versioned independently and installs the private runtime below:
+The former `aurea-shield-clamav` private RPM design is retired. The current deployment uses Fedora-owned files and services:
 
-- Executables: `/usr/libexec/aureaos/clamav/1.5.5/bin/` and `sbin/`.
-- Shared libraries: `/usr/libexec/aureaos/clamav/1.5.5/lib64/`.
-- Configuration: `/etc/aurea-shield/clamav/`.
-- CVD trust anchor: `/usr/share/aurea-shield/clamav/certs/`.
-- Database: `/var/lib/aurea-shield/clamav/`.
+- Daemon: `/usr/sbin/clamd`.
+- Scanner unit: `clamd@scan.service`.
+- FreshClam unit: `clamav-freshclam.service` (Fedora-managed, independent).
+- Configuration: `/etc/clamd.d/scan.conf` and `/etc/freshclam.conf`.
+- Database: `/var/lib/clamav/`.
+- Scanner socket: `/run/clamd.scan/clamd.sock`.
 
 Release 5 was built successfully and inspected without installing it on the development host. Release 6 added managed configurations, sysusers and tmpfiles metadata. Release 9 adds hardened service units and a periodic updater timer; its RPM build and payload inspection are pending. The previously inspected Release 5 payload contained the private binaries, versioned shared libraries, upstream sample configurations and `clamav.crt`. It does not install upstream systemd units, global command names, development headers, static archives or pkg-config metadata. Private ClamAV SONAMEs are not advertised as system-wide RPM capabilities.
 
@@ -79,15 +80,7 @@ Before enabling the packaged units, verify Fedora 45 `sysusers.d` and `tmpfiles.
 
 ## 4. Configuration policy
 
-The packaged `clamd.conf` and `freshclam.conf` now use identical values for:
-
-```ini
-DatabaseDirectory /var/lib/aurea-shield/clamav
-CVDCertsDirectory /usr/share/aurea-shield/clamav/certs
-FIPSCryptoHashLimits yes
-```
-
-These settings are required in both configurations. Upstream ClamAV 1.5.5 documents that FIPS-like limits require detached `.sign` files for CVD authenticity and disable MD5/SHA-1 for cryptographic trust decisions. This is not a claim that every MD5/SHA-1 calculation is removed from every internal format.
+The Fedora profile uses the system database at `/var/lib/clamav` and the Fedora scanner socket at `/run/clamd.scan/clamd.sock`. The 1.5.5-only `CVDCertsDirectory` and `FIPSCryptoHashLimits` settings are not carried forward as active 1.4.7 configuration. Do not claim detached `.sign` verification is enforced by the Fedora 1.4.7 host engine without a separate version-specific verification.
 
 FreshClam policy, expressed in the packaged configuration and timer:
 - use the official `database.clamav.net` mirror;
@@ -99,7 +92,7 @@ FreshClam policy, expressed in the packaged configuration and timer:
 
 ClamD policy, expressed in the packaged configuration:
 - local Unix socket only; no TCP listener;
-- socket `/run/aurea-shield/clamd.sock`, group `_aurea-shield-ipc`, mode `0660`;
+- socket `/run/clamd.scan/clamd.sock`, group `virusgroup`, mode `0660`;
 - run in foreground under the scanner identity;
 - read the shared database and trust anchor but never write them;
 - bounded scan size, recursion, archive and resource limits, aligned with the Rust scan budget;
@@ -136,7 +129,7 @@ The broker boundary:
 - prevents applications from choosing arbitrary ClamAV command-line options;
 - controls quarantine and all remediation separately from the scanner process.
 
-The broker must not trust a pathname supplied by an untrusted client without resolving it under the platform's file-access policy. The initial private client lives in `Aurea-Platform/aurea-security/src/clamd/`. `ScanObjectRegistry` stores only already-open read-only regular-file descriptors, assigns random opaque handles, binds them to the exact registering kernel peer identity (PID/UID/GID), supports revocation and caps its table at 4096 entries globally and 64 handles per authenticated process. It never accepts a path. `ScanPeerIdentity::from_unix_stream` reads Linux `SO_PEERCRED`; the trusted IPC server must use it on the accepted client socket and must never trust UID/PID fields from a request payload. `ScanUidAllowList` provides a minimal UID admission policy; production integration must replace or wrap it with AureaOS capability, application identity and consent policy. `ScanCoordinator` uses a fixed worker pool and bounded queue, rejects overload immediately, and provides cooperative cancellation while waiting for ClamD replies. The ClamD client rejects writable and `O_PATH` descriptors, non-regular files and files above the request size budget, probes `VERSIONCOMMANDS`, requires `FILDES`, connects only to `/run/aurea-shield/clamd.sock`, transfers one read-only descriptor using `SCM_RIGHTS`, bounds reply size and maps daemon replies into `ScanVerdict`. It compares device, inode, size, modification time and change time before and after scanning; any detected metadata change yields `ObjectChangedDuringScan` rather than a clean verdict. Connection establishment remains blocking; CPU, memory and I/O ceilings are not yet enforced per individual request and remain global daemon/systemd controls. ClamAV documents that `FILDES` is supported only over Unix/local sockets and requires descriptor-passing support in the build. The RPM build script now fails unless the generated `clamav-config.h` contains `HAVE_FD_PASSING 1`. There is no path-based fallback. See the [ClamD protocol](https://docs.clamav.net/manual/Usage/ClamdProtocol.html). Do not expose the raw ClamAV socket to third-party apps.
+The broker must not trust a pathname supplied by an untrusted client without resolving it under the platform's file-access policy. The initial private client lives in `Aurea-Platform/aurea-security/src/clamd/`. `ScanObjectRegistry` stores only already-open read-only regular-file descriptors, assigns random opaque handles, binds them to the exact registering kernel peer identity (PID/UID/GID), supports revocation and caps its table at 4096 entries globally and 64 handles per authenticated process. It never accepts a path. `ScanPeerIdentity::from_unix_stream` reads Linux `SO_PEERCRED`; the trusted IPC server must use it on the accepted client socket and must never trust UID/PID fields from a request payload. `ScanUidAllowList` provides a minimal UID admission policy; production integration must replace or wrap it with AureaOS capability, application identity and consent policy. `ScanCoordinator` uses a fixed worker pool and bounded queue, rejects overload immediately, and provides cooperative cancellation while waiting for ClamD replies. The ClamD client rejects writable and `O_PATH` descriptors, non-regular files and files above the request size budget, streams bounded file bytes using ClamD `INSTREAM`, connects only to `/run/clamd.scan/clamd.sock`, bounds reply size and maps daemon replies into `ScanVerdict`. The transport never sends a filesystem path and has no path-based fallback. It compares device, inode, size, modification time and change time before and after scanning; any detected metadata change yields `ObjectChangedDuringScan` rather than a clean verdict. Connection establishment remains blocking; CPU, memory and I/O ceilings are not yet enforced per individual request and remain global daemon/systemd controls. ClamAV documents that `FILDES` is supported only over Unix/local sockets and requires descriptor-passing support in the build. The RPM build script now fails unless the generated `clamav-config.h` contains `HAVE_FD_PASSING 1`. There is no path-based fallback. See the [ClamD protocol](https://docs.clamav.net/manual/Usage/ClamdProtocol.html). Do not expose the raw ClamAV socket to third-party apps.
 
 ## 7. Service lifecycle and ordering
 

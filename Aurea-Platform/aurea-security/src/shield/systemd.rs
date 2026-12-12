@@ -10,7 +10,7 @@
 
 use std::{
     fs,
-    sync::Arc,
+    sync::{Arc, atomic::{AtomicBool, Ordering}},
     thread,
     time::{Duration, Instant},
 };
@@ -31,14 +31,12 @@ const SYSTEMD_MANAGER_PATH: &str = "/org/freedesktop/systemd1";
 const SYSTEMD_MANAGER_INTERFACE: &str = "org.freedesktop.systemd1.Manager";
 const SYSTEMD_UNIT_INTERFACE: &str = "org.freedesktop.systemd1.Unit";
 
-const CLAMD_UNIT: &str = "aurea-shield-clamd.service";
-const FRESHCLAM_UNIT: &str = "aurea-shield-freshclam.service";
-const FRESHCLAM_TIMER: &str = "aurea-shield-freshclam.timer";
+const CLAMD_UNIT: &str = "clamd@scan.service";
 
 const UNIT_TRANSITION_TIMEOUT: Duration = Duration::from_secs(45);
 const SCAN_DRAIN_TIMEOUT: Duration = Duration::from_secs(35);
 const POLL_INTERVAL: Duration = Duration::from_millis(250);
-const CLAMAV_DATABASE_DIRECTORY: &str = "/var/lib/aurea-shield/clamav";
+const CLAMAV_DATABASE_DIRECTORY: &str = "/var/lib/clamav";
 
 /// Controls Aurea Shield's packaged ClamAV units through systemd's native API.
 pub struct SystemdShieldRuntime {
@@ -46,6 +44,7 @@ pub struct SystemdShieldRuntime {
     scans: Arc<ScanCoordinator>,
     clamd: ClamdClient,
     health: Option<Arc<ShieldDependencyHealthMonitor>>,
+    started_by_shield: AtomicBool,
 }
 
 impl SystemdShieldRuntime {
@@ -73,6 +72,7 @@ impl SystemdShieldRuntime {
             scans,
             clamd: ClamdClient::new(),
             health,
+            started_by_shield: AtomicBool::new(false),
         })
     }
 
@@ -168,16 +168,8 @@ impl ShieldRuntime for SystemdShieldRuntime {
         &self,
         _settings: ShieldProtectionSettings,
     ) -> Result<(), ShieldProtectionDegradation> {
-        // Start the periodic updater first. Starting ClamD also pulls in the
-        // FreshClam one-shot through the unit's Wants=/After= relationship.
-        self.start_and_verify(FRESHCLAM_TIMER).map_err(|_| {
-            self.observe_health(
-                ShieldDependency::ThreatDatabase,
-                ShieldDependencyHealth::Unavailable,
-            );
-            ShieldProtectionDegradation::ThreatDatabaseUnavailable
-        })?;
-
+        // Fedora owns FreshClam independently. Shield consumes the installed
+        // database but never starts, stops or reschedules the updater.
         if self.has_clamav_database() {
             self.observe_health(
                 ShieldDependency::ThreatDatabase,
@@ -191,6 +183,9 @@ impl ShieldRuntime for SystemdShieldRuntime {
             return Err(ShieldProtectionDegradation::ThreatDatabaseUnavailable);
         }
 
+        let was_active = self
+            .unit_property(CLAMD_UNIT, "ActiveState")
+            .is_ok_and(|state| state == "active");
         self.start_and_verify(CLAMD_UNIT).map_err(|_| {
             self.observe_health(
                 ShieldDependency::Scanner,
@@ -198,6 +193,9 @@ impl ShieldRuntime for SystemdShieldRuntime {
             );
             ShieldProtectionDegradation::ScannerUnavailable
         })?;
+        if !was_active {
+            self.started_by_shield.store(true, Ordering::Release);
+        }
         match self.clamd.ping() {
             Ok(()) => {
                 self.observe_health(ShieldDependency::Scanner, ShieldDependencyHealth::Healthy)
@@ -219,22 +217,18 @@ impl ShieldRuntime for SystemdShieldRuntime {
     }
 
     fn deactivate(&self) -> Result<(), ShieldProtectionDegradation> {
-        // Prevent another periodic update before draining scans.
-        self.stop_and_verify(FRESHCLAM_TIMER)
-            .map_err(|_| ShieldProtectionDegradation::ShutdownIncomplete)?;
-
-        // FreshClam may be running as a oneshot. Stop it before draining
-        // scans so no database replacement overlaps the shutdown window.
-        self.stop_and_verify(FRESHCLAM_UNIT)
-            .map_err(|_| ShieldProtectionDegradation::ShutdownIncomplete)?;
-
+        // FreshClam is a Fedora-managed system service and is deliberately
+        // independent from Shield's enable/disable preference.
         // Keep ClamD alive if outstanding scans cannot be drained safely.
         if !self.scans.pause_and_drain(SCAN_DRAIN_TIMEOUT) {
             return Err(ShieldProtectionDegradation::ShutdownIncomplete);
         }
 
-        self.stop_and_verify(CLAMD_UNIT)
-            .map_err(|_| ShieldProtectionDegradation::ShutdownIncomplete)?;
+        // Do not stop a scanner that was already active before Shield used it.
+        if self.started_by_shield.swap(false, Ordering::AcqRel) {
+            self.stop_and_verify(CLAMD_UNIT)
+                .map_err(|_| ShieldProtectionDegradation::ShutdownIncomplete)?;
+        }
 
         Ok(())
     }
