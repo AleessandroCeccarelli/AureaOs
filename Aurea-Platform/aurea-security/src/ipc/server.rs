@@ -14,7 +14,7 @@ use std::{
     io::{self, Read, Write},
     os::{
         fd::{AsRawFd, FromRawFd, OwnedFd, RawFd},
-        unix::net::{UnixListener, UnixStream},
+        unix::{fs::PermissionsExt, net::{UnixListener, UnixStream}},
     },
     path::Path,
     sync::{
@@ -58,7 +58,13 @@ impl ShieldIpcServer {
     /// Binds a private socket. The caller must provide a broker-owned directory
     /// and arrange its owner/group/mode before allowing clients to connect.
     pub fn bind(path: impl AsRef<Path>, broker: Arc<ShieldScanBroker>) -> io::Result<Self> {
+        let path = path.as_ref();
         let listener = UnixListener::bind(path)?;
+        if let Err(error) = std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o660)) {
+            drop(listener);
+            let _ = std::fs::remove_file(path);
+            return Err(error);
+        }
         Ok(Self {
             listener,
             broker,
@@ -214,7 +220,11 @@ fn receive_descriptor(socket: RawFd) -> io::Result<OwnedFd> {
     let mut control = nix::cmsg_space!([RawFd; 2]);
     let message = recvmsg::<()>(socket, &mut iov, Some(&mut control), MsgFlags::empty())
         .map_err(errno_to_io)?;
-    if message.bytes != 1 || marker[0] != DESCRIPTOR_MARKER {
+    if message.flags.contains(MsgFlags::MSG_CTRUNC)
+        || message.flags.contains(MsgFlags::MSG_TRUNC)
+        || message.bytes != 1
+        || marker[0] != DESCRIPTOR_MARKER
+    {
         return Err(io::Error::new(io::ErrorKind::InvalidData, "invalid descriptor marker"));
     }
 
