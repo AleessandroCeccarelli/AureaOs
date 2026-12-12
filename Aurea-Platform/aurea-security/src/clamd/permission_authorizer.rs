@@ -24,10 +24,7 @@ use super::{ScanAuthorizer, ScanPeerIdentity};
 /// capabilities from the IPC payload. They should validate process lifetime,
 /// UID/session ownership and unambiguous installed-app attribution.
 pub trait ScanPeerApplicationResolver: Send + Sync {
-    fn resolve(
-        &self,
-        peer: ScanPeerIdentity,
-    ) -> io::Result<AuthenticatedApplication>;
+    fn resolve(&self, peer: ScanPeerIdentity) -> io::Result<AuthenticatedApplication>;
 }
 
 /// Enforces the live AureaOS SecurityScan grant at the private Shield boundary.
