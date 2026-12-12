@@ -23,7 +23,7 @@ use nix::sys::socket::{ControlMessage, MsgFlags, sendmsg};
 
 use super::protocol::{BrokerOperation, ScanObjectCommand, decode_handle_payload, encode_header};
 
-const SOCKET_PATH: &str = "/run/aurea-shield/broker.sock";
+const SOCKET_PATH: &str = "/run/aurea-shield/broker/broker.sock";
 const FD_MARKER: &[u8] = &[0xD1];
 const RESPONSE_OK: u8 = 0;
 const MAX_RESPONSE_BYTES: usize = 256;
