@@ -322,9 +322,16 @@ impl ScanCoordinator {
             let client = Arc::clone(&client);
             let resolver = Arc::clone(&resolver);
             let worker_admission = Arc::clone(&admission);
-            let worker = thread::Builder::new()
+            let worker = match thread::Builder::new()
                 .name(format!("aurea-shield-scan-{index}"))
-                .spawn(move || worker_loop(scheduler, client, resolver, worker_admission))?;
+                .spawn(move || worker_loop(scheduler, client, resolver, worker_admission))
+            {
+                Ok(worker) => worker,
+                Err(error) => {
+                    scheduler.stop();
+                    return Err(error);
+                }
+            };
             workers.push(worker);
         }
 
@@ -360,7 +367,7 @@ impl ScanCoordinator {
             response,
         };
 
-        // Hold the admission lock through try_send so pause_and_drain cannot
+        // Hold the admission lock through enqueue so pause_and_drain cannot
         // observe zero outstanding work between admission and queue insertion.
         let (lock, _) = &*self.admission;
         let mut state = lock
