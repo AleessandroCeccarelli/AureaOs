@@ -10,7 +10,7 @@
 //! directory ownership and write permissions are checked through fstat.
 //! User installations and dynamic enumeration are separate integration work.
 
-use std::{io, os::fd::OwnedFd};
+use std::{fs::File, io, os::fd::OwnedFd};
 
 use nix::{
     fcntl::{OFlag, openat},
@@ -67,13 +67,7 @@ fn valid_component(value: &str, max_bytes: usize) -> bool {
 
 /// Opens /var/lib/flatpak/app without following a symlink at any level.
 pub fn open_system_flatpak_installation() -> io::Result<SystemFlatpakInstallation> {
-    let filesystem_root = openat(
-        nix::libc::AT_FDCWD,
-        "/",
-        OFlag::O_PATH | OFlag::O_CLOEXEC | OFlag::O_DIRECTORY,
-        Mode::empty(),
-    )
-    .map_err(io::Error::other)?;
+    let filesystem_root = File::open("/")?;
     let var_directory = openat(
         &filesystem_root,
         "var",
