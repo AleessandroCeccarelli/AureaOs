@@ -407,6 +407,10 @@ pub(super) fn launcher_power_label_snapshot(
 
 /// Builds a neutral panel plate. Real application thumbnails are supplied
 /// separately from committed Wayland SHM snapshots.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "The snapshot compositor receives independent, immutable presentation inputs; keeping them explicit avoids coupling the artwork renderer to mutable compositor state."
+)]
 pub(super) fn overview_panel_snapshot(
     panel: DesktopPanelKind,
     power_confirmation: Option<
