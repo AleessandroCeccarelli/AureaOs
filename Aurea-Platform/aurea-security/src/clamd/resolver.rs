@@ -127,7 +127,7 @@ impl ScanObjectRegistry {
         peer: ScanPeerIdentity,
     ) -> io::Result<bool> {
         let mut objects = self.objects.lock().map_err(|_| {
-            io::Error::new(io::ErrorKind::Other, "scan object registry is poisoned")
+            io::Error::other("scan object registry is poisoned")
         })?;
         match objects.get(&handle) {
             Some(registered) if registered.owner == peer => Ok(objects.remove(&handle).is_some()),
@@ -142,7 +142,7 @@ impl ScanObjectRegistry {
     /// Revokes a handle and closes the registry's descriptor.
     pub fn revoke(&self, handle: ScanObjectHandle) -> io::Result<bool> {
         let mut objects = self.objects.lock().map_err(|_| {
-            io::Error::new(io::ErrorKind::Other, "scan object registry is poisoned")
+            io::Error::other("scan object registry is poisoned")
         })?;
         Ok(objects.remove(&handle).is_some())
     }
@@ -157,7 +157,7 @@ impl ScanObjectRegistry {
 
     pub fn len(&self) -> io::Result<usize> {
         let objects = self.objects.lock().map_err(|_| {
-            io::Error::new(io::ErrorKind::Other, "scan object registry is poisoned")
+            io::Error::other("scan object registry is poisoned")
         })?;
         Ok(objects.len())
     }
@@ -170,7 +170,7 @@ impl ScanObjectResolver for ScanObjectRegistry {
         peer: ScanPeerIdentity,
     ) -> io::Result<OwnedFd> {
         let objects = self.objects.lock().map_err(|_| {
-            io::Error::new(io::ErrorKind::Other, "scan object registry is poisoned")
+            io::Error::other("scan object registry is poisoned")
         })?;
         let registered = objects.get(&object).ok_or_else(|| {
             io::Error::new(
