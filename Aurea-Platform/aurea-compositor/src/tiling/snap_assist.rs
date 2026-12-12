@@ -128,6 +128,37 @@ impl SnapAssistSelection {
         changed
     }
 
+    /// Restores the previous logical choice in a refreshed offer.
+    ///
+    /// Candidate indices can change when a window is unmapped or hidden.
+    /// Preserve the selected candidate and zone by identity where possible;
+    /// fall back to the first valid pair only when the old choice disappeared.
+    pub fn reconcile(
+        previous: Self,
+        previous_offer: &SnapAssistOffer,
+        next_offer: &SnapAssistOffer,
+    ) -> Option<Self> {
+        let (previous_window, previous_zone) = previous.placement(previous_offer)?;
+        let mut next = Self::first(next_offer)?;
+
+        if let Some(index) = next_offer
+            .windows
+            .iter()
+            .position(|window| window == previous_window)
+        {
+            next.window_index = index;
+        }
+        if let Some(index) = next_offer
+            .zones
+            .iter()
+            .position(|zone| *zone == previous_zone)
+        {
+            next.zone_index = index;
+        }
+
+        Some(next)
+    }
+
     /// Resolves the focused pair into a concrete placement request.
     pub fn placement(self, offer: &SnapAssistOffer) -> Option<(&str, TileRect)> {
         Some((
@@ -365,6 +396,48 @@ mod tests {
 
         assert!(!selection.select_zone(0, &offer));
         assert!(!selection.select_window(0, &offer));
+    }
+
+    #[test]
+    fn reconciliation_preserves_candidate_and_zone_after_another_candidate_disappears() {
+        let zones = SnapLayoutPreset::FourAreas.zones(output(), 8).unwrap();
+        let previous_offer = SnapAssistOffer {
+            zones: zones.clone(),
+            windows: vec!["first".into(), "selected".into(), "last".into()],
+        };
+        let mut previous = SnapAssistSelection::first(&previous_offer).unwrap();
+        assert!(previous.select_zone(2, &previous_offer));
+        assert!(previous.select_window(1, &previous_offer));
+
+        let next_offer = SnapAssistOffer {
+            zones,
+            windows: vec!["first".into(), "last".into()],
+        };
+        let next = SnapAssistSelection::reconcile(previous, &previous_offer, &next_offer).unwrap();
+
+        assert_eq!(next.zone_index(), 2);
+        assert_eq!(next.window_index(), 0);
+        assert_eq!(next.placement(&next_offer), Some(("first", next_offer.zones[2])));
+    }
+
+    #[test]
+    fn reconciliation_falls_back_when_the_selected_candidate_disappears() {
+        let zones = SnapLayoutPreset::TwoColumns.zones(output(), 8).unwrap();
+        let previous_offer = SnapAssistOffer {
+            zones: zones.clone(),
+            windows: vec!["selected".into(), "remaining".into()],
+        };
+        let mut previous = SnapAssistSelection::first(&previous_offer).unwrap();
+        previous.select_zone(1, &previous_offer);
+        let next_offer = SnapAssistOffer {
+            zones: zones.clone(),
+            windows: vec!["remaining".into()],
+        };
+
+        let next = SnapAssistSelection::reconcile(previous, &previous_offer, &next_offer).unwrap();
+        assert_eq!(next.zone_index(), 1);
+        assert_eq!(next.window_index(), 0);
+        assert_eq!(next.placement(&next_offer), Some(("remaining", zones[1])));
     }
 
     #[test]

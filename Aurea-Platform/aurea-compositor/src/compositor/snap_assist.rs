@@ -104,6 +104,8 @@ impl SnapAssistSession {
     /// workspace change. The remaining offer keeps its zones and restarts
     /// selection at the first still-valid candidate.
     fn retain_visible_candidates(&mut self, visible: &[(WlSurface, TileRect)]) -> bool {
+        let previous_offer = self.offer.clone();
+        let previous_selection = self.selection;
         let previous = std::mem::take(&mut self.candidates);
         let mut refreshed = Vec::with_capacity(previous.len());
         let mut changed = false;
@@ -131,7 +133,9 @@ impl SnapAssistSession {
                 .iter()
                 .any(|(candidate_id, _, _)| candidate_id == id)
         });
-        if let Some(selection) = SnapAssistSelection::first(&self.offer) {
+        if let Some(selection) =
+            SnapAssistSelection::reconcile(previous_selection, &previous_offer, &self.offer)
+        {
             self.selection = selection;
         }
         true
