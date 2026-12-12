@@ -54,7 +54,7 @@ impl VerifiedSystemFlatpakDeployment {
     /// mount-root relationship before authorizing attribution.
     pub fn matches_application_mount_device(
         &self,
-        app_mount: &super::installed_application::LinuxMountInfoEntry,
+        app_mount: &super::LinuxMountInfoEntry,
     ) -> io::Result<bool> {
         if app_mount.mount_point != std::path::Path::new("/app")
             || app_mount.mount_id == 0
