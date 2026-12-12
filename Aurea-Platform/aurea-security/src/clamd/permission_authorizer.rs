@@ -18,6 +18,7 @@ use aurea_desktop_api::application::{
 };
 
 use super::{ScanAuthorizer, ScanPeerIdentity};
+use crate::LinuxProcessIdentityResolver;
 
 /// Resolves kernel-authenticated Unix peer credentials to installed app identity.
 ///
@@ -113,6 +114,23 @@ impl ScanPeerApplicationResolver for UnixPeerScanApplicationResolver {
                 process_id,
                 user_id: peer.uid(),
                 group_id: peer.gid(),
+                process_start_time: {
+                    let identity = LinuxProcessIdentityResolver::new()
+                        .resolve(process_id)
+                        .map_err(|_| {
+                            io::Error::new(
+                                io::ErrorKind::PermissionDenied,
+                                "Unix peer process identity could not be verified",
+                            )
+                        })?;
+                    if identity.uid() != peer.uid() || identity.gid() != peer.gid() {
+                        return Err(io::Error::new(
+                            io::ErrorKind::PermissionDenied,
+                            "Unix peer credentials do not match procfs identity",
+                        ));
+                    }
+                    identity.process_start_time()
+                },
             })
             .map_err(|_| {
                 io::Error::new(
