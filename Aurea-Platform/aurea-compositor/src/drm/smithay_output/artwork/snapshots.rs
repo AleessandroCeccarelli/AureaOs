@@ -236,6 +236,76 @@ pub(super) fn snap_bar_label_snapshot(
         .map_err(|error| format!("AureaOS Snap Bar label artwork is invalid: {error}"))
 }
 
+/// Renders the localized instruction surface shown while Snap Assist is active.
+pub(super) fn snap_assist_guidance_snapshot(
+    theme: DesktopTheme,
+    locale: aurea_human_interfaces::localization::Locale,
+) -> Result<ShmBufferSnapshot, String> {
+    const WIDTH: usize = 520;
+    const HEIGHT: usize = 72;
+    const RADIUS: usize = 12;
+    let surface = semantic_rgb(theme, SemanticColorRole::ElevatedSurface);
+    let border = semantic_rgb(theme, SemanticColorRole::SubtleBorder);
+    let accent = semantic_rgb(theme, SemanticColorRole::PrimaryAccent);
+    let primary = semantic_rgb(theme, SemanticColorRole::PrimaryText);
+    let secondary = semantic_rgb(theme, SemanticColorRole::SecondaryText);
+    let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
+
+    // Rounded shadow and glass-like surface, matching the floating Snap Layout picker.
+    for y in 2..HEIGHT {
+        for x in 2..WIDTH - 2 {
+            let nx = x.clamp(RADIUS + 2, WIDTH - RADIUS - 3);
+            let ny = y.clamp(RADIUS + 2, HEIGHT - RADIUS - 3);
+            let dx = x as i32 - nx as i32;
+            let dy = y as i32 - ny as i32;
+            if dx * dx + dy * dy > (RADIUS * RADIUS) as i32 {
+                continue;
+            }
+            let edge = x <= RADIUS + 2 || x >= WIDTH - RADIUS - 3
+                || y <= RADIUS + 2 || y >= HEIGHT - RADIUS - 3;
+            let offset = (y * WIDTH + x) * 4;
+            if y < 5 {
+                pixels[offset..offset + 4].copy_from_slice(&[0, 0, 0, 30]);
+            } else {
+                let color = if edge { border } else { surface };
+                let alpha = if edge { 220 } else { 238 };
+                pixels[offset..offset + 4]
+                    .copy_from_slice(&[color[0], color[1], color[2], alpha]);
+            }
+        }
+    }
+
+    // A slim accent rail gives the instruction a clear anchor without turning
+    // the overlay into another opaque application window.
+    for y in 20..52 {
+        let offset = (y * WIDTH + 18) * 4;
+        pixels[offset..offset + 4].copy_from_slice(&[accent[0], accent[1], accent[2], 255]);
+    }
+    draw_ui_text(
+        &mut pixels,
+        WIDTH,
+        HEIGHT,
+        SettingsText::SnapAssistTitle.resolve(locale),
+        32,
+        31,
+        13.0,
+        primary,
+    )?;
+    draw_ui_text(
+        &mut pixels,
+        WIDTH,
+        HEIGHT,
+        SettingsText::SnapAssistHint.resolve(locale),
+        32,
+        51,
+        8.0,
+        secondary,
+    )?;
+
+    ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
+        .map_err(|error| format!("AureaOS Snap Assist guidance artwork is invalid: {error}"))
+}
+
 /// Rasterizes a compact Fluent-style title plate for one Snap Assist candidate.
 pub(super) fn snap_assist_title_snapshot(
     title: &str,
