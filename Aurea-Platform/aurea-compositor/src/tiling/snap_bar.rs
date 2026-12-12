@@ -111,6 +111,24 @@ impl SnapBarLayout {
         })
     }
 
+    /// Moves keyboard focus through the six cards in their visual 3×2 order.
+    /// Horizontal movement stays within a row; vertical movement keeps the column.
+    pub fn move_selection(
+        &self,
+        selected: Option<SnapLayoutPreset>,
+        horizontal: isize,
+        vertical: isize,
+    ) -> SnapLayoutPreset {
+        let current = selected
+            .and_then(|preset| self.cards.iter().position(|card| card.preset == preset))
+            .unwrap_or(0);
+        let row = current / 3;
+        let column = current % 3;
+        let next_column = (column as isize + horizontal).rem_euclid(3) as usize;
+        let next_row = (row as isize + vertical).clamp(0, 1) as usize;
+        self.cards[next_row * 3 + next_column].preset
+    }
+
     /// Resolves a pointer sample to the selected preset and its primary zone.
     ///
     /// The same output snapshot used to position the bar is retained here, so
