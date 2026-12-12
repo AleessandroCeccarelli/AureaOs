@@ -64,8 +64,4 @@ impl SmithayDrmOutput {
         Ok(())
     }
 
-    /// Resets swapchain contents after a session/device state transition.
-    pub fn reset_buffers(&mut self) {
-        self.compositor.reset_buffers();
-    }
 }
