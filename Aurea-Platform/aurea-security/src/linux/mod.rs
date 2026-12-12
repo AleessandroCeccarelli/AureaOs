@@ -25,8 +25,7 @@ pub use audit::{
 pub use flatpak_deployment::{
     FlatpakApplicationMetadata, FlatpakDeploymentResolver, FlatpakInstallationScope,
     FlatpakInstalledApplicationCatalog, TrustedFlatpakDeployment, TrustedFlatpakDeploymentSource,
-    VerifiedFlatpakDeployment, parse_flatpak_application_metadata, resolve_flatpak_application,
-    verify_flatpak_deployment,
+    VerifiedFlatpakDeployment, parse_flatpak_application_metadata,
 };
 
 pub use process_identity::{LinuxProcessIdentityResolver, ProcessIdentityError};
