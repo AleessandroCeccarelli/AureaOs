@@ -390,7 +390,7 @@ impl crate::ScanEventRecorder for ShieldAuditJournal {
     fn record_scan_result(&self, result: &ScanResult) -> std::io::Result<()> {
         self.append_scan_result(result)
             .map(|_| ())
-            .map_err(|error| std::io::Error::new(std::io::ErrorKind::Other, error.to_string()))
+            .map_err(|error| std::io::Error::other(error.to_string()))
     }
 }
 
@@ -523,7 +523,8 @@ fn decode_event(
     let severity = decode_severity(bytes[60]).ok_or(ShieldAuditJournalError::InvalidRecord)?;
     let confidence = decode_confidence(bytes[61]).ok_or(ShieldAuditJournalError::InvalidRecord)?;
     let mut evidence = Vec::with_capacity(evidence_count);
-    for chunk in bytes[63..].chunks_exact(16) {
+    let (chunks, _) = bytes[63..].as_chunks::<16>();
+    for chunk in chunks {
         evidence.push(
             EvidenceReference::new(
                 chunk
