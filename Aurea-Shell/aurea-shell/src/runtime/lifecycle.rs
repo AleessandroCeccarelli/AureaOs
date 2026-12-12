@@ -60,7 +60,6 @@ impl ShellRuntime {
     }
 
     /// Publishes only the semantic power action and lifecycle state to the compositor.
-
     pub fn handle_event(&mut self, event: ShellEvent) -> Result<(), ShellError> {
         match dispatcher::dispatch(event) {
             RuntimeCommand::LockSession => self.session.lock(),
