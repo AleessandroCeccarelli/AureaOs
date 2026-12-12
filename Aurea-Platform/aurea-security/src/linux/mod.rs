@@ -13,7 +13,7 @@ pub use audit::{
     AuditNumericFields, AuditRecordError, AuditSubjectError,
     AuditRecordKind,
     LinuxAuditIngestor, LinuxAuditIngestorError, LinuxAuditSource, parse_numeric_fields, LinuxAuditSourceError,
-    MAX_AUDIT_DATAGRAM_BYTES, parse_audit_datagram,
+    MAX_AUDIT_DATAGRAM_BYTES, parse_audit_datagram, resolve_event_subject,
 };
 
 pub use process_identity::{LinuxProcessIdentityResolver, ProcessIdentityError};
