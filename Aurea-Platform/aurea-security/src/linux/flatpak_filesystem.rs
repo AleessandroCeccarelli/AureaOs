@@ -26,6 +26,31 @@ use super::flatpak_deployment::{FlatpakApplicationMetadata, parse_flatpak_applic
 
 const MAX_METADATA_BYTES: usize = 64 * 1024;
 
+/// A pinned, root-owned system Flatpak deployment snapshot.
+///
+/// The private descriptors keep the deployment and its `files` tree anchored
+/// to the same opened directory object. The value is not Clone and cannot be
+/// reconstructed from untrusted path strings.
+pub struct SystemFlatpakDeployment {
+    deployment_directory: OwnedFd,
+    files_directory: OwnedFd,
+    metadata: FlatpakApplicationMetadata,
+}
+
+impl SystemFlatpakDeployment {
+    pub fn metadata(&self) -> &FlatpakApplicationMetadata {
+        &self.metadata
+    }
+
+    pub fn deployment_directory(&self) -> &OwnedFd {
+        &self.deployment_directory
+    }
+
+    pub fn files_directory(&self) -> &OwnedFd {
+        &self.files_directory
+    }
+}
+
 fn permission_denied(message: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::PermissionDenied, message)
 }
@@ -119,6 +144,21 @@ pub fn read_system_flatpak_deployment_metadata(
         .map_err(|_| permission_denied("Flatpak metadata is not valid UTF-8"))?;
     parse_flatpak_application_metadata(contents)
         .ok_or_else(|| permission_denied("Flatpak metadata failed strict parsing"))
+}
+
+/// Builds a pinned system deployment snapshot from a directory descriptor
+/// supplied by the trusted libostree deployment resolver.
+pub fn pin_system_flatpak_deployment(
+    deployment_directory: OwnedFd,
+) -> io::Result<SystemFlatpakDeployment> {
+    validate_system_flatpak_deployment_directory(&deployment_directory)?;
+    let metadata = read_system_flatpak_deployment_metadata(&deployment_directory)?;
+    let files_directory = open_system_flatpak_files_directory(&deployment_directory)?;
+    Ok(SystemFlatpakDeployment {
+        deployment_directory,
+        files_directory,
+        metadata,
+    })
 }
 
 /// Opens the fixed `files` directory relative to the already-open
