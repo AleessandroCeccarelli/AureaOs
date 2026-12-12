@@ -370,6 +370,7 @@ pub(super) fn snap_assist_thumbnail_frame_snapshot(
     width: u32,
     height: u32,
     theme: DesktopTheme,
+    selected: bool,
 ) -> Result<ShmBufferSnapshot, String> {
     let width =
         usize::try_from(width).map_err(|_| "Snap Assist frame width is not representable")?;
@@ -379,8 +380,14 @@ pub(super) fn snap_assist_thumbnail_frame_snapshot(
         return Err("Snap Assist frame dimensions are outside the supported range".to_owned());
     }
     let surface = semantic_rgb(theme, SemanticColorRole::ElevatedSurface);
-    let border = semantic_rgb(theme, SemanticColorRole::SubtleBorder);
-    let highlight = semantic_rgb(theme, SemanticColorRole::PrimaryText);
+    let border = semantic_rgb(
+        theme,
+        if selected { SemanticColorRole::PrimaryAccent } else { SemanticColorRole::SubtleBorder },
+    );
+    let highlight = semantic_rgb(
+        theme,
+        if selected { SemanticColorRole::TextOnAccent } else { SemanticColorRole::PrimaryText },
+    );
     let mut pixels = vec![0_u8; width * height * 4];
 
     // A soft, offset silhouette gives each preview separation from bright
@@ -470,7 +477,9 @@ pub(super) fn snap_assist_thumbnail_frame_snapshot(
                 surface
             };
             let alpha = if top_glint {
-                112_u8
+                144_u8
+            } else if edge && selected {
+                248_u8
             } else if edge {
                 216_u8
             } else {
