@@ -98,6 +98,13 @@ pub struct AuditEvent {
 }
 
 impl AuditEvent {
+    /// All currently emitted events are incomplete: AUDIT_EOE cannot be
+    /// associated with an individual interleaved event, so timeout and
+    /// eviction are not proof that the record set is complete.
+    pub const fn is_incomplete(&self) -> bool {
+        true
+    }
+
     pub fn key(&self) -> &AuditEventKey {
         &self.key
     }
