@@ -15,6 +15,25 @@ use super::TileRect;
 pub const SNAP_LAYOUT_PANEL_WIDTH_RATIO: i32 = 66;
 pub const SNAP_LAYOUT_PANEL_HEIGHT_RATIO: i32 = 40;
 
+/// Returns the native picker rectangle in output-local logical coordinates.
+pub fn snap_layout_panel_rect(output_width: i32, output_height: i32) -> Option<super::TileRect> {
+    if output_width <= 0 || output_height <= 0 {
+        return None;
+    }
+    let panel_width = output_width
+        .saturating_mul(SNAP_LAYOUT_PANEL_WIDTH_RATIO)
+        .saturating_div(100)
+        .min(1100)
+        .max(1);
+    let panel_height = panel_width
+        .saturating_mul(SNAP_LAYOUT_PANEL_HEIGHT_RATIO)
+        .saturating_div(SNAP_LAYOUT_PANEL_WIDTH_RATIO)
+        .min(output_height.saturating_sub(32).max(1));
+    let left = output_width.saturating_sub(panel_width) / 2;
+    let top = 24_i32.min(output_height.saturating_sub(panel_height).max(0));
+    super::TileRect::new(left, top, panel_width, panel_height)
+}
+
 /// A layout offered by the native Snap picker.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SnapLayoutPreset {

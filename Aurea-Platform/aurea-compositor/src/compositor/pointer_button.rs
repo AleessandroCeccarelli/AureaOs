@@ -452,15 +452,14 @@ impl AureaCompositor {
                             .flatten()?;
                         let origin = bounds.origin();
                         let size = bounds.size();
-                        let panel_width = (size.width as f32 * 0.66).clamp(1.0, 1100.0);
-                        let panel_height =
-                            (panel_width * 40.0 / 66.0).min((size.height as f32 - 32.0).max(1.0));
-                        let left = (size.width as f32 - panel_width) / 2.0;
-                        let top = 24.0_f32.min((size.height as f32 - panel_height).max(0.0));
-                        let sx = panel_width / 256.0;
-                        let sy = panel_height / 160.0;
-                        let x = (location.x - origin.x as f64) as f32 - left;
-                        let y = (location.y - origin.y as f64) as f32 - top;
+                        let panel = crate::tiling::snap_layout::snap_layout_panel_rect(
+                            size.width,
+                            size.height,
+                        )?;
+                        let sx = panel.width as f32 / 256.0;
+                        let sy = panel.height as f32 / 160.0;
+                        let x = (location.x - origin.x as f64) as f32 - panel.x as f32;
+                        let y = (location.y - origin.y as f64) as f32 - panel.y as f32;
                         let column = if (24.0 * sx..88.0 * sx).contains(&x) {
                             Some(0_u8)
                         } else if (96.0 * sx..160.0 * sx).contains(&x) {

@@ -179,41 +179,53 @@ impl SmithayDrmOutput {
             .prepare(renderer, panel_key, panel_snapshot.clone())
             .map_err(|error| error.to_string())?;
 
-        let (width_ratio, height_ratio, max_width) = match panel {
-            DesktopPanelKind::SystemSettings => (88_i32, 82_i32, 1280_i32),
-            DesktopPanelKind::EmojiPicker => (58_i32, 54_i32, 720_i32),
-            DesktopPanelKind::SnapLayouts => (
-                crate::tiling::snap_layout::SNAP_LAYOUT_PANEL_WIDTH_RATIO,
-                crate::tiling::snap_layout::SNAP_LAYOUT_PANEL_HEIGHT_RATIO,
-                1100_i32,
-            ),
-            _ => (75_i32, 62_i32, 960_i32),
-        };
-        let panel_width = output_size
-            .0
-            .saturating_mul(width_ratio)
-            .saturating_div(100)
-            .min(max_width)
-            .max(1);
-        let panel_height = panel_width
-            .saturating_mul(height_ratio)
-            .saturating_div(width_ratio)
-            .min(output_size.1.saturating_sub(32).max(1));
-        let location = if panel == DesktopPanelKind::SnapLayouts {
+        let scale = target.effective_scale();
+        let (location, panel_size) = if panel == DesktopPanelKind::SnapLayouts {
+            if !scale.is_finite() || scale <= 0.0 {
+                return Ok(());
+            }
+            let logical_width = (f64::from(target.width()) / scale).floor() as i32;
+            let logical_height = (f64::from(target.height()) / scale).floor() as i32;
+            let Some(rect) = crate::tiling::snap_layout::snap_layout_panel_rect(
+                logical_width,
+                logical_height,
+            ) else {
+                return Ok(());
+            };
             (
-                f64::from((output_size.0 - panel_width) / 2),
-                f64::from(24_i32),
+                (f64::from(rect.x) * scale, f64::from(rect.y) * scale),
+                (
+                    (f64::from(rect.width) * scale).round().max(1.0) as i32,
+                    (f64::from(rect.height) * scale).round().max(1.0) as i32,
+                ),
             )
         } else {
+            let (width_ratio, height_ratio, max_width) = match panel {
+                DesktopPanelKind::SystemSettings => (88_i32, 82_i32, 1280_i32),
+                DesktopPanelKind::EmojiPicker => (58_i32, 54_i32, 720_i32),
+                _ => (75_i32, 62_i32, 960_i32),
+            };
+            let width = output_size.0
+                .saturating_mul(width_ratio)
+                .saturating_div(100)
+                .min(max_width)
+                .max(1);
+            let height = width
+                .saturating_mul(height_ratio)
+                .saturating_div(width_ratio)
+                .min(output_size.1.saturating_sub(32).max(1));
             (
-                f64::from((output_size.0 - panel_width) / 2),
-                f64::from((output_size.1 - panel_height) / 2),
+                (
+                    f64::from((output_size.0 - width) / 2),
+                    f64::from((output_size.1 - height) / 2),
+                ),
+                (width, height),
             )
         };
         if let Some(panel_element) = self.desktop_artwork_cache.render_element(
             &panel_key,
             location,
-            (panel_width, panel_height),
+            panel_size,
             target.effective_scale(),
             smithay::backend::renderer::element::Kind::Unspecified,
         ) {
