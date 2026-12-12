@@ -227,6 +227,7 @@ impl WallpaperRuntime {
                             Self::log_decode_error(&fallback_error);
                         }
                     }
+            }
             return self.pixels.clone();
         }
 
