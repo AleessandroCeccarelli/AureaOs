@@ -37,13 +37,15 @@ const FRESHCLAM_TIMER: &str = "aurea-shield-freshclam.timer";
 
 const UNIT_TRANSITION_TIMEOUT: Duration = Duration::from_secs(45);
 const SCAN_DRAIN_TIMEOUT: Duration = Duration::from_secs(35);
-const POLL_INTERVAL: Duration = Duration::from_millis(250);\nconst CLAMAV_DATABASE_DIRECTORY: &str = "/var/lib/aurea-shield/clamav";
+const POLL_INTERVAL: Duration = Duration::from_millis(250);
+const CLAMAV_DATABASE_DIRECTORY: &str = "/var/lib/aurea-shield/clamav";
 
 /// Controls Aurea Shield's packaged ClamAV units through systemd's native API.
 pub struct SystemdShieldRuntime {
     connection: Connection,
     scans: Arc<ScanCoordinator>,
     clamd: ClamdClient,
+    health: Option<Arc<ShieldDependencyHealthMonitor>>,
 }
 
 impl SystemdShieldRuntime {
