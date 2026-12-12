@@ -120,6 +120,7 @@ fn rounded_outline_segments(rect: TileRect, radius: i32, thickness: i32) -> Vec<
 #[derive(Default)]
 pub struct GlesDragPreviewCache {
     texture: Option<TextureBuffer<GlesTexture>>,
+    surface_texture: Option<TextureBuffer<GlesTexture>>,
     theme: Option<DesktopTheme>,
 }
 
@@ -134,6 +135,7 @@ impl GlesDragPreviewCache {
         // across a live light/dark theme switch.
         if self.theme != Some(theme) {
             self.texture = None;
+            self.surface_texture = None;
             self.theme = Some(theme);
         }
         if self.texture.is_some() {
@@ -155,6 +157,36 @@ impl GlesDragPreviewCache {
         )
         .map_err(|error| format!("AureaOS drag-preview texture upload failed: {error}"))?;
         self.texture = Some(texture);
+        Ok(())
+    }
+
+    fn ensure_surface_texture(
+        &mut self,
+        renderer: &mut GlesRenderer,
+        theme: DesktopTheme,
+    ) -> Result<(), String> {
+        if self.surface_texture.is_some() {
+            return Ok(());
+        }
+        let scheme = match theme {
+            DesktopTheme::Light => ColorScheme::Light,
+            DesktopTheme::Dark => ColorScheme::Dark,
+        };
+        let color = resolve_color(SemanticColorRole::ElevatedSurface, scheme)
+            .expect("canonical AureaOS elevated surface token must resolve");
+        let pixels = [color.red, color.green, color.blue, color.alpha];
+        let texture = TextureBuffer::from_memory(
+            renderer,
+            &pixels,
+            Fourcc::Abgr8888,
+            (1, 1),
+            false,
+            1,
+            Transform::Normal,
+            None,
+        )
+        .map_err(|error| format!("AureaOS Snap Bar surface texture upload failed: {error}"))?;
+        self.surface_texture = Some(texture);
         Ok(())
     }
 
@@ -247,6 +279,28 @@ impl GlesDragPreviewCache {
             }
         }
 
+        self.ensure_surface_texture(renderer, scene.context_menu_theme())?;
+        let surface_texture = self.surface_texture.as_ref().expect("surface texture was prepared");
+        let mut append_surface_rect = |rect: TileRect, alpha: f32| {
+            if rect.width <= 0 || rect.height <= 0 {
+                return;
+            }
+            let location = (
+                f64::from(rect.x.saturating_sub(output_origin.0)),
+                f64::from(rect.y.saturating_sub(output_origin.1)),
+            );
+            let size: Size<i32, smithay::utils::Logical> =
+                (rect.width.max(1), rect.height.max(1)).into();
+            elements.push(TextureRenderElement::from_texture_buffer(
+                location,
+                surface_texture,
+                Some(alpha.clamp(0.0, 1.0)),
+                None,
+                Some(size),
+                Kind::Unspecified,
+            ));
+        };
+
         // Snap Bar cards share the drag-preview material and output transform.
         // Their entrance has its own full-range opacity: the compact edge-snap
         // preview intentionally uses a much lower steady-state alpha.
@@ -273,11 +327,11 @@ impl GlesDragPreviewCache {
                 bar.bounds.height,
             ) {
                 for segment in rounded_fill_segments(shadow, 18) {
-                    append_rect(segment, bar_opacity * 0.16);
+                    append_surface_rect(segment, bar_opacity * 0.16);
                 }
             }
             for segment in rounded_fill_segments(bar.bounds, 18) {
-                append_rect(segment, bar_opacity * 0.22);
+                append_surface_rect(segment, bar_opacity * 0.22);
             }
             for segment in rounded_outline_segments(bar.bounds, 18, 1) {
                 append_rect(segment, bar_opacity * 0.52);
@@ -292,14 +346,14 @@ impl GlesDragPreviewCache {
                     card.rect.height,
                 ) {
                     for segment in rounded_fill_segments(shadow, 12) {
-                        append_rect(segment, bar_opacity * if active { 0.22 } else { 0.12 });
+                        append_surface_rect(segment, bar_opacity * if active { 0.28 } else { 0.18 });
                     }
                 }
                 for segment in rounded_fill_segments(card.rect, 12) {
                     let selected_fill = 0.52 + 0.20 * selection_progress;
-                    append_rect(
+                    append_surface_rect(
                         segment,
-                        bar_opacity * if active { selected_fill } else { 0.38 },
+                        bar_opacity * if active { selected_fill } else { 0.62 },
                     );
                 }
 
