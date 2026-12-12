@@ -1147,7 +1147,7 @@ pub(super) fn fill_rounded_panel_rect(
     }
 }
 
-fn fill_panel_rect(
+pub(super) fn fill_panel_rect(
     pixels: &mut [u8],
     left: usize,
     top: usize,
