@@ -63,14 +63,14 @@ impl<K: KeyMaterialProvider> AeadProvider for XChaCha20Poly1305Provider<K> {
         getrandom::fill(&mut nonce).map_err(|_| CryptoError::RandomnessUnavailable)?;
         let aad = context.associated_data();
 
-        let nonce =
+        let nonce_value =
             XNonce::try_from(nonce.as_slice()).map_err(|_| CryptoError::ProviderUnavailable)?;
         let ciphertext = self.keys.with_key(key, context, |key_bytes| {
             let cipher = XChaCha20Poly1305::new_from_slice(key_bytes)
                 .map_err(|_| CryptoError::KeyUnavailable)?;
             cipher
                 .encrypt(
-                    &nonce,
+                    &nonce_value,
                     Payload {
                         msg: plaintext,
                         aad: &aad,
@@ -106,14 +106,14 @@ impl<K: KeyMaterialProvider> AeadProvider for XChaCha20Poly1305Provider<K> {
         }
 
         let aad = context.associated_data();
-        let nonce =
+        let nonce_value =
             XNonce::try_from(payload.nonce.as_slice()).map_err(|_| CryptoError::InvalidEnvelope)?;
         self.keys.with_key(key, context, |key_bytes| {
             let cipher = XChaCha20Poly1305::new_from_slice(key_bytes)
                 .map_err(|_| CryptoError::KeyUnavailable)?;
             cipher
                 .decrypt(
-                    &nonce,
+                    &nonce_value,
                     Payload {
                         msg: payload.ciphertext.as_slice(),
                         aad: &aad,
