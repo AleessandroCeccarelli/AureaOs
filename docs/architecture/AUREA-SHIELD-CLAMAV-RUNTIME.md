@@ -300,6 +300,38 @@ executable pathname. The Fedora implementation remains blocked until the
 installer/package metadata contract is approved and its provenance can be
 verified.
 
+The Flatpak attribution core now lives in
+`Aurea-Platform/aurea-security/src/linux/flatpak_deployment.rs`:
+
+- `parse_flatpak_application_metadata` parses the deployed Flatpak INI
+  metadata with bounded input/line/key/value sizes and rejects duplicate
+  groups, duplicate keys, malformed fields and invalid application IDs.
+  It extracts the `[Application]` name, runtime, SDK and command. Flatpak
+  documents this metadata as an INI file in the top-level deployment
+  directory; the parser does not treat it as provenance by itself.
+- `TrustedFlatpakDeploymentSource` is the explicit boundary for a privileged
+  installation adapter. It must enumerate only deployment records whose
+  directory chain, metadata file, ownership, permissions and installation
+  origin have been independently verified. No permissive std::fs path scanner
+  is supplied.
+- `verify_flatpak_deployment` correlates the deployment record with the
+  process UID/session, executable location, a verified active systemd unit,
+  and the process mount namespace's `/app` mount. The mount root must match
+  the deployment files root exactly; unsupported or ambiguous layouts are
+  rejected rather than guessed.
+- `FlatpakInstalledApplicationCatalog` adapts a trusted deployment source
+  to `TrustedInstalledApplicationCatalog`. It returns the verified Flatpak
+  application ID with an empty capability declaration. Flatpak metadata does
+  not grant AureaOS capabilities; those require a separate trusted AureaOS
+  installation manifest and the normal PermissionBroker grant check.
+
+This is an attribution core plus a privileged-source contract, not yet a
+complete Fedora Flatpak provenance backend. In particular, no implementation
+currently verifies OSTree commit signatures/origin policy or performs
+descriptor-relative, no-symlink traversal of system and per-user Flatpak
+installations. Until those checks are implemented and reviewed, this catalog
+must not be enabled for production authorization.
+
 The catalog design must satisfy all of the following:
 
 - **One canonical manifest contract.** Define a versioned, machine-readable
