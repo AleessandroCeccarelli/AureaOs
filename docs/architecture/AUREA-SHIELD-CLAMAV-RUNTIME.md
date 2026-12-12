@@ -9,6 +9,14 @@
 - Parent: [Aurea Shield — Active Defense](AUREA-SHIELD-ACTIVE-DEFENSE.md).
 - Related: [Threat Intelligence Store](AUREA-SHIELD-THREAT-INTELLIGENCE.md).
 
+## 1A. Resource-aware operation
+
+ClamD remains a shared, long-lived scanning service; applications submit bounded requests through the Aurea Shield broker and never start a scanner per file. The broker owns bounded admission, worker concurrency, cancellation and overload behavior. ClamAV's own daemon limits and systemd/cgroup service limits provide additional hard ceilings.
+
+The user-facing protection preference is defined by `ShieldProtectionSettings`: new installations default to enabled with the Balanced profile. Essential, Balanced and Advanced tune Aurea Shield-owned background work and scan scheduling only. Disabling the additional layer must not disable SELinux, Unix permissions, systemd sandboxing, seccomp or other Fedora/Linux baseline controls. Preference persistence and safe service lifecycle transitions remain platform-service work; the Settings UI must not claim protection is active until required services report healthy.
+
+Profile resource values are intentionally not hard-coded yet. CPU, memory, I/O and latency budgets require measurement on supported hardware before being made contractual.
+
 ## 1. Scope and ownership
 
 ClamAV 1.5.5 is the selected file-scanning engine for the first Aurea Shield runtime. It is an upstream native engine, not a Rust implementation and not a replacement for AureaOS security policy.
