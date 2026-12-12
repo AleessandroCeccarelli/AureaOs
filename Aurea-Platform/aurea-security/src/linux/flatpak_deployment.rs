@@ -108,8 +108,12 @@ pub fn parse_flatpak_application_metadata(contents: &str) -> Option<FlatpakAppli
     let command = app_values.remove("command");
 
     if !valid_ref_triplet(&runtime)
-        || sdk.as_deref().is_some_and(|value| !valid_ref_triplet(value))
-        || command.as_deref().is_some_and(|value| !valid_command(value))
+        || sdk
+            .as_deref()
+            .is_some_and(|value| !valid_ref_triplet(value))
+        || command
+            .as_deref()
+            .is_some_and(|value| !valid_command(value))
     {
         return None;
     }
@@ -318,26 +322,24 @@ impl FlatpakDeploymentResolver {
         let deployments = self
             .source
             .deployments_for_session(session_user_id, session_id)?;
-        let mounts = super::parse_linux_mountinfo(&evidence.mountinfo)
-            .ok_or_else(|| std::io::Error::new(
+        let mounts = super::parse_linux_mountinfo(&evidence.mountinfo).ok_or_else(|| {
+            std::io::Error::new(
                 std::io::ErrorKind::PermissionDenied,
                 "invalid process mountinfo snapshot",
-            ))?;
+            )
+        })?;
         let app_mount = mounts
             .iter()
             .find(|mount| mount.mount_point == Path::new("/app"))
-            .ok_or_else(|| std::io::Error::new(
-                std::io::ErrorKind::PermissionDenied,
-                "Flatpak /app mount is unavailable",
-            ))?;
+            .ok_or_else(|| {
+                std::io::Error::new(
+                    std::io::ErrorKind::PermissionDenied,
+                    "Flatpak /app mount is unavailable",
+                )
+            })?;
 
         let mut matches = deployments.iter().filter_map(|deployment| {
-            let verified = verify_flatpak_deployment(
-                deployment,
-                evidence,
-                session_user_id,
-                units,
-            )?;
+            let verified = verify_flatpak_deployment(deployment, evidence, session_user_id, units)?;
             self.source
                 .verifies_application_mount(deployment, evidence, app_mount)
                 .then_some(verified)
