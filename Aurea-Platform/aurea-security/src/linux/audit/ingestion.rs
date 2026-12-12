@@ -11,6 +11,8 @@
 
 use std::{sync::Arc, time::Instant};
 
+use crate::{ShieldDependency, ShieldDependencyHealth, ShieldDependencyHealthMonitor};
+
 use super::{
     AuditEvent, AuditEventCorrelator, AuditEventCorrelatorError, LinuxAuditSource,
     LinuxAuditSourceError,
@@ -49,6 +51,7 @@ impl AuditIngestionBatch {
 pub struct LinuxAuditIngestor {
     source: LinuxAuditSource,
     correlator: AuditEventCorrelator,
+    health: Option<Arc<ShieldDependencyHealthMonitor>>,
 }
 
 impl LinuxAuditIngestor {
