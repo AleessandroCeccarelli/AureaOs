@@ -461,21 +461,23 @@ impl AureaCompositor {
                         let sy = panel_height / 160.0;
                         let x = (location.x - origin.x as f64) as f32 - left;
                         let y = (location.y - origin.y as f64) as f32 - top;
-                        let card = if (24.0 * sx..88.0 * sx).contains(&x)
-                            && (54.0 * sy..136.0 * sy).contains(&y)
-                        {
+                        let column = if (24.0 * sx..88.0 * sx).contains(&x) {
                             Some(0_u8)
-                        } else if (96.0 * sx..160.0 * sx).contains(&x)
-                            && (54.0 * sy..136.0 * sy).contains(&y)
-                        {
+                        } else if (96.0 * sx..160.0 * sx).contains(&x) {
                             Some(1_u8)
-                        } else if (168.0 * sx..232.0 * sx).contains(&x)
-                            && (54.0 * sy..136.0 * sy).contains(&y)
-                        {
+                        } else if (168.0 * sx..232.0 * sx).contains(&x) {
                             Some(2_u8)
                         } else {
                             None
                         }?;
+                        let row = if (48.0 * sy..88.0 * sy).contains(&y) {
+                            0_u8
+                        } else if (96.0 * sy..136.0 * sy).contains(&y) {
+                            1_u8
+                        } else {
+                            return None;
+                        };
+                        let card = row * 3 + column;
                         Some((card, origin, size))
                     });
 
@@ -517,8 +519,11 @@ impl AureaCompositor {
                     if let Some(area) = area {
                         let preset = match card {
                             0 => crate::tiling::snap_layout::SnapLayoutPreset::TwoColumns,
-                            1 => crate::tiling::snap_layout::SnapLayoutPreset::ThreeAreas,
-                            2 => crate::tiling::snap_layout::SnapLayoutPreset::FourAreas,
+                            1 => crate::tiling::snap_layout::SnapLayoutPreset::TwoColumnsPrimary,
+                            2 => crate::tiling::snap_layout::SnapLayoutPreset::ThreeColumns,
+                            3 => crate::tiling::snap_layout::SnapLayoutPreset::ThreeAreas,
+                            4 => crate::tiling::snap_layout::SnapLayoutPreset::FourAreas,
+                            5 => crate::tiling::snap_layout::SnapLayoutPreset::ThreeColumnsPrimary,
                             _ => unreachable!("picker hit testing returns only known presets"),
                         };
                         let gap = self.tiling_configs[self.window_manager.active_workspace()].gap;

@@ -504,55 +504,43 @@ pub(super) fn overview_panel_snapshot(
                 13.0,
                 text,
             )?;
-            // Each preview card is a compositor-owned Snap target. Pointer
-            // hit testing maps these exact rectangles to the matching preset.
-            for (left, right) in [(24, 88), (96, 160), (168, 232)] {
-                fill_panel_rect(&mut pixels, left, 54, right, 136, frame);
-                fill_panel_rect(&mut pixels, left + 3, 57, right - 3, 133, background);
+
+            // Six Windows-inspired arrangements in a three-by-two grid.
+            // These thumbnail rectangles are mirrored by pointer_button.rs.
+            let cards = [
+                (24, 48, 88, 88), (96, 48, 160, 88), (168, 48, 232, 88),
+                (24, 96, 88, 136), (96, 96, 160, 136), (168, 96, 232, 136),
+            ];
+            let layouts: [[(i32, i32, i32, i32); 4]; 6] = [
+                // Equal two columns.
+                [(28, 52, 54, 84), (58, 52, 84, 84), (0, 0, 0, 0), (0, 0, 0, 0)],
+                // Wide primary column and narrow secondary column.
+                [(100, 52, 138, 84), (142, 52, 156, 84), (0, 0, 0, 0), (0, 0, 0, 0)],
+                // Three equal columns.
+                [(172, 52, 188, 84), (192, 52, 208, 84), (212, 52, 228, 84), (0, 0, 0, 0)],
+                // Wide left area and two stacked right areas.
+                [(28, 100, 54, 132), (58, 100, 84, 115), (58, 118, 84, 132), (0, 0, 0, 0)],
+                // Four quadrants.
+                [(100, 100, 126, 115), (130, 100, 156, 115), (100, 118, 126, 132), (130, 118, 156, 132)],
+                // Three columns with a wide center.
+                [(172, 100, 182, 132), (186, 100, 214, 132), (218, 100, 228, 132), (0, 0, 0, 0)],
+            ];
+            for (index, (left, top, right, bottom)) in cards.into_iter().enumerate() {
+                fill_panel_rect(&mut pixels, left, top, right, bottom, frame);
+                fill_panel_rect(&mut pixels, left + 2, top + 2, right - 2, bottom - 2, background);
+                for (zone_left, zone_top, zone_right, zone_bottom) in layouts[index] {
+                    if zone_right > zone_left && zone_bottom > zone_top {
+                        fill_panel_rect(
+                            &mut pixels,
+                            zone_left,
+                            zone_top,
+                            zone_right,
+                            zone_bottom,
+                            tile,
+                        );
+                    }
+                }
             }
-            fill_panel_rect(&mut pixels, 28, 61, 54, 129, tile);
-            fill_panel_rect(&mut pixels, 58, 61, 84, 129, tile);
-            fill_panel_rect(&mut pixels, 100, 61, 126, 129, tile);
-            fill_panel_rect(&mut pixels, 130, 61, 156, 94, tile);
-            fill_panel_rect(&mut pixels, 130, 98, 156, 129, tile);
-            for (left, top, right, bottom) in [
-                (172, 61, 198, 94),
-                (202, 61, 228, 94),
-                (172, 98, 198, 129),
-                (202, 98, 228, 129),
-            ] {
-                fill_panel_rect(&mut pixels, left, top, right, bottom, tile);
-            }
-            draw_ui_text(
-                &mut pixels,
-                WIDTH,
-                HEIGHT,
-                SettingsText::TwoColumns.resolve(locale),
-                28,
-                148,
-                8.0,
-                text,
-            )?;
-            draw_ui_text(
-                &mut pixels,
-                WIDTH,
-                HEIGHT,
-                SettingsText::ThreeAreas.resolve(locale),
-                105,
-                148,
-                8.0,
-                text,
-            )?;
-            draw_ui_text(
-                &mut pixels,
-                WIDTH,
-                HEIGHT,
-                SettingsText::FourAreas.resolve(locale),
-                174,
-                148,
-                8.0,
-                text,
-            )?;
         }
         DesktopPanelKind::AppExpose => {
             draw_ui_text(

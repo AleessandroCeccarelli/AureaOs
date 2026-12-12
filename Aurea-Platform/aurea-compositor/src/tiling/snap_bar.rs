@@ -24,11 +24,11 @@ pub struct SnapBarLayout {
     pub output: TileRect,
     /// Global logical bounds occupied by the floating bar.
     pub bounds: TileRect,
-    pub cards: [SnapBarCard; 6],
+    pub cards: [SnapBarCard; 3],
 }
 
 impl SnapBarLayout {
-    /// Places a six-layout, two-row Snap Bar at the top center of an output.
+    /// Places a compact three-card bar at the top center of an output.
     ///
     /// The bar scales down on narrow outputs and returns no layout when there
     /// is insufficient space for three usable cards.
@@ -42,28 +42,23 @@ impl SnapBarLayout {
             .width
             .saturating_sub(margin.saturating_mul(2))
             .min(900);
-        let height = 204.min(output.height.saturating_sub(margin));
-        if width < 3 * 120 + 2 * gap || height < 184 {
+        let height = 112.min(output.height.saturating_sub(margin));
+        if width < 3 * 120 + 2 * gap || height < 88 {
             return None;
         }
 
         let x = output.x.saturating_add((output.width - width) / 2);
         let y = output.y.saturating_add(margin);
         let card_width = (width - 2 * gap) / 3;
-        let card_height = (height - 24 - gap) / 2;
+        let card_height = height - 16;
+        let card_y = y + 8;
         let presets = [
             SnapLayoutPreset::TwoColumns,
-            SnapLayoutPreset::TwoColumnsPrimary,
-            SnapLayoutPreset::ThreeColumns,
             SnapLayoutPreset::ThreeAreas,
             SnapLayoutPreset::FourAreas,
-            SnapLayoutPreset::ThreeColumnsPrimary,
         ];
         let cards = std::array::from_fn(|index| {
-            let column = index % 3;
-            let row = index / 3;
-            let card_x = x + column as i32 * (card_width + gap);
-            let card_y = y + 12 + row as i32 * (card_height + gap);
+            let card_x = x + index as i32 * (card_width + gap);
             SnapBarCard {
                 preset: presets[index],
                 rect: TileRect::new(card_x, card_y, card_width, card_height)
