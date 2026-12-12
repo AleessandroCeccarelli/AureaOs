@@ -29,6 +29,9 @@ pub use ipc::{
     ShieldIpcClient, ShieldIpcServer, ShieldScanBroker,
 };
 pub use linux::{
+    FlatpakApplicationMetadata, FlatpakDeploymentResolver, FlatpakInstallationScope,
+    TrustedFlatpakDeployment, TrustedFlatpakDeploymentSource, VerifiedFlatpakDeployment,
+    parse_flatpak_application_metadata, resolve_flatpak_application, verify_flatpak_deployment,
     AUDIT_EOE_MESSAGE_TYPE, AUDIT_READLOG_GROUP, AuditEvent, AuditEventCorrelator,
     AuditEventCorrelatorConfig, AuditEventCorrelatorError, AuditEventKey, AuditEventState,
     AuditFieldParseError, AuditIngestionBatch, AuditNetlinkMessage, AuditNumericFields,
