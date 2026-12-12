@@ -484,60 +484,57 @@ impl AureaCompositor {
                     && let Some(((window_x, window_y), _)) =
                         self.window_manager.mapped_toplevel_drag_geometry(&surface)
                 {
-                            let area = self
+                    let area = self
+                        .output_manager
+                        .registry()
+                        .iter()
+                        .filter(|output| output.is_enabled())
+                        .find_map(|output| {
+                            let bounds = self
                                 .output_manager
-                                .registry()
-                                .iter()
-                                .filter(|output| output.is_enabled())
-                                .find_map(|output| {
-                                    let bounds = self
-                                        .output_manager
-                                        .logical_bounds(output.id())
-                                        .ok()
-                                        .flatten()?;
-                                    let origin = bounds.origin();
-                                    let size = bounds.size();
-                                    let contains = i64::from(window_x) >= origin.x
-                                        && i64::from(window_y) >= origin.y
-                                        && i64::from(window_x)
-                                            < origin.x.saturating_add(i64::from(size.width))
-                                        && i64::from(window_y)
-                                            < origin.y.saturating_add(i64::from(size.height));
-                                    contains
-                                        .then(|| {
-                                            crate::tiling::TileRect::new(
-                                                origin.x,
-                                                origin.y,
-                                                size.width,
-                                                size.height,
-                                            )
-                                        })
-                                        .flatten()
-                                });
-                            if let Some(area) = area {
-                                let preset = match card {
-                                    0 => crate::tiling::snap_layout::SnapLayoutPreset::TwoColumns,
-                                    1 => crate::tiling::snap_layout::SnapLayoutPreset::ThreeAreas,
-                                    2 => crate::tiling::snap_layout::SnapLayoutPreset::FourAreas,
-                                    _ => unreachable!(
-                                        "picker hit testing returns only known presets"
-                                    ),
-                                };
-                                let gap =
-                                    self.tiling_configs[self.window_manager.active_workspace()].gap;
-                                if let Some(zone) = preset.primary_zone(area, gap) {
-                                    // Explicit Snap placement opts this window out of
-                                    // automatic tiling without changing the workspace policy.
-                                    self.window_manager.set_toplevel_floating(&surface, true);
-                                    self.window_manager.set_toplevel_geometry(
-                                        &surface,
-                                        (zone.x, zone.y),
-                                        (zone.width, zone.height),
-                                    );
-                                    self.window_manager.raise_toplevel(&surface);
-                                    self.focus_surface(Some(surface));
-                                }
-                            }
+                                .logical_bounds(output.id())
+                                .ok()
+                                .flatten()?;
+                            let origin = bounds.origin();
+                            let size = bounds.size();
+                            let contains = i64::from(window_x) >= origin.x
+                                && i64::from(window_y) >= origin.y
+                                && i64::from(window_x)
+                                    < origin.x.saturating_add(i64::from(size.width))
+                                && i64::from(window_y)
+                                    < origin.y.saturating_add(i64::from(size.height));
+                            contains
+                                .then(|| {
+                                    crate::tiling::TileRect::new(
+                                        origin.x,
+                                        origin.y,
+                                        size.width,
+                                        size.height,
+                                    )
+                                })
+                                .flatten()
+                        });
+                    if let Some(area) = area {
+                        let preset = match card {
+                            0 => crate::tiling::snap_layout::SnapLayoutPreset::TwoColumns,
+                            1 => crate::tiling::snap_layout::SnapLayoutPreset::ThreeAreas,
+                            2 => crate::tiling::snap_layout::SnapLayoutPreset::FourAreas,
+                            _ => unreachable!("picker hit testing returns only known presets"),
+                        };
+                        let gap = self.tiling_configs[self.window_manager.active_workspace()].gap;
+                        if let Some(zone) = preset.primary_zone(area, gap) {
+                            // Explicit Snap placement opts this window out of
+                            // automatic tiling without changing the workspace policy.
+                            self.window_manager.set_toplevel_floating(&surface, true);
+                            self.window_manager.set_toplevel_geometry(
+                                &surface,
+                                (zone.x, zone.y),
+                                (zone.width, zone.height),
+                            );
+                            self.window_manager.raise_toplevel(&surface);
+                            self.focus_surface(Some(surface));
+                        }
+                    }
                 }
             }
             let _ = self

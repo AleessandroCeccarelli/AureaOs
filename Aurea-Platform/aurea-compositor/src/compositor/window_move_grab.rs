@@ -134,66 +134,66 @@ impl WindowMoveGrab {
         if config.mode == crate::tiling::TilingMode::Manual
             && let Some(area) = Self::output_at(compositor, start_data.location)
         {
-                // The primary split is output-local: unrelated windows on
-                // other monitors must not disable divider resizing here.
-                // With more than two windows, the first two tile-order entries
-                // still bound the workspace's master/stack divider.
-                let windows: Vec<WlSurface> = compositor
-                    .window_manager
-                    .mapped_toplevels_for_tiling()
-                    .into_iter()
-                    .filter(|(_, location)| {
-                        location.x >= area.x
-                            && location.y >= area.y
-                            && location.x < area.x.saturating_add(area.width)
-                            && location.y < area.y.saturating_add(area.height)
-                    })
-                    .map(|(surface, _)| surface.wl_surface().clone())
-                    .collect();
-                if windows.len() >= 2 {
-                    let first = &windows[0];
-                    let second = &windows[1];
-                    if let (Some(((x1, y1), (w1, h1))), Some(((x2, y2), (w2, h2)))) = (
-                        compositor
-                            .window_manager
-                            .mapped_toplevel_drag_geometry(first),
-                        compositor
-                            .window_manager
-                            .mapped_toplevel_drag_geometry(second),
-                    ) {
-                        let gap = config.gap.clamp(0, 128);
-                        let divider = match config.axis {
-                            crate::tiling::SplitAxis::Horizontal => {
-                                let edge = x1.saturating_add(w1);
-                                let center = (f64::from(edge) + f64::from(x2)) / 2.0;
-                                (start_data.location.x - center).abs() <= RESIZE_HIT_BAND
-                                    && (y1 - y2).abs() <= RESIZE_HIT_BAND as i32
-                                    && h1 > 0
-                                    && h2 > 0
-                            }
-                            crate::tiling::SplitAxis::Vertical => {
-                                let edge = y1.saturating_add(h1);
-                                let center = (f64::from(edge) + f64::from(y2)) / 2.0;
-                                (start_data.location.y - center).abs() <= RESIZE_HIT_BAND
-                                    && (x1 - x2).abs() <= RESIZE_HIT_BAND as i32
-                                    && w1 > 0
-                                    && w2 > 0
-                            }
-                        };
-                        if divider
-                            && let Some((output_id, current_area)) =
-                                Self::output_at_with_id(compositor, start_data.location)
-                            && current_area == area
-                        {
-                            resize = Some(TilingResizeGrab {
-                                output_id,
-                                area,
-                                axis: config.axis,
-                                gap,
-                            });
+            // The primary split is output-local: unrelated windows on
+            // other monitors must not disable divider resizing here.
+            // With more than two windows, the first two tile-order entries
+            // still bound the workspace's master/stack divider.
+            let windows: Vec<WlSurface> = compositor
+                .window_manager
+                .mapped_toplevels_for_tiling()
+                .into_iter()
+                .filter(|(_, location)| {
+                    location.x >= area.x
+                        && location.y >= area.y
+                        && location.x < area.x.saturating_add(area.width)
+                        && location.y < area.y.saturating_add(area.height)
+                })
+                .map(|(surface, _)| surface.wl_surface().clone())
+                .collect();
+            if windows.len() >= 2 {
+                let first = &windows[0];
+                let second = &windows[1];
+                if let (Some(((x1, y1), (w1, h1))), Some(((x2, y2), (w2, h2)))) = (
+                    compositor
+                        .window_manager
+                        .mapped_toplevel_drag_geometry(first),
+                    compositor
+                        .window_manager
+                        .mapped_toplevel_drag_geometry(second),
+                ) {
+                    let gap = config.gap.clamp(0, 128);
+                    let divider = match config.axis {
+                        crate::tiling::SplitAxis::Horizontal => {
+                            let edge = x1.saturating_add(w1);
+                            let center = (f64::from(edge) + f64::from(x2)) / 2.0;
+                            (start_data.location.x - center).abs() <= RESIZE_HIT_BAND
+                                && (y1 - y2).abs() <= RESIZE_HIT_BAND as i32
+                                && h1 > 0
+                                && h2 > 0
                         }
+                        crate::tiling::SplitAxis::Vertical => {
+                            let edge = y1.saturating_add(h1);
+                            let center = (f64::from(edge) + f64::from(y2)) / 2.0;
+                            (start_data.location.y - center).abs() <= RESIZE_HIT_BAND
+                                && (x1 - x2).abs() <= RESIZE_HIT_BAND as i32
+                                && w1 > 0
+                                && w2 > 0
+                        }
+                    };
+                    if divider
+                        && let Some((output_id, current_area)) =
+                            Self::output_at_with_id(compositor, start_data.location)
+                        && current_area == area
+                    {
+                        resize = Some(TilingResizeGrab {
+                            output_id,
+                            area,
+                            axis: config.axis,
+                            gap,
+                        });
                     }
                 }
+            }
         }
 
         Self {

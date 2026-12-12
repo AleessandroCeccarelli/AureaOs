@@ -306,5 +306,4 @@ impl SmithayDrmOutput {
     pub fn crtc(&self) -> smithay::reexports::drm::control::crtc::Handle {
         self.compositor.crtc()
     }
-
 }

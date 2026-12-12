@@ -63,5 +63,4 @@ impl SmithayDrmOutput {
         self.frame_pending_since = None;
         Ok(())
     }
-
 }

@@ -202,31 +202,31 @@ impl WallpaperRuntime {
                 && !self.fallback_requested
                 && let Some(default_asset) = WallpaperAsset::default_wallpaper()
             {
-                    let fallback_result = self
-                        .decoder
-                        .as_mut()
-                        .expect("decoder remains available after a decode error")
-                        .select(Some(default_asset.clone()));
-                    match fallback_result {
-                        Ok(_) => {
-                            self.fallback_requested = true;
-                            eprintln!(
-                                "AureaOS wallpaper: selected image failed to decode; retrying with the built-in AureaOS wallpaper"
-                            );
-                        }
-                        Err(WallpaperDecodeServiceError::Worker(
-                            aurea_media::DecodeWorkerError::QueueFull,
-                        )) => {
-                            self.fallback_requested = true;
-                            self.pending_submission = Some(default_asset);
-                            tracing::debug!(
-                                "Wallpaper decode queue is full; built-in fallback will be retried"
-                            );
-                        }
-                        Err(fallback_error) => {
-                            Self::log_decode_error(&fallback_error);
-                        }
+                let fallback_result = self
+                    .decoder
+                    .as_mut()
+                    .expect("decoder remains available after a decode error")
+                    .select(Some(default_asset.clone()));
+                match fallback_result {
+                    Ok(_) => {
+                        self.fallback_requested = true;
+                        eprintln!(
+                            "AureaOS wallpaper: selected image failed to decode; retrying with the built-in AureaOS wallpaper"
+                        );
                     }
+                    Err(WallpaperDecodeServiceError::Worker(
+                        aurea_media::DecodeWorkerError::QueueFull,
+                    )) => {
+                        self.fallback_requested = true;
+                        self.pending_submission = Some(default_asset);
+                        tracing::debug!(
+                            "Wallpaper decode queue is full; built-in fallback will be retried"
+                        );
+                    }
+                    Err(fallback_error) => {
+                        Self::log_decode_error(&fallback_error);
+                    }
+                }
             }
             return self.pixels.clone();
         }
@@ -237,14 +237,14 @@ impl WallpaperRuntime {
                 .as_mut()
                 .and_then(WallpaperDecodeService::take_ready)
         {
-                let pixels = decoded.into_pixels();
-                eprintln!(
-                    "AureaOS wallpaper: decode completed; width={} height={} rgba_bytes={}",
-                    pixels.width(),
-                    pixels.height(),
-                    pixels.byte_len()
-                );
-                self.pixels = Some(Arc::new(pixels));
+            let pixels = decoded.into_pixels();
+            eprintln!(
+                "AureaOS wallpaper: decode completed; width={} height={} rgba_bytes={}",
+                pixels.width(),
+                pixels.height(),
+                pixels.byte_len()
+            );
+            self.pixels = Some(Arc::new(pixels));
         }
 
         self.pixels.clone()
