@@ -113,7 +113,7 @@ impl LinuxInstalledUnixApplicationResolver {
         if cgroup_membership.is_empty()
             || cgroup_membership.len() > MAX_CGROUP_BYTES
             || cgroup_membership.contains('\0')
-            || cgroup_membership.chars().any(char::is_control_except_newline)
+            || cgroup_membership.chars().any(|character| character.is_control() && character != '\n')
             || !cgroup_membership.lines().all(valid_cgroup_line)
         {
             return Err(IdentityResolutionError::ApplicationNotInstalled);
@@ -155,15 +155,6 @@ fn valid_cgroup_line(line: &str) -> bool {
                     && controller.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'_' )))
 }
 
-trait ControlCharacterCheck {
-    fn is_control_except_newline(self) -> bool;
-}
-
-impl ControlCharacterCheck for char {
-    fn is_control_except_newline(self) -> bool {
-        self.is_control() && self != '\n'
-    }
-}
 
 use std::os::unix::fs::MetadataExt;
 
