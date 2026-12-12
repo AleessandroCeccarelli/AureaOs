@@ -19,7 +19,6 @@ use smithay::utils::{Size, Transform};
 
 use crate::{render::RenderScene, tiling::TileRect};
 
-
 /// Produces scanline rectangles for a rounded rectangle without introducing
 /// renderer-specific geometry. The same geometry is used for fills and borders.
 fn rounded_fill_segments(rect: TileRect, radius: i32) -> Vec<TileRect> {
@@ -80,12 +79,8 @@ fn rounded_outline_segments(rect: TileRect, radius: i32, thickness: i32) -> Vec<
             .and_then(|rows| rows.get((row - thickness) as usize))
         {
             if inner_row.x > outer.x
-                && let Some(left) = TileRect::new(
-                    outer.x,
-                    outer.y,
-                    inner_row.x.saturating_sub(outer.x),
-                    1,
-                )
+                && let Some(left) =
+                    TileRect::new(outer.x, outer.y, inner_row.x.saturating_sub(outer.x), 1)
             {
                 segments.push(left);
             }
