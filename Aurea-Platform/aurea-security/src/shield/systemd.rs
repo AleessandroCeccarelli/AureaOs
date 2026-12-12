@@ -14,9 +14,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use aurea_desktop_api::security::{
-    ShieldProtectionDegradation, ShieldProtectionSettings,
-};
+use aurea_desktop_api::security::{ShieldProtectionDegradation, ShieldProtectionSettings};
 use zbus::{
     blocking::{Connection, Proxy},
     zvariant::OwnedObjectPath,
@@ -47,9 +45,13 @@ pub struct SystemdShieldRuntime {
 impl SystemdShieldRuntime {
     /// Connects to the system bus. Call only from the trusted service context.
     pub fn connect(scans: Arc<ScanCoordinator>) -> Result<Self, ShieldRuntimeConnectionError> {
-        let connection = Connection::system()
-            .map_err(|_| ShieldRuntimeConnectionError::SystemBusUnavailable)?;
-        Ok(Self { connection, scans, clamd: ClamdClient::new() })
+        let connection =
+            Connection::system().map_err(|_| ShieldRuntimeConnectionError::SystemBusUnavailable)?;
+        Ok(Self {
+            connection,
+            scans,
+            clamd: ClamdClient::new(),
+        })
     }
 
     fn manager(&self) -> Result<Proxy<'_>, zbus::Error> {
@@ -88,7 +90,8 @@ impl SystemdShieldRuntime {
     fn wait_for_state(&self, unit: &str, expected: &str) -> Result<(), zbus::Error> {
         let deadline = Instant::now() + UNIT_TRANSITION_TIMEOUT;
         loop {
-            if matches!(self.unit_property(unit, "ActiveState"), Ok(ref state) if state == expected) {
+            if matches!(self.unit_property(unit, "ActiveState"), Ok(ref state) if state == expected)
+            {
                 return Ok(());
             }
             if Instant::now() >= deadline {
