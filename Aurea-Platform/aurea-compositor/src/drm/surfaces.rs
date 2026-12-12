@@ -167,13 +167,13 @@ pub struct DrmSurfaceManager {
 /// The caller must retain partial_manager until its surfaces have been
 /// successfully disabled or the DRM device is confirmed removed.
 pub struct DrmSurfaceInitFailure {
-    pub partial_manager: DrmSurfaceManager,
+    pub partial_manager: Box<DrmSurfaceManager>,
     pub cause: DrmSurfaceManagerError,
 }
 
 impl DrmSurfaceInitFailure {
     pub fn into_parts(self) -> (DrmSurfaceManager, DrmSurfaceManagerError) {
-        (self.partial_manager, self.cause)
+        (*self.partial_manager, self.cause)
     }
 }
 
