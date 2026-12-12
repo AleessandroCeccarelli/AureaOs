@@ -182,7 +182,11 @@ impl SmithayDrmOutput {
         let (width_ratio, height_ratio, max_width) = match panel {
             DesktopPanelKind::SystemSettings => (88_i32, 82_i32, 1280_i32),
             DesktopPanelKind::EmojiPicker => (58_i32, 54_i32, 720_i32),
-            DesktopPanelKind::SnapLayouts => (66_i32, 40_i32, 1100_i32),
+            DesktopPanelKind::SnapLayouts => (
+                crate::tiling::snap_layout::SNAP_LAYOUT_PANEL_WIDTH_RATIO,
+                crate::tiling::snap_layout::SNAP_LAYOUT_PANEL_HEIGHT_RATIO,
+                1100_i32,
+            ),
             _ => (75_i32, 62_i32, 960_i32),
         };
         let panel_width = output_size

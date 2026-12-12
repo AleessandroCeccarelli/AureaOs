@@ -11,6 +11,10 @@
 
 use super::TileRect;
 
+/// Shared logical artwork aspect ratio for the native Snap Layout picker.
+pub const SNAP_LAYOUT_PANEL_WIDTH_RATIO: i32 = 66;
+pub const SNAP_LAYOUT_PANEL_HEIGHT_RATIO: i32 = 40;
+
 /// A layout offered by the native Snap picker.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SnapLayoutPreset {
