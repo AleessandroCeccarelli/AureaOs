@@ -17,6 +17,7 @@ aurea-storage = { path = "../../Aurea-APIs/aurea-storage" }
 chacha20poly1305 = { version = "=0.11.0", default-features = false, features = ["alloc"] }
 getrandom = "=0.4.4"
 nix = { version = "=0.32.0", default-features = false, features = ["fs", "socket", "uio"] }
+zbus = { version = "5", default-features = false, features = ["async-io", "blocking-api"] }
 
 [dev-dependencies]
 zeroize = "=1.9.2"
