@@ -35,9 +35,9 @@ pub use linux::{
     AuditRecord, AuditRecordError, AuditRecordKind, AuditRecordParseError, AuditSubjectError,
     LinuxAuditIngestor, LinuxAuditIngestorError, LinuxAuditSource, LinuxAuditSourceError,
     LinuxProcessIdentityResolver, LogindSessionProviderError, LogindUnixPeerSessionProvider,
-    MAX_AUDIT_DATAGRAM_BYTES, MAX_AUDIT_RECORD_BYTES,
-    MAX_PENDING_AUDIT_RECORDS, MAX_RECORDS_PER_AUDIT_EVENT, ProcessIdentityError,
-    parse_audit_datagram, parse_numeric_fields, resolve_event_subject,
+    MAX_AUDIT_DATAGRAM_BYTES, MAX_AUDIT_RECORD_BYTES, MAX_PENDING_AUDIT_RECORDS,
+    MAX_RECORDS_PER_AUDIT_EVENT, ProcessIdentityError, parse_audit_datagram, parse_numeric_fields,
+    resolve_event_subject,
 };
 pub use shield::{
     ShieldAuditJournal, ShieldAuditJournalError, ShieldDependency, ShieldDependencyEventRecorder,

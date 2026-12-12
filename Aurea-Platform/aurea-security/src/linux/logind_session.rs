@@ -34,8 +34,8 @@ impl LogindUnixPeerSessionProvider {
     /// Connects to the system bus. Construct this inside the trusted Shield
     /// service, never in an application process.
     pub fn connect() -> Result<Self, LogindSessionProviderError> {
-        let connection = Connection::system()
-            .map_err(|_| LogindSessionProviderError::SystemBusUnavailable)?;
+        let connection =
+            Connection::system().map_err(|_| LogindSessionProviderError::SystemBusUnavailable)?;
         Ok(Self {
             connection: Arc::new(connection),
             processes: LinuxProcessIdentityResolver::new(),
