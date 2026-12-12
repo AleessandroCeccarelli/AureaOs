@@ -188,7 +188,6 @@ pub fn verify_system_flatpak_commit(
     .ok_or_else(|| denied("Flatpak OSTree signature evidence is malformed"))
 }
 
-
 /// Resolve the system installation's `active` symlink relative to an already
 /// opened application/architecture/branch directory, then bind the opened
 /// checkout to the exact OSTree commit verified against the trusted remote.
