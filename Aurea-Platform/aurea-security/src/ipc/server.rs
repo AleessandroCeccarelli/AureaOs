@@ -11,7 +11,9 @@
 //! inside the broker-owned runtime directory with restrictive permissions.
 
 use std::{
+    collections::HashMap,
     io::{self, Read, Write},
+    net::Shutdown,
     os::{
         fd::{AsRawFd, FromRawFd, OwnedFd, RawFd},
         unix::{
@@ -19,9 +21,7 @@ use std::{
             net::{UnixListener, UnixStream},
         },
     },
-    net::Shutdown,
     path::{Path, PathBuf},
-    collections::HashMap,
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, AtomicUsize, Ordering},
