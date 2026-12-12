@@ -601,8 +601,14 @@ pub(super) fn overview_panel_snapshot(
                     5,
                     background,
                 );
-                for (zone_left, zone_top, zone_right, zone_bottom) in layouts[index] {
+                for (zone_index, (zone_left, zone_top, zone_right, zone_bottom)) in
+                    layouts[index].into_iter().enumerate()
+                {
                     if zone_right > zone_left && zone_bottom > zone_top {
+                        // The first zone is the initial placement target.
+                        // Give it the accent; keep future Snap Assist areas
+                        // quieter so the hierarchy is immediately legible.
+                        let zone_color = if zone_index == 0 { accent } else { tile };
                         fill_rounded_panel_rect(
                             &mut pixels,
                             zone_left,
@@ -610,7 +616,7 @@ pub(super) fn overview_panel_snapshot(
                             zone_right,
                             zone_bottom,
                             3,
-                            tile,
+                            zone_color,
                         );
                     }
                 }
