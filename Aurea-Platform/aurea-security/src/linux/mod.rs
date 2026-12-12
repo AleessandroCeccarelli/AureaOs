@@ -8,6 +8,7 @@
 mod audit;
 mod flatpak_deployment;
 mod flatpak_filesystem;
+mod flatpak_installation;
 mod flatpak_ostree;
 mod installed_application;
 mod logind_session;
@@ -29,6 +30,10 @@ pub use flatpak_deployment::{
     FlatpakInstalledApplicationCatalog, FlatpakOriginPolicy, FlatpakSignatureMechanism,
     TrustedFlatpakDeployment, TrustedFlatpakDeploymentSource, VerifiedFlatpakCommitSignature,
     VerifiedFlatpakDeployment, parse_flatpak_application_metadata,
+};
+
+pub use flatpak_installation::{
+    SystemFlatpakBranchDirectory, SystemFlatpakInstallation, open_system_flatpak_installation,
 };
 
 pub use flatpak_filesystem::{
