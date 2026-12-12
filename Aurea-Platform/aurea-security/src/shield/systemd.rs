@@ -173,8 +173,13 @@ impl ShieldRuntime for SystemdShieldRuntime {
     ) -> Result<(), ShieldProtectionDegradation> {
         // Start the periodic updater first. Starting ClamD also pulls in the
         // FreshClam one-shot through the unit's Wants=/After= relationship.
-        self.start_and_verify(FRESHCLAM_TIMER)
-            .map_err(|_| ShieldProtectionDegradation::ThreatDatabaseUnavailable)?;
+        self.start_and_verify(FRESHCLAM_TIMER).map_err(|_| {
+            self.observe_health(
+                ShieldDependency::ThreatDatabase,
+                ShieldDependencyHealth::Unavailable,
+            );
+            ShieldProtectionDegradation::ThreatDatabaseUnavailable
+        })?;
 
         if self.has_clamav_database() {
             self.observe_health(ShieldDependency::ThreatDatabase, ShieldDependencyHealth::Healthy);
