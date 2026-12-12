@@ -653,9 +653,7 @@ pub(super) fn overview_panel_snapshot(
             )?;
         }
         DesktopPanelKind::EmojiPicker => {
-            let foreground = match theme {
-                _ => primary_text,
-            };
+            let foreground = primary_text;
             let secondary = secondary_text;
             let secondary_rgba = [secondary[0], secondary[1], secondary[2], 255];
             let border = subtle_border;
