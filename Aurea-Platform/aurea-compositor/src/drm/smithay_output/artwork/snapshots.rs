@@ -465,13 +465,20 @@ pub(super) fn overview_panel_snapshot(
     let accent = semantic_rgba(theme, SemanticColorRole::PrimaryButtonFill);
     let accent_text = semantic_rgb(theme, SemanticColorRole::TextOnAccent);
     let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
-    let (pixel_chunks, remainder) = pixels.as_chunks_mut::<4>();
-    debug_assert!(remainder.is_empty());
-    for pixel in pixel_chunks {
-        *pixel = background;
+    if panel == DesktopPanelKind::SnapLayouts {
+        // Keep the pixels outside the floating card transparent so the
+        // desktop remains visible around its rounded Mica surface.
+        fill_rounded_panel_rect(&mut pixels, 8, 8, 248, 152, 18, subtle_border);
+        fill_rounded_panel_rect(&mut pixels, 11, 11, 245, 149, 15, background);
+    } else {
+        let (pixel_chunks, remainder) = pixels.as_chunks_mut::<4>();
+        debug_assert!(remainder.is_empty());
+        for pixel in pixel_chunks {
+            *pixel = background;
+        }
+        fill_panel_rect(&mut pixels, 12, 12, 244, 148, subtle_border);
+        fill_panel_rect(&mut pixels, 18, 18, 238, 142, background);
     }
-    fill_panel_rect(&mut pixels, 12, 12, 244, 148, subtle_border);
-    fill_panel_rect(&mut pixels, 18, 18, 238, 142, background);
     if panel == DesktopPanelKind::PowerConfirmation {
         // Distinct visual regions align with the compositor-owned hit targets.
         fill_panel_rect(&mut pixels, 38, 42, 218, 44, accent);
@@ -554,23 +561,25 @@ pub(super) fn overview_panel_snapshot(
                 ],
             ];
             for (index, (left, top, right, bottom)) in cards.into_iter().enumerate() {
-                fill_panel_rect(&mut pixels, left, top, right, bottom, frame);
-                fill_panel_rect(
+                fill_rounded_panel_rect(&mut pixels, left, top, right, bottom, 7, frame);
+                fill_rounded_panel_rect(
                     &mut pixels,
                     left + 2,
                     top + 2,
                     right - 2,
                     bottom - 2,
+                    5,
                     background,
                 );
                 for (zone_left, zone_top, zone_right, zone_bottom) in layouts[index] {
                     if zone_right > zone_left && zone_bottom > zone_top {
-                        fill_panel_rect(
+                        fill_rounded_panel_rect(
                             &mut pixels,
                             zone_left,
                             zone_top,
                             zone_right,
                             zone_bottom,
+                            2,
                             tile,
                         );
                     }
@@ -1097,7 +1106,48 @@ pub(super) fn launcher_content_snapshot(
         .map_err(|error| format!("AureaOS Launcher content snapshot is invalid: {error}"))
 }
 
-pub(super) fn fill_panel_rect(
+pub(super) fn fill_rounded_panel_rect(
+    pixels: &mut [u8],
+    left: usize,
+    top: usize,
+    right: usize,
+    bottom: usize,
+    radius: usize,
+    color: [u8; 4],
+) {
+    if left >= right || top >= bottom {
+        return;
+    }
+    let radius = radius.min((right - left) / 2).min((bottom - top) / 2);
+    let radius_squared = (radius * radius) as i64;
+    for y in top..bottom {
+        for x in left..right {
+            let nearest_x = if x < left + radius {
+                left + radius
+            } else if x >= right - radius {
+                right - radius - 1
+            } else {
+                x
+            };
+            let nearest_y = if y < top + radius {
+                top + radius
+            } else if y >= bottom - radius {
+                bottom - radius - 1
+            } else {
+                y
+            };
+            let dx = x as i64 - nearest_x as i64;
+            let dy = y as i64 - nearest_y as i64;
+            if dx * dx + dy * dy > radius_squared {
+                continue;
+            }
+            let offset = (y * 256 + x) * 4;
+            pixels[offset..offset + 4].copy_from_slice(&color);
+        }
+    }
+}
+
+fn fill_panel_rect(
     pixels: &mut [u8],
     left: usize,
     top: usize,
