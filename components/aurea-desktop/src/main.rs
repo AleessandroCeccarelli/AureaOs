@@ -7,11 +7,10 @@
 
 mod compositor_factory;
 mod diagnostics;
-mod wallpaper_preferences_store;
 
 use aurea_compositor::desktop::{WallpaperAsset, WallpaperFitMode};
+use aurea_desktop::wallpaper_preferences_store::WallpaperPreferencesStore;
 use aurea_desktop_api::desktop::WallpaperScaleMode;
-use wallpaper_preferences_store::WallpaperPreferencesStore;
 
 use aurea_desktop::keyboard_layout_store::KeyboardLayoutStore;
 use aurea_shell::{app, config::ShellConfig, locale_preferences_store::LocalePreferencesStore};
