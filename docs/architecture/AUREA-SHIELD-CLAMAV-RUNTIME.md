@@ -169,15 +169,28 @@ For both descriptor registration and each scan submission, the adapter:
 - calls `PermissionBroker::has_active_grant` against authoritative grant storage;
 - denies on missing grants, policy denial, identity failure or permission-service failure.
 
-This adapter is exported by the private `aurea-security` crate. It is not yet
-selected by a daemon composition root. The current UID allow-list remains available
-for isolated development but is not a production authorization policy. A concrete
-resolver that securely correlates Unix peer credentials with installed application
-identity and user-session metadata, plus service composition that injects this
-adapter, remain release gates. The IPC client's trigger also remains untrusted
-input: before production, the broker must verify execution-related trigger
-semantics against authoritative platform events rather than treating a claimed
-`FirstExecution` or `ExecutableChanged` as proof.
+The API now also provides `AuthenticatedUnixCallerResolver`, backed by two
+explicit trust interfaces: `UnixPeerSessionProvider` validates the process
+instance and maps the peer to exactly one active user session; 
+`InstalledUnixApplicationResolver` maps the verified PID/UID/GID/session tuple
+to trusted installed-package metadata and manifest capabilities. The private
+Shield adapter `UnixPeerScanApplicationResolver` converts only the accepted
+socket's `SO_PEERCRED` values into this resolver; invalid PIDs and every
+identity/session/metadata failure are denied. The authenticated application
+constructor remains private to the API crate.
+
+This closes the missing API-level identity-construction boundary without
+introducing a public constructor or trusting IPC payload identity. It does not
+yet supply the Fedora-specific session/process/package resolver implementations:
+those must validate PID lifetime (including PID reuse), UID/GID consistency,
+active-session ownership and unambiguous package/scope attribution using trusted
+OS state. The resolver is not yet selected by a daemon composition root. The
+current UID allow-list remains development-only and is not a production policy.
+
+The IPC client's trigger also remains untrusted input. Before production, the
+broker must validate execution-related trigger semantics against authoritative
+platform events rather than treating a claimed `FirstExecution` or
+`ExecutableChanged` as proof.
 ## 9. Implementation gates
 
 1. Build and inspect RPM Release 9 with the service units included.
