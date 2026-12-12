@@ -144,8 +144,7 @@ fn descriptor_crosses_ipc_broker_and_instream_and_is_revoked() {
     let clamd_worker = fake_clamd(&clamd_path);
     // SAFETY: geteuid has no preconditions and does not dereference pointers.
     let current_uid = unsafe { nix::libc::geteuid() };
-    let (registry, coordinator, server) =
-        start_broker(&clamd_path, &broker_path, current_uid);
+    let (registry, coordinator, server) = start_broker(&clamd_path, &broker_path, current_uid);
     let (shutdown, broker_worker) = serve(server);
     let (object_path, object) = test_object();
     let result = ShieldIpcClient::with_socket_path(&broker_path)
