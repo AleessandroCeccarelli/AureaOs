@@ -128,6 +128,19 @@ impl ScanObjectRegistry {
         }
     }
 
+    /// Revokes every object registered by one authenticated peer.
+    ///
+    /// Connection teardown calls this so abandoned handles cannot accumulate
+    /// after a client disconnects without explicitly revoking its objects.
+    pub fn revoke_all_for_peer(&self, peer: ScanPeerIdentity) -> io::Result<usize> {
+        let mut objects = self.objects.lock().map_err(|_| {
+            io::Error::new(io::ErrorKind::Other, "scan object registry is poisoned")
+        })?;
+        let before = objects.len();
+        objects.retain(|_, registered| registered.owner != peer);
+        Ok(before - objects.len())
+    }
+
     /// Revokes a handle and closes the registry's descriptor.
     pub fn revoke(&self, handle: ScanObjectHandle) -> io::Result<bool> {
         let mut objects = self.objects.lock().map_err(|_| {
