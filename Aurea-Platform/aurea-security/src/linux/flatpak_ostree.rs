@@ -78,16 +78,15 @@ impl VerifiedSystemFlatpakDeployment {
             let identity = processes
                 .resolve(evidence.process_id)
                 .map_err(io::Error::other)?;
-            let namespace = fs::metadata(format!(
-                "/proc/{}/ns/mnt",
-                evidence.process_id
-            ))?;
+            let namespace = fs::metadata(format!("/proc/{}/ns/mnt", evidence.process_id))?;
             if identity.process_start_time() != evidence.process_start_time
                 || identity.uid() != evidence.user_id
                 || identity.gid() != evidence.group_id
                 || namespace.ino() != evidence.mount_namespace_inode
             {
-                return Err(denied("Flatpak process identity or mount namespace changed"));
+                return Err(denied(
+                    "Flatpak process identity or mount namespace changed",
+                ));
             }
             Ok(())
         };
@@ -137,10 +136,8 @@ impl VerifiedSystemFlatpakDeployment {
         }
 
         let app_stat = fstat(&process_app).map_err(io::Error::other)?;
-        let deployment_stat =
-            fstat(self.deployment.files_directory()).map_err(io::Error::other)?;
-        let app_is_directory =
-            SFlag::from_bits_truncate(app_stat.st_mode).contains(SFlag::S_IFDIR);
+        let deployment_stat = fstat(self.deployment.files_directory()).map_err(io::Error::other)?;
+        let app_is_directory = SFlag::from_bits_truncate(app_stat.st_mode).contains(SFlag::S_IFDIR);
         let same_directory = app_is_directory
             && app_stat.st_dev == deployment_stat.st_dev
             && app_stat.st_ino == deployment_stat.st_ino;
