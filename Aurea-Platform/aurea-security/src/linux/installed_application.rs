@@ -241,14 +241,18 @@ pub fn parse_linux_mountinfo(contents: &str) -> Option<Vec<LinuxMountInfoEntry>>
         return None;
     }
     let mut entries = Vec::new();
+    let mut seen_mount_ids = std::collections::BTreeSet::new();
     for line in contents.lines() {
         let fields: Vec<&str> = line.split_ascii_whitespace().collect();
         let separator = fields.iter().position(|field| *field == "-")?;
         if separator < 6 || fields.len() < separator + 4 {
             return None;
         }
-        let mount_id = fields[0].parse().ok()?;
-        let parent_id = fields[1].parse().ok()?;
+        let mount_id: u32 = fields[0].parse().ok()?;
+        let parent_id: u32 = fields[1].parse().ok()?;
+        if mount_id == 0 || parent_id == 0 || !seen_mount_ids.insert(mount_id) {
+            return None;
+        }
         let (major, minor) = fields[2].split_once(':')?;
         let major = major.parse().ok()?;
         let minor = minor.parse().ok()?;
