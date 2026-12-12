@@ -133,11 +133,22 @@ impl Drop for ConnectionGuard {
     }
 }
 
-fn handle_connection(mut stream: UnixStream, broker: Arc<ShieldScanBroker>) -> io::Result<()> {
+fn handle_connection(stream: UnixStream, broker: Arc<ShieldScanBroker>) -> io::Result<()> {
     stream.set_read_timeout(Some(SOCKET_READ_TIMEOUT))?;
     stream.set_write_timeout(Some(SOCKET_WRITE_TIMEOUT))?;
     let peer = ScanPeerIdentity::from_unix_stream(&stream)?;
+    let result = handle_authenticated_connection(stream, Arc::clone(&broker), peer);
+    // Disconnect is also a revocation boundary: release every descriptor
+    // registered by this exact kernel-authenticated process identity.
+    let cleanup = broker.revoke_peer_objects(peer);
+    result.and(cleanup.map(|_| ()))
+}
 
+fn handle_authenticated_connection(
+    mut stream: UnixStream,
+    broker: Arc<ShieldScanBroker>,
+    peer: ScanPeerIdentity,
+) -> io::Result<()> {
     loop {
         let mut header = [0_u8; BROKER_HEADER_BYTES];
         match stream.read_exact(&mut header) {
