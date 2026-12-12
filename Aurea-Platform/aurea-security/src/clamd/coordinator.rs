@@ -26,6 +26,10 @@ use super::client::{ClamdClient, ClamdClientError, ScanObjectResolver, ScanPeerI
 
 /// Authorization policy evaluated before a request can enter the queue.
 pub trait ScanAuthorizer: Send + Sync {
+    /// Authorizes a peer before it may register descriptors or allocate handles.
+    fn authorize_peer(&self, peer: ScanPeerIdentity) -> io::Result<()>;
+
+    /// Applies request-specific policy after the peer-level admission check.
     fn authorize(&self, peer: ScanPeerIdentity, request: &ScanRequest) -> io::Result<()>;
 }
 
@@ -45,7 +49,7 @@ impl ScanUidAllowList {
 }
 
 impl ScanAuthorizer for ScanUidAllowList {
-    fn authorize(&self, peer: ScanPeerIdentity, _request: &ScanRequest) -> io::Result<()> {
+    fn authorize_peer(&self, peer: ScanPeerIdentity) -> io::Result<()> {
         if self.allowed_uids.contains(&peer.uid()) {
             Ok(())
         } else {
@@ -54,6 +58,10 @@ impl ScanAuthorizer for ScanUidAllowList {
                 "peer UID is not authorized to request scans",
             ))
         }
+    }
+
+    fn authorize(&self, peer: ScanPeerIdentity, _request: &ScanRequest) -> io::Result<()> {
+        self.authorize_peer(peer)
     }
 }
 
@@ -222,6 +230,11 @@ impl ScanCoordinator {
             authorizer,
             admission,
         })
+    }
+
+    /// Rejects untrusted peers before they can register file descriptors.
+    pub fn authorize_peer(&self, peer: ScanPeerIdentity) -> io::Result<()> {
+        self.authorizer.authorize_peer(peer)
     }
 
     /// Authorizes synchronously, then queues the request without blocking.
