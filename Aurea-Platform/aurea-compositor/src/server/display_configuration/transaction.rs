@@ -9,6 +9,8 @@ use std::{collections::BTreeSet, sync::mpsc::Sender};
 
 use crate::output::{OutputId, manager::OutputManager};
 
+type DisplayCandidateCommit = (OutputManager, Vec<OutputId>, Sender<Result<(), String>>);
+
 /// A prepared logical configuration retained until every KMS participant
 /// confirms its first frame at the requested mode.
 #[derive(Debug)]
@@ -120,7 +122,7 @@ impl PendingDisplayConfiguration {
     /// verified KMS batch readiness and successful Wayland publication.
     pub(in crate::server) fn into_candidate(
         self,
-    ) -> Result<(OutputManager, Vec<OutputId>, Sender<Result<(), String>>), Self> {
+    ) -> Result<DisplayCandidateCommit, Self> {
         if !self.is_ready() {
             return Err(self);
         }
