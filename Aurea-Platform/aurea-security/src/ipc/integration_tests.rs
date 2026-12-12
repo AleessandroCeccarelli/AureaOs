@@ -8,7 +8,7 @@ use crate::{
     ShieldBrokerPolicy, ShieldIpcClient, ShieldIpcServer, ShieldScanBroker,
 };
 use aurea_desktop_api::security::{
-    ScanResourceBudget, ScanSignatureId, ScanTrigger, ShieldScanOutcome,
+    ScanResourceBudget, ScanSignatureId, ScanTrigger, ShieldScanOutcome, ShieldScanService,
 };
 use std::{
     fs::{File, OpenOptions},
