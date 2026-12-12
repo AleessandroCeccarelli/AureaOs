@@ -473,6 +473,8 @@ impl FlatpakDeploymentResolver {
             if !self.origin_policy.accepts(&signature, &deployment.commit) {
                 continue;
             }
+            let mut verified = verified;
+            verified.signature_mechanism = Some(signature.mechanism);
             verified_matches.push(verified);
             if verified_matches.len() > 1 {
                 return Ok(None);
