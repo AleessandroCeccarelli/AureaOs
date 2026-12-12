@@ -5,10 +5,12 @@
 
 //! Private platform adapters for Aurea Shield preferences and lifecycle.
 
+mod audit_journal;
 mod controller;
 mod settings_store;
 mod systemd;
 
+pub use audit_journal::{ShieldAuditJournal, ShieldAuditJournalError};
 pub use controller::{ShieldProtectionController, ShieldRuntime};
 pub use settings_store::{ShieldSettingsStore, ShieldSettingsStoreError};
 pub use systemd::{ShieldRuntimeConnectionError, SystemdShieldRuntime};
