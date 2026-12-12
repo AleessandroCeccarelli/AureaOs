@@ -39,9 +39,38 @@ impl LinuxProcessIdentityResolver {
     ///
     /// The process start time is the kernel's starttime value from
     /// /proc/<pid>/stat, expressed in clock ticks since boot. The stat
-    /// record is read both before and after the status record; a mismatch
-    /// means the process exited or the PID was reused during resolution.
+    /// record brackets the status read so a PID change during collection
+    /// invalidates the entire snapshot.
     pub fn resolve(&self, pid: u32) -> Result<SubjectIdentity, ProcessIdentityError> {
+        self.resolve_snapshot(pid).map(|(identity, _)| identity)
+    }
+
+    /// Corroborates Audit-reported real/effective IDs against one stable
+    /// procfs snapshot. All four IDs and the start time are read within the
+    /// same stat/status/stat bracket; a second unbracketed status read would
+    /// reintroduce a PID-reuse race.
+    pub fn resolve_audit_subject(
+        &self,
+        fields: AuditNumericFields,
+    ) -> Result<Option<SubjectIdentity>, ProcessIdentityError> {
+        let Some(pid) = fields.pid() else {
+            return Ok(None);
+        };
+        let (identity, ids) = self.resolve_snapshot(pid)?;
+        if fields.uid().is_some_and(|uid| uid != ids.real_uid)
+            || fields.effective_uid().is_some_and(|uid| uid != ids.effective_uid)
+            || fields.gid().is_some_and(|gid| gid != ids.real_gid)
+            || fields.effective_gid().is_some_and(|gid| gid != ids.effective_gid)
+        {
+            return Err(ProcessIdentityError::AuditIdentityMismatch);
+        }
+        Ok(Some(identity))
+    }
+
+    fn resolve_snapshot(
+        &self,
+        pid: u32,
+    ) -> Result<(SubjectIdentity, ProcessIds), ProcessIdentityError> {
         if pid == 0 {
             return Err(ProcessIdentityError::InvalidPid);
         }
@@ -51,43 +80,21 @@ impl LinuxProcessIdentityResolver {
         let status_path = process_dir.join("status");
 
         let initial_start_time = read_start_time(&stat_path)?;
-        let (real_uid, effective_uid, real_gid, effective_gid) = read_process_ids(&status_path)?;
+        let ids = read_process_ids(&status_path)?;
         let final_start_time = read_start_time(&stat_path)?;
 
         if initial_start_time != final_start_time {
             return Err(ProcessIdentityError::ProcessChanged);
         }
 
-        let _ = (real_uid, real_gid);
-        SubjectIdentity::new(pid, effective_uid, effective_gid, initial_start_time)
-            .map_err(|_| ProcessIdentityError::MalformedProcData)
-    }
-
-    /// Corroborates the PID and effective IDs reported by an Audit SYSCALL
-    /// record against the live procfs view. Missing Audit fields do not become
-    /// trusted values; only the kernel procfs resolver supplies the identity.
-    ///
-    /// This detects PID changes during the procfs read, but does not yet bind
-    /// the live process start time to the historical Audit timestamp. Callers
-    /// must therefore treat the result as corroboration, not event-time proof.
-    pub fn resolve_audit_subject(
-        &self,
-        fields: AuditNumericFields,
-    ) -> Result<Option<SubjectIdentity>, ProcessIdentityError> {
-        let Some(pid) = fields.pid() else {
-            return Ok(None);
-        };
-        let identity = self.resolve(pid)?;
-        let (real_uid, effective_uid, real_gid, effective_gid) =
-            read_process_ids(&PathBuf::from(PROCFS_ROOT).join(pid.to_string()).join("status"))?;
-        if fields.uid().is_some_and(|uid| uid != real_uid)
-            || fields.effective_uid().is_some_and(|uid| uid != effective_uid)
-            || fields.gid().is_some_and(|gid| gid != real_gid)
-            || fields.effective_gid().is_some_and(|gid| gid != effective_gid)
-        {
-            return Err(ProcessIdentityError::AuditIdentityMismatch);
-        }
-        Ok(Some(identity))
+        let identity = SubjectIdentity::new(
+            pid,
+            ids.effective_uid,
+            ids.effective_gid,
+            initial_start_time,
+        )
+        .map_err(|_| ProcessIdentityError::MalformedProcData)?;
+        Ok((identity, ids))
     }
 }
 
@@ -122,9 +129,15 @@ fn read_start_time(path: &std::path::Path) -> Result<u64, ProcessIdentityError> 
     Ok(start_time)
 }
 
-fn read_process_ids(
-    path: &std::path::Path,
-) -> Result<(u32, u32, u32, u32), ProcessIdentityError> {
+#[derive(Clone, Copy)]
+struct ProcessIds {
+    real_uid: u32,
+    effective_uid: u32,
+    real_gid: u32,
+    effective_gid: u32,
+}
+
+fn read_process_ids(path: &std::path::Path) -> Result<ProcessIds, ProcessIdentityError> {
     let status = read_bounded(path, MAX_STATUS_BYTES)?;
     let mut uid = None;
     let mut gid = None;
@@ -143,7 +156,7 @@ fn read_process_ids(
 
     let uid = uid.ok_or(ProcessIdentityError::MalformedProcData)?;
     let gid = gid.ok_or(ProcessIdentityError::MalformedProcData)?;
-    Ok((uid.0, uid.1, gid.0, gid.1))
+    Ok(ProcessIds { real_uid: uid.0, effective_uid: uid.1, real_gid: gid.0, effective_gid: gid.1 })
 }
 
 fn parse_process_ids(value: &str) -> Result<(u32, u32), ProcessIdentityError> {
