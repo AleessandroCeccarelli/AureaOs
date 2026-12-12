@@ -211,7 +211,7 @@ impl DrmSurfaceManager {
         self.crtc_owners.remove(&managed.crtc());
 
         let ManagedDrmSurface {
-            output_id,
+            output_id: _,
             connector,
             native_modes,
             surface,
