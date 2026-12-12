@@ -37,7 +37,7 @@ pub use linux::{
     LinuxInstalledUnixApplicationResolver, LinuxProcessApplicationEvidence,\n    LinuxProcessIdentityResolver,
     LogindSessionProviderError, LogindUnixPeerSessionProvider, MAX_AUDIT_DATAGRAM_BYTES,
     MAX_AUDIT_RECORD_BYTES, MAX_PENDING_AUDIT_RECORDS, MAX_RECORDS_PER_AUDIT_EVENT,
-    ProcessIdentityError, TrustedInstalledApplicationCatalog, parse_audit_datagram,
+    ProcessIdentityError, SystemdCgroupUnitResolver, SystemdCgroupUnitResolverError,\n    TrustedInstalledApplicationCatalog, VerifiedSystemdUnit, parse_audit_datagram,
     parse_numeric_fields, resolve_event_subject,
 };
 pub use shield::{
