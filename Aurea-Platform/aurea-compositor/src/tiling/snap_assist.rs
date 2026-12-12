@@ -502,6 +502,8 @@ mod tests {
     fn candidate_cards_are_centered_and_never_overlap() {
         let cards = candidate_card_layout(output(), 7);
         assert_eq!(cards.len(), 7);
+        let expected_width = 7 * CANDIDATE_CARD_WIDTH + 6 * CANDIDATE_CARD_GAP;
+        assert_eq!(cards[0].x, (output().width - expected_width) / 2);
         for (index, card) in cards.iter().enumerate() {
             assert!(card.x >= output().x);
             assert!(card.x.saturating_add(card.width) <= output().x + output().width);
