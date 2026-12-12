@@ -160,11 +160,14 @@ impl SmithayDrmOutput {
             self.desktop_artwork_cache
                 .retain_asset_keys("system:snap-assist-thumbnail-frame", &[]);
             self.desktop_artwork_cache
+                .retain_asset_keys("system:snap-assist-guidance", &[]);
+            self.desktop_artwork_cache
                 .retain_asset_keys("system:snap-assist-thumbnail", &[]);
             self.desktop_artwork_snapshots.retain(|key, _| {
                 key.asset_id != "system:snap-assist-title"
                     && key.asset_id != "system:snap-assist-thumbnail"
                     && key.asset_id != "system:snap-assist-thumbnail-frame"
+                    && key.asset_id != "system:snap-assist-guidance"
             });
             return Ok(());
         };
@@ -366,6 +369,55 @@ impl SmithayDrmOutput {
             .retain_asset_keys("system:snap-assist-title", &retained);
         self.desktop_artwork_snapshots
             .retain(|key, _| key.asset_id != "system:snap-assist-title" || retained.contains(key));
+
+        // Keep one clear, localized instruction surface above the chooser so
+        // users understand the purpose of the remaining-window suggestions.
+        let guidance_key = DesktopIconTextureKey {
+            asset_id: "system:snap-assist-guidance",
+            revision: title_revision(scene.locale().language_tag(), 0)
+                ^ match scene.context_menu_theme() {
+                    DesktopTheme::Light => 1_u64 << 62,
+                    DesktopTheme::Dark => 0,
+                },
+            pixel_size: 520,
+        };
+        if let std::collections::hash_map::Entry::Vacant(entry) =
+            self.desktop_artwork_snapshots.entry(guidance_key)
+        {
+            entry.insert(Some(snap_assist_guidance_snapshot(
+                scene.context_menu_theme(),
+                scene.locale(),
+            )?));
+        }
+        let guidance = self
+            .desktop_artwork_snapshots
+            .get(&guidance_key)
+            .and_then(Option::as_ref)
+            .ok_or_else(|| "Snap Assist guidance artwork is unavailable".to_owned())?;
+        self.desktop_artwork_cache
+            .prepare(renderer, guidance_key, guidance.clone())
+            .map_err(|error| error.to_string())?;
+        let guidance_width = 520.0_f64;
+        let guidance_location = (
+            (f64::from(presentation.output.width) - guidance_width).max(0.0) * 0.5 * scale,
+            20.0 * scale,
+        );
+        if let Some(element) = self.desktop_artwork_cache.render_element(
+            &guidance_key,
+            guidance_location,
+            (
+                (guidance_width * scale).round().max(1.0) as i32,
+                (72.0 * scale).round().max(1.0) as i32,
+            ),
+            scale,
+            smithay::backend::renderer::element::Kind::Unspecified,
+        ) {
+            elements.insert(0, element.into());
+        }
+        self.desktop_artwork_cache
+            .retain_asset_keys("system:snap-assist-guidance", &[guidance_key]);
+        self.desktop_artwork_snapshots
+            .retain(|key, _| key.asset_id != "system:snap-assist-guidance" || *key == guidance_key);
         Ok(())
     }
 
