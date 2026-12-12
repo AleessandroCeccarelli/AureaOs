@@ -205,10 +205,10 @@ impl SelectionHandler for AureaCompositor {
 
         let mut mime_types = Vec::new();
         for value in offered_mime_types {
-            if let Ok(mime_type) = ClipboardMimeType::new(value) {
-                if !mime_types.contains(&mime_type) {
-                    mime_types.push(mime_type);
-                }
+            if let Ok(mime_type) = ClipboardMimeType::new(value)
+                && !mime_types.contains(&mime_type)
+            {
+                mime_types.push(mime_type);
             }
         }
 
