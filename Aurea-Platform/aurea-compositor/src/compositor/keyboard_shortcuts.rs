@@ -146,6 +146,62 @@ impl AureaCompositor {
                 .desktop_interactions
                 .send(aurea_desktop_api::desktop_interaction::DesktopInteraction::ToggleLauncher)
                 .is_ok(),
+
+    /// Applies the keyboard-focused Snap Layout to the active window.
+    /// The output under the current pointer is the interaction output, matching
+    /// the output-local placement behavior used by pointer selection.
+    pub(crate) fn apply_snap_layout_selection(&mut self) {
+        use aurea_desktop_api::desktop_interaction::DesktopInteraction;
+
+        let selected = self.snap_layout_selected_index.min(
+            crate::tiling::snap_layout::SNAP_LAYOUT_CARDS.len().saturating_sub(1),
+        );
+        let preset = crate::tiling::snap_layout::SNAP_LAYOUT_CARDS[selected].preset;
+        let pointer_location = self
+            .seat
+            .get_pointer()
+            .map(|pointer| pointer.current_location());
+
+        let output_area = pointer_location.and_then(|location| {
+            self.output_manager.registry().iter()
+                .filter(|output| output.is_enabled())
+                .find_map(|output| {
+                    let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                    let origin = bounds.origin();
+                    let size = bounds.size();
+                    let contains_pointer =
+                        location.x >= f64::from(origin.x)
+                        && location.y >= f64::from(origin.y)
+                        && location.x < f64::from(origin.x.saturating_add(size.width))
+                        && location.y < f64::from(origin.y.saturating_add(size.height));
+                    if !contains_pointer {
+                        return None;
+                    }
+                    crate::tiling::TileRect::new(origin.x, origin.y, size.width, size.height)
+                })
+        });
+
+        if self.tiling_settings.window_management().snapshot().snap_enabled
+            && let (Some(surface), Some(area)) =
+                (self.window_manager.active_workspace_surface(), output_area)
+        {
+            let workspace = self.window_manager.active_workspace();
+            let gap = self.tiling_configs[workspace].gap;
+            if let Some(zone) = preset.primary_zone(area, gap) {
+                self.window_manager.set_toplevel_floating(&surface, true);
+                self.window_manager.set_toplevel_geometry(
+                    &surface,
+                    (zone.x, zone.y),
+                    (zone.width, zone.height),
+                );
+                self.window_manager.raise_toplevel(&surface);
+                self.focus_surface(Some(surface));
+            }
+        }
+
+        let _ = self.desktop_interactions.send(DesktopInteraction::DismissActivePanel);
+        self.request_all_output_frames();
+    }
         }
     }
 }
