@@ -294,9 +294,9 @@ pub struct VerifiedFlatpakDeployment {
 
 fn safe_absolute_path(path: &Path) -> bool {
     path.is_absolute()
-        && path.components().all(|component| {
-            matches!(component, Component::RootDir | Component::Normal(_))
-        })
+        && path
+            .components()
+            .all(|component| matches!(component, Component::RootDir | Component::Normal(_)))
 }
 
 /// Validates a trusted deployment record against the live process snapshot.
