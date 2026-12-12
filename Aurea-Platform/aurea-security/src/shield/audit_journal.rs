@@ -16,14 +16,14 @@ use std::{
 
 use aurea_desktop_api::security::{
     DetectionConfidence, EvidenceReference, ScanResult, ScanVerdict, SecurityEvent,
-    SecurityEventError, SecurityEventKind, SecurityEventSource, SecuritySeverity,
-    SecuritySubject, SubjectIdentity,
+    SecurityEventError, SecurityEventKind, SecurityEventSource, SecuritySeverity, SecuritySubject,
+    SubjectIdentity,
 };
-use getrandom::fill;
 use aurea_storage::{
     ArchiveConfig, ArchiveId, Durability, RecordKey, RecordValue, StorageArchive, StorageBackend,
     StorageError, StorageLimits,
 };
+use getrandom::fill;
 
 const ARCHIVE_ID: &str = "aurea-shield-audit";
 const SCHEMA_VERSION: u32 = 1;
@@ -66,9 +66,7 @@ impl std::fmt::Display for ShieldAuditJournalError {
             Self::RandomSourceUnavailable => {
                 formatter.write_str("Shield event ID generation failed")
             }
-            Self::ClockUnavailable => {
-                formatter.write_str("System clock timestamp is unavailable")
-            }
+            Self::ClockUnavailable => formatter.write_str("System clock timestamp is unavailable"),
             Self::Event(error) => write!(formatter, "Shield audit event is invalid: {error:?}"),
         }
     }
