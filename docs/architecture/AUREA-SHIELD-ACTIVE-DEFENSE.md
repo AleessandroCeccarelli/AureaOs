@@ -2,7 +2,7 @@
 
 # Aurea Shield — Active Defense and Incident Containment
 
-- Status: the first technology-independent event, incident and response-planning contracts are implemented in aurea-desktop-api; no runtime event collector, policy evaluator, notification path or automatic containment is claimed as implemented.
+- Status: technology-independent event, incident and response-planning contracts are implemented in aurea-desktop-api. aurea-security now provides a read-only Linux Audit Netlink multicast source and bounded record framing parser; service integration, event correlation, policy evaluation, notification and automatic containment are not implemented.
 - Threat intelligence: [Aurea Shield — Threat Intelligence Store](AUREA-SHIELD-THREAT-INTELLIGENCE.md) (approved direction; not yet implemented).
 - Date: 2026-12-11.
 - Platform target: AureaOS Roma, Fedora Linux 45.
@@ -126,7 +126,7 @@ For safety-critical workflows, avoid indiscriminate desktop shutdown or network 
 Target modules and current boundaries:
 
 - `aurea-desktop-api/src/security/shield/`: implemented technology-independent contracts for normalized events, source categories, kernel-derived process identity, opaque evidence references, severity, confidence, incident lifecycle and deterministic response proposals. This is a contract layer only; it has no sensors, storage, policy authority or response executor.
-- `aurea-security`: cryptographic and isolated ClamAV scanner adapters, plus a read-only Linux procfs process-identity resolver. The resolver bounds procfs reads, uses effective UID/GID, checks process start time before and after collection, and reports PID reuse/exit races. It corroborates process metadata but does not authenticate event producers, collect audit events or authorize actions; no detection policy or UI.
+- `aurea-security`: cryptographic and isolated ClamAV scanner adapters, a read-only Linux procfs process-identity resolver, and a read-only Linux Audit Netlink multicast source. The Audit source subscribes to AUDIT_NLGRP_READLOG, requires kernel-authorized CAP_AUDIT_READ, parses bounded Netlink framing, and surfaces ENOBUFS/possible truncation with a loss counter. It does not change audit rules, take over auditd, correlate multi-record audit events, authenticate normalized event producers, or authorize responses. The procfs resolver corroborates process metadata but is not an event source.
 - `aurea-shield-core`: future event correlation, bounded ingestion, severity/confidence evaluation and deterministic response planning built on the API contracts.
 - `aurea-shield-platform`: future Fedora/Linux adapters for audit, process identity, SELinux state, systemd and supported kernel security facilities.
 - `aurea-shield-policy`: future signed, versioned policy loading, validation and profile selection.
@@ -172,10 +172,10 @@ Recovery requires trusted policy and binaries, verification of the affected boun
 
 1. [x] Define event, incident, severity, confidence and response-plan contracts in Rust. Implemented in the technology-independent security API; contracts are not yet wired to a runtime.
 2. [x] Add a read-only Linux process identity adapter over procfs, with bounded reads and PID-reuse checks. This is identity corroboration, not an event source.
-3. Implement one narrowly scoped, real Linux event source and verify producer provenance, bounded ingestion and loss reporting.
+3. [x] Implement the first narrowly scoped Linux event source: read-only Audit Netlink multicast, bounded framing and explicit observed-loss reporting. Remaining gate: validate CAP_AUDIT_READ deployment, receive behavior and producer provenance on supported Fedora kernels.
 4. Reuse existing application identity, permission broker and security audit foundations; do not create a second identity system.
 5. Implement read-only health/status collection for SELinux, systemd sandboxing and audit pipeline.
-6. Add bounded event ingestion, malformed-input handling, overload and loss accounting.
+6. Integrate the Audit source into a bounded ingestion loop; add malformed-input handling, overload accounting and multi-record event correlation.
 7. Implement policy evaluation in observe-only mode; compare detections with known benign workloads.
 8. Add a trusted notification contract and Security Center presentation.
 9. Implement one reversible containment action for a disposable test process, with operation-time authorization and audit.
