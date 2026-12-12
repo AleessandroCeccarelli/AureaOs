@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# AureaOS — Local Storage Implementation
+# Copyright (C) 2026 Alessandro Ceccarelli
+
+[package]
+name = "aurea-storage-local"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "Transactional local storage backend for AureaOS"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+aurea-storage = { path = "../../Aurea-APIs/aurea-storage" }
+libc = "0.2"
+nix = { version = "=0.32.0", default-features = false, features = ["fs"] }
+sha2 = "0.11"
