@@ -44,6 +44,14 @@ The preference contract is technology-independent and defaults to enabled/Balanc
 
 Profiles are policy presets, not promises of fixed CPU/RAM/I/O consumption. Concrete budgets must be measured on supported hardware and remain bounded by systemd/cgroup controls. Critical enforcement controls are independent of this preference.
 
+## 2B. Preference persistence and effective runtime state
+
+The technology-independent API exposes `ShieldProtectionSettings` (enabled flag plus Essential/Balanced/Advanced profile) separately from `ShieldProtectionState` (Disabled, Starting, Active, Degraded with a typed reason, or Stopping). Settings are user intent; runtime state is the trusted service's observed result. The UI must never infer Active from a saved enabled flag.
+
+The private `aurea-security` adapter persists the preference through the shared `aurea-storage` backend in a dedicated archive using a versioned, bounded record and a durable write transaction. It does not create a second database or select a filesystem path. Missing records use enabled/Balanced defaults; malformed or unsupported records fail closed and are reported rather than silently overwritten. A failed durable write leaves the in-memory preference unchanged.
+
+The storage adapter does not yet orchestrate scanner, Audit or policy service lifecycle. That coordinator must apply changes as a state transition: stop admission of optional work, cancel or safely drain in-flight scans, release optional resources, then report Disabled. Re-enabling reports Starting until required components are healthy; partial availability is Degraded with an explicit reason. Baseline Fedora/Linux controls remain independent of these preferences.
+
 ## 3. Threat signals
 
 Detection combines independent evidence. A single weak signal should normally increase observation rather than trigger host-wide Lockdown.
