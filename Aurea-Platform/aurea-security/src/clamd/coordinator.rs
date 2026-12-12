@@ -5,8 +5,8 @@
 
 //! Bounded worker pool and authorization boundary for Shield scan requests.
 //!
-//! The queue is bounded independently from the worker count. No application
-//! controls worker creation, queue capacity or ClamD command selection.
+//! The queue is bounded independently from the worker count. Scheduling uses
+//! broker-derived work classes and round-robin fairness between peer processes.
 
 use std::{
     collections::{HashMap, HashSet, VecDeque},
@@ -165,11 +165,11 @@ impl ScanScheduler {
         if state.stopped || state.queued >= state.capacity {
             return Err(job);
         }
-        let queue = state.queues[class].entry(key).or_default();
-        if queue.is_empty() {
+        let needs_rotation = state.queues[class].get(&key).is_none_or(VecDeque::is_empty);
+        if needs_rotation {
             state.rotation[class].push_back(key);
         }
-        queue.push_back(job);
+        state.queues[class].entry(key).or_default().push_back(job);
         state.queued += 1;
         drop(state);
         self.ready.notify_one();
@@ -182,13 +182,16 @@ impl ScanScheduler {
             for _ in 0..PRIORITY_CYCLE.len() {
                 let class = PRIORITY_CYCLE[state.cursor];
                 state.cursor = (state.cursor + 1) % PRIORITY_CYCLE.len();
-                let Some(key) = state.rotation[class].pop_front() else { continue };
-                let mut remove_key = false;
-                let job = if let Some(queue) = state.queues[class].get_mut(&key) {
-                    let job = queue.pop_front();
-                    remove_key = queue.is_empty();
-                    job
-                } else { None };
+                let Some(key) = state.rotation[class].pop_front() else {
+                    continue;
+                };
+                let (job, remove_key) = match state.queues[class].get_mut(&key) {
+                    Some(queue) => {
+                        let job = queue.pop_front();
+                        (job, queue.is_empty())
+                    }
+                    None => (None, false),
+                };
                 if remove_key {
                     state.queues[class].remove(&key);
                 } else if job.is_some() {
@@ -199,7 +202,9 @@ impl ScanScheduler {
                     return job;
                 }
             }
-            if state.stopped && state.queued == 0 { return None; }
+            if state.stopped && state.queued == 0 {
+                return None;
+            }
             state = self.ready.wait(state).unwrap_or_else(std::sync::PoisonError::into_inner);
         }
     }
@@ -453,7 +458,9 @@ fn worker_loop(
     admission: AdmissionGate,
 ) {
     loop {
-        let Some(job) = scheduler.dequeue() else { return; };
+        let Some(job) = scheduler.dequeue() else {
+            return;
+        };
 
         let result = if job.cancelled.load(Ordering::Acquire) {
             Ok(ScanResult::new(
@@ -486,8 +493,8 @@ fn worker_loop(
 
 impl Drop for ScanCoordinator {
     fn drop(&mut self) {
-        // Dropping the final sender closes the queue; detached workers exit
-        // after draining it. Do not join while sender is still alive.
+        // Stop admission to the scheduler and let workers drain accepted jobs.
+        // Worker handles are detached here; service shutdown must drain scans first.
         self.scheduler.stop();
         self.workers.clear();
     }
