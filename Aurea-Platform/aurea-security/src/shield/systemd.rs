@@ -145,15 +145,16 @@ impl ShieldRuntime for SystemdShieldRuntime {
         self.stop_and_verify(FRESHCLAM_TIMER)
             .map_err(|_| ShieldProtectionDegradation::ShutdownIncomplete)?;
 
+        // FreshClam may be running as a oneshot. Stop it before draining
+        // scans so no database replacement overlaps the shutdown window.
+        self.stop_unit(FRESHCLAM_UNIT)
+            .map_err(|_| ShieldProtectionDegradation::ShutdownIncomplete)?;
+
         // Keep ClamD alive if outstanding scans cannot be drained safely.
         if !self.scans.pause_and_drain(SCAN_DRAIN_TIMEOUT) {
             return Err(ShieldProtectionDegradation::ShutdownIncomplete);
         }
 
-        // FreshClam may be running as a oneshot. Stop it before ClamD so no
-        // database replacement races with the scanner's final shutdown.
-        self.stop_unit(FRESHCLAM_UNIT)
-            .map_err(|_| ShieldProtectionDegradation::ShutdownIncomplete)?;
         self.stop_and_verify(CLAMD_UNIT)
             .map_err(|_| ShieldProtectionDegradation::ShutdownIncomplete)?;
 
