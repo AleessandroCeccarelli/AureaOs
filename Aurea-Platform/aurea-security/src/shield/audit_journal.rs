@@ -235,6 +235,69 @@ impl ShieldAuditJournal {
     }
 }
 
+impl crate::ShieldDependencyEventRecorder for ShieldAuditJournal {
+    fn record_dependency_transition(
+        &self,
+        dependency: ShieldDependency,
+        previous: Option<ShieldDependencyHealth>,
+        current: ShieldDependencyHealth,
+    ) -> std::io::Result<()> {
+        if previous == Some(current) || (previous.is_none() && current == ShieldDependencyHealth::Healthy) {
+            return Ok(());
+        }
+
+        let (kind, severity) = if current == ShieldDependencyHealth::Healthy {
+            (SecurityEventKind::SecurityServiceRecovered, SecuritySeverity::Informational)
+        } else {
+            let kind = match (dependency, current) {
+                (ShieldDependency::Scanner, ShieldDependencyHealth::Unavailable) => {
+                    SecurityEventKind::ScannerUnavailable
+                }
+                (ShieldDependency::ThreatDatabase, ShieldDependencyHealth::Unavailable) => {
+                    SecurityEventKind::ThreatDatabaseUnavailable
+                }
+                (ShieldDependency::ThreatDatabase, ShieldDependencyHealth::Stale) => {
+                    SecurityEventKind::ThreatDatabaseStale
+                }
+                (ShieldDependency::AuditPipeline, _) => SecurityEventKind::AuditPipelineDegraded,
+                _ => SecurityEventKind::SecurityServiceDegraded,
+            };
+            let severity = if dependency == ShieldDependency::AuditPipeline
+                || current == ShieldDependencyHealth::Unavailable
+                || current == ShieldDependencyHealth::EventLoss
+            {
+                SecuritySeverity::High
+            } else {
+                SecuritySeverity::Medium
+            };
+            (kind, severity)
+        };
+
+        let mut id = [0_u8; 16];
+        fill(&mut id).map_err(|error| std::io::Error::other(error.to_string()))?;
+        let timestamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_err(|error| std::io::Error::other(error.to_string()))?
+            .as_millis()
+            .try_into()
+            .map_err(|error: std::num::TryFromIntError| std::io::Error::other(error.to_string()))?;
+        let event = SecurityEvent::new(
+            id,
+            timestamp,
+            SecurityEventSource::ServiceHealth,
+            kind,
+            SecuritySubject::SystemService,
+            severity,
+            DetectionConfidence::High,
+            Vec::new(),
+        )
+        .map_err(|error| std::io::Error::other(format!("{error:?}")))?;
+        self.append(&event)
+            .map(|_| ())
+            .map_err(|error| std::io::Error::other(error.to_string()))
+    }
+}
+
 impl crate::ShieldProtectionEventRecorder for ShieldAuditJournal {
     fn record_protection_transition(
         &self,
@@ -511,6 +574,9 @@ fn encode_kind(value: SecurityEventKind) -> u8 {
         SecurityEventKind::ProtectionEnabled => 12,
         SecurityEventKind::ProtectionDisabled => 13,
         SecurityEventKind::SecurityServiceRecovered => 14,
+        SecurityEventKind::ScannerUnavailable => 15,
+        SecurityEventKind::ThreatDatabaseUnavailable => 16,
+        SecurityEventKind::ThreatDatabaseStale => 17,
     }
 }
 
@@ -530,6 +596,9 @@ fn decode_kind(value: u8) -> Option<SecurityEventKind> {
         12 => SecurityEventKind::ProtectionEnabled,
         13 => SecurityEventKind::ProtectionDisabled,
         14 => SecurityEventKind::SecurityServiceRecovered,
+        15 => SecurityEventKind::ScannerUnavailable,
+        16 => SecurityEventKind::ThreatDatabaseUnavailable,
+        17 => SecurityEventKind::ThreatDatabaseStale,
         _ => return None,
     })
 }
