@@ -18,6 +18,50 @@ pub const CANDIDATE_TITLE_HEIGHT: i32 = 36;
 pub const CANDIDATE_THUMBNAIL_MAX_WIDTH: i32 = 160;
 pub const CANDIDATE_THUMBNAIL_MAX_HEIGHT: i32 = 90;
 
+/// Dimensions of one independent Snap Assist choice card, in logical pixels.
+pub const CANDIDATE_CARD_WIDTH: i32 = CANDIDATE_THUMBNAIL_MAX_WIDTH + 16;
+pub const CANDIDATE_CARD_HEIGHT: i32 =
+    CANDIDATE_TITLE_HEIGHT + CANDIDATE_THUMBNAIL_MAX_HEIGHT + 16;
+const CANDIDATE_CARD_GAP: i32 = 12;
+
+/// Places candidate cards in a centered, bottom-aligned grid within the owning output.
+/// The grid is independent from window geometry, so overlapping source windows
+/// never cause their chooser cards to cover one another.
+pub fn candidate_card_layout(output: TileRect, count: usize) -> Vec<TileRect> {
+    if output.width <= 0 || output.height <= 0 || count == 0 {
+        return Vec::new();
+    }
+    let stride = CANDIDATE_CARD_WIDTH.saturating_add(CANDIDATE_CARD_GAP);
+    let available_width = output.width.saturating_sub(32).max(CANDIDATE_CARD_WIDTH);
+    let columns = ((available_width.saturating_add(CANDIDATE_CARD_GAP)) / stride)
+        .max(1) as usize;
+    let rows = count.div_ceil(columns);
+    let total_width = (columns as i32)
+        .saturating_mul(CANDIDATE_CARD_WIDTH)
+        .saturating_add((columns.saturating_sub(1) as i32).saturating_mul(CANDIDATE_CARD_GAP));
+    let total_height = (rows as i32)
+        .saturating_mul(CANDIDATE_CARD_HEIGHT)
+        .saturating_add((rows.saturating_sub(1) as i32).saturating_mul(CANDIDATE_CARD_GAP));
+    let start_x = output.x.saturating_add(output.width.saturating_sub(total_width) / 2);
+    let start_y = output.y.saturating_add(
+        output.height.saturating_sub(total_height).saturating_sub(24).max(12),
+    );
+    (0..count)
+        .map(|index| {
+            let column = index % columns;
+            let row = index / columns;
+            TileRect {
+                x: start_x.saturating_add((column as i32).saturating_mul(stride)),
+                y: start_y.saturating_add((row as i32).saturating_mul(
+                    CANDIDATE_CARD_HEIGHT.saturating_add(CANDIDATE_CARD_GAP),
+                )),
+                width: CANDIDATE_CARD_WIDTH,
+                height: CANDIDATE_CARD_HEIGHT,
+            }
+        })
+        .collect()
+}
+
 /// A visible window that can be offered for an unused Snap zone.
 ///
 /// The caller owns eligibility (mapped, non-minimized, active workspace and
