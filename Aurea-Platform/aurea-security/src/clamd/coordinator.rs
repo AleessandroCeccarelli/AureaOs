@@ -14,7 +14,7 @@ use std::{
     sync::{
         Arc, Condvar, Mutex,
         atomic::{AtomicBool, Ordering},
-        mpsc::{self, Receiver, RecvError, SyncSender, TrySendError},
+        mpsc::{self, Receiver, RecvError, RecvTimeoutError, SyncSender, TrySendError},
     },
     thread::{self, JoinHandle},
     time::Duration,
@@ -131,6 +131,28 @@ impl ScanTicket {
         self.response
             .recv()
             .unwrap_or(Err(ScanExecutionError::WorkerStopped))
+    }
+
+    /// Waits for completion while periodically checking the owning transport.
+    /// A disconnected peer cancels queued or active work; the method still
+    /// waits for the worker to observe cancellation before returning.
+    pub fn wait_with_cancellation_check(
+        self,
+        mut peer_connected: impl FnMut() -> bool,
+    ) -> Result<ScanResult, ScanExecutionError> {
+        loop {
+            match self.response.recv_timeout(Duration::from_millis(100)) {
+                Ok(result) => return result,
+                Err(RecvTimeoutError::Disconnected) => {
+                    return Err(ScanExecutionError::WorkerStopped);
+                }
+                Err(RecvTimeoutError::Timeout) => {
+                    if !peer_connected() {
+                        self.cancel();
+                    }
+                }
+            }
+        }
     }
 
     pub fn try_result(&self) -> Result<Option<Result<ScanResult, ScanExecutionError>>, RecvError> {
