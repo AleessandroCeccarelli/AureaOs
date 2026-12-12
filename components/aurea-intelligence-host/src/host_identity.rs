@@ -30,6 +30,7 @@ impl AuthenticatedAureaIntelligenceHost {
     /// Crate visibility prevents external applications and provider crates
     /// from manufacturing this context. This constructor does not perform OS
     /// authentication; its caller must already have verified the peer.
+    #[allow(dead_code)] // Reserved for the trusted IPC adapter, not yet wired.
     pub(crate) fn from_verified_transport(
         session_id: String,
         service_instance_id: [u8; 16],
@@ -126,11 +127,13 @@ pub trait AureaIntelligenceHostVerifier: Send + Sync {
 /// OS adapter must live in this crate's privileged runtime boundary; if it is
 /// split into another crate, the identity type and resolver must move with that
 /// trusted service rather than exposing a public constructor here.
+#[allow(dead_code)] // The trusted IPC adapter is a later integration step.
 pub struct AuthenticatedAureaIntelligenceHostResolver {
     credentials: Box<dyn AureaIntelligencePeerCredentialProvider>,
     verifier: Box<dyn AureaIntelligenceHostVerifier>,
 }
 
+#[allow(dead_code)] // Keep the private verifier boundary until its bus adapter lands.
 impl AuthenticatedAureaIntelligenceHostResolver {
     pub(crate) fn new(
         credentials: Box<dyn AureaIntelligencePeerCredentialProvider>,
@@ -189,6 +192,7 @@ impl AuthenticatedAureaIntelligenceHostResolver {
 
 /// Validates the D-Bus unique-name syntax without treating the name as proof
 /// of identity. Actual identity always comes from trusted peer credentials.
+#[allow(dead_code)] // Used by the future trusted D-Bus ingress adapter.
 fn is_valid_unique_sender(sender: &str) -> bool {
     sender.len() <= 255
         && sender.starts_with(':')
