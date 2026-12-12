@@ -211,7 +211,7 @@ and its integration into the service composition remain release gates.
 The former AureaOS-owned ClamD/FreshClam units and private RPM are retired. Fedora's packages are installed on the development host, but the scanner configuration is not yet provisioned for Aurea Shield and the broker daemon/service composition is incomplete. No production scanning/update path is claimed to exist.
 
 
-## 11. Private broker socket transport
+## 10. Private broker socket transport
 
 The trusted IPC transport is implemented in `Aurea-Platform/aurea-security/src/ipc/server.rs`.
 
@@ -228,7 +228,7 @@ The trusted IPC transport is implemented in `Aurea-Platform/aurea-security/src/i
 The socket server and private client are now connected at the protocol level, including session-scoped descriptor cleanup. They remain library components: no daemon entry point or broker systemd unit exists yet. The production composition still needs the approved storage backend, settings/controller, coordinator, object registry, broker policy, systemd lifecycle adapter, signal handling and integration of the listener's bounded active-session shutdown into the systemd service lifecycle. The current ClamD systemd adapter is not yet wired to this server. The server now tracks active stream clones, shuts them down on listener exit/error and waits up to ten seconds for connection workers to release session handles.
 
 
-## 12. Application scan contract and private client adapter
+## 11. Application scan contract and private client adapter
 
 `Aurea-APIs/aurea-desktop-api/src/security/scan_service.rs` defines the engine-independent `ShieldScanService` trait and `ShieldScanOutcome` result. An integration supplies a borrowed read-only file descriptor, trigger and work class; no ClamAV protocol or path is exposed by this API.
 
@@ -279,7 +279,7 @@ cryptographic proof of package ownership, and process lifetime is still
 bracketed by procfs snapshots rather than pinned with pidfd.
 
 
-## 13. Trusted installed-application catalog: Fedora implementation gate
+## 12. Trusted installed-application catalog: Fedora implementation gate
 
 The current `TrustedInstalledApplicationCatalog` is an interface only. Do
 not ship a permissive filesystem catalog or infer package ownership from an
