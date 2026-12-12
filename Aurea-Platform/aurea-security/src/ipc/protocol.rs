@@ -37,12 +37,6 @@ impl TryFrom<u8> for BrokerOperation {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct BrokerFrame<'a> {
-    pub operation: BrokerOperation,
-    pub payload: &'a [u8],
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ScanObjectCommand {
     pub object: ScanObjectHandle,
     pub trigger: ScanTrigger,
