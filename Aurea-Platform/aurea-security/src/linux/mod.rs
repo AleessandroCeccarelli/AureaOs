@@ -6,6 +6,7 @@
 //! Read-only adapters over Linux kernel interfaces.
 
 mod audit;
+mod logind_session;
 mod process_identity;
 
 pub use audit::{
@@ -19,3 +20,5 @@ pub use audit::{
 };
 
 pub use process_identity::{LinuxProcessIdentityResolver, ProcessIdentityError};
+
+pub use logind_session::{LogindSessionProviderError, LogindUnixPeerSessionProvider};
