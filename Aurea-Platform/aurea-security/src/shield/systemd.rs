@@ -134,7 +134,7 @@ impl ShieldRuntime for SystemdShieldRuntime {
             .map_err(|_| ShieldProtectionDegradation::ScannerUnavailable)?;
 
         // New requests are accepted only after systemd confirms ClamD active.
-        if !self.scans.resume_admission() {
+        if !self.scans.is_accepting() && !self.scans.resume_admission() {
             return Err(ShieldProtectionDegradation::ResourcePressure);
         }
         Ok(())
