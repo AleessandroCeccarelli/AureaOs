@@ -12,8 +12,8 @@
 use std::sync::Mutex;
 
 use aurea_desktop_api::security::{
-    DetectionConfidence, EvidenceReference, SecurityEvent, SecurityEventError,
-    SecurityEventKind, SecurityEventSource, SecuritySeverity, SecuritySubject, SubjectIdentity,
+    DetectionConfidence, EvidenceReference, SecurityEvent, SecurityEventError, SecurityEventKind,
+    SecurityEventSource, SecuritySeverity, SecuritySubject, SubjectIdentity,
 };
 use aurea_storage::{
     ArchiveConfig, ArchiveId, Durability, RecordKey, RecordValue, StorageArchive, StorageBackend,
@@ -54,9 +54,8 @@ impl std::fmt::Display for ShieldAuditJournalError {
             Self::InvalidRecord => formatter.write_str("Shield audit event record is invalid"),
             Self::InvalidLimit => formatter.write_str("Shield audit read limit is invalid"),
             Self::SequenceExhausted => formatter.write_str("Shield audit sequence is exhausted"),
-            Self::WriteStateUncertain => formatter.write_str(
-                "Shield audit journal is unavailable after an uncertain durable write",
-            ),
+            Self::WriteStateUncertain => formatter
+                .write_str("Shield audit journal is unavailable after an uncertain durable write"),
             Self::Event(error) => write!(formatter, "Shield audit event is invalid: {error:?}"),
         }
     }
@@ -117,7 +116,10 @@ impl ShieldAuditJournal {
     /// succeeds but the durability barrier fails, the journal becomes
     /// write-disabled until reopened so sequence numbers cannot be reused.
     pub fn append(&self, event: &SecurityEvent) -> Result<u64, ShieldAuditJournalError> {
-        let mut state = self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut state = self
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         if state.write_state_uncertain {
             return Err(ShieldAuditJournalError::WriteStateUncertain);
         }
@@ -129,7 +131,10 @@ impl ShieldAuditJournal {
         let event_key = RecordKey::new(event_key(sequence).to_vec())?;
         let metadata_key = RecordKey::new(METADATA_KEY.to_vec())?;
         let event_value = RecordValue::new(encode_event(sequence, event), MAX_RECORD_BYTES)?;
-        let metadata_value = RecordValue::new(encode_metadata(next_sequence).to_vec(), METADATA_BYTES as u64)?;
+        let metadata_value = RecordValue::new(
+            encode_metadata(next_sequence).to_vec(),
+            METADATA_BYTES as u64,
+        )?;
 
         let mut transaction = self.archive.begin_write()?;
         transaction.put(event_key, event_value)?;
@@ -147,21 +152,30 @@ impl ShieldAuditJournal {
     }
 
     /// Returns the newest events in chronological order, oldest first.
-    pub fn read_recent(
-        &self,
-        limit: usize,
-    ) -> Result<Vec<SecurityEvent>, ShieldAuditJournalError> {
+    pub fn read_recent(&self, limit: usize) -> Result<Vec<SecurityEvent>, ShieldAuditJournalError> {
         if limit == 0 || limit > MAX_RETAINED_EVENTS as usize {
             return Err(ShieldAuditJournalError::InvalidLimit);
         }
-        let state = self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        let first_retained = state.next_sequence.saturating_sub(MAX_RETAINED_EVENTS).max(1);
-        let first = state.next_sequence.saturating_sub(limit as u64).max(first_retained);
+        let state = self
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let first_retained = state
+            .next_sequence
+            .saturating_sub(MAX_RETAINED_EVENTS)
+            .max(1);
+        let first = state
+            .next_sequence
+            .saturating_sub(limit as u64)
+            .max(first_retained);
         let mut events = Vec::with_capacity((state.next_sequence - first) as usize);
 
         for sequence in first..state.next_sequence {
             let key = RecordKey::new(event_key(sequence).to_vec())?;
-            let value = self.archive.get(&key)?.ok_or(ShieldAuditJournalError::InvalidRecord)?;
+            let value = self
+                .archive
+                .get(&key)?
+                .ok_or(ShieldAuditJournalError::InvalidRecord)?;
             events.push(decode_event(value.as_bytes(), sequence)?);
         }
         Ok(events)
@@ -190,13 +204,15 @@ fn encode_metadata(next_sequence: u64) -> [u8; METADATA_BYTES] {
 }
 
 fn decode_metadata(bytes: &[u8]) -> Result<u64, ShieldAuditJournalError> {
-    if bytes.len() != METADATA_BYTES
-        || &bytes[..4] != METADATA_MAGIC
-        || bytes[4] != FORMAT_VERSION
+    if bytes.len() != METADATA_BYTES || &bytes[..4] != METADATA_MAGIC || bytes[4] != FORMAT_VERSION
     {
         return Err(ShieldAuditJournalError::InvalidMetadata);
     }
-    let next = u64::from_be_bytes(bytes[5..13].try_into().map_err(|_| ShieldAuditJournalError::InvalidMetadata)?);
+    let next = u64::from_be_bytes(
+        bytes[5..13]
+            .try_into()
+            .map_err(|_| ShieldAuditJournalError::InvalidMetadata)?,
+    );
     if next == 0 {
         return Err(ShieldAuditJournalError::InvalidMetadata);
     }
@@ -235,12 +251,19 @@ fn encode_event(sequence: u64, event: &SecurityEvent) -> Vec<u8> {
     bytes
 }
 
-fn decode_event(bytes: &[u8], expected_sequence: u64) -> Result<SecurityEvent, ShieldAuditJournalError> {
+fn decode_event(
+    bytes: &[u8],
+    expected_sequence: u64,
+) -> Result<SecurityEvent, ShieldAuditJournalError> {
     if bytes.len() < FIXED_RECORD_BYTES
         || bytes.len() > MAX_RECORD_BYTES as usize
         || &bytes[..4] != RECORD_MAGIC
         || bytes[4] != FORMAT_VERSION
-        || u64::from_be_bytes(bytes[5..13].try_into().map_err(|_| ShieldAuditJournalError::InvalidRecord)?) != expected_sequence
+        || u64::from_be_bytes(
+            bytes[5..13]
+                .try_into()
+                .map_err(|_| ShieldAuditJournalError::InvalidRecord)?,
+        ) != expected_sequence
     {
         return Err(ShieldAuditJournalError::InvalidRecord);
     }
@@ -248,19 +271,44 @@ fn decode_event(bytes: &[u8], expected_sequence: u64) -> Result<SecurityEvent, S
     if evidence_count > 16 || bytes.len() != FIXED_RECORD_BYTES + evidence_count * 16 {
         return Err(ShieldAuditJournalError::InvalidRecord);
     }
-    let id: [u8; 16] = bytes[13..29].try_into().map_err(|_| ShieldAuditJournalError::InvalidRecord)?;
-    let timestamp = u64::from_be_bytes(bytes[29..37].try_into().map_err(|_| ShieldAuditJournalError::InvalidRecord)?);
+    let id: [u8; 16] = bytes[13..29]
+        .try_into()
+        .map_err(|_| ShieldAuditJournalError::InvalidRecord)?;
+    let timestamp = u64::from_be_bytes(
+        bytes[29..37]
+            .try_into()
+            .map_err(|_| ShieldAuditJournalError::InvalidRecord)?,
+    );
     let source = decode_source(bytes[37]).ok_or(ShieldAuditJournalError::InvalidRecord)?;
     let kind = decode_kind(bytes[38]).ok_or(ShieldAuditJournalError::InvalidRecord)?;
     let subject = match bytes[39] {
         0 if bytes[40..60].iter().all(|byte| *byte == 0) => SecuritySubject::Unknown,
         1 if bytes[40..60].iter().all(|byte| *byte == 0) => SecuritySubject::SystemService,
         2 => {
-            let pid = u32::from_be_bytes(bytes[40..44].try_into().map_err(|_| ShieldAuditJournalError::InvalidRecord)?);
-            let uid = u32::from_be_bytes(bytes[44..48].try_into().map_err(|_| ShieldAuditJournalError::InvalidRecord)?);
-            let gid = u32::from_be_bytes(bytes[48..52].try_into().map_err(|_| ShieldAuditJournalError::InvalidRecord)?);
-            let start = u64::from_be_bytes(bytes[52..60].try_into().map_err(|_| ShieldAuditJournalError::InvalidRecord)?);
-            SecuritySubject::Process(SubjectIdentity::new(pid, uid, gid, start).map_err(ShieldAuditJournalError::Event)?)
+            let pid = u32::from_be_bytes(
+                bytes[40..44]
+                    .try_into()
+                    .map_err(|_| ShieldAuditJournalError::InvalidRecord)?,
+            );
+            let uid = u32::from_be_bytes(
+                bytes[44..48]
+                    .try_into()
+                    .map_err(|_| ShieldAuditJournalError::InvalidRecord)?,
+            );
+            let gid = u32::from_be_bytes(
+                bytes[48..52]
+                    .try_into()
+                    .map_err(|_| ShieldAuditJournalError::InvalidRecord)?,
+            );
+            let start = u64::from_be_bytes(
+                bytes[52..60]
+                    .try_into()
+                    .map_err(|_| ShieldAuditJournalError::InvalidRecord)?,
+            );
+            SecuritySubject::Process(
+                SubjectIdentity::new(pid, uid, gid, start)
+                    .map_err(ShieldAuditJournalError::Event)?,
+            )
         }
         _ => return Err(ShieldAuditJournalError::InvalidRecord),
     };
@@ -268,11 +316,19 @@ fn decode_event(bytes: &[u8], expected_sequence: u64) -> Result<SecurityEvent, S
     let confidence = decode_confidence(bytes[61]).ok_or(ShieldAuditJournalError::InvalidRecord)?;
     let mut evidence = Vec::with_capacity(evidence_count);
     for chunk in bytes[63..].chunks_exact(16) {
-        evidence.push(EvidenceReference::new(chunk.try_into().map_err(|_| ShieldAuditJournalError::InvalidRecord)?)
-            .map_err(ShieldAuditJournalError::Event)?);
+        evidence.push(
+            EvidenceReference::new(
+                chunk
+                    .try_into()
+                    .map_err(|_| ShieldAuditJournalError::InvalidRecord)?,
+            )
+            .map_err(ShieldAuditJournalError::Event)?,
+        );
     }
-    SecurityEvent::new(id, timestamp, source, kind, subject, severity, confidence, evidence)
-        .map_err(ShieldAuditJournalError::Event)
+    SecurityEvent::new(
+        id, timestamp, source, kind, subject, severity, confidence, evidence,
+    )
+    .map_err(ShieldAuditJournalError::Event)
 }
 
 fn encode_source(value: SecurityEventSource) -> u8 {

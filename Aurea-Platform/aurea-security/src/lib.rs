@@ -36,8 +36,9 @@ pub use linux::{
     parse_audit_datagram, parse_numeric_fields, resolve_event_subject,
 };
 pub use shield::{
-    ShieldAuditJournal, ShieldAuditJournalError, ShieldProtectionController, ShieldRuntime, ShieldRuntimeConnectionError, ShieldSettingsStore,
-    ShieldSettingsStoreError, SystemdShieldRuntime,
+    ShieldAuditJournal, ShieldAuditJournalError, ShieldProtectionController, ShieldRuntime,
+    ShieldRuntimeConnectionError, ShieldSettingsStore, ShieldSettingsStoreError,
+    SystemdShieldRuntime,
 };
 
 #[cfg(test)]
