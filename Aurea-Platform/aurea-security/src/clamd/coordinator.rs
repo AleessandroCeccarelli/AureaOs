@@ -380,8 +380,7 @@ impl ScanCoordinator {
                         worker_recorder,
                         worker_audit_health,
                     )
-                })
-            {
+                }) {
                 Ok(worker) => worker,
                 Err(error) => {
                     scheduler.stop();
@@ -405,9 +404,8 @@ impl ScanCoordinator {
     /// finding write fails, health remains false until the coordinator is
     /// restarted with a healthy journal.
     pub fn audit_recording_healthy(&self) -> Option<bool> {
-        self.audit_recorder_configured.then(|| {
-            self.audit_recording_healthy.load(Ordering::Acquire)
-        })
+        self.audit_recorder_configured
+            .then(|| self.audit_recording_healthy.load(Ordering::Acquire))
     }
 
     /// Rejects untrusted peers before they can register file descriptors.
