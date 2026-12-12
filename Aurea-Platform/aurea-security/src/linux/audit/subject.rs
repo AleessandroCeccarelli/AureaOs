@@ -7,10 +7,8 @@
 
 use aurea_desktop_api::security::SubjectIdentity;
 
-use super::{
-    AuditEvent, AuditNumericFields, AuditRecordKind, LinuxProcessIdentityResolver,
-    ProcessIdentityError, parse_numeric_fields,
-};
+use super::{AuditEvent, AuditNumericFields, AuditRecordKind, parse_numeric_fields};
+use crate::{LinuxProcessIdentityResolver, ProcessIdentityError};
 
 /// Resolve the process associated with an Audit event, if one is reported.
 ///
