@@ -138,7 +138,9 @@ impl LinuxInstalledUnixApplicationResolver {
         if cgroup_membership.is_empty()
             || cgroup_membership.len() > MAX_CGROUP_BYTES
             || cgroup_membership.contains('\0')
-            || cgroup_membership.chars().any(|character| character.is_control() && character != '\n')
+            || cgroup_membership
+                .chars()
+                .any(|character| character.is_control() && character != '\n')
             || !cgroup_membership.lines().all(valid_cgroup_line)
         {
             return Err(IdentityResolutionError::ApplicationNotInstalled);
@@ -157,7 +159,9 @@ impl LinuxInstalledUnixApplicationResolver {
         if mountinfo.is_empty()
             || mountinfo.len() > MAX_MOUNTINFO_BYTES
             || mountinfo.contains('\0')
-            || mountinfo.chars().any(|character| character.is_control() && character != '\n')
+            || mountinfo
+                .chars()
+                .any(|character| character.is_control() && character != '\n')
             || parse_linux_mountinfo(&mountinfo).is_none()
         {
             return Err(IdentityResolutionError::ApplicationNotInstalled);
@@ -290,7 +294,9 @@ fn decode_mountinfo_path(encoded: &str) -> Option<PathBuf> {
         }
         if index + 3 >= bytes.len()
             || !bytes[index + 1..index + 4].iter().all(u8::is_ascii_digit)
-            || bytes[index + 1..index + 4].iter().any(|digit| *digit > b'7')
+            || bytes[index + 1..index + 4]
+                .iter()
+                .any(|digit| *digit > b'7')
         {
             return None;
         }
@@ -318,12 +324,13 @@ fn valid_cgroup_line(line: &str) -> bool {
         && path.starts_with('/')
         && !path.chars().any(char::is_control)
         && (controllers.is_empty()
-            || controllers
-                .split(',')
-                .all(|controller| !controller.is_empty()
-                    && controller.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'_' )))
+            || controllers.split(',').all(|controller| {
+                !controller.is_empty()
+                    && controller
+                        .bytes()
+                        .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
+            }))
 }
-
 
 use std::os::unix::fs::MetadataExt;
 

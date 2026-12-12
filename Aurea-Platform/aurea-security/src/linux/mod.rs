@@ -26,8 +26,8 @@ pub use process_identity::{LinuxProcessIdentityResolver, ProcessIdentityError};
 pub use logind_session::{LogindSessionProviderError, LogindUnixPeerSessionProvider};
 
 pub use installed_application::{
-    LinuxInstalledUnixApplicationResolver, LinuxProcessApplicationEvidence,
-    TrustedInstalledApplicationCatalog, LinuxMountInfoEntry, parse_linux_mountinfo,
+    LinuxInstalledUnixApplicationResolver, LinuxMountInfoEntry, LinuxProcessApplicationEvidence,
+    TrustedInstalledApplicationCatalog, parse_linux_mountinfo,
 };
 
 pub use systemd_scope::{

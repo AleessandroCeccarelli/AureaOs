@@ -41,8 +41,8 @@ impl SystemdCgroupUnitResolver {
     /// Connects to the system bus. Construct this in the trusted Shield
     /// service and invoke it only from a dedicated blocking worker.
     pub fn connect() -> Result<Self, SystemdCgroupUnitResolverError> {
-        let connection =
-            Connection::system().map_err(|_| SystemdCgroupUnitResolverError::SystemBusUnavailable)?;
+        let connection = Connection::system()
+            .map_err(|_| SystemdCgroupUnitResolverError::SystemBusUnavailable)?;
         Ok(Self {
             connection: Arc::new(connection),
         })
