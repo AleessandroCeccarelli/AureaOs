@@ -512,14 +512,13 @@ impl AureaCompositor {
                                 .flatten()
                         });
                     if let Some(area) = area {
+                        // Keep the three visible diagrams bound to the exact
+                        // presets they depict: two columns, three areas, four areas.
                         let preset = match card {
                             0 => crate::tiling::snap_layout::SnapLayoutPreset::TwoColumns,
-                            1 => crate::tiling::snap_layout::SnapLayoutPreset::TwoColumnsPrimary,
-                            2 => crate::tiling::snap_layout::SnapLayoutPreset::ThreeColumns,
-                            3 => crate::tiling::snap_layout::SnapLayoutPreset::ThreeAreas,
-                            4 => crate::tiling::snap_layout::SnapLayoutPreset::FourAreas,
-                            5 => crate::tiling::snap_layout::SnapLayoutPreset::ThreeColumnsPrimary,
-                            _ => unreachable!("picker hit testing returns only known presets"),
+                            1 => crate::tiling::snap_layout::SnapLayoutPreset::ThreeAreas,
+                            2 => crate::tiling::snap_layout::SnapLayoutPreset::FourAreas,
+                            _ => unreachable!("three-card picker hit testing returns only known presets"),
                         };
                         let gap = self.tiling_configs[self.window_manager.active_workspace()].gap;
                         if let Some(zone) = preset.primary_zone(area, gap) {
