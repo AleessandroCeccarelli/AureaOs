@@ -290,6 +290,7 @@ pub struct VerifiedFlatpakDeployment {
     pub commit: String,
     pub files_root: PathBuf,
     pub systemd_unit: String,
+    pub signature_mechanism: FlatpakSignatureMechanism,
 }
 
 /// Validates a trusted deployment record against the live process snapshot.
@@ -367,6 +368,8 @@ pub(crate) fn verify_flatpak_deployment(
         commit: deployment.commit.clone(),
         files_root: deployment.files_root.clone(),
         systemd_unit: unit.name.clone(),
+        // Filled only after the resolver verifies the commit signature.
+        signature_mechanism: FlatpakSignatureMechanism::Gpg,
     })
 }
 
