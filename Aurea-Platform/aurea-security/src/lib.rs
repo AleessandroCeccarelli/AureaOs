@@ -39,7 +39,8 @@ pub use linux::{
     LogindSessionProviderError, LogindUnixPeerSessionProvider, MAX_AUDIT_DATAGRAM_BYTES,
     MAX_AUDIT_RECORD_BYTES, MAX_PENDING_AUDIT_RECORDS, MAX_RECORDS_PER_AUDIT_EVENT,
     ProcessIdentityError, SystemdCgroupUnitResolver, SystemdCgroupUnitResolverError,
-    TrustedInstalledApplicationCatalog, VerifiedSystemdUnit, parse_audit_datagram,
+    TrustedInstalledApplicationCatalog, VerifiedSystemdUnit, LinuxMountInfoEntry,
+    parse_linux_mountinfo, parse_audit_datagram,
     parse_numeric_fields, resolve_event_subject,
 };
 pub use shield::{
