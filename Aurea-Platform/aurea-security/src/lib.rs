@@ -20,7 +20,11 @@ pub use clamd::{
     ScanCoordinatorConfig, ScanCoordinatorConfigError, ScanExecutionError, ScanObjectRegistry,
     ScanObjectResolver, ScanPeerIdentity, ScanSubmissionError, ScanTicket, ScanUidAllowList,
 };
-pub use linux::{LinuxProcessIdentityResolver, ProcessIdentityError};
+pub use linux::{
+    parse_audit_datagram, AuditNetlinkMessage, AuditRecordError, LinuxAuditSource,
+    LinuxAuditSourceError, LinuxProcessIdentityResolver, ProcessIdentityError,
+    AUDIT_READLOG_GROUP, MAX_AUDIT_DATAGRAM_BYTES,
+};
 
 #[cfg(test)]
 mod tests;
