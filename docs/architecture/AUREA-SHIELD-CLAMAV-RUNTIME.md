@@ -187,10 +187,25 @@ active-session ownership and unambiguous package/scope attribution using trusted
 OS state. The resolver is not yet selected by a daemon composition root. The
 current UID allow-list remains development-only and is not a production policy.
 
-The IPC client's trigger also remains untrusted input. Before production, the
-broker must validate execution-related trigger semantics against authoritative
-platform events rather than treating a claimed `FirstExecution` or
-`ExecutableChanged` as proof.
+The Shield adapter now corroborates the socket PID/UID/GID tuple against
+`LinuxProcessIdentityResolver` before invoking the API resolver. The process
+snapshot reads `/proc/<pid>/stat`, `status`, then `stat` again; a changed
+start-time value, missing process, malformed procfs data or UID/GID mismatch
+fails closed. The kernel start-time value is carried into
+`UnixPeerCredentials` so the session and installed-application providers can
+revalidate the same process instance and defend against PID reuse during their
+own lookups. This is a stable procfs snapshot, not a pidfd-backed lifetime pin;
+the Fedora service adapter must still prevent PID-reuse races across the
+complete session/package resolution transaction.
+
+The broker now has an explicit `ScanTriggerAuthorizer` boundary. Requests
+claiming `FirstExecution`, `ExecutableChanged`, `DownloadCompleted` or
+`PackageInstalled` are rejected unless a trusted validator is configured and
+corroborates the exact peer, object handle and trigger against authoritative
+platform state. The default broker constructors have no trigger validator and
+therefore fail closed for those priority-elevating triggers. No client claim can
+grant itself PreExecution priority. A concrete execution-intent event source
+and its integration into the service composition remain release gates.
 ## 9. Implementation gates
 
 1. Build and inspect RPM Release 9 with the service units included.
