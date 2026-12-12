@@ -190,15 +190,35 @@ impl GlesDragPreviewCache {
             ));
         };
 
-        for rect in [Some(preview.primary), preview.secondary]
-            .into_iter()
-            .flatten()
+        // The primary destination is the decision anchor: give it a
+        // stronger Fluent-blue surface, while secondary zones stay quieter.
+        for (rect, is_primary) in
+            [(Some(preview.primary), true), (preview.secondary, false)]
         {
-            for segment in rounded_fill_segments(rect, 18) {
-                append_rect(segment, opacity * 0.72);
+            let Some(rect) = rect else {
+                continue;
+            };
+            if is_primary
+                && let Some(halo) = TileRect::new(
+                    rect.x.saturating_sub(4),
+                    rect.y.saturating_sub(4),
+                    rect.width.saturating_add(8),
+                    rect.height.saturating_add(8),
+                )
+            {
+                for segment in rounded_outline_segments(halo, 22, 2) {
+                    append_rect(segment, opacity * 0.24);
+                }
             }
-            let bright = (opacity + 0.34).min(0.78);
-            for segment in rounded_outline_segments(rect, 18, 2) {
+            for segment in rounded_fill_segments(rect, 18) {
+                append_rect(segment, opacity * if is_primary { 0.78 } else { 0.42 });
+            }
+            let bright = if is_primary {
+                (opacity + 0.38).min(0.92)
+            } else {
+                (opacity + 0.18).min(0.58)
+            };
+            for segment in rounded_outline_segments(rect, 18, if is_primary { 3 } else { 2 }) {
                 append_rect(segment, bright);
             }
         }
@@ -312,6 +332,16 @@ impl GlesDragPreviewCache {
         // destination visible even when the client has not acknowledged XDG
         // configure yet.
         let zone = presentation.selected_zone;
+        if let Some(halo) = TileRect::new(
+            zone.x.saturating_sub(5),
+            zone.y.saturating_sub(5),
+            zone.width.saturating_add(10),
+            zone.height.saturating_add(10),
+        ) {
+            for edge in rounded_outline_segments(halo, 23, 2) {
+                append_rect(edge, 0.22);
+            }
+        }
         for edge in rounded_outline_segments(zone, 18, 5) {
             append_rect(edge, 1.0);
         }
