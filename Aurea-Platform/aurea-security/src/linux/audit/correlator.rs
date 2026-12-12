@@ -29,8 +29,12 @@ pub struct AuditEventKey {
 }
 
 impl AuditEventKey {
-    pub fn timestamp(&self) -> &str { &self.timestamp }
-    pub fn serial(&self) -> u64 { self.serial }
+    pub fn timestamp(&self) -> &str {
+        &self.timestamp
+    }
+    pub fn serial(&self) -> u64 {
+        self.serial
+    }
 }
 
 /// A validated, bounded raw Audit record.
@@ -41,8 +45,12 @@ pub struct AuditRecord {
 }
 
 impl AuditRecord {
-    pub fn record_type(&self) -> &str { &self.record_type }
-    pub fn payload(&self) -> &[u8] { &self.payload }
+    pub fn record_type(&self) -> &str {
+        &self.record_type
+    }
+    pub fn payload(&self) -> &[u8] {
+        &self.payload
+    }
 }
 
 /// Why an event was emitted by the correlator.
@@ -63,9 +71,15 @@ pub struct AuditEvent {
 }
 
 impl AuditEvent {
-    pub fn key(&self) -> &AuditEventKey { &self.key }
-    pub fn records(&self) -> &[AuditRecord] { &self.records }
-    pub fn state(&self) -> AuditEventState { self.state }
+    pub fn key(&self) -> &AuditEventKey {
+        &self.key
+    }
+    pub fn records(&self) -> &[AuditRecord] {
+        &self.records
+    }
+    pub fn state(&self) -> AuditEventState {
+        self.state
+    }
 }
 
 /// Limits for the in-memory event correlator.
@@ -76,20 +90,29 @@ pub struct AuditEventCorrelatorConfig {
 }
 
 impl AuditEventCorrelatorConfig {
-    pub fn new(max_pending_events: usize, event_timeout: Duration) -> Result<Self, AuditEventCorrelatorError> {
+    pub fn new(
+        max_pending_events: usize,
+        event_timeout: Duration,
+    ) -> Result<Self, AuditEventCorrelatorError> {
         if max_pending_events == 0 || event_timeout.is_zero() {
             return Err(AuditEventCorrelatorError::InvalidConfiguration);
         }
         if max_pending_events > 16_384 {
             return Err(AuditEventCorrelatorError::CapacityTooLarge);
         }
-        Ok(Self { max_pending_events, event_timeout })
+        Ok(Self {
+            max_pending_events,
+            event_timeout,
+        })
     }
 }
 
 impl Default for AuditEventCorrelatorConfig {
     fn default() -> Self {
-        Self { max_pending_events: 2_048, event_timeout: Duration::from_secs(2) }
+        Self {
+            max_pending_events: 2_048,
+            event_timeout: Duration::from_secs(2),
+        }
     }
 }
 
@@ -107,52 +130,93 @@ pub struct AuditEventCorrelator {
 
 impl AuditEventCorrelator {
     pub fn new(config: AuditEventCorrelatorConfig) -> Self {
-        Self { config, pending: HashMap::new(), pending_record_count: 0 }
+        Self {
+            config,
+            pending: HashMap::new(),
+            pending_record_count: 0,
+        }
     }
 
     /// Add one Netlink record. Returns zero or more events completed or
     /// evicted while enforcing the configured memory and time bounds.
-    pub fn push(&mut self, message: AuditNetlinkMessage, now: Instant) -> Result<Vec<AuditEvent>, AuditEventCorrelatorError> {
+    pub fn push(
+        &mut self,
+        message: AuditNetlinkMessage,
+        now: Instant,
+    ) -> Result<Vec<AuditEvent>, AuditEventCorrelatorError> {
         let record = parse_record(message.payload())?;
         let key = parse_event_key(&record.payload)?;
         let mut emitted = self.expire(now);
 
         while self.pending_record_count >= MAX_PENDING_AUDIT_RECORDS {
-            let oldest_key = self.pending.iter()
+            let oldest_key = self
+                .pending
+                .iter()
                 .min_by_key(|(_, pending)| pending.last_seen)
                 .map(|(key, _)| key.clone());
-            let Some(oldest_key) = oldest_key else { break; };
+            let Some(oldest_key) = oldest_key else {
+                break;
+            };
             if let Some(oldest) = self.pending.remove(&oldest_key) {
-                self.pending_record_count = self.pending_record_count.saturating_sub(oldest.records.len());
-                emitted.push(AuditEvent { key: oldest_key, records: oldest.records, state: AuditEventState::CapacityEvicted });
+                self.pending_record_count = self
+                    .pending_record_count
+                    .saturating_sub(oldest.records.len());
+                emitted.push(AuditEvent {
+                    key: oldest_key,
+                    records: oldest.records,
+                    state: AuditEventState::CapacityEvicted,
+                });
             }
         }
 
-        if !self.pending.contains_key(&key) && self.pending.len() >= self.config.max_pending_events {
-            if let Some(oldest_key) = self.pending.iter()
+        if !self.pending.contains_key(&key) && self.pending.len() >= self.config.max_pending_events
+        {
+            if let Some(oldest_key) = self
+                .pending
+                .iter()
                 .min_by_key(|(_, pending)| pending.last_seen)
                 .map(|(key, _)| key.clone())
             {
                 if let Some(oldest) = self.pending.remove(&oldest_key) {
-                    self.pending_record_count = self.pending_record_count.saturating_sub(oldest.records.len());
-                    emitted.push(AuditEvent { key: oldest_key, records: oldest.records, state: AuditEventState::CapacityEvicted });
+                    self.pending_record_count = self
+                        .pending_record_count
+                        .saturating_sub(oldest.records.len());
+                    emitted.push(AuditEvent {
+                        key: oldest_key,
+                        records: oldest.records,
+                        state: AuditEventState::CapacityEvicted,
+                    });
                 }
             }
         }
 
-        if self.pending.get(&key).is_some_and(|pending| pending.records.len() >= MAX_RECORDS_PER_AUDIT_EVENT) {
-            let old = self.pending.remove(&key).expect("pending event was present");
+        if self
+            .pending
+            .get(&key)
+            .is_some_and(|pending| pending.records.len() >= MAX_RECORDS_PER_AUDIT_EVENT)
+        {
+            let old = self
+                .pending
+                .remove(&key)
+                .expect("pending event was present");
             self.pending_record_count = self.pending_record_count.saturating_sub(old.records.len());
-            emitted.push(AuditEvent { key, records: old.records, state: AuditEventState::RecordLimitExceeded });
+            emitted.push(AuditEvent {
+                key,
+                records: old.records,
+                state: AuditEventState::RecordLimitExceeded,
+            });
             return Ok(emitted);
         }
 
         let is_end = record.record_type == "EOE";
         {
-            let pending = self.pending.entry(key.clone()).or_insert_with(|| PendingAuditEvent {
-                records: Vec::new(),
-                last_seen: now,
-            });
+            let pending = self
+                .pending
+                .entry(key.clone())
+                .or_insert_with(|| PendingAuditEvent {
+                    records: Vec::new(),
+                    last_seen: now,
+                });
             pending.last_seen = now;
             pending.records.push(record);
         }
@@ -160,8 +224,14 @@ impl AuditEventCorrelator {
 
         if is_end {
             if let Some(complete) = self.pending.remove(&key) {
-                self.pending_record_count = self.pending_record_count.saturating_sub(complete.records.len());
-                emitted.push(AuditEvent { key, records: complete.records, state: AuditEventState::Complete });
+                self.pending_record_count = self
+                    .pending_record_count
+                    .saturating_sub(complete.records.len());
+                emitted.push(AuditEvent {
+                    key,
+                    records: complete.records,
+                    state: AuditEventState::Complete,
+                });
             }
         }
 
@@ -170,46 +240,85 @@ impl AuditEventCorrelator {
 
     /// Emit and remove events whose inactivity timeout has elapsed.
     pub fn expire(&mut self, now: Instant) -> Vec<AuditEvent> {
-        let expired_keys: Vec<_> = self.pending.iter()
-            .filter(|(_, pending)| now.saturating_duration_since(pending.last_seen) >= self.config.event_timeout)
+        let expired_keys: Vec<_> = self
+            .pending
+            .iter()
+            .filter(|(_, pending)| {
+                now.saturating_duration_since(pending.last_seen) >= self.config.event_timeout
+            })
             .map(|(key, _)| key.clone())
             .collect();
 
-        expired_keys.into_iter().filter_map(|key| {
-            self.pending.remove(&key).map(|pending| {
-                self.pending_record_count = self.pending_record_count.saturating_sub(pending.records.len());
-                AuditEvent { key, records: pending.records, state: AuditEventState::TimedOut }
+        expired_keys
+            .into_iter()
+            .filter_map(|key| {
+                self.pending.remove(&key).map(|pending| {
+                    self.pending_record_count = self
+                        .pending_record_count
+                        .saturating_sub(pending.records.len());
+                    AuditEvent {
+                        key,
+                        records: pending.records,
+                        state: AuditEventState::TimedOut,
+                    }
+                })
             })
-        }).collect()
+            .collect()
     }
 
-    pub fn pending_len(&self) -> usize { self.pending.len() }
+    pub fn pending_len(&self) -> usize {
+        self.pending.len()
+    }
 
-    pub fn pending_record_count(&self) -> usize { self.pending_record_count }
+    pub fn pending_record_count(&self) -> usize {
+        self.pending_record_count
+    }
 }
 
 fn parse_record(payload: &[u8]) -> Result<AuditRecord, AuditRecordParseError> {
-    if payload.is_empty() { return Err(AuditRecordParseError::Empty); }
-    if payload.len() > MAX_AUDIT_RECORD_BYTES { return Err(AuditRecordParseError::TooLarge); }
+    if payload.is_empty() {
+        return Err(AuditRecordParseError::Empty);
+    }
+    if payload.len() > MAX_AUDIT_RECORD_BYTES {
+        return Err(AuditRecordParseError::TooLarge);
+    }
     let text = std::str::from_utf8(payload).map_err(|_| AuditRecordParseError::InvalidUtf8)?;
-    let value = text.strip_prefix("type=").ok_or(AuditRecordParseError::MissingType)?;
+    let value = text
+        .strip_prefix("type=")
+        .ok_or(AuditRecordParseError::MissingType)?;
     let (record_type, _) = value.split_once(char::is_whitespace).unwrap_or((value, ""));
-    if record_type.is_empty() || record_type.len() > 64 || !record_type.bytes().all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_') {
+    if record_type.is_empty()
+        || record_type.len() > 64
+        || !record_type
+            .bytes()
+            .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_')
+    {
         return Err(AuditRecordParseError::InvalidType);
     }
-    Ok(AuditRecord { record_type: record_type.to_owned(), payload: payload.to_vec() })
+    Ok(AuditRecord {
+        record_type: record_type.to_owned(),
+        payload: payload.to_vec(),
+    })
 }
 
 fn parse_event_key(payload: &[u8]) -> Result<AuditEventKey, AuditRecordParseError> {
     let text = std::str::from_utf8(payload).map_err(|_| AuditRecordParseError::InvalidUtf8)?;
     let marker = "msg=audit(";
-    let start = text.find(marker).ok_or(AuditRecordParseError::MissingEventId)? + marker.len();
+    let start = text
+        .find(marker)
+        .ok_or(AuditRecordParseError::MissingEventId)?
+        + marker.len();
     let tail = &text[start..];
-    let end = tail.find("):").ok_or(AuditRecordParseError::MalformedEventId)?;
+    let end = tail
+        .find("):")
+        .ok_or(AuditRecordParseError::MalformedEventId)?;
     let value = &tail[..end];
-    let (timestamp, serial) = value.rsplit_once(':').ok_or(AuditRecordParseError::MalformedEventId)?;
+    let (timestamp, serial) = value
+        .rsplit_once(':')
+        .ok_or(AuditRecordParseError::MalformedEventId)?;
     let valid_timestamp = if let Some((seconds, fraction)) = timestamp.split_once('.') {
-        !seconds.is_empty() && !fraction.is_empty()
+        !seconds.is_empty()
+            && !fraction.is_empty()
             && seconds.bytes().all(|b| b.is_ascii_digit())
             && fraction.bytes().all(|b| b.is_ascii_digit())
             && fraction.len() <= 9
@@ -222,8 +331,13 @@ fn parse_event_key(payload: &[u8]) -> Result<AuditEventKey, AuditRecordParseErro
     if timestamp.matches('.').count() > 1 {
         return Err(AuditRecordParseError::MalformedEventId);
     }
-    let serial = serial.parse::<u64>().map_err(|_| AuditRecordParseError::MalformedEventId)?;
-    Ok(AuditEventKey { timestamp: timestamp.to_owned(), serial })
+    let serial = serial
+        .parse::<u64>()
+        .map_err(|_| AuditRecordParseError::MalformedEventId)?;
+    Ok(AuditEventKey {
+        timestamp: timestamp.to_owned(),
+        serial,
+    })
 }
 
 /// Validation errors for raw Audit record payloads.
@@ -256,7 +370,9 @@ pub enum AuditEventCorrelatorError {
 impl std::fmt::Display for AuditEventCorrelatorError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::InvalidConfiguration => write!(f, "Audit correlator capacity and timeout must be nonzero"),
+            Self::InvalidConfiguration => {
+                write!(f, "Audit correlator capacity and timeout must be nonzero")
+            }
             Self::CapacityTooLarge => write!(f, "Audit correlator capacity exceeds its hard limit"),
             Self::InvalidRecord(error) => write!(f, "{error}"),
         }
@@ -265,5 +381,7 @@ impl std::fmt::Display for AuditEventCorrelatorError {
 impl std::error::Error for AuditEventCorrelatorError {}
 
 impl From<AuditRecordParseError> for AuditEventCorrelatorError {
-    fn from(error: AuditRecordParseError) -> Self { Self::InvalidRecord(error) }
+    fn from(error: AuditRecordParseError) -> Self {
+        Self::InvalidRecord(error)
+    }
 }

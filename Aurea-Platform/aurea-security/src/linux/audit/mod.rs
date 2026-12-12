@@ -10,10 +10,9 @@ mod netlink;
 mod record;
 
 pub use correlator::{
-    AuditEvent, AuditEventCorrelator, AuditEventCorrelatorConfig,
-    AuditEventCorrelatorError, AuditEventKey, AuditEventState, AuditRecord,
-    AuditRecordParseError, MAX_AUDIT_RECORD_BYTES, MAX_PENDING_AUDIT_RECORDS,
-    MAX_RECORDS_PER_AUDIT_EVENT,
+    AuditEvent, AuditEventCorrelator, AuditEventCorrelatorConfig, AuditEventCorrelatorError,
+    AuditEventKey, AuditEventState, AuditRecord, AuditRecordParseError, MAX_AUDIT_RECORD_BYTES,
+    MAX_PENDING_AUDIT_RECORDS, MAX_RECORDS_PER_AUDIT_EVENT,
 };
 pub use netlink::{AUDIT_READLOG_GROUP, LinuxAuditSource, LinuxAuditSourceError};
 pub use record::{
