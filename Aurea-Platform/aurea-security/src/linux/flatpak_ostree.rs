@@ -13,13 +13,15 @@
 use std::{
     fs,
     io,
-    os::{fd::{AsFd, AsRawFd, OwnedFd}, unix::fs::MetadataExt},
+    os::{
+        fd::{AsFd, AsRawFd, OwnedFd},
+        unix::fs::MetadataExt,
+    },
     path::Path,
 };
 
 use nix::{
     fcntl::{OFlag, openat, readlinkat},
-    sys::stat::{SFlag},
     sys::stat::{Mode, SFlag, fstat, major, minor},
 };
 
