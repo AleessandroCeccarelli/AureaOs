@@ -22,7 +22,7 @@ use zbus::{
     zvariant::OwnedObjectPath,
 };
 
-use crate::{ScanCoordinator, ShieldRuntime};
+use crate::{ClamdClient, ScanCoordinator, ShieldRuntime};
 
 const SYSTEMD_DESTINATION: &str = "org.freedesktop.systemd1";
 const SYSTEMD_MANAGER_PATH: &str = "/org/freedesktop/systemd1";
@@ -41,6 +41,7 @@ const POLL_INTERVAL: Duration = Duration::from_millis(250);
 pub struct SystemdShieldRuntime {
     connection: Connection,
     scans: Arc<ScanCoordinator>,
+    clamd: ClamdClient,
 }
 
 impl SystemdShieldRuntime {
@@ -48,7 +49,7 @@ impl SystemdShieldRuntime {
     pub fn connect(scans: Arc<ScanCoordinator>) -> Result<Self, ShieldRuntimeConnectionError> {
         let connection = Connection::system()
             .map_err(|_| ShieldRuntimeConnectionError::SystemBusUnavailable)?;
-        Ok(Self { connection, scans })
+        Ok(Self { connection, scans, clamd: ClamdClient::new() })
     }
 
     fn manager(&self) -> Result<Proxy<'_>, zbus::Error> {
@@ -127,6 +128,9 @@ impl ShieldRuntime for SystemdShieldRuntime {
             .map_err(|_| ShieldProtectionDegradation::ThreatDatabaseUnavailable)?;
 
         self.start_and_verify(CLAMD_UNIT)
+            .map_err(|_| ShieldProtectionDegradation::ScannerUnavailable)?;
+        self.clamd
+            .ping()
             .map_err(|_| ShieldProtectionDegradation::ScannerUnavailable)?;
 
         // New requests are accepted only after systemd confirms ClamD active.
