@@ -51,14 +51,15 @@ impl LinuxProcessIdentityResolver {
         let status_path = process_dir.join("status");
 
         let initial_start_time = read_start_time(&stat_path)?;
-        let (uid, gid) = read_effective_ids(&status_path)?;
+        let (real_uid, effective_uid, real_gid, effective_gid) = read_process_ids(&status_path)?;
         let final_start_time = read_start_time(&stat_path)?;
 
         if initial_start_time != final_start_time {
             return Err(ProcessIdentityError::ProcessChanged);
         }
 
-        SubjectIdentity::new(pid, uid, gid, initial_start_time)
+        let _ = (real_uid, real_gid);
+        SubjectIdentity::new(pid, effective_uid, effective_gid, initial_start_time)
             .map_err(|_| ProcessIdentityError::MalformedProcData)
     }
 
@@ -77,12 +78,12 @@ impl LinuxProcessIdentityResolver {
             return Ok(None);
         };
         let identity = self.resolve(pid)?;
-        if fields
-            .effective_uid()
-            .is_some_and(|uid| uid != identity.uid())
-            || fields
-                .effective_gid()
-                .is_some_and(|gid| gid != identity.gid())
+        let (real_uid, effective_uid, real_gid, effective_gid) =
+            read_process_ids(&PathBuf::from(PROCFS_ROOT).join(pid.to_string()).join("status"))?;
+        if fields.uid().is_some_and(|uid| uid != real_uid)
+            || fields.effective_uid().is_some_and(|uid| uid != effective_uid)
+            || fields.gid().is_some_and(|gid| gid != real_gid)
+            || fields.effective_gid().is_some_and(|gid| gid != effective_gid)
         {
             return Err(ProcessIdentityError::AuditIdentityMismatch);
         }
@@ -121,16 +122,18 @@ fn read_start_time(path: &std::path::Path) -> Result<u64, ProcessIdentityError> 
     Ok(start_time)
 }
 
-fn read_effective_ids(path: &std::path::Path) -> Result<(u32, u32), ProcessIdentityError> {
+fn read_process_ids(
+    path: &std::path::Path,
+) -> Result<(u32, u32, u32, u32), ProcessIdentityError> {
     let status = read_bounded(path, MAX_STATUS_BYTES)?;
     let mut uid = None;
     let mut gid = None;
 
     for line in status.lines() {
         if let Some(value) = line.strip_prefix("Uid:") {
-            uid = Some(parse_effective_id(value)?);
+            uid = Some(parse_process_ids(value)?);
         } else if let Some(value) = line.strip_prefix("Gid:") {
-            gid = Some(parse_effective_id(value)?);
+            gid = Some(parse_process_ids(value)?);
         }
 
         if uid.is_some() && gid.is_some() {
@@ -138,19 +141,24 @@ fn read_effective_ids(path: &std::path::Path) -> Result<(u32, u32), ProcessIdent
         }
     }
 
-    Ok((
-        uid.ok_or(ProcessIdentityError::MalformedProcData)?,
-        gid.ok_or(ProcessIdentityError::MalformedProcData)?,
-    ))
+    let uid = uid.ok_or(ProcessIdentityError::MalformedProcData)?;
+    let gid = gid.ok_or(ProcessIdentityError::MalformedProcData)?;
+    Ok((uid.0, uid.1, gid.0, gid.1))
 }
 
-fn parse_effective_id(value: &str) -> Result<u32, ProcessIdentityError> {
-    value
-        .split_whitespace()
-        .nth(1)
+fn parse_process_ids(value: &str) -> Result<(u32, u32), ProcessIdentityError> {
+    let mut ids = value.split_whitespace();
+    let real = ids
+        .next()
         .ok_or(ProcessIdentityError::MalformedProcData)?
         .parse::<u32>()
-        .map_err(|_| ProcessIdentityError::MalformedProcData)
+        .map_err(|_| ProcessIdentityError::MalformedProcData)?;
+    let effective = ids
+        .next()
+        .ok_or(ProcessIdentityError::MalformedProcData)?
+        .parse::<u32>()
+        .map_err(|_| ProcessIdentityError::MalformedProcData)?;
+    Ok((real, effective))
 }
 
 /// Failure to obtain a stable, well-formed process identity.
