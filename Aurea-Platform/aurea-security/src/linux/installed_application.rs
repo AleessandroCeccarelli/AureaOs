@@ -19,7 +19,7 @@ use aurea_desktop_api::application::{
     UnixPeerCredentials,
 };
 
-use super::LinuxProcessIdentityResolver;
+use super::{LinuxProcessIdentityResolver, SystemdCgroupUnitResolver, VerifiedSystemdUnit};
 
 const PROCFS_ROOT: &str = "/proc";
 const MAX_EXECUTABLE_PATH_BYTES: usize = 4096;
@@ -65,6 +65,7 @@ pub trait TrustedInstalledApplicationCatalog: Send + Sync {
         &self,
         evidence: &LinuxProcessApplicationEvidence,
         session_id: &str,
+        verified_systemd_units: &[VerifiedSystemdUnit],
     ) -> io::Result<Vec<InstalledApplicationIdentity>>;
 }
 
@@ -73,6 +74,7 @@ pub trait TrustedInstalledApplicationCatalog: Send + Sync {
 pub struct LinuxInstalledUnixApplicationResolver {
     catalog: Box<dyn TrustedInstalledApplicationCatalog>,
     processes: LinuxProcessIdentityResolver,
+    systemd: Option<SystemdCgroupUnitResolver>,
 }
 
 impl LinuxInstalledUnixApplicationResolver {
@@ -80,6 +82,20 @@ impl LinuxInstalledUnixApplicationResolver {
         Self {
             catalog,
             processes: LinuxProcessIdentityResolver::new(),
+            systemd: None,
+        }
+    }
+
+    /// Enables authoritative systemd cgroup corroboration for catalog
+    /// adapters that need to attribute Flatpak application scopes.
+    pub fn new_with_systemd_resolver(
+        catalog: Box<dyn TrustedInstalledApplicationCatalog>,
+        systemd: SystemdCgroupUnitResolver,
+    ) -> Self {
+        Self {
+            catalog,
+            processes: LinuxProcessIdentityResolver::new(),
+            systemd: Some(systemd),
         }
     }
 
@@ -329,9 +345,15 @@ impl InstalledUnixApplicationResolver for LinuxInstalledUnixApplicationResolver 
 
         self.verify_peer(credentials)?;
         let evidence = self.collect_evidence(credentials)?;
+        let verified_systemd_units = match &self.systemd {
+            Some(resolver) => resolver
+                .resolve_active_units(&evidence)
+                .map_err(|_| IdentityResolutionError::ApplicationNotInstalled)?,
+            None => Vec::new(),
+        };
         let mut matches = self
             .catalog
-            .resolve_process(&evidence, session_id)
+            .resolve_process(&evidence, session_id, &verified_systemd_units)
             .map_err(|_| IdentityResolutionError::ApplicationNotInstalled)?;
         self.verify_peer(credentials)?;
 
