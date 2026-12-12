@@ -26,7 +26,7 @@ pub use linux::{
     AuditRecordKind,
     LinuxAuditIngestor, LinuxAuditIngestorError, LinuxAuditSource, parse_numeric_fields, LinuxAuditSourceError,
     LinuxProcessIdentityResolver, MAX_AUDIT_DATAGRAM_BYTES, ProcessIdentityError,
-    parse_audit_datagram,
+    parse_audit_datagram, resolve_event_subject,
 };
 
 #[cfg(test)]
