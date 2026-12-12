@@ -36,6 +36,12 @@ pub trait ScanAuthorizer: Send + Sync {
     fn authorize(&self, peer: ScanPeerIdentity, request: &ScanRequest) -> io::Result<()>;
 }
 
+/// Trusted sink for normalized scan verdict events.
+pub trait ScanEventRecorder: Send + Sync {
+    /// Persists a completed scan result when it represents a security finding.
+    fn record_scan_result(&self, result: &ScanResult) -> io::Result<()>;
+}
+
 /// Minimal UID allow-list policy for trusted service identities.
 ///
 /// Production policy can replace this with AureaOS capability and consent checks.
@@ -311,6 +317,8 @@ pub struct ScanCoordinator {
     workers: Vec<JoinHandle<()>>,
     authorizer: Arc<dyn ScanAuthorizer>,
     admission: AdmissionGate,
+    audit_recorder_configured: bool,
+    audit_recording_healthy: Arc<AtomicBool>,
 }
 
 impl ScanCoordinator {
@@ -320,7 +328,30 @@ impl ScanCoordinator {
         resolver: Arc<dyn ScanObjectResolver>,
         authorizer: Arc<dyn ScanAuthorizer>,
     ) -> io::Result<Self> {
+        Self::new_inner(config, client, resolver, authorizer, None)
+    }
+
+    /// Creates a coordinator that records confirmed findings before returning
+    /// the scan result to its caller.
+    pub fn new_with_event_recorder(
+        config: ScanCoordinatorConfig,
+        client: Arc<ClamdClient>,
+        resolver: Arc<dyn ScanObjectResolver>,
+        authorizer: Arc<dyn ScanAuthorizer>,
+        recorder: Arc<dyn ScanEventRecorder>,
+    ) -> io::Result<Self> {
+        Self::new_inner(config, client, resolver, authorizer, Some(recorder))
+    }
+
+    fn new_inner(
+        config: ScanCoordinatorConfig,
+        client: Arc<ClamdClient>,
+        resolver: Arc<dyn ScanObjectResolver>,
+        authorizer: Arc<dyn ScanAuthorizer>,
+        recorder: Option<Arc<dyn ScanEventRecorder>>,
+    ) -> io::Result<Self> {
         let scheduler = Arc::new(ScanScheduler::new(config.queue_capacity));
+        let audit_recording_healthy = Arc::new(AtomicBool::new(true));
         let mut workers = Vec::with_capacity(config.worker_count);
         let admission = Arc::new((
             Mutex::new(AdmissionState {
@@ -336,9 +367,20 @@ impl ScanCoordinator {
             let client = Arc::clone(&client);
             let resolver = Arc::clone(&resolver);
             let worker_admission = Arc::clone(&admission);
+            let worker_recorder = recorder.clone();
+            let worker_audit_health = Arc::clone(&audit_recording_healthy);
             let worker = match thread::Builder::new()
                 .name(format!("aurea-shield-scan-{index}"))
-                .spawn(move || worker_loop(worker_scheduler, client, resolver, worker_admission))
+                .spawn(move || {
+                    worker_loop(
+                        worker_scheduler,
+                        client,
+                        resolver,
+                        worker_admission,
+                        worker_recorder,
+                        worker_audit_health,
+                    )
+                })
             {
                 Ok(worker) => worker,
                 Err(error) => {
@@ -354,6 +396,17 @@ impl ScanCoordinator {
             workers,
             authorizer,
             admission,
+            audit_recorder_configured: recorder.is_some(),
+            audit_recording_healthy,
+        })
+    }
+
+    /// Returns None when no event recorder was configured. Once a durable
+    /// finding write fails, health remains false until the coordinator is
+    /// restarted with a healthy journal.
+    pub fn audit_recording_healthy(&self) -> Option<bool> {
+        self.audit_recorder_configured.then(|| {
+            self.audit_recording_healthy.load(Ordering::Acquire)
         })
     }
 
@@ -480,6 +533,8 @@ fn worker_loop(
     client: Arc<ClamdClient>,
     resolver: Arc<dyn ScanObjectResolver>,
     admission: AdmissionGate,
+    recorder: Option<Arc<dyn ScanEventRecorder>>,
+    audit_recording_healthy: Arc<AtomicBool>,
 ) {
     loop {
         let Some(job) = scheduler.dequeue() else {
@@ -499,6 +554,16 @@ fn worker_loop(
                 .map_err(ScanExecutionError::Engine)
         };
 
+        if let (Some(recorder), Ok(scan_result)) = (&recorder, &result)
+            && matches!(scan_result.verdict(), ScanVerdict::ThreatDetected { .. })
+            && recorder.record_scan_result(scan_result).is_err()
+        {
+            audit_recording_healthy.store(false, Ordering::Release);
+        }
+
+        // Preserve the actual scanner verdict even if audit persistence fails.
+        // The service must check audit_recording_healthy() before treating a
+        // pre-execution scan as sufficient authorization to execute.
         let _ = job.response.send(result);
         let (lock, changed) = &*admission;
         let mut state = lock
