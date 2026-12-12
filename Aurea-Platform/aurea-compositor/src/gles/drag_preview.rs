@@ -69,7 +69,7 @@ impl GlesDragPreviewCache {
         self.ensure_texture(renderer)?;
         let texture = self.texture.as_ref().expect("texture was prepared");
         let opacity = preview.opacity(std::time::Instant::now());
-        let mut elements = Vec::with_capacity(10);
+        let mut elements = Vec::with_capacity(96);
 
         let mut append_rect = |rect: TileRect, alpha: f32| {
             if rect.width <= 0 || rect.height <= 0 {
@@ -148,25 +148,25 @@ impl GlesDragPreviewCache {
         if let Some((bar, selected)) = preview.snap_bar {
             for card in bar.cards {
                 let active = Some(card.preset) == selected;
-                append_rect(card.rect, if active { 0.62 } else { 0.30 });
+                append_rect(card.rect, if active { 0.24 } else { 0.12 });
 
                 // Render a miniature arrangement inside each card. Reuse the
                 // exact preset geometry so the visual proportions match the
                 // layout that will be applied when the user releases the drag.
                 if let Some(inset) = TileRect::new(
-                    card.rect.x.saturating_add(18),
-                    card.rect.y.saturating_add(14),
-                    card.rect.width.saturating_sub(36),
-                    card.rect.height.saturating_sub(28),
+                    card.rect.x.saturating_add(12),
+                    card.rect.y.saturating_add(9),
+                    card.rect.width.saturating_sub(24),
+                    card.rect.height.saturating_sub(18),
                 ) && let Some(zones) = card.preset.zones(inset, 4)
                 {
                     for zone in zones {
-                        append_rect(zone, if active { 0.88 } else { 0.66 });
+                        append_rect(zone, if active { 0.92 } else { 0.64 });
                     }
                 }
 
                 let border = if active { 3 } else { 1 };
-                let edge_alpha = if active { 0.92 } else { 0.48 };
+                let edge_alpha = if active { 0.95 } else { 0.34 };
                 if let Some(top) = TileRect::new(
                     card.rect.x,
                     card.rect.y,
