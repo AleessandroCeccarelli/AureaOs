@@ -283,25 +283,11 @@ fn handle_authenticated_connection(
                 }
                 BrokerOperation::ScanObject => match broker.submit_scan(peer, &payload) {
                     Ok(ticket) => {
-                        // A short peek timeout lets the coordinator notice EOF
-                        // while a scan is running without consuming client data.
-                        stream.set_read_timeout(Some(Duration::from_millis(100)))?;
-                        let scan_result = ticket.wait_with_cancellation_check(|| {
-                            let mut probe = [0_u8; 1];
-                            match stream.peek(&mut probe) {
-                                Ok(0) => false,
-                                Ok(_) => false, // Unexpected client data during a scan.
-                                Err(error)
-                                    if error.kind() == io::ErrorKind::WouldBlock
-                                        || error.kind() == io::ErrorKind::TimedOut
-                                        || error.kind() == io::ErrorKind::Interrupted =>
-                                {
-                                    true
-                                }
-                                Err(_) => false,
-                            }
-                        });
-                        stream.set_read_timeout(Some(SOCKET_READ_TIMEOUT))?;
+                        // A nonblocking poll notices EOF or unexpected client
+                        // data without consuming bytes or relying on unstable
+                        // UnixStream::peek APIs.
+                        let scan_result = ticket
+                            .wait_with_cancellation_check(|| connection_is_idle(&stream));
                         match scan_result {
                             Ok(result) => {
                                 let mut response = Vec::with_capacity(1 + 128);
@@ -348,7 +334,6 @@ fn handle_authenticated_connection(
                 },
             }
         }
-        Ok(())
     })();
 
     // Reclaim this session's descriptors on EOF, malformed traffic or I/O
@@ -357,6 +342,33 @@ fn handle_authenticated_connection(
         let _ = broker.revoke_object(peer, &handle);
     }
     result
+}
+
+fn connection_is_idle(stream: &UnixStream) -> bool {
+    let mut descriptor = nix::libc::pollfd {
+        fd: stream.as_raw_fd(),
+        events: nix::libc::POLLIN | nix::libc::POLLERR | nix::libc::POLLHUP,
+        revents: 0,
+    };
+
+    // SAFETY: descriptor points to one initialized pollfd for the duration
+    // of the call; poll does not retain the pointer.
+    let result = unsafe { nix::libc::poll(&mut descriptor, 1, 0) };
+    if result == 0 {
+        return true;
+    }
+    if result < 0 {
+        return io::Error::last_os_error().kind() == io::ErrorKind::Interrupted;
+    }
+
+    // Readability includes EOF and unexpected client data. Both terminate
+    // the in-flight request so its connection-scoped handles are reclaimed.
+    descriptor.revents
+        & (nix::libc::POLLIN
+            | nix::libc::POLLERR
+            | nix::libc::POLLHUP
+            | nix::libc::POLLNVAL)
+        == 0
 }
 
 fn receive_descriptor(socket: RawFd) -> io::Result<OwnedFd> {
