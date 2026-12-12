@@ -8,6 +8,7 @@
 mod audit_journal;
 mod controller;
 mod health;
+mod persistence;
 mod settings_store;
 mod systemd;
 
@@ -17,5 +18,6 @@ pub use health::{
     ShieldDependency, ShieldDependencyEventRecorder, ShieldDependencyHealth,
     ShieldDependencyHealthMonitor,
 };
+pub use persistence::{ShieldPersistence, ShieldPersistenceError};
 pub use settings_store::{ShieldSettingsStore, ShieldSettingsStoreError};
 pub use systemd::{ShieldRuntimeConnectionError, SystemdShieldRuntime};
