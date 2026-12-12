@@ -28,15 +28,14 @@ impl AureaCompositor {
             return false;
         }
 
-        if let TabletOutputTarget::Output(output) = target {
-            if !self
+        if let TabletOutputTarget::Output(output) = target
+            && !self
                 .output_manager
                 .registry()
                 .get(output)
                 .is_some_and(|display| display.is_enabled())
-            {
-                return false;
-            }
+        {
+            return false;
         }
 
         self.tablet_outputs.assign(device, target);
