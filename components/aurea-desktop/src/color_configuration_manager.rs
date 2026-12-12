@@ -216,10 +216,10 @@ impl DisplayColorConfigurationManager for DesktopColorConfigurationManager {
             return Err(DisplayColorConfigurationError::DisplayNotFound);
         }
 
-        if let Some(configuration_id) = &assignment.configuration_id {
-            if !state.known_configurations.contains(configuration_id) {
-                return Err(DisplayColorConfigurationError::ConfigurationNotFound);
-            }
+        if let Some(configuration_id) = &assignment.configuration_id
+            && !state.known_configurations.contains(configuration_id)
+        {
+            return Err(DisplayColorConfigurationError::ConfigurationNotFound);
         }
 
         let previous = state.assignments.get(&assignment.display_id).cloned();
