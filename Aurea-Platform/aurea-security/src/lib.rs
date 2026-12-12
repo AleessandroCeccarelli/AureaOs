@@ -43,7 +43,7 @@ pub use linux::{
     TrustedFlatpakDeployment, TrustedFlatpakDeploymentSource, TrustedInstalledApplicationCatalog,
     VerifiedFlatpakDeployment, VerifiedSystemdUnit, parse_audit_datagram,
     parse_flatpak_application_metadata, parse_linux_mountinfo, parse_numeric_fields,
-    resolve_event_subject, resolve_flatpak_application, verify_flatpak_deployment,
+    resolve_event_subject,
 };
 pub use shield::{
     ShieldAuditJournal, ShieldAuditJournalError, ShieldDependency, ShieldDependencyEventRecorder,
