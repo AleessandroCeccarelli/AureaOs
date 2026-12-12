@@ -11,8 +11,8 @@
 mod confidence;
 mod event;
 mod incident;
-mod response;
 mod protection;
+mod response;
 mod severity;
 
 pub use confidence::DetectionConfidence;
@@ -21,6 +21,6 @@ pub use event::{
     SecurityEventKind, SecurityEventSource, SecuritySubject, SubjectIdentity,
 };
 pub use incident::{IncidentId, IncidentLifecycleState};
-pub use response::{ResponsePlan, ResponseScope, ResponseStrategy, plan_response};
 pub use protection::{ShieldProtectionProfile, ShieldProtectionSettings};
+pub use response::{ResponsePlan, ResponseScope, ResponseStrategy, plan_response};
 pub use severity::SecuritySeverity;

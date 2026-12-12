@@ -33,7 +33,7 @@ pub use shield::{
     DetectionConfidence, EvidenceReference, IncidentId, IncidentLifecycleState,
     MAX_SECURITY_EVENT_EVIDENCE, ResponsePlan, ResponseScope, ResponseStrategy, SecurityEvent,
     SecurityEventError, SecurityEventKind, SecurityEventSource, SecuritySeverity, SecuritySubject,
-    SubjectIdentity, ShieldProtectionProfile, ShieldProtectionSettings, plan_response,
+    ShieldProtectionProfile, ShieldProtectionSettings, SubjectIdentity, plan_response,
 };
 pub use threat_generation::{
     THREAT_INTEL_RETAINED_GENERATIONS_PER_SOURCE, ThreatIntelGenerationError,
