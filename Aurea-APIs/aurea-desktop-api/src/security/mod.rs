@@ -3,11 +3,11 @@
 // AureaOS — internal security service contracts
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Technology-independent contracts for trusted AureaOS security services.
+//! Technology-independent security contracts for AureaOS.
 //!
-//! These are service-to-service contracts, not an application-facing API.
-//! They carry opaque key handles and authenticated-encryption envelopes;
-//! raw master keys must never cross this boundary.
+//! The module contains both trusted service-to-service contracts and narrowly
+//! scoped application integration interfaces. Application-facing operations
+//! never expose raw keys, engine commands, filesystem paths or policy budgets.
 
 mod crypto;
 mod key;
