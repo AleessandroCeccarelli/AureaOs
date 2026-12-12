@@ -28,6 +28,7 @@ use nix::{
 };
 
 const CLAMD_SOCKET_PATH: &str = "/run/aurea-shield/clamd.sock";
+const PING_COMMAND: &[u8] = b"zPING\\0";
 
 use super::protocol::{
     ClamdProtocolError, FILDES_COMMAND, MAX_REPLY_BYTES, VERSION_COMMANDS_COMMAND,
@@ -133,6 +134,45 @@ pub struct ClamdClient;
 impl ClamdClient {
     pub fn new() -> Self {
         Self
+    }
+
+    /// Verifies that the local daemon answers the ClamD protocol health probe.
+    pub fn ping(&self) -> Result<(), ClamdClientError> {
+        let mut stream = UnixStream::connect(CLAMD_SOCKET_PATH)?;
+        let timeout = Duration::from_secs(2);
+        stream.set_read_timeout(Some(timeout))?;
+        stream.set_write_timeout(Some(timeout))?;
+        stream.write_all(PING_COMMAND)?;
+
+        let mut reply = Vec::with_capacity(8);
+        let mut byte = [0_u8; 1];
+        loop {
+            match stream.read(&mut byte) {
+                Ok(0) => {
+                    return Err(ClamdClientError::Protocol(
+                        ClamdProtocolError::MissingTerminator,
+                    ));
+                }
+                Ok(_) if byte[0] == 0 => break,
+                Ok(_) => {
+                    if reply.len() >= 16 {
+                        return Err(ClamdClientError::Protocol(
+                            ClamdProtocolError::ReplyTooLarge,
+                        ));
+                    }
+                    reply.push(byte[0]);
+                }
+                Err(error) => return Err(ClamdClientError::Io(error)),
+            }
+        }
+
+        if reply == b"PONG" {
+            Ok(())
+        } else {
+            Err(ClamdClientError::Protocol(
+                ClamdProtocolError::UnexpectedReply,
+            ))
+        }
     }
 
     /// Resolves the request's opaque object handle and scans its read-only FD.
