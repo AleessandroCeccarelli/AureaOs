@@ -54,7 +54,9 @@ impl AuditEventKey {
             let scale = 10u32.checked_pow((9usize.checked_sub(fraction.len())?) as u32)?;
             u128::from(value.checked_mul(scale)?)
         };
-        seconds.checked_mul(1_000_000_000)?.checked_add(fractional_nanos)
+        seconds
+            .checked_mul(1_000_000_000)?
+            .checked_add(fractional_nanos)
     }
 
     pub fn serial(&self) -> u64 {
