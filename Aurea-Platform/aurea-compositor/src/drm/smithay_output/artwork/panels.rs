@@ -132,7 +132,13 @@ impl SmithayDrmOutput {
         } else {
             0
         };
+        let snap_selection_revision = if panel == DesktopPanelKind::SnapLayouts {
+            (scene.snap_layout_selected_index() as u64).rotate_left(41)
+        } else {
+            0
+        };
         let panel_revision = base_panel_revision
+            ^ snap_selection_revision
             ^ (locale_revision << 32)
             ^ emoji_query_revision
             ^ recents_revision
@@ -168,6 +174,7 @@ impl SmithayDrmOutput {
                 scene.emoji_picker_selected_index(),
                 scene.emoji_picker_selected_variant_index(),
                 input_availability,
+                scene.snap_layout_selected_index(),
             )?));
         }
         let panel_snapshot = self
