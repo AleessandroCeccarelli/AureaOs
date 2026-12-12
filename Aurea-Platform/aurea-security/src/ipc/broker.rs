@@ -40,6 +40,7 @@ impl ShieldBrokerPolicy {
 #[derive(Debug)]
 pub enum ShieldBrokerError {
     Registry(io::Error),
+    Unauthorized(io::Error),
     Submission(ScanSubmissionError),
     Protocol(BrokerProtocolError),
     RandomSourceUnavailable,
@@ -64,6 +65,13 @@ impl ShieldScanBroker {
             coordinator,
             policy,
         }
+    }
+
+    /// Applies peer-level authorization before any descriptor is accepted.
+    pub fn authorize_peer(&self, peer: ScanPeerIdentity) -> Result<(), ShieldBrokerError> {
+        self.coordinator
+            .authorize_peer(peer)
+            .map_err(ShieldBrokerError::Unauthorized)
     }
 
     /// Stores a read-only regular-file descriptor against kernel peer identity.
