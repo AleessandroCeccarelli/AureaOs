@@ -249,7 +249,6 @@ impl SmithayDrmOutput {
                     ) {
                         elements.insert(0, symbol.into());
                     }
-                }
             }
         }
 
