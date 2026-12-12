@@ -13,7 +13,8 @@
 use std::io;
 
 use aurea_desktop_api::application::{
-    ApplicationCapability, AuthenticatedApplication, PermissionBroker,
+    ApplicationCapability, AuthenticatedApplication, AuthenticatedUnixCallerResolver,
+    PermissionBroker, UnixPeerCredentials,
 };
 
 use super::{ScanAuthorizer, ScanPeerIdentity};
@@ -85,5 +86,40 @@ impl ScanAuthorizer for PermissionBrokerScanAuthorizer {
     ) -> io::Result<()> {
         // Re-check at operation time; registration authorization is not reusable.
         self.require_scan_grant(peer)
+    }
+}
+
+
+/// Production adapter from socket-derived SO_PEERCRED values to the API's
+/// trusted Unix caller resolver. The injected resolver must use OS session,
+/// process-instance and installed-package metadata; this adapter deliberately
+/// has no client-controlled identity inputs.
+pub struct UnixPeerScanApplicationResolver {
+    resolver: AuthenticatedUnixCallerResolver,
+}
+
+impl UnixPeerScanApplicationResolver {
+    pub fn new(resolver: AuthenticatedUnixCallerResolver) -> Self {
+        Self { resolver }
+    }
+}
+
+impl ScanPeerApplicationResolver for UnixPeerScanApplicationResolver {
+    fn resolve(&self, peer: ScanPeerIdentity) -> io::Result<AuthenticatedApplication> {
+        let process_id = u32::try_from(peer.pid()).map_err(|_| {
+            io::Error::new(io::ErrorKind::PermissionDenied, "invalid Unix peer PID")
+        })?;
+        self.resolver
+            .resolve(UnixPeerCredentials {
+                process_id,
+                user_id: peer.uid(),
+                group_id: peer.gid(),
+            })
+            .map_err(|_| {
+                io::Error::new(
+                    io::ErrorKind::PermissionDenied,
+                    "Unix peer application identity could not be authenticated",
+                )
+            })
     }
 }
