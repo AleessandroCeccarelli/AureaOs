@@ -292,6 +292,13 @@ pub struct VerifiedFlatpakDeployment {
     pub signature_mechanism: Option<FlatpakSignatureMechanism>,
 }
 
+fn safe_absolute_path(path: &Path) -> bool {
+    path.is_absolute()
+        && path.components().all(|component| {
+            matches!(component, Component::RootDir | Component::Normal(_))
+        })
+}
+
 /// Validates a trusted deployment record against the live process snapshot.
 ///
 /// The catalog must already have opened and checked the deployment metadata
