@@ -163,7 +163,7 @@ fn parse_systemd_unit_candidates(cgroup_membership: &str) -> Option<Vec<String>>
                 || component == ".service"
                 || component.bytes().any(|byte| {
                     !(byte.is_ascii_alphanumeric()
-                        || matches!(byte, b'_' | b'-' | b'.' | b'\\x5c'))
+                        || (byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-' | b'.') || byte == 92))
                 })
             {
                 return None;
