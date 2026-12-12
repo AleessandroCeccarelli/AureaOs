@@ -66,6 +66,8 @@ impl SmithayDrmOutput {
             self.desktop_artwork_cache
                 .retain_asset_keys("system:snap-assist-title", &[]);
             self.desktop_artwork_cache
+                .retain_asset_keys("system:snap-assist-thumbnail-frame", &[]);
+            self.desktop_artwork_cache
                 .retain_asset_keys("system:snap-assist-thumbnail", &[]);
             self.desktop_artwork_snapshots.retain(|key, _| {
                 key.asset_id != "system:snap-assist-title"
@@ -88,6 +90,7 @@ impl SmithayDrmOutput {
         const THUMBNAIL_MAX_HEIGHT: u32 = CANDIDATE_THUMBNAIL_MAX_HEIGHT as u32;
         let snapshots = scene.window_preview_snapshots(256, 256);
         let mut retained_previews = Vec::new();
+        let mut retained_frames = Vec::new();
         for ((candidate_id, revision, snapshot), bounds) in snapshots.iter().filter_map(|entry| {
             presentation
                 .candidate_ids
@@ -109,17 +112,52 @@ impl SmithayDrmOutput {
             else {
                 continue;
             };
+            let theme = scene.context_menu_theme();
+            let preview_revision = snap_assist_preview_revision(candidate_id, *revision);
+            let width = i32::try_from(thumbnail.width()).unwrap_or(THUMBNAIL_MAX_WIDTH as i32);
+            let height = i32::try_from(thumbnail.height()).unwrap_or(THUMBNAIL_MAX_HEIGHT as i32);
+            let frame_width = width.saturating_add(8);
+            let frame_height = height.saturating_add(8);
+            let theme_revision = match theme {
+                DesktopTheme::Light => 1_u64 << 61,
+                DesktopTheme::Dark => 0,
+            };
+            let frame_key = DesktopIconTextureKey {
+                asset_id: "system:snap-assist-thumbnail-frame",
+                revision: preview_revision
+                    ^ theme_revision
+                    ^ (u64::from(width as u32) << 32)
+                    ^ u64::from(height as u32),
+                pixel_size: THUMBNAIL_MAX_WIDTH,
+            };
+            if let std::collections::hash_map::Entry::Vacant(entry) =
+                self.desktop_artwork_snapshots.entry(frame_key)
+            {
+                entry.insert(Some(snap_assist_thumbnail_frame_snapshot(
+                    frame_width as u32,
+                    frame_height as u32,
+                    theme,
+                )?));
+            }
+            let frame = self
+                .desktop_artwork_snapshots
+                .get(&frame_key)
+                .and_then(Option::as_ref)
+                .ok_or_else(|| "Snap Assist thumbnail frame is unavailable".to_owned())?;
+            self.desktop_artwork_cache
+                .prepare(renderer, frame_key, frame.clone())
+                .map_err(|error| error.to_string())?;
+            retained_frames.push(frame_key);
+
             let key = DesktopIconTextureKey {
                 asset_id: "system:snap-assist-thumbnail",
-                revision: snap_assist_preview_revision(candidate_id, *revision),
+                revision: preview_revision,
                 pixel_size: THUMBNAIL_MAX_WIDTH,
             };
             self.desktop_artwork_cache
                 .prepare(renderer, key, thumbnail.clone())
                 .map_err(|error| error.to_string())?;
             retained_previews.push(key);
-            let width = i32::try_from(thumbnail.width()).unwrap_or(THUMBNAIL_MAX_WIDTH as i32);
-            let height = i32::try_from(thumbnail.height()).unwrap_or(THUMBNAIL_MAX_HEIGHT as i32);
             let location = (
                 f64::from(bounds.x.saturating_sub(presentation.output.x)) * scale,
                 f64::from(
@@ -129,6 +167,18 @@ impl SmithayDrmOutput {
                         .saturating_sub(presentation.output.y),
                 ) * scale,
             );
+            if let Some(element) = self.desktop_artwork_cache.render_element(
+                &frame_key,
+                (location.0 - 4.0 * scale, location.1 - 4.0 * scale),
+                (
+                    (f64::from(frame_width) * scale).round().max(1.0) as i32,
+                    (f64::from(frame_height) * scale).round().max(1.0) as i32,
+                ),
+                scale,
+                smithay::backend::renderer::element::Kind::Unspecified,
+            ) {
+                elements.insert(0, element.into());
+            }
             if let Some(element) = self.desktop_artwork_cache.render_element(
                 &key,
                 location,
@@ -146,6 +196,11 @@ impl SmithayDrmOutput {
             .retain_asset_keys("system:snap-assist-thumbnail", &retained_previews);
         self.desktop_artwork_snapshots.retain(|key, _| {
             key.asset_id != "system:snap-assist-thumbnail" || retained_previews.contains(key)
+        });
+        self.desktop_artwork_cache
+            .retain_asset_keys("system:snap-assist-thumbnail-frame", &retained_frames);
+        self.desktop_artwork_snapshots.retain(|key, _| {
+            key.asset_id != "system:snap-assist-thumbnail-frame" || retained_frames.contains(key)
         });
 
         let mut retained = Vec::new();
