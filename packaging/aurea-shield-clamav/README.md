@@ -40,6 +40,24 @@ It is not automatically copied over `/etc/clamd.d/scan.conf`. Provisioning
 must preserve administrator settings, validate the effective configuration
 and verify the socket's owner/group/mode before enabling scanner use.
 
+The repository provides an additive provisioning helper:
+
+```bash
+python3 tools/security/configure-fedora-clamd.sh --check
+sudo python3 tools/security/configure-fedora-clamd.sh --apply
+python3 tools/security/configure-fedora-clamd.sh --check
+```
+
+Review the check output before applying. The helper requires the Fedora ClamD
+package, scanner account, socket group and database directory. It refuses
+conflicting or duplicate active directives, active TCP listeners, symlink or
+non-regular configuration files, and a configuration changed during the
+operation. It backs up the original file, preserves its owner/mode and
+unrelated directives, and atomically adds only missing required settings.
+It does not start, stop, enable or reload ClamD or FreshClam. A missing
+directive is reported by `--check` with exit status 2; conflicts and
+precondition failures return a non-zero error.
+
 The future Aurea Shield broker systemd service must include
 `SupplementaryGroups=virusgroup`. Do not add ordinary desktop users or
 applications to this group and do not make the ClamD socket world-accessible.
