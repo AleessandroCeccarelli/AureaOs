@@ -17,8 +17,7 @@ pub use coordinator::{
     ScanEventRecorder, ScanExecutionError, ScanSubmissionError, ScanTicket, ScanUidAllowList,
 };
 pub use permission_authorizer::{
-    PermissionBrokerScanAuthorizer, ScanPeerApplicationResolver,
-    UnixPeerScanApplicationResolver,
+    PermissionBrokerScanAuthorizer, ScanPeerApplicationResolver, UnixPeerScanApplicationResolver,
 };
 pub use protocol::ClamdProtocolError;
 pub use resolver::ScanObjectRegistry;

@@ -22,8 +22,7 @@ pub use clamd::{
     ScanAuthorizer, ScanCoordinator, ScanCoordinatorConfig, ScanCoordinatorConfigError,
     ScanEventRecorder, ScanExecutionError, ScanObjectRegistry, ScanObjectResolver,
     ScanPeerApplicationResolver, ScanPeerIdentity, ScanSubmissionError, ScanTicket,
-    UnixPeerScanApplicationResolver,
-    ScanUidAllowList,
+    ScanUidAllowList, UnixPeerScanApplicationResolver,
 };
 pub use ipc::{
     BrokerEventRecorder, ShieldBrokerError, ShieldBrokerPolicy, ShieldIpcClient, ShieldIpcServer,

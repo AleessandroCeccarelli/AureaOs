@@ -89,7 +89,6 @@ impl ScanAuthorizer for PermissionBrokerScanAuthorizer {
     }
 }
 
-
 /// Production adapter from socket-derived SO_PEERCRED values to the API's
 /// trusted Unix caller resolver. The injected resolver must use OS session,
 /// process-instance and installed-package metadata; this adapter deliberately

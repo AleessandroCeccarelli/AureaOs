@@ -177,7 +177,10 @@ impl AuthenticatedUnixCallerResolver {
         sessions: Box<dyn UnixPeerSessionProvider>,
         applications: Box<dyn InstalledUnixApplicationResolver>,
     ) -> Self {
-        Self { sessions, applications }
+        Self {
+            sessions,
+            applications,
+        }
     }
 
     pub fn resolve(

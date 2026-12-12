@@ -50,6 +50,6 @@ pub use window_guard::AuthorizedWindowManagementProvider;
 pub use identity::{
     AuthenticatedCallerResolver, AuthenticatedUnixCallerResolver, BusCredentialProvider,
     BusPeerCredentials, IdentityResolutionError, InstalledApplicationIdentity,
-    InstalledApplicationResolver, InstalledUnixApplicationResolver, UnixPeerCredentials,
-    UnixPeerSessionProvider, MAX_BUS_SENDER_BYTES,
+    InstalledApplicationResolver, InstalledUnixApplicationResolver, MAX_BUS_SENDER_BYTES,
+    UnixPeerCredentials, UnixPeerSessionProvider,
 };
