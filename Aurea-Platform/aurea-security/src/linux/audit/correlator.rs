@@ -341,12 +341,15 @@ fn parse_record(payload: &[u8]) -> Result<AuditRecord, AuditRecordParseError> {
 
 fn parse_event_key(payload: &[u8]) -> Result<AuditEventKey, AuditRecordParseError> {
     let text = std::str::from_utf8(payload).map_err(|_| AuditRecordParseError::InvalidUtf8)?;
-    let marker = "msg=audit(";
-    let start = text
-        .find(marker)
-        .ok_or(AuditRecordParseError::MissingEventId)?
-        + marker.len();
-    let tail = &text[start..];
+    let after_type = text
+        .strip_prefix("type=")
+        .ok_or(AuditRecordParseError::MissingType)?;
+    let (_, after_record_type) = after_type
+        .split_once(' ')
+        .ok_or(AuditRecordParseError::MissingEventId)?;
+    let tail = after_record_type
+        .strip_prefix("msg=audit(")
+        .ok_or(AuditRecordParseError::MissingEventId)?;
     let end = tail
         .find("):")
         .ok_or(AuditRecordParseError::MalformedEventId)?;
