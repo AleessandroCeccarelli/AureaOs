@@ -221,6 +221,8 @@ mod tests {
         let messages = [
             SettingsText::WindowTitle,
             SettingsText::UntitledWindow,
+            SettingsText::SnapAssistTitle,
+            SettingsText::SnapAssistHint,
             SettingsText::SearchPlaceholder,
             SettingsText::Overview,
             SettingsText::OpenWindows,
