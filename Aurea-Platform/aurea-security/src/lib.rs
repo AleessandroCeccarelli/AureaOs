@@ -21,11 +21,14 @@ pub use clamd::{
     ScanObjectResolver, ScanPeerIdentity, ScanSubmissionError, ScanTicket, ScanUidAllowList,
 };
 pub use linux::{
-    AUDIT_READLOG_GROUP, AuditFieldParseError, AuditIngestionBatch, AuditNetlinkMessage,
-    AuditNumericFields, AuditRecordError, AuditRecordKind, AuditSubjectError, LinuxAuditIngestor,
-    LinuxAuditIngestorError, LinuxAuditSource, LinuxAuditSourceError, LinuxProcessIdentityResolver,
-    MAX_AUDIT_DATAGRAM_BYTES, ProcessIdentityError, parse_audit_datagram, parse_numeric_fields,
-    resolve_event_subject,
+    AUDIT_EOE_MESSAGE_TYPE, AUDIT_READLOG_GROUP, AuditEvent, AuditEventCorrelator,
+    AuditEventCorrelatorConfig, AuditEventCorrelatorError, AuditEventKey, AuditEventState,
+    AuditFieldParseError, AuditIngestionBatch, AuditNetlinkMessage, AuditNumericFields,
+    AuditRecord, AuditRecordError, AuditRecordKind, AuditRecordParseError, AuditSubjectError,
+    LinuxAuditIngestor, LinuxAuditIngestorError, LinuxAuditSource, LinuxAuditSourceError,
+    LinuxProcessIdentityResolver, MAX_AUDIT_DATAGRAM_BYTES, MAX_AUDIT_RECORD_BYTES,
+    MAX_PENDING_AUDIT_RECORDS, MAX_RECORDS_PER_AUDIT_EVENT, ProcessIdentityError,
+    parse_audit_datagram, parse_numeric_fields, resolve_event_subject,
 };
 
 #[cfg(test)]
