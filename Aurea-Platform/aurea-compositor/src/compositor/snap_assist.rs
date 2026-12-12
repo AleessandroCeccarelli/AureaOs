@@ -151,12 +151,7 @@ impl SnapAssistSession {
                 self.candidates
                     .iter()
                     .find(|(candidate_id, _, _)| candidate_id == id)
-                    .map(|(_, surface, _)| {
-                        use std::hash::{Hash, Hasher};
-                        let mut identity = std::collections::hash_map::DefaultHasher::new();
-                        surface.id().hash(&mut identity);
-                        format!("{:016x}", identity.finish())
-                    })
+                    .map(|(_, surface, _)| snap_assist_candidate_id(surface))
             })
             .collect();
         let candidate_bounds = self
@@ -187,7 +182,7 @@ fn snap_assist_candidate_id(surface: &WlSurface) -> String {
     use std::hash::{Hash, Hasher};
     let mut identity = std::collections::hash_map::DefaultHasher::new();
     surface.id().hash(&mut identity);
-    format!("surface-{:016x}", identity.finish())
+    format!("{:016x}", identity.finish())
 }
 
 fn contains(rect: TileRect, x: i32, y: i32) -> bool {
