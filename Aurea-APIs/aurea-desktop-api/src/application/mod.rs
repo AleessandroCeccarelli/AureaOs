@@ -48,7 +48,8 @@ pub use notification_guard::AuthorizedNotificationProvider;
 pub use window_guard::AuthorizedWindowManagementProvider;
 
 pub use identity::{
-    AuthenticatedCallerResolver, BusCredentialProvider, BusPeerCredentials,
-    IdentityResolutionError, InstalledApplicationIdentity, InstalledApplicationResolver,
-    MAX_BUS_SENDER_BYTES,
+    AuthenticatedCallerResolver, AuthenticatedUnixCallerResolver, BusCredentialProvider,
+    BusPeerCredentials, IdentityResolutionError, InstalledApplicationIdentity,
+    InstalledApplicationResolver, InstalledUnixApplicationResolver, UnixPeerCredentials,
+    UnixPeerSessionProvider, MAX_BUS_SENDER_BYTES,
 };
