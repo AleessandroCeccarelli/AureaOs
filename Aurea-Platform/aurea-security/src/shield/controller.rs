@@ -139,13 +139,12 @@ impl ShieldProtectionController {
         if previous == current {
             return;
         }
-        if let Some(recorder) = &self.event_recorder {
-            if recorder
+        if let Some(recorder) = &self.event_recorder
+            && recorder
                 .record_protection_transition(previous, current)
                 .is_err()
-            {
-                self.audit_recording_healthy.store(false, Ordering::Release);
-            }
+        {
+            self.audit_recording_healthy.store(false, Ordering::Release);
         }
     }
 
