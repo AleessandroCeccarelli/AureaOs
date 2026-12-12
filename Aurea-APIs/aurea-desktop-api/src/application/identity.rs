@@ -104,7 +104,7 @@ impl AuthenticatedCallerResolver {
 
         let credentials = self.credentials.credentials_for_sender(message_sender)?;
 
-        if credentials.process_id == 0 || credentials.process_start_time == 0 {
+        if credentials.process_id == 0 {
             return Err(IdentityResolutionError::ProcessExited);
         }
 
@@ -190,7 +190,7 @@ impl AuthenticatedUnixCallerResolver {
         &self,
         credentials: UnixPeerCredentials,
     ) -> Result<AuthenticatedApplication, IdentityResolutionError> {
-        if credentials.process_id == 0 {
+        if credentials.process_id == 0 || credentials.process_start_time == 0 {
             return Err(IdentityResolutionError::ProcessExited);
         }
 
