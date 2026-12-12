@@ -225,6 +225,16 @@ impl GlesDragPreviewCache {
         // A brighter selected card gives immediate pointer feedback without
         // introducing a second texture cache or renderer-specific UI state.
         if let Some((bar, selected)) = preview.snap_bar {
+            // Give the six cards one shared floating surface. Without this
+            // backing, the thumbnails read as detached outlines over the
+            // desktop instead of a single native Snap Bar control.
+            for segment in rounded_fill_segments(bar.bounds, 18) {
+                append_rect(segment, opacity * 0.10);
+            }
+            for segment in rounded_outline_segments(bar.bounds, 18, 1) {
+                append_rect(segment, opacity * 0.34);
+            }
+
             for card in bar.cards {
                 let active = Some(card.preset) == selected;
                 for segment in rounded_fill_segments(card.rect, 12) {
