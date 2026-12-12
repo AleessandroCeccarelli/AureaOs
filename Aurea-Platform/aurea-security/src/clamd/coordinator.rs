@@ -318,13 +318,13 @@ impl ScanCoordinator {
         ));
 
         for index in 0..config.worker_count {
-            let scheduler = Arc::clone(&scheduler);
+            let worker_scheduler = Arc::clone(&scheduler);
             let client = Arc::clone(&client);
             let resolver = Arc::clone(&resolver);
             let worker_admission = Arc::clone(&admission);
             let worker = match thread::Builder::new()
                 .name(format!("aurea-shield-scan-{index}"))
-                .spawn(move || worker_loop(scheduler, client, resolver, worker_admission))
+                .spawn(move || worker_loop(worker_scheduler, client, resolver, worker_admission))
             {
                 Ok(worker) => worker,
                 Err(error) => {
