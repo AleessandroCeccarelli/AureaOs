@@ -274,14 +274,15 @@ impl AureaCompositor {
                 .is_some_and(|(_, action)| {
                     action == crate::window_manager::CaptionAction::ToggleMaximize
                 });
-        if snap_enabled && over_maximize && self.desktop_interactions.active_panel().is_none() {
-            if self
+        if snap_enabled
+            && over_maximize
+            && self.desktop_interactions.active_panel().is_none()
+            && self
                 .desktop_interactions
                 .send(aurea_desktop_api::desktop_interaction::DesktopInteraction::ShowSnapLayouts)
                 .is_err()
-            {
-                tracing::debug!("Shell Snap Layouts receiver is no longer available");
-            }
+        {
+            tracing::debug!("Shell Snap Layouts receiver is no longer available");
         }
 
         // Keep the highlighted Emoji Picker cell synchronized with pointer
