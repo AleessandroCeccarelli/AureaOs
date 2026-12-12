@@ -193,14 +193,15 @@ fn candidate_card_contains(bounds: TileRect, x: i32, y: i32) -> bool {
     }
 
     let title = TileRect {
-        x: bounds.x,
+        x: bounds.x.saturating_add(8),
         y: bounds.y,
-        width: bounds.width.min(CANDIDATE_TITLE_MAX_WIDTH),
+        width: bounds.width.saturating_sub(16).min(CANDIDATE_TITLE_MAX_WIDTH),
         height: bounds.height.min(CANDIDATE_TITLE_HEIGHT),
     };
     let thumbnail = TileRect {
-        x: bounds.x,
+        x: bounds.x.saturating_add(8),
         y: bounds.y.saturating_add(CANDIDATE_TITLE_HEIGHT),
+
         width: bounds.width.min(CANDIDATE_THUMBNAIL_MAX_WIDTH),
         height: bounds
             .height
