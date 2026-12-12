@@ -410,16 +410,19 @@ impl WindowMoveGrab {
         // Preserve its original start time while the target geometry is stable;
         // otherwise every motion sample restarts the entrance pulse and it
         // never reaches its settled opacity during a continuous drag.
-        let preview_geometry_changed = match (compositor.window_drag_preview, next_preview) {
-            (Some(current), Some(next)) => {
-                current.primary != next.primary
-                    || current.secondary != next.secondary
-                    || current.snap_bar != next.snap_bar
+        let mut next_preview = next_preview;
+        if let (Some(current), Some(next)) = (compositor.window_drag_preview, next_preview.as_mut()) {
+            // A card hover change is interaction state, not new preview geometry.
+            // Keep the bar's entrance timeline running while only its selected
+            // preset changes, so moving across cards never fades the whole panel.
+            let same_geometry = current.primary == next.primary
+                && current.secondary == next.secondary
+                && current.snap_bar.map(|(bar, _)| bar) == next.snap_bar.map(|(bar, _)| bar);
+            if same_geometry {
+                next.started_at = current.started_at;
             }
-            (None, None) => false,
-            _ => true,
-        };
-        if preview_geometry_changed {
+        }
+        if compositor.window_drag_preview != next_preview {
             compositor.window_drag_preview = next_preview;
         }
 
