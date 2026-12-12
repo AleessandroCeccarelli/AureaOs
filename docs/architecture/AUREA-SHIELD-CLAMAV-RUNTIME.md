@@ -252,3 +252,20 @@ The socket server and private client are now connected at the protocol level, in
 **Remaining hardening:** add a complete daemon entry point and systemd service, policy authorization at descriptor registration, protocol-level deadline semantics, production capability/consent authorization in place of the current UID allow-list, and integration of the listener shutdown into the broker service lifecycle. The listener tracks active connection streams, interrupts them on every exit path and waits up to a bounded drain deadline for session cleanup. Active scans now periodically probe their owning IPC stream; EOF or unexpected client traffic requests cancellation through the scan ticket, and the worker is allowed to observe cancellation before the session is torn down. Session-scoped handle cleanup is implemented in the server and registry. Client-disconnect cancellation is now wired from the IPC server into the coordinator; cancellation remains cooperative and depends on the ClamD client reaching a bounded cancellation check. The dedicated broker runtime directory is owned by the broker identity and grants traversal/connect access through the restricted IPC group; ClamD retains its separate scanner-owned runtime directory. Build and runtime verification on Fedora 45 are pending.
 
 **Storage dependency gate:** the daemon must not invent a private settings file or claim durable preferences. Aurea Storage currently provides backend-neutral contracts only. The approved target is redb, but the architecture decision explicitly prohibits adding it as a production dependency until its upstream release and AureaOS validation gates are satisfied. Therefore the persistent daemon composition remains blocked on that approved backend; no temporary database or second persistence subsystem is to be introduced.
+
+The Linux session adapter now includes
+`LogindUnixPeerSessionProvider` in
+`Aurea-Platform/aurea-security/src/linux/logind_session.rs`. It obtains the
+session exclusively through the system-bus
+`org.freedesktop.login1.Manager.GetSessionByPID` call, then verifies the
+session's logind-owned `User`, `Active`, `Remote` and `Class` properties.
+Only an active, local session of class `user` whose UID matches the kernel
+peer credentials is accepted. The session ID is read from the logind session
+object; no IPC field can select it. The adapter brackets the D-Bus lookup with
+procfs process-instance checks and requires the original PID, effective UID,
+effective GID and start-time value to remain consistent. This reduces PID
+reuse exposure but is not a pidfd lifetime pin. The provider is now exported
+for the trusted service composition; the installed-package resolver and final
+daemon composition root are still required before production authorization
+can be enabled. Blocking system-bus calls must execute on a dedicated Shield
+worker, never on a compositor or UI event loop.
