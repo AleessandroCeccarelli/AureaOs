@@ -29,7 +29,7 @@ impl DrmSurfaceManager {
             Ok(descriptors) => descriptors,
             Err(error) => {
                 return Err(DrmSurfaceInitFailure {
-                    partial_manager: Self::new(),
+                    partial_manager: Box::new(Self::new()),
                     cause: DrmSurfaceManagerError::Discovery(error.to_string()),
                 });
             }
@@ -46,7 +46,7 @@ impl DrmSurfaceManager {
         macro_rules! fail {
             ($cause:expr) => {{
                 return Err(DrmSurfaceInitFailure {
-                    partial_manager: manager,
+                    partial_manager: Box::new(manager),
                     cause: $cause,
                 });
             }};
