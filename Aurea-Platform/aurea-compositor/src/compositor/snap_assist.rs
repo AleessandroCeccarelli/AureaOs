@@ -34,6 +34,7 @@ pub(super) struct SnapAssistSession {
     pub(super) offer: SnapAssistOffer,
     pub(super) selection: SnapAssistSelection,
     candidates: Vec<(String, WlSurface, TileRect)>,
+    focus_transition: Option<(TileRect, TileRect, std::time::Instant)>,
 }
 
 impl SnapAssistSession {
@@ -52,6 +53,7 @@ impl SnapAssistSession {
             offer,
             selection,
             candidates,
+            focus_transition: None,
         })
     }
 
@@ -67,12 +69,38 @@ impl SnapAssistSession {
         Some((surface, zone))
     }
 
+    fn begin_focus_transition(&mut self, previous_index: usize) {
+        let bounds = candidate_card_layout(self.output, self.offer.windows.len());
+        let Some(from) = bounds.get(previous_index).copied() else { return; };
+        let Some(to) = bounds.get(self.selection.window_index()).copied() else { return; };
+        self.focus_transition = (from != to).then_some((from, to, std::time::Instant::now()));
+    }
+
+    pub(super) fn focus_animation_active(&self) -> bool {
+        self.focus_transition.is_some_and(|(_, _, started)| {
+            started.elapsed() < std::time::Duration::from_millis(170)
+        })
+    }
+
+    pub(super) fn poll_focus_animation(&mut self) -> bool {
+        if self.focus_transition.is_some_and(|(_, _, started)| {
+            started.elapsed() >= std::time::Duration::from_millis(170)
+        }) {
+            self.focus_transition = None;
+            true
+        } else {
+            false
+        }
+    }
+
     pub(super) fn move_focus(&mut self, zone_delta: isize, window_delta: isize) -> bool {
+        let previous_index = self.selection.window_index();
         let zone_changed = self.selection.move_zone(zone_delta, &self.offer);
         let columns = candidate_card_columns(self.output, self.offer.windows.len());
         let window_changed =
             self.selection
                 .move_window_vertical(window_delta, columns, &self.offer);
+        if window_changed { self.begin_focus_transition(previous_index); }
         zone_changed || window_changed
     }
 
@@ -87,7 +115,9 @@ impl SnapAssistSession {
             .enumerate()
             .find(|(_, bounds)| candidate_card_contains(**bounds, x, y))
         {
+            let previous_index = self.selection.window_index();
             self.selection.select_window(index, &self.offer);
+            self.begin_focus_transition(previous_index);
             return Some(true);
         }
         if let Some((index, _)) = self
@@ -158,6 +188,12 @@ impl SnapAssistSession {
             })
             .collect();
         let candidate_bounds = candidate_card_layout(self.output, self.offer.windows.len());
+        let animated_focus_bounds = self.focus_transition.and_then(|(from, to, started)| {
+            let linear = (started.elapsed().as_secs_f64() / 0.170).clamp(0.0, 1.0);
+            if linear >= 1.0 { return None; }
+            let eased = 1.0 - (1.0 - linear).powi(3);
+            Some(interpolate_rect(from, to, eased))
+        });
         Some(crate::render::SnapAssistPresentation {
             output: self.output,
             zones: self.offer.zones.clone(),
@@ -166,8 +202,16 @@ impl SnapAssistSession {
             candidate_ids,
             candidate_titles: Vec::new(),
             selected_candidate_index: self.selection.window_index(),
+            animated_focus_bounds,
         })
     }
+}
+
+fn interpolate_rect(from: TileRect, to: TileRect, progress: f64) -> TileRect {
+    let lerp = |a: i32, b: i32| {
+        (f64::from(a) + (f64::from(b) - f64::from(a)) * progress).round() as i32
+    };
+    TileRect { x: lerp(from.x, to.x), y: lerp(from.y, to.y), width: lerp(from.width, to.width), height: lerp(from.height, to.height) }
 }
 
 /// Stable identity for a candidate across visibility/order changes.
