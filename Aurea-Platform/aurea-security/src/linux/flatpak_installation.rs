@@ -10,10 +10,7 @@
 //! directory ownership and write permissions are checked through fstat.
 //! User installations and dynamic enumeration are separate integration work.
 
-use std::{
-    io,
-    os::fd::OwnedFd,
-};
+use std::{io, os::fd::OwnedFd};
 
 use nix::{
     fcntl::{OFlag, openat},
@@ -63,9 +60,9 @@ fn valid_component(value: &str, max_bytes: usize) -> bool {
         && value.len() <= max_bytes
         && value != "."
         && value != ".."
-        && value.bytes().all(|byte| {
-            byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-')
-        })
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-'))
 }
 
 /// Opens /var/lib/flatpak/app without following a symlink at any level.
