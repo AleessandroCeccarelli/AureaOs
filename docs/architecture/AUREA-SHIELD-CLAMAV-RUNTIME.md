@@ -355,6 +355,15 @@ The Flatpak attribution core now lives in
   `FlatpakOriginPolicy`; caller-supplied origin strings are not evidence.
   This first adapter supports OSTree GPG verification only. Ed25519/sign-api
   verification remains fail-closed and is not implemented.
+- `resolve_active_system_flatpak_deployment` now reads the `active` symlink
+  relative to an already-open app/architecture/branch directory. It accepts
+  only a single relative target whose complete basename is the expected
+  64-character commit checksum, opens that sibling with
+  `openat(O_NOFOLLOW | O_DIRECTORY)`, pins its deployment and `files`
+  descriptors, and returns the snapshot together with signature evidence for
+  that same checksum. Absolute, nested, suffixed or mismatching targets are
+  rejected. The caller must still securely traverse and authenticate the
+  parent app/architecture/branch directory; no untrusted pathname is accepted.
 - `FlatpakInstalledApplicationCatalog` adapts a trusted deployment source
   to `TrustedInstalledApplicationCatalog`. It returns the verified Flatpak
   application ID with an empty capability declaration. Flatpak metadata does
@@ -362,13 +371,13 @@ The Flatpak attribution core now lives in
   installation manifest and the normal PermissionBroker grant check.
 
 This is still not a complete Fedora Flatpak provenance backend. The
-concrete libostree verifier now produces GPG signature evidence for a supplied
-commit, but it does not yet prove that the commit is the one represented by a
-specific Flatpak deployment directory. The descriptor-based metadata reader
-and pinned deployment snapshot are hardened building blocks; secure `active`
-resolution, OSTree deployment/ref correlation, parent-chain provenance,
-Ed25519/sign-api verification and the user-installation backend remain
-missing. The crate requires the Fedora `ostree-devel` development package at
+concrete libostree verifier now produces GPG signature evidence, and the
+active-checkout resolver binds a strictly validated sibling deployment
+directory to that exact checksum. The resolver intentionally rejects
+non-canonical active targets rather than guessing at suffixes or nested paths.
+The secure traversal and provenance of the parent app/architecture/branch
+directory, OSTree ref-to-deployment correlation, Ed25519/sign-api verification
+and the user-installation backend remain missing. The crate requires the Fedora `ostree-devel` development package at
 build time and `ostree-libs` at runtime. Because libostree is LGPL-2.1-or-later,
 the distribution must preserve the user's ability to replace the shared
 library and comply with the applicable LGPL relinking/source obligations.
