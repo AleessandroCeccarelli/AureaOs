@@ -259,6 +259,16 @@ fn candidate_card_contains(bounds: TileRect, x: i32, y: i32) -> bool {
 }
 
 impl AureaCompositor {
+    pub(crate) fn snap_assist_focus_animation_active(&self) -> bool {
+        self.snap_assist.as_ref().is_some_and(SnapAssistSession::focus_animation_active)
+    }
+
+    pub(crate) fn poll_snap_assist_focus_animation(&mut self) -> bool {
+        let finished = self.snap_assist.as_mut().is_some_and(SnapAssistSession::poll_focus_animation);
+        if finished { self.request_all_output_frames(); }
+        finished
+    }
+
     /// Dismisses an offer when its owning logical output disappears or changes
     /// geometry during a committed output reconciliation.
     pub(super) fn reconcile_snap_assist_output(&mut self) -> bool {
