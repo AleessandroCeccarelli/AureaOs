@@ -594,6 +594,18 @@ pub(super) fn overview_panel_snapshot(
                 13.0,
                 text,
             )?;
+            // A quiet header rule anchors the picker title and separates it
+            // from the interactive layout cards below.
+            fill_rounded_panel_rect(
+                &mut pixels,
+                24,
+                42,
+                232,
+                44,
+                2,
+                [subtle_border[0], subtle_border[1], subtle_border[2], 112],
+            );
+            fill_rounded_panel_rect(&mut pixels, 24, 42, 52, 44, 2, accent);
 
             // Three familiar Windows-style arrangements: equal columns,
             // a wide primary area with two stacked secondary areas, and four
