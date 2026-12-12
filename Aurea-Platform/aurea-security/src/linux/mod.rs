@@ -9,9 +9,10 @@ mod audit;
 mod process_identity;
 
 pub use audit::{
-    AUDIT_READLOG_GROUP, AuditIngestionBatch, AuditNetlinkMessage, AuditRecordError,
+    AUDIT_READLOG_GROUP, AuditFieldParseError, AuditIngestionBatch, AuditNetlinkMessage,
+    AuditNumericFields, AuditRecordError,
     AuditRecordKind,
-    LinuxAuditIngestor, LinuxAuditIngestorError, LinuxAuditSource, LinuxAuditSourceError,
+    LinuxAuditIngestor, LinuxAuditIngestorError, LinuxAuditSource, parse_numeric_fields, LinuxAuditSourceError,
     MAX_AUDIT_DATAGRAM_BYTES, parse_audit_datagram,
 };
 
