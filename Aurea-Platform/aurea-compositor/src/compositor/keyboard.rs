@@ -422,6 +422,44 @@ impl AureaCompositor {
                     return FilterResult::Intercept(());
                 }
 
+                if state == KeyState::Pressed
+                    && compositor
+                        .window_drag_preview
+                        .is_some_and(|preview| preview.snap_bar.is_some())
+                {
+                    let keysym = key.modified_sym().raw();
+                    let movement = match keysym {
+                        0xff51 => Some((-1, 0)),
+                        0xff53 => Some((1, 0)),
+                        0xff52 => Some((0, -1)),
+                        0xff54 => Some((0, 1)),
+                        _ => None,
+                    };
+                    if let Some((horizontal, vertical)) = movement {
+                        if let Some(mut preview) = compositor.window_drag_preview
+                            && let Some((bar, selected)) = preview.snap_bar
+                        {
+                            let focused = bar.move_selection(
+                                selected,
+                                horizontal,
+                                vertical,
+                            );
+                            preview = preview.with_snap_bar(bar, Some(focused));
+                            compositor.window_drag_preview = Some(preview);
+                            compositor.request_all_output_frames();
+                        }
+                        compositor.consumed_shortcut_keys.insert(keycode);
+                        return FilterResult::Intercept(());
+                    }
+                    // While the Snap Bar is active, consume Enter/Escape too:
+                    // placement remains committed by releasing the pointer
+                    // over the focused card; Escape must not reach the app.
+                    if matches!(keysym, 0xff0d | 0xff8d | 0xff1b) {
+                        compositor.consumed_shortcut_keys.insert(keycode);
+                        return FilterResult::Intercept(());
+                    }
+                }
+
                 if state == KeyState::Pressed && compositor.snap_assist.is_some() {
                     let keysym = key.modified_sym().raw();
                     match keysym {
