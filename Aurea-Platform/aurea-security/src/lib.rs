@@ -13,6 +13,7 @@
 mod aead;
 mod clamd;
 mod linux;
+mod ipc;
 mod shield;
 
 pub use aead::{KeyMaterialProvider, XChaCha20Poly1305Provider};
@@ -21,6 +22,7 @@ pub use clamd::{
     ScanCoordinatorConfig, ScanCoordinatorConfigError, ScanExecutionError, ScanObjectRegistry,
     ScanObjectResolver, ScanPeerIdentity, ScanSubmissionError, ScanTicket, ScanUidAllowList,
 };
+pub use ipc::{ShieldBrokerError, ShieldBrokerPolicy, ShieldScanBroker};
 pub use linux::{
     AUDIT_EOE_MESSAGE_TYPE, AUDIT_READLOG_GROUP, AuditEvent, AuditEventCorrelator,
     AuditEventCorrelatorConfig, AuditEventCorrelatorError, AuditEventKey, AuditEventState,
