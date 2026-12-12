@@ -334,11 +334,13 @@ The Flatpak attribution core now lives in
   `metadata` leaf with `openat(O_NOFOLLOW | O_NONBLOCK)`, and validates the
   opened inode as a bounded root-owned regular file with one link before
   parsing it. Metadata bytes are read through the opened descriptor, not by
-  reopening a pathname. This reader deliberately does not resolve Flatpak's
-  mutable `active` symlink: the future libostree adapter must supply a
-  descriptor for the actual deployment checkout after verifying the
-  deployment chain. User-scoped installations are not accepted by this
-  system-only reader.
+  reopening a pathname. The same pinned deployment descriptor can open its
+  fixed `files` child with `openat(O_DIRECTORY | O_NOFOLLOW)`; that child is
+  independently checked for root ownership and safe mode. This reader
+  deliberately does not resolve Flatpak's mutable `active` symlink: the
+  future libostree adapter must supply a descriptor for the actual deployment
+  checkout after verifying the deployment chain. User-scoped installations
+  are not accepted by this system-only reader.
 - OSTree provenance is now an explicit authorization gate. The source must
   return a `VerifiedFlatpakCommitSignature` only after libostree has
   cryptographically verified the exact deployment commit against the
