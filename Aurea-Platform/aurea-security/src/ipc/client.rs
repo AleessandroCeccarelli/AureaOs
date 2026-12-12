@@ -54,7 +54,7 @@ impl ShieldIpcClient {
             stream.as_raw_fd(),
             &iov,
             &ancillary,
-            MsgFlags::empty(),
+            MsgFlags::MSG_NOSIGNAL,
             None,
         )
         .map_err(errno_to_io)?;
