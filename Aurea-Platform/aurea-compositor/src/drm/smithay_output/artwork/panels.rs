@@ -216,8 +216,9 @@ impl SmithayDrmOutput {
             elements.insert(0, panel_element.into());
         }
 
-        if panel == DesktopPanelKind::PowerConfirmation {
-            if let Some(request) = power_confirmation {
+        if panel == DesktopPanelKind::PowerConfirmation
+            && let Some(request) = power_confirmation
+        {
                 let descriptor =
                     power_confirmation_symbol_asset(request.action, scene.context_menu_theme());
                 let key = descriptor.key;
