@@ -105,6 +105,8 @@ pub struct SnapAssistPresentation {
     pub candidate_ids: Vec<String>,
     pub candidate_titles: Vec<String>,
     pub selected_candidate_index: usize,
+    /// Interpolated focus-card bounds during the short selection transition.
+    pub animated_focus_bounds: Option<crate::tiling::TileRect>,
 }
 
 /// Output-independent geometry for one compositor-owned window caption.
