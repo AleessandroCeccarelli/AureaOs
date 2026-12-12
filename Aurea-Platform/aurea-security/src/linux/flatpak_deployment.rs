@@ -256,15 +256,14 @@ pub fn verify_flatpak_deployment(
             })
     })?;
 
-    // A Flatpak sandbox must expose an /app mount in the process mount
-    // namespace. The actual deployment source is still verified by the
-    // trusted catalog against the deployment's files tree and mount root.
-    if !mounts
+    // mountinfo's "root" is relative to the mounted filesystem, not an
+    // absolute host pathname. Never compare it directly with files_root.
+    // The trusted installation source must corroborate the /app mount
+    // against the deployment using its verified OSTree/filesystem evidence.
+    let app_mount = mounts
         .iter()
-        .any(|mount| mount.mount_point == Path::new("/app") && mount.root == deployment.files_root)
-    {
-        return None;
-    }
+        .find(|mount| mount.mount_point == Path::new("/app"))?;
+
 
     Some(VerifiedFlatpakDeployment {
         application_id: deployment.application_id.clone(),
@@ -308,6 +307,18 @@ pub trait TrustedFlatpakDeploymentSource: Send + Sync {
         user_id: u32,
         session_id: &str,
     ) -> std::io::Result<Vec<TrustedFlatpakDeployment>>;
+
+    /// Verifies that this process's /app mount is backed by the exact
+    /// deployment record. Implementations must use trusted mount/deployment
+    /// provenance (for example descriptor-backed OSTree deployment identity),
+    /// not compare mountinfo's filesystem-relative root to a host pathname.
+    /// Returning false denies attribution.
+    fn verifies_application_mount(
+        &self,
+        deployment: &TrustedFlatpakDeployment,
+        evidence: &LinuxProcessApplicationEvidence,
+        app_mount: &LinuxMountInfoEntry,
+    ) -> bool;
 }
 
 /// Coordinates trusted deployment enumeration with live process evidence.
@@ -336,12 +347,36 @@ impl FlatpakDeploymentResolver {
         let deployments = self
             .source
             .deployments_for_session(session_user_id, session_id)?;
-        Ok(resolve_flatpak_application(
-            &deployments,
-            evidence,
-            session_user_id,
-            units,
-        ))
+        let mounts = super::parse_linux_mountinfo(&evidence.mountinfo)
+            .ok_or_else(|| std::io::Error::new(
+                std::io::ErrorKind::PermissionDenied,
+                "invalid process mountinfo snapshot",
+            ))?;
+        let app_mount = mounts
+            .iter()
+            .find(|mount| mount.mount_point == Path::new("/app"))
+            .ok_or_else(|| std::io::Error::new(
+                std::io::ErrorKind::PermissionDenied,
+                "Flatpak /app mount is unavailable",
+            ))?;
+
+        let mut matches = deployments.iter().filter_map(|deployment| {
+            let verified = verify_flatpak_deployment(
+                deployment,
+                evidence,
+                session_user_id,
+                units,
+                &mounts,
+            )?;
+            self.source
+                .verifies_application_mount(deployment, evidence, app_mount)
+                .then_some(verified)
+        });
+        let matched = matches.next();
+        if matches.next().is_some() {
+            return Ok(None);
+        }
+        Ok(matched)
     }
 }
 
