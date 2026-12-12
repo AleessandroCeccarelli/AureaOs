@@ -16,7 +16,7 @@ use std::{
 };
 
 use aurea_desktop_api::security::{
-    ScanIncompleteReason, ScanObjectHandle, ScanSignatureId, ScanTrigger, ScanWorkClass,
+    ScanIncompleteReason, ScanObjectHandle, ScanSignatureId, ScanTrigger,
     ShieldScanOutcome, ShieldScanService,
 };
 use nix::sys::socket::{ControlMessage, MsgFlags, sendmsg};
@@ -81,12 +81,9 @@ impl ShieldIpcClient {
         stream: &mut UnixStream,
         object: ScanObjectHandle,
         trigger: ScanTrigger,
-        work_class: ScanWorkClass,
     ) -> io::Result<ShieldScanOutcome> {
         let command = ScanObjectCommand {
             object,
-            trigger,
-            work_class,
         };
         send_frame(stream, BrokerOperation::ScanObject, &command.encode())?;
         decode_verdict(&read_response(stream)?)
@@ -114,14 +111,14 @@ impl ShieldScanService for ShieldIpcClient {
         &self,
         file: BorrowedFd<'_>,
         trigger: ScanTrigger,
-        work_class: ScanWorkClass,
+        _work_class: aurea_desktop_api::security::ScanWorkClass,
     ) -> io::Result<ShieldScanOutcome> {
         // Keep registration, scan and explicit revocation on one authenticated
         // connection. If the client disappears, server teardown also reclaims
         // every remaining object associated with this exact peer identity.
         let mut stream = self.connect()?;
         let object = self.register(&mut stream, file)?;
-        let outcome = self.scan(&mut stream, object, trigger, work_class);
+        let outcome = self.scan(&mut stream, object, trigger);
         let cleanup = self.revoke(&mut stream, object);
         match (outcome, cleanup) {
             (Err(error), _) => Err(error),
