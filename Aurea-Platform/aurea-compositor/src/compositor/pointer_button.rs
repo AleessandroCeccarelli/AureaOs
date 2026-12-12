@@ -462,45 +462,18 @@ impl AureaCompositor {
                         let y = (location.y - origin.y as f64) as f32 - panel.y as f32;
                         let column =
                             crate::tiling::snap_layout::snap_layout_card_at(x / sx, y / sy)?;
-                        Some((column, origin, size))
+                        let area = crate::tiling::TileRect::new(
+                            origin.x,
+                            origin.y,
+                            size.width,
+                            size.height,
+                        )?;
+                        Some((column, area))
                     });
 
-                if let Some((card, _, _)) = selection
+                if let Some((card, area)) = selection
                     && let Some(surface) = self.window_manager.active_workspace_surface()
-                    && let Some(((window_x, window_y), _)) =
-                        self.window_manager.mapped_toplevel_drag_geometry(&surface)
                 {
-                    let area = self
-                        .output_manager
-                        .registry()
-                        .iter()
-                        .filter(|output| output.is_enabled())
-                        .find_map(|output| {
-                            let bounds = self
-                                .output_manager
-                                .logical_bounds(output.id())
-                                .ok()
-                                .flatten()?;
-                            let origin = bounds.origin();
-                            let size = bounds.size();
-                            let contains = i64::from(window_x) >= origin.x
-                                && i64::from(window_y) >= origin.y
-                                && i64::from(window_x)
-                                    < origin.x.saturating_add(i64::from(size.width))
-                                && i64::from(window_y)
-                                    < origin.y.saturating_add(i64::from(size.height));
-                            contains
-                                .then(|| {
-                                    crate::tiling::TileRect::new(
-                                        origin.x,
-                                        origin.y,
-                                        size.width,
-                                        size.height,
-                                    )
-                                })
-                                .flatten()
-                        });
-                    if let Some(area) = area {
                         // Keep the three visible diagrams bound to the exact
                         // presets they depict: two columns, three areas, four areas.
                         let preset = match card {
