@@ -209,15 +209,32 @@ pub(super) fn title_revision(title: &str, index: usize) -> u64 {
 }
 
 /// Rasterizes a compact Fluent-style title plate for one Snap Assist candidate.
-pub(super) fn snap_assist_title_snapshot(title: &str) -> Result<ShmBufferSnapshot, String> {
+pub(super) fn snap_assist_title_snapshot(
+    title: &str,
+    selected: bool,
+) -> Result<ShmBufferSnapshot, String> {
     const WIDTH: usize = 320;
     const HEIGHT: usize = 36;
     let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
+    let (background, edge_alpha) = if selected {
+        ([20, 72, 116], 248)
+    } else {
+        ([18, 24, 34], 184)
+    };
     for y in 0..HEIGHT {
         for x in 0..WIDTH {
-            let alpha = if y < 1 || y + 1 == HEIGHT { 208 } else { 184 };
+            let alpha = if y < 1 || y + 1 == HEIGHT {
+                edge_alpha
+            } else {
+                background[0] as u8
+            };
             let offset = (y * WIDTH + x) * 4;
-            pixels[offset..offset + 4].copy_from_slice(&[18, 24, 34, alpha]);
+            pixels[offset..offset + 4].copy_from_slice(&[
+                background[0],
+                background[1],
+                background[2],
+                alpha,
+            ]);
         }
     }
     let label = if title.chars().count() > 38 {

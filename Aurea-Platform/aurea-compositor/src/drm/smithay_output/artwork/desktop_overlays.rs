@@ -160,13 +160,19 @@ impl SmithayDrmOutput {
             }
             let key = DesktopIconTextureKey {
                 asset_id: "system:snap-assist-title",
-                revision: title_revision(title, index),
+                revision: title_revision(title, index)
+                    ^ if index == presentation.selected_candidate_index {
+                        1_u64 << 63
+                    } else {
+                        0
+                    },
                 pixel_size: 320,
             };
+            let selected = index == presentation.selected_candidate_index;
             if let std::collections::hash_map::Entry::Vacant(entry) =
                 self.desktop_artwork_snapshots.entry(key)
             {
-                entry.insert(Some(snap_assist_title_snapshot(title)?));
+                entry.insert(Some(snap_assist_title_snapshot(title, selected)?));
             }
             let snapshot = self
                 .desktop_artwork_snapshots
