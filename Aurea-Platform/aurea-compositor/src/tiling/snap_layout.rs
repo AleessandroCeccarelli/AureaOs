@@ -35,11 +35,8 @@ pub fn snap_layout_panel_rect(output_width: i32, output_height: i32) -> Option<s
 }
 
 /// Card hit regions in the 256×160 picker artwork coordinate space.
-pub const SNAP_LAYOUT_CARD_BOUNDS: [(i32, i32, i32, i32); 3] = [
-    (24, 48, 88, 136),
-    (96, 48, 160, 136),
-    (168, 48, 232, 136),
-];
+pub const SNAP_LAYOUT_CARD_BOUNDS: [(i32, i32, i32, i32); 3] =
+    [(24, 48, 88, 136), (96, 48, 160, 136), (168, 48, 232, 136)];
 
 /// Resolves a picker card from artwork-local coordinates.
 pub fn snap_layout_card_at(x: f32, y: f32) -> Option<u8> {

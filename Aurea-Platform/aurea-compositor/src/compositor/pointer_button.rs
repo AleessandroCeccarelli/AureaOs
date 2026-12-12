@@ -460,10 +460,8 @@ impl AureaCompositor {
                         let sy = panel.height as f32 / 160.0;
                         let x = (location.x - origin.x as f64) as f32 - panel.x as f32;
                         let y = (location.y - origin.y as f64) as f32 - panel.y as f32;
-                        let column = crate::tiling::snap_layout::snap_layout_card_at(
-                            x / sx,
-                            y / sy,
-                        )?;
+                        let column =
+                            crate::tiling::snap_layout::snap_layout_card_at(x / sx, y / sy)?;
                         Some((column, origin, size))
                     });
 
