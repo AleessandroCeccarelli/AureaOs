@@ -466,6 +466,15 @@ impl AureaCompositor {
             return false;
         }
 
+        // Snap Assist is an explicit placement decision: detach the selected
+        // candidate from automatic tiling before assigning its chosen zone.
+        // This also detaches it from any tab group through the window manager's
+        // canonical floating transition, matching Drag Snap and Snap Layout.
+        if !self.window_manager.set_toplevel_floating(&surface, true) {
+            self.request_all_output_frames();
+            return false;
+        }
+
         let applied = self.window_manager.set_toplevel_geometry(
             &surface,
             (zone.x, zone.y),
