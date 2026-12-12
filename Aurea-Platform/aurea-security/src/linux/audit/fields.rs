@@ -92,7 +92,7 @@ fn tokenize_record(text: &str) -> Result<Vec<&str>, AuditFieldParseError> {
         if quoted {
             if escaped {
                 escaped = false;
-            } else if byte == b'\\\\' {
+            } else if byte == b'\\' {
                 escaped = true;
             } else if byte == b'"' {
                 quoted = false;
