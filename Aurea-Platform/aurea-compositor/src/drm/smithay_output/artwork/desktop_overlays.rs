@@ -91,17 +91,21 @@ impl SmithayDrmOutput {
         let snapshots = scene.window_preview_snapshots(256, 256);
         let mut retained_previews = Vec::new();
         let mut retained_frames = Vec::new();
-        for ((candidate_id, revision, snapshot), bounds, selected) in snapshots.iter().filter_map(|entry| {
-            presentation
-                .candidate_ids
-                .iter()
-                .position(|id| id == &entry.0)
-                .map(|index| (
-                    entry,
-                    presentation.candidate_bounds[index],
-                    index == presentation.selected_candidate_index,
-                ))
-        }) {
+        for ((candidate_id, revision, snapshot), bounds, selected) in
+            snapshots.iter().filter_map(|entry| {
+                presentation
+                    .candidate_ids
+                    .iter()
+                    .position(|id| id == &entry.0)
+                    .map(|index| {
+                        (
+                            entry,
+                            presentation.candidate_bounds[index],
+                            index == presentation.selected_candidate_index,
+                        )
+                    })
+            })
+        {
             // Reserve a title strip above the preview and keep artwork
             // inside the candidate's actual on-screen bounds.
             let preview_width = bounds.width.min(THUMBNAIL_MAX_WIDTH as i32);

@@ -382,11 +382,19 @@ pub(super) fn snap_assist_thumbnail_frame_snapshot(
     let surface = semantic_rgb(theme, SemanticColorRole::ElevatedSurface);
     let border = semantic_rgb(
         theme,
-        if selected { SemanticColorRole::PrimaryAccent } else { SemanticColorRole::SubtleBorder },
+        if selected {
+            SemanticColorRole::PrimaryAccent
+        } else {
+            SemanticColorRole::SubtleBorder
+        },
     );
     let highlight = semantic_rgb(
         theme,
-        if selected { SemanticColorRole::TextOnAccent } else { SemanticColorRole::PrimaryText },
+        if selected {
+            SemanticColorRole::TextOnAccent
+        } else {
+            SemanticColorRole::PrimaryText
+        },
     );
     let mut pixels = vec![0_u8; width * height * 4];
 
