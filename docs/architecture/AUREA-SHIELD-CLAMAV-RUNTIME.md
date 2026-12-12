@@ -154,7 +154,31 @@ The packaged AureaOS-owned units currently:
 
 The unit definitions are an initial packaged baseline, not a production approval. CPU, memory, task and I/O ceilings are provisional and must be calibrated against the real scan workload. Before enabling them, verify account/group semantics, actual FreshClam atomic-replacement file modes, SELinux labels, ClamD socket permissions, supported systemd directives and sandbox compatibility on Fedora 45.
 
-## 8. Implementation gates
+## 8. Application permission enforcement
+
+`PermissionBrokerScanAuthorizer` is the production-shaped `ScanAuthorizer` adapter in
+`Aurea-Platform/aurea-security/src/clamd/permission_authorizer.rs`. It requires an
+injected trusted `ScanPeerApplicationResolver` to map the exact kernel-authenticated
+PID/UID/GID tuple to an installed `AuthenticatedApplication` and active session.
+The resolver must validate process lifetime, session ownership and unique
+application attribution; ambiguity or unavailable identity fails closed.
+
+For both descriptor registration and each scan submission, the adapter:
+- resolves the peer again rather than caching an application context;
+- requires `ApplicationCapability::SecurityScan` in the trusted installed manifest;
+- calls `PermissionBroker::has_active_grant` against authoritative grant storage;
+- denies on missing grants, policy denial, identity failure or permission-service failure.
+
+This adapter is exported by the private `aurea-security` crate. It is not yet
+selected by a daemon composition root. The current UID allow-list remains available
+for isolated development but is not a production authorization policy. A concrete
+resolver that securely correlates Unix peer credentials with installed application
+identity and user-session metadata, plus service composition that injects this
+adapter, remain release gates. The IPC client's trigger also remains untrusted
+input: before production, the broker must verify execution-related trigger
+semantics against authoritative platform events rather than treating a claimed
+`FirstExecution` or `ExecutableChanged` as proof.
+## 9. Implementation gates
 
 1. Build and inspect RPM Release 9 with the service units included.
 2. Validate actual FreshClam file creation and atomic replacement permissions under the intended UMask; adjust with a safe post-update ownership/permission strategy if necessary.
