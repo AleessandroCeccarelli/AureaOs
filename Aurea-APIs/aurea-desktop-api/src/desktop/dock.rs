@@ -509,6 +509,17 @@ impl DockPresentationController {
     /// Publishes the resolved system entrance and exit motion to both surfaces.
     ///
     /// Invalid easing values are rejected before the render clock can consume them.
+    /// Reports whether the shared system motion policy disables transitions.
+    /// Both canonical surface transition durations must be zero; a zero value
+    /// for only one role does not imply a global reduced-motion preference.
+    pub fn reduced_motion(&self) -> bool {
+        let motion = *self
+            .motion
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        motion.entrance.duration_ms == 0 && motion.exit.duration_ms == 0
+    }
+
     pub fn set_motion_policy(&self, entrance: MotionStyle, exit: MotionStyle) -> bool {
         if !entrance.is_valid() || !exit.is_valid() {
             return false;
