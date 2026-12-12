@@ -14,7 +14,7 @@ use crate::tiling::{
     TileRect,
     snap_assist::{
         CANDIDATE_THUMBNAIL_MAX_HEIGHT, CANDIDATE_THUMBNAIL_MAX_WIDTH, CANDIDATE_TITLE_HEIGHT,
-        CANDIDATE_TITLE_MAX_WIDTH, candidate_card_layout,
+        CANDIDATE_TITLE_MAX_WIDTH, candidate_card_columns, candidate_card_layout,
     },
     snap_assist::{SnapAssistOffer, SnapAssistSelection, SnapAssistWindow},
     snap_layout::SnapLayoutPreset,
@@ -69,7 +69,10 @@ impl SnapAssistSession {
 
     pub(super) fn move_focus(&mut self, zone_delta: isize, window_delta: isize) -> bool {
         let zone_changed = self.selection.move_zone(zone_delta, &self.offer);
-        let window_changed = self.selection.move_window(window_delta, &self.offer);
+        let columns = candidate_card_columns(self.output, self.offer.windows.len());
+        let window_changed =
+            self.selection
+                .move_window_vertical(window_delta, columns, &self.offer);
         zone_changed || window_changed
     }
 
