@@ -201,7 +201,6 @@ fn candidate_card_contains(bounds: TileRect, x: i32, y: i32) -> bool {
     let thumbnail = TileRect {
         x: bounds.x.saturating_add(8),
         y: bounds.y.saturating_add(CANDIDATE_TITLE_HEIGHT),
-
         width: bounds.width.min(CANDIDATE_THUMBNAIL_MAX_WIDTH),
         height: bounds
             .height
