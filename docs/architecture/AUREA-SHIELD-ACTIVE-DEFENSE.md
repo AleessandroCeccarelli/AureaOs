@@ -172,10 +172,10 @@ Recovery requires trusted policy and binaries, verification of the affected boun
 
 1. [x] Define event, incident, severity, confidence and response-plan contracts in Rust. Implemented in the technology-independent security API; contracts are not yet wired to a runtime.
 2. [x] Add a read-only Linux process identity adapter over procfs, with bounded reads and PID-reuse checks. This is identity corroboration, not an event source.
-3. [x] Implement the first narrowly scoped Linux event source: read-only Audit Netlink multicast, bounded framing and explicit observed-loss reporting. Remaining gate: validate CAP_AUDIT_READ deployment, receive behavior and producer provenance on supported Fedora kernels.
+3. [x] Implement the first narrowly scoped Linux event source: read-only Audit Netlink multicast, bounded framing and explicit observed-loss reporting. Remaining gate: validate CAP_AUDIT_READ deployment, receive behavior and producer provenance on supported Fedora kernels. A bounded correlator now groups records by the shared audit timestamp/serial, closes on EOE, and emits explicit timeout/capacity/record-limit states. It deliberately retains raw payloads and does not create normalized SecurityEvent values.
 4. Reuse existing application identity, permission broker and security audit foundations; do not create a second identity system.
 5. Implement read-only health/status collection for SELinux, systemd sandboxing and audit pipeline.
-6. Integrate the Audit source into a bounded ingestion loop; add malformed-input handling, overload accounting and multi-record event correlation.
+6. Integrate integrate the Audit source into a bounded ingestion loop; add malformed-input handling, overload accounting and connect completed events to normalized SecurityEvent only after field-level validation and privacy review.
 7. Implement policy evaluation in observe-only mode; compare detections with known benign workloads.
 8. Add a trusted notification contract and Security Center presentation.
 9. Implement one reversible containment action for a disposable test process, with operation-time authorization and audit.
