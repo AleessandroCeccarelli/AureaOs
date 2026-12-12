@@ -69,7 +69,11 @@ impl SnapAssistSession {
         Some((surface, zone))
     }
 
-    fn begin_focus_transition(&mut self, previous_index: usize) {
+    fn begin_focus_transition(&mut self, previous_index: usize, reduced_motion: bool) {
+        if reduced_motion {
+            self.focus_transition = None;
+            return;
+        }
         let bounds = candidate_card_layout(self.output, self.offer.windows.len());
         let Some(from) = bounds.get(previous_index).copied() else { return; };
         let Some(to) = bounds.get(self.selection.window_index()).copied() else { return; };
@@ -93,18 +97,18 @@ impl SnapAssistSession {
         }
     }
 
-    pub(super) fn move_focus(&mut self, zone_delta: isize, window_delta: isize) -> bool {
+    pub(super) fn move_focus(&mut self, zone_delta: isize, window_delta: isize, reduced_motion: bool) -> bool {
         let previous_index = self.selection.window_index();
         let zone_changed = self.selection.move_zone(zone_delta, &self.offer);
         let columns = candidate_card_columns(self.output, self.offer.windows.len());
         let window_changed =
             self.selection
                 .move_window_vertical(window_delta, columns, &self.offer);
-        if window_changed { self.begin_focus_transition(previous_index); }
+        if window_changed { self.begin_focus_transition(previous_index, reduced_motion); }
         zone_changed || window_changed
     }
 
-    pub(super) fn select_at(&mut self, x: i32, y: i32) -> Option<bool> {
+    pub(super) fn select_at(&mut self, x: i32, y: i32, reduced_motion: bool) -> Option<bool> {
         // Only the visible candidate card is a window action target. The
         // full window bounds often overlap the free snap zones; treating the
         // entire surface as a hit target makes those zones impossible to pick.
@@ -117,7 +121,7 @@ impl SnapAssistSession {
         {
             let previous_index = self.selection.window_index();
             self.selection.select_window(index, &self.offer);
-            self.begin_focus_transition(previous_index);
+            self.begin_focus_transition(previous_index, reduced_motion);
             return Some(true);
         }
         if let Some((index, _)) = self
@@ -260,7 +264,8 @@ fn candidate_card_contains(bounds: TileRect, x: i32, y: i32) -> bool {
 
 impl AureaCompositor {
     pub(crate) fn snap_assist_focus_animation_active(&self) -> bool {
-        self.snap_assist.as_ref().is_some_and(SnapAssistSession::focus_animation_active)
+        !self.dock_presentation.reduced_motion()
+            && self.snap_assist.as_ref().is_some_and(SnapAssistSession::focus_animation_active)
     }
 
     pub(crate) fn poll_snap_assist_focus_animation(&mut self) -> bool {
@@ -460,7 +465,7 @@ impl AureaCompositor {
         let Some(select_candidate) = self
             .snap_assist
             .as_mut()
-            .and_then(|session| session.select_at(x, y))
+            .and_then(|session| session.select_at(x, y, self.dock_presentation.reduced_motion()))
         else {
             return false;
         };
@@ -490,7 +495,7 @@ impl AureaCompositor {
         let changed = self
             .snap_assist
             .as_mut()
-            .is_some_and(|session| session.move_focus(zone_delta, window_delta));
+            .is_some_and(|session| session.move_focus(zone_delta, window_delta, self.dock_presentation.reduced_motion()));
         if changed {
             self.request_all_output_frames();
         }
