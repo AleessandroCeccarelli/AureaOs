@@ -31,7 +31,9 @@ pub use linux::{
     MAX_PENDING_AUDIT_RECORDS, MAX_RECORDS_PER_AUDIT_EVENT, ProcessIdentityError,
     parse_audit_datagram, parse_numeric_fields, resolve_event_subject,
 };
-pub use shield::{ShieldSettingsStore, ShieldSettingsStoreError};
+pub use shield::{
+    ShieldProtectionController, ShieldRuntime, ShieldSettingsStore, ShieldSettingsStoreError,
+};
 
 #[cfg(test)]
 mod tests;
