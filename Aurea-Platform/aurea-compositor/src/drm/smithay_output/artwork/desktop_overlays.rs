@@ -80,8 +80,12 @@ impl SmithayDrmOutput {
         if !scale.is_finite() || scale <= 0.0 {
             return Ok(());
         }
-        const THUMBNAIL_MAX_WIDTH: u32 = 160;
-        const THUMBNAIL_MAX_HEIGHT: u32 = 90;
+        use crate::tiling::snap_assist::{
+            CANDIDATE_THUMBNAIL_MAX_HEIGHT, CANDIDATE_THUMBNAIL_MAX_WIDTH,
+            CANDIDATE_TITLE_HEIGHT, CANDIDATE_TITLE_MAX_WIDTH,
+        };
+        const THUMBNAIL_MAX_WIDTH: u32 = CANDIDATE_THUMBNAIL_MAX_WIDTH as u32;
+        const THUMBNAIL_MAX_HEIGHT: u32 = CANDIDATE_THUMBNAIL_MAX_HEIGHT as u32;
         let snapshots = scene.window_preview_snapshots(256, 256);
         let mut retained_previews = Vec::new();
         for ((candidate_id, revision, snapshot), bounds) in snapshots.iter().filter_map(|entry| {
@@ -96,7 +100,7 @@ impl SmithayDrmOutput {
             let preview_width = bounds.width.min(THUMBNAIL_MAX_WIDTH as i32);
             let preview_height = bounds
                 .height
-                .saturating_sub(36)
+                .saturating_sub(CANDIDATE_TITLE_HEIGHT)
                 .min(THUMBNAIL_MAX_HEIGHT as i32);
             if preview_width <= 0 || preview_height <= 0 {
                 continue;
@@ -121,7 +125,7 @@ impl SmithayDrmOutput {
                 f64::from(
                     bounds
                         .y
-                        .saturating_add(36)
+                        .saturating_add(CANDIDATE_TITLE_HEIGHT)
                         .saturating_sub(presentation.output.y),
                 ) * scale,
             );
@@ -174,8 +178,8 @@ impl SmithayDrmOutput {
                 .map_err(|error| error.to_string())?;
             retained.push(key);
 
-            let width = bounds.width.min(320);
-            let height = bounds.height.min(36);
+            let width = bounds.width.min(CANDIDATE_TITLE_MAX_WIDTH);
+            let height = bounds.height.min(CANDIDATE_TITLE_HEIGHT);
             if let Some(element) = self.desktop_artwork_cache.render_element(
                 &key,
                 (

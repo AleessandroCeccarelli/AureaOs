@@ -14,6 +14,10 @@ use crate::tiling::{
     TileRect,
     snap_assist::{SnapAssistOffer, SnapAssistSelection, SnapAssistWindow},
     snap_layout::SnapLayoutPreset,
+    snap_assist::{
+        CANDIDATE_THUMBNAIL_MAX_HEIGHT, CANDIDATE_THUMBNAIL_MAX_WIDTH,
+        CANDIDATE_TITLE_HEIGHT, CANDIDATE_TITLE_MAX_WIDTH,
+    },
 };
 
 use super::AureaCompositor;
@@ -194,14 +198,16 @@ fn candidate_card_contains(bounds: TileRect, x: i32, y: i32) -> bool {
     let title = TileRect {
         x: bounds.x,
         y: bounds.y,
-        width: bounds.width.min(320),
-        height: bounds.height.min(36),
+        width: bounds.width.min(CANDIDATE_TITLE_MAX_WIDTH),
+        height: bounds.height.min(CANDIDATE_TITLE_HEIGHT),
     };
     let thumbnail = TileRect {
         x: bounds.x,
-        y: bounds.y.saturating_add(36),
-        width: bounds.width.min(160),
-        height: bounds.height.saturating_sub(36).min(90),
+        y: bounds.y.saturating_add(CANDIDATE_TITLE_HEIGHT),
+        width: bounds.width.min(CANDIDATE_THUMBNAIL_MAX_WIDTH),
+        height: bounds.height
+            .saturating_sub(CANDIDATE_TITLE_HEIGHT)
+            .min(CANDIDATE_THUMBNAIL_MAX_HEIGHT),
     };
 
     contains(title, x, y) || contains(thumbnail, x, y)

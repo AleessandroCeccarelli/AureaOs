@@ -10,6 +10,13 @@
 
 use super::{TileRect, snap_layout::SnapLayoutPreset};
 
+/// Shared artwork and pointer-hit dimensions for Snap Assist candidate cards.
+/// Keep input geometry and rendered overlays on the same constants.
+pub const CANDIDATE_TITLE_MAX_WIDTH: i32 = 320;
+pub const CANDIDATE_TITLE_HEIGHT: i32 = 36;
+pub const CANDIDATE_THUMBNAIL_MAX_WIDTH: i32 = 160;
+pub const CANDIDATE_THUMBNAIL_MAX_HEIGHT: i32 = 90;
+
 /// A visible window that can be offered for an unused Snap zone.
 ///
 /// The caller owns eligibility (mapped, non-minimized, active workspace and
