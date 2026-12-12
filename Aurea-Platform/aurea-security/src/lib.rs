@@ -52,9 +52,10 @@ pub use linux::{
 };
 pub use shield::{
     ShieldAuditJournal, ShieldAuditJournalError, ShieldDependency, ShieldDependencyEventRecorder,
-    ShieldDependencyHealth, ShieldDependencyHealthMonitor, ShieldProtectionController,
-    ShieldProtectionEventRecorder, ShieldRuntime, ShieldRuntimeConnectionError,
-    ShieldSettingsStore, ShieldSettingsStoreError, SystemdShieldRuntime,
+    ShieldDependencyHealth, ShieldDependencyHealthMonitor, ShieldPersistence,
+    ShieldPersistenceError, ShieldProtectionController, ShieldProtectionEventRecorder,
+    ShieldRuntime, ShieldRuntimeConnectionError, ShieldSettingsStore, ShieldSettingsStoreError,
+    SystemdShieldRuntime,
 };
 
 #[cfg(test)]
