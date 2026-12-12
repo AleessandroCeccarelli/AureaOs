@@ -1,0 +1,90 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Linux Audit allowlisted field parser
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Conservative extraction of bounded numeric fields from Audit records.
+//!
+//! Values remain audit-reported claims. They are not authenticated process
+//! identity and must be corroborated before becoming a trusted subject.
+
+use super::correlator::{AuditRecord, AuditRecordKind};
+
+/// Numeric fields safely extracted from an Audit record.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct AuditNumericFields {
+    pid: Option<u32>,
+    parent_pid: Option<u32>,
+    uid: Option<u32>,
+    audit_uid: Option<u32>,
+    syscall: Option<u32>,
+}
+
+impl AuditNumericFields {
+    pub const fn pid(self) -> Option<u32> { self.pid }
+    pub const fn parent_pid(self) -> Option<u32> { self.parent_pid }
+    pub const fn uid(self) -> Option<u32> { self.uid }
+    pub const fn audit_uid(self) -> Option<u32> { self.audit_uid }
+    pub const fn syscall(self) -> Option<u32> { self.syscall }
+}
+
+/// Parse only a fixed allowlist of unsigned decimal fields.
+///
+/// Unknown fields, quoted strings, paths, command arguments, and hex-encoded
+/// payloads are ignored. Duplicate allowlisted fields or malformed numeric
+/// values reject the record instead of choosing one arbitrarily.
+pub fn parse_numeric_fields(
+    record: &AuditRecord,
+) -> Result<AuditNumericFields, AuditFieldParseError> {
+    if record.kind() != AuditRecordKind::Syscall {
+        return Ok(AuditNumericFields::default());
+    }
+
+    let text = std::str::from_utf8(record.payload())
+        .map_err(|_| AuditFieldParseError::InvalidUtf8)?;
+    let mut fields = AuditNumericFields::default();
+
+    for token in text.split_ascii_whitespace().skip(1) {
+        let Some((name, value)) = token.split_once('=') else {
+            continue;
+        };
+        let target = match name {
+            "pid" => &mut fields.pid,
+            "ppid" => &mut fields.parent_pid,
+            "uid" => &mut fields.uid,
+            "auid" => &mut fields.audit_uid,
+            "syscall" => &mut fields.syscall,
+            _ => continue,
+        };
+        if target.is_some() {
+            return Err(AuditFieldParseError::DuplicateField);
+        }
+        if value.is_empty() || !value.bytes().all(|byte| byte.is_ascii_digit()) {
+            return Err(AuditFieldParseError::InvalidNumericValue);
+        }
+        *target = Some(
+            value
+                .parse::<u32>()
+                .map_err(|_| AuditFieldParseError::NumericValueOutOfRange)?,
+        );
+    }
+
+    Ok(fields)
+}
+
+/// Errors while extracting allowlisted Audit numeric fields.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum AuditFieldParseError {
+    InvalidUtf8,
+    DuplicateField,
+    InvalidNumericValue,
+    NumericValueOutOfRange,
+}
+
+impl std::fmt::Display for AuditFieldParseError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "invalid allowlisted Linux Audit field: {self:?}")
+    }
+}
+
+impl std::error::Error for AuditFieldParseError {}
