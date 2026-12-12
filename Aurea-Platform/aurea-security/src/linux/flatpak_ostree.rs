@@ -16,15 +16,13 @@ use std::{
 };
 
 use nix::{
-    fcntl::{openat, OFlag},
-    sys::stat::{fstat, Mode, SFlag},
+    fcntl::{OFlag, openat},
+    sys::stat::{Mode, SFlag, fstat},
 };
 
 use ostree::Repo;
 
-use super::flatpak_deployment::{
-    FlatpakSignatureMechanism, VerifiedFlatpakCommitSignature,
-};
+use super::flatpak_deployment::{FlatpakSignatureMechanism, VerifiedFlatpakCommitSignature};
 
 const FLATPAK_SYSTEM_ROOT: &str = "/var/lib/flatpak";
 const FLATPAK_OSTREE_REPOSITORY: &str = "repo";
@@ -88,13 +86,15 @@ pub fn verify_system_flatpak_commit(
 ) -> io::Result<VerifiedFlatpakCommitSignature> {
     if remote_name.is_empty()
         || remote_name.len() > 128
-        || !remote_name.bytes().all(|byte| {
-            byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-')
-        })
+        || !remote_name
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-'))
         || commit.len() != 64
         || !commit.bytes().all(|byte| byte.is_ascii_hexdigit())
         || !matches!(approved_fingerprint.len(), 40 | 64)
-        || !approved_fingerprint.bytes().all(|byte| byte.is_ascii_hexdigit())
+        || !approved_fingerprint
+            .bytes()
+            .all(|byte| byte.is_ascii_hexdigit())
     {
         return Err(denied("Flatpak OSTree verification input is invalid"));
     }

@@ -18,8 +18,8 @@ use std::{
 };
 
 use nix::{
-    fcntl::{openat, OFlag},
-    sys::stat::{fstat, SFlag},
+    fcntl::{OFlag, openat},
+    sys::stat::{SFlag, fstat},
 };
 
 use super::flatpak_deployment::{FlatpakApplicationMetadata, parse_flatpak_application_metadata};
@@ -58,10 +58,7 @@ fn permission_denied(message: &'static str) -> io::Error {
 fn verify_trusted_directory<Fd: AsFd>(fd: Fd) -> io::Result<()> {
     let stat = fstat(fd).map_err(io::Error::other)?;
     let kind = SFlag::from_bits_truncate(stat.st_mode);
-    if !kind.contains(SFlag::S_IFDIR)
-        || stat.st_uid != 0
-        || stat.st_mode & 0o022 != 0
-    {
+    if !kind.contains(SFlag::S_IFDIR) || stat.st_uid != 0 || stat.st_mode & 0o022 != 0 {
         return Err(permission_denied(
             "Flatpak deployment directory is not a trusted root-owned directory",
         ));
@@ -164,9 +161,7 @@ pub fn pin_system_flatpak_deployment(
 /// Opens the fixed `files` directory relative to the already-open
 /// deployment descriptor. The child must be a real directory, not a symlink,
 /// and must satisfy the same root ownership and mode policy.
-pub fn open_system_flatpak_files_directory(
-    deployment_dir: &OwnedFd,
-) -> io::Result<OwnedFd> {
+pub fn open_system_flatpak_files_directory(deployment_dir: &OwnedFd) -> io::Result<OwnedFd> {
     verify_trusted_directory(deployment_dir)?;
     let files_fd = openat(
         deployment_dir,

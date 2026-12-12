@@ -160,7 +160,6 @@ fn valid_command(value: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'+' | b'-'))
 }
 
-
 /// Signature mechanism accepted from the OSTree verification backend.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FlatpakSignatureMechanism {
@@ -192,11 +191,13 @@ impl VerifiedFlatpakCommitSignature {
             || !commit.bytes().all(|byte| byte.is_ascii_hexdigit())
             || remote_name.is_empty()
             || remote_name.len() > 128
-            || !remote_name.bytes().all(|byte| {
-                byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-')
-            })
+            || !remote_name
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-'))
             || !matches!(signer_fingerprint.len(), 40 | 64)
-            || !signer_fingerprint.bytes().all(|byte| byte.is_ascii_hexdigit())
+            || !signer_fingerprint
+                .bytes()
+                .all(|byte| byte.is_ascii_hexdigit())
         {
             return None;
         }
@@ -416,7 +417,10 @@ impl FlatpakDeploymentResolver {
         source: Box<dyn TrustedFlatpakDeploymentSource>,
         origin_policy: FlatpakOriginPolicy,
     ) -> Self {
-        Self { source, origin_policy }
+        Self {
+            source,
+            origin_policy,
+        }
     }
 
     pub fn resolve(

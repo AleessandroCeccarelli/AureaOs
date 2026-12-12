@@ -26,15 +26,14 @@ pub use audit::{
 
 pub use flatpak_deployment::{
     FlatpakApplicationMetadata, FlatpakDeploymentResolver, FlatpakInstallationScope,
-    FlatpakOriginPolicy, FlatpakSignatureMechanism,
-    FlatpakInstalledApplicationCatalog, TrustedFlatpakDeployment, TrustedFlatpakDeploymentSource,
-    VerifiedFlatpakCommitSignature, VerifiedFlatpakDeployment, parse_flatpak_application_metadata,
+    FlatpakInstalledApplicationCatalog, FlatpakOriginPolicy, FlatpakSignatureMechanism,
+    TrustedFlatpakDeployment, TrustedFlatpakDeploymentSource, VerifiedFlatpakCommitSignature,
+    VerifiedFlatpakDeployment, parse_flatpak_application_metadata,
 };
 
 pub use flatpak_filesystem::{
-    open_system_flatpak_files_directory, pin_system_flatpak_deployment,
-    read_system_flatpak_deployment_metadata,
-    validate_system_flatpak_deployment_directory, SystemFlatpakDeployment,
+    SystemFlatpakDeployment, open_system_flatpak_files_directory, pin_system_flatpak_deployment,
+    read_system_flatpak_deployment_metadata, validate_system_flatpak_deployment_directory,
 };
 
 pub use process_identity::{LinuxProcessIdentityResolver, ProcessIdentityError};
