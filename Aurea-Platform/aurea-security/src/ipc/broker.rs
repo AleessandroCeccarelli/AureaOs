@@ -11,7 +11,7 @@
 
 use std::{io, os::fd::OwnedFd, sync::Arc};
 
-use aurea_desktop_api::security::{ScanRequest, ScanRequestId, ScanResourceBudget};
+use aurea_desktop_api::security::{ScanRequest, ScanRequestId, ScanResourceBudget, ScanTrigger, ScanWorkClass};
 use getrandom::fill;
 
 use crate::{
@@ -33,6 +33,19 @@ impl ShieldBrokerPolicy {
 
     pub const fn budget(self) -> ScanResourceBudget {
         self.budget
+    }
+}
+
+/// Derives scheduling priority from the semantic trigger.
+/// The wire client cannot select or elevate its own work class.
+fn work_class_for_trigger(trigger: ScanTrigger) -> ScanWorkClass {
+    match trigger {
+        ScanTrigger::ExplicitUserRequest => ScanWorkClass::OnDemand,
+        ScanTrigger::IntelligenceGenerationChanged => ScanWorkClass::BackgroundRevalidation,
+        ScanTrigger::FirstExecution
+        | ScanTrigger::ExecutableChanged
+        | ScanTrigger::DownloadCompleted
+        | ScanTrigger::PackageInstalled => ScanWorkClass::PreExecution,
     }
 }
 
@@ -102,7 +115,7 @@ impl ShieldScanBroker {
             request_id,
             command.object,
             command.trigger,
-            command.work_class,
+            work_class_for_trigger(command.trigger),
             self.policy.budget,
         );
         self.coordinator
