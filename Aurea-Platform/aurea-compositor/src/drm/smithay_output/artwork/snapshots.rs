@@ -371,8 +371,10 @@ pub(super) fn snap_assist_thumbnail_frame_snapshot(
     height: u32,
     theme: DesktopTheme,
 ) -> Result<ShmBufferSnapshot, String> {
-    let width = usize::try_from(width).map_err(|_| "Snap Assist frame width is not representable")?;
-    let height = usize::try_from(height).map_err(|_| "Snap Assist frame height is not representable")?;
+    let width =
+        usize::try_from(width).map_err(|_| "Snap Assist frame width is not representable")?;
+    let height =
+        usize::try_from(height).map_err(|_| "Snap Assist frame height is not representable")?;
     if width < 16 || height < 16 || width > 512 || height > 256 {
         return Err("Snap Assist frame dimensions are outside the supported range".to_owned());
     }
@@ -413,7 +415,13 @@ pub(super) fn snap_assist_thumbnail_frame_snapshot(
                 .min(shadow_right - 1 - x)
                 .min(y - shadow_top)
                 .min(shadow_bottom - 1 - y);
-            let alpha = if distance_to_edge <= 1 { 54_u8 } else if distance_to_edge <= 3 { 34_u8 } else { 18_u8 };
+            let alpha = if distance_to_edge <= 1 {
+                54_u8
+            } else if distance_to_edge <= 3 {
+                34_u8
+            } else {
+                18_u8
+            };
             let offset = (y * width + x) * 4;
             pixels[offset..offset + 4].copy_from_slice(&[0, 0, 0, alpha]);
         }
@@ -428,8 +436,20 @@ pub(super) fn snap_assist_thumbnail_frame_snapshot(
     let radius_squared = (radius * radius) as i64;
     for local_y in 0..plate_height {
         for local_x in 0..plate_width {
-            let nearest_x = if local_x < radius { radius } else if local_x >= plate_width - radius { plate_width - radius - 1 } else { local_x };
-            let nearest_y = if local_y < radius { radius } else if local_y >= plate_height - radius { plate_height - radius - 1 } else { local_y };
+            let nearest_x = if local_x < radius {
+                radius
+            } else if local_x >= plate_width - radius {
+                plate_width - radius - 1
+            } else {
+                local_x
+            };
+            let nearest_y = if local_y < radius {
+                radius
+            } else if local_y >= plate_height - radius {
+                plate_height - radius - 1
+            } else {
+                local_y
+            };
             let dx = local_x as i64 - nearest_x as i64;
             let dy = local_y as i64 - nearest_y as i64;
             if dx * dx + dy * dy > radius_squared {
@@ -437,10 +457,25 @@ pub(super) fn snap_assist_thumbnail_frame_snapshot(
             }
             let x = local_x + inset;
             let y = local_y + inset;
-            let edge = local_x < 2 || local_y < 2 || local_x + 2 >= plate_width || local_y + 2 >= plate_height;
+            let edge = local_x < 2
+                || local_y < 2
+                || local_x + 2 >= plate_width
+                || local_y + 2 >= plate_height;
             let top_glint = local_y == 2 && local_x >= radius && local_x + radius < plate_width;
-            let color = if top_glint { highlight } else if edge { border } else { surface };
-            let alpha = if top_glint { 112_u8 } else if edge { 216_u8 } else { 232_u8 };
+            let color = if top_glint {
+                highlight
+            } else if edge {
+                border
+            } else {
+                surface
+            };
+            let alpha = if top_glint {
+                112_u8
+            } else if edge {
+                216_u8
+            } else {
+                232_u8
+            };
             let offset = (y * width + x) * 4;
             pixels[offset..offset + 4].copy_from_slice(&[
                 (u16::from(color[0]) * u16::from(alpha) / 255) as u8,
