@@ -158,21 +158,23 @@ impl SmithayDrmOutput {
             if bounds.width <= 0 || bounds.height <= 0 {
                 continue;
             }
+            let selected = index == presentation.selected_candidate_index;
+            let theme = scene.context_menu_theme();
+            let theme_revision = match theme {
+                DesktopTheme::Light => 1_u64 << 62,
+                DesktopTheme::Dark => 0,
+            };
             let key = DesktopIconTextureKey {
                 asset_id: "system:snap-assist-title",
                 revision: title_revision(title, index)
-                    ^ if index == presentation.selected_candidate_index {
-                        1_u64 << 63
-                    } else {
-                        0
-                    },
+                    ^ theme_revision
+                    ^ if selected { 1_u64 << 63 } else { 0 },
                 pixel_size: 320,
             };
-            let selected = index == presentation.selected_candidate_index;
             if let std::collections::hash_map::Entry::Vacant(entry) =
                 self.desktop_artwork_snapshots.entry(key)
             {
-                entry.insert(Some(snap_assist_title_snapshot(title, selected)?));
+                entry.insert(Some(snap_assist_title_snapshot(title, selected, theme)?));
             }
             let snapshot = self
                 .desktop_artwork_snapshots
