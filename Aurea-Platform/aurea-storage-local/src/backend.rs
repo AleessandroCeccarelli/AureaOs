@@ -11,9 +11,8 @@
 //! stale snapshots before committing.
 
 use aurea_storage::{
-    ArchiveConfig, ArchiveId, Durability, Record, RecordKey, RecordValue,
-    StorageArchive, StorageBackend, StorageError, StorageLimits, StorageResult,
-    StorageWriteTransaction,
+    ArchiveConfig, ArchiveId, Durability, Record, RecordKey, RecordValue, StorageArchive,
+    StorageBackend, StorageError, StorageLimits, StorageResult, StorageWriteTransaction,
 };
 use nix::fcntl::{Flock, FlockArg};
 use sha2::{Digest, Sha256};
@@ -49,8 +48,7 @@ impl LocalStorageBackend {
         if !metadata.is_dir() || metadata.file_type().is_symlink() {
             return Err(StorageError::PermissionDenied);
         }
-        fs::set_permissions(root.as_ref(), fs::Permissions::from_mode(0o700))
-            .map_err(map_io)?;
+        fs::set_permissions(root.as_ref(), fs::Permissions::from_mode(0o700)).map_err(map_io)?;
         let metadata = fs::symlink_metadata(root.as_ref()).map_err(map_io)?;
         if !metadata.is_dir()
             || metadata.file_type().is_symlink()
@@ -85,8 +83,7 @@ impl StorageBackend for LocalStorageBackend {
         if !metadata.is_dir() || metadata.file_type().is_symlink() {
             return Err(StorageError::PermissionDenied);
         }
-        fs::set_permissions(&directory, fs::Permissions::from_mode(0o700))
-            .map_err(map_io)?;
+        fs::set_permissions(&directory, fs::Permissions::from_mode(0o700)).map_err(map_io)?;
         let metadata = fs::symlink_metadata(&directory).map_err(map_io)?;
         if !metadata.is_dir()
             || metadata.file_type().is_symlink()
@@ -149,8 +146,7 @@ impl LocalArchive {
             return Err(StorageError::PermissionDenied);
         }
 
-        Flock::lock(file, FlockArg::LockExclusive)
-            .map_err(|(_, error)| map_errno(error))
+        Flock::lock(file, FlockArg::LockExclusive).map_err(|(_, error)| map_errno(error))
     }
 
     fn load_snapshot(&self) -> StorageResult<BTreeMap<Vec<u8>, Vec<u8>>> {
@@ -168,8 +164,8 @@ impl LocalArchive {
             return Err(StorageError::ArchiveLimitExceeded);
         }
 
-        let capacity = usize::try_from(metadata.len())
-            .map_err(|_| StorageError::ArchiveLimitExceeded)?;
+        let capacity =
+            usize::try_from(metadata.len()).map_err(|_| StorageError::ArchiveLimitExceeded)?;
         let mut bytes = Vec::with_capacity(capacity);
         file.read_to_end(&mut bytes).map_err(map_io)?;
         if bytes.len() as u64 > self.config.limits.maximum_archive_bytes {
@@ -179,22 +175,13 @@ impl LocalArchive {
         decode_snapshot(&bytes, self.config.schema_version, self.config.limits)
     }
 
-    fn write_snapshot(
-        &self,
-        records: &BTreeMap<Vec<u8>, Vec<u8>>,
-    ) -> StorageResult<()> {
-        let bytes = encode_snapshot(
-            records,
-            self.config.schema_version,
-            self.config.limits,
-        )?;
+    fn write_snapshot(&self, records: &BTreeMap<Vec<u8>, Vec<u8>>) -> StorageResult<()> {
+        let bytes = encode_snapshot(records, self.config.schema_version, self.config.limits)?;
 
         let sequence = TEMP_SEQUENCE.fetch_add(1, Ordering::Relaxed);
-        let temporary = self.directory.join(format!(
-            ".archive-{}-{}.tmp",
-            std::process::id(),
-            sequence
-        ));
+        let temporary =
+            self.directory
+                .join(format!(".archive-{}-{}.tmp", std::process::id(), sequence));
 
         let result = (|| {
             let mut file = OpenOptions::new()
@@ -238,12 +225,7 @@ impl StorageArchive for LocalArchive {
         let records = self.load_snapshot()?;
         records
             .get(key.as_bytes())
-            .map(|value| {
-                RecordValue::new(
-                    value.clone(),
-                    self.config.limits.maximum_record_bytes,
-                )
-            })
+            .map(|value| RecordValue::new(value.clone(), self.config.limits.maximum_record_bytes))
             .transpose()
     }
 
@@ -372,8 +354,7 @@ fn encode_snapshot(
     limits: StorageLimits,
 ) -> StorageResult<Vec<u8>> {
     validate_archive_size(records, limits)?;
-    let count = u32::try_from(records.len())
-        .map_err(|_| StorageError::ArchiveLimitExceeded)?;
+    let count = u32::try_from(records.len()).map_err(|_| StorageError::ArchiveLimitExceeded)?;
 
     let mut bytes = Vec::new();
     bytes.extend_from_slice(MAGIC);
@@ -382,10 +363,9 @@ fn encode_snapshot(
     bytes.extend_from_slice(&count.to_le_bytes());
 
     for (key, value) in records {
-        let key_length = u32::try_from(key.len())
-            .map_err(|_| StorageError::InvalidRecordKey)?;
-        let value_length = u64::try_from(value.len())
-            .map_err(|_| StorageError::RecordTooLarge {
+        let key_length = u32::try_from(key.len()).map_err(|_| StorageError::InvalidRecordKey)?;
+        let value_length =
+            u64::try_from(value.len()).map_err(|_| StorageError::RecordTooLarge {
                 maximum_bytes: limits.maximum_record_bytes,
             })?;
         bytes.extend_from_slice(&key_length.to_le_bytes());
@@ -444,9 +424,13 @@ fn decode_snapshot(
     let mut records = BTreeMap::new();
     for _ in 0..count {
         let key_length = read_u32(content, offset)? as usize;
-        offset = offset.checked_add(4).ok_or(StorageError::IntegrityFailure)?;
+        offset = offset
+            .checked_add(4)
+            .ok_or(StorageError::IntegrityFailure)?;
         let value_length = read_u64(content, offset)?;
-        offset = offset.checked_add(8).ok_or(StorageError::IntegrityFailure)?;
+        offset = offset
+            .checked_add(8)
+            .ok_or(StorageError::IntegrityFailure)?;
 
         if key_length == 0
             || key_length > MAX_KEY_BYTES
@@ -454,11 +438,13 @@ fn decode_snapshot(
         {
             return Err(StorageError::IntegrityFailure);
         }
-        let value_length = usize::try_from(value_length)
-            .map_err(|_| StorageError::IntegrityFailure)?;
-        let key_end = offset.checked_add(key_length)
+        let value_length =
+            usize::try_from(value_length).map_err(|_| StorageError::IntegrityFailure)?;
+        let key_end = offset
+            .checked_add(key_length)
             .ok_or(StorageError::IntegrityFailure)?;
-        let value_end = key_end.checked_add(value_length)
+        let value_end = key_end
+            .checked_add(value_length)
             .ok_or(StorageError::IntegrityFailure)?;
         if value_end > content.len() {
             return Err(StorageError::IntegrityFailure);
@@ -506,18 +492,30 @@ fn validate_archive_size(
 }
 
 fn read_u32(bytes: &[u8], offset: usize) -> StorageResult<u32> {
-    let end = offset.checked_add(4).ok_or(StorageError::IntegrityFailure)?;
-    let slice = bytes.get(offset..end).ok_or(StorageError::IntegrityFailure)?;
+    let end = offset
+        .checked_add(4)
+        .ok_or(StorageError::IntegrityFailure)?;
+    let slice = bytes
+        .get(offset..end)
+        .ok_or(StorageError::IntegrityFailure)?;
     Ok(u32::from_le_bytes(
-        slice.try_into().map_err(|_| StorageError::IntegrityFailure)?,
+        slice
+            .try_into()
+            .map_err(|_| StorageError::IntegrityFailure)?,
     ))
 }
 
 fn read_u64(bytes: &[u8], offset: usize) -> StorageResult<u64> {
-    let end = offset.checked_add(8).ok_or(StorageError::IntegrityFailure)?;
-    let slice = bytes.get(offset..end).ok_or(StorageError::IntegrityFailure)?;
+    let end = offset
+        .checked_add(8)
+        .ok_or(StorageError::IntegrityFailure)?;
+    let slice = bytes
+        .get(offset..end)
+        .ok_or(StorageError::IntegrityFailure)?;
     Ok(u64::from_le_bytes(
-        slice.try_into().map_err(|_| StorageError::IntegrityFailure)?,
+        slice
+            .try_into()
+            .map_err(|_| StorageError::IntegrityFailure)?,
     ))
 }
 
