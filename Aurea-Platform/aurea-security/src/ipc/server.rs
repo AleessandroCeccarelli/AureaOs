@@ -184,6 +184,12 @@ fn handle_authenticated_connection(
                         write_response(&mut stream, RESPONSE_REJECTED, &[])?;
                         continue;
                     }
+                    // Reject unauthorized peers before accepting SCM_RIGHTS data
+                    // or allocating an entry in the object registry.
+                    if broker.authorize_peer(peer).is_err() {
+                        write_response(&mut stream, RESPONSE_REJECTED, &[])?;
+                        return Ok(());
+                    }
                     let descriptor = match receive_descriptor(stream.as_raw_fd()) {
                         Ok(descriptor) => descriptor,
                         Err(_) => {
