@@ -384,9 +384,7 @@ impl AureaCompositor {
             .collect();
         let candidate_surfaces: Vec<_> = visible
             .iter()
-            .map(|(surface, bounds)| {
-                (snap_assist_candidate_id(surface), surface.clone(), *bounds)
-            })
+            .map(|(surface, bounds)| (snap_assist_candidate_id(surface), surface.clone(), *bounds))
             .collect();
 
         if !visible
