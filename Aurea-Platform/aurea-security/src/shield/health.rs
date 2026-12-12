@@ -84,9 +84,8 @@ impl ShieldDependencyHealthMonitor {
         if previous == Some(current) {
             return Ok(());
         }
-        *slot = Some(current);
-
         if current == ShieldDependencyHealth::Healthy && previous.is_none() {
+            *slot = Some(current);
             return Ok(());
         }
 
@@ -94,9 +93,12 @@ impl ShieldDependencyHealthMonitor {
             .recorder
             .record_dependency_transition(dependency, previous, current)
         {
+            // Keep the last successfully journaled state so the next trusted
+            // observation can retry this transition instead of losing it.
             self.audit_recording_healthy.store(false, Ordering::Release);
             return Err(error);
         }
+        *slot = Some(current);
         Ok(())
     }
 
