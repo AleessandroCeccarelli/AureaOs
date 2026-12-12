@@ -225,9 +225,10 @@ impl ShieldRuntime for SystemdShieldRuntime {
         }
 
         // Do not stop a scanner that was already active before Shield used it.
-        if self.started_by_shield.swap(false, Ordering::AcqRel) {
+        if self.started_by_shield.load(Ordering::Acquire) {
             self.stop_and_verify(CLAMD_UNIT)
                 .map_err(|_| ShieldProtectionDegradation::ShutdownIncomplete)?;
+            self.started_by_shield.store(false, Ordering::Release);
         }
 
         Ok(())
