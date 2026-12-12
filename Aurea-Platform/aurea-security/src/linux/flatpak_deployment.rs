@@ -445,15 +445,31 @@ impl FlatpakDeploymentResolver {
                 "invalid process mountinfo snapshot",
             )
         })?;
-        let app_mount = mounts
+        let mut app_mounts = mounts
             .iter()
-            .find(|mount| mount.mount_point == Path::new("/app"))
-            .ok_or_else(|| {
-                std::io::Error::new(
-                    std::io::ErrorKind::PermissionDenied,
-                    "Flatpak /app mount is unavailable",
-                )
-            })?;
+            .filter(|mount| mount.mount_point == Path::new("/app"));
+        let app_mount = app_mounts.next().ok_or_else(|| {
+            std::io::Error::new(
+                std::io::ErrorKind::PermissionDenied,
+                "Flatpak /app mount is unavailable",
+            )
+        })?;
+        if app_mounts.next().is_some() {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::PermissionDenied,
+                "ambiguous stacked Flatpak /app mounts",
+            ));
+        }
+        if app_mount.mount_id == 0
+            || app_mount.parent_id == 0
+            || app_mount.filesystem_type.is_empty()
+            || app_mount.mount_source.is_empty()
+        {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::PermissionDenied,
+                "Flatpak /app mount identity is incomplete",
+            ));
+        }
 
         let mut verified_matches = Vec::new();
         for deployment in &deployments {
