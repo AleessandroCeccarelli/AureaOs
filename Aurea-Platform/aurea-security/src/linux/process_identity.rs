@@ -198,7 +198,7 @@ impl fmt::Display for ProcessIdentityError {
                 formatter.write_str("process exited or PID identity changed during resolution")
             }
             Self::AuditIdentityMismatch => formatter.write_str(
-                "Audit-reported effective UID/GID does not match the live process identity",
+                "Audit-reported real/effective UID/GID does not match the stable procfs process snapshot",
             ),
         }
     }
