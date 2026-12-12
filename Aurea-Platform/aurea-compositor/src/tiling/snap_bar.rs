@@ -9,6 +9,7 @@
 //! pointer hit testing, keeping visual selection aligned with interaction.
 
 use super::{TileRect, snap_layout::SnapLayoutPreset};
+use aurea_human_interfaces::localization::SettingsText;
 
 /// One selectable layout card in the Snap Bar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -18,39 +19,29 @@ pub struct SnapBarCard {
 }
 
 impl SnapBarCard {
-    /// Short Italian label intended for the visible card caption.
-    ///
-    /// Keep these labels compact: the Snap Bar is a transient placement aid,
-    /// not a settings panel, and the miniature diagram remains the primary cue.
-    pub const fn label(self) -> &'static str {
+    /// Stable localization key for the compact label shown on the card.
+    pub const fn label_text(self) -> SettingsText {
         match self.preset {
-            SnapLayoutPreset::TwoColumns => "50 / 50",
-            SnapLayoutPreset::TwoColumnsPrimary => "2/3 + 1/3",
-            SnapLayoutPreset::ThreeColumns => "3 colonne",
-            SnapLayoutPreset::ThreeAreas => "1 + 2",
-            SnapLayoutPreset::FourAreas => "4 aree",
-            SnapLayoutPreset::ThreeColumnsPrimary => "1/4 · 1/2 · 1/4",
+            SnapLayoutPreset::TwoColumns => SettingsText::SnapLayoutTwoColumns,
+            SnapLayoutPreset::TwoColumnsPrimary => SettingsText::SnapLayoutTwoColumnsPrimary,
+            SnapLayoutPreset::ThreeColumns => SettingsText::SnapLayoutThreeColumns,
+            SnapLayoutPreset::ThreeAreas => SettingsText::SnapLayoutThreeAreas,
+            SnapLayoutPreset::FourAreas => SettingsText::SnapLayoutFourAreas,
+            SnapLayoutPreset::ThreeColumnsPrimary => SettingsText::SnapLayoutThreeColumnsPrimary,
         }
     }
 
-    /// Full Italian name for accessibility and future keyboard help.
-    pub const fn accessible_name(self) -> &'static str {
+    /// Stable localization key for assistive technology and keyboard help.
+    pub const fn accessible_name_text(self) -> SettingsText {
         match self.preset {
-            SnapLayoutPreset::TwoColumns => "Due colonne uguali",
-            SnapLayoutPreset::TwoColumnsPrimary => {
-                "Due colonne con area principale più ampia"
-            }
-            SnapLayoutPreset::ThreeColumns => "Tre colonne uguali",
-            SnapLayoutPreset::ThreeAreas => {
-                "Area principale a sinistra e due aree sovrapposte a destra"
-            }
-            SnapLayoutPreset::FourAreas => "Quattro aree uguali",
-            SnapLayoutPreset::ThreeColumnsPrimary => {
-                "Tre colonne con area centrale più ampia"
-            }
+            SnapLayoutPreset::TwoColumns => SettingsText::SnapLayoutTwoColumnsDescription,
+            SnapLayoutPreset::TwoColumnsPrimary => SettingsText::SnapLayoutTwoColumnsPrimaryDescription,
+            SnapLayoutPreset::ThreeColumns => SettingsText::SnapLayoutThreeColumnsDescription,
+            SnapLayoutPreset::ThreeAreas => SettingsText::SnapLayoutThreeAreasDescription,
+            SnapLayoutPreset::FourAreas => SettingsText::SnapLayoutFourAreasDescription,
+            SnapLayoutPreset::ThreeColumnsPrimary => SettingsText::SnapLayoutThreeColumnsPrimaryDescription,
         }
     }
-}
 
 /// Output-local Snap Bar placement and its selectable cards.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -195,29 +186,51 @@ mod tests {
     }
 
     #[test]
-    fn cards_expose_compact_italian_labels_and_accessible_names() {
+    fn cards_expose_stable_localization_keys_for_labels_and_accessibility() {
+        use aurea_human_interfaces::localization::Locale;
+
         let bar = SnapBarLayout::centered_at_top(output(), 24, 12).unwrap();
-        let labels: Vec<_> = bar.cards.iter().map(|card| card.label()).collect();
+        let labels: Vec<_> = bar.cards.iter().map(|card| card.label_text()).collect();
         let accessible: Vec<_> = bar
             .cards
             .iter()
-            .map(|card| card.accessible_name())
+            .map(|card| card.accessible_name_text())
             .collect();
 
         assert_eq!(
             labels,
             [
-                "50 / 50",
-                "2/3 + 1/3",
-                "3 colonne",
-                "1 + 2",
-                "4 aree",
-                "1/4 · 1/2 · 1/4",
+                SettingsText::SnapLayoutTwoColumns,
+                SettingsText::SnapLayoutTwoColumnsPrimary,
+                SettingsText::SnapLayoutThreeColumns,
+                SettingsText::SnapLayoutThreeAreas,
+                SettingsText::SnapLayoutFourAreas,
+                SettingsText::SnapLayoutThreeColumnsPrimary,
             ]
         );
-        assert_eq!(accessible.len(), 6);
-        assert!(accessible.iter().all(|name| !name.is_empty()));
-        assert_ne!(labels[0], accessible[0]);
+        assert_eq!(
+            accessible,
+            [
+                SettingsText::SnapLayoutTwoColumnsDescription,
+                SettingsText::SnapLayoutTwoColumnsPrimaryDescription,
+                SettingsText::SnapLayoutThreeColumnsDescription,
+                SettingsText::SnapLayoutThreeAreasDescription,
+                SettingsText::SnapLayoutFourAreasDescription,
+                SettingsText::SnapLayoutThreeColumnsPrimaryDescription,
+            ]
+        );
+        for locale in Locale::SUPPORTED {
+            assert!(labels.iter().all(|message| !message.resolve(locale).is_empty()));
+            assert!(accessible.iter().all(|message| !message.resolve(locale).is_empty()));
+        }
+        assert_eq!(
+            SettingsText::SnapLayoutThreeColumns.resolve(Locale::EnglishUnitedStates),
+            "3 columns"
+        );
+        assert_eq!(
+            SettingsText::SnapLayoutThreeColumns.resolve(Locale::Italian),
+            "3 colonne"
+        );
     }
 
     #[test]
