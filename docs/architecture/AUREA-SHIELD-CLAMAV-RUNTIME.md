@@ -3,7 +3,7 @@
 # Aurea Shield — ClamAV runtime integration
 
 - Status (2026-12-12): Fedora 45 packaged ClamAV 1.4.7 is the selected host engine. The private ClamAV 1.5.5 RPM and its private services are retired from the deployment path. The Rust ClamD adapter now uses bounded INSTREAM and is committed on `main` (`f0914ba88`). The adapter streams at most 100 MiB in 64 KiB chunks, applies request I/O and wall-time budgets, supports cooperative cancellation, uses positioned reads so the broker descriptor offset is unchanged, and rejects detected metadata changes. It connects only to `/run/clamd.scan/clamd.sock`; it never sends a filesystem path. The native systemd D-Bus adapter targets Fedora's `clamd@scan.service`, treats FreshClam as independently managed, and only stops ClamD when Shield itself started it. It requires a successful PING before scan admission resumes. The bounded scan coordinator, object registry, broker wire protocol and facade are implemented. Remaining gates include provisioning and validating `/etc/clamd.d/scan.conf`, granting the future broker service access through `virusgroup`, the broker daemon/composition root, production capability/consent authorization, and physical Fedora runtime verification. SCM_RIGHTS remains part of application-to-broker descriptor registration; it is no longer used for broker-to-ClamD transport.
-- Date: 2026-12-11.
+- Date: 2026-12-12.
 - Platform target: AureaOS Roma, Fedora Linux 45.
 - Engine: Fedora-packaged ClamAV 1.4.7; AureaOS does not replace Fedora binaries or libraries.
 - Parent: [Aurea Shield — Active Defense](AUREA-SHIELD-ACTIVE-DEFENSE.md).
@@ -196,27 +196,26 @@ grant itself PreExecution priority. A concrete execution-intent event source
 and its integration into the service composition remain release gates.
 ## 9. Implementation gates
 
-1. Build and inspect RPM Release 9 with the service units included.
-2. Validate actual FreshClam file creation and atomic replacement permissions under the intended UMask; adjust with a safe post-update ownership/permission strategy if necessary.
-3. Verify ClamD local socket ownership and access from the broker identity only.
-4. Complete ELF RUNPATH and shared-library-closure inspection.
-5. Verify the unit directives and sandbox compatibility on Fedora 45.
-6. Add SELinux policy/labels and connect unit activation to AureaOS lifecycle control.
-7. Complete the persistent broker daemon and systemd service; integrate AureaOS application identity, capabilities and consent into `ScanAuthorizer`.
-8. Add structured audit records and connect scheduling decisions to the platform's request policy. Weighted priority scheduling, per-class round-robin process fairness, an eight-request per-process in-flight ceiling and a 64-object per-process registration ceiling are implemented; validate their behavior under load before release.
-9. Harden connection establishment with a deadline and enforce a bounded connection-establishment deadline.
-10. Provision Fedora's `clamd@scan.service` profile without overwriting administrator configuration; verify socket ownership/mode and broker group access, then exercise INSTREAM, cancellation and backpressure on Fedora 45 hardware.
-11. Only then enable services in the KIWI image profile.
+1. Define and implement safe, idempotent provisioning for `/etc/clamd.d/scan.conf`; preserve administrator directives and refuse conflicting active values.
+2. Verify ClamD socket ownership/mode (`clamscan:virusgroup`, `0660`) on Fedora 45.
+3. Complete the persistent broker daemon and service composition; provision a dedicated non-login service identity and private broker runtime directory.
+4. Add `SupplementaryGroups=virusgroup` to the broker service and verify that only the broker can connect to ClamD.
+5. Integrate AureaOS application identity, capabilities and consent into `ScanAuthorizer`; remove the development UID allow-list from production composition.
+6. Add structured audit records and connect scheduling decisions to platform request policy. Weighted priority scheduling, per-class round-robin process fairness, an eight-request per-process in-flight ceiling and a 64-object per-process registration ceiling are implemented; validate under load before release.
+7. Harden Unix socket connection establishment with an explicit deadline.
+8. Verify Fedora ClamD startup, PING, INSTREAM, cancellation and backpressure on physical Fedora 45 hardware.
+9. Add the required SELinux policy/labels and verify systemd sandbox compatibility.
+10. Only after these gates pass, enable the scanner through the AureaOS image/service policy. FreshClam remains separately controlled by Fedora.
 
 
-The service units are packaged but not enabled, no RPM has been installed on the host, and no production scanning/update path is claimed to exist.
+The former AureaOS-owned ClamD/FreshClam units and private RPM are retired. Fedora's packages are installed on the development host, but the scanner configuration is not yet provisioned for Aurea Shield and the broker daemon/service composition is incomplete. No production scanning/update path is claimed to exist.
 
 
 ## 11. Private broker socket transport
 
 The trusted IPC transport is implemented in `Aurea-Platform/aurea-security/src/ipc/server.rs`.
 
-- The broker binds a Unix stream socket and sets its mode to `0660`; the parent runtime directory is expected to be pre-created by systemd-tmpfiles with the restricted `_aurea-shield-ipc` group.
+- The broker binds a Unix stream socket and sets its mode to `0660`. Its future systemd service must create and own a dedicated private runtime directory with explicit group/traversal policy; the retired private-RPM `_aurea-shield-ipc` identity must not be assumed to exist.
 - Every accepted connection obtains PID, UID and GID from kernel `SO_PEERCRED`. No identity field exists in the wire protocol.
 - The server caps concurrent connection workers at 32 and applies bounded read/write timeouts.
 - Registration frames carry no pathname or payload. The client transfers exactly one already-open descriptor using `SCM_RIGHTS`, preceded by a dedicated marker byte. The server rejects truncated ancillary data and closes every received descriptor on malformed frames.
