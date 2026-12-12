@@ -106,9 +106,17 @@ def apply_missing(text: str, missing: list[str]) -> None:
     new_text = text.rstrip("\n") + "\n" + "\n".join(additions) + "\n"
 
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    backup = CONFIG.with_name(f"{CONFIG.name}.aurea-shield-{stamp}.bak")
+    backup = CONFIG.with_name(f"{CONFIG.name}.aurea-shield-{stamp}-{os.getpid()}.bak")
     try:
-        shutil.copy2(CONFIG, backup, follow_symlinks=False)
+        current_text = CONFIG.read_text(encoding="utf-8")
+        if current_text != text:
+            raise ConfigError("Il profilo è cambiato durante la verifica; nessuna modifica applicata. Ripetere --check.")
+        with backup.open("xb") as backup_stream:
+            with CONFIG.open("rb") as source_stream:
+                shutil.copyfileobj(source_stream, backup_stream)
+            backup_stream.flush()
+            os.fsync(backup_stream.fileno())
+        shutil.copystat(CONFIG, backup, follow_symlinks=False)
         os.chown(backup, info.st_uid, info.st_gid, follow_symlinks=False)
 
         fd, temp_name = tempfile.mkstemp(prefix=".scan.conf.aurea-shield.", dir=CONFIG.parent)
@@ -156,7 +164,7 @@ def main() -> int:
             print("Dopo aver esaminato il profilo, applicare con --apply.")
             return 2
         apply_missing(text, missing)
-        final_text, _, final_result = inspect_config()
+        _, _, final_result = inspect_config()
         if final_result:
             raise ConfigError("Verifica successiva fallita: " + "; ".join(final_result))
         print("OK: profilo aggiornato e verificato. ClamD non è stato avviato né abilitato.")
