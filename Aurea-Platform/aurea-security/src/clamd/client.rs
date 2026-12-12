@@ -241,6 +241,15 @@ impl ClamdClient {
                 },
             ));
         }
+        let initial_identity = (
+            metadata.st_dev,
+            metadata.st_ino,
+            metadata.st_size,
+            metadata.st_mtime,
+            metadata.st_mtime_nsec,
+            metadata.st_ctime,
+            metadata.st_ctime_nsec,
+        );
 
         if cancelled.load(Ordering::Acquire) {
             return Ok(incomplete_result(request, ScanIncompleteReason::Cancelled));
@@ -300,6 +309,26 @@ impl ClamdClient {
             },
             Err(error) => return Err(error),
         };
+
+        // A descriptor pins the inode, but another writer may still mutate
+        // its contents while ClamD is reading it. Never report a clean result
+        // if the file metadata changed across the scan window.
+        let final_metadata = fstat(file).map_err(ClamdClientError::Metadata)?;
+        let final_identity = (
+            final_metadata.st_dev,
+            final_metadata.st_ino,
+            final_metadata.st_size,
+            final_metadata.st_mtime,
+            final_metadata.st_mtime_nsec,
+            final_metadata.st_ctime,
+            final_metadata.st_ctime_nsec,
+        );
+        if final_identity != initial_identity {
+            return Ok(incomplete_result(
+                request,
+                ScanIncompleteReason::ObjectChangedDuringScan,
+            ));
+        }
 
         Ok(ScanResult::new(request.request_id(), verdict))
     }
