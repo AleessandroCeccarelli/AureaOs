@@ -14,7 +14,7 @@ use crate::tiling::{
     TileRect,
     snap_assist::{
         CANDIDATE_THUMBNAIL_MAX_HEIGHT, CANDIDATE_THUMBNAIL_MAX_WIDTH, CANDIDATE_TITLE_HEIGHT,
-        CANDIDATE_TITLE_MAX_WIDTH,
+        CANDIDATE_TITLE_MAX_WIDTH, candidate_card_layout,
     },
     snap_assist::{SnapAssistOffer, SnapAssistSelection, SnapAssistWindow},
     snap_layout::SnapLayoutPreset,
@@ -78,11 +78,11 @@ impl SnapAssistSession {
         // full window bounds often overlap the free snap zones; treating the
         // entire surface as a hit target makes those zones impossible to pick.
         // Match the title strip and thumbnail rendered by desktop_overlays.rs.
-        if let Some((index, _)) = self
-            .candidates
+        let card_bounds = candidate_card_layout(self.output, self.offer.windows.len());
+        if let Some((index, _)) = card_bounds
             .iter()
             .enumerate()
-            .find(|(_, (_, _, bounds))| candidate_card_contains(*bounds, x, y))
+            .find(|(_, bounds)| candidate_card_contains(**bounds, x, y))
         {
             self.selection.select_window(index, &self.offer);
             return Some(true);
@@ -154,17 +154,7 @@ impl SnapAssistSession {
                     .map(|(_, surface, _)| snap_assist_candidate_id(surface))
             })
             .collect();
-        let candidate_bounds = self
-            .offer
-            .windows
-            .iter()
-            .filter_map(|id| {
-                self.candidates
-                    .iter()
-                    .find(|(candidate_id, _, _)| candidate_id == id)
-                    .map(|(_, _, bounds)| *bounds)
-            })
-            .collect();
+        let candidate_bounds = candidate_card_layout(self.output, self.offer.windows.len());
         Some(crate::render::SnapAssistPresentation {
             output: self.output,
             zones: self.offer.zones.clone(),
