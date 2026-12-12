@@ -260,6 +260,25 @@ pub(super) fn snap_assist_title_snapshot(
             ]);
         }
     }
+    // A compact Fluent selection marker makes keyboard/pointer focus
+    // recognizable without relying on the background color alone.
+    let text_left = if selected {
+        let center = (10_i32, 18_i32);
+        for y in 13..23 {
+            for x in 5..15 {
+                let dx = x - center.0;
+                let dy = y - center.1;
+                if dx * dx + dy * dy <= 25 {
+                    let offset = (y as usize * WIDTH + x as usize) * 4;
+                    pixels[offset..offset + 4]
+                        .copy_from_slice(&[232, 244, 255, 255]);
+                }
+            }
+        }
+        22
+    } else {
+        12
+    };
     let label = if title.chars().count() > 38 {
         let shortened = title.chars().take(35).collect::<String>();
         format!("{shortened}…")
@@ -271,7 +290,7 @@ pub(super) fn snap_assist_title_snapshot(
         WIDTH,
         HEIGHT,
         &label,
-        12,
+        text_left,
         23,
         12.0,
         [248, 250, 252],
