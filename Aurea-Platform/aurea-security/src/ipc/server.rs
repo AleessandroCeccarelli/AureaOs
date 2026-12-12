@@ -19,9 +19,11 @@ use std::{
             net::{UnixListener, UnixStream},
         },
     },
+    net::Shutdown,
     path::{Path, PathBuf},
+    collections::HashMap,
     sync::{
-        Arc,
+        Arc, Mutex,
         atomic::{AtomicBool, AtomicUsize, Ordering},
     },
     thread,
@@ -43,6 +45,7 @@ use super::{
 };
 
 const MAX_CONNECTIONS: usize = 32;
+const SHUTDOWN_DRAIN_TIMEOUT: Duration = Duration::from_secs(10);
 const SOCKET_READ_TIMEOUT: Duration = Duration::from_secs(10);
 const SOCKET_WRITE_TIMEOUT: Duration = Duration::from_secs(10);
 const DESCRIPTOR_MARKER: u8 = 0xD1;
@@ -56,6 +59,8 @@ pub struct ShieldIpcServer {
     socket_path: PathBuf,
     broker: Arc<ShieldScanBroker>,
     active_connections: Arc<AtomicUsize>,
+    next_connection_id: AtomicUsize,
+    active_streams: Arc<Mutex<HashMap<usize, UnixStream>>>,
 }
 
 impl ShieldIpcServer {
@@ -75,6 +80,8 @@ impl ShieldIpcServer {
             socket_path: path.to_path_buf(),
             broker,
             active_connections: Arc::new(AtomicUsize::new(0)),
+            next_connection_id: AtomicUsize::new(1),
+            active_streams: Arc::new(Mutex::new(HashMap::new())),
         })
     }
 
@@ -97,13 +104,28 @@ impl ShieldIpcServer {
                     }
                     let broker = Arc::clone(&self.broker);
                     let active = Arc::clone(&self.active_connections);
+                    let streams = Arc::clone(&self.active_streams);
+                    let connection_id = self.next_connection_id.fetch_add(1, Ordering::Relaxed);
+                    let shutdown_stream = stream.try_clone()?;
+                    streams
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner)
+                        .insert(connection_id, shutdown_stream);
                     if let Err(error) = thread::Builder::new()
                         .name("aurea-shield-ipc-client".to_owned())
                         .spawn(move || {
-                            let _guard = ConnectionGuard(active);
+                            let _guard = ConnectionGuard {
+                                active,
+                                streams,
+                                connection_id,
+                            };
                             let _ = handle_connection(stream, broker);
                         })
                     {
+                        self.active_streams
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner)
+                            .remove(&connection_id);
                         self.active_connections.fetch_sub(1, Ordering::AcqRel);
                         return Err(error);
                     }
@@ -115,6 +137,29 @@ impl ShieldIpcServer {
                 Err(error) => return Err(error),
             }
         }
+
+        // Interrupt every active connection so blocked reads and scans can
+        // observe shutdown, revoke their session handles and exit.
+        {
+            let streams = self
+                .active_streams
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            for stream in streams.values() {
+                let _ = stream.shutdown(Shutdown::Both);
+            }
+        }
+
+        let deadline = std::time::Instant::now() + SHUTDOWN_DRAIN_TIMEOUT;
+        while self.active_connections.load(Ordering::Acquire) != 0 {
+            if std::time::Instant::now() >= deadline {
+                return Err(io::Error::new(
+                    io::ErrorKind::TimedOut,
+                    "Shield IPC connections did not stop before the shutdown deadline",
+                ));
+            }
+            thread::sleep(Duration::from_millis(25));
+        }
         Ok(())
     }
 }
@@ -125,11 +170,19 @@ impl Drop for ShieldIpcServer {
     }
 }
 
-struct ConnectionGuard(Arc<AtomicUsize>);
+struct ConnectionGuard {
+    active: Arc<AtomicUsize>,
+    streams: Arc<Mutex<HashMap<usize, UnixStream>>>,
+    connection_id: usize,
+}
 
 impl Drop for ConnectionGuard {
     fn drop(&mut self) {
-        self.0.fetch_sub(1, Ordering::AcqRel);
+        self.streams
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .remove(&self.connection_id);
+        self.active.fetch_sub(1, Ordering::AcqRel);
     }
 }
 
