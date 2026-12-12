@@ -6,8 +6,10 @@
 //! Private local IPC boundary for Aurea Shield.
 
 mod broker;
+mod client;
 mod protocol;
 mod server;
 
 pub use broker::{ShieldBrokerError, ShieldBrokerPolicy, ShieldScanBroker};
+pub use client::ShieldIpcClient;
 pub use server::ShieldIpcServer;
