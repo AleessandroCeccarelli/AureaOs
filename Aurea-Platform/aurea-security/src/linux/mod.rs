@@ -6,6 +6,7 @@
 //! Read-only adapters over Linux kernel interfaces.
 
 mod audit;
+mod flatpak_deployment;
 mod installed_application;
 mod logind_session;
 mod process_identity;
@@ -19,6 +20,12 @@ pub use audit::{
     LinuxAuditIngestor, LinuxAuditIngestorError, LinuxAuditSource, LinuxAuditSourceError,
     MAX_AUDIT_DATAGRAM_BYTES, MAX_AUDIT_RECORD_BYTES, MAX_PENDING_AUDIT_RECORDS,
     MAX_RECORDS_PER_AUDIT_EVENT, parse_audit_datagram, parse_numeric_fields, resolve_event_subject,
+};
+
+pub use flatpak_deployment::{
+    FlatpakApplicationMetadata, FlatpakDeploymentResolver, FlatpakInstallationScope,
+    TrustedFlatpakDeployment, TrustedFlatpakDeploymentSource, VerifiedFlatpakDeployment,
+    parse_flatpak_application_metadata, resolve_flatpak_application, verify_flatpak_deployment,
 };
 
 pub use process_identity::{LinuxProcessIdentityResolver, ProcessIdentityError};
