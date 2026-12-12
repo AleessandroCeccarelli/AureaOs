@@ -252,10 +252,17 @@ pub(super) fn snap_assist_title_snapshot(
                 fill_alpha
             };
             let offset = (y * WIDTH + x) * 4;
+            // A restrained vertical tint gives the title plate a little
+            // material depth while keeping selected and idle states calm.
+            let highlight = if selected { 12_i16 } else { 7_i16 };
+            let shade = highlight * (HEIGHT.saturating_sub(y) as i16) / HEIGHT as i16;
+            let color = background.map(|channel| {
+                (i16::from(channel) + shade).clamp(0, 255) as u8
+            });
             pixels[offset..offset + 4].copy_from_slice(&[
-                background[0],
-                background[1],
-                background[2],
+                color[0],
+                color[1],
+                color[2],
                 alpha,
             ]);
         }
