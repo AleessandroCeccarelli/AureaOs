@@ -20,7 +20,6 @@ use nix::{
     sys::stat::{Mode, SFlag, fstat},
 };
 
-const SYSTEM_FLATPAK_ROOT: &str = "/var/lib/flatpak";
 const APP_DIRECTORY: &str = "app";
 
 /// Descriptor-anchored root of the system Flatpak application tree.
@@ -71,9 +70,32 @@ fn valid_component(value: &str, max_bytes: usize) -> bool {
 
 /// Opens /var/lib/flatpak/app without following a symlink at any level.
 pub fn open_system_flatpak_installation() -> io::Result<SystemFlatpakInstallation> {
-    let root = openat(
+    let filesystem_root = openat(
         nix::libc::AT_FDCWD,
-        SYSTEM_FLATPAK_ROOT,
+        "/",
+        OFlag::O_PATH | OFlag::O_CLOEXEC | OFlag::O_DIRECTORY,
+        Mode::empty(),
+    )
+    .map_err(io::Error::other)?;
+    let var_directory = openat(
+        &filesystem_root,
+        "var",
+        OFlag::O_RDONLY | OFlag::O_CLOEXEC | OFlag::O_NOFOLLOW | OFlag::O_DIRECTORY,
+        Mode::empty(),
+    )
+    .map_err(io::Error::other)?;
+    verify_directory(&var_directory)?;
+    let lib_directory = openat(
+        &var_directory,
+        "lib",
+        OFlag::O_RDONLY | OFlag::O_CLOEXEC | OFlag::O_NOFOLLOW | OFlag::O_DIRECTORY,
+        Mode::empty(),
+    )
+    .map_err(io::Error::other)?;
+    verify_directory(&lib_directory)?;
+    let root = openat(
+        &lib_directory,
+        "flatpak",
         OFlag::O_RDONLY | OFlag::O_CLOEXEC | OFlag::O_NOFOLLOW | OFlag::O_DIRECTORY,
         Mode::empty(),
     )
