@@ -31,7 +31,8 @@ pub use flatpak_deployment::{
 };
 
 pub use flatpak_filesystem::{
-    read_system_flatpak_deployment_metadata, validate_system_flatpak_deployment_directory,
+    open_system_flatpak_files_directory, read_system_flatpak_deployment_metadata,
+    validate_system_flatpak_deployment_directory,
 };
 
 pub use process_identity::{LinuxProcessIdentityResolver, ProcessIdentityError};
