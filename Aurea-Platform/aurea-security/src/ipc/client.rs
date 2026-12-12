@@ -21,9 +21,7 @@ use aurea_desktop_api::security::{
 };
 use nix::sys::socket::{ControlMessage, MsgFlags, sendmsg};
 
-use super::protocol::{
-    BrokerOperation, ScanObjectCommand, decode_handle_payload, encode_header,
-};
+use super::protocol::{BrokerOperation, ScanObjectCommand, decode_handle_payload, encode_header};
 
 const SOCKET_PATH: &str = "/run/aurea-shield/broker.sock";
 const FD_MARKER: &[u8] = &[0xD1];
@@ -61,28 +59,54 @@ impl ShieldIpcClient {
         )
         .map_err(errno_to_io)?;
         if sent != FD_MARKER.len() {
-            return Err(io::Error::new(io::ErrorKind::WriteZero, "descriptor marker not sent"));
+            return Err(io::Error::new(
+                io::ErrorKind::WriteZero,
+                "descriptor marker not sent",
+            ));
         }
         let response = read_response(&mut stream)?;
-        decode_handle_payload(&response)
-            .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "invalid registered object handle"))
+        decode_handle_payload(&response).map_err(|_| {
+            io::Error::new(
+                io::ErrorKind::InvalidData,
+                "invalid registered object handle",
+            )
+        })
     }
 
-    fn scan(&self, object: ScanObjectHandle, trigger: ScanTrigger, work_class: ScanWorkClass) -> io::Result<ShieldScanOutcome> {
+    fn scan(
+        &self,
+        object: ScanObjectHandle,
+        trigger: ScanTrigger,
+        work_class: ScanWorkClass,
+    ) -> io::Result<ShieldScanOutcome> {
         let mut stream = self.connect()?;
-        let command = ScanObjectCommand { object, trigger, work_class };
+        let command = ScanObjectCommand {
+            object,
+            trigger,
+            work_class,
+        };
         send_frame(&mut stream, BrokerOperation::ScanObject, &command.encode())?;
         decode_verdict(&read_response(&mut stream)?)
     }
 
     fn revoke(&self, object: ScanObjectHandle) -> io::Result<()> {
         let mut stream = self.connect()?;
-        send_frame(&mut stream, BrokerOperation::RevokeObject, object.as_bytes())?;
+        send_frame(
+            &mut stream,
+            BrokerOperation::RevokeObject,
+            object.as_bytes(),
+        )?;
         let response = read_response(&mut stream)?;
         match response.as_slice() {
             [1] => Ok(()),
-            [0] => Err(io::Error::new(io::ErrorKind::NotFound, "Shield object was not registered")),
-            _ => Err(io::Error::new(io::ErrorKind::InvalidData, "invalid revoke reply")),
+            [0] => Err(io::Error::new(
+                io::ErrorKind::NotFound,
+                "Shield object was not registered",
+            )),
+            _ => Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "invalid revoke reply",
+            )),
         }
     }
 }
@@ -105,9 +129,14 @@ impl ShieldScanService for ShieldIpcClient {
     }
 }
 
-fn send_frame(stream: &mut UnixStream, operation: BrokerOperation, payload: &[u8]) -> io::Result<()> {
-    let header = encode_header(operation, payload.len())
-        .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "invalid broker request length"))?;
+fn send_frame(
+    stream: &mut UnixStream,
+    operation: BrokerOperation,
+    payload: &[u8],
+) -> io::Result<()> {
+    let header = encode_header(operation, payload.len()).map_err(|_| {
+        io::Error::new(io::ErrorKind::InvalidInput, "invalid broker request length")
+    })?;
     stream.write_all(&header)?;
     stream.write_all(payload)
 }
@@ -117,15 +146,24 @@ fn read_response(stream: &mut UnixStream) -> io::Result<Vec<u8>> {
     stream.read_exact(&mut header)?;
     let len = u16::from_be_bytes([header[1], header[2]]) as usize;
     if len > MAX_RESPONSE_BYTES {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "broker response exceeds limit"));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "broker response exceeds limit",
+        ));
     }
     let mut payload = vec![0_u8; len];
     stream.read_exact(&mut payload)?;
     match header[0] {
         RESPONSE_OK => Ok(payload),
-        1 => Err(io::Error::new(io::ErrorKind::PermissionDenied, "Shield request rejected")),
+        1 => Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "Shield request rejected",
+        )),
         2 => Err(io::Error::other("Shield broker could not complete request")),
-        _ => Err(io::Error::new(io::ErrorKind::InvalidData, "unknown Shield response status")),
+        _ => Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "unknown Shield response status",
+        )),
     }
 }
 
@@ -133,10 +171,12 @@ fn decode_verdict(payload: &[u8]) -> io::Result<ShieldScanOutcome> {
     match payload {
         [0] => Ok(ShieldScanOutcome::Clean),
         [1, len, signature @ ..] if signature.len() == usize::from(*len) => {
-            let text = std::str::from_utf8(signature)
-                .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "invalid signature encoding"))?;
-            let signature_id = ScanSignatureId::new(text)
-                .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "invalid signature identifier"))?;
+            let text = std::str::from_utf8(signature).map_err(|_| {
+                io::Error::new(io::ErrorKind::InvalidData, "invalid signature encoding")
+            })?;
+            let signature_id = ScanSignatureId::new(text).map_err(|_| {
+                io::Error::new(io::ErrorKind::InvalidData, "invalid signature identifier")
+            })?;
             Ok(ShieldScanOutcome::ThreatDetected { signature_id })
         }
         [2, code] => {
@@ -150,11 +190,19 @@ fn decode_verdict(payload: &[u8]) -> io::Result<ShieldScanOutcome> {
                 7 => ScanIncompleteReason::EngineError,
                 8 => ScanIncompleteReason::DatabaseUnavailable,
                 9 => ScanIncompleteReason::DatabaseStale,
-                _ => return Err(io::Error::new(io::ErrorKind::InvalidData, "unknown incomplete reason")),
+                _ => {
+                    return Err(io::Error::new(
+                        io::ErrorKind::InvalidData,
+                        "unknown incomplete reason",
+                    ));
+                }
             };
             Ok(ShieldScanOutcome::Incomplete { reason })
         }
-        _ => Err(io::Error::new(io::ErrorKind::InvalidData, "invalid Shield scan verdict")),
+        _ => Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "invalid Shield scan verdict",
+        )),
     }
 }
 

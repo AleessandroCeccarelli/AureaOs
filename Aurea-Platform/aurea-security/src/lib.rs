@@ -22,7 +22,9 @@ pub use clamd::{
     ScanCoordinatorConfig, ScanCoordinatorConfigError, ScanExecutionError, ScanObjectRegistry,
     ScanObjectResolver, ScanPeerIdentity, ScanSubmissionError, ScanTicket, ScanUidAllowList,
 };
-pub use ipc::{ShieldBrokerError, ShieldBrokerPolicy, ShieldIpcClient, ShieldIpcServer, ShieldScanBroker};
+pub use ipc::{
+    ShieldBrokerError, ShieldBrokerPolicy, ShieldIpcClient, ShieldIpcServer, ShieldScanBroker,
+};
 pub use linux::{
     AUDIT_EOE_MESSAGE_TYPE, AUDIT_READLOG_GROUP, AuditEvent, AuditEventCorrelator,
     AuditEventCorrelatorConfig, AuditEventCorrelatorError, AuditEventKey, AuditEventState,
