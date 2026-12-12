@@ -371,42 +371,36 @@ pub(super) fn snap_assist_thumbnail_frame_snapshot(
     height: u32,
     theme: DesktopTheme,
 ) -> Result<ShmBufferSnapshot, String> {
-    let width =
-        usize::try_from(width).map_err(|_| "Snap Assist frame width is not representable")?;
-    let height =
-        usize::try_from(height).map_err(|_| "Snap Assist frame height is not representable")?;
+    let width = usize::try_from(width).map_err(|_| "Snap Assist frame width is not representable")?;
+    let height = usize::try_from(height).map_err(|_| "Snap Assist frame height is not representable")?;
     if width == 0 || height == 0 || width > 512 || height > 256 {
         return Err("Snap Assist frame dimensions are outside the supported range".to_owned());
     }
     let surface = semantic_rgb(theme, SemanticColorRole::ElevatedSurface);
     let border = semantic_rgb(theme, SemanticColorRole::SubtleBorder);
+    let highlight = semantic_rgb(theme, SemanticColorRole::PrimaryText);
     let mut pixels = vec![0_u8; width * height * 4];
     let radius = 8_usize.min(width / 2).min(height / 2);
     let radius_squared = (radius * radius) as i64;
     for y in 0..height {
         for x in 0..width {
-            let nearest_x = if x < radius {
-                radius
-            } else if x >= width - radius {
-                width - radius - 1
-            } else {
-                x
-            };
-            let nearest_y = if y < radius {
-                radius
-            } else if y >= height - radius {
-                height - radius - 1
-            } else {
-                y
-            };
+            let nearest_x = if x < radius { radius } else if x >= width - radius { width - radius - 1 } else { x };
+            let nearest_y = if y < radius { radius } else if y >= height - radius { height - radius - 1 } else { y };
             let dx = x as i64 - nearest_x as i64;
             let dy = y as i64 - nearest_y as i64;
             if dx * dx + dy * dy > radius_squared {
                 continue;
             }
             let edge = x < 2 || y < 2 || x + 2 >= width || y + 2 >= height;
-            let color = if edge { border } else { surface };
-            let alpha = if edge { 208_u8 } else { 224_u8 };
+            let top_glint = y == 2 && x >= radius && x + radius < width;
+            let color = if top_glint {
+                highlight
+            } else if edge {
+                border
+            } else {
+                surface
+            };
+            let alpha = if top_glint { 112_u8 } else if edge { 216_u8 } else { 232_u8 };
             let offset = (y * width + x) * 4;
             pixels[offset..offset + 4].copy_from_slice(&[
                 (u16::from(color[0]) * u16::from(alpha) / 255) as u8,
