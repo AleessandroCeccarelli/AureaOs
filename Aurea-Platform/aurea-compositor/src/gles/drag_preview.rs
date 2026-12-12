@@ -266,8 +266,18 @@ impl GlesDragPreviewCache {
             // Give the six cards one shared floating surface. Without this
             // backing, the thumbnails read as detached outlines over the
             // desktop instead of a single native Snap Bar control.
+            if let Some(shadow) = TileRect::new(
+                bar.bounds.x,
+                bar.bounds.y.saturating_add(5),
+                bar.bounds.width,
+                bar.bounds.height,
+            ) {
+                for segment in rounded_fill_segments(shadow, 18) {
+                    append_rect(segment, bar_opacity * 0.16);
+                }
+            }
             for segment in rounded_fill_segments(bar.bounds, 18) {
-                append_rect(segment, bar_opacity * 0.18);
+                append_rect(segment, bar_opacity * 0.22);
             }
             for segment in rounded_outline_segments(bar.bounds, 18, 1) {
                 append_rect(segment, bar_opacity * 0.52);
@@ -275,6 +285,16 @@ impl GlesDragPreviewCache {
 
             for card in bar.cards {
                 let active = Some(card.preset) == selected;
+                if let Some(shadow) = TileRect::new(
+                    card.rect.x,
+                    card.rect.y.saturating_add(if active { 3 } else { 2 }),
+                    card.rect.width,
+                    card.rect.height,
+                ) {
+                    for segment in rounded_fill_segments(shadow, 12) {
+                        append_rect(segment, bar_opacity * if active { 0.22 } else { 0.12 });
+                    }
+                }
                 for segment in rounded_fill_segments(card.rect, 12) {
                     let selected_fill = 0.52 + 0.20 * selection_progress;
                     append_rect(
@@ -294,10 +314,31 @@ impl GlesDragPreviewCache {
                 ) && let Some(zones) = card.preset.zones(inset, 4)
                 {
                     for zone in zones {
-                        // Miniature tiles use the same rounded language as
-                        // the card itself, with a quiet edge for separation.
+                        // A tiny offset underlay gives each miniature pane
+                        // separation and depth without turning the diagram into
+                        // a stack of heavy borders.
+                        if let Some(shadow) = TileRect::new(
+                            zone.x.saturating_add(1),
+                            zone.y.saturating_add(2),
+                            zone.width,
+                            zone.height,
+                        ) {
+                            for segment in rounded_fill_segments(shadow, 3) {
+                                append_rect(segment, bar_opacity * if active { 0.30 } else { 0.20 });
+                            }
+                        }
                         for segment in rounded_fill_segments(zone, 3) {
                             append_rect(segment, bar_opacity * if active { 0.96 } else { 0.76 });
+                        }
+                        // The upper hairline catches light like a Fluent card;
+                        // the full outline remains subtle in inactive layouts.
+                        if let Some(highlight) = TileRect::new(
+                            zone.x.saturating_add(1),
+                            zone.y.saturating_add(1),
+                            zone.width.saturating_sub(2),
+                            1,
+                        ) {
+                            append_rect(highlight, bar_opacity * if active { 0.92 } else { 0.62 });
                         }
                         for edge in rounded_outline_segments(zone, 3, 1) {
                             append_rect(edge, bar_opacity * if active { 0.90 } else { 0.48 });
