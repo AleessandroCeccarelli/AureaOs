@@ -451,13 +451,6 @@ impl AureaCompositor {
                         compositor.consumed_shortcut_keys.insert(keycode);
                         return FilterResult::Intercept(());
                     }
-                    // While the Snap Bar is active, consume Enter/Escape too:
-                    // placement remains committed by releasing the pointer
-                    // over the focused card; Escape must not reach the app.
-                    if matches!(keysym, 0xff0d | 0xff8d | 0xff1b) {
-                        compositor.consumed_shortcut_keys.insert(keycode);
-                        return FilterResult::Intercept(());
-                    }
                 }
 
                 if state == KeyState::Pressed && compositor.snap_assist.is_some() {
