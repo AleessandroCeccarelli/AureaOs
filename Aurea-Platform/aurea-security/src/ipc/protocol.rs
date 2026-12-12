@@ -8,9 +8,9 @@
 //! The protocol intentionally carries opaque object handles, never paths,
 //! caller-supplied identities, budgets or ClamAV command strings.
 
-use aurea_desktop_api::security::{ScanObjectHandle, ScanTrigger, ScanWorkClass};
+use aurea_desktop_api::security::{ScanObjectHandle, ScanTrigger};
 
-pub const BROKER_PROTOCOL_VERSION: u8 = 1;
+pub const BROKER_PROTOCOL_VERSION: u8 = 2;
 pub const BROKER_HEADER_BYTES: usize = 8;
 pub const BROKER_MAX_PAYLOAD_BYTES: usize = 64;
 const BROKER_MAGIC: &[u8; 4] = b"AUSH";
@@ -46,11 +46,10 @@ pub struct BrokerFrame<'a> {
 pub struct ScanObjectCommand {
     pub object: ScanObjectHandle,
     pub trigger: ScanTrigger,
-    pub work_class: ScanWorkClass,
 }
 
 impl ScanObjectCommand {
-    pub const ENCODED_BYTES: usize = 18;
+    pub const ENCODED_BYTES: usize = 17;
 
     pub fn decode(payload: &[u8]) -> Result<Self, BrokerProtocolError> {
         if payload.len() != Self::ENCODED_BYTES {
@@ -70,16 +69,9 @@ impl ScanObjectCommand {
             6 => ScanTrigger::IntelligenceGenerationChanged,
             _ => return Err(BrokerProtocolError::InvalidEnumValue),
         };
-        let work_class = match payload[17] {
-            1 => ScanWorkClass::PreExecution,
-            2 => ScanWorkClass::OnDemand,
-            3 => ScanWorkClass::BackgroundRevalidation,
-            _ => return Err(BrokerProtocolError::InvalidEnumValue),
-        };
         Ok(Self {
             object,
             trigger,
-            work_class,
         })
     }
 
@@ -93,11 +85,6 @@ impl ScanObjectCommand {
             ScanTrigger::PackageInstalled => 4,
             ScanTrigger::ExplicitUserRequest => 5,
             ScanTrigger::IntelligenceGenerationChanged => 6,
-        };
-        payload[17] = match self.work_class {
-            ScanWorkClass::PreExecution => 1,
-            ScanWorkClass::OnDemand => 2,
-            ScanWorkClass::BackgroundRevalidation => 3,
         };
         payload
     }
