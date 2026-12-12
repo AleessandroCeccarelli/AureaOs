@@ -115,13 +115,16 @@ mod tests {
     }
 
     #[test]
-    fn bar_is_centered_near_the_top_and_contains_three_cards() {
+    fn bar_is_centered_near_the_top_and_contains_six_cards() {
         let bar = SnapBarLayout::centered_at_top(output(), 24, 12).unwrap();
         assert_eq!(bar.bounds.x, (1920 - bar.bounds.width) / 2);
         assert_eq!(bar.bounds.y, 24);
-        assert_eq!(bar.cards.len(), 3);
+        assert_eq!(bar.cards.len(), 6);
         assert!(bar.cards[0].rect.x < bar.cards[1].rect.x);
         assert!(bar.cards[1].rect.x < bar.cards[2].rect.x);
+        assert!(bar.cards[3].rect.y > bar.cards[0].rect.y);
+        assert_eq!(bar.cards[0].preset, SnapLayoutPreset::TwoColumns);
+        assert_eq!(bar.cards[5].preset, SnapLayoutPreset::ThreeColumnsPrimary);
     }
 
     #[test]
@@ -147,10 +150,10 @@ mod tests {
         );
 
         let (preset, zone) = bar.primary_zone_at(center, 8).unwrap();
-        assert_eq!(preset, SnapLayoutPreset::ThreeAreas);
+        assert_eq!(preset, SnapLayoutPreset::TwoColumnsPrimary);
         assert_eq!(zone.x, output.x + 8);
         assert_eq!(zone.y, output.y + 8);
-        assert_eq!(zone.width, 1264);
+        assert_eq!(zone.width, 1252);
     }
 
     #[test]
