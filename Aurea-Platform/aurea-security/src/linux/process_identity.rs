@@ -19,7 +19,7 @@ use std::{
 
 use aurea_desktop_api::security::SubjectIdentity;
 
-use super::audit::AuditNumericFields;
+use super::AuditNumericFields;
 
 const PROCFS_ROOT: &str = "/proc";
 const MAX_STAT_BYTES: u64 = 4 * 1024;
