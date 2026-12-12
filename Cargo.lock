@@ -309,6 +309,16 @@ name = "aurea-storage"
 version = "0.1.0"
 
 [[package]]
+name = "aurea-storage-local"
+version = "0.1.0"
+dependencies = [
+ "aurea-storage",
+ "libc",
+ "nix",
+ "sha2 0.11.3",
+]
+
+[[package]]
 name = "aurea-terminal-app"
 version = "0.1.0"
 dependencies = [
