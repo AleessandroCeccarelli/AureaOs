@@ -227,10 +227,10 @@ impl TabletProfileStore {
 }
 
 fn default_store_path() -> Option<PathBuf> {
-    if let Some(config_home) = std::env::var_os("XDG_CONFIG_HOME") {
-        if !config_home.is_empty() {
-            return Some(PathBuf::from(config_home).join("aureaos/input/tablets.toml"));
-        }
+    if let Some(config_home) = std::env::var_os("XDG_CONFIG_HOME")
+        && !config_home.is_empty()
+    {
+        return Some(PathBuf::from(config_home).join("aureaos/input/tablets.toml"));
     }
     std::env::var_os("HOME")
         .filter(|home| !home.is_empty())
