@@ -63,6 +63,7 @@ pub struct ShieldProtectionController {
     state: ShieldProtectionState,
     event_recorder: Option<Arc<dyn ShieldProtectionEventRecorder>>,
     audit_recording_healthy: AtomicBool,
+    health: Option<Arc<ShieldDependencyHealthMonitor>>,
 }
 
 impl ShieldProtectionController {
@@ -74,6 +75,7 @@ impl ShieldProtectionController {
             state: ShieldProtectionState::Starting,
             event_recorder: None,
             audit_recording_healthy: AtomicBool::new(true),
+            health: None,
         }
     }
 
