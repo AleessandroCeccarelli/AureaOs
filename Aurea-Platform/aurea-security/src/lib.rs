@@ -25,8 +25,8 @@ pub use clamd::{
     ScanUidAllowList, UnixPeerScanApplicationResolver,
 };
 pub use ipc::{
-    BrokerEventRecorder, ShieldBrokerError, ShieldBrokerPolicy, ShieldIpcClient, ShieldIpcServer,
-    ShieldScanBroker,
+    BrokerEventRecorder, ScanTriggerAuthorizer, ShieldBrokerError, ShieldBrokerPolicy,
+    ShieldIpcClient, ShieldIpcServer, ShieldScanBroker,
 };
 pub use linux::{
     AUDIT_EOE_MESSAGE_TYPE, AUDIT_READLOG_GROUP, AuditEvent, AuditEventCorrelator,
