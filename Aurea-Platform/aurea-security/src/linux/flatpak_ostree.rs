@@ -56,9 +56,7 @@ impl VerifiedSystemFlatpakDeployment {
         &self,
         app_mount: &super::LinuxMountInfoEntry,
     ) -> io::Result<bool> {
-        if app_mount.mount_point != std::path::Path::new("/app")
-            || app_mount.mount_id == 0
-            || app_mount.major == 0 && app_mount.minor == 0
+        if app_mount.mount_point != std::path::Path::new("/app") || app_mount.mount_id == 0
         {
             return Ok(false);
         }
