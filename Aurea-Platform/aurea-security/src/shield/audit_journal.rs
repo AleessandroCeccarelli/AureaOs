@@ -12,9 +12,12 @@
 use std::sync::Mutex;
 
 use aurea_desktop_api::security::{
-    DetectionConfidence, EvidenceReference, SecurityEvent, SecurityEventError, SecurityEventKind,
-    SecurityEventSource, SecuritySeverity, SecuritySubject, SubjectIdentity,
+    DetectionConfidence, EvidenceReference, ScanResult, ScanVerdict, SecurityEvent,
+    SecurityEventError, SecurityEventKind, SecurityEventSource, SecuritySeverity,
+    SecuritySubject, SubjectIdentity,
 };
+use getrandom::fill;
+use std::time::{SystemTime, UNIX_EPOCH};
 use aurea_storage::{
     ArchiveConfig, ArchiveId, Durability, RecordKey, RecordValue, StorageArchive, StorageBackend,
     StorageError, StorageLimits,
@@ -43,6 +46,8 @@ pub enum ShieldAuditJournalError {
     InvalidLimit,
     SequenceExhausted,
     WriteStateUncertain,
+    RandomSourceUnavailable,
+    ClockUnavailable,
     Event(SecurityEventError),
 }
 
@@ -56,6 +61,8 @@ impl std::fmt::Display for ShieldAuditJournalError {
             Self::SequenceExhausted => formatter.write_str("Shield audit sequence is exhausted"),
             Self::WriteStateUncertain => formatter
                 .write_str("Shield audit journal is unavailable after an uncertain durable write"),
+            Self::RandomSourceUnavailable => formatter.write_str("Shield event ID generation failed"),
+            Self::ClockUnavailable => formatter.write_str("System clock is before the Unix epoch"),
             Self::Event(error) => write!(formatter, "Shield audit event is invalid: {error:?}"),
         }
     }
@@ -179,6 +186,44 @@ impl ShieldAuditJournal {
             events.push(decode_event(value.as_bytes(), sequence)?);
         }
         Ok(events)
+    }
+
+    /// Records a confirmed malware verdict from the trusted scan worker.
+    ///
+    /// Clean and incomplete results are deliberately not represented as
+    /// malware events. The request's caller identity is not treated as the
+    /// malware subject: the scan contract does not prove which process owns
+    /// the inspected object, so the event subject remains Unknown. No path,
+    /// signature string or fabricated evidence reference is persisted.
+    pub fn append_scan_result(
+        &self,
+        result: &ScanResult,
+    ) -> Result<Option<u64>, ShieldAuditJournalError> {
+        if !matches!(result.verdict(), ScanVerdict::ThreatDetected { .. }) {
+            return Ok(None);
+        }
+
+        let mut id = [0_u8; 16];
+        fill(&mut id).map_err(|_| ShieldAuditJournalError::RandomSourceUnavailable)?;
+        let timestamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_err(|_| ShieldAuditJournalError::ClockUnavailable)?
+            .as_millis()
+            .try_into()
+            .map_err(|_| ShieldAuditJournalError::ClockUnavailable)?;
+        let event = SecurityEvent::new(
+            id,
+            timestamp,
+            SecurityEventSource::MalwareScanner,
+            SecurityEventKind::MalwareDetected,
+            SecuritySubject::Unknown,
+            SecuritySeverity::High,
+            DetectionConfidence::Confirmed,
+            Vec::new(),
+        )
+        .map_err(ShieldAuditJournalError::Event)?;
+
+        self.append(&event).map(Some)
     }
 
     pub const fn maximum_retained_events() -> u64 {
