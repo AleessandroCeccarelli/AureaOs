@@ -82,9 +82,7 @@ impl ShieldIpcClient {
         object: ScanObjectHandle,
         trigger: ScanTrigger,
     ) -> io::Result<ShieldScanOutcome> {
-        let command = ScanObjectCommand {
-            object,
-        };
+        let command = ScanObjectCommand { object, trigger };
         send_frame(stream, BrokerOperation::ScanObject, &command.encode())?;
         decode_verdict(&read_response(stream)?)
     }
@@ -111,7 +109,6 @@ impl ShieldScanService for ShieldIpcClient {
         &self,
         file: BorrowedFd<'_>,
         trigger: ScanTrigger,
-        _work_class: aurea_desktop_api::security::ScanWorkClass,
     ) -> io::Result<ShieldScanOutcome> {
         // Keep registration, scan and explicit revocation on one authenticated
         // connection. If the client disappears, server teardown also reclaims
