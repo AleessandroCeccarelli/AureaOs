@@ -498,6 +498,24 @@ mod tests {
     }
 
     #[test]
+    fn candidate_cards_are_centered_and_never_overlap() {
+        let cards = candidate_card_layout(output(), 7);
+        assert_eq!(cards.len(), 7);
+        for (index, card) in cards.iter().enumerate() {
+            assert!(card.x >= output().x);
+            assert!(card.x.saturating_add(card.width) <= output().x + output().width);
+            for other in cards.iter().skip(index + 1) {
+                assert!(
+                    card.x.saturating_add(card.width) <= other.x
+                        || other.x.saturating_add(other.width) <= card.x
+                        || card.y.saturating_add(card.height) <= other.y
+                        || other.y.saturating_add(other.height) <= card.y
+                );
+            }
+        }
+    }
+
+    #[test]
     fn offer_is_not_actionable_without_both_a_zone_and_a_window() {
         let offer = SnapAssistOffer::new(
             SnapLayoutPreset::FourAreas,
