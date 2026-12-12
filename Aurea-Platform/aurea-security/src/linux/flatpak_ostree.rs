@@ -12,7 +12,7 @@
 
 use std::{
     fs,
-    io,
+    io::{self, Read},
     os::{
         fd::{AsFd, AsRawFd, OwnedFd},
         unix::fs::MetadataExt,
@@ -111,6 +111,30 @@ impl VerifiedSystemFlatpakDeployment {
             Mode::empty(),
         )
         .map_err(io::Error::other)?;
+
+        // Re-read mountinfo after opening /app. A mount namespace inode
+        // does not change when mounts are added or replaced inside it.
+        const MAX_PROCESS_MOUNTINFO_BYTES: u64 = 64 * 1024;
+        let mut current_mountinfo = String::new();
+        fs::File::open(format!("/proc/{}/mountinfo", evidence.process_id))?
+            .take(MAX_PROCESS_MOUNTINFO_BYTES + 1)
+            .read_to_string(&mut current_mountinfo)?;
+        if current_mountinfo.is_empty()
+            || current_mountinfo.len() as u64 > MAX_PROCESS_MOUNTINFO_BYTES
+        {
+            return Ok(false);
+        }
+        let current_mounts = super::parse_linux_mountinfo(&current_mountinfo)
+            .ok_or_else(|| denied("Flatpak process mountinfo is malformed"))?;
+        let mut current_app_mounts = current_mounts
+            .iter()
+            .filter(|mount| mount.mount_point == Path::new("/app"));
+        let Some(current_app_mount) = current_app_mounts.next() else {
+            return Ok(false);
+        };
+        if current_app_mounts.next().is_some() || current_app_mount != app_mount {
+            return Ok(false);
+        }
 
         let app_stat = fstat(&process_app).map_err(io::Error::other)?;
         let deployment_stat =
