@@ -32,7 +32,6 @@ use super::{
     flatpak_filesystem::{SystemFlatpakDeployment, pin_system_flatpak_deployment},
 };
 
-const FLATPAK_SYSTEM_ROOT: &str = "/var/lib/flatpak";
 const FLATPAK_OSTREE_REPOSITORY: &str = "repo";
 
 /// Deployment whose active checkout name and OSTree signature both identify
