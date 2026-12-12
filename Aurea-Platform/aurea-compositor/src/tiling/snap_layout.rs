@@ -38,6 +38,16 @@ pub fn snap_layout_panel_rect(output_width: i32, output_height: i32) -> Option<s
 pub const SNAP_LAYOUT_CARD_BOUNDS: [(i32, i32, i32, i32); 3] =
     [(24, 48, 88, 136), (96, 48, 160, 136), (168, 48, 232, 136)];
 
+/// Maps a visible picker card to the exact preset represented by its diagram.
+pub fn snap_layout_preset_for_card(card: u8) -> Option<SnapLayoutPreset> {
+    match card {
+        0 => Some(SnapLayoutPreset::TwoColumns),
+        1 => Some(SnapLayoutPreset::ThreeAreas),
+        2 => Some(SnapLayoutPreset::FourAreas),
+        _ => None,
+    }
+}
+
 /// Resolves a picker card from artwork-local coordinates.
 pub fn snap_layout_card_at(x: f32, y: f32) -> Option<u8> {
     SNAP_LAYOUT_CARD_BOUNDS
@@ -191,6 +201,24 @@ mod tests {
 
     fn output() -> TileRect {
         TileRect::new(100, 50, 1920, 1080).unwrap()
+    }
+
+    #[test]
+    fn visible_picker_cards_map_to_their_depicted_presets() {
+        assert_eq!(
+            snap_layout_preset_for_card(0),
+            Some(SnapLayoutPreset::TwoColumns)
+        );
+        assert_eq!(
+            snap_layout_preset_for_card(1),
+            Some(SnapLayoutPreset::ThreeAreas)
+        );
+        assert_eq!(
+            snap_layout_preset_for_card(2),
+            Some(SnapLayoutPreset::FourAreas)
+        );
+        assert_eq!(snap_layout_preset_for_card(3), None);
+        assert_eq!(snap_layout_preset_for_card(u8::MAX), None);
     }
 
     #[test]
