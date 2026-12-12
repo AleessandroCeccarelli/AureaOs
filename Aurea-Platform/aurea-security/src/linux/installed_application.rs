@@ -9,8 +9,9 @@
 
 use std::{
     fs,
-    io,
-    path::{Path, PathBuf},
+    fs::File,
+    io::{self, Read},
+    path::PathBuf,
 };
 
 use aurea_desktop_api::application::{
@@ -102,7 +103,12 @@ impl LinuxInstalledUnixApplicationResolver {
             return Err(IdentityResolutionError::ApplicationNotInstalled);
         }
 
-        let cgroup_membership = fs::read_to_string(process_dir.join("cgroup"))
+        let mut cgroup_membership = String::new();
+        File::open(process_dir.join("cgroup"))
+            .and_then(|file| {
+                file.take((MAX_CGROUP_BYTES + 1) as u64)
+                    .read_to_string(&mut cgroup_membership)
+            })
             .map_err(|_| IdentityResolutionError::ApplicationNotInstalled)?;
         if cgroup_membership.is_empty()
             || cgroup_membership.len() > MAX_CGROUP_BYTES
