@@ -269,3 +269,24 @@ for the trusted service composition; the installed-package resolver and final
 daemon composition root are still required before production authorization
 can be enabled. Blocking system-bus calls must execute on a dedicated Shield
 worker, never on a compositor or UI event loop.
+
+The Linux application-attribution layer now includes
+`LinuxInstalledUnixApplicationResolver` in
+`Aurea-Platform/aurea-security/src/linux/installed_application.rs`. It
+obtains the executable identity from `/proc/<pid>/exe`, rejects missing,
+non-absolute, oversized and deleted executable targets, and brackets the
+catalog lookup with the same PID/UID/GID/start-time verification used by the
+session adapter. It accepts exactly one matching installed application record;
+zero matches and multiple matches are denied.
+
+The resolver deliberately delegates package ownership and manifest loading to
+the `TrustedInstalledApplicationCatalog` interface. That catalog is required
+to read root-owned, non-user-writable installer/package metadata, validate the
+Aurea application manifest and return declared capabilities only from that
+trusted record. Desktop-file names, process arguments and client-provided
+application IDs are not identity evidence. A concrete Fedora RPM/Flatpak
+catalog backend and its authoritative manifest installation format have not
+yet been implemented; until then the resolver cannot be used as a production
+identity source. The executable-path check is an attribution input, not a
+cryptographic proof of package ownership, and process lifetime is still
+bracketed by procfs snapshots rather than pinned with pidfd.
