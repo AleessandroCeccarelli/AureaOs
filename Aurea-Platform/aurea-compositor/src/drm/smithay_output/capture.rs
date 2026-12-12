@@ -35,6 +35,10 @@ impl SmithayDrmOutput {
     /// method is therefore for explicit screenshots only, never a frame-loop
     /// callback or continuous recording path. The returned frame is owned CPU
     /// memory and can be submitted to the matching session inbox by the caller.
+    #[expect(
+        dead_code,
+        reason = "The authorized screenshot adapter is intentionally prepared for the capture router; routing and session-inbox publication are a separate integration boundary."
+    )]
     #[allow(clippy::too_many_arguments)]
     pub fn capture_screenshot(
         &mut self,
