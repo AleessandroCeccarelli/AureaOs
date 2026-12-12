@@ -14,9 +14,18 @@ use super::TileRect;
 /// A layout offered by the native Snap picker.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SnapLayoutPreset {
+    /// Two equal side-by-side windows.
     TwoColumns,
+    /// A wide primary column with a narrow secondary column.
+    TwoColumnsPrimary,
+    /// Three equal vertical columns.
+    ThreeColumns,
+    /// A wide left area with two stacked right areas.
     ThreeAreas,
+    /// Four equal quadrants.
     FourAreas,
+    /// Three columns with a wide center area.
+    ThreeColumnsPrimary,
 }
 
 impl SnapLayoutPreset {
@@ -51,6 +60,33 @@ impl SnapLayoutPreset {
                     )?,
                 ]
             }
+            Self::TwoColumnsPrimary => {
+                let available = inner.width.saturating_sub(gap);
+                let primary = available.saturating_mul(2) / 3;
+                let secondary = available.saturating_sub(primary);
+                vec![
+                    TileRect::new(inner.x, inner.y, primary, inner.height)?,
+                    TileRect::new(
+                        inner.x.saturating_add(primary).saturating_add(gap),
+                        inner.y,
+                        secondary,
+                        inner.height,
+                    )?,
+                ]
+            }
+            Self::ThreeColumns => {
+                let available = inner.width.saturating_sub(gap.saturating_mul(2));
+                let first = available / 3;
+                let second = available / 3;
+                let third = available.saturating_sub(first).saturating_sub(second);
+                let second_x = inner.x.saturating_add(first).saturating_add(gap);
+                let third_x = second_x.saturating_add(second).saturating_add(gap);
+                vec![
+                    TileRect::new(inner.x, inner.y, first, inner.height)?,
+                    TileRect::new(second_x, inner.y, second, inner.height)?,
+                    TileRect::new(third_x, inner.y, third, inner.height)?,
+                ]
+            }
             Self::ThreeAreas => {
                 let available = inner.width.saturating_sub(gap);
                 let primary = available.saturating_mul(2) / 3;
@@ -68,6 +104,18 @@ impl SnapLayoutPreset {
                         secondary,
                         bottom,
                     )?,
+                ]
+            }
+            Self::ThreeColumnsPrimary => {
+                let available = inner.width.saturating_sub(gap.saturating_mul(2));
+                let side = available / 4;
+                let center = available.saturating_sub(side.saturating_mul(2));
+                let center_x = inner.x.saturating_add(side).saturating_add(gap);
+                let right_x = center_x.saturating_add(center).saturating_add(gap);
+                vec![
+                    TileRect::new(inner.x, inner.y, side, inner.height)?,
+                    TileRect::new(center_x, inner.y, center, inner.height)?,
+                    TileRect::new(right_x, inner.y, side, inner.height)?,
                 ]
             }
             Self::FourAreas => {
