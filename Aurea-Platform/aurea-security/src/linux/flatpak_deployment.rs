@@ -42,7 +42,9 @@ pub fn parse_flatpak_application_metadata(
     if contents.is_empty()
         || contents.len() > MAX_METADATA_BYTES
         || contents.contains('\0')
-        || contents.chars().any(|character| {\n            character.is_control() && !matches!(character, '\\n' | '\\r' | '\\t')\n        })
+        || contents.chars().any(|character| {
+            character.is_control() && !matches!(character, '\n' | '\r' | '\t')
+        })
     {
         return None;
     }
@@ -237,7 +239,9 @@ pub fn verify_flatpak_deployment(
     // A Flatpak sandbox must expose an /app mount in the process mount
     // namespace. The actual deployment source is still verified by the
     // trusted catalog against the deployment's files tree and mount root.
-    if !mounts.iter().any(|mount| {\n        mount.mount_point == Path::new("/app") && mount.root == deployment.files_root\n    }) {
+    if !mounts.iter().any(|mount| {
+        mount.mount_point == Path::new("/app") && mount.root == deployment.files_root
+    }) {
         return None;
     }
 
