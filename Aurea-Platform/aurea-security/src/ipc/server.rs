@@ -286,8 +286,8 @@ fn handle_authenticated_connection(
                         // A nonblocking poll notices EOF or unexpected client
                         // data without consuming bytes or relying on unstable
                         // UnixStream::peek APIs.
-                        let scan_result =
-                            ticket.wait_with_cancellation_check(|| connection_is_idle(&stream));
+                        let scan_result = ticket
+                            .wait_with_cancellation_check(|| connection_is_idle(&stream));
                         match scan_result {
                             Ok(result) => {
                                 let mut response = Vec::with_capacity(1 + 128);
@@ -364,7 +364,10 @@ fn connection_is_idle(stream: &UnixStream) -> bool {
     // Readability includes EOF and unexpected client data. Both terminate
     // the in-flight request so its connection-scoped handles are reclaimed.
     descriptor.revents
-        & (nix::libc::POLLIN | nix::libc::POLLERR | nix::libc::POLLHUP | nix::libc::POLLNVAL)
+        & (nix::libc::POLLIN
+            | nix::libc::POLLERR
+            | nix::libc::POLLHUP
+            | nix::libc::POLLNVAL)
         == 0
 }
 
@@ -389,7 +392,6 @@ fn receive_descriptor(socket: RawFd) -> io::Result<OwnedFd> {
             received.extend(descriptors);
         }
     }
-    drop(message);
 
     let valid_message =
         !truncated && bytes == 1 && marker[0] == DESCRIPTOR_MARKER && received.len() == 1;
