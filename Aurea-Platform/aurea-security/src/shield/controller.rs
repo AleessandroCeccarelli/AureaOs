@@ -134,7 +134,7 @@ impl ShieldProtectionController {
     fn degraded_dependency_state(&self) -> Option<ShieldProtectionState> {
         let health = self.health.as_ref()?;
         match health.state(ShieldDependency::AuditPipeline) {
-            Some(ShieldDependencyHealth::Unavailable) => {
+            None | Some(ShieldDependencyHealth::Unavailable) => {
                 return Some(ShieldProtectionState::Degraded(
                     ShieldProtectionDegradation::AuditSourceUnavailable,
                 ));
@@ -147,7 +147,7 @@ impl ShieldProtectionController {
             _ => {}
         }
         match health.state(ShieldDependency::Scanner) {
-            Some(ShieldDependencyHealth::Unavailable) => {
+            None | Some(ShieldDependencyHealth::Unavailable) => {
                 return Some(ShieldProtectionState::Degraded(
                     ShieldProtectionDegradation::ScannerUnavailable,
                 ));
@@ -155,7 +155,7 @@ impl ShieldProtectionController {
             _ => {}
         }
         match health.state(ShieldDependency::ThreatDatabase) {
-            Some(ShieldDependencyHealth::Unavailable) => {
+            None | Some(ShieldDependencyHealth::Unavailable) => {
                 return Some(ShieldProtectionState::Degraded(
                     ShieldProtectionDegradation::ThreatDatabaseUnavailable,
                 ));
