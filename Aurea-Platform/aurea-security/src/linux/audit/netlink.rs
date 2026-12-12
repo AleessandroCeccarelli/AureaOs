@@ -82,9 +82,12 @@ impl LinuxAuditSource {
         }
 
         buffer.truncate(received);
-        parse_audit_datagram(&buffer)
-            .map(Some)
-            .map_err(LinuxAuditSourceError::MalformedDatagram)
+        let messages = parse_audit_datagram(&buffer)
+            .map_err(LinuxAuditSourceError::MalformedDatagram)?;
+        if messages.iter().any(|message| message.port_id() != 0) {
+            return Err(LinuxAuditSourceError::UnexpectedSender);
+        }
+        Ok(Some(messages))
     }
 
     /// Number of loss conditions observed by this reader.
@@ -108,6 +111,7 @@ pub enum LinuxAuditSourceError {
     MessageLoss,
     PossibleTruncation,
     MalformedDatagram(AuditRecordError),
+    UnexpectedSender,
 }
 
 impl std::fmt::Display for LinuxAuditSourceError {
@@ -125,6 +129,7 @@ impl std::fmt::Display for LinuxAuditSourceError {
             Self::MessageLoss => write!(f, "Linux Audit Netlink reported message loss (ENOBUFS)"),
             Self::PossibleTruncation => write!(f, "Linux Audit datagram may have been truncated"),
             Self::MalformedDatagram(error) => write!(f, "{error}"),
+            Self::UnexpectedSender => write!(f, "Linux Audit datagram contains a non-kernel Netlink sender"),
         }
     }
 }
