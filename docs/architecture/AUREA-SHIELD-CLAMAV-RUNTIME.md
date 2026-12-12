@@ -11,7 +11,7 @@
 
 ## 1A. Resource-aware operation
 
-ClamD remains a shared, long-lived scanning service; applications submit bounded requests through the Aurea Shield broker and never start a scanner per file. The broker owns bounded admission, worker concurrency, cancellation and overload behavior. ClamAV's own daemon limits and systemd/cgroup service limits provide additional hard ceilings. The coordinator's pause-and-drain gate is the required first step before stopping the scanner; a timeout must leave the daemon running and protection state degraded until outstanding work is resolved.
+ClamD remains a shared, long-lived scanning service; applications submit bounded requests through the Aurea Shield broker and never start a scanner per file. The broker owns bounded admission, worker concurrency, cancellation and overload behavior. ClamAV's own daemon limits and systemd/cgroup service limits provide additional hard ceilings. The coordinator's pause-and-drain gate is the required first step before stopping the scanner; a timeout must leave the daemon running and protection state degraded until outstanding work is resolved. The coordinator also caps queued plus active requests at eight per authenticated process (PID/UID/GID), independently of the global bounded queue; the separate object registry retains its 64-object per-process and 4096-object global limits. This prevents a single process from consuming the entire scan admission budget, but does not yet provide weighted priority scheduling or strict fair queue ordering.
 
 The user-facing protection preference is defined by `ShieldProtectionSettings`: new installations default to enabled with the Balanced profile. Essential, Balanced and Advanced tune Aurea Shield-owned background work and scan scheduling only. Disabling the additional layer must not disable SELinux, Unix permissions, systemd sandboxing, seccomp or other Fedora/Linux baseline controls. Preference persistence and safe service lifecycle transitions are platform-service work; the Settings UI must not claim protection is active until required services report healthy. The current systemd adapter starts the FreshClam timer, starts ClamD (whose unit pulls in the FreshClam one-shot), waits for systemd's active state and requires a successful ClamD PING before reopening scan admission.
 
@@ -161,7 +161,7 @@ The unit definitions are an initial packaged baseline, not a production approval
 5. Verify the unit directives and sandbox compatibility on Fedora 45.
 6. Add SELinux policy/labels and connect unit activation to AureaOS lifecycle control.
 7. Complete the persistent broker daemon and systemd service; integrate AureaOS application identity, capabilities and consent into `ScanAuthorizer`.
-8. Add request-priority scheduling, fair per-principal quotas, audit records and lifecycle ownership for registered handles.
+8. Add weighted request-priority scheduling, fair queue ordering and structured audit records. A hard per-process in-flight request ceiling (8) and object-registration ceiling (64) are now enforced; these are admission limits, not a fair scheduler.
 9. Harden connection establishment with a deadline and enforce a bounded connection-establishment deadline.
 10. Build Release 9 and verify `HAVE_FD_PASSING 1`; exercise FILDES against the packaged daemon, then validate cancellation and backpressure under load.
 11. Only then enable services in the KIWI image profile.
