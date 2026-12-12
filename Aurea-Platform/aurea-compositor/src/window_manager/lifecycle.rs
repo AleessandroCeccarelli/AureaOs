@@ -33,15 +33,14 @@ impl WindowManager {
             group
                 .members
                 .retain(|member| live.iter().any(|surface| surface == member));
-            if !group.members.iter().any(|member| member == &group.active) {
-                if let Some(next) = group
+            if !group.members.iter().any(|member| member == &group.active)
+                && let Some(next) = group
                     .members
                     .iter()
                     .find(|member| visible.iter().any(|surface| surface == *member))
                     .or_else(|| group.members.first())
-                {
-                    group.active = next.clone();
-                }
+            {
+                group.active = next.clone();
             }
 
             changed |=
