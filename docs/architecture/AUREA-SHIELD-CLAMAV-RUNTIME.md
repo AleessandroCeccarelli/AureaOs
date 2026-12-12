@@ -337,14 +337,17 @@ The catalog design must satisfy all of the following:
 - **Process attribution evidence.** The Linux resolver now supplies a
   bounded `LinuxProcessApplicationEvidence` snapshot to the trusted catalog:
   executable target from `/proc/PID/exe`, PID/UID/GID/start time,
-  `/proc/PID/cgroup` membership and mount-namespace inode from
-  `/proc/PID/ns/mnt`. It re-collects and compares the evidence after catalog
-  lookup and rejects changes. This is kernel-derived evidence, never IPC
-  input; it is not itself proof of Flatpak ownership. The catalog must still
-  correlate cgroup/scope, deployment metadata and executable ownership using
-  authoritative system state. Procfs snapshots reduce attribution races but
-  do not pin process lifetime; pidfd-backed lifetime pinning remains an
-  outstanding hardening item.
+  `/proc/PID/cgroup` membership, candidate `.scope`/`.service` unit
+  components parsed from cgroup paths, and mount-namespace inode from
+  `/proc/PID/ns/mnt`. Candidate unit names are hints only; the catalog must
+  corroborate the exact unit's `ControlGroup` and active state through the
+  systemd manager before using it for attribution. The resolver re-collects
+  and compares the evidence after catalog lookup and rejects changes. This
+  is kernel-derived evidence, never IPC input; it is not itself proof of
+  Flatpak ownership. The catalog must still correlate cgroup/scope, deployment
+  metadata and executable ownership using authoritative system state.
+  Procfs snapshots reduce attribution races but do not pin process lifetime;
+  pidfd-backed lifetime pinning remains an outstanding hardening item.
 - **Fail closed.** Missing metadata, unsupported manifest version, invalid
   signature/provenance, concurrent package transaction, ambiguous ownership,
   unavailable cgroup/session evidence or parser failure must return an
