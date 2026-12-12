@@ -235,6 +235,14 @@ impl ShieldAuditJournal {
     }
 }
 
+impl crate::ScanEventRecorder for ShieldAuditJournal {
+    fn record_scan_result(&self, result: &ScanResult) -> std::io::Result<()> {
+        self.append_scan_result(result)
+            .map(|_| ())
+            .map_err(|error| std::io::Error::new(std::io::ErrorKind::Other, error.to_string()))
+    }
+}
+
 fn event_key(sequence: u64) -> [u8; EVENT_KEY_BYTES] {
     let mut key = [0_u8; EVENT_KEY_BYTES];
     key[..6].copy_from_slice(EVENT_KEY_PREFIX);
