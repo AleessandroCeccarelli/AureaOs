@@ -34,10 +34,12 @@ pub use linux::{
     AuditFieldParseError, AuditIngestionBatch, AuditNetlinkMessage, AuditNumericFields,
     AuditRecord, AuditRecordError, AuditRecordKind, AuditRecordParseError, AuditSubjectError,
     LinuxAuditIngestor, LinuxAuditIngestorError, LinuxAuditSource, LinuxAuditSourceError,
-    LinuxInstalledUnixApplicationResolver, LinuxProcessApplicationEvidence,\n    LinuxProcessIdentityResolver,
+    LinuxInstalledUnixApplicationResolver, LinuxProcessApplicationEvidence,
+    LinuxProcessIdentityResolver,
     LogindSessionProviderError, LogindUnixPeerSessionProvider, MAX_AUDIT_DATAGRAM_BYTES,
     MAX_AUDIT_RECORD_BYTES, MAX_PENDING_AUDIT_RECORDS, MAX_RECORDS_PER_AUDIT_EVENT,
-    ProcessIdentityError, SystemdCgroupUnitResolver, SystemdCgroupUnitResolverError,\n    TrustedInstalledApplicationCatalog, VerifiedSystemdUnit, parse_audit_datagram,
+    ProcessIdentityError, SystemdCgroupUnitResolver, SystemdCgroupUnitResolverError,
+    TrustedInstalledApplicationCatalog, VerifiedSystemdUnit, parse_audit_datagram,
     parse_numeric_fields, resolve_event_subject,
 };
 pub use shield::{
