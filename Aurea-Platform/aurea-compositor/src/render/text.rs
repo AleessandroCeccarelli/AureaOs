@@ -154,6 +154,10 @@ fn directional_font_runs(
     runs
 }
 
+#[expect(
+    clippy::too_many_arguments,
+    reason = "The glyph blender keeps canvas bounds, glyph metrics, coverage and baseline coordinates explicit in the allocation-free raster hot path."
+)]
 fn blend_glyph(
     pixels: &mut [u8],
     canvas_width: usize,
@@ -201,6 +205,10 @@ fn blend_glyph(
 
 /// Rasterizes bidirectional text into an existing transparent RGBA canvas.
 /// `origin_x` is the directional start edge: left edge for LTR and right edge for RTL.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "The text raster API keeps destination dimensions, shaping text, origin, size and color explicit for predictable allocation-free rendering."
+)]
 pub(crate) fn draw_ui_text(
     pixels: &mut [u8],
     canvas_width: usize,
@@ -450,6 +458,10 @@ mod tests {
 ///
 /// This stays separate from Rustybuzz/fontdue monochrome shaping so color
 /// bitmaps are never accidentally converted to grayscale coverage.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "The public compositor wrapper preserves FreeType bitmap geometry and baseline coordinates as distinct explicit inputs."
+)]
 pub(crate) fn draw_color_emoji_glyph(
     pixels: &mut [u8],
     canvas_width: usize,
@@ -510,6 +522,10 @@ impl AnimatedMediaRenderer {
         self.cache.collect_ready();
     }
 
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "The animation renderer forwards explicit canvas dimensions and frame origin to its bounded compositor cache."
+    )]
     pub(crate) fn draw(
         &mut self,
         key: &str,
