@@ -34,6 +34,36 @@ impl AuditNumericFields {
     pub const fn syscall(self) -> Option<u32> { self.syscall }
 }
 
+    /// Merge fields from sibling SYSCALL records only when overlapping values
+    /// agree. Missing values may be filled by another record.
+    pub fn merge_consistent(
+        self,
+        other: Self,
+    ) -> Result<Self, AuditFieldParseError> {
+        fn merge_value(
+            left: Option<u32>,
+            right: Option<u32>,
+        ) -> Result<Option<u32>, AuditFieldParseError> {
+            match (left, right) {
+                (Some(a), Some(b)) if a != b => Err(AuditFieldParseError::ConflictingField),
+                (Some(value), _) | (_, Some(value)) => Ok(Some(value)),
+                (None, None) => Ok(None),
+            }
+        }
+
+        Ok(Self {
+            pid: merge_value(self.pid, other.pid)?,
+            parent_pid: merge_value(self.parent_pid, other.parent_pid)?,
+            uid: merge_value(self.uid, other.uid)?,
+            effective_uid: merge_value(self.effective_uid, other.effective_uid)?,
+            gid: merge_value(self.gid, other.gid)?,
+            effective_gid: merge_value(self.effective_gid, other.effective_gid)?,
+            audit_uid: merge_value(self.audit_uid, other.audit_uid)?,
+            syscall: merge_value(self.syscall, other.syscall)?,
+        })
+    }
+}
+
 /// Parse only a fixed allowlist of unsigned decimal fields.
 ///
 /// Unknown fields, quoted strings, paths, command arguments, and hex-encoded
@@ -140,6 +170,7 @@ pub enum AuditFieldParseError {
     InvalidNumericValue,
     NumericValueOutOfRange,
     MalformedQuoting,
+    ConflictingField,
 }
 
 impl std::fmt::Display for AuditFieldParseError {
