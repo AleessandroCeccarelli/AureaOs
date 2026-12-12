@@ -15,6 +15,8 @@ pub enum ShieldProtectionDegradation {
     AuditEventLoss,
     PolicyUnavailable,
     ResourcePressure,
+    /// The service could not complete an orderly shutdown of optional Shield work.
+    ShutdownIncomplete,
 }
 
 /// Effective state reported by the trusted Shield service to Settings.
@@ -26,7 +28,7 @@ pub enum ShieldProtectionState {
     Starting,
     /// Required components for the selected profile are healthy.
     Active,
-    /// The layer is running, but one or more capabilities are unavailable.
+    /// The requested protection posture is not fully available or verified.
     Degraded(ShieldProtectionDegradation),
     /// The service is stopping optional work before becoming disabled.
     Stopping,
