@@ -11,7 +11,9 @@
 
 use std::{io, os::fd::OwnedFd, sync::Arc};
 
-use aurea_desktop_api::security::{ScanRequest, ScanRequestId, ScanResourceBudget, ScanTrigger, ScanWorkClass};
+use aurea_desktop_api::security::{
+    ScanRequest, ScanRequestId, ScanResourceBudget, ScanTrigger, ScanWorkClass,
+};
 use getrandom::fill;
 
 use crate::{
