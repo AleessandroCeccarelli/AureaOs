@@ -289,8 +289,7 @@ pub(super) fn snap_assist_title_snapshot(
                 let dy = y - center.1;
                 if dx * dx + dy * dy <= 25 {
                     let offset = (y as usize * WIDTH + x as usize) * 4;
-                    pixels[offset..offset + 4]
-                        .copy_from_slice(&[232, 244, 255, 255]);
+                    pixels[offset..offset + 4].copy_from_slice(&[232, 244, 255, 255]);
                 }
             }
         }
