@@ -19,6 +19,8 @@ use nix::{
 
 use super::client::{ScanObjectResolver, ScanPeerIdentity};
 
+const MAX_OBJECTS_PER_PROCESS: usize = 64;
+
 struct RegisteredObject {
     descriptor: OwnedFd,
     owner: ScanPeerIdentity,
@@ -81,6 +83,16 @@ impl ScanObjectRegistry {
             return Err(io::Error::new(
                 io::ErrorKind::StorageFull,
                 "scan object registry is full",
+            ));
+        }
+        let process_objects = objects
+            .values()
+            .filter(|registered| registered.owner.pid() == owner.pid())
+            .count();
+        if process_objects >= MAX_OBJECTS_PER_PROCESS {
+            return Err(io::Error::new(
+                io::ErrorKind::StorageFull,
+                "scan object registry process quota is full",
             ));
         }
 
