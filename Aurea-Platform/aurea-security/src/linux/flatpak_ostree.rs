@@ -20,7 +20,7 @@ use nix::{
     sys::stat::{fstat, Mode, SFlag},
 };
 
-use ostree::{gio, prelude::*, Repo};
+use ostree::Repo;
 
 use super::flatpak_deployment::{
     FlatpakSignatureMechanism, VerifiedFlatpakCommitSignature,
