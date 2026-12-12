@@ -24,6 +24,7 @@ use super::LinuxProcessIdentityResolver;
 const PROCFS_ROOT: &str = "/proc";
 const MAX_EXECUTABLE_PATH_BYTES: usize = 4096;
 const MAX_CGROUP_BYTES: usize = 16 * 1024;
+const MAX_MOUNTINFO_BYTES: usize = 64 * 1024;
 
 /// Kernel-derived, bounded evidence describing one process instance.
 ///
@@ -41,6 +42,10 @@ pub struct LinuxProcessApplicationEvidence {
     /// Raw, bounded /proc/PID/cgroup contents, retained for authoritative
     /// systemd-scope/Flatpak attribution by the catalog adapter.
     pub cgroup_membership: String,
+    /// Raw, bounded /proc/PID/mountinfo snapshot. Mount records are retained
+    /// verbatim so a trusted catalog can correlate Flatpak deployment mounts
+    /// without trusting paths supplied by the IPC client.
+    pub mountinfo: String,
     /// Candidate systemd unit names parsed from cgroup path components.
     /// These are hints only: the catalog must corroborate them with the
     /// systemd manager's authoritative Unit.ControlGroup and ActiveState.
@@ -126,6 +131,22 @@ impl LinuxInstalledUnixApplicationResolver {
         let systemd_unit_candidates = parse_systemd_unit_candidates(&cgroup_membership)
             .ok_or(IdentityResolutionError::ApplicationNotInstalled)?;
 
+        let mut mountinfo = String::new();
+        File::open(process_dir.join("mountinfo"))
+            .and_then(|file| {
+                file.take((MAX_MOUNTINFO_BYTES + 1) as u64)
+                    .read_to_string(&mut mountinfo)
+            })
+            .map_err(|_| IdentityResolutionError::ApplicationNotInstalled)?;
+        if mountinfo.is_empty()
+            || mountinfo.len() > MAX_MOUNTINFO_BYTES
+            || mountinfo.contains('\\0')
+            || mountinfo.chars().any(|character| character.is_control() && character != '\\n')
+            || !mountinfo.lines().all(valid_mountinfo_line)
+        {
+            return Err(IdentityResolutionError::ApplicationNotInstalled);
+        }
+
         let namespace_metadata = fs::metadata(process_dir.join("ns/mnt"))
             .map_err(|_| IdentityResolutionError::ApplicationNotInstalled)?;
         let mount_namespace_inode = namespace_metadata.ino();
@@ -140,6 +161,7 @@ impl LinuxInstalledUnixApplicationResolver {
             process_start_time: credentials.process_start_time,
             executable,
             cgroup_membership,
+            mountinfo,
             systemd_unit_candidates,
             mount_namespace_inode,
         })
@@ -162,8 +184,7 @@ fn parse_systemd_unit_candidates(cgroup_membership: &str) -> Option<Vec<String>>
                 || component == ".scope"
                 || component == ".service"
                 || component.bytes().any(|byte| {
-                    !(byte.is_ascii_alphanumeric()
-                        || (byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-' | b'.') || byte == 92))
+                    !(byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-' | b'.' | b'\\'))
                 })
             {
                 return None;
@@ -177,6 +198,15 @@ fn parse_systemd_unit_candidates(cgroup_membership: &str) -> Option<Vec<String>>
         }
     }
     Some(candidates)
+}
+
+fn valid_mountinfo_line(line: &str) -> bool {
+    // Linux mountinfo has a mandatory " - " separator between the mount
+    // fields and filesystem-specific fields. Keep parsing conservative here;
+    // deployment interpretation belongs to the trusted catalog.
+    !line.is_empty()
+        && line.contains(" - ")
+        && !line.chars().any(char::is_control)
 }
 
 fn valid_cgroup_line(line: &str) -> bool {
