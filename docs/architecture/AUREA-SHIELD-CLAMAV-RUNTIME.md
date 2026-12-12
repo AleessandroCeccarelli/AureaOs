@@ -349,6 +349,12 @@ The Flatpak attribution core now lives in
   (0.20) over system libostree. It opens the fixed system repository beneath
   `/var/lib/flatpak` through pinned directory descriptors, then calls
   `verify_commit_for_remote` for the exact checksum and trusted remote.
+  The new `flatpak_installation.rs` helper anchors traversal at an opened
+  filesystem root and walks `var/lib/flatpak/app/{app-id}/{arch}/{branch}`
+  exclusively with descriptor-relative `openat(O_NOFOLLOW | O_DIRECTORY)`.
+  Each directory is checked for root ownership and group/world
+  non-writability. The returned branch descriptor can be passed directly to
+  the active-checkout resolver; no application-controlled path is accepted.
   It accepts only the explicitly supplied full GPG fingerprint and rejects
   missing, invalid, expired or revoked signatures/keys. The resulting
   `VerifiedFlatpakCommitSignature` is still checked against the non-empty
@@ -361,9 +367,12 @@ The Flatpak attribution core now lives in
   64-character commit checksum, opens that sibling with
   `openat(O_NOFOLLOW | O_DIRECTORY)`, pins its deployment and `files`
   descriptors, and returns the snapshot together with signature evidence for
-  that same checksum. Absolute, nested, suffixed or mismatching targets are
-  rejected. The caller must still securely traverse and authenticate the
-  parent app/architecture/branch directory; no untrusted pathname is accepted.
+  that same checksum. Absolute, nested, suffixed or mismatching targets are rejected. The new
+  descriptor-relative system-installation traversal supplies a root-owned,
+  non-writable parent branch descriptor. Dynamic discovery of installed refs
+  and correlation of the selected app/arch/branch with the process's Flatpak
+  metadata remain to be implemented; user installations are deliberately
+  outside this system-installation adapter.
 - The process mount correlation path rejects duplicate mount IDs and
   ambiguous stacked mounts at `/app`. The stronger
   `VerifiedSystemFlatpakDeployment::matches_process_application_mount`
@@ -387,9 +396,11 @@ concrete libostree verifier now produces GPG signature evidence, and the
 active-checkout resolver binds a strictly validated sibling deployment
 directory to that exact checksum. The resolver intentionally rejects
 non-canonical active targets rather than guessing at suffixes or nested paths.
-The secure traversal and provenance of the parent app/architecture/branch
-directory, OSTree ref-to-deployment correlation, Ed25519/sign-api verification
-and the user-installation backend remain missing. The crate requires the Fedora `ostree-devel` development package at
+Descriptor-safe traversal of the standard system app/architecture/branch
+directory is now implemented. Dynamic installed-ref discovery and correlation,
+a concrete `TrustedFlatpakDeploymentSource`, OSTree ref-to-deployment
+correlation, Ed25519/sign-api verification and the user-installation backend
+remain missing. The crate requires the Fedora `ostree-devel` development package at
 build time and `ostree-libs` at runtime. Because libostree is LGPL-2.1-or-later,
 the distribution must preserve the user's ability to replace the shared
 library and comply with the applicable LGPL relinking/source obligations.
