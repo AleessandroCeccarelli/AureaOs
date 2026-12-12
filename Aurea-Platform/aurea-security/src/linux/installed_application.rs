@@ -140,8 +140,8 @@ impl LinuxInstalledUnixApplicationResolver {
             .map_err(|_| IdentityResolutionError::ApplicationNotInstalled)?;
         if mountinfo.is_empty()
             || mountinfo.len() > MAX_MOUNTINFO_BYTES
-            || mountinfo.contains('\\0')
-            || mountinfo.chars().any(|character| character.is_control() && character != '\\n')
+            || mountinfo.contains('\0')
+            || mountinfo.chars().any(|character| character.is_control() && character != '\n')
             || !mountinfo.lines().all(valid_mountinfo_line)
         {
             return Err(IdentityResolutionError::ApplicationNotInstalled);
