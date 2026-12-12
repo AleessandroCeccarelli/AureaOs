@@ -314,13 +314,19 @@ The Flatpak attribution core now lives in
 - `TrustedFlatpakDeploymentSource` is the explicit boundary for a privileged
   installation adapter. It must enumerate only deployment records whose
   directory chain, metadata file, ownership, permissions and installation
-  origin have been independently verified. No permissive std::fs path scanner
-  is supplied.
+  origin have been independently verified, and it must independently verify
+  that the process's `/app` mount is backed by the exact deployment.
+  The interface rejects a pathname-only mount-root comparison. No permissive
+  std::fs path scanner is supplied.
 - `verify_flatpak_deployment` correlates the deployment record with the
-  process UID/session, executable location, a verified active systemd unit,
-  and the process mount namespace's `/app` mount. The mount root must match
-  the deployment files root exactly; unsupported or ambiguous layouts are
-  rejected rather than guessed.
+  process UID/session, executable path inside the sandbox's `/app` tree and
+  a verified active systemd unit. It deliberately does not compare the
+  mountinfo `root` field with a host pathname: Linux defines that field as
+  the root within the mounted filesystem, not the source's absolute path.
+  The trusted deployment source must implement
+  `verifies_application_mount` and corroborate the `/app` mount against the
+  exact deployment using trusted mount and OSTree/filesystem evidence.
+  Missing or ambiguous corroboration denies attribution.
 - `FlatpakInstalledApplicationCatalog` adapts a trusted deployment source
   to `TrustedInstalledApplicationCatalog`. It returns the verified Flatpak
   application ID with an empty capability declaration. Flatpak metadata does
