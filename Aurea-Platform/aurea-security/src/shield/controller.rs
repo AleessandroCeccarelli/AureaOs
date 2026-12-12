@@ -28,8 +28,6 @@ use super::{ShieldSettingsStore, ShieldSettingsStoreError};
 /// must stop admission of optional work, cancel or drain outstanding work and
 /// release optional resources before returning success.
 ///
-/// Calls may block while services transition. Invoke the controller from a
-/// dedicated service worker, never from a compositor or UI event loop.
 /// Records only effective protection-state transitions in the trusted audit path.
 pub trait ShieldProtectionEventRecorder: Send + Sync {
     fn record_protection_transition(
@@ -39,6 +37,13 @@ pub trait ShieldProtectionEventRecorder: Send + Sync {
     ) -> std::io::Result<()>;
 }
 
+/// Narrow lifecycle boundary implemented by the platform service integration.
+///
+/// Implementations must be idempotent. Activation verifies the selected
+/// profile's required components; deactivation stops admission of optional
+/// work, drains or cancels outstanding work and releases optional resources.
+/// Calls may block, so the controller belongs on a dedicated service worker,
+/// never on a compositor or UI event loop.
 pub trait ShieldRuntime: Send + Sync {
     fn activate(
         &self,
