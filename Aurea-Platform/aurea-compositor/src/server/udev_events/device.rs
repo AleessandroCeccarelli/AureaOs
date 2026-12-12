@@ -85,12 +85,12 @@ fn retry_queued_device_changes(state: &mut WaylandState) {
             // DRM event repeated the same check without ever rebuilding GBM
             // or retrying the renderer. Re-establish dependencies in order,
             // while keeping the existing DRM device owner intact.
-            if !state.gbm_devices.contains(node) {
-                if let Err(error) = super::super::gbm_lifecycle::register_gbm_device(state, node) {
-                    tracing::warn!(%node, %error, "AureaOS: deferred GBM recovery is still unavailable");
-                    queue_changed_device(&mut state.udev_changed_devices, node);
-                    continue;
-                }
+            if !state.gbm_devices.contains(node)
+                && let Err(error) = super::super::gbm_lifecycle::register_gbm_device(state, node)
+            {
+                tracing::warn!(%node, %error, "AureaOS: deferred GBM recovery is still unavailable");
+                queue_changed_device(&mut state.udev_changed_devices, node);
+                continue;
             }
 
             if !super::super::gles_lifecycle::initialize_gles_backend(state, node) {
@@ -237,14 +237,14 @@ pub(super) fn add_device(state: &mut WaylandState, node: DrmNode, path: PathBuf)
                 .map_err(io::Error::other)?;
         }
 
-        if state.gpu_manager.get_device(&path).is_none() {
-            if let Err(error) = state.gpu_manager.register_device(path.clone()) {
-                if new_registry_entry {
-                    state.drm_device_registry.remove(node);
-                }
-
-                return Err(io::Error::other(error));
+        if state.gpu_manager.get_device(&path).is_none()
+            && let Err(error) = state.gpu_manager.register_device(path.clone())
+        {
+            if new_registry_entry {
+                state.drm_device_registry.remove(node);
             }
+
+            return Err(io::Error::other(error));
         }
 
         match discover_gpu_selection_metadata(&path) {
@@ -369,12 +369,12 @@ pub(super) fn open_and_integrate(state: &mut WaylandState, node: DrmNode) -> io:
         // A failed KMS clear means the kernel may still reference buffers
         // owned by this surface manager. Do not drop the manager or any of
         // its GBM/GLES/DRM dependencies on this rollback path.
-        if let Some(surfaces) = state.drm_surfaces.get_mut(&node) {
-            if let Err(clear_error) = super::super::drm_surface_lifecycle::clear_manager(surfaces) {
-                return Err(io::Error::other(format!(
-                    "{error}; rollback could not disable KMS surfaces for {node}: {clear_error}; graphics dependencies remain retained"
-                )));
-            }
+        if let Some(surfaces) = state.drm_surfaces.get_mut(&node)
+            && let Err(clear_error) = super::super::drm_surface_lifecycle::clear_manager(surfaces)
+        {
+            return Err(io::Error::other(format!(
+                "{error}; rollback could not disable KMS surfaces for {node}: {clear_error}; graphics dependencies remain retained"
+            )));
         }
 
         state.drm_surfaces.remove(&node);
@@ -447,11 +447,9 @@ pub(super) fn initialize_drm_surfaces(state: &mut WaylandState, node: DrmNode) -
                 .changed_outputs()
                 .iter()
                 .any(|output_id| ((*output_id >> 32) as u64) == device_id)
-        })
+        }) && let Some(transaction) = state.pending_display_configuration.as_mut()
     {
-        if let Some(transaction) = state.pending_display_configuration.as_mut() {
-            transaction.invalidate();
-        }
+        transaction.invalidate();
     }
 
     state
@@ -591,13 +589,11 @@ pub(super) fn changed_device(state: &mut WaylandState, node: DrmNode) -> io::Res
                 |state| refresh_device_outputs(state, node),
             );
 
-            if let Err(error) = restore_result {
-                // Keep the existing output/presenter ownership intact on a
-                // failed refresh. In particular, a failed Smithay KMS disable
-                // must never be followed by dropping the presenter through
-                // remove_device_outputs().
-                return Err(error);
-            }
+            // Keep the existing output/presenter ownership intact on a
+            // failed refresh. In particular, a failed Smithay KMS disable
+            // must never be followed by dropping the presenter through
+            // remove_device_outputs().
+            restore_result?;
 
             forget_changed_device(&mut state.udev_changed_devices, node);
         } else {
@@ -662,15 +658,14 @@ pub(super) fn remove_device(state: &mut WaylandState, node: DrmNode) -> io::Resu
 
     forget_changed_device(&mut state.udev_changed_devices, node);
 
-    if let Some(path) = forget_device(&mut state.udev_device_ids, node) {
-        if !state
+    if let Some(path) = forget_device(&mut state.udev_device_ids, node)
+        && !state
             .udev_device_ids
             .iter()
             .any(|(_, remaining)| remaining == &path)
-        {
-            state.gpu_manager.remove_device(&path);
-            state.gpu_manager.select_primary_by_policy();
-        }
+    {
+        state.gpu_manager.remove_device(&path);
+        state.gpu_manager.select_primary_by_policy();
     }
 
     // Recompute feedback only after the GPU policy has selected its new
