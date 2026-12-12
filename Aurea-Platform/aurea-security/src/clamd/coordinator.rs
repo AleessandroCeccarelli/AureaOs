@@ -9,12 +9,11 @@
 //! controls worker creation, queue capacity or ClamD command selection.
 
 use std::{
-    collections::{HashMap, HashSet},
+    collections::{HashMap, HashSet, VecDeque},
     io,
     sync::{
         Arc, Condvar, Mutex,
         atomic::{AtomicBool, Ordering},
-        mpsc::{self, Receiver, RecvError, RecvTimeoutError, SyncSender, TrySendError},
     },
     thread::{self, JoinHandle},
     time::Duration,
@@ -125,12 +124,106 @@ struct ScanJob {
     request: ScanRequest,
     peer: ScanPeerIdentity,
     cancelled: Arc<AtomicBool>,
-    response: SyncSender<Result<ScanResult, ScanExecutionError>>,
+    response: std::sync::mpsc::SyncSender<Result<ScanResult, ScanExecutionError>>,
+}
+
+const PRIORITY_CYCLE: [usize; 6] = [0, 0, 0, 1, 1, 2];
+
+struct SchedulerState {
+    queues: [HashMap<ProcessKey, VecDeque<ScanJob>>; 3],
+    rotation: [VecDeque<ProcessKey>; 3],
+    queued: usize,
+    capacity: usize,
+    cursor: usize,
+    stopped: bool,
+}
+
+struct ScanScheduler {
+    state: Mutex<SchedulerState>,
+    ready: Condvar,
+}
+
+impl ScanScheduler {
+    fn new(capacity: usize) -> Self {
+        Self {
+            state: Mutex::new(SchedulerState {
+                queues: std::array::from_fn(|_| HashMap::new()),
+                rotation: std::array::from_fn(|_| VecDeque::new()),
+                queued: 0,
+                capacity,
+                cursor: 0,
+                stopped: false,
+            }),
+            ready: Condvar::new(),
+        }
+    }
+
+    fn enqueue(&self, job: ScanJob) -> Result<(), ScanJob> {
+        let class = priority_index(job.request.work_class());
+        let key = (job.peer.pid(), job.peer.uid(), job.peer.gid());
+        let mut state = self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if state.stopped || state.queued >= state.capacity {
+            return Err(job);
+        }
+        let queue = state.queues[class].entry(key).or_default();
+        if queue.is_empty() {
+            state.rotation[class].push_back(key);
+        }
+        queue.push_back(job);
+        state.queued += 1;
+        drop(state);
+        self.ready.notify_one();
+        Ok(())
+    }
+
+    fn dequeue(&self) -> Option<ScanJob> {
+        let mut state = self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        loop {
+            for _ in 0..PRIORITY_CYCLE.len() {
+                let class = PRIORITY_CYCLE[state.cursor];
+                state.cursor = (state.cursor + 1) % PRIORITY_CYCLE.len();
+                let Some(key) = state.rotation[class].pop_front() else { continue };
+                let mut remove_key = false;
+                let job = if let Some(queue) = state.queues[class].get_mut(&key) {
+                    let job = queue.pop_front();
+                    remove_key = queue.is_empty();
+                    job
+                } else { None };
+                if remove_key {
+                    state.queues[class].remove(&key);
+                } else if job.is_some() {
+                    state.rotation[class].push_back(key);
+                }
+                if job.is_some() {
+                    state.queued = state.queued.saturating_sub(1);
+                    return job;
+                }
+            }
+            if state.stopped && state.queued == 0 { return None; }
+            state = self.ready.wait(state).unwrap_or_else(std::sync::PoisonError::into_inner);
+        }
+    }
+
+    fn stop(&self) {
+        let mut state = self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        state.stopped = true;
+        drop(state);
+        self.ready.notify_all();
+    }
+}
+
+fn priority_index(class: aurea_desktop_api::security::ScanWorkClass) -> usize {
+    use aurea_desktop_api::security::ScanWorkClass;
+    match class {
+        ScanWorkClass::PreExecution => 0,
+        ScanWorkClass::OnDemand => 1,
+        ScanWorkClass::BackgroundRevalidation => 2,
+    }
 }
 
 /// A cancellable handle to one queued or active scan.
 pub struct ScanTicket {
-    response: Receiver<Result<ScanResult, ScanExecutionError>>,
+    response: std::sync::mpsc::Receiver<Result<ScanResult, ScanExecutionError>>,
     cancelled: Arc<AtomicBool>,
 }
 
@@ -156,10 +249,10 @@ impl ScanTicket {
         loop {
             match self.response.recv_timeout(Duration::from_millis(100)) {
                 Ok(result) => return result,
-                Err(RecvTimeoutError::Disconnected) => {
+                Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
                     return Err(ScanExecutionError::WorkerStopped);
                 }
-                Err(RecvTimeoutError::Timeout) => {
+                Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
                     if !peer_connected() {
                         self.cancel();
                     }
@@ -168,11 +261,11 @@ impl ScanTicket {
         }
     }
 
-    pub fn try_result(&self) -> Result<Option<Result<ScanResult, ScanExecutionError>>, RecvError> {
+    pub fn try_result(&self) -> Result<Option<Result<ScanResult, ScanExecutionError>>, std::sync::mpsc::RecvError> {
         match self.response.try_recv() {
             Ok(result) => Ok(Some(result)),
-            Err(mpsc::TryRecvError::Empty) => Ok(None),
-            Err(mpsc::TryRecvError::Disconnected) => Err(RecvError),
+            Err(std::sync::mpsc::TryRecvError::Empty) => Ok(None),
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => Err(std::sync::mpsc::RecvError),
         }
     }
 }
@@ -195,7 +288,7 @@ type AdmissionGate = Arc<(Mutex<AdmissionState>, Condvar)>;
 
 /// Process-local bounded coordinator. Constructed only by the trusted Shield service.
 pub struct ScanCoordinator {
-    sender: SyncSender<ScanJob>,
+    scheduler: Arc<ScanScheduler>,
     workers: Vec<JoinHandle<()>>,
     authorizer: Arc<dyn ScanAuthorizer>,
     admission: AdmissionGate,
@@ -208,8 +301,7 @@ impl ScanCoordinator {
         resolver: Arc<dyn ScanObjectResolver>,
         authorizer: Arc<dyn ScanAuthorizer>,
     ) -> io::Result<Self> {
-        let (sender, receiver) = mpsc::sync_channel::<ScanJob>(config.queue_capacity);
-        let receiver = Arc::new(Mutex::new(receiver));
+        let scheduler = Arc::new(ScanScheduler::new(config.queue_capacity));
         let mut workers = Vec::with_capacity(config.worker_count);
         let admission = Arc::new((
             Mutex::new(AdmissionState {
@@ -221,18 +313,18 @@ impl ScanCoordinator {
         ));
 
         for index in 0..config.worker_count {
-            let receiver = Arc::clone(&receiver);
+            let scheduler = Arc::clone(&scheduler);
             let client = Arc::clone(&client);
             let resolver = Arc::clone(&resolver);
             let worker_admission = Arc::clone(&admission);
             let worker = thread::Builder::new()
                 .name(format!("aurea-shield-scan-{index}"))
-                .spawn(move || worker_loop(receiver, client, resolver, worker_admission))?;
+                .spawn(move || worker_loop(scheduler, client, resolver, worker_admission))?;
             workers.push(worker);
         }
 
         Ok(Self {
-            sender,
+            scheduler,
             workers,
             authorizer,
             admission,
@@ -254,7 +346,7 @@ impl ScanCoordinator {
             .authorize(peer, &request)
             .map_err(ScanSubmissionError::Unauthorized)?;
 
-        let (response, receiver) = mpsc::sync_channel(1);
+        let (response, receiver) = std::sync::mpsc::sync_channel(1);
         let cancelled = Arc::new(AtomicBool::new(false));
         let job = ScanJob {
             request,
@@ -285,20 +377,12 @@ impl ScanCoordinator {
         state
             .process_outstanding
             .insert(process_key, process_outstanding + 1);
-        let result = match self.sender.try_send(job) {
-            Ok(()) => Ok(ScanTicket {
-                response: receiver,
-                cancelled,
-            }),
-            Err(TrySendError::Full(_)) => {
+        let result = match self.scheduler.enqueue(job) {
+            Ok(()) => Ok(ScanTicket { response: receiver, cancelled }),
+            Err(_) => {
                 state.outstanding -= 1;
                 decrement_process_count(&mut state.process_outstanding, process_key);
                 Err(ScanSubmissionError::QueueFull)
-            }
-            Err(TrySendError::Disconnected(_)) => {
-                state.outstanding -= 1;
-                decrement_process_count(&mut state.process_outstanding, process_key);
-                Err(ScanSubmissionError::CoordinatorStopped)
             }
         };
         if state.outstanding == 0 {
@@ -363,21 +447,13 @@ fn decrement_process_count(counts: &mut HashMap<ProcessKey, usize>, key: Process
 }
 
 fn worker_loop(
-    receiver: Arc<Mutex<Receiver<ScanJob>>>,
+    scheduler: Arc<ScanScheduler>,
     client: Arc<ClamdClient>,
     resolver: Arc<dyn ScanObjectResolver>,
     admission: AdmissionGate,
 ) {
     loop {
-        let job = {
-            let Ok(receiver) = receiver.lock() else {
-                return;
-            };
-            match receiver.recv() {
-                Ok(job) => job,
-                Err(_) => return,
-            }
-        };
+        let Some(job) = scheduler.dequeue() else { return; };
 
         let result = if job.cancelled.load(Ordering::Acquire) {
             Ok(ScanResult::new(
@@ -412,6 +488,7 @@ impl Drop for ScanCoordinator {
     fn drop(&mut self) {
         // Dropping the final sender closes the queue; detached workers exit
         // after draining it. Do not join while sender is still alive.
+        self.scheduler.stop();
         self.workers.clear();
     }
 }
