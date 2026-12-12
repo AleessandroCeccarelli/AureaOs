@@ -2,7 +2,7 @@
 
 # Aurea Shield — Active Defense and Incident Containment
 
-- Status: technology-independent event, incident and response-planning contracts are implemented in aurea-desktop-api. aurea-security now provides a read-only Linux Audit Netlink multicast source, bounded record framing parser and bounded multi-record event correlator; service integration, normalized event production, policy evaluation, notification and automatic containment are not implemented.
+- Status: technology-independent event, incident, response-planning and protection-preference contracts are implemented in aurea-desktop-api. aurea-security provides a versioned Shield settings-store adapter and a preference/lifecycle coordinator boundary, plus a read-only Linux Audit Netlink multicast source, bounded record framing parser and bounded multi-record event correlator. The concrete Fedora service-manager adapter, long-running service integration, normalized event production, policy evaluation, notification and automatic containment are not implemented.
 - Threat intelligence: [Aurea Shield — Threat Intelligence Store](AUREA-SHIELD-THREAT-INTELLIGENCE.md) (approved direction; not yet implemented).
 - Date: 2026-12-11.
 - Platform target: AureaOS Roma, Fedora Linux 45.
