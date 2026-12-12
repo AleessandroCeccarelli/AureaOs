@@ -12,8 +12,8 @@
 
 mod aead;
 mod clamd;
-mod linux;
 mod ipc;
+mod linux;
 mod shield;
 
 pub use aead::{KeyMaterialProvider, XChaCha20Poly1305Provider};

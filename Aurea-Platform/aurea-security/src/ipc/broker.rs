@@ -11,9 +11,7 @@
 
 use std::{io, os::fd::OwnedFd, sync::Arc};
 
-use aurea_desktop_api::security::{
-    ScanRequest, ScanRequestId, ScanResourceBudget,
-};
+use aurea_desktop_api::security::{ScanRequest, ScanRequestId, ScanResourceBudget};
 use getrandom::fill;
 
 use crate::{
@@ -61,7 +59,11 @@ impl ShieldScanBroker {
         coordinator: Arc<ScanCoordinator>,
         policy: ShieldBrokerPolicy,
     ) -> Self {
-        Self { registry, coordinator, policy }
+        Self {
+            registry,
+            coordinator,
+            policy,
+        }
     }
 
     /// Stores a read-only regular-file descriptor against kernel peer identity.
@@ -70,7 +72,8 @@ impl ShieldScanBroker {
         peer: ScanPeerIdentity,
         descriptor: OwnedFd,
     ) -> Result<[u8; 16], ShieldBrokerError> {
-        let handle = self.registry
+        let handle = self
+            .registry
             .register_readonly(peer, descriptor)
             .map_err(ShieldBrokerError::Registry)?;
         Ok(*handle.as_bytes())
@@ -105,8 +108,8 @@ impl ShieldScanBroker {
         peer: ScanPeerIdentity,
         payload: &[u8],
     ) -> Result<bool, ShieldBrokerError> {
-        let handle = super::protocol::decode_handle_payload(payload)
-            .map_err(ShieldBrokerError::Protocol)?;
+        let handle =
+            super::protocol::decode_handle_payload(payload).map_err(ShieldBrokerError::Protocol)?;
         self.registry
             .revoke_for_peer(handle, peer)
             .map_err(ShieldBrokerError::Registry)

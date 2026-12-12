@@ -76,7 +76,11 @@ impl ScanObjectCommand {
             3 => ScanWorkClass::BackgroundRevalidation,
             _ => return Err(BrokerProtocolError::InvalidEnumValue),
         };
-        Ok(Self { object, trigger, work_class })
+        Ok(Self {
+            object,
+            trigger,
+            work_class,
+        })
     }
 
     pub fn encode(self) -> [u8; Self::ENCODED_BYTES] {
@@ -110,7 +114,9 @@ pub enum BrokerProtocolError {
     InvalidEnumValue,
 }
 
-pub fn decode_header(header: &[u8; BROKER_HEADER_BYTES]) -> Result<(BrokerOperation, usize), BrokerProtocolError> {
+pub fn decode_header(
+    header: &[u8; BROKER_HEADER_BYTES],
+) -> Result<(BrokerOperation, usize), BrokerProtocolError> {
     if &header[..4] != BROKER_MAGIC {
         return Err(BrokerProtocolError::InvalidMagic);
     }
@@ -125,7 +131,10 @@ pub fn decode_header(header: &[u8; BROKER_HEADER_BYTES]) -> Result<(BrokerOperat
     Ok((operation, payload_len))
 }
 
-pub fn encode_header(operation: BrokerOperation, payload_len: usize) -> Result<[u8; BROKER_HEADER_BYTES], BrokerProtocolError> {
+pub fn encode_header(
+    operation: BrokerOperation,
+    payload_len: usize,
+) -> Result<[u8; BROKER_HEADER_BYTES], BrokerProtocolError> {
     if payload_len > BROKER_MAX_PAYLOAD_BYTES || payload_len > u16::MAX as usize {
         return Err(BrokerProtocolError::PayloadTooLarge);
     }
