@@ -16,8 +16,8 @@ use std::{
 };
 
 use aurea_desktop_api::security::{
-    ScanIncompleteReason, ScanObjectHandle, ScanSignatureId, ScanTrigger,
-    ShieldScanOutcome, ShieldScanService,
+    ScanIncompleteReason, ScanObjectHandle, ScanSignatureId, ScanTrigger, ShieldScanOutcome,
+    ShieldScanService,
 };
 use nix::sys::socket::{ControlMessage, MsgFlags, sendmsg};
 

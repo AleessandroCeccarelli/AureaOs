@@ -180,7 +180,10 @@ impl ScanScheduler {
     }
 
     fn dequeue(&self) -> Option<ScanJob> {
-        let mut state = self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut state = self
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         loop {
             for _ in 0..PRIORITY_CYCLE.len() {
                 let class = PRIORITY_CYCLE[state.cursor];
@@ -216,7 +219,10 @@ impl ScanScheduler {
     }
 
     fn stop(&self) {
-        let mut state = self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut state = self
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         state.stopped = true;
         drop(state);
         self.ready.notify_all();

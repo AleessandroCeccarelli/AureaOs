@@ -69,10 +69,7 @@ impl ScanObjectCommand {
             6 => ScanTrigger::IntelligenceGenerationChanged,
             _ => return Err(BrokerProtocolError::InvalidEnumValue),
         };
-        Ok(Self {
-            object,
-            trigger,
-        })
+        Ok(Self { object, trigger })
     }
 
     pub fn encode(self) -> [u8; Self::ENCODED_BYTES] {
