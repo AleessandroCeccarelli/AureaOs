@@ -818,33 +818,16 @@ pub(super) fn overview_panel_snapshot(
             );
             fill_rounded_panel_rect(&mut pixels, 24, 42, 52, 44, 2, accent);
 
-            // Three familiar Windows-style arrangements: equal columns,
-            // a wide primary area with two stacked secondary areas, and four
-            // quadrants. Keep the picker compact and the cards easy to read.
+            // Six compact Windows-style arrangements in a balanced 3×2 grid.
+            // Every miniature shares the same card bounds used by pointer hit testing.
             let cards = crate::tiling::snap_layout::SNAP_LAYOUT_CARDS.map(|card| card.bounds);
-            let layouts: [[(i32, i32, i32, i32); 4]; 3] = [
-                // Equal two columns.
-                [
-                    (28, 52, 54, 132),
-                    (58, 52, 84, 132),
-                    (0, 0, 0, 0),
-                    (0, 0, 0, 0),
-                ],
-                // Two-thirds primary area and two stacked one-third areas,
-                // matching SnapLayoutPreset::ThreeAreas including its gap.
-                [
-                    (100, 52, 135, 132),
-                    (139, 52, 156, 90),
-                    (139, 94, 156, 132),
-                    (0, 0, 0, 0),
-                ],
-                // Four quadrants.
-                [
-                    (172, 52, 198, 90),
-                    (202, 52, 228, 90),
-                    (172, 94, 198, 132),
-                    (202, 94, 228, 132),
-                ],
+            let layouts: [[(i32, i32, i32, i32); 4]; 6] = [
+                [(29, 54, 57, 78), (61, 54, 89, 78), (0, 0, 0, 0), (0, 0, 0, 0)],
+                [(109, 54, 149, 78), (153, 54, 171, 78), (0, 0, 0, 0), (0, 0, 0, 0)],
+                [(189, 54, 207, 78), (211, 54, 229, 78), (233, 54, 251, 78), (0, 0, 0, 0)],
+                [(29, 104, 69, 128), (73, 104, 89, 115), (73, 117, 89, 128), (0, 0, 0, 0)],
+                [(109, 104, 137, 115), (141, 104, 169, 115), (109, 117, 137, 128), (141, 117, 169, 128)],
+                [(189, 104, 201, 128), (205, 104, 235, 128), (239, 104, 251, 128), (0, 0, 0, 0)],
             ];
             for (index, (left, top, right, bottom)) in cards.into_iter().enumerate() {
                 // A restrained offset shadow lifts each layout card from the
@@ -923,19 +906,12 @@ pub(super) fn overview_panel_snapshot(
                     }
                 }
             }
-            // Short captions make the three arrangements recognizable at a
-            // glance even before the user commits to a layout.
-            for (label, x) in [("50/50", 42), ("2+1", 119), ("2×2", 190)] {
-                draw_ui_text(
-                    &mut pixels,
-                    WIDTH,
-                    HEIGHT,
-                    label,
-                    x,
-                    150,
-                    8.0,
-                    secondary_text,
-                )?;
+            // Compact captions sit in each card's lower strip.
+            for (label, x, y) in [
+                ("50/50", 42, 87), ("2:1", 126, 87), ("1:1:1", 206, 87),
+                ("2+1", 42, 137), ("2×2", 126, 137), ("1+2+1", 206, 137),
+            ] {
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, label, x, y, 7.0, secondary_text)?;
             }
         }
         DesktopPanelKind::AppExpose => {
