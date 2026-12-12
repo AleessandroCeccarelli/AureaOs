@@ -12,12 +12,12 @@ use smithay::{
 
 use crate::tiling::{
     TileRect,
+    snap_assist::{
+        CANDIDATE_THUMBNAIL_MAX_HEIGHT, CANDIDATE_THUMBNAIL_MAX_WIDTH, CANDIDATE_TITLE_HEIGHT,
+        CANDIDATE_TITLE_MAX_WIDTH,
+    },
     snap_assist::{SnapAssistOffer, SnapAssistSelection, SnapAssistWindow},
     snap_layout::SnapLayoutPreset,
-    snap_assist::{
-        CANDIDATE_THUMBNAIL_MAX_HEIGHT, CANDIDATE_THUMBNAIL_MAX_WIDTH,
-        CANDIDATE_TITLE_HEIGHT, CANDIDATE_TITLE_MAX_WIDTH,
-    },
 };
 
 use super::AureaCompositor;
@@ -205,7 +205,8 @@ fn candidate_card_contains(bounds: TileRect, x: i32, y: i32) -> bool {
         x: bounds.x,
         y: bounds.y.saturating_add(CANDIDATE_TITLE_HEIGHT),
         width: bounds.width.min(CANDIDATE_THUMBNAIL_MAX_WIDTH),
-        height: bounds.height
+        height: bounds
+            .height
             .saturating_sub(CANDIDATE_TITLE_HEIGHT)
             .min(CANDIDATE_THUMBNAIL_MAX_HEIGHT),
     };
