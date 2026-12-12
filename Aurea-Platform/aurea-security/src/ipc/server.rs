@@ -150,105 +150,110 @@ fn handle_authenticated_connection(
     // another session's active scans.
     let mut session_handles: Vec<[u8; 16]> = Vec::new();
     let result = (|| {
-    loop {
-        let mut header = [0_u8; BROKER_HEADER_BYTES];
-        match stream.read_exact(&mut header) {
-            Ok(()) => {}
-            Err(error)
-                if error.kind() == io::ErrorKind::UnexpectedEof
-                    || error.kind() == io::ErrorKind::ConnectionReset =>
-            {
-                return Ok(());
+        loop {
+            let mut header = [0_u8; BROKER_HEADER_BYTES];
+            match stream.read_exact(&mut header) {
+                Ok(()) => {}
+                Err(error)
+                    if error.kind() == io::ErrorKind::UnexpectedEof
+                        || error.kind() == io::ErrorKind::ConnectionReset =>
+                {
+                    return Ok(());
+                }
+                Err(error) => return Err(error),
             }
-            Err(error) => return Err(error),
-        }
 
-        let (operation, payload_len) = match decode_header(&header) {
-            Ok(decoded) => decoded,
-            Err(_) => {
+            let (operation, payload_len) = match decode_header(&header) {
+                Ok(decoded) => decoded,
+                Err(_) => {
+                    write_response(&mut stream, RESPONSE_REJECTED, &[])?;
+                    return Ok(());
+                }
+            };
+            if payload_len > BROKER_MAX_PAYLOAD_BYTES {
                 write_response(&mut stream, RESPONSE_REJECTED, &[])?;
                 return Ok(());
             }
-        };
-        if payload_len > BROKER_MAX_PAYLOAD_BYTES {
-            write_response(&mut stream, RESPONSE_REJECTED, &[])?;
-            return Ok(());
-        }
 
-        let mut payload = vec![0_u8; payload_len];
-        stream.read_exact(&mut payload)?;
+            let mut payload = vec![0_u8; payload_len];
+            stream.read_exact(&mut payload)?;
 
-        match operation {
-            BrokerOperation::RegisterObject => {
-                if payload_len != 0 {
-                    write_response(&mut stream, RESPONSE_REJECTED, &[])?;
-                    continue;
-                }
-                let descriptor = match receive_descriptor(stream.as_raw_fd()) {
-                    Ok(descriptor) => descriptor,
-                    Err(_) => {
+            match operation {
+                BrokerOperation::RegisterObject => {
+                    if payload_len != 0 {
                         write_response(&mut stream, RESPONSE_REJECTED, &[])?;
                         continue;
                     }
-                };
-                match broker.register_object(peer, descriptor) {
-                    Ok(handle) => {
-                        session_handles.push(handle);
-                        let encoded = encode_handle_response(ScanObjectHandle::new(handle).map_err(|_| {
-                            io::Error::new(io::ErrorKind::InvalidData, "invalid broker handle")
-                        })?);
-                        write_response(&mut stream, RESPONSE_OK, &encoded)?;
-                    }
-                    Err(_) => write_response(&mut stream, RESPONSE_FAILED, &[])?,
-                }
-            }
-            BrokerOperation::ScanObject => match broker.submit_scan(peer, &payload) {
-                Ok(ticket) => match ticket.wait() {
-                    Ok(result) => {
-                        let mut response = Vec::with_capacity(1 + 128);
-                        match result.verdict() {
-                            ScanVerdict::Clean => response.push(0),
-                            ScanVerdict::ThreatDetected { signature_id } => {
-                                response.push(1);
-                                let signature = signature_id.as_str().as_bytes();
-                                response.push(signature.len() as u8);
-                                response.extend_from_slice(signature);
-                            }
-                            ScanVerdict::Incomplete { reason } => {
-                                response.push(2);
-                                response.push(match reason {
-                                    ScanIncompleteReason::BudgetExceeded => 1,
-                                    ScanIncompleteReason::FileTooLarge => 2,
-                                    ScanIncompleteReason::UnsupportedFormat => 3,
-                                    ScanIncompleteReason::EncryptedOrPasswordProtected => 4,
-                                    ScanIncompleteReason::ObjectChangedDuringScan => 5,
-                                    ScanIncompleteReason::Cancelled => 6,
-                                    ScanIncompleteReason::EngineError => 7,
-                                    ScanIncompleteReason::DatabaseUnavailable => 8,
-                                    ScanIncompleteReason::DatabaseStale => 9,
-                                });
-                            }
+                    let descriptor = match receive_descriptor(stream.as_raw_fd()) {
+                        Ok(descriptor) => descriptor,
+                        Err(_) => {
+                            write_response(&mut stream, RESPONSE_REJECTED, &[])?;
+                            continue;
                         }
-                        write_response(&mut stream, RESPONSE_OK, &response)?;
+                    };
+                    match broker.register_object(peer, descriptor) {
+                        Ok(handle) => {
+                            session_handles.push(handle);
+                            let encoded = encode_handle_response(
+                                ScanObjectHandle::new(handle).map_err(|_| {
+                                    io::Error::new(
+                                        io::ErrorKind::InvalidData,
+                                        "invalid broker handle",
+                                    )
+                                })?,
+                            );
+                            write_response(&mut stream, RESPONSE_OK, &encoded)?;
+                        }
+                        Err(_) => write_response(&mut stream, RESPONSE_FAILED, &[])?,
                     }
-                    Err(_) => write_response(&mut stream, RESPONSE_FAILED, &[])?,
-                },
-                Err(_) => write_response(&mut stream, RESPONSE_REJECTED, &[])?,
-            },
-            BrokerOperation::RevokeObject => match broker.revoke_object(peer, &payload) {
-                Ok(revoked) => {
-                    if revoked && payload.len() == 16 {
-                        let mut handle = [0_u8; 16];
-                        handle.copy_from_slice(&payload[..16]);
-                        session_handles.retain(|registered| *registered != handle);
-                    }
-                    write_response(&mut stream, RESPONSE_OK, &[u8::from(revoked)])?;
                 }
-                Err(_) => write_response(&mut stream, RESPONSE_REJECTED, &[])?,
-            },
+                BrokerOperation::ScanObject => match broker.submit_scan(peer, &payload) {
+                    Ok(ticket) => match ticket.wait() {
+                        Ok(result) => {
+                            let mut response = Vec::with_capacity(1 + 128);
+                            match result.verdict() {
+                                ScanVerdict::Clean => response.push(0),
+                                ScanVerdict::ThreatDetected { signature_id } => {
+                                    response.push(1);
+                                    let signature = signature_id.as_str().as_bytes();
+                                    response.push(signature.len() as u8);
+                                    response.extend_from_slice(signature);
+                                }
+                                ScanVerdict::Incomplete { reason } => {
+                                    response.push(2);
+                                    response.push(match reason {
+                                        ScanIncompleteReason::BudgetExceeded => 1,
+                                        ScanIncompleteReason::FileTooLarge => 2,
+                                        ScanIncompleteReason::UnsupportedFormat => 3,
+                                        ScanIncompleteReason::EncryptedOrPasswordProtected => 4,
+                                        ScanIncompleteReason::ObjectChangedDuringScan => 5,
+                                        ScanIncompleteReason::Cancelled => 6,
+                                        ScanIncompleteReason::EngineError => 7,
+                                        ScanIncompleteReason::DatabaseUnavailable => 8,
+                                        ScanIncompleteReason::DatabaseStale => 9,
+                                    });
+                                }
+                            }
+                            write_response(&mut stream, RESPONSE_OK, &response)?;
+                        }
+                        Err(_) => write_response(&mut stream, RESPONSE_FAILED, &[])?,
+                    },
+                    Err(_) => write_response(&mut stream, RESPONSE_REJECTED, &[])?,
+                },
+                BrokerOperation::RevokeObject => match broker.revoke_object(peer, &payload) {
+                    Ok(revoked) => {
+                        if revoked && payload.len() == 16 {
+                            let mut handle = [0_u8; 16];
+                            handle.copy_from_slice(&payload[..16]);
+                            session_handles.retain(|registered| *registered != handle);
+                        }
+                        write_response(&mut stream, RESPONSE_OK, &[u8::from(revoked)])?;
+                    }
+                    Err(_) => write_response(&mut stream, RESPONSE_REJECTED, &[])?,
+                },
+            }
         }
-    }
-    Ok(())
+        Ok(())
     })();
 
     // Reclaim this session's descriptors on EOF, malformed traffic or I/O

@@ -93,11 +93,7 @@ impl ShieldIpcClient {
     }
 
     fn revoke(&self, stream: &mut UnixStream, object: ScanObjectHandle) -> io::Result<()> {
-        send_frame(
-            stream,
-            BrokerOperation::RevokeObject,
-            object.as_bytes(),
-        )?;
+        send_frame(stream, BrokerOperation::RevokeObject, object.as_bytes())?;
         let response = read_response(stream)?;
         match response.as_slice() {
             [1] => Ok(()),
