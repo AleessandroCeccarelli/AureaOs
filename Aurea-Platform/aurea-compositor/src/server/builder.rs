@@ -258,8 +258,9 @@ pub(super) fn build(
     // seat. A secondary GPU may be render-only or unavailable for KMS, so
     // failures here do not prevent the primary compositor from starting.
     #[cfg(feature = "drm")]
-    if state.session_active {
-        if let Some(session) = state.drm_session.as_mut() {
+    if state.session_active
+        && let Some(session) = state.drm_session.as_mut()
+    {
             let discovered = state.udev_device_ids.clone();
 
             for (node, path) in discovered {
