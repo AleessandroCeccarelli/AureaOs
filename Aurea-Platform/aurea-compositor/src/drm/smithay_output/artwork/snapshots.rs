@@ -532,11 +532,7 @@ pub(super) fn overview_panel_snapshot(
             // Three familiar Windows-style arrangements: equal columns,
             // a wide primary area with two stacked secondary areas, and four
             // quadrants. Keep the picker compact and the cards easy to read.
-            let cards = [
-                (24, 48, 88, 136),
-                (96, 48, 160, 136),
-                (168, 48, 232, 136),
-            ];
+            let cards = [(24, 48, 88, 136), (96, 48, 160, 136), (168, 48, 232, 136)];
             let layouts: [[(i32, i32, i32, i32); 4]; 3] = [
                 // Equal two columns.
                 [
