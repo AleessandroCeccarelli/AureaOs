@@ -42,7 +42,7 @@ pub fn parse_flatpak_application_metadata(
     if contents.is_empty()
         || contents.len() > MAX_METADATA_BYTES
         || contents.contains('\0')
-        || contents.chars().any(char::is_control)
+        || contents.chars().any(|character| {\n            character.is_control() && !matches!(character, '\\n' | '\\r' | '\\t')\n        })
     {
         return None;
     }
@@ -237,7 +237,7 @@ pub fn verify_flatpak_deployment(
     // A Flatpak sandbox must expose an /app mount in the process mount
     // namespace. The actual deployment source is still verified by the
     // trusted catalog against the deployment's files tree and mount root.
-    if !mounts.iter().any(|mount| mount.mount_point == Path::new("/app")) {
+    if !mounts.iter().any(|mount| {\n        mount.mount_point == Path::new("/app") && mount.root == deployment.files_root\n    }) {
         return None;
     }
 
@@ -249,4 +249,25 @@ pub fn verify_flatpak_deployment(
         files_root: deployment.files_root.clone(),
         systemd_unit: unit.name.clone(),
     })
+}
+
+
+/// Resolves exactly one Flatpak application from records supplied by a
+/// privileged installation catalog. The caller must obtain these records
+/// through descriptor-relative, no-symlink filesystem validation.
+pub fn resolve_flatpak_application(
+    deployments: &[TrustedFlatpakDeployment],
+    evidence: &LinuxProcessApplicationEvidence,
+    session_user_id: u32,
+    units: &[VerifiedSystemdUnit],
+) -> Option<VerifiedFlatpakDeployment> {
+    let mounts = super::parse_linux_mountinfo(&evidence.mountinfo)?;
+    let mut matches = deployments.iter().filter_map(|deployment| {
+        verify_flatpak_deployment(deployment, evidence, session_user_id, units, &mounts)
+    });
+    let matched = matches.next()?;
+    if matches.next().is_some() {
+        return None;
+    }
+    Some(matched)
 }
