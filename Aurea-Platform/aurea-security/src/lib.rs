@@ -30,6 +30,7 @@ pub use ipc::{
 };
 pub use linux::{
     FlatpakApplicationMetadata, FlatpakDeploymentResolver, FlatpakInstallationScope,
+    FlatpakInstalledApplicationCatalog,
     TrustedFlatpakDeployment, TrustedFlatpakDeploymentSource, VerifiedFlatpakDeployment,
     parse_flatpak_application_metadata, resolve_flatpak_application, verify_flatpak_deployment,
     AUDIT_EOE_MESSAGE_TYPE, AUDIT_READLOG_GROUP, AuditEvent, AuditEventCorrelator,
