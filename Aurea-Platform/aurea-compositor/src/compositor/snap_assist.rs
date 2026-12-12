@@ -70,11 +70,15 @@ impl SnapAssistSession {
     }
 
     pub(super) fn select_at(&mut self, x: i32, y: i32) -> Option<bool> {
+        // Only the visible candidate card is a window action target. The
+        // full window bounds often overlap the free snap zones; treating the
+        // entire surface as a hit target makes those zones impossible to pick.
+        // Match the title strip and thumbnail rendered by desktop_overlays.rs.
         if let Some((index, _)) = self
             .candidates
             .iter()
             .enumerate()
-            .find(|(_, (_, _, bounds))| contains(*bounds, x, y))
+            .find(|(_, (_, _, bounds))| candidate_card_contains(*bounds, x, y))
         {
             self.selection.select_window(index, &self.offer);
             return Some(true);
@@ -177,6 +181,30 @@ fn contains(rect: TileRect, x: i32, y: i32) -> bool {
         && x < rect.x.saturating_add(rect.width)
         && y >= rect.y
         && y < rect.y.saturating_add(rect.height)
+}
+
+/// Hit regions for the candidate title and thumbnail, matching the artwork
+/// dimensions in desktop_overlays.rs. The rest of the window remains available
+/// for selecting an underlying free snap zone.
+fn candidate_card_contains(bounds: TileRect, x: i32, y: i32) -> bool {
+    if bounds.width <= 0 || bounds.height <= 0 {
+        return false;
+    }
+
+    let title = TileRect {
+        x: bounds.x,
+        y: bounds.y,
+        width: bounds.width.min(320),
+        height: bounds.height.min(36),
+    };
+    let thumbnail = TileRect {
+        x: bounds.x,
+        y: bounds.y.saturating_add(36),
+        width: bounds.width.min(160),
+        height: bounds.height.saturating_sub(36).min(90),
+    };
+
+    contains(title, x, y) || contains(thumbnail, x, y)
 }
 
 impl AureaCompositor {
@@ -482,5 +510,31 @@ impl AureaCompositor {
         );
         self.request_all_output_frames();
         applied
+    }
+}
+
+#[cfg(test)]
+mod snap_assist_hit_tests {
+    use super::{candidate_card_contains, contains};
+    use crate::tiling::TileRect;
+
+    #[test]
+    fn candidate_card_hit_regions_leave_the_underlying_window_area_available() {
+        let bounds = TileRect::new(400, 200, 800, 600).unwrap();
+
+        assert!(candidate_card_contains(bounds, 420, 220));
+        assert!(candidate_card_contains(bounds, 420, 250));
+        assert!(!candidate_card_contains(bounds, 700, 400));
+        assert!(!candidate_card_contains(bounds, 1200, 900));
+    }
+
+    #[test]
+    fn thumbnail_hit_region_is_clipped_to_small_candidate_bounds() {
+        let bounds = TileRect::new(10, 20, 100, 50).unwrap();
+
+        assert!(candidate_card_contains(bounds, 50, 25));
+        assert!(candidate_card_contains(bounds, 50, 55));
+        assert!(!candidate_card_contains(bounds, 111, 55));
+        assert!(!contains(bounds, 111, 55));
     }
 }
