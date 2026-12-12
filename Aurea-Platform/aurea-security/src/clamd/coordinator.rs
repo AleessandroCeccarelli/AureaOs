@@ -273,12 +273,18 @@ impl ScanCoordinator {
             return Err(ScanSubmissionError::CoordinatorStopped);
         }
         let process_key = (peer.pid(), peer.uid(), peer.gid());
-        let process_outstanding = state.process_outstanding.get(&process_key).copied().unwrap_or(0);
+        let process_outstanding = state
+            .process_outstanding
+            .get(&process_key)
+            .copied()
+            .unwrap_or(0);
         if process_outstanding >= MAX_OUTSTANDING_PER_PROCESS {
             return Err(ScanSubmissionError::ProcessQuotaExceeded);
         }
         state.outstanding += 1;
-        state.process_outstanding.insert(process_key, process_outstanding + 1);
+        state
+            .process_outstanding
+            .insert(process_key, process_outstanding + 1);
         let result = match self.sender.try_send(job) {
             Ok(()) => Ok(ScanTicket {
                 response: receiver,
