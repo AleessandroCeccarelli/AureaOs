@@ -45,6 +45,7 @@ pub use linux::{
     VerifiedFlatpakCommitSignature, VerifiedFlatpakDeployment, VerifiedSystemdUnit,
     parse_audit_datagram,
     parse_flatpak_application_metadata, parse_linux_mountinfo, parse_numeric_fields,
+    read_system_flatpak_deployment_metadata, validate_system_flatpak_deployment_directory,
     resolve_event_subject,
 };
 pub use shield::{
