@@ -77,6 +77,10 @@ fn effective_pixel_size(pixel_size: f32) -> Result<(u32, f32), String> {
 }
 
 /// Shapes and draws one complete emoji run. Returns the final horizontal pen.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "This low-level raster path keeps canvas dimensions, shaping inputs and baseline coordinates explicit without allocating wrapper objects in the text hot path."
+)]
 pub(super) fn draw_run(
     destination: &mut [u8],
     canvas_width: usize,
