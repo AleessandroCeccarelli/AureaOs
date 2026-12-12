@@ -365,6 +365,47 @@ pub(super) fn snap_assist_title_snapshot(
         .map_err(|error| format!("AureaOS Snap Assist title artwork is invalid: {error}"))
 }
 
+/// Rasterizes a theme-aware rounded backing plate for a Snap Assist thumbnail.
+pub(super) fn snap_assist_thumbnail_frame_snapshot(
+    width: u32,
+    height: u32,
+    theme: DesktopTheme,
+) -> Result<ShmBufferSnapshot, String> {
+    let width = usize::try_from(width).map_err(|_| "Snap Assist frame width is not representable")?;
+    let height = usize::try_from(height).map_err(|_| "Snap Assist frame height is not representable")?;
+    if width == 0 || height == 0 || width > 512 || height > 256 {
+        return Err("Snap Assist frame dimensions are outside the supported range".to_owned());
+    }
+    let surface = semantic_rgb(theme, SemanticColorRole::ElevatedSurface);
+    let border = semantic_rgb(theme, SemanticColorRole::SubtleBorder);
+    let mut pixels = vec![0_u8; width * height * 4];
+    let radius = 8_usize.min(width / 2).min(height / 2);
+    let radius_squared = (radius * radius) as i64;
+    for y in 0..height {
+        for x in 0..width {
+            let nearest_x = if x < radius { radius } else if x >= width - radius { width - radius - 1 } else { x };
+            let nearest_y = if y < radius { radius } else if y >= height - radius { height - radius - 1 } else { y };
+            let dx = x as i64 - nearest_x as i64;
+            let dy = y as i64 - nearest_y as i64;
+            if dx * dx + dy * dy > radius_squared {
+                continue;
+            }
+            let edge = x < 2 || y < 2 || x + 2 >= width || y + 2 >= height;
+            let color = if edge { border } else { surface };
+            let alpha = if edge { 208_u8 } else { 224_u8 };
+            let offset = (y * width + x) * 4;
+            pixels[offset..offset + 4].copy_from_slice(&[
+                (u16::from(color[0]) * u16::from(alpha) / 255) as u8,
+                (u16::from(color[1]) * u16::from(alpha) / 255) as u8,
+                (u16::from(color[2]) * u16::from(alpha) / 255) as u8,
+                alpha,
+            ]);
+        }
+    }
+    ShmBufferSnapshot::from_rgba8(width as u32, height as u32, pixels)
+        .map_err(|error| format!("AureaOS Snap Assist thumbnail frame is invalid: {error}"))
+}
+
 /// Builds a full-output translucent black layer using premultiplied RGBA.
 pub(super) fn panel_dimmer_snapshot() -> Result<ShmBufferSnapshot, String> {
     const SIZE: usize = 256;
