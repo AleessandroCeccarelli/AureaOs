@@ -176,7 +176,10 @@ impl ScanCoordinator {
         let receiver = Arc::new(Mutex::new(receiver));
         let mut workers = Vec::with_capacity(config.worker_count);
         let admission = Arc::new((
-            Mutex::new(AdmissionState { accepting: true, outstanding: 0 }),
+            Mutex::new(AdmissionState {
+                accepting: true,
+                outstanding: 0,
+            }),
             Condvar::new(),
         ));
 
@@ -221,13 +224,18 @@ impl ScanCoordinator {
         // Hold the admission lock through try_send so pause_and_drain cannot
         // observe zero outstanding work between admission and queue insertion.
         let (lock, _) = &*self.admission;
-        let mut state = lock.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut state = lock
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         if !state.accepting {
             return Err(ScanSubmissionError::CoordinatorStopped);
         }
         state.outstanding += 1;
         let result = match self.sender.try_send(job) {
-            Ok(()) => Ok(ScanTicket { response: receiver, cancelled }),
+            Ok(()) => Ok(ScanTicket {
+                response: receiver,
+                cancelled,
+            }),
             Err(TrySendError::Full(_)) => {
                 state.outstanding -= 1;
                 Err(ScanSubmissionError::QueueFull)
@@ -249,7 +257,9 @@ impl ScanCoordinator {
     pub fn pause_and_drain(&self, timeout: Duration) -> bool {
         let deadline = std::time::Instant::now() + timeout;
         let (lock, changed) = &*self.admission;
-        let mut state = lock.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut state = lock
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         state.accepting = false;
         while state.outstanding != 0 {
             let Some(remaining) = deadline.checked_duration_since(std::time::Instant::now()) else {
@@ -269,7 +279,9 @@ impl ScanCoordinator {
     /// Reopens request admission only after the scanner runtime is healthy.
     pub fn resume_admission(&self) -> bool {
         let (lock, _) = &*self.admission;
-        let mut state = lock.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut state = lock
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         if state.outstanding != 0 {
             return false;
         }
@@ -317,7 +329,9 @@ fn worker_loop(
 
         let _ = job.response.send(result);
         let (lock, changed) = &*admission;
-        let mut state = lock.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut state = lock
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         state.outstanding = state.outstanding.saturating_sub(1);
         if state.outstanding == 0 {
             changed.notify_all();
