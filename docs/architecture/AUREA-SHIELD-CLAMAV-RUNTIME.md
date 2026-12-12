@@ -334,14 +334,17 @@ The catalog design must satisfy all of the following:
   descriptor-relative traversal with `openat2` constraints where available.
   Treat RPM database and Flatpak deployment metadata as mutable privileged
   state and handle database locks/transaction windows explicitly.
-- **Process attribution evidence.** The current catalog trait receives only
-  executable path, UID and session ID. This is insufficient to securely
-  distinguish Flatpak deployments or scope ownership. Before implementing
-  Flatpak support, extend the resolver input with a bounded immutable evidence
-  snapshot including process start time, cgroup/scope identity and relevant
-  mount-namespace identity. Obtain it from procfs/kernel state, never IPC.
-  Revalidate the process instance around metadata resolution; pidfd-backed
-  lifetime pinning remains the preferred completion of the PID-reuse boundary.
+- **Process attribution evidence.** The Linux resolver now supplies a
+  bounded `LinuxProcessApplicationEvidence` snapshot to the trusted catalog:
+  executable target from `/proc/PID/exe`, PID/UID/GID/start time,
+  `/proc/PID/cgroup` membership and mount-namespace inode from
+  `/proc/PID/ns/mnt`. It re-collects and compares the evidence after catalog
+  lookup and rejects changes. This is kernel-derived evidence, never IPC
+  input; it is not itself proof of Flatpak ownership. The catalog must still
+  correlate cgroup/scope, deployment metadata and executable ownership using
+  authoritative system state. Procfs snapshots reduce attribution races but
+  do not pin process lifetime; pidfd-backed lifetime pinning remains an
+  outstanding hardening item.
 - **Fail closed.** Missing metadata, unsupported manifest version, invalid
   signature/provenance, concurrent package transaction, ambiguous ownership,
   unavailable cgroup/session evidence or parser failure must return an
