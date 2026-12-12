@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Shield platform adapters
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Private platform adapters for Aurea Shield preferences and lifecycle.
+
+mod settings_store;
+
+pub use settings_store::{ShieldSettingsStore, ShieldSettingsStoreError};
