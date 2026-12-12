@@ -12,11 +12,12 @@ use std::{
     collections::HashSet,
     io,
     sync::{
-        Arc, Mutex,
+        Arc, Condvar, Mutex,
         atomic::{AtomicBool, Ordering},
         mpsc::{self, Receiver, RecvError, SyncSender, TrySendError},
     },
     thread::{self, JoinHandle},
+    time::Duration,
 };
 
 use aurea_desktop_api::security::{ScanIncompleteReason, ScanRequest, ScanResult, ScanVerdict};
@@ -148,11 +149,20 @@ impl Drop for ScanTicket {
     }
 }
 
+#[derive(Debug)]
+struct AdmissionState {
+    accepting: bool,
+    outstanding: usize,
+}
+
+type AdmissionGate = Arc<(Mutex<AdmissionState>, Condvar)>;
+
 /// Process-local bounded coordinator. Constructed only by the trusted Shield service.
 pub struct ScanCoordinator {
     sender: SyncSender<ScanJob>,
     workers: Vec<JoinHandle<()>>,
     authorizer: Arc<dyn ScanAuthorizer>,
+    admission: AdmissionGate,
 }
 
 impl ScanCoordinator {
@@ -165,14 +175,19 @@ impl ScanCoordinator {
         let (sender, receiver) = mpsc::sync_channel::<ScanJob>(config.queue_capacity);
         let receiver = Arc::new(Mutex::new(receiver));
         let mut workers = Vec::with_capacity(config.worker_count);
+        let admission = Arc::new((
+            Mutex::new(AdmissionState { accepting: true, outstanding: 0 }),
+            Condvar::new(),
+        ));
 
         for index in 0..config.worker_count {
             let receiver = Arc::clone(&receiver);
             let client = Arc::clone(&client);
             let resolver = Arc::clone(&resolver);
+            let worker_admission = Arc::clone(&admission);
             let worker = thread::Builder::new()
                 .name(format!("aurea-shield-scan-{index}"))
-                .spawn(move || worker_loop(receiver, client, resolver))?;
+                .spawn(move || worker_loop(receiver, client, resolver, worker_admission))?;
             workers.push(worker);
         }
 
@@ -180,6 +195,7 @@ impl ScanCoordinator {
             sender,
             workers,
             authorizer,
+            admission,
         })
     }
 
@@ -202,14 +218,70 @@ impl ScanCoordinator {
             response,
         };
 
-        match self.sender.try_send(job) {
-            Ok(()) => Ok(ScanTicket {
-                response: receiver,
-                cancelled,
-            }),
-            Err(TrySendError::Full(_)) => Err(ScanSubmissionError::QueueFull),
-            Err(TrySendError::Disconnected(_)) => Err(ScanSubmissionError::CoordinatorStopped),
+        // Hold the admission lock through try_send so pause_and_drain cannot
+        // observe zero outstanding work between admission and queue insertion.
+        let (lock, _) = &*self.admission;
+        let mut state = lock.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if !state.accepting {
+            return Err(ScanSubmissionError::CoordinatorStopped);
         }
+        state.outstanding += 1;
+        let result = match self.sender.try_send(job) {
+            Ok(()) => Ok(ScanTicket { response: receiver, cancelled }),
+            Err(TrySendError::Full(_)) => {
+                state.outstanding -= 1;
+                Err(ScanSubmissionError::QueueFull)
+            }
+            Err(TrySendError::Disconnected(_)) => {
+                state.outstanding -= 1;
+                Err(ScanSubmissionError::CoordinatorStopped)
+            }
+        };
+        if state.outstanding == 0 {
+            self.admission.1.notify_all();
+        }
+        result
+    }
+
+    /// Rejects new requests and waits until queued and active scans finish.
+    /// A timeout leaves admission closed; callers must not stop ClamD while
+    /// outstanding requests may still be using its socket.
+    pub fn pause_and_drain(&self, timeout: Duration) -> bool {
+        let deadline = std::time::Instant::now() + timeout;
+        let (lock, changed) = &*self.admission;
+        let mut state = lock.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        state.accepting = false;
+        while state.outstanding != 0 {
+            let Some(remaining) = deadline.checked_duration_since(std::time::Instant::now()) else {
+                return false;
+            };
+            let (next, result) = changed
+                .wait_timeout(state, remaining)
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            state = next;
+            if result.timed_out() && state.outstanding != 0 {
+                return false;
+            }
+        }
+        true
+    }
+
+    /// Reopens request admission only after the scanner runtime is healthy.
+    pub fn resume_admission(&self) -> bool {
+        let (lock, _) = &*self.admission;
+        let mut state = lock.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if state.outstanding != 0 {
+            return false;
+        }
+        state.accepting = true;
+        true
+    }
+
+    pub fn is_accepting(&self) -> bool {
+        let (lock, _) = &*self.admission;
+        lock.lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .accepting
     }
 }
 
@@ -217,6 +289,7 @@ fn worker_loop(
     receiver: Arc<Mutex<Receiver<ScanJob>>>,
     client: Arc<ClamdClient>,
     resolver: Arc<dyn ScanObjectResolver>,
+    admission: AdmissionGate,
 ) {
     loop {
         let job = {
@@ -243,6 +316,12 @@ fn worker_loop(
         };
 
         let _ = job.response.send(result);
+        let (lock, changed) = &*admission;
+        let mut state = lock.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        state.outstanding = state.outstanding.saturating_sub(1);
+        if state.outstanding == 0 {
+            changed.notify_all();
+        }
     }
 }
 
