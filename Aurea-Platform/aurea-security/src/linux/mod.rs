@@ -8,6 +8,7 @@
 mod audit;
 mod flatpak_deployment;
 mod flatpak_filesystem;
+mod flatpak_ostree;
 mod installed_application;
 mod logind_session;
 mod process_identity;
@@ -48,3 +49,5 @@ pub use installed_application::{
 pub use systemd_scope::{
     SystemdCgroupUnitResolver, SystemdCgroupUnitResolverError, VerifiedSystemdUnit,
 };
+
+pub use flatpak_ostree::verify_system_flatpak_commit;
