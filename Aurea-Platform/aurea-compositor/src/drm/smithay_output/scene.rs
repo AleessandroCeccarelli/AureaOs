@@ -21,6 +21,10 @@ impl SmithayDrmOutput {
     /// same renderer/context owner. Presentation and a future capture-owned
     /// offscreen target can reuse this exact list without duplicating shell,
     /// cursor, wallpaper or color-layer ordering.
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "The renderer needs distinct output geometry, target and color-adjustment inputs; keeping this boundary explicit avoids hidden state and preserves renderer ownership."
+    )]
     pub(super) fn prepare_scene_elements(
         &mut self,
         renderer: &mut GlesRenderer,
