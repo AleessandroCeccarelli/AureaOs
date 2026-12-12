@@ -96,13 +96,7 @@ impl VerifiedSystemFlatpakDeployment {
         // /proc/PID/root is intentionally followed: it is the kernel-provided
         // magic link to this process's root. The child "app" is opened without
         // following a final symlink and remains pinned for the inode check.
-        let process_root = openat(
-            nix::libc::AT_FDCWD,
-            format!("/proc/{}/root", evidence.process_id).as_str(),
-            OFlag::O_PATH | OFlag::O_CLOEXEC | OFlag::O_DIRECTORY,
-            Mode::empty(),
-        )
-        .map_err(io::Error::other)?;
+        let process_root = fs::File::open(format!("/proc/{}/root", evidence.process_id))?;
         let process_app = openat(
             &process_root,
             "app",
@@ -190,9 +184,26 @@ fn verify_root_directory<Fd: AsFd>(fd: Fd) -> io::Result<()> {
 }
 
 fn open_system_repository() -> io::Result<Repo> {
+    let filesystem_root = fs::File::open("/")?;
+    let var_directory = openat(
+        &filesystem_root,
+        "var",
+        OFlag::O_RDONLY | OFlag::O_CLOEXEC | OFlag::O_NOFOLLOW | OFlag::O_DIRECTORY,
+        Mode::empty(),
+    )
+    .map_err(io::Error::other)?;
+    verify_root_directory(&var_directory)?;
+    let lib_directory = openat(
+        &var_directory,
+        "lib",
+        OFlag::O_RDONLY | OFlag::O_CLOEXEC | OFlag::O_NOFOLLOW | OFlag::O_DIRECTORY,
+        Mode::empty(),
+    )
+    .map_err(io::Error::other)?;
+    verify_root_directory(&lib_directory)?;
     let root = openat(
-        nix::libc::AT_FDCWD,
-        FLATPAK_SYSTEM_ROOT,
+        &lib_directory,
+        "flatpak",
         OFlag::O_RDONLY | OFlag::O_CLOEXEC | OFlag::O_NOFOLLOW | OFlag::O_DIRECTORY,
         Mode::empty(),
     )
