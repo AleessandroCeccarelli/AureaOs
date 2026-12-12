@@ -344,29 +344,36 @@ The Flatpak attribution core now lives in
   descriptor for the actual deployment checkout after verifying the
   deployment chain. User-scoped installations are not accepted by this
   system-only reader.
-- OSTree provenance is now an explicit authorization gate. The source must
-  return a `VerifiedFlatpakCommitSignature` only after libostree has
-  cryptographically verified the exact deployment commit against the
-  configured remote keyring. Aurea Shield then checks the returned commit,
-  remote name and signer fingerprint against a non-empty
-  `FlatpakOriginPolicy`. No wildcard remote or signer is accepted, and a
-  missing signature or unapproved signer denies attribution. Merely reading
-  Flatpak's origin metadata or finding a key file is not sufficient.
+- OSTree provenance is now an explicit authorization gate. The new
+  `flatpak_ostree.rs` adapter uses the official `ostree` Rust bindings
+  (0.20) over system libostree. It opens the fixed system repository beneath
+  `/var/lib/flatpak` through pinned directory descriptors, then calls
+  `verify_commit_for_remote` for the exact checksum and trusted remote.
+  It accepts only the explicitly supplied full GPG fingerprint and rejects
+  missing, invalid, expired or revoked signatures/keys. The resulting
+  `VerifiedFlatpakCommitSignature` is still checked against the non-empty
+  `FlatpakOriginPolicy`; caller-supplied origin strings are not evidence.
+  This first adapter supports OSTree GPG verification only. Ed25519/sign-api
+  verification remains fail-closed and is not implemented.
 - `FlatpakInstalledApplicationCatalog` adapts a trusted deployment source
   to `TrustedInstalledApplicationCatalog`. It returns the verified Flatpak
   application ID with an empty capability declaration. Flatpak metadata does
   not grant AureaOS capabilities; those require a separate trusted AureaOS
   installation manifest and the normal PermissionBroker grant check.
 
-This is an attribution core plus a privileged-source contract, not yet a
-complete Fedora Flatpak provenance backend. The interfaces now require
-cryptographic commit-verification evidence and an explicit remote/fingerprint
-allow-list, but no concrete libostree-backed source currently produces that
-evidence. The new descriptor-based metadata reader is a hardened building
-block only: the libostree deployment resolver, secure `active` resolution,
-parent-chain provenance checks and user-installation backend remain missing.
-Until a complete backend implements these contracts and is reviewed on Fedora
-45, this catalog must not be enabled for production authorization.
+This is still not a complete Fedora Flatpak provenance backend. The
+concrete libostree verifier now produces GPG signature evidence for a supplied
+commit, but it does not yet prove that the commit is the one represented by a
+specific Flatpak deployment directory. The descriptor-based metadata reader
+and pinned deployment snapshot are hardened building blocks; secure `active`
+resolution, OSTree deployment/ref correlation, parent-chain provenance,
+Ed25519/sign-api verification and the user-installation backend remain
+missing. The crate requires the Fedora `ostree-devel` development package at
+build time and `ostree-libs` at runtime. Because libostree is LGPL-2.1-or-later,
+the distribution must preserve the user's ability to replace the shared
+library and comply with the applicable LGPL relinking/source obligations.
+Until the full provenance chain is implemented and reviewed on Fedora 45,
+this catalog must not be enabled for production authorization.
 
 The catalog design must satisfy all of the following:
 
