@@ -58,9 +58,13 @@ impl LinuxProcessIdentityResolver {
         };
         let (identity, ids) = self.resolve_snapshot(pid)?;
         if fields.uid().is_some_and(|uid| uid != ids.real_uid)
-            || fields.effective_uid().is_some_and(|uid| uid != ids.effective_uid)
+            || fields
+                .effective_uid()
+                .is_some_and(|uid| uid != ids.effective_uid)
             || fields.gid().is_some_and(|gid| gid != ids.real_gid)
-            || fields.effective_gid().is_some_and(|gid| gid != ids.effective_gid)
+            || fields
+                .effective_gid()
+                .is_some_and(|gid| gid != ids.effective_gid)
         {
             return Err(ProcessIdentityError::AuditIdentityMismatch);
         }
@@ -156,7 +160,12 @@ fn read_process_ids(path: &std::path::Path) -> Result<ProcessIds, ProcessIdentit
 
     let uid = uid.ok_or(ProcessIdentityError::MalformedProcData)?;
     let gid = gid.ok_or(ProcessIdentityError::MalformedProcData)?;
-    Ok(ProcessIds { real_uid: uid.0, effective_uid: uid.1, real_gid: gid.0, effective_gid: gid.1 })
+    Ok(ProcessIds {
+        real_uid: uid.0,
+        effective_uid: uid.1,
+        real_gid: gid.0,
+        effective_gid: gid.1,
+    })
 }
 
 fn parse_process_ids(value: &str) -> Result<(u32, u32), ProcessIdentityError> {
