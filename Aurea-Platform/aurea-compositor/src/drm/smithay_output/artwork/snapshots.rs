@@ -464,6 +464,47 @@ pub(super) fn snap_assist_title_snapshot(
 }
 
 /// Rasterizes a theme-aware rounded backing plate for a Snap Assist thumbnail.
+/// Draws only the animated focus outline; card contents remain untouched beneath it.
+pub(super) fn snap_assist_focus_ring_snapshot(
+    width: u32,
+    height: u32,
+    theme: DesktopTheme,
+) -> Result<ShmBufferSnapshot, String> {
+    let width = usize::try_from(width).map_err(|_| "Snap Assist focus width is not representable")?;
+    let height = usize::try_from(height).map_err(|_| "Snap Assist focus height is not representable")?;
+    if width < 16 || height < 16 || width > 512 || height > 256 {
+        return Err("Snap Assist focus dimensions are outside the supported range".to_owned());
+    }
+    let accent = semantic_rgb(theme, SemanticColorRole::PrimaryAccent);
+    let mut pixels = vec![0_u8; width * height * 4];
+    let radius = 10_usize;
+    for y in 1..height.saturating_sub(1) {
+        for x in 1..width.saturating_sub(1) {
+            let edge = x.min(width - 1 - x).min(y).min(height - 1 - y);
+            let alpha = match edge {
+                1 => 92_u8,
+                2 => 58_u8,
+                3 => 28_u8,
+                _ => continue,
+            };
+            let nearest_x = x.clamp(radius, width - radius - 1);
+            let nearest_y = y.clamp(radius, height - radius - 1);
+            let dx = x as i64 - nearest_x as i64;
+            let dy = y as i64 - nearest_y as i64;
+            if dx * dx + dy * dy > (radius * radius) as i64 { continue; }
+            let offset = (y * width + x) * 4;
+            pixels[offset..offset + 4].copy_from_slice(&[
+                (u16::from(accent[0]) * u16::from(alpha) / 255) as u8,
+                (u16::from(accent[1]) * u16::from(alpha) / 255) as u8,
+                (u16::from(accent[2]) * u16::from(alpha) / 255) as u8,
+                alpha,
+            ]);
+        }
+    }
+    ShmBufferSnapshot::from_rgba8(width as u32, height as u32, pixels)
+        .map_err(|error| format!("AureaOS Snap Assist focus ring is invalid: {error}"))
+}
+
 pub(super) fn snap_assist_thumbnail_frame_snapshot(
     width: u32,
     height: u32,
