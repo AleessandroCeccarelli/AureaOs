@@ -142,7 +142,7 @@ impl LinuxInstalledUnixApplicationResolver {
             || mountinfo.len() > MAX_MOUNTINFO_BYTES
             || mountinfo.contains('\0')
             || mountinfo.chars().any(|character| character.is_control() && character != '\n')
-            || !mountinfo.lines().all(valid_mountinfo_line)
+            || parse_linux_mountinfo(&mountinfo).is_none()
         {
             return Err(IdentityResolutionError::ApplicationNotInstalled);
         }
@@ -200,13 +200,95 @@ fn parse_systemd_unit_candidates(cgroup_membership: &str) -> Option<Vec<String>>
     Some(candidates)
 }
 
-fn valid_mountinfo_line(line: &str) -> bool {
-    // Linux mountinfo has a mandatory " - " separator between the mount
-    // fields and filesystem-specific fields. Keep parsing conservative here;
-    // deployment interpretation belongs to the trusted catalog.
-    !line.is_empty()
-        && line.contains(" - ")
-        && !line.chars().any(char::is_control)
+/// One structurally validated record from Linux /proc/PID/mountinfo.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LinuxMountInfoEntry {
+    pub mount_id: u32,
+    pub parent_id: u32,
+    pub major: u32,
+    pub minor: u32,
+    pub root: PathBuf,
+    pub mount_point: PathBuf,
+    pub filesystem_type: String,
+    pub mount_source: String,
+    pub super_options: String,
+}
+
+/// Parses the kernel mountinfo grammar with strict field and escape validation.
+/// This describes mounts only; it does not establish Flatpak provenance.
+pub fn parse_linux_mountinfo(contents: &str) -> Option<Vec<LinuxMountInfoEntry>> {
+    if contents.is_empty() || contents.len() > MAX_MOUNTINFO_BYTES {
+        return None;
+    }
+    let mut entries = Vec::new();
+    for line in contents.lines() {
+        let fields: Vec<&str> = line.split_ascii_whitespace().collect();
+        let separator = fields.iter().position(|field| *field == "-")?;
+        if separator < 6 || fields.len() < separator + 4 {
+            return None;
+        }
+        let mount_id = fields[0].parse().ok()?;
+        let parent_id = fields[1].parse().ok()?;
+        let (major, minor) = fields[2].split_once(':')?;
+        let major = major.parse().ok()?;
+        let minor = minor.parse().ok()?;
+        let root = decode_mountinfo_path(fields[3])?;
+        let mount_point = decode_mountinfo_path(fields[4])?;
+        if !root.is_absolute() || !mount_point.is_absolute() {
+            return None;
+        }
+        let filesystem_type = fields[separator + 1];
+        let mount_source = fields[separator + 2];
+        let super_options = fields[separator + 3];
+        if filesystem_type.is_empty()
+            || mount_source.is_empty()
+            || super_options.is_empty()
+            || fields[5].is_empty()
+        {
+            return None;
+        }
+        entries.push(LinuxMountInfoEntry {
+            mount_id,
+            parent_id,
+            major,
+            minor,
+            root,
+            mount_point,
+            filesystem_type: filesystem_type.to_owned(),
+            mount_source: mount_source.to_owned(),
+            super_options: super_options.to_owned(),
+        });
+    }
+    (!entries.is_empty()).then_some(entries)
+}
+
+fn decode_mountinfo_path(encoded: &str) -> Option<PathBuf> {
+    let bytes = encoded.as_bytes();
+    let mut decoded = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes[index] != b'\\' {
+            decoded.push(bytes[index]);
+            index += 1;
+            continue;
+        }
+        if index + 3 >= bytes.len()
+            || !bytes[index + 1..index + 4].iter().all(u8::is_ascii_digit)
+            || bytes[index + 1..index + 4].iter().any(|digit| *digit > b'7')
+        {
+            return None;
+        }
+        let value = (bytes[index + 1] - b'0') * 64
+            + (bytes[index + 2] - b'0') * 8
+            + (bytes[index + 3] - b'0');
+        if value == 0 || value.is_ascii_control() {
+            return None;
+        }
+        decoded.push(value);
+        index += 4;
+    }
+    let value = String::from_utf8(decoded).ok()?;
+    (!value.chars().any(char::is_control)).then(|| PathBuf::from(value))
 }
 
 fn valid_cgroup_line(line: &str) -> bool {
