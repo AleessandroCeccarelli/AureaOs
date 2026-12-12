@@ -100,6 +100,7 @@ impl ShieldIpcServer {
                         Ok(stream) => stream,
                         Err(error) => {
                             drop(stream);
+                            let _ = self.shutdown_active_connections();
                             return Err(error);
                         }
                     };
@@ -133,6 +134,7 @@ impl ShieldIpcServer {
                             .unwrap_or_else(std::sync::PoisonError::into_inner)
                             .remove(&connection_id);
                         self.active_connections.fetch_sub(1, Ordering::AcqRel);
+                        let _ = self.shutdown_active_connections();
                         return Err(error);
                     }
                 }
@@ -140,10 +142,17 @@ impl ShieldIpcServer {
                 Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
                     thread::sleep(Duration::from_millis(25));
                 }
-                Err(error) => return Err(error),
+                Err(error) => {
+                    let _ = self.shutdown_active_connections();
+                    return Err(error);
+                }
             }
         }
 
+        self.shutdown_active_connections()
+    }
+
+    fn shutdown_active_connections(&self) -> io::Result<()> {
         // Interrupt every active connection so blocked reads and scans can
         // observe shutdown, revoke their session handles and exit.
         {
