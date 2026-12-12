@@ -38,10 +38,10 @@ impl AureaCompositor {
 
     /// Explicitly revokes a disconnected Wayland client's clipboard capability.
     pub(crate) fn unregister_clipboard_client(&mut self, client: ClientId) {
-        if let Some(id) = self.clipboard_clients.remove(&client) {
-            if let Some(provider) = self.clipboard_provider.as_ref() {
-                provider.unregister_client(id);
-            }
+        if let Some(id) = self.clipboard_clients.remove(&client)
+            && let Some(provider) = self.clipboard_provider.as_ref()
+        {
+            provider.unregister_client(id);
         }
     }
 
