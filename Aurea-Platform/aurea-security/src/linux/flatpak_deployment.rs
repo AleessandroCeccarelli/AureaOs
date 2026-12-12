@@ -26,8 +26,10 @@ const MAX_VALUE_BYTES: usize = 4096;
 pub struct FlatpakApplicationMetadata {
     pub application_id: ApplicationId,
     pub runtime: String,
-    pub sdk: String,
-    pub command: String,
+    /// Optional SDK ref; Flatpak metadata permits it to be omitted.
+    pub sdk: Option<String>,
+    /// Optional launch command; it is not required for identity attribution.
+    pub command: Option<String>,
 }
 
 /// Parses the INI-style metadata format documented by Flatpak.
@@ -102,10 +104,13 @@ pub fn parse_flatpak_application_metadata(contents: &str) -> Option<FlatpakAppli
 
     let application_id = ApplicationId::new(app_values.remove("name")?)?;
     let runtime = app_values.remove("runtime")?;
-    let sdk = app_values.remove("sdk")?;
-    let command = app_values.remove("command")?;
+    let sdk = app_values.remove("sdk");
+    let command = app_values.remove("command");
 
-    if !valid_ref_triplet(&runtime) || !valid_ref_triplet(&sdk) || !valid_command(&command) {
+    if !valid_ref_triplet(&runtime)
+        || sdk.as_deref().is_some_and(|value| !valid_ref_triplet(value))
+        || command.as_deref().is_some_and(|value| !valid_command(value))
+    {
         return None;
     }
 
