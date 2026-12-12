@@ -326,8 +326,22 @@ impl GlesDragPreviewCache {
         // selected candidate gets a stronger frame so keyboard focus is clear.
         for (index, bounds) in presentation.candidate_bounds.iter().enumerate() {
             let selected = index == presentation.selected_candidate_index;
+            if selected
+                && let Some(halo) = TileRect::new(
+                    bounds.x.saturating_sub(4),
+                    bounds.y.saturating_sub(4),
+                    bounds.width.saturating_add(8),
+                    bounds.height.saturating_add(8),
+                )
+            {
+                // A soft outer lift separates the focused window from busy
+                // desktop content; the inner edge below remains crisp.
+                for edge in rounded_outline_segments(halo, 18, 2) {
+                    append_rect(edge, 0.24);
+                }
+            }
             let border = if selected { 5 } else { 2 };
-            let alpha = if selected { 0.98 } else { 0.58 };
+            let alpha = if selected { 0.98 } else { 0.48 };
             for edge in rounded_outline_segments(*bounds, 14, border) {
                 append_rect(edge, alpha);
             }
