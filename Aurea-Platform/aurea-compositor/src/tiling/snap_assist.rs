@@ -33,8 +33,9 @@ pub fn candidate_card_layout(output: TileRect, count: usize) -> Vec<TileRect> {
     }
     let stride = CANDIDATE_CARD_WIDTH.saturating_add(CANDIDATE_CARD_GAP);
     let available_width = output.width.saturating_sub(32).max(CANDIDATE_CARD_WIDTH);
-    let columns = ((available_width.saturating_add(CANDIDATE_CARD_GAP)) / stride)
-        .max(1) as usize;
+    let columns = (((available_width.saturating_add(CANDIDATE_CARD_GAP)) / stride)
+        .max(1) as usize)
+        .min(count);
     let rows = count.div_ceil(columns);
     let total_width = (columns as i32)
         .saturating_mul(CANDIDATE_CARD_WIDTH)
