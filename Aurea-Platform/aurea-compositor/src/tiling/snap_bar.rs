@@ -42,6 +42,7 @@ impl SnapBarCard {
             SnapLayoutPreset::ThreeColumnsPrimary => SettingsText::SnapLayoutThreeColumnsPrimaryDescription,
         }
     }
+}
 
 /// Output-local Snap Bar placement and its selectable cards.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
