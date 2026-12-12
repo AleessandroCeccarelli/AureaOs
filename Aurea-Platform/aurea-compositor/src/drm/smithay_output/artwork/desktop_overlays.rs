@@ -164,6 +164,7 @@ impl SmithayDrmOutput {
             self.desktop_artwork_snapshots.retain(|key, _| {
                 key.asset_id != "system:snap-assist-title"
                     && key.asset_id != "system:snap-assist-thumbnail"
+                    && key.asset_id != "system:snap-assist-thumbnail-frame"
             });
             return Ok(());
         };
