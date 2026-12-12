@@ -305,7 +305,6 @@ pub(super) fn build(
                     eprintln!("AureaOS: unable to register DRM device {node}: {error}");
                 }
             }
-        }
     }
 
     #[cfg(feature = "drm")]
