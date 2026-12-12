@@ -125,7 +125,6 @@ impl ShieldScanBroker {
         }
     }
 
-
     /// Creates a broker that requires authoritative trigger validation.
     pub fn new_with_trigger_authorizer(
         registry: Arc<ScanObjectRegistry>,
@@ -202,14 +201,11 @@ impl ShieldScanBroker {
                 | ScanTrigger::PackageInstalled
         );
         if requires_authoritative_context {
-            let authorized = self
-                .trigger_authorizer
-                .as_ref()
-                .is_some_and(|authorizer| {
-                    authorizer
-                        .authorize_trigger(peer, command.object, command.trigger)
-                        .is_ok()
-                });
+            let authorized = self.trigger_authorizer.as_ref().is_some_and(|authorizer| {
+                authorizer
+                    .authorize_trigger(peer, command.object, command.trigger)
+                    .is_ok()
+            });
             if !authorized {
                 self.record_denial();
                 return Err(ShieldBrokerError::Unauthorized(io::Error::new(
