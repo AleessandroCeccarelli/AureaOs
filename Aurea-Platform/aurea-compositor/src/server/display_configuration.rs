@@ -266,12 +266,13 @@ pub(super) fn discard_invalidated_if_rolled_back(state: &mut WaylandState) {
         .pending_display_configuration
         .as_ref()
         .is_some_and(PendingDisplayConfiguration::is_invalidated);
-    if invalidated && state.smithay_outputs.staged_mode_outputs().is_empty() {
-        if let Some(transaction) = state.pending_display_configuration.take() {
-            transaction.complete(Err(
-                "display configuration was cancelled because a DRM output disappeared".to_owned(),
-            ));
-        }
+    if invalidated
+        && state.smithay_outputs.staged_mode_outputs().is_empty()
+        && let Some(transaction) = state.pending_display_configuration.take()
+    {
+        transaction.complete(Err(
+            "display configuration was cancelled because a DRM output disappeared".to_owned(),
+        ));
     }
 }
 
