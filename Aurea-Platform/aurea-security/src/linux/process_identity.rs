@@ -65,6 +65,10 @@ impl LinuxProcessIdentityResolver {
     /// Corroborates the PID and effective IDs reported by an Audit SYSCALL
     /// record against the live procfs view. Missing Audit fields do not become
     /// trusted values; only the kernel procfs resolver supplies the identity.
+    ///
+    /// This detects PID changes during the procfs read, but does not yet bind
+    /// the live process start time to the historical Audit timestamp. Callers
+    /// must therefore treat the result as corroboration, not event-time proof.
     pub fn resolve_audit_subject(
         &self,
         fields: AuditNumericFields,
