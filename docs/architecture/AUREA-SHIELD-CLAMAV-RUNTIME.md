@@ -183,3 +183,14 @@ The trusted IPC transport is implemented in `Aurea-Platform/aurea-security/src/i
 - Responses distinguish clean, threat and incomplete results; incomplete outcomes are never converted into clean.
 
 The socket server is a transport component, not yet a complete daemon. A production service entry point must construct the storage backend, settings/controller, coordinator, object registry, broker policy and systemd lifecycle adapter, then supervise listener shutdown and service restart. The current ClamD systemd adapter is not yet wired to this server. Client-side protocol documentation and a stable public application API are also still required.
+
+
+## 12. Application scan contract and private client adapter
+
+`Aurea-APIs/aurea-desktop-api/src/security/scan_service.rs` defines the engine-independent `ShieldScanService` trait and `ShieldScanOutcome` result. An integration supplies a borrowed read-only file descriptor, trigger and work class; no ClamAV protocol or path is exposed by this API.
+
+`Aurea-Platform/aurea-security/src/ipc/client.rs` implements this contract with `ShieldIpcClient`. The client connects to the private broker socket, registers a descriptor using SCM_RIGHTS, submits an opaque handle, decodes clean/threat/incomplete results, and attempts revocation even when scanning fails. Every reply has a bounded length and is checked before decoding.
+
+**Access boundary:** the client is a trusted platform adapter, not an unrestricted public socket for arbitrary applications. The broker socket is intended to be restricted to the broker's authorized service identities. A desktop-facing service must perform AureaOS application identity, capability and consent checks before forwarding a scan request. The present UID allow-list is not sufficient production authorization.
+
+**Remaining hardening:** add a complete daemon entry point and systemd service, scoped handle cleanup on peer disconnect or crash, policy authorization at descriptor registration, cancellation when the requesting client disconnects, protocol-level deadline semantics, and reliable service shutdown. Build and runtime verification on Fedora 45 are pending.
