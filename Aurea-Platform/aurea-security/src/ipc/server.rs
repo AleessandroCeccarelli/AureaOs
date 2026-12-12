@@ -224,7 +224,7 @@ fn handle_connection(mut stream: UnixStream, broker: Arc<ShieldScanBroker>) -> i
 fn receive_descriptor(socket: RawFd) -> io::Result<OwnedFd> {
     let mut marker = [0_u8; 1];
     let mut iov = [io::IoSliceMut::new(&mut marker)];
-    let mut control = nix::cmsg_space!([RawFd; 2]);
+    let mut control = nix::cmsg_space!([RawFd; 8]);
     let message = recvmsg::<()>(socket, &mut iov, Some(&mut control), MsgFlags::empty())
         .map_err(errno_to_io)?;
 
@@ -232,7 +232,7 @@ fn receive_descriptor(socket: RawFd) -> io::Result<OwnedFd> {
         || message.flags.contains(MsgFlags::MSG_TRUNC);
     let bytes = message.bytes;
     let mut received = Vec::new();
-    for control_message in message.cmsgs() {
+    for control_message in message.cmsgs().map_err(errno_to_io)? {
         if let ControlMessageOwned::ScmRights(descriptors) = control_message {
             received.extend(descriptors);
         }
