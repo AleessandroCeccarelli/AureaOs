@@ -526,11 +526,7 @@ fn decode_event(
     let (chunks, _) = bytes[63..].as_chunks::<16>();
     for chunk in chunks {
         evidence.push(
-            EvidenceReference::new(
-                chunk
-                    .try_into()
-                    .map_err(|_| ShieldAuditJournalError::InvalidRecord)?,
-            )
+            EvidenceReference::new(*chunk)
             .map_err(ShieldAuditJournalError::Event)?,
         );
     }
