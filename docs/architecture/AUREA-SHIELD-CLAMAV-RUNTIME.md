@@ -2,7 +2,7 @@
 
 # Aurea Shield — ClamAV runtime integration
 
-- Status: Release 5 runtime built and inspected; Release 9 with managed services is committed but not yet built/inspected. Typed scan request/result contracts, an initial Unix FILDES client, a bounded in-memory object registry and a fixed-size scan worker pool are implemented. The trusted IPC server, end-to-end SO_PEERCRED admission, capability-based authorization, lifecycle integration and packaged-daemon verification remain outstanding.
+- Status: Release 5 runtime built and inspected; Release 9 with managed services is committed but not yet built/inspected. Typed scan request/result contracts, an initial Unix FILDES client, a bounded in-memory object registry and a fixed-size scan worker pool are implemented. The scan coordinator now has an admission gate: it can reject new submissions, account for queued plus active work, wait for a bounded drain period and reopen admission only after outstanding work reaches zero. A drain timeout deliberately leaves admission closed so the caller cannot safely stop ClamD underneath active requests. The trusted IPC server, end-to-end SO_PEERCRED admission, capability-based authorization, concrete systemd lifecycle adapter and packaged-daemon verification remain outstanding.
 - Date: 2026-12-11.
 - Platform target: AureaOS Roma, Fedora Linux 45.
 - Engine: upstream ClamAV 1.5.5, isolated under a versioned libexec prefix.
@@ -11,7 +11,7 @@
 
 ## 1A. Resource-aware operation
 
-ClamD remains a shared, long-lived scanning service; applications submit bounded requests through the Aurea Shield broker and never start a scanner per file. The broker owns bounded admission, worker concurrency, cancellation and overload behavior. ClamAV's own daemon limits and systemd/cgroup service limits provide additional hard ceilings.
+ClamD remains a shared, long-lived scanning service; applications submit bounded requests through the Aurea Shield broker and never start a scanner per file. The broker owns bounded admission, worker concurrency, cancellation and overload behavior. ClamAV's own daemon limits and systemd/cgroup service limits provide additional hard ceilings. The coordinator's pause-and-drain gate is the required first step before stopping the scanner; a timeout must leave the daemon running and protection state degraded until outstanding work is resolved.
 
 The user-facing protection preference is defined by `ShieldProtectionSettings`: new installations default to enabled with the Balanced profile. Essential, Balanced and Advanced tune Aurea Shield-owned background work and scan scheduling only. Disabling the additional layer must not disable SELinux, Unix permissions, systemd sandboxing, seccomp or other Fedora/Linux baseline controls. Preference persistence and safe service lifecycle transitions remain platform-service work; the Settings UI must not claim protection is active until required services report healthy.
 
