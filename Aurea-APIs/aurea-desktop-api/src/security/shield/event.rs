@@ -38,8 +38,10 @@ pub enum SecurityEventKind {
     SecurityServiceDegraded,
     AuditPipelineDegraded,
     PolicyViolation,
-    /// A trusted Shield runtime transitioned between enabled and disabled.
-    ProtectionStateChanged,
+    /// The optional Shield protection layer became active.
+    ProtectionEnabled,
+    /// The optional Shield protection layer became disabled.
+    ProtectionDisabled,
     /// A previously degraded Shield service recovered to a non-degraded state.
     SecurityServiceRecovered,
 }
