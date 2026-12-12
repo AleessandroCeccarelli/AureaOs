@@ -460,27 +460,21 @@ impl AureaCompositor {
                         let sy = panel.height as f32 / 160.0;
                         let x = (location.x - origin.x as f64) as f32 - panel.x as f32;
                         let y = (location.y - origin.y as f64) as f32 - panel.y as f32;
-                        let column =
-                            crate::tiling::snap_layout::snap_layout_card_at(x / sx, y / sy)?;
+                        let preset =
+                            crate::tiling::snap_layout::snap_layout_preset_at(x / sx, y / sy)?;
                         let area = crate::tiling::TileRect::new(
                             origin.x,
                             origin.y,
                             size.width,
                             size.height,
                         )?;
-                        Some((column, area))
+                        Some((preset, area))
                     });
 
-                if let Some((card, area)) = selection
+                if let Some((preset, area)) = selection
                     && let Some(surface) = self.window_manager.active_workspace_surface()
                 {
-                        // Keep the three visible diagrams bound to the exact
-                        // presets they depict: two columns, three areas, four areas.
-                        let Some(preset) =
-                            crate::tiling::snap_layout::snap_layout_preset_for_card(card)
-                        else {
-                            return;
-                        };
+                        // The hit-tested card already carries its exact displayed preset.
                         let gap = self.tiling_configs[self.window_manager.active_workspace()].gap;
                         if let Some(zone) = preset.primary_zone(area, gap) {
                             // Explicit Snap placement opts this window out of
