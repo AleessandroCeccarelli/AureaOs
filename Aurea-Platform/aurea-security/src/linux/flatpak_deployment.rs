@@ -275,3 +275,51 @@ pub fn resolve_flatpak_application(
     }
     Some(matched)
 }
+
+
+/// Trusted source of installed Flatpak deployment records.
+///
+/// A Fedora adapter must implement this using bounded descriptor-relative
+/// reads, rejecting symlinks, writable/untrusted parent directories,
+/// concurrent deployment changes and unapproved origins. This trait is
+/// intentionally not implemented by a pathname-only filesystem scanner.
+pub trait TrustedFlatpakDeploymentSource: Send + Sync {
+    fn deployments_for_session(
+        &self,
+        user_id: u32,
+        session_id: &str,
+    ) -> std::io::Result<Vec<TrustedFlatpakDeployment>>;
+}
+
+/// Coordinates trusted deployment enumeration with live process evidence.
+pub struct FlatpakDeploymentResolver {
+    source: Box<dyn TrustedFlatpakDeploymentSource>,
+}
+
+impl FlatpakDeploymentResolver {
+    pub fn new(source: Box<dyn TrustedFlatpakDeploymentSource>) -> Self {
+        Self { source }
+    }
+
+    pub fn resolve(
+        &self,
+        evidence: &LinuxProcessApplicationEvidence,
+        session_user_id: u32,
+        session_id: &str,
+        units: &[VerifiedSystemdUnit],
+    ) -> std::io::Result<Option<VerifiedFlatpakDeployment>> {
+        if session_id.is_empty()
+            || session_id.len() > 128
+            || session_id.chars().any(char::is_control)
+        {
+            return Ok(None);
+        }
+        let deployments = self.source.deployments_for_session(session_user_id, session_id)?;
+        Ok(resolve_flatpak_application(
+            &deployments,
+            evidence,
+            session_user_id,
+            units,
+        ))
+    }
+}
