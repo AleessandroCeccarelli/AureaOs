@@ -290,3 +290,79 @@ yet been implemented; until then the resolver cannot be used as a production
 identity source. The executable-path check is an attribution input, not a
 cryptographic proof of package ownership, and process lifetime is still
 bracketed by procfs snapshots rather than pinned with pidfd.
+
+
+## 13. Trusted installed-application catalog: Fedora implementation gate
+
+The current `TrustedInstalledApplicationCatalog` is an interface only. Do
+not ship a permissive filesystem catalog or infer package ownership from an
+executable pathname. The Fedora implementation remains blocked until the
+installer/package metadata contract is approved and its provenance can be
+verified.
+
+The catalog design must satisfy all of the following:
+
+- **One canonical manifest contract.** Define a versioned, machine-readable
+  installation manifest based on `ApplicationManifest`. Specify its exact
+  schema, encoding, size/depth limits, compatibility behavior and canonical
+  installation location. Parsing must reject unknown security-critical
+  fields, duplicate keys, invalid identifiers, duplicate capabilities and
+  unsupported API versions. The existing Rust type and its validation method
+  are the semantic starting point; they do not yet define an on-disk format.
+- **Package provenance, not file appearance.** For RPM applications, establish
+  package ownership through a trusted RPM database/library integration and
+  verify the installed package's signature/provenance policy. Do not invoke
+  `rpm -qf` through a shell as an authorization primitive, and do not treat
+  root ownership or a non-writable mode alone as proof that a package is
+  approved. Files not owned by an approved package must be rejected.
+- **Flatpak provenance.** Resolve the application ID and deployment from
+  Flatpak's trusted installation metadata and the live process's authoritative
+  scope/cgroup and mount context. A path under a directory named
+  `flatpak`, a desktop-file ID, or a process argument is not sufficient.
+  User installations must be tied to the same UID and active logind session.
+  No external Flatpak remote is authorized by this design; the current image
+  has no third-party application remote configured.
+- **Manifest-to-executable binding.** The trusted installer must bind every
+  declared executable to its package/deployment record. Reject path aliases,
+  symlink escapes, deleted executables, ambiguous package ownership and
+  executable paths that are not part of the verified installation. Do not
+  grant every executable in a package the same application identity unless
+  the manifest explicitly defines that relationship.
+- **Filesystem hardening.** Open metadata without following symlinks, require
+  regular files, enforce bounded sizes, validate owner/group/mode and every
+  parent directory, and avoid time-of-check/time-of-use gaps. Prefer
+  descriptor-relative traversal with `openat2` constraints where available.
+  Treat RPM database and Flatpak deployment metadata as mutable privileged
+  state and handle database locks/transaction windows explicitly.
+- **Process attribution evidence.** The current catalog trait receives only
+  executable path, UID and session ID. This is insufficient to securely
+  distinguish Flatpak deployments or scope ownership. Before implementing
+  Flatpak support, extend the resolver input with a bounded immutable evidence
+  snapshot including process start time, cgroup/scope identity and relevant
+  mount-namespace identity. Obtain it from procfs/kernel state, never IPC.
+  Revalidate the process instance around metadata resolution; pidfd-backed
+  lifetime pinning remains the preferred completion of the PID-reuse boundary.
+- **Fail closed.** Missing metadata, unsupported manifest version, invalid
+  signature/provenance, concurrent package transaction, ambiguous ownership,
+  unavailable cgroup/session evidence or parser failure must return an
+  identity-resolution denial. Never fall back to process name, desktop entry,
+  UID allow-list or client-supplied application ID.
+- **Capability semantics.** The manifest contributes declared capabilities
+  only. A declaration is not a grant. `PermissionBroker::has_active_grant`
+  must still authorize each scan operation against current grant state.
+
+Implementation order:
+
+1. Approve the manifest file format and installation contract.
+2. Define installer ownership and provenance rules for AureaOS RPM packages.
+3. Extend process evidence before adding Flatpak attribution.
+4. Implement a read-only catalog adapter with bounded parsing and
+   descriptor-based filesystem access.
+5. Connect the adapter to the authenticated Unix caller resolver and the
+   service composition root.
+6. Only after Fedora 45 runtime verification, remove the development-only
+   UID admission path from the production composition.
+
+Until these gates are met, `LinuxInstalledUnixApplicationResolver` remains a
+fail-closed integration seam and must not be presented as production
+application authentication.
