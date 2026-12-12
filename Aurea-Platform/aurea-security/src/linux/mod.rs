@@ -9,8 +9,8 @@ mod audit;
 mod process_identity;
 
 pub use audit::{
-    parse_audit_datagram, AuditNetlinkMessage, AuditRecordError, LinuxAuditSource,
-    LinuxAuditSourceError, AUDIT_READLOG_GROUP, MAX_AUDIT_DATAGRAM_BYTES,
+    AUDIT_READLOG_GROUP, AuditNetlinkMessage, AuditRecordError, LinuxAuditSource,
+    LinuxAuditSourceError, MAX_AUDIT_DATAGRAM_BYTES, parse_audit_datagram,
 };
 
 pub use process_identity::{LinuxProcessIdentityResolver, ProcessIdentityError};

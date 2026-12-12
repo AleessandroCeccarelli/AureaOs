@@ -24,11 +24,21 @@ pub struct AuditNetlinkMessage {
 }
 
 impl AuditNetlinkMessage {
-    pub fn message_type(&self) -> u16 { self.message_type }
-    pub fn flags(&self) -> u16 { self.flags }
-    pub fn sequence(&self) -> u32 { self.sequence }
-    pub fn port_id(&self) -> u32 { self.port_id }
-    pub fn payload(&self) -> &[u8] { &self.payload }
+    pub fn message_type(&self) -> u16 {
+        self.message_type
+    }
+    pub fn flags(&self) -> u16 {
+        self.flags
+    }
+    pub fn sequence(&self) -> u32 {
+        self.sequence
+    }
+    pub fn port_id(&self) -> u32 {
+        self.port_id
+    }
+    pub fn payload(&self) -> &[u8] {
+        &self.payload
+    }
 }
 
 /// Framing or validation failure for an Audit Netlink datagram.
@@ -51,9 +61,7 @@ impl std::fmt::Display for AuditRecordError {
 impl std::error::Error for AuditRecordError {}
 
 /// Parse every Netlink frame in one datagram without interpreting audit text.
-pub fn parse_audit_datagram(
-    datagram: &[u8],
-) -> Result<Vec<AuditNetlinkMessage>, AuditRecordError> {
+pub fn parse_audit_datagram(datagram: &[u8]) -> Result<Vec<AuditNetlinkMessage>, AuditRecordError> {
     if datagram.is_empty() {
         return Err(AuditRecordError::EmptyDatagram);
     }

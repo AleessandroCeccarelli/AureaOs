@@ -8,8 +8,7 @@
 mod netlink;
 mod record;
 
-pub use netlink::{LinuxAuditSource, LinuxAuditSourceError, AUDIT_READLOG_GROUP};
+pub use netlink::{AUDIT_READLOG_GROUP, LinuxAuditSource, LinuxAuditSourceError};
 pub use record::{
-    parse_audit_datagram, AuditNetlinkMessage, AuditRecordError,
-    MAX_AUDIT_DATAGRAM_BYTES,
+    AuditNetlinkMessage, AuditRecordError, MAX_AUDIT_DATAGRAM_BYTES, parse_audit_datagram,
 };

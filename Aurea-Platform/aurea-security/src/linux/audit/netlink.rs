@@ -10,13 +10,11 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use nix::errno::Errno;
 use nix::sys::socket::{
-    bind, recv, socket, AddressFamily, MsgFlags, NetlinkAddr, SockFlag, SockProtocol,
-    SockType,
+    AddressFamily, MsgFlags, NetlinkAddr, SockFlag, SockProtocol, SockType, bind, recv, socket,
 };
 
 use super::record::{
-    parse_audit_datagram, AuditNetlinkMessage, AuditRecordError,
-    MAX_AUDIT_DATAGRAM_BYTES,
+    AuditNetlinkMessage, AuditRecordError, MAX_AUDIT_DATAGRAM_BYTES, parse_audit_datagram,
 };
 
 /// Linux UAPI AUDIT_NLGRP_READLOG (multicast group number 1).
@@ -65,15 +63,9 @@ impl LinuxAuditSource {
     ///
     /// Ok(None) means the nonblocking socket currently has no data. ENOBUFS
     /// and a datagram larger than the receive buffer are explicit loss signals.
-    pub fn receive(
-        &self,
-    ) -> Result<Option<Vec<AuditNetlinkMessage>>, LinuxAuditSourceError> {
+    pub fn receive(&self) -> Result<Option<Vec<AuditNetlinkMessage>>, LinuxAuditSourceError> {
         let mut buffer = vec![0u8; MAX_AUDIT_DATAGRAM_BYTES];
-        let received = match recv(
-            self.socket.as_raw_fd(),
-            &mut buffer,
-            MsgFlags::MSG_TRUNC,
-        ) {
+        let received = match recv(self.socket.as_raw_fd(), &mut buffer, MsgFlags::MSG_TRUNC) {
             Ok(0) => return Err(LinuxAuditSourceError::SocketClosed),
             Ok(length) => length,
             Err(Errno::EAGAIN) => return Ok(None),
@@ -121,9 +113,13 @@ pub enum LinuxAuditSourceError {
 impl std::fmt::Display for LinuxAuditSourceError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::PermissionDenied => write!(f, "CAP_AUDIT_READ is required for Linux Audit multicast"),
+            Self::PermissionDenied => {
+                write!(f, "CAP_AUDIT_READ is required for Linux Audit multicast")
+            }
             Self::Socket(error) => write!(f, "cannot create Linux Audit socket: {error}"),
-            Self::Bind(error) => write!(f, "cannot subscribe to Linux Audit read-log group: {error}"),
+            Self::Bind(error) => {
+                write!(f, "cannot subscribe to Linux Audit read-log group: {error}")
+            }
             Self::Receive(error) => write!(f, "cannot receive Linux Audit datagram: {error}"),
             Self::SocketClosed => write!(f, "Linux Audit Netlink socket returned EOF"),
             Self::MessageLoss => write!(f, "Linux Audit Netlink reported message loss (ENOBUFS)"),
