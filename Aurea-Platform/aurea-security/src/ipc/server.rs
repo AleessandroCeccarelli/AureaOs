@@ -221,16 +221,19 @@ fn receive_descriptor(socket: RawFd) -> io::Result<OwnedFd> {
     let message = recvmsg::<()>(socket, &mut iov, Some(&mut control), MsgFlags::empty())
         .map_err(errno_to_io)?;
 
+    let truncated = message.flags.contains(MsgFlags::MSG_CTRUNC)
+        || message.flags.contains(MsgFlags::MSG_TRUNC);
+    let bytes = message.bytes;
     let mut received = Vec::new();
     for control_message in message.cmsgs() {
         if let ControlMessageOwned::ScmRights(descriptors) = control_message {
             received.extend(descriptors);
         }
     }
+    drop(message);
 
-    let valid_message = !message.flags.contains(MsgFlags::MSG_CTRUNC)
-        && !message.flags.contains(MsgFlags::MSG_TRUNC)
-        && message.bytes == 1
+    let valid_message = !truncated
+        && bytes == 1
         && marker[0] == DESCRIPTOR_MARKER
         && received.len() == 1;
 
