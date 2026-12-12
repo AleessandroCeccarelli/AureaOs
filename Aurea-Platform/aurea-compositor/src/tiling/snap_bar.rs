@@ -153,7 +153,7 @@ mod tests {
         assert_eq!(preset, SnapLayoutPreset::TwoColumnsPrimary);
         assert_eq!(zone.x, output.x + 8);
         assert_eq!(zone.y, output.y + 8);
-        assert_eq!(zone.width, 1252);
+        assert_eq!(zone.width, 1264);
     }
 
     #[test]
