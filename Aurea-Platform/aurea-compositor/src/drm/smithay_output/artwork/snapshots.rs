@@ -656,6 +656,17 @@ pub(super) fn overview_panel_snapshot(
                     5,
                     background,
                 );
+                // A faint top-edge reflection adds depth to the card while
+                // preserving the restrained, translucent Mica treatment.
+                fill_rounded_panel_rect(
+                    &mut pixels,
+                    left + 9,
+                    top + 2,
+                    right - 9,
+                    top + 3,
+                    1,
+                    [255, 255, 255, 48],
+                );
                 for (zone_index, (zone_left, zone_top, zone_right, zone_bottom)) in
                     layouts[index].into_iter().enumerate()
                 {
@@ -672,6 +683,17 @@ pub(super) fn overview_panel_snapshot(
                             zone_bottom,
                             3,
                             zone_color,
+                        );
+                        // Hairline separators keep adjacent miniature zones
+                        // distinct at a glance, especially in the 2×2 card.
+                        fill_rounded_panel_rect(
+                            &mut pixels,
+                            zone_left,
+                            zone_top,
+                            zone_right,
+                            zone_top + 1,
+                            1,
+                            [255, 255, 255, if zone_index == 0 { 112 } else { 64 }],
                         );
                     }
                 }
