@@ -325,6 +325,134 @@ pub(crate) fn draw_ui_text(
     Ok(())
 }
 
+/// Composites one FreeType color glyph at its text baseline.
+///
+/// This stays separate from Rustybuzz/fontdue monochrome shaping so color
+/// bitmaps are never accidentally converted to grayscale coverage.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "The public compositor wrapper preserves FreeType bitmap geometry and baseline coordinates as distinct explicit inputs."
+)]
+pub(crate) fn draw_color_emoji_glyph(
+    pixels: &mut [u8],
+    canvas_width: usize,
+    canvas_height: usize,
+    bitmap: &[u8],
+    bitmap_width: usize,
+    bitmap_rows: usize,
+    pitch: isize,
+    bitmap_left: i32,
+    bitmap_top: i32,
+    baseline_x: i32,
+    baseline_y: i32,
+) -> Result<(), String> {
+    emoji::draw_color_glyph(
+        pixels,
+        canvas_width,
+        canvas_height,
+        bitmap,
+        bitmap_width,
+        bitmap_rows,
+        pitch,
+        bitmap_left,
+        bitmap_top,
+        baseline_x,
+        baseline_y,
+    )
+}
+
+/// Compositor-side owner for bounded animated media decoding and playback.
+///
+/// Call `collect_ready` from the normal compositor dispatch path, then
+/// `draw` only for visible emoji. The returned delay is the sole animation
+/// redraw deadline; no timer or background rendering thread is created here.
+pub(crate) struct AnimatedMediaRenderer {
+    cache: emoji::AnimatedMediaCache,
+    redraw_schedule: animation_schedule::AnimationRedrawSchedule,
+}
+
+impl AnimatedMediaRenderer {
+    pub(crate) fn new() -> std::io::Result<Self> {
+        Ok(Self {
+            cache: emoji::AnimatedMediaCache::new()?,
+            redraw_schedule: animation_schedule::AnimationRedrawSchedule::default(),
+        })
+    }
+
+    pub(crate) fn request(
+        &mut self,
+        key: impl Into<String>,
+        format: aurea_media::AnimationFormat,
+        encoded: Vec<u8>,
+        limits: aurea_media::DecodeLimits,
+    ) -> Result<(), String> {
+        self.cache.request(key, format, encoded, limits)
+    }
+
+    pub(crate) fn collect_ready(&mut self) {
+        self.cache.collect_ready();
+    }
+
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "The animation renderer forwards explicit canvas dimensions and frame origin to its bounded compositor cache."
+    )]
+    pub(crate) fn draw(
+        &mut self,
+        key: &str,
+        pixels: &mut [u8],
+        canvas_width: usize,
+        canvas_height: usize,
+        elapsed: std::time::Duration,
+        left: i32,
+        top: i32,
+    ) -> Result<Option<std::time::Duration>, String> {
+        let delay =
+            self.cache
+                .draw(key, pixels, canvas_width, canvas_height, elapsed, left, top)?;
+        match delay {
+            Some(delay) => self
+                .redraw_schedule
+                .schedule(key, delay, std::time::Instant::now()),
+            None => {
+                self.redraw_schedule.cancel(key);
+            }
+        }
+        Ok(delay)
+    }
+
+    /// Returns the next animation deadline without creating a timer or thread.
+    /// The compositor event loop owns waiting and requests a frame when due.
+    pub(crate) fn next_redraw_deadline(&self) -> Option<std::time::Instant> {
+        self.redraw_schedule.next_deadline()
+    }
+
+    /// Removes and returns animation keys whose frame deadlines have elapsed.
+    /// Callers should request a frame only when at least one key is visible.
+    pub(crate) fn take_due_redraws(&mut self, now: std::time::Instant) -> Vec<String> {
+        self.redraw_schedule.take_due(now)
+    }
+
+    pub(crate) fn remove(&mut self, key: &str) {
+        self.cache.remove(key);
+        self.redraw_schedule.cancel(key);
+    }
+
+    /// Pauses redraw scheduling while retaining decoded frames for a hidden surface.
+    ///
+    /// Showing the surface again does not autoplay by itself: its next visible
+    /// draw call registers a fresh deadline from the current playback clock.
+    pub(crate) fn set_visible(&mut self, key: &str, visible: bool) {
+        if !visible {
+            self.redraw_schedule.cancel(key);
+        }
+    }
+
+    pub(crate) fn active_len(&self) -> usize {
+        self.cache.active_len()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -451,133 +579,5 @@ mod tests {
             )
             .is_err()
         );
-    }
-}
-
-/// Composites one FreeType color glyph at its text baseline.
-///
-/// This stays separate from Rustybuzz/fontdue monochrome shaping so color
-/// bitmaps are never accidentally converted to grayscale coverage.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "The public compositor wrapper preserves FreeType bitmap geometry and baseline coordinates as distinct explicit inputs."
-)]
-pub(crate) fn draw_color_emoji_glyph(
-    pixels: &mut [u8],
-    canvas_width: usize,
-    canvas_height: usize,
-    bitmap: &[u8],
-    bitmap_width: usize,
-    bitmap_rows: usize,
-    pitch: isize,
-    bitmap_left: i32,
-    bitmap_top: i32,
-    baseline_x: i32,
-    baseline_y: i32,
-) -> Result<(), String> {
-    emoji::draw_color_glyph(
-        pixels,
-        canvas_width,
-        canvas_height,
-        bitmap,
-        bitmap_width,
-        bitmap_rows,
-        pitch,
-        bitmap_left,
-        bitmap_top,
-        baseline_x,
-        baseline_y,
-    )
-}
-
-/// Compositor-side owner for bounded animated media decoding and playback.
-///
-/// Call `collect_ready` from the normal compositor dispatch path, then
-/// `draw` only for visible emoji. The returned delay is the sole animation
-/// redraw deadline; no timer or background rendering thread is created here.
-pub(crate) struct AnimatedMediaRenderer {
-    cache: emoji::AnimatedMediaCache,
-    redraw_schedule: animation_schedule::AnimationRedrawSchedule,
-}
-
-impl AnimatedMediaRenderer {
-    pub(crate) fn new() -> std::io::Result<Self> {
-        Ok(Self {
-            cache: emoji::AnimatedMediaCache::new()?,
-            redraw_schedule: animation_schedule::AnimationRedrawSchedule::default(),
-        })
-    }
-
-    pub(crate) fn request(
-        &mut self,
-        key: impl Into<String>,
-        format: aurea_media::AnimationFormat,
-        encoded: Vec<u8>,
-        limits: aurea_media::DecodeLimits,
-    ) -> Result<(), String> {
-        self.cache.request(key, format, encoded, limits)
-    }
-
-    pub(crate) fn collect_ready(&mut self) {
-        self.cache.collect_ready();
-    }
-
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "The animation renderer forwards explicit canvas dimensions and frame origin to its bounded compositor cache."
-    )]
-    pub(crate) fn draw(
-        &mut self,
-        key: &str,
-        pixels: &mut [u8],
-        canvas_width: usize,
-        canvas_height: usize,
-        elapsed: std::time::Duration,
-        left: i32,
-        top: i32,
-    ) -> Result<Option<std::time::Duration>, String> {
-        let delay =
-            self.cache
-                .draw(key, pixels, canvas_width, canvas_height, elapsed, left, top)?;
-        match delay {
-            Some(delay) => self
-                .redraw_schedule
-                .schedule(key, delay, std::time::Instant::now()),
-            None => {
-                self.redraw_schedule.cancel(key);
-            }
-        }
-        Ok(delay)
-    }
-
-    /// Returns the next animation deadline without creating a timer or thread.
-    /// The compositor event loop owns waiting and requests a frame when due.
-    pub(crate) fn next_redraw_deadline(&self) -> Option<std::time::Instant> {
-        self.redraw_schedule.next_deadline()
-    }
-
-    /// Removes and returns animation keys whose frame deadlines have elapsed.
-    /// Callers should request a frame only when at least one key is visible.
-    pub(crate) fn take_due_redraws(&mut self, now: std::time::Instant) -> Vec<String> {
-        self.redraw_schedule.take_due(now)
-    }
-
-    pub(crate) fn remove(&mut self, key: &str) {
-        self.cache.remove(key);
-        self.redraw_schedule.cancel(key);
-    }
-
-    /// Pauses redraw scheduling while retaining decoded frames for a hidden surface.
-    ///
-    /// Showing the surface again does not autoplay by itself: its next visible
-    /// draw call registers a fresh deadline from the current playback clock.
-    pub(crate) fn set_visible(&mut self, key: &str, visible: bool) {
-        if !visible {
-            self.redraw_schedule.cancel(key);
-        }
-    }
-
-    pub(crate) fn active_len(&self) -> usize {
-        self.cache.active_len()
     }
 }
