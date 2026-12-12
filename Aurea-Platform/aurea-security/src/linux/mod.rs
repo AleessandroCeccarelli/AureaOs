@@ -27,7 +27,7 @@ pub use logind_session::{LogindSessionProviderError, LogindUnixPeerSessionProvid
 
 pub use installed_application::{
     LinuxInstalledUnixApplicationResolver, LinuxProcessApplicationEvidence,
-    TrustedInstalledApplicationCatalog,
+    TrustedInstalledApplicationCatalog, LinuxMountInfoEntry, parse_linux_mountinfo,
 };
 
 pub use systemd_scope::{
