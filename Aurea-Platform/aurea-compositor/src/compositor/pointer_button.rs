@@ -460,18 +460,10 @@ impl AureaCompositor {
                         let sy = panel.height as f32 / 160.0;
                         let x = (location.x - origin.x as f64) as f32 - panel.x as f32;
                         let y = (location.y - origin.y as f64) as f32 - panel.y as f32;
-                        let column = if (24.0 * sx..88.0 * sx).contains(&x) {
-                            Some(0_u8)
-                        } else if (96.0 * sx..160.0 * sx).contains(&x) {
-                            Some(1_u8)
-                        } else if (168.0 * sx..232.0 * sx).contains(&x) {
-                            Some(2_u8)
-                        } else {
-                            None
-                        }?;
-                        if !(48.0 * sy..136.0 * sy).contains(&y) {
-                            return None;
-                        }
+                        let column = crate::tiling::snap_layout::snap_layout_card_at(
+                            x / sx,
+                            y / sy,
+                        )?;
                         Some((column, origin, size))
                     });
 

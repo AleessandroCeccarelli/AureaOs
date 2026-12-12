@@ -34,6 +34,26 @@ pub fn snap_layout_panel_rect(output_width: i32, output_height: i32) -> Option<s
     super::TileRect::new(left, top, panel_width, panel_height)
 }
 
+/// Card hit regions in the 256×160 picker artwork coordinate space.
+pub const SNAP_LAYOUT_CARD_BOUNDS: [(i32, i32, i32, i32); 3] = [
+    (24, 48, 88, 136),
+    (96, 48, 160, 136),
+    (168, 48, 232, 136),
+];
+
+/// Resolves a picker card from artwork-local coordinates.
+pub fn snap_layout_card_at(x: f32, y: f32) -> Option<u8> {
+    SNAP_LAYOUT_CARD_BOUNDS
+        .iter()
+        .position(|(left, top, right, bottom)| {
+            x.is_finite()
+                && y.is_finite()
+                && (*left as f32..*right as f32).contains(&x)
+                && (*top as f32..*bottom as f32).contains(&y)
+        })
+        .and_then(|index| u8::try_from(index).ok())
+}
+
 /// A layout offered by the native Snap picker.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SnapLayoutPreset {
