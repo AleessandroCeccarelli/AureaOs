@@ -9,7 +9,7 @@
 //! controls worker creation, queue capacity or ClamD command selection.
 
 use std::{
-    collections::HashSet,
+    collections::{HashMap, HashSet},
     io,
     sync::{
         Arc, Condvar, Mutex,
@@ -23,6 +23,10 @@ use std::{
 use aurea_desktop_api::security::{ScanIncompleteReason, ScanRequest, ScanResult, ScanVerdict};
 
 use super::client::{ClamdClient, ClamdClientError, ScanObjectResolver, ScanPeerIdentity};
+
+/// Maximum queued plus active scan requests owned by one authenticated process.
+const MAX_OUTSTANDING_PER_PROCESS: usize = 8;
+type ProcessKey = (i32, u32, u32);
 
 /// Authorization policy evaluated before a request can enter the queue.
 pub trait ScanAuthorizer: Send + Sync {
@@ -108,6 +112,7 @@ pub enum ScanSubmissionError {
     Unauthorized(io::Error),
     QueueFull,
     CoordinatorStopped,
+    ProcessQuotaExceeded,
 }
 
 #[derive(Debug)]
@@ -183,6 +188,7 @@ impl Drop for ScanTicket {
 struct AdmissionState {
     accepting: bool,
     outstanding: usize,
+    process_outstanding: HashMap<ProcessKey, usize>,
 }
 
 type AdmissionGate = Arc<(Mutex<AdmissionState>, Condvar)>;
@@ -209,6 +215,7 @@ impl ScanCoordinator {
             Mutex::new(AdmissionState {
                 accepting: false,
                 outstanding: 0,
+                process_outstanding: HashMap::new(),
             }),
             Condvar::new(),
         ));
@@ -265,7 +272,13 @@ impl ScanCoordinator {
         if !state.accepting {
             return Err(ScanSubmissionError::CoordinatorStopped);
         }
+        let process_key = (peer.pid(), peer.uid(), peer.gid());
+        let process_outstanding = state.process_outstanding.get(&process_key).copied().unwrap_or(0);
+        if process_outstanding >= MAX_OUTSTANDING_PER_PROCESS {
+            return Err(ScanSubmissionError::ProcessQuotaExceeded);
+        }
         state.outstanding += 1;
+        state.process_outstanding.insert(process_key, process_outstanding + 1);
         let result = match self.sender.try_send(job) {
             Ok(()) => Ok(ScanTicket {
                 response: receiver,
@@ -273,10 +286,12 @@ impl ScanCoordinator {
             }),
             Err(TrySendError::Full(_)) => {
                 state.outstanding -= 1;
+                decrement_process_count(&mut state.process_outstanding, process_key);
                 Err(ScanSubmissionError::QueueFull)
             }
             Err(TrySendError::Disconnected(_)) => {
                 state.outstanding -= 1;
+                decrement_process_count(&mut state.process_outstanding, process_key);
                 Err(ScanSubmissionError::CoordinatorStopped)
             }
         };
@@ -332,6 +347,15 @@ impl ScanCoordinator {
     }
 }
 
+fn decrement_process_count(counts: &mut HashMap<ProcessKey, usize>, key: ProcessKey) {
+    if let Some(count) = counts.get_mut(&key) {
+        *count = count.saturating_sub(1);
+        if *count == 0 {
+            counts.remove(&key);
+        }
+    }
+}
+
 fn worker_loop(
     receiver: Arc<Mutex<Receiver<ScanJob>>>,
     client: Arc<ClamdClient>,
@@ -368,6 +392,10 @@ fn worker_loop(
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         state.outstanding = state.outstanding.saturating_sub(1);
+        decrement_process_count(
+            &mut state.process_outstanding,
+            (job.peer.pid(), job.peer.uid(), job.peer.gid()),
+        );
         if state.outstanding == 0 {
             changed.notify_all();
         }
