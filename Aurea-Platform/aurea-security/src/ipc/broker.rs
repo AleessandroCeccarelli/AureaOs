@@ -102,13 +102,6 @@ impl ShieldScanBroker {
             .map_err(ShieldBrokerError::Submission)
     }
 
-    /// Releases all registered file descriptors owned by a disconnected peer.
-    pub fn revoke_peer_objects(&self, peer: ScanPeerIdentity) -> Result<usize, ShieldBrokerError> {
-        self.registry
-            .revoke_all_for_peer(peer)
-            .map_err(ShieldBrokerError::Registry)
-    }
-
     /// A peer may revoke only handles registered by its own kernel identity.
     pub fn revoke_object(
         &self,
