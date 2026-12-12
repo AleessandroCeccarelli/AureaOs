@@ -56,7 +56,11 @@ pub struct LinuxAuditIngestor {
 
 impl LinuxAuditIngestor {
     pub fn new(source: LinuxAuditSource, correlator: AuditEventCorrelator) -> Self {
-        Self {\n            source,\n            correlator,\n            health: None,\n        }
+        Self {
+            source,
+            correlator,
+            health: None,
+        }
     }
 
     /// Creates an ingestor that reports transport and kernel-loss transitions
@@ -66,7 +70,11 @@ impl LinuxAuditIngestor {
         correlator: AuditEventCorrelator,
         health: Arc<ShieldDependencyHealthMonitor>,
     ) -> Self {
-        Self {\n            source,\n            correlator,\n            health: Some(health),\n        }
+        Self {
+            source,
+            correlator,
+            health: Some(health),
+        }
     }
 
     fn observe_health(&self, state: ShieldDependencyHealth) {
