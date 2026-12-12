@@ -42,16 +42,39 @@ impl AuditEventKey {
     }
 }
 
+/// Coarse classification of a kernel Audit record type.
+///
+/// This classifies only the record header. It does not interpret payload
+/// fields or imply that the record is sufficient evidence by itself.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum AuditRecordKind {
+    Syscall,
+    Execve,
+    Path,
+    Cwd,
+    Proctitle,
+    Avc,
+    UserAuthentication,
+    UserLogin,
+    UserCommand,
+    ConfigurationChange,
+    Other,
+}
+
 /// A validated, bounded raw Audit record.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AuditRecord {
     record_type: String,
+    kind: AuditRecordKind,
     payload: Vec<u8>,
 }
 
 impl AuditRecord {
     pub fn record_type(&self) -> &str {
         &self.record_type
+    }
+    pub const fn kind(&self) -> AuditRecordKind {
+        self.kind
     }
     pub fn payload(&self) -> &[u8] {
         &self.payload
@@ -296,8 +319,22 @@ fn parse_record(payload: &[u8]) -> Result<AuditRecord, AuditRecordParseError> {
     {
         return Err(AuditRecordParseError::InvalidType);
     }
+    let kind = match record_type {
+        "SYSCALL" => AuditRecordKind::Syscall,
+        "EXECVE" => AuditRecordKind::Execve,
+        "PATH" => AuditRecordKind::Path,
+        "CWD" => AuditRecordKind::Cwd,
+        "PROCTITLE" => AuditRecordKind::Proctitle,
+        "AVC" | "USER_AVC" => AuditRecordKind::Avc,
+        "USER_AUTH" => AuditRecordKind::UserAuthentication,
+        "USER_LOGIN" => AuditRecordKind::UserLogin,
+        "USER_CMD" => AuditRecordKind::UserCommand,
+        "CONFIG_CHANGE" => AuditRecordKind::ConfigurationChange,
+        _ => AuditRecordKind::Other,
+    };
     Ok(AuditRecord {
         record_type: record_type.to_owned(),
+        kind,
         payload: payload.to_vec(),
     })
 }
