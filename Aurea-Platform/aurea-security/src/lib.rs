@@ -13,8 +13,10 @@
 mod aead;
 mod clamd;
 mod linux;
+mod shield;
 
 pub use aead::{KeyMaterialProvider, XChaCha20Poly1305Provider};
+pub use shield::{ShieldSettingsStore, ShieldSettingsStoreError};
 pub use clamd::{
     ClamdClient, ClamdClientError, ClamdProtocolError, ScanAuthorizer, ScanCoordinator,
     ScanCoordinatorConfig, ScanCoordinatorConfigError, ScanExecutionError, ScanObjectRegistry,
