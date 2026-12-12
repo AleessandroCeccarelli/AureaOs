@@ -65,7 +65,7 @@ fn open_system_repository() -> io::Result<Repo> {
 
     // libostree opens "." relative to the already pinned repository descriptor.
     // No attacker-controlled path or mutable Flatpak "active" link is involved.
-    let repo = Repo::open_at(repository.as_raw_fd(), ".", None).map_err(io::Error::other)?;
+    let repo = Repo::open_at(repository.as_raw_fd(), ".", None::<&ostree::gio::Cancellable>).map_err(io::Error::other)?;
     Ok(repo)
 }
 
@@ -96,7 +96,7 @@ pub fn verify_system_flatpak_commit(
 
     let repo = open_system_repository()?;
     let result = repo
-        .verify_commit_for_remote(&commit.to_ascii_lowercase(), remote_name, None)
+        .verify_commit_for_remote(\n            &commit.to_ascii_lowercase(),\n            remote_name,\n            None::<&ostree::gio::Cancellable>,\n        )
         .map_err(io::Error::other)?;
 
     let signature_index = result
