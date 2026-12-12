@@ -18,6 +18,10 @@
 /// visual source pixel on the destination canvas.
 ///
 /// The function rejects malformed source layouts before touching the canvas.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "The bitmap compositor exposes source stride, dimensions and destination coordinates independently for exact clipping and validation without intermediate allocations."
+)]
 pub(super) fn blend_bgra_bitmap(
     destination: &mut [u8],
     canvas_width: usize,
@@ -244,6 +248,10 @@ impl AnimatedMedia {
 /// FreeType's bitmap_top is the distance from the baseline to the top edge;
 /// bitmap_left is the horizontal bearing. The bitmap remains premultiplied
 /// BGRA until the compositor's shared blending routine converts it to RGBA.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "FreeType bitmap bearings and baseline coordinates remain separate to preserve their distinct coordinate semantics."
+)]
 pub(super) fn draw_color_glyph(
     destination: &mut [u8],
     canvas_width: usize,
@@ -274,6 +282,10 @@ pub(super) fn draw_color_glyph(
 
 /// Composites a straight-alpha RGBA animation frame into the premultiplied
 /// compositor canvas. Decoded media frames are not FreeType BGRA bitmaps.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "The animation compositor validates source and destination dimensions independently and keeps the frame origin explicit for bounded clipping."
+)]
 pub(super) fn blend_rgba_frame(
     destination: &mut [u8],
     canvas_width: usize,
@@ -449,6 +461,10 @@ impl AnimatedMediaCache {
     }
 
     /// Draws a cached animation, returning its next frame delay when present.
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "The cache forwards explicit canvas geometry and frame origin to the allocation-free bitmap compositor."
+    )]
     pub(super) fn draw(
         &self,
         key: &str,
