@@ -222,23 +222,29 @@ impl GlesDragPreviewCache {
         }
 
         // Snap Bar cards share the drag-preview material and output transform.
-        // A brighter selected card gives immediate pointer feedback without
-        // introducing a second texture cache or renderer-specific UI state.
+        // Their entrance has its own full-range opacity: the compact edge-snap
+        // preview intentionally uses a much lower steady-state alpha.
         if let Some((bar, selected)) = preview.snap_bar {
+            let elapsed = std::time::Instant::now()
+                .saturating_duration_since(preview.started_at)
+                .as_secs_f32();
+            let progress = (elapsed / 0.18).clamp(0.0, 1.0);
+            let bar_opacity = 1.0 - (1.0 - progress).powi(2);
+
             // Give the six cards one shared floating surface. Without this
             // backing, the thumbnails read as detached outlines over the
             // desktop instead of a single native Snap Bar control.
             for segment in rounded_fill_segments(bar.bounds, 18) {
-                append_rect(segment, opacity * 0.18);
+                append_rect(segment, bar_opacity * 0.18);
             }
             for segment in rounded_outline_segments(bar.bounds, 18, 1) {
-                append_rect(segment, opacity * 0.52);
+                append_rect(segment, bar_opacity * 0.52);
             }
 
             for card in bar.cards {
                 let active = Some(card.preset) == selected;
                 for segment in rounded_fill_segments(card.rect, 12) {
-                    append_rect(segment, opacity * if active { 0.72 } else { 0.38 });
+                    append_rect(segment, bar_opacity * if active { 0.72 } else { 0.38 });
                 }
 
                 // Render a miniature arrangement inside each card. Reuse the
@@ -255,16 +261,16 @@ impl GlesDragPreviewCache {
                         // Miniature tiles use the same rounded language as
                         // the card itself, with a quiet edge for separation.
                         for segment in rounded_fill_segments(zone, 3) {
-                            append_rect(segment, opacity * if active { 0.96 } else { 0.76 });
+                            append_rect(segment, bar_opacity * if active { 0.96 } else { 0.76 });
                         }
                         for edge in rounded_outline_segments(zone, 3, 1) {
-                            append_rect(edge, opacity * if active { 0.90 } else { 0.48 });
+                            append_rect(edge, bar_opacity * if active { 0.90 } else { 0.48 });
                         }
                     }
                 }
 
                 let border = if active { 3 } else { 1 };
-                let edge_alpha = opacity * if active { 1.0 } else { 0.58 };
+                let edge_alpha = bar_opacity * if active { 1.0 } else { 0.58 };
                 for segment in rounded_outline_segments(card.rect, 12, border) {
                     append_rect(segment, edge_alpha);
                 }
