@@ -44,6 +44,34 @@ fn verify_trusted_directory<Fd: AsFd>(fd: Fd) -> io::Result<()> {
     Ok(())
 }
 
+fn verify_metadata_file(stat: &nix::libc::stat) -> io::Result<()> {
+    let kind = SFlag::from_bits_truncate(stat.st_mode as _);
+    if !kind.contains(SFlag::S_IFREG)
+        || stat.st_uid != 0
+        || stat.st_mode & 0o022 != 0
+        || stat.st_size <= 0
+        || stat.st_size as u64 > MAX_METADATA_BYTES as u64
+        || stat.st_nlink != 1
+    {
+        return Err(permission_denied(
+            "Flatpak metadata is not a bounded, root-owned regular file",
+        ));
+    }
+    Ok(())
+}
+
+fn same_metadata_snapshot(before: &nix::libc::stat, after: &nix::libc::stat) -> bool {
+    before.st_dev == after.st_dev
+        && before.st_ino == after.st_ino
+        && before.st_uid == after.st_uid
+        && before.st_gid == after.st_gid
+        && before.st_mode == after.st_mode
+        && before.st_nlink == after.st_nlink
+        && before.st_size == after.st_size
+        && before.st_mtime == after.st_mtime
+        && before.st_ctime == after.st_ctime
+}
+
 /// Reads the deployed `metadata` file from an already-open, OSTree-verified
 /// system deployment directory.
 ///
@@ -65,26 +93,27 @@ pub fn read_system_flatpak_deployment_metadata(
     )
     .map_err(io::Error::other)?;
 
-    let stat = fstat(&metadata_fd).map_err(io::Error::other)?;
-    let kind = SFlag::from_bits_truncate(stat.st_mode);
-    if !kind.contains(SFlag::S_IFREG)
-        || stat.st_uid != 0
-        || stat.st_mode & 0o022 != 0
-        || stat.st_size <= 0
-        || stat.st_size as u64 > MAX_METADATA_BYTES as u64
-        || stat.st_nlink != 1
-    {
-        return Err(permission_denied(
-            "Flatpak metadata is not a bounded, root-owned regular file",
-        ));
-    }
+    let stat_before = fstat(&metadata_fd).map_err(io::Error::other)?;
+    verify_metadata_file(&stat_before)?;
 
     let mut file = File::from(metadata_fd);
-    let mut contents = Vec::with_capacity(stat.st_size as usize);
-    file.take(MAX_METADATA_BYTES as u64 + 1)
+    let mut contents = Vec::with_capacity(stat_before.st_size as usize);
+    file.by_ref()
+        .take(MAX_METADATA_BYTES as u64 + 1)
         .read_to_end(&mut contents)?;
     if contents.is_empty() || contents.len() > MAX_METADATA_BYTES {
         return Err(permission_denied("Flatpak metadata size is invalid"));
+    }
+
+    // Re-check the opened inode after the bounded read. A concurrent in-place
+    // mutation must not turn a previously checked metadata snapshot into an
+    // accepted identity record.
+    let stat_after = fstat(&file).map_err(io::Error::other)?;
+    verify_metadata_file(&stat_after)?;
+    if !same_metadata_snapshot(&stat_before, &stat_after) {
+        return Err(permission_denied(
+            "Flatpak metadata changed while it was being read",
+        ));
     }
     let contents = std::str::from_utf8(&contents)
         .map_err(|_| permission_denied("Flatpak metadata is not valid UTF-8"))?;
