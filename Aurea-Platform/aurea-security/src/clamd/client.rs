@@ -13,6 +13,7 @@ use std::{
     io::{self, Read, Write},
     os::fd::{AsFd, BorrowedFd, OwnedFd},
     os::unix::{fs::FileExt, net::UnixStream},
+    path::{Path, PathBuf},
     sync::atomic::{AtomicBool, Ordering},
     time::{Duration, Instant},
 };
@@ -126,17 +127,18 @@ pub trait ScanObjectResolver: Send + Sync {
 }
 
 /// ClamD client bound to one local Unix socket.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct ClamdClient;
+#[derive(Debug, Clone)]
+pub struct ClamdClient { socket_path: PathBuf }
+
+impl Default for ClamdClient { fn default() -> Self { Self::new() } }
 
 impl ClamdClient {
-    pub fn new() -> Self {
-        Self
-    }
+    pub fn new() -> Self { Self { socket_path: PathBuf::from(CLAMD_SOCKET_PATH) } }
+    pub fn with_socket_path(path: impl AsRef<Path>) -> Self { Self { socket_path: path.as_ref().to_path_buf() } }
 
     /// Verifies that the local daemon answers the ClamD protocol health probe.
     pub fn ping(&self) -> Result<(), ClamdClientError> {
-        let mut stream = UnixStream::connect(CLAMD_SOCKET_PATH)?;
+        let mut stream = UnixStream::connect(&self.socket_path)?;
         let timeout = Duration::from_secs(2);
         stream.set_read_timeout(Some(timeout))?;
         stream.set_write_timeout(Some(timeout))?;

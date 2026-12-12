@@ -16,3 +16,6 @@ pub use broker::{
 };
 pub use client::ShieldIpcClient;
 pub use server::ShieldIpcServer;
+
+#[cfg(test)]
+mod integration_tests;

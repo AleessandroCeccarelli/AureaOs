@@ -12,6 +12,7 @@ use std::{
         fd::{AsRawFd, BorrowedFd},
         unix::net::UnixStream,
     },
+    path::{Path, PathBuf},
     time::Duration,
 };
 
@@ -29,16 +30,17 @@ const RESPONSE_OK: u8 = 0;
 const MAX_RESPONSE_BYTES: usize = 256;
 
 /// Client for the restricted broker socket; not a public direct ClamD client.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct ShieldIpcClient;
+#[derive(Debug, Clone)]
+pub struct ShieldIpcClient { socket_path: PathBuf }
+
+impl Default for ShieldIpcClient { fn default() -> Self { Self::new() } }
 
 impl ShieldIpcClient {
-    pub fn new() -> Self {
-        Self
-    }
+    pub fn new() -> Self { Self { socket_path: PathBuf::from(SOCKET_PATH) } }
+    pub fn with_socket_path(path: impl AsRef<Path>) -> Self { Self { socket_path: path.as_ref().to_path_buf() } }
 
     fn connect(&self) -> io::Result<UnixStream> {
-        let stream = UnixStream::connect(SOCKET_PATH)?;
+        let stream = UnixStream::connect(&self.socket_path)?;
         stream.set_read_timeout(Some(Duration::from_secs(120)))?;
         stream.set_write_timeout(Some(Duration::from_secs(10)))?;
         Ok(stream)
