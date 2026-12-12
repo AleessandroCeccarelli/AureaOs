@@ -220,6 +220,7 @@ mod tests {
         let locales = Locale::SUPPORTED;
         let messages = [
             SettingsText::WindowTitle,
+            SettingsText::UntitledWindow,
             SettingsText::SearchPlaceholder,
             SettingsText::Overview,
             SettingsText::OpenWindows,
