@@ -17,7 +17,20 @@ use smithay::backend::{
 };
 use smithay::utils::{Size, Transform};
 
-use crate::{render::RenderScene, tiling::TileRect};
+use aurea_desktop_api::appearance::{ColorScheme, SemanticColorRole};
+use aurea_human_interfaces::resolve_color;
+
+use crate::{desktop::DesktopTheme, render::RenderScene, tiling::TileRect};
+
+fn primary_accent(theme: DesktopTheme) -> [u8; 4] {
+    let scheme = match theme {
+        DesktopTheme::Light => ColorScheme::Light,
+        DesktopTheme::Dark => ColorScheme::Dark,
+    };
+    let color = resolve_color(SemanticColorRole::PrimaryAccent, scheme)
+        .expect("canonical AureaOS primary accent token must resolve");
+    [color.red, color.green, color.blue, color.alpha]
+}
 
 /// Produces scanline rectangles for a rounded rectangle without introducing
 /// renderer-specific geometry. The same geometry is used for fills and borders.
@@ -107,17 +120,29 @@ fn rounded_outline_segments(rect: TileRect, radius: i32, thickness: i32) -> Vec<
 #[derive(Default)]
 pub struct GlesDragPreviewCache {
     texture: Option<TextureBuffer<GlesTexture>>,
+    theme: Option<DesktopTheme>,
 }
 
 impl GlesDragPreviewCache {
-    fn ensure_texture(&mut self, renderer: &mut GlesRenderer) -> Result<(), String> {
+    fn ensure_texture(
+        &mut self,
+        renderer: &mut GlesRenderer,
+        theme: DesktopTheme,
+    ) -> Result<(), String> {
+        // The same overlay texture is shared by drag previews and Snap Assist.
+        // Recreate it when the desktop scheme changes so no stale accent leaks
+        // across a live light/dark theme switch.
+        if self.theme != Some(theme) {
+            self.texture = None;
+            self.theme = Some(theme);
+        }
         if self.texture.is_some() {
             return Ok(());
         }
 
-        // Fluent-blue RGBA material; the render element controls its opacity
-        // through a renderer-independent alpha pass.
-        let pixels = [72_u8, 166, 255, 255];
+        // Resolve the shared Fluent accent token instead of embedding a
+        // renderer-local blue that could diverge from native desktop surfaces.
+        let pixels = primary_accent(theme);
         let texture = TextureBuffer::from_memory(
             renderer,
             &pixels,
@@ -150,7 +175,7 @@ impl GlesDragPreviewCache {
         if !output_scale.is_finite() || output_scale <= 0.0 {
             return Ok(Vec::new());
         }
-        self.ensure_texture(renderer)?;
+        self.ensure_texture(renderer, scene.context_menu_theme())?;
         let texture = self.texture.as_ref().expect("texture was prepared");
         let opacity = preview.opacity(std::time::Instant::now());
         let mut elements = Vec::with_capacity(96);
@@ -301,7 +326,7 @@ impl GlesDragPreviewCache {
         if output.x != output_origin.0 || output.y != output_origin.1 {
             return Ok(Vec::new());
         }
-        self.ensure_texture(renderer)?;
+        self.ensure_texture(renderer, scene.context_menu_theme())?;
         let texture = self.texture.as_ref().expect("texture was prepared");
         let mut elements = Vec::new();
         let mut append_rect = |rect: TileRect, alpha: f32| {
